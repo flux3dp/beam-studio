@@ -8,6 +8,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import toggleFullColorLayer from '@core/helpers/layer/full-color/toggleFullColorLayer';
 import { getData, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
+import { getLayerMaterialPresetValues } from '@core/helpers/materials/material-apply';
 import { getDefaultPreset } from '@core/helpers/presets/preset-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ConfigKey, ConfigKeyTypeMap, PresetModel } from '@core/interfaces/ILayerConfig';
@@ -29,7 +30,8 @@ export const applyDpiOverrides = (
 
   if (!configName) return false;
 
-  const preset = getDefaultPreset(configName, model, getData(layer, 'module'));
+  const preset =
+    getLayerMaterialPresetValues(layer) ?? getDefaultPreset(configName, model, getData(layer, 'module'));
   const oldOverrides = preset?.dpiOverrides?.[prevDpi];
   const newOverrides = preset?.dpiOverrides?.[newDpi];
 
