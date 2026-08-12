@@ -97,6 +97,7 @@ test('test beambox-preference', () => {
     'job-origin': 1,
     'keep-preview-result': false,
     low_power: 10,
+    'material-region-override': 'auto',
     model: 'fbb1b',
     'model-annotation': {},
     'module-offsets': {
@@ -139,6 +140,7 @@ test('test beambox-preference', () => {
     skip_prespray: false,
     snap_to_object_center: true,
     'swap-4c-ink-order': false,
+    'use-material-browser': true,
     'use-real-boundary': false,
     'use-union-boundary': true,
     use_ga_reorder: true,
