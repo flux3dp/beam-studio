@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: '검정 아크릴',
           brass: '황동',
           canvas: '캔버스',
-          canvas_fabric: '캔버스 원단',
           cardboard: '골판지',
           cardstock: '두꺼운 종이',
           copper: '구리',

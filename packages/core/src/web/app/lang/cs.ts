@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: 'Černý akryl',
           brass: 'Mosaz',
           canvas: 'Plátno',
-          canvas_fabric: 'Plátěná tkanina',
           cardboard: 'Lepenka',
           cardstock: 'Kartón',
           copper: 'Měď',

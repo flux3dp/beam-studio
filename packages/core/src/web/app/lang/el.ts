@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: 'Μαύρο ακρυλικό',
           brass: 'Ορείχαλκος',
           canvas: 'Καμβάς',
-          canvas_fabric: 'Ύφασμα καμβά',
           cardboard: 'Χαρτόνι',
           cardstock: 'Χοντρό χαρτί',
           copper: 'Χαλκός',

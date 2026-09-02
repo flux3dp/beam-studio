@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: 'Mica đen',
           brass: 'Đồng thau',
           canvas: 'Vải canvas',
-          canvas_fabric: 'Vải bạt',
           cardboard: 'Bìa carton',
           cardstock: 'Giấy bìa',
           copper: 'Đồng đỏ',

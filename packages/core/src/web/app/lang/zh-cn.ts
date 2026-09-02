@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: '黑色亚克力',
           brass: '黄铜',
           canvas: '画布',
-          canvas_fabric: '帆布',
           cardboard: '瓦楞纸',
           cardstock: '卡纸',
           copper: '紫铜',

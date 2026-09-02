@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: 'Acrylique noir',
           brass: 'Laiton',
           canvas: 'Toile',
-          canvas_fabric: 'Tissu de toile',
           cardboard: 'Carton',
           cardstock: 'Papier cartonné',
           copper: 'Cuivre',

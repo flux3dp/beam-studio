@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: '黒アクリル',
           brass: '真鍮',
           canvas: 'キャンバス',
-          canvas_fabric: 'キャンバス生地',
           cardboard: '段ボール',
           cardstock: '厚紙',
           copper: '銅',

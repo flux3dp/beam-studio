@@ -395,7 +395,6 @@ const lang: ILang = {
           black_acrylic: 'Akrilik Hitam',
           brass: 'Kuningan',
           canvas: 'Kanvas',
-          canvas_fabric: 'Kain Kanvas',
           cardboard: 'Kardus',
           cardstock: 'Kertas Karton',
           copper: 'Tembaga',
