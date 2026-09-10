@@ -14,6 +14,7 @@ const eventEmitters: Record<string, any> = {
   'top-bar-hints': null,
   'top-bar-menu': null,
   welcome: null,
+  tutorial: null,
   workarea: null,
   'zoom-block': null,
 };
