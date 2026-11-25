@@ -15,6 +15,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: jest.fn(),
+  openSteppingProgress: jest.fn(),
   popById: jest.fn(),
   update: jest.fn(),
 }));

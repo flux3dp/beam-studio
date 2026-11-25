@@ -16,6 +16,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: jest.fn(),
+  openSteppingProgress: jest.fn(),
   popById: jest.fn(),
   update: jest.fn(),
 }));
@@ -444,7 +445,8 @@ describe('AdorCalibration automatic solve steps', () => {
     expect(mockPopUpError).toHaveBeenCalledWith({ message: t.failed_to_calibrate_with_pictures });
     expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper);
     expect(progressCaller.popById).toHaveBeenCalledTimes(
-      (progressCaller.openNonstopProgress as jest.Mock).mock.calls.length,
+      (progressCaller.openNonstopProgress as jest.Mock).mock.calls.length +
+        (progressCaller.openSteppingProgress as jest.Mock).mock.calls.length,
     );
   });
 });

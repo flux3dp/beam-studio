@@ -272,15 +272,18 @@ const Beamo2Calibration = ({ currentData, isAdvanced, onClose, onSwitchToAdvance
                   return;
                 }
 
-                progressCaller.openNonstopProgress({
+                progressCaller.openSteppingProgress({
                   id: PROGRESS_ID,
                   message: tCalibration.auto_solve_pnp_locating,
+                  showTips: true,
                 });
 
                 try {
                   res = await autoSolvePnP({
                     exposureRounds: EXPOSURE_ROUNDS,
                     isCancelled: () => isUnmounted.current || isDoorOpened(),
+                    onProgress: (taken, total) =>
+                      progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
                     params: calibratingParam.current,
                     points: bm2PnPPoints,
                   });

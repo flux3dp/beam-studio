@@ -525,7 +525,11 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
           onNext={() => {}}
           process={async () => {
             try {
-              progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.auto_solve_pnp_locating });
+              progressCaller.openSteppingProgress({
+                id: PROGRESS_ID,
+                message: tCali.auto_solve_pnp_locating,
+                showTips: true,
+              });
 
               let res: Awaited<ReturnType<typeof autoSolvePnP>>;
 
@@ -534,6 +538,8 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
                   cameraIndex: 1,
                   dh: calibratingParam.current[keys.dh]!,
                   isCancelled: () => isUnmounted.current,
+                  onProgress: (taken, total) =>
+                    progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
                   params: calibratingParam.current,
                   points: solvePnPPoints,
                   ...(isHexaRf

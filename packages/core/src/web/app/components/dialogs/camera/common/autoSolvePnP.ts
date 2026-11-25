@@ -40,6 +40,7 @@ interface Options {
   /** see `autoLocateMarks`; omitted, one photo at the camera's exposure */
   exposureRounds?: ReadonlyArray<ReadonlyArray<number>>;
   isCancelled?: () => boolean;
+  onProgress?: (taken: number, total: number) => void;
   params: FisheyeCaliParameters;
   /** the four marks of each quadrant, mm */
   points: Record<Region, ReadonlyArray<readonly [number, number]>>;
@@ -56,6 +57,7 @@ const autoSolvePnP = async ({
   dh = 0,
   exposureRounds,
   isCancelled,
+  onProgress,
   params,
   points,
   rMax,
@@ -66,6 +68,7 @@ const autoSolvePnP = async ({
     cameraIndex,
     exposureRounds,
     isCancelled,
+    onProgress,
     params,
     refPoints,
     rMax,

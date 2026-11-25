@@ -286,6 +286,10 @@ To synchronize data between tabs:
 6. Use path aliases (@core/*) instead of relative imports for core packages
 7. When writing class member functions with `this`, prefer arrow functions to avoid `this` binding issues
 8. Follow basic accessibility practices: proper labels, focus management, keyboard navigation
+9. A progress dialog that can stay open for more than a few seconds should not sit still: show real progress
+   (`progressCaller.openSteppingProgress` + `update({ percentage })`) when the work has countable steps, and
+   otherwise something that changes over time — `showTips: true` rotates the app tips under the bar, and
+   `useTipIndex` (AI Generate) swaps the message as time passes. A bare `openNonstopProgress` is for short waits
 
 ## Areas Needing Improvement
 

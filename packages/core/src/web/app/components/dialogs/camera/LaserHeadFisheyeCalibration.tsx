@@ -229,7 +229,11 @@ const LaserHeadFisheyeCalibration = ({
         onNext={() => {}}
         process={async () => {
           try {
-            progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.auto_solve_pnp_locating });
+            progressCaller.openSteppingProgress({
+              id: PROGRESS_ID,
+              message: tCali.auto_solve_pnp_locating,
+              showTips: true,
+            });
 
             let located: Awaited<ReturnType<typeof autoLocateMarks>>;
             let pose: Awaited<ReturnType<typeof cameraCalibrationApi.solvePnPCalculate>> | undefined;
@@ -239,6 +243,7 @@ const LaserHeadFisheyeCalibration = ({
                 cameraIndex: 0,
                 exposureRounds: EXPOSURE_ROUNDS,
                 isCancelled: () => isUnmounted.current,
+                onProgress: (taken, total) => progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
                 params: calibratingParam.current,
                 refPoints: bb2PnPPoints,
                 rMax: R_MAX_MM,

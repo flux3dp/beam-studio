@@ -170,6 +170,19 @@ describe('autoLocateMarks', () => {
     expect(await run()).toEqual({ matched: 2, reason: 'NOT_ENOUGH_MARKS', rms: null, success: false });
   });
 
+  test('reports the photos taken against the most there can be', async () => {
+    const onProgress = jest.fn();
+
+    await run({ onProgress });
+
+    // success in the first round: the count stops short of the total
+    expect(onProgress.mock.calls).toEqual([
+      [0, 5],
+      [1, 5],
+      [2, 5],
+    ]);
+  });
+
   test('reports missing marks after both rounds', async () => {
     mockAutoPnPMatch.mockResolvedValue({ matched: 6, reason: 'NOT_ENOUGH_MARKS', rms: 0.3, success: false });
 
