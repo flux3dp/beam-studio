@@ -177,7 +177,7 @@ describe('LaserHeadFisheyeCalibration automatic solve step', () => {
     expect(options.cameraIndex).toBe(0);
     expect(options.refPoints).toBe(bb2PnPPoints);
     expect(options.rMax).toBe(0.2);
-    expect(options.exposureRounds).toEqual([[250], [100, 500]]);
+    expect(options.exposureRounds).toEqual([[500], [125], [2000], [50]]);
     expect(options.params).toEqual({ d: [[0]], k: [[1]] });
     expect(mockSolvePnPCalculate).toHaveBeenCalledWith(0, points, bb2PnPPoints);
     expect(utils.getByTestId('check-pnp')).toBeInTheDocument();

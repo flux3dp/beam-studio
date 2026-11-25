@@ -47,11 +47,13 @@ interface Props {
 
 const PROGRESS_ID = 'laser-head-fisheye-calibration';
 /**
- * Exposure rounds of the automatic step. One fbb2 found all 8 marks in a single photo at every exposure from
- * 100 to 800, with the best contrast at 200 to 300; above 800 marks wash out and stray blobs multiply, so the
- * second round stays below. Not measured on fhx2rf yet.
+ * Exposure rounds of the automatic step, one photo each, stopping at the first that completes the 8 marks.
+ * One fbb2 finds them in a single photo from 100 to 800 in a lit room and from 400 to 3200 with only the
+ * machine's own light, so 500 serves both; 125 is for a brighter room, 2000 for a unit with weaker lighting,
+ * and 50 is the camera's minimum. Above the range marks wash out and stray blobs multiply, so the long
+ * exposure comes after the short one. Not measured on fhx2rf yet.
  */
-const EXPOSURE_ROUNDS = [[250], [100, 500]] as const;
+const EXPOSURE_ROUNDS = [[500], [125], [2000], [50]] as const;
 /**
  * Residual limit for the 8 marks, mm. A homography through 8 points absorbs most of one wrong mark: correct
  * matches measured 0.03 to 0.10, one mark off by 1 mm gives 0.15 to 0.31.
