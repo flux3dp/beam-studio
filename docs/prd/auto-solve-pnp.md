@@ -7,7 +7,7 @@
 | **Created** | 2026-11-16 |
 | **Target product** | Beam Studio (desktop + web), fluxghost 2.5.9 |
 | **Owner area** | Camera calibration dialogs, fluxghost camera calibration API |
-| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`, `beamo2Calibration/autoSolvePnP.ts`, `camera/common/autoLocateMarks.ts`, `camera/common/showHighResidualAlert.ts`, `camera/LaserHeadFisheyeCalibration.tsx`, `camera/AdorCalibration/AdorCalibration.tsx`, `camera/common/SolvePnP.tsx`, `camera/common/useCamera.ts`, `camera/common/ProcessingDialog.tsx`, `camera/common/CheckPnP.tsx`; API client: `packages/core/src/web/helpers/api/camera-calibration.ts`; constants: `packages/core/src/web/app/constants/fisheyeCameraConstants.ts` (`bm2PnPPoints`, `getRegionalPoints`); exposure: `packages/core/src/web/helpers/device/camera/cameraExposure.ts`; engraving task: `packages/core/src/web/helpers/device-master.ts` (`doBeamo2Calibration`, `fcode/bm2-calibration.fc`, source `resources/calibration-tasks/bm2-calibration.beam`) |
+| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`, `common/autoSolvePnP.ts`, `camera/common/autoLocateMarks.ts`, `camera/common/showHighResidualAlert.ts`, `camera/LaserHeadFisheyeCalibration.tsx`, `camera/AdorCalibration/AdorCalibration.tsx`, `camera/common/SolvePnP.tsx`, `camera/common/useCamera.ts`, `camera/common/ProcessingDialog.tsx`, `camera/common/CheckPnP.tsx`; API client: `packages/core/src/web/helpers/api/camera-calibration.ts`; constants: `packages/core/src/web/app/constants/fisheyeCameraConstants.ts` (`bm2PnPPoints`, `getRegionalPoints`); exposure: `packages/core/src/web/helpers/device/camera/cameraExposure.ts`; engraving task: `packages/core/src/web/helpers/device-master.ts` (`doBeamo2Calibration`, `fcode/bm2-calibration.fc`, source `resources/calibration-tasks/bm2-calibration.beam`) |
 | **External repos** | fluxghost: `fluxghost/utils/camera/auto_pnp.py`, `tests/usage/test_auto_pnp.py`, `fluxghost/api/camera_calibration.py`, `fluxghost/utils/camera/corner_detection/find_corners.py`, `corner_detection/match_points.py`, `utils/camera/solve_pnp.py`, `docs/api/camera-calibration.md`, `tests/usage/test_camera_match_points.py`, `tools/ws_smoke.py` |
 
 ---
@@ -284,7 +284,7 @@ SOLVE_PNP_INSTRUCTION and the four SOLVE_PNP_xx steps collapse into one AUTO_SOL
 built on `ProcessingDialog`:
 
 1. Door check and `moveLaserHead` as SOLVE_PNP_INSTRUCTION does today.
-2. `autoSolvePnP` (`beamo2Calibration/autoSolvePnP.ts`) shoots in rounds, `EXPOSURE_ROUNDS` =
+2. `autoSolvePnP` (`common/autoSolvePnP.ts`) shoots in rounds, `EXPOSURE_ROUNDS` (in `Beamo2Calibration.tsx`) =
    `[75, 200]` then `[50, 125, 350, 500, 800]`. For each exposure of a round: set exposure,
    take a photo, send it to `auto_pnp_detect`, keep the returned `blobs` and `weak` lists.
 3. After each round, send every list collected so far and the 16 reference points to
@@ -433,7 +433,7 @@ after two exposures; 8 to 9 s after seven (about 95 blobs); up to 5 s for an 8-m
 `common/autoLocateMarks.ts` holds what the machines share: connect the camera, optionally
 select one (`cameraIndex`), handle exposure and auto exposure, shoot the rounds, detect, match,
 restore, disconnect. It returns the points and stops there; each dialog solves its own poses.
-`beamo2Calibration/autoSolvePnP.ts` is a caller like the others.
+`common/autoSolvePnP.ts` is a caller like the others.
 
 | | `fbm2` | `fbb2` / `fhx2rf` laser head | `ado1` |
 |---|---|---|---|
@@ -1022,6 +1022,6 @@ number of field units R_MAX blocks.
 | T14 | A11 | Hardware, `fbm2`: Back from CHECK_PNP then Skip, basic and advanced. The stuck spinner and the lost ChArUco result are fixed; the last change (status refresh in `releaseMachine`) not confirmed yet |
 | T16 | A12 | Hardware, laser-head camera. `fbb2`: 8 of 8 from one photo at 250, rms 0.046 mm. `fhx2rf`: 8 of 8 at 250 with auto exposure on, rms 0.105 mm; the two lower inner marks sit about 0.2 mm (3 px) off in CHECK_PNP, which matches the per-mark residual and was accepted. Covered mark and Back not recorded |
 | T17 | A13, A14 | Hardware, `ado1`, on a sheet carrying an old `fbb2` pattern: first run saved a wrong pose for the lower height (the old pattern, rms 0.05 mm); after the proportion check both heights match the new marks (0.071 and 0.055 mm offline on the same photos) and the preview is right |
-| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts` (12 tests) and `beamo2Calibration/autoSolvePnP.spec.ts` (4 tests). Passing. fluxghost `test_auto_pnp.py` now 22 tests, including the `ado1` photo of T17 |
+| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts` (12 tests) and `common/autoSolvePnP.spec.ts` (5 tests). Passing. fluxghost `test_auto_pnp.py` now 22 tests, including the `ado1` photo of T17 |
 | T15 | Edge cases table | Hardware, `fbm2`, auto exposure on: 16 marks found, auto exposure on again afterwards. Passed on one unit (2026-11-20) |
 | T12 | A9 | Beam Studio against a fluxghost built before #128: manual steps appear; against the new one with a covered mark: the alert, Cancel, and Calibrate Manually with the points on the marks. Not run on hardware. Specs: `common/showNotEnoughMarksAlert.spec.ts`, the starting points in `autoLocateMarks.spec.ts` and `autoSolvePnP.spec.ts`, and the manual choice in the three dialog specs (both heights on `ado1`); fluxghost `test_auto_pnp.py` (predicted within 10 px on an `fbm2` photo with two marks missing). `helpers/api/camera-calibration.spec.ts` (6 tests) covers the reply an old backend really sends |

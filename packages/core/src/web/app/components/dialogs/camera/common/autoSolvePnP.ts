@@ -1,24 +1,12 @@
-import { bm2PnPPoints } from '@core/app/constants/fisheyeCameraConstants';
 import type { AutoPnPFailReason } from '@core/helpers/api/camera-calibration';
 import { cameraCalibrationApi } from '@core/helpers/api/camera-calibration';
-import type { FisheyeCameraParametersV4Cali } from '@core/interfaces/FisheyePreview';
+import type { FisheyeCaliParameters } from '@core/interfaces/FisheyePreview';
 
-import autoLocateMarks from '../common/autoLocateMarks';
+import autoLocateMarks from './autoLocateMarks';
 
 const REGIONS = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'] as const;
 
 type Region = (typeof REGIONS)[number];
-
-/**
- * Exposure rounds. The lighting sits below the work area, so no single exposure shows every mark on every
- * unit: the first round covers the units measured (one needs 75 alone, one needs 75 + 200), the second is only
- * taken when marks are still missing and reaches both ways. 50 is the camera's minimum; on the units measured
- * nothing above 500 found a mark the lower values missed, 800 is there for a unit with weaker lighting.
- */
-export const EXPOSURE_ROUNDS = [
-  [75, 200],
-  [50, 125, 350, 500, 800],
-] as const;
 
 export type AutoSolvePnPResult =
   | {
@@ -45,16 +33,41 @@ const splitByRegion = (points: Array<[number, number]>) =>
     Array<[number, number]>
   >;
 
+interface Options {
+  cameraIndex?: number;
+  /** the height `solvePnPCalculate` gets */
+  dh?: number;
+  /** see `autoLocateMarks`; omitted, one photo at the camera's exposure */
+  exposureRounds?: ReadonlyArray<ReadonlyArray<number>>;
+  isCancelled?: () => boolean;
+  params: FisheyeCaliParameters;
+  /** the four marks of each quadrant, mm */
+  points: Record<Region, ReadonlyArray<readonly [number, number]>>;
+  rMax?: number;
+}
+
 /**
- * Locate the 16 engraved marks and solve the four quadrant poses without user input.
- * The camera must already be at the calibration position with the motors held.
+ * Locate the 16 marks of a four-quadrant layout (fbm2, the fbb2 / fhx2rf wide-angle camera) and solve the
+ * quadrant poses without user input. The camera must already be where the poses are wanted.
  */
-const autoSolvePnP = async (
-  params: FisheyeCameraParametersV4Cali,
-  isCancelled?: () => boolean,
-): Promise<AutoSolvePnPResult> => {
-  const refPoints = REGIONS.flatMap((region) => [...bm2PnPPoints[region]]) as Array<[number, number]>;
-  const located = await autoLocateMarks({ exposureRounds: EXPOSURE_ROUNDS, isCancelled, params, refPoints });
+const autoSolvePnP = async ({
+  cameraIndex,
+  dh = 0,
+  exposureRounds,
+  isCancelled,
+  params,
+  points,
+  rMax,
+}: Options): Promise<AutoSolvePnPResult> => {
+  const refPoints = REGIONS.flatMap((region) => points[region].map(([x, y]) => [x, y] as [number, number]));
+  const located = await autoLocateMarks({
+    cameraIndex,
+    exposureRounds,
+    isCancelled,
+    params,
+    refPoints,
+    rMax,
+  });
 
   if (!located.success) {
     const { initialPoints, ...failure } = located;
@@ -73,15 +86,15 @@ const autoSolvePnP = async (
 
   for (let i = 0; i < REGIONS.length; i++) {
     const region = REGIONS[i];
-    const points = located.points.slice(i * 4, i * 4 + 4);
+    const imgPoints = located.points.slice(i * 4, i * 4 + 4);
 
     if (isCancelled?.()) return { reason: 'CANCELLED', success: false };
 
-    const res = await cameraCalibrationApi.solvePnPCalculate(0, points, [...bm2PnPPoints[region]]);
+    const res = await cameraCalibrationApi.solvePnPCalculate(dh, imgPoints, refPoints.slice(i * 4, i * 4 + 4));
 
     if (!res.success) return { reason: 'SOLVE_PNP_FAILED', success: false };
 
-    result.imgPoints[region] = points;
+    result.imgPoints[region] = imgPoints;
     result.rvecs[region] = res.data.rvec;
     result.tvecs[region] = res.data.tvec;
   }

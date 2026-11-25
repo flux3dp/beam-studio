@@ -9,15 +9,17 @@ jest.mock('@core/helpers/api/camera-calibration', () => ({
 const mockAutoLocateMarks = jest.fn();
 
 jest.mock(
-  '../common/autoLocateMarks',
+  './autoLocateMarks',
   () =>
     (...args: any[]) =>
       mockAutoLocateMarks(...args),
 );
 
-import autoSolvePnP, { EXPOSURE_ROUNDS } from './autoSolvePnP';
+import autoSolvePnP from './autoSolvePnP';
 
 const params = { d: [[0]], k: [[1]] } as any;
+const exposureRounds = [[75], [50, 125]];
+const run = (options = {}) => autoSolvePnP({ exposureRounds, params, points: bm2PnPPoints, ...options });
 // 16 distinct points, in the order of the reference points: four per quadrant
 const points = Array.from({ length: 16 }, (_, i) => [i, i * 10] as [number, number]);
 
@@ -28,13 +30,14 @@ describe('autoSolvePnP', () => {
     mockSolvePnPCalculate.mockResolvedValue({ data: { rvec: [[1]], tvec: [[2]] }, success: true });
   });
 
-  test('locates the 16 marks with the beamo II exposure rounds and solves the four quadrants', async () => {
-    const res = await autoSolvePnP(params);
+  test('locates the 16 marks with the given exposure rounds and solves the four quadrants', async () => {
+    const res = await run();
 
     const [options] = mockAutoLocateMarks.mock.calls[0];
 
     expect(options.params).toBe(params);
-    expect(options.exposureRounds).toBe(EXPOSURE_ROUNDS);
+    expect(options.exposureRounds).toBe(exposureRounds);
+    expect(options.cameraIndex).toBeUndefined();
     expect(options.rMax).toBeUndefined();
     expect(options.refPoints).toHaveLength(16);
     expect(options.refPoints.slice(0, 4)).toEqual(bm2PnPPoints.topLeft);
@@ -61,10 +64,17 @@ describe('autoSolvePnP', () => {
     });
   });
 
+  test('shoots with the given camera and solves at the given height', async () => {
+    await run({ cameraIndex: 1, dh: 7 });
+
+    expect(mockAutoLocateMarks.mock.calls[0][0].cameraIndex).toBe(1);
+    expect(mockSolvePnPCalculate.mock.calls.map(([dh]) => dh)).toEqual([7, 7, 7, 7]);
+  });
+
   test('carries the high-residual flag', async () => {
     mockAutoLocateMarks.mockResolvedValue({ highResidual: true, points, rms: 1.8, success: true });
 
-    expect(await autoSolvePnP(params)).toMatchObject({ highResidual: true, rms: 1.8, success: true });
+    expect(await run()).toMatchObject({ highResidual: true, rms: 1.8, success: true });
     expect(mockSolvePnPCalculate).toHaveBeenCalledTimes(4);
   });
 
@@ -73,7 +83,7 @@ describe('autoSolvePnP', () => {
 
     mockAutoLocateMarks.mockResolvedValue(failure);
 
-    expect(await autoSolvePnP(params)).toEqual(failure);
+    expect(await run()).toEqual(failure);
     expect(mockSolvePnPCalculate).not.toHaveBeenCalled();
   });
 
@@ -85,7 +95,7 @@ describe('autoSolvePnP', () => {
       success: false,
     });
 
-    const res = await autoSolvePnP(params);
+    const res = await run();
 
     expect(res).toMatchObject({ matched: 14, reason: 'NOT_ENOUGH_MARKS', success: false });
     expect((res as any).imgPoints).toEqual({
@@ -98,7 +108,7 @@ describe('autoSolvePnP', () => {
   });
 
   test('solves no further quadrant once cancelled', async () => {
-    const res = await autoSolvePnP(params, () => mockSolvePnPCalculate.mock.calls.length >= 2);
+    const res = await run({ isCancelled: () => mockSolvePnPCalculate.mock.calls.length >= 2 });
 
     expect(res).toEqual({ reason: 'CANCELLED', success: false });
     expect(mockSolvePnPCalculate).toHaveBeenCalledTimes(2);
@@ -109,7 +119,7 @@ describe('autoSolvePnP', () => {
       .mockResolvedValueOnce({ data: { rvec: [[1]], tvec: [[2]] }, success: true })
       .mockResolvedValueOnce({ success: false });
 
-    expect(await autoSolvePnP(params)).toEqual({ reason: 'SOLVE_PNP_FAILED', success: false });
+    expect(await run()).toEqual({ reason: 'SOLVE_PNP_FAILED', success: false });
     expect(mockSolvePnPCalculate).toHaveBeenCalledTimes(2);
   });
 });

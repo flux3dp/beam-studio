@@ -128,7 +128,7 @@ No dragging: after the engraving a `ProcessingDialog` step finds the marks and s
 - The matcher uses `k`, `d` and the mark positions only, never the stored `rvec`/`tvec`, and assumes the
   image is not rotated by 90 / 180 degrees against the bed (Promark's `rotate180` is why it is not wired).
 - Per machine: `fbm2` 16 marks, own rounds, backend residual limit, four quadrant solves
-  (`beamo2Calibration/autoSolvePnP.ts`); laser head 8 marks, `EXPOSURE_ROUNDS` / `R_MAX_MM` at the top of
+  (`common/autoSolvePnP.ts`, shared with the wide-angle camera; `EXPOSURE_ROUNDS` in `Beamo2Calibration.tsx`); laser head 8 marks, `EXPOSURE_ROUNDS` / `R_MAX_MM` at the top of
   the dialog file, `cameraIndex: 0`; `ado1` 8 marks, own rounds, one automatic step per height.
 - Outcomes, same in the three dialogs: ok → next step · `UNSUPPORTED` (fluxghost without the commands;
   only `autoPnPDetect` reports it, any other error reply rejects) → the manual steps ·
@@ -239,7 +239,7 @@ on Save writes that sum and clears pnc.
 - `common/checkpointData.ts` — `getCheckpointData`, `applyCheckpointData`
 - `AdorCalibration/{index,AdorCalibration,CalibrateChessBoard,utils}.tsx` (`utils.ts`: `calibrateWithDevicePictures`, `calibrateFromDevicePictures`, `saveCheckPoint`, `getMaterialHeight`)
 - `common/autoLocateMarks.ts` (+ spec), `common/showHighResidualAlert.ts`
-- `beamo2Calibration/{index,Beamo2Calibration}.tsx`, `beamo2Calibration/autoSolvePnP.ts` (+ spec), `WideAngleCamera/index.tsx`, `PromarkCalibration.tsx`
+- `beamo2Calibration/{index,Beamo2Calibration}.tsx`, `common/autoSolvePnP.ts` (+ spec), `WideAngleCamera/index.tsx`, `PromarkCalibration.tsx`
 - `ManualConfiguration/{ManualConfiguration,CameraTab,FisheyeOffsetBlock,RegionOffsetGrid,LegacyCameraBlock,ModulesTab,PrintAndCutTab}.tsx`, `store.ts`, `offsetParams.ts` — PRD `docs/prd/manual-calibration-config.md`
 - `interfaces/FisheyePreview.d.ts`, `helpers/api/camera-calibration.ts`, `helpers/device/jsonDataHelper.ts`, `helpers/device/promark/promark-data-store.ts`, `helpers/device/promark/camera-rotation.ts`, `helpers/webcam-helper.ts`
 

@@ -9,7 +9,7 @@
 | **Created** | 2026-11-16 |
 | **Target product** | Beam Studio（桌面版 + 網頁版）、fluxghost 2.5.9 |
 | **Owner area** | 相機校正對話框、fluxghost 相機校正 API |
-| **Related code** | 對話框：`packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`、`beamo2Calibration/autoSolvePnP.ts`、`camera/common/autoLocateMarks.ts`、`camera/common/showHighResidualAlert.ts`、`camera/LaserHeadFisheyeCalibration.tsx`、`camera/AdorCalibration/AdorCalibration.tsx`、`camera/common/SolvePnP.tsx`、`camera/common/useCamera.ts`、`camera/common/ProcessingDialog.tsx`、`camera/common/CheckPnP.tsx`；API client：`packages/core/src/web/helpers/api/camera-calibration.ts`；常數：`packages/core/src/web/app/constants/fisheyeCameraConstants.ts`（`bm2PnPPoints`、`getRegionalPoints`）；曝光：`packages/core/src/web/helpers/device/camera/cameraExposure.ts`；雕刻工作：`packages/core/src/web/helpers/device-master.ts`（`doBeamo2Calibration`、`fcode/bm2-calibration.fc`，原始檔 `resources/calibration-tasks/bm2-calibration.beam`） |
+| **Related code** | 對話框：`packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`、`common/autoSolvePnP.ts`、`camera/common/autoLocateMarks.ts`、`camera/common/showHighResidualAlert.ts`、`camera/LaserHeadFisheyeCalibration.tsx`、`camera/AdorCalibration/AdorCalibration.tsx`、`camera/common/SolvePnP.tsx`、`camera/common/useCamera.ts`、`camera/common/ProcessingDialog.tsx`、`camera/common/CheckPnP.tsx`；API client：`packages/core/src/web/helpers/api/camera-calibration.ts`；常數：`packages/core/src/web/app/constants/fisheyeCameraConstants.ts`（`bm2PnPPoints`、`getRegionalPoints`）；曝光：`packages/core/src/web/helpers/device/camera/cameraExposure.ts`；雕刻工作：`packages/core/src/web/helpers/device-master.ts`（`doBeamo2Calibration`、`fcode/bm2-calibration.fc`，原始檔 `resources/calibration-tasks/bm2-calibration.beam`） |
 | **External repos** | fluxghost：`fluxghost/utils/camera/auto_pnp.py`、`tests/usage/test_auto_pnp.py`、`fluxghost/api/camera_calibration.py`、`fluxghost/utils/camera/corner_detection/find_corners.py`、`corner_detection/match_points.py`、`utils/camera/solve_pnp.py`、`docs/api/camera-calibration.md`、`tests/usage/test_camera_match_points.py`、`tools/ws_smoke.py` |
 
 ---
@@ -181,7 +181,7 @@
 SOLVE_PNP_INSTRUCTION 與四個 SOLVE_PNP_xx 步驟合併成一個建立在 `ProcessingDialog` 上的 AUTO_SOLVE_PNP 步驟：
 
 1. 門檢查與 `moveLaserHead`，與目前 SOLVE_PNP_INSTRUCTION 的做法相同。
-2. `autoSolvePnP`（`beamo2Calibration/autoSolvePnP.ts`）分輪拍攝，`EXPOSURE_ROUNDS` = `[75, 200]`，然後 `[50, 125, 350, 500, 800]`。一輪中的每個曝光：設定曝光、拍一張照片、送到 `auto_pnp_detect`、保留回傳的 `blobs` 與 `weak` 清單。
+2. `autoSolvePnP`（`common/autoSolvePnP.ts`）分輪拍攝，`EXPOSURE_ROUNDS`（在 `Beamo2Calibration.tsx`）= `[75, 200]`，然後 `[50, 125, 350, 500, 800]`。一輪中的每個曝光：設定曝光、拍一張照片、送到 `auto_pnp_detect`、保留回傳的 `blobs` 與 `weak` 清單。
 3. 每一輪之後，把到目前為止收集到的所有清單與 16 個參考點送到 `auto_pnp_match`。只有第一輪以 `NOT_ENOUGH_MARKS` 結束時才拍第二輪。
 4. 接受時，把 16 個影像點依象限分組寫入 `imgPoints1`，與手動步驟完全相同，對四個象限呼叫 `solvePnPCalculate`，然後繼續到不變的 SOLVE_OTHER_PNP 與 CHECK_PNP。姿態來自這一步時，CHECK_PNP 的 Back 回到 PUT_PAPER。
 5. 拒絕時，顯示原因並回到 PUT_PAPER。所有標記點都找到但殘差超過門檻不算拒絕：四個象限照樣求解，並詢問使用者（§7.4）。
@@ -229,7 +229,7 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 
 ### 7.3.1 8 個標記點的機型
 
-`common/autoLocateMarks.ts` 放各機型共用的部分：連接相機、視需要選擇相機（`cameraIndex`）、處理曝光與自動曝光、分輪拍攝、偵測、比對、還原、中斷連線。它回傳點就到此為止；每個對話框各自求解自己的姿態。`beamo2Calibration/autoSolvePnP.ts` 和其他的一樣是呼叫端。
+`common/autoLocateMarks.ts` 放各機型共用的部分：連接相機、視需要選擇相機（`cameraIndex`）、處理曝光與自動曝光、分輪拍攝、偵測、比對、還原、中斷連線。它回傳點就到此為止；每個對話框各自求解自己的姿態。`common/autoSolvePnP.ts` 和其他的一樣是呼叫端。
 
 | | `fbm2` | `fbb2` / `fhx2rf` 雷射頭 | `ado1` |
 |---|---|---|---|
@@ -515,6 +515,6 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 | T14 | A11 | 實機，`fbm2`：從 CHECK_PNP 按 Back 再按 Skip，基本與進階。卡住的轉圈畫面與遺失的 ChArUco 結果已修正；最後一項變更（`releaseMachine` 內的狀態更新）尚未確認 |
 | T16 | A12 | 實機，雷射頭相機。`fbb2`：在 250 的一張照片 8 個中的 8 個，rms 0.046 mm。`fhx2rf`：自動曝光開啟、在 250 下 8 個中的 8 個，rms 0.105 mm；下方內側兩個標記點在 CHECK_PNP 中偏了約 0.2 mm（3 px），與逐標記點的殘差相符，已接受。遮住標記點與 Back 未記錄 |
 | T17 | A13、A14 | 實機，`ado1`，在一張帶有舊 `fbb2` 圖樣的紙上：第一次執行為較低高度存下了錯誤的姿態（舊圖樣，rms 0.05 mm）；加上比例檢查之後，兩個高度都比對到新的標記點（同樣的照片離線為 0.071 與 0.055 mm），預覽正確 |
-| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts`（12 個測試）與 `beamo2Calibration/autoSolvePnP.spec.ts`（4 個測試）。通過。fluxghost `test_auto_pnp.py` 現在有 22 個測試，包含 T17 的 `ado1` 照片 |
+| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts`（12 個測試）與 `common/autoSolvePnP.spec.ts`（5 個測試）。通過。fluxghost `test_auto_pnp.py` 現在有 22 個測試，包含 T17 的 `ado1` 照片 |
 | T15 | 邊界情況表 | 實機，`fbm2`，自動曝光開啟：找到 16 個標記點，之後自動曝光再次開啟。一台通過（2026-11-20） |
 | T12 | A9 | Beam Studio 對上 #128 之前建置的 fluxghost：出現手動步驟；對上新的並遮住一個標記點：警示、取消，以及點落在標記點上的手動校正。未在實機上執行。Spec：`common/showNotEnoughMarksAlert.spec.ts`、`autoLocateMarks.spec.ts` 與 `autoSolvePnP.spec.ts` 的起始點，以及三個對話框 spec 裡的手動選擇（`ado1` 兩個高度）；fluxghost `test_auto_pnp.py`（缺兩個標記點的 `fbm2` 照片上，預測位置在 10 px 內）。`helpers/api/camera-calibration.spec.ts`（6 個測試）涵蓋舊後端實際送出的回覆 |
