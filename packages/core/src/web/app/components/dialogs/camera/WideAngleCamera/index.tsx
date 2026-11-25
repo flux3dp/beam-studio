@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import React, { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -69,7 +69,7 @@ const enum Step {
 const HX2_EXPOSURE_ROUNDS = [[10], [20], [40], [80], [5, 1], [160], [320], [640], [1280], [2560]];
 /**
  * fbb2, one unit: 80 in a lit room, 320 and 640 together with only the machine's own light. Below 40 the camera
- * no longer gets darker, and its fisheye calibration leaves 0.2 to 0.3 mm, well inside the backend limits
+ * no longer gets darker, and its fisheye calibration leaves 0.2 to 0.4 mm, well inside the backend limits
  */
 const BB2_EXPOSURE_ROUNDS = [[40], [80], [160], [320], [640], [1280], [2560]];
 /**
