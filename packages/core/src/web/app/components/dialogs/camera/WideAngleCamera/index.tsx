@@ -68,6 +68,11 @@ const enum Step {
  */
 const HX2_EXPOSURE_ROUNDS = [[10], [20], [40], [80], [5, 1], [160], [320], [640], [1280], [2560]];
 /**
+ * fbb2, one unit: 80 in a lit room, 320 and 640 together with only the machine's own light. Below 40 the camera
+ * no longer gets darker, and its fisheye calibration leaves 0.2 to 0.3 mm, well inside the backend limits
+ */
+const BB2_EXPOSURE_ROUNDS = [[40], [80], [160], [320], [640], [1280], [2560]];
+/**
  * fhx2rf: the pinhole calibration fixes k1 at 0, which leaves about 1.5 mm to the bed-wide homography the matching
  * fits; the quadrant solves absorb it, so only the matching needs wider limits
  */
@@ -544,7 +549,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
                   points: solvePnPPoints,
                   ...(isHexaRf
                     ? { exposureRounds: HX2_EXPOSURE_ROUNDS, rMax: HX2_R_MAX_MM, tightTol: HX2_TIGHT_TOL_MM }
-                    : {}),
+                    : { exposureRounds: BB2_EXPOSURE_ROUNDS }),
                 });
               } finally {
                 progressCaller.popById(PROGRESS_ID);
