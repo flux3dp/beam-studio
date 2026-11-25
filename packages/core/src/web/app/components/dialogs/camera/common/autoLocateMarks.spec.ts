@@ -96,11 +96,11 @@ describe('autoLocateMarks', () => {
     expect(mockDisconnectCamera).toHaveBeenCalledTimes(1);
   });
 
-  test('passes the residual limit and selects the camera when asked', async () => {
-    await run({ cameraIndex: 0, rMax: 0.2 });
+  test('passes the limits and selects the camera when asked', async () => {
+    await run({ cameraIndex: 0, rMax: 0.2, tightTol: 5 });
 
     expect(mockSetCamera).toHaveBeenCalledWith(0);
-    expect(mockAutoPnPMatch.mock.calls[0][3]).toBe(0.2);
+    expect(mockAutoPnPMatch.mock.calls[0].slice(3)).toEqual([0.2, 5]);
 
     mockSetCamera.mockResolvedValue(false);
     expect(await run({ cameraIndex: 0 })).toEqual({ reason: 'NO_IMAGE', success: false });

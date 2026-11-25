@@ -44,6 +44,7 @@ interface Options {
   /** the four marks of each quadrant, mm */
   points: Record<Region, ReadonlyArray<readonly [number, number]>>;
   rMax?: number;
+  tightTol?: number;
 }
 
 /**
@@ -58,6 +59,7 @@ const autoSolvePnP = async ({
   params,
   points,
   rMax,
+  tightTol,
 }: Options): Promise<AutoSolvePnPResult> => {
   const refPoints = REGIONS.flatMap((region) => points[region].map(([x, y]) => [x, y] as [number, number]));
   const located = await autoLocateMarks({
@@ -67,6 +69,7 @@ const autoSolvePnP = async ({
     params,
     refPoints,
     rMax,
+    tightTol,
   });
 
   if (!located.success) {

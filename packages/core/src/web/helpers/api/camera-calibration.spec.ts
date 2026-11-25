@@ -150,13 +150,13 @@ describe('cameraCalibrationApi auto PnP commands', () => {
     expect(await promise).toEqual({ reason: 'NO_DATA', success: false });
   });
 
-  test('autoPnPMatch sends the lists with the residual limit and returns the points', async () => {
-    const promise = cameraCalibrationApi.autoPnPMatch([[0, 0]], [[[1, 2, 3, 4]]], [[]], 0.2);
+  test('autoPnPMatch sends the lists with the limits and returns the points', async () => {
+    const promise = cameraCalibrationApi.autoPnPMatch([[0, 0]], [[[1, 2, 3, 4]]], [[]], 0.2, 5);
 
     await flush();
 
     expect(mockSend).toHaveBeenLastCalledWith(
-      `auto_pnp_match ${JSON.stringify({ blobs: [[[1, 2, 3, 4]]], r_max: 0.2, ref_points: [[0, 0]], weak: [[]] })}`,
+      `auto_pnp_match ${JSON.stringify({ blobs: [[[1, 2, 3, 4]]], r_max: 0.2, ref_points: [[0, 0]], tight_tol: 5, weak: [[]] })}`,
     );
     socketOptions.onMessage({ filled: 0, matched: 1, points: [[1, 2]], rms: 0.1, status: 'ok' });
 

@@ -43,6 +43,8 @@ interface Options {
   refPoints: Array<[number, number]>;
   /** residual limit in mm for `HIGH_RESIDUAL`; the backend default suits 16 marks, 8-mark layouts pass their own */
   rMax?: number;
+  /** settling tolerance in mm, for a camera whose `k` / `d` leave more than the backend default to the homography */
+  tightTol?: number;
 }
 
 const locate = async ({
@@ -52,6 +54,7 @@ const locate = async ({
   params,
   refPoints,
   rMax,
+  tightTol,
 }: Options): Promise<AutoLocateMarksResult> => {
   const blobs: AutoPnPBlob[][] = [];
   const weak: AutoPnPBlob[][] = [];
@@ -148,7 +151,7 @@ const locate = async ({
 
       if (isCancelled?.()) return { reason: 'CANCELLED', success: false };
 
-      matchRes = await cameraCalibrationApi.autoPnPMatch(refPoints, blobs, weak, rMax);
+      matchRes = await cameraCalibrationApi.autoPnPMatch(refPoints, blobs, weak, rMax, tightTol);
 
       if (isCancelled?.()) return { reason: 'CANCELLED', success: false };
 

@@ -409,13 +409,15 @@ class CameraCalibrationApi {
    * Tell which blob is which mark. `blobs` and `weak` are one `autoPnPDetect` result per exposure;
    * `points` comes back ordered like `refPoints` and feeds `solvePnPCalculate`. `filled` counts the
    * marks that were only found among the weak candidates, next to their predicted position.
-   * `rMax` (mm) replaces the backend's residual limit for `HIGH_RESIDUAL`.
+   * `rMax` (mm) replaces the backend's residual limit for `HIGH_RESIDUAL`, `tightTol` (mm) its settling
+   * tolerance (fluxghost 2.5.9); a camera whose `k` / `d` leave more to the homography passes wider ones.
    */
   autoPnPMatch = (
     refPoints: Array<[number, number]>,
     blobs: AutoPnPBlob[][],
     weak: AutoPnPBlob[][] = [],
     rMax?: number,
+    tightTol?: number,
   ): Promise<
     | { filled: number; matched: number; points: Array<[number, number]>; rms: number; success: true }
     | {
@@ -438,7 +440,9 @@ class CameraCalibrationApi {
       };
       this.events.onError = (response) => reject(response);
       this.events.onFatal = (response) => reject(response);
-      this.ws.send(`auto_pnp_match ${JSON.stringify({ blobs, r_max: rMax, ref_points: refPoints, weak })}`);
+      this.ws.send(
+        `auto_pnp_match ${JSON.stringify({ blobs, r_max: rMax, ref_points: refPoints, tight_tol: tightTol, weak })}`,
+      );
     });
 
   checkPnP = (
