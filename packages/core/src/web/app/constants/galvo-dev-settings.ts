@@ -65,6 +65,8 @@ export interface GalvoDevConfig {
    */
   galvo_end_skip_dots: number;
   galvo_end_skip_min_run: number;
+  /** How long the beam stands on each of those visited dots, us. 0 is the dot's own dwell. */
+  galvo_end_skip_visit: number;
   /** K-pass walk: range and per-pass spread of the horizontal seams, mm. */
   galvo_hseam_spread: number;
   galvo_hseam_walk: number;
@@ -442,8 +444,21 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     min: 0,
     step: 1,
     tooltip:
-      '夠長的段，最後這幾顆只移動、不出光（每顆停 40 µs），讓餘光去打它們，消掉關光側的深溝。' +
+      '夠長的段，最後這幾顆只移動、不出光（停留時間見下一欄），讓餘光去打它們，消掉關光側的深溝。' +
       '預設 3 是 80 µs 測試用的值（test118）；60 µs 的 2、40 µs 的 0 是推定值。0 則不處理。',
+  },
+  {
+    default: 0,
+    group: 'dots',
+    key: 'galvo_end_skip_visit',
+    kind: 'number',
+    label: '只走不打的停留時間',
+    max: 65535,
+    min: 0,
+    tooltip:
+      '光束在每顆「只走不打」的點上停多久。0 表示和打點時間相同，讓這幾顆的節奏和正常的點一樣（控制卡另外會加上跳躍延遲）。' +
+      'test130 之前的測試一律用 40，那個值沒有比較過；跳躍延遲調小時，停留太短會讓這幾顆明顯偏弱。',
+    unit: 'us',
   },
   {
     default: 20,

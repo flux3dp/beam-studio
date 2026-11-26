@@ -80,6 +80,7 @@ describe('test galvo-dev-settings', () => {
       'galvo_start_comp_gain',
       'galvo_start_comp_max',
       'galvo_end_skip_dots',
+      'galvo_end_skip_visit',
       'galvo_end_skip_min_run',
       'galvo_short_run_off_factor',
       'galvo_list_end_wait',
@@ -96,6 +97,8 @@ describe('test galvo-dev-settings', () => {
     expect(galvoDevDefaults).toMatchObject({
       galvo_end_skip_dots: 3,
       galvo_end_skip_min_run: 20,
+      // 0 = as long as the dot's own dwell
+      galvo_end_skip_visit: 0,
       galvo_list_end_wait: 2000,
       galvo_short_run_off_factor: 5,
       galvo_start_comp: true,

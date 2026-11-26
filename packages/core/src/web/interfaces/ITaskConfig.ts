@@ -123,6 +123,7 @@ export type TFcodeOptionalConfig = Partial<{
    */
   galvo_end_skip_dots: number;
   galvo_end_skip_min_run: number;
+  galvo_end_skip_visit: number;
   /**
    * Field lens size in mm, from the mounted head's own config on the machine. Not a developer
    * override: it decides how far the galvo reaches, the block size and whether the drawing is

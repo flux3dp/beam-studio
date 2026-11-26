@@ -45,6 +45,7 @@ problem; a new tone table.
 | `galvo_start_comp_max` | us | 480 | Cap of what is owed; what a list's first run owes |
 | `galvo_end_skip_dots` | int | **3** | Long runs: last M dots visited, not fired |
 | `galvo_end_skip_min_run` | int, dots | 20 | A run of at least this many dots is long |
+| `galvo_end_skip_visit` | us | 0 | How long the beam stands on each visited dot; 0 = the dot's dwell (added 2026-11-26; the tests up to test130 used a fixed 40) |
 | `galvo_short_run_off_factor` | number | **5** | Short runs: hold on the last dot until the gate has been closed factor × dwell |
 | `galvo_list_end_wait` | us | **2000** | Wait before a list ends |
 | `galvo_jump_delay_min` / `_max` | us | 200 / 400 | Card jump delay at 0 mm / at the limit |
@@ -71,7 +72,8 @@ share `galvo_blank_jump_min`).
 4. Every pulse, warm-up or not, takes its dwell off `owed` (floor 0).
 
 **End** — a run of ≥ `galvo_end_skip_min_run` dots: its last M dots are jumped to and waited on 40 us each,
-not fired. A shorter run: all dots fired, then a wait of `factor × dwell − laser off delay` (if positive) on
+not fired (2026-11-26: the wait is the dot's dwell by default, `galvo_end_skip_visit` overrides; swiftray
+`03e0cf4`). A shorter run: all dots fired, then a wait of `factor × dwell − laser off delay` (if positive) on
 the last dot.
 
 **List end** — `LONG_DELAY(galvo_list_end_wait)` before `DISABLE_LASER`.
