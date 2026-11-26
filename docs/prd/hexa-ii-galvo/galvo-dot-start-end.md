@@ -45,7 +45,7 @@ problem; a new tone table.
 | `galvo_start_comp_max` | us | 480 | Cap of what is owed; what a list's first run owes |
 | `galvo_end_skip_dots` | int | **3** | Long runs: last M dots visited, not fired |
 | `galvo_end_skip_min_run` | int, dots | 20 | A run of at least this many dots is long |
-| `galvo_end_skip_visit` | us | 0 | How long the beam stands on each visited dot; 0 = the dot's dwell (added 2026-11-26; the tests up to test130 used a fixed 40) |
+| `galvo_end_skip_visit` | us | **80** | How long the beam stands on each visited dot; 0 = the dot's dwell. 80 chosen by the user after test131 (40) / test132 (80), 2026-11-26; the tests up to test131 used 40 |
 | `galvo_short_run_off_factor` | number | **5** | Short runs: hold on the last dot until the gate has been closed factor × dwell |
 | `galvo_list_end_wait` | us | **2000** | Wait before a list ends |
 | `galvo_jump_delay_min` / `_max` | us | 200 / 400 | Card jump delay at 0 mm / at the limit |

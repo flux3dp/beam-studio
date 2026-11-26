@@ -65,7 +65,7 @@ export interface GalvoDevConfig {
    */
   galvo_end_skip_dots: number;
   galvo_end_skip_min_run: number;
-  /** How long the beam stands on each of those visited dots, us. 0 is the dot's own dwell. */
+  /** How long the beam stands on each of those visited dots, us (80 by default). 0 is the dot's own dwell. */
   galvo_end_skip_visit: number;
   /** K-pass walk: horizontal seams follow the cheapest path through the picture, up to _range mm from their line. */
   galvo_hseam_min_cost: boolean;
@@ -456,7 +456,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
       '預設 3 是 80 µs 測試用的值（test118）；60 µs 的 2、40 µs 的 0 是推定值。0 則不處理。',
   },
   {
-    default: 0,
+    default: 80,
     group: 'dots',
     key: 'galvo_end_skip_visit',
     kind: 'number',
@@ -464,8 +464,9 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     max: 65535,
     min: 0,
     tooltip:
-      '光束在每顆「只走不打」的點上停多久。0 表示和打點時間相同，讓這幾顆的節奏和正常的點一樣（控制卡另外會加上跳躍延遲）。' +
-      'test130 之前的測試一律用 40，那個值沒有比較過；跳躍延遲調小時，停留太短會讓這幾顆明顯偏弱。',
+      '光束在每顆「只走不打」的點上停多久（控制卡另外會加上跳躍延遲）。預設 80 是 test132 用的值（80 µs 的點）；' +
+      '填 0 表示和圖層的打點時間相同。test130 之前的測試用 40，那個值沒有比較過；' +
+      '跳躍延遲調小時，停留太短會讓這幾顆明顯偏弱。',
     unit: 'us',
   },
   {
