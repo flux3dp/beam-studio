@@ -4,12 +4,12 @@
 
 | | |
 |---|---|
-| **Status** | 已於 2.7.5 實作，搭配 fluxghost 2.5.9（自動步驟為 flux3dp/fluxghost#128，手動選項起始用的預測位置為 #130），涵蓋 `fbm2`（16 個標記點）、`fbb2` / `fhx2rf` 雷射頭相機與 `ado1`（8 個標記點）。實機（2026-11-19 / 20）：三台 `fbm2`、一台 `fbb2`、一台 `fhx2rf`、一台 `ado1`，各用自己的 `k` / `d`（§11、§12）。未包含：Promark（標記點大小與偵測器，決策 12）與 `fbb2` / `fhx2rf` 廣角相機（決策 1）。待辦：舊後端退回路徑與缺標記點後手動選項的實機測試（§12 T12）、`ado1` 的曝光輪經由 Beam Studio 的實機測試（§7.3.1）、決策 8 |
+| **Status** | 已於 2.7.5 實作，搭配 fluxghost 2.5.9（自動步驟為 flux3dp/fluxghost#128，手動選項起始用的預測位置為 #130），涵蓋 `fbm2`（16 個標記點）、`fbb2` / `fhx2rf` 雷射頭相機與 `ado1`（8 個標記點）。實機（2026-11-19 / 20）：三台 `fbm2`、一台 `fbb2`、一台 `fhx2rf`、一台 `ado1`，各用自己的 `k` / `d`（§11、§12）。`fbb2` / `fhx2rf` 廣角相機（16 個標記點、兩個高度，§7.3.2）在自己的 PR 跟上，需要 fluxghost 2.5.9；實機（2026-11-25）：一台 `fhx2rf`、一台 `fbb2`，開燈與暗室。未包含：Promark（標記點大小與偵測器，決策 12）。待辦：舊後端退回路徑與缺標記點後手動選項的實機測試（§12 T12）、`ado1` 的曝光輪經由 Beam Studio 的實機測試（§7.3.1）、決策 8 |
 | **Author** | Beam Studio team |
 | **Created** | 2026-11-16 |
-| **Target product** | Beam Studio（桌面版 + 網頁版）、fluxghost 2.5.9 |
+| **Target product** | Beam Studio（桌面版 + 網頁版）、fluxghost 2.5.9（手動選項用的 `predicted`；廣角相機用的針孔模型去畸變與 `tight_tol`） |
 | **Owner area** | 相機校正對話框、fluxghost 相機校正 API |
-| **Related code** | 對話框：`packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`、`common/autoSolvePnP.ts`、`camera/common/autoLocateMarks.ts`、`camera/common/showHighResidualAlert.ts`、`camera/LaserHeadFisheyeCalibration.tsx`、`camera/AdorCalibration/AdorCalibration.tsx`、`camera/common/SolvePnP.tsx`、`camera/common/useCamera.ts`、`camera/common/ProcessingDialog.tsx`、`camera/common/CheckPnP.tsx`；API client：`packages/core/src/web/helpers/api/camera-calibration.ts`；常數：`packages/core/src/web/app/constants/fisheyeCameraConstants.ts`（`bm2PnPPoints`、`getRegionalPoints`）；曝光：`packages/core/src/web/helpers/device/camera/cameraExposure.ts`；雕刻工作：`packages/core/src/web/helpers/device-master.ts`（`doBeamo2Calibration`、`fcode/bm2-calibration.fc`，原始檔 `resources/calibration-tasks/bm2-calibration.beam`） |
+| **Related code** | 對話框：`packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`、`common/autoSolvePnP.ts`、`camera/WideAngleCamera/index.tsx`、`camera/common/autoLocateMarks.ts`、`camera/common/showHighResidualAlert.ts`、`camera/LaserHeadFisheyeCalibration.tsx`、`camera/AdorCalibration/AdorCalibration.tsx`、`camera/common/SolvePnP.tsx`、`camera/common/useCamera.ts`、`camera/common/ProcessingDialog.tsx`、`camera/common/CheckPnP.tsx`；API client：`packages/core/src/web/helpers/api/camera-calibration.ts`；常數：`packages/core/src/web/app/constants/fisheyeCameraConstants.ts`（`bm2PnPPoints`、`getRegionalPoints`）；曝光：`packages/core/src/web/helpers/device/camera/cameraExposure.ts`；雕刻工作：`packages/core/src/web/helpers/device-master.ts`（`doBeamo2Calibration`、`fcode/bm2-calibration.fc`，原始檔 `resources/calibration-tasks/bm2-calibration.beam`） |
 | **External repos** | fluxghost：`fluxghost/utils/camera/auto_pnp.py`、`tests/usage/test_auto_pnp.py`、`fluxghost/api/camera_calibration.py`、`fluxghost/utils/camera/corner_detection/find_corners.py`、`corner_detection/match_points.py`、`utils/camera/solve_pnp.py`、`docs/api/camera-calibration.md`、`tests/usage/test_camera_match_points.py`、`tools/ws_smoke.py` |
 
 ---
@@ -19,6 +19,8 @@
 魚眼相機校正的最後一步是 solve-PnP：機器在已知的雷射座標雕刻標記點，相機拍下它們，再把每個標記點的影像位置與它的雷射座標配對，算出相機姿態（`rvec`、`tvec`）。目前的配對是半自動的。fluxghost 提出標記點位置，使用者逐一確認或拖曳。在 beamo II（`fbm2`）上是四個對話框、每個四個標記點。
 
 本 PRD 先在 beamo II 上把配對改為全自動：雕刻一次，以不同曝光拍兩張照片（只有缺標記點時才再拍五張），從「Start Engrave」到最後的檢查之間不需使用者操作。這一步不會自行退回到拖曳：結果只有兩種，校正解出來，或是失敗並說明原因。缺標記點之後，使用者可以重新雕刻，或選擇手動步驟，手動步驟會從已找到的標記點開始（決策 4）。
+
+同一個步驟接著用在 `fbb2` / `fhx2rf` 雷射頭相機與 `ado1`（8 個標記點，§7.3.1），以及 `fbb2` / `fhx2rf` 廣角相機（16 個標記點、兩個平台高度，§7.3.2）。
 
 三個設計選擇決定了其餘部分：
 
@@ -72,7 +74,7 @@
 
 **目標**
 
-- G1. 在 `fbm2` 以及 `fbb2` / `fhx2rf` 雷射頭相機上，從開始雕刻到最後的檢查畫面之間，使用者什麼都不用做。在 `ado1` 上，只需要在兩個高度之間墊高材料。
+- G1. 在 `fbm2` 以及 `fbb2` / `fhx2rf` 雷射頭相機上，從開始雕刻到最後的檢查畫面之間，使用者什麼都不用做。在 `ado1` 上，只需要在兩個高度之間墊高材料。在 `fbb2` / `fhx2rf` 廣角相機上，只需要在雕刻後開啟門蓋，並確認每個高度的檢查畫面。
 - G2. 自動流程中任何地方都不需手動拖曳點。失敗就是一則訊息加上重試。手動步驟留給沒有新指令的後端，以及使用者在缺標記點之後自己選擇時（決策 4）。
 - G3. 錯誤的校正絕不會被默默接受：接受的前提是量到的殘差低於門檻。
 - G4. 跨機台都能用，不需每台各自的像素常數。
@@ -82,9 +84,9 @@
 
 - 更改內參校正（ChArUco）步驟。
 - 更改雕刻圖樣，或在執行時產生工作檔（決策 3）。標記點大小是另一個問題（決策 11）。
-- 第一版不含 Promark 與 `fbb2` / `fhx2rf` 廣角相機（決策 1 與 12）。
+- Promark（決策 12）。`fbb2` / `fhx2rf` 廣角相機沒有放進第一版，有自己的 PR（決策 1、§7.3.2）。
 - 移除 `SolvePnP` 元件。其他對話框仍在使用。
-- 自動搜尋曝光。每個機型固定兩輪就夠（決策 7）。
+- 依照片決定曝光（測光、回饋）。曝光是每顆相機固定的清單。環境光讓可用曝光移動的幅度超過它本身的寬度時，清單是一條階梯，拍到補齊標記點的那一張就停（決策 7 與 13）。
 
 ---
 
@@ -124,11 +126,15 @@
 
 **A10（S7）殘差過高。** 在 fluxghost 把 `R_MAX_MM` 調低（0.1）來強制觸發，再執行 A1。結果：出現警告說明驗證誤差偏大，有兩個按鈕。Continue Anyway 帶著找到的 16 個點繼續到 CHECK_PNP。Calibrate Camera (Advanced) 關閉對話框並從第一步（PRE_CHESSBOARD）開啟進階流程，中間會釋放機器。在進階模式，同一個警告建議重新拍攝校正圖樣，第二個按鈕回到 PRE_CHESSBOARD。關掉警告（Esc）則對話框停在 PUT_PAPER。
 
-**A12 雷射頭相機（`fbb2`、`fhx2rf`）。** 基本模式的 Calibrate Camera，白紙，Start Engrave。結果：沒有拖曳畫面；CHECK_PNP 開啟，格線落在 8 個標記點上。只拍一張就夠時 console 那一行顯示 `exposures: [250]`，第二輪之後顯示 `[250, 100, 500]`，`restoredTo` 是相機原本的曝光。自動曝光原本開啟時（`wasAutoExposure: true`），結束後會再次開啟。在 CHECK_PNP 按 Back 回到 PUT_PAPER。遮住一個標記點：`NOT_ENOUGH_MARKS` 並顯示「7 of 8」，回到 PUT_PAPER。
+**A12 雷射頭相機（`fbb2`、`fhx2rf`）。** 基本模式的 Calibrate Camera，白紙，Start Engrave。結果：沒有拖曳畫面；CHECK_PNP 開啟，格線落在 8 個標記點上。只拍一張就夠時 console 那一行顯示 `exposures: [500]`，第二輪之後顯示 `[500, 125]`，`restoredTo` 是相機原本的曝光。自動曝光原本開啟時（`wasAutoExposure: true`），結束後會再次開啟。在 CHECK_PNP 按 Back 回到 PUT_PAPER。遮住一個標記點：`NOT_ENOUGH_MARKS` 並顯示「7 of 8」，回到 PUT_PAPER。
 
 **A13 Ador。** 基本模式的 Calibrate Camera。結果：第一次雕刻後對話框直接進入 Elevate 步驟；第二次雕刻後儲存參數。兩個高度都沒有拖曳畫面。第二個高度缺標記點：顯示訊息，然後再次進入 Elevate 步驟（第一個高度保留）。之後在較低與墊高的材料高度檢查預覽：Ador 沒有 CHECK_PNP，預覽是唯一的檢查。
 
 **A14 重複使用的紙（8 個標記點）。** 在一張已經有其他機型圖樣標記點的紙上執行 A12 或 A13。結果：使用新的標記點，或是因標記點數量或殘差而失敗；絕不會存下由舊圖樣得出的姿態。
+
+**A15 廣角相機（`fbb2`、`fhx2rf`）。** Calibration 選單 → Calibrate Camera (Wide-Angle Camera)。機器已有參數時略過圖案拍攝（或照常拍攝），放紙，Start Engrave。結果：出現只有一行「開啟門蓋」、沒有動畫的說明頁；按 Next 後出現每拍一張就前進的進度條，下方輪播小提示，接著開啟對焦高度的 CHECK_PNP，格線落在 16 個標記點上。在它上面按 Next 會直接把平台降 40 mm、不再出現說明頁，再找一次標記點並開啟較低高度的 CHECK_PNP；在那裡按 Next 會儲存 `wide-angle.json` 並升回平台。兩個高度都沒有拖曳畫面。標題共五步，每個高度一個編號。每個高度的 console 那一行列出拍過的曝光，起始值之後由低到高，`restoredTo` 是相機原本的曝光。關掉室內燈重做一次：照片比較多張，結果相同。
+
+**A16 廣角相機的失敗情況。** (a) 按 Next 前遮住一個標記點：訊息顯示「15 of 16」，回到那一行說明；按 Next 重試。(b) 在較低高度做同樣的事：平台先升回去，顯示較低高度的說明頁，按 Next 再降一次。(c) 殘差過高（用 `R_MAX_MM` 強制觸發）：警告建議重拍校正圖案；Continue Anyway 進入該高度的 CHECK_PNP，在較低高度時會先把平台降回去。(d) 自動解出後在 CHECK_PNP 按 Back 會回到該高度的說明頁，不是拖曳畫面。(e) 進度條出現時關閉對話框：拍攝在下一張照片前停止，之後不再發生任何事。
 
 **A11 從 PUT_PAPER 重試。** 經由自動步驟到達 CHECK_PNP，按 Back，再按 Skip（或 Start Engrave）。結果：不會出現機器使用中的提示，自動步驟再次執行；在進階模式仍使用 ChArUco 的結果。`NOT_ENOUGH_MARKS` 失敗之後也一樣。
 
@@ -144,6 +150,8 @@
 | 相機自動曝光開啟 | 第一張照片前關閉，曝光值還原之後再開啟 |
 | 讀不到自動曝光狀態（舊韌體、逾時） | 視為關閉；流程繼續 |
 | 自動步驟內拋出任何錯誤 | `failed_to_calibrate_with_pictures`，回到 PUT_PAPER；這一步絕不會停在轉圈畫面 |
+| 廣角相機，環境比量測過的亮很多 | `fhx2rf` 可以降到曝光 1。`fbb2` 低於約 40 就不會再變暗，而開燈的房間在這個值單張已經少 3 到 4 個標記點：再亮的話這一步會因標記點數量而失敗，使用者得遮光或關燈 |
+| 廣角相機，只有機器自己的燈 | 沒有任何單張拍得到全部標記點（`fhx2rf` 的龍門遮住上排，燈條把下排洗白）；階梯分多張把它們找齊 |
 
 ---
 
@@ -166,11 +174,19 @@
 | `camera/index.tsx`（`key`、`onSwitchToAdvanced`） | 從選單與缺少參數的警示呼叫的 `showLaserHeadFisheyeCalibration(device, false / true)`：同一個對話框、同樣的 resolve 值 |
 | `AdorCalibration/AdorCalibration.tsx`（兩個自動步驟；兩個 `SolvePnP` 步驟的 `onNext` 內容移到 `handleFirstPose` / `handleSecondPose`） | 手動的 SOLVE_PNP_1 與 SOLVE_PNP_2：同樣的檢查點、迴歸與儲存的 V2 參數。PREPARE_CALIBRATION、CALIBRATE（ChArUco 與原廠棋盤格）不變 |
 | `AdorCalibration/index.tsx`（`key`、`onSwitchToAdvanced`、`replaceOpenDialog`） | 從選單、工廠模式呼叫的 `showAdorCalibration()`：對話框已開啟時仍回傳 `false` |
+| `WideAngleCamera/index.tsx`（兩個 AUTO_SOLVE_PNP 步驟；說明頁縮成一行；標題共 5 步） | PREPARE_MATERIALS、CALIBRATE_CHARUCO、PUT_PAPER、SOLVE_OTHER_PNP、CHECK_PNP、SOLVE_EXTRINSIC_REGRESSION 與存下的 V4 `wide-angle.json` 不變。八個 SOLVE_PNP_xx 拖曳步驟不變，只有後端沒有這些指令時才會到達；新步驟加在 enum 最後，所以它們的 `next` / `prev` 順序不變 |
+| | 平台結束時回到起點：每條離開較低高度的路徑都會再升 40 mm（失敗、殘差過高、Back），和手動流程從 SOLVE_PNP_TL_2 的做法一樣 |
+| `common/autoSolvePnP.ts`（從 `beamo2Calibration/` 搬來，改為選項物件） | `Beamo2Calibration.tsx` — 同樣的曝光輪、同樣的 16 個標記點、在 dh 0 解姿態 |
+| `common/autoLocateMarks.ts`（新增 `tightTol`、`onProgress`） | `LaserHeadFisheyeCalibration.tsx`、`AdorCalibration.tsx`、`autoSolvePnP.ts` — 兩者都不傳的呼叫端沒有任何變化；請求中不會帶 `tight_tol` |
+| `helpers/api/camera-calibration.ts`（`autoPnPMatch` 接受 `tightTol`） | 其他呼叫端送出的請求與之前相同 |
+| `Beamo2Calibration.tsx`、`LaserHeadFisheyeCalibration.tsx`、`AdorCalibration.tsx`（找點時的進度） | 步驟流程相同；進度視窗從轉圈改為有百分比並帶 app 小提示，仍在 `finally` 關閉 |
+| `LaserHeadFisheyeCalibration.tsx`（`EXPOSURE_ROUNDS`） | 同樣的 8 個標記點、`R_MAX_MM` 與流程；只有曝光值與順序不同 |
+| fluxghost `auto_pnp.py`（`undistort_centers(is_fisheye)`、`match_grid(tight_tol)`） | 魚眼相機（`fbm2`、雷射頭、`ado1`）— 同樣的去畸變與同樣的 3 mm 預設；先前的 25 個測試不需修改就通過 |
 | `packages/core/src/web/app/lang/*.ts`（新增鍵） | 沒有既有的鍵被改名或移除。沿用為按鈕標籤、文字不變：`topbar.menu.calibrate_camera_advanced`、`calibration.title_capture_calibration_pattern` |
 | `camera/common/SolvePnP.tsx`（連線被換掉後的 remap，#1063 的 review，2026-11-27） | 各對話框的手動步驟：請求不變。不找角點的 remap（`initialPoints`、調曝光）因為逾時換線而收到 `NO_DATA` 時，會重新上傳參數再 remap 一次，與找角點原本的做法相同；以前會忽略這個回覆，等到 2 分鐘逾時 |
 | `helpers/websocket.ts`（握手中的 `close(false)`，#1063 的 review，2026-11-27） | 所有 websocket api client：連線中的行為不變，`close()` / `close(true)` 不變。`close(false)` 現在也會放棄還在進行的握手（連上後立刻關閉，不送出排隊的訊息），並停止 keep-alive ping。呼叫 `close(false)` 的有 `camera-calibration.ts`（逾時）、`camera.ts`、`camera-transform.ts`（用完時），都不預期已關閉的連線之後還會送出東西 |
 
-未動：`WideAngleCamera/`、`PromarkCalibration.tsx`、`device-master.ts`、`match_points.py`（`match_projected_points` 維持原本的簽章；新的比對器是新模組）。`fcode/bm2-calibration.fc` 只有在採用決策 11 時才會變；標記點位置不變。
+未動：`PromarkCalibration.tsx`、`device-master.ts`、`match_points.py`（`match_projected_points` 維持原本的簽章；新的比對器是新模組）。`fcode/bm2-calibration.fc` 只有在採用決策 11 時才會變；標記點位置不變。
 
 ---
 
@@ -234,7 +250,7 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 | | `fbm2` | `fbb2` / `fhx2rf` 雷射頭 | `ado1` |
 |---|---|---|---|
 | 參考點 | 16，`bm2PnPPoints` | 8，`bb2PnPPoints` | 8，`adorPnPPoints` |
-| 曝光輪 | `[75, 200]`、`[50, 125, 350, 500, 800]` | `[250]`、`[100, 500]` | `[250]`、`[125, 450]` |
+| 曝光輪 | `[75, 200]`、`[50, 125, 350, 500, 800]` | `[500]`、`[125]`、`[2000]`、`[50]` | `[250]`、`[125, 450]` |
 | 殘差門檻（`rMax`） | 後端預設，1.0 mm | 0.2 mm | 0.2 mm |
 | 相機 | 預設 | `cameraIndex: 0` | 預設 |
 | 求解的姿態 | 四個象限，dh 0 | 一個，dh 0 | 每個高度一個（`dh1`、`dh2`），之後 `extrinsicRegression` |
@@ -244,9 +260,50 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 - 比對器不吃姿態：它從不讀取儲存的 `rvec` / `tvec`，只讀 `k`、`d` 與標記點位置。它唯一的方向假設是影像相對於床台沒有旋轉 90 或 180 度（2026-11-20 同意作為這些機型的前提）。Promark 的相機可能倒裝（`rotate180`），需要先處理這一點。
 - 8 個標記點讓單應性幾乎沒有可以不吻合的地方，所以殘差門檻較嚴，並對完成的比對做比例檢查（`MAX_ANISOTROPY`）。數值、量測與背後的案例：fluxghost `docs/api/camera-calibration.md` 的「auto_pnp constants」。
 - `ado1` 跑兩次獨立的流程（雕刻、找、墊高、雕刻、找）。第二個高度失敗時回到 ELEVATED_CUT，而不是 PUT_PAPER：第一個姿態已經存成檢查點。
-- `fhx2rf` 使用 `fbb2` 的值（2026-11-23 決定：同一個雷射頭相機模組；一台 `fhx2rf` 用這些值通過，沒有自己的掃描）。`ado1` 有自己由掃描得出的曝光輪（決策 12）：先拍標記點對比最好的曝光，再拍一個較低與一個較高的值。它的韌體要到某個版本以上才把相機曝光開放出來，所以只要讀不到曝光，`autoLocateMarks` 就退回以相機當下的曝光拍一張、不動曝光；這對每個機型都成立。尚未在 `ado1` 上經由 Beam Studio 跑過。
+- `fhx2rf` 使用 `fbb2` 的值（2026-11-23 決定：同一個雷射頭相機模組；一台 `fhx2rf` 用第一組值通過，沒有自己的掃描）。雷射頭的曝光輪在 2026-11-25 之前是 `[250]`、`[100, 500]`：一台 `fbb2` 在開燈的房間單張從 100 到 800 都找得齊 8 個標記點，只有機器自己的燈時是 400 到 3200，所以 250 在暗處需要第二輪，500 則兩種都適用。125 留給更亮的房間，2000 留給燈比較弱的機台；短曝光排在前面，因為過曝的照片比對很慢。在那台 `fbb2` 上開燈與暗室都以 `[500]` 通過（rms 0.039 與 0.034 mm），一台 `fhx2rf` 在暗室也通過（2026-11-26，rms 0.099 mm；開燈未跑）。`ado1` 有自己由掃描得出的曝光輪（決策 12）：先拍標記點對比最好的曝光，再拍一個較低與一個較高的值。它的韌體要到某個版本以上才把相機曝光開放出來，所以只要讀不到曝光，`autoLocateMarks` 就退回以相機當下的曝光拍一張、不動曝光；這對每個機型都成立。尚未在 `ado1` 上經由 Beam Studio 跑過。
 - 在 `ado1` 上，第二個姿態之後接著在自動步驟內做迴歸與儲存。任一個失敗就回到 ELEVATED_CUT；以前是停在拖曳畫面，而自動步驟已經沒有那個畫面。
 - 雷射頭相機跟著雷射頭移動，拍照前馬達會釋放，和手動流程一樣：在 `moveLaserHead()` 與拍照之間用手移動雷射頭，會得到錯誤的姿態。
+
+### 7.3.2 廣角相機（`fbb2`、`fhx2rf`）
+
+門蓋上的相機看得到整個床台。它的配置和 `fbm2` 相同，16 個標記點分四個象限（`bb2WideAngleCameraPnpPoints`、`hx2WideAngleCameraPnpPoints`），在相距 40 mm 的兩個平台高度各解一次，再由 `extrinsicRegression` 合成 `rvec_polyfits` / `tvec_polyfits`。對話框（`WideAngleCamera/index.tsx`）以 `cameraIndex: 1` 呼叫 `common/autoSolvePnP.ts`，並把量到的平台高度當作 `dh`。
+
+```
+PUT_PAPER ── 雕刻、量 dh1
+SOLVE_PNP_INSTRUCTION_1 ── 「開啟門蓋」，Next
+AUTO_SOLVE_PNP_1 ── 曝光階梯、16 個標記點、四個象限的姿態
+SOLVE_OTHER_PNP_1 ── 用同一批點解五個重疊區域（不變）
+CHECK_PNP_1 ── Next：平台降 40 mm、量 dh2
+AUTO_SOLVE_PNP_2 → SOLVE_OTHER_PNP_2 → CHECK_PNP_2 → SOLVE_EXTRINSIC_REGRESSION（儲存、平台升回）
+```
+
+- **門蓋。** 雕刻需要關著門蓋，拍照需要開著，所以兩者之間保留一頁說明。它只講這件事；動畫和兩行對齊標記點的文字描述的是拖曳畫面，而拖曳畫面自己就有那些文字。
+- **第二頁說明會略過**：第一個高度自動解出後，CHECK_PNP_1 直接降平台並開始第二次拍攝。它仍是較低高度失敗時回去的地方，也是手動流程的入口。
+- **平台。** 每次到達較低高度都重新量一次（`lowerPlatform`）：重新定位的重複性約 0.4 mm，大到有影響。沒有結果就離開較低高度時會先升回平台（`backToInstruction`），讓 Next 可以再降一次；殘差過高後選 Continue Anyway 會先降平台再進 CHECK_PNP_2，因為它會再拍一次。
+- **標題。** 從七步改成五步：每個高度一個編號，涵蓋它的說明頁、拖曳畫面與檢查，所以兩種流程都不會跳號。
+
+兩台機器的鏡頭模型不同，門檻也因此不同：
+
+| | `fhx2rf` | `fbb2` |
+|---|---|---|
+| 內參模型 | 針孔（`is_fisheye: false`），以 `CALIB_FIX_K1` 校正，所以 `d[0]` 為 0 | 魚眼，四個係數都擬合 |
+| 正確標記點對整個床台單應性的殘差 | 1.4 到 1.6 mm，最外側一行可達 2.5 mm | 0.2 到 0.4 mm |
+| `rMax` / `tightTol` | 2.5 mm / 5 mm | 後端預設，1.0 mm / 3 mm |
+| 曝光階梯 | `[10] [20] [40] [80] [5, 1] [160] [320] [640] [1280] [2560]` | `[40] [80] [160] [320] [640] [1280] [2560]` |
+
+**針孔模型去畸變（fluxghost 2.5.9）。** `auto_pnp_detect` 原本一律用魚眼模型對中心點去畸變。`undistort_centers` 現在依 `is_fisheye` 決定；針孔模型使用帶終止條件的 `cv2.undistortPointsIter`，因為 `cv2.undistortPoints` 迭代 5 次就停，用這顆鏡頭在往角落 85 % 的位置會差 0.5 到 0.9 px。
+
+**收斂容許值（`tight_tol`）。** 比對器先以 15 mm 擴張假設，再以 `TIGHT_TOL_MM`（3 mm）收斂。`k1` 固定為 0 時，整個 `fhx2rf` 床台套一個單應性會留下最大 2.5 mm 的放射狀誤差，以 3 mm 收斂會丟掉最外側一行：16 個剩 12 個。四個象限各自解姿態會吸收同樣的誤差，所以只有比對需要放寬。`auto_pnp_match` 和 `r_max` 一樣接受 `tight_tol`；對話框傳 5 mm，`r_max` 傳 2.5 mm。改為擬合 `k1` 的做法已否決（決策 14）。
+
+**曝光階梯。** 環境光讓可用曝光移動的幅度，比可用範圍本身還寬。在一台 `fhx2rf` 上，單張拍得到全部 16 個標記點的範圍不到 2 倍寬，而這個範圍在拍片燈光下落在 10 到 15，在開燈的房間落在 40，房間全暗時則不存在：機器的燈條在前方，龍門遮住上排，下排在上排出現之前就先洗白（要 160 到 640 合起來才夠）。數字在 §11。
+
+- 每輪一張、每次加倍，比對用到目前為止的所有照片。一個標記點只要在其中一張偵測得到即可，不必全部出現在同一張：每個標記點能被找到的範圍都比 2 倍寬，所以加倍不會留下缺口。
+- 由低到高。流程在補齊標記點的那一張就停，所以不會拍到遠超過適當曝光的照片；那種照片雜點暴增、比對變慢（昏暗房間裡一張曝光 500 的 `fhx2rf` 照片要 75 秒）。
+- `fhx2rf` 從 10 開始；5 和 1 排在 80 之後，在常見範圍都失敗時才試，留給比量測過的更亮的房間。`fbb2` 從 40 開始，因為低於這個值相機不會再變暗（5、10、20、40 的照片完全相同）。
+- 最差情況 `fhx2rf` 拍 11 張、`fbb2` 拍 7 張，`fhx2rf` 每張約 3 秒，`fbb2` 約 1.3 秒。有階梯之前，同樣的失敗只拍一張。
+- 考慮過但放棄：依上一張照片的亮度決定下一個曝光。它找的是單一個曝光值，而只有機器燈光時並不存在這樣的值。
+
+**進度。** `autoLocateMarks` 在第一張照片前與每張之後回報 `onProgress(taken, total)`，`total` 是曝光輪最多會拍的張數。四個對話框把它顯示成有百分比的進度條並帶 app 小提示（`showTips`）。提早成功時進度條會停在半途就關閉。
 
 ### 7.4 失敗處理
 
@@ -289,7 +346,8 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
    args: { "ref_points": [[x, y], ...],          // mm, a full lattice or nested rectangles
            "blobs": [[[x, y, size, contrast], ...], ...],  // one list per exposure
            "weak":  [[[x, y, size, contrast], ...], ...],  // optional, one list per exposure
-           "r_max": number }                               // optional, mm; default R_MAX_MM
+           "r_max": number,                                // optional, mm; default R_MAX_MM
+           "tight_tol": number }                           // optional, mm; default TIGHT_TOL_MM (2.5.9)
 ← {"status": "ok",
    "points": [[x, y], ...],                      // per ref point, undistorted px
    "matched": number, "filled": number, "rms": number}
@@ -302,6 +360,8 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 → solve_pnp_calculate ...            // unchanged request
 ← {"status": "ok", "rvec": ..., "tvec": ..., "rms": number}   // rms is new
 ```
+
+`auto_pnp_detect` 依 `update_data` 給的模型去畸變（`is_fisheye`，預設 true；針孔分支是 2.5.9 新增）。2.5.8 的後端會忽略 `tight_tol`，並把針孔相機當成魚眼去畸變；client 沒有做防護，因為 2.5.9 和廣角步驟一起出貨。
 
 `filled` 計算取自 `weak` 的標記點數。初稿還有 `workarea`、`prior_points`、逐點的 `residuals`、`rejected` 計數與 `AMBIGUOUS` 原因；都用不到，也都不存在。Client（`helpers/api/camera-calibration.ts` 的 `autoPnPDetect`）把對未知指令的回覆轉成 `UNSUPPORTED`。fluxghost 對它送出 `{"status": "Error", "message": "BAD_PARAM_TYPE"}`，E 是大寫：websocket 包裝只把小寫的 `error` 導到 `onError`，所以這個回覆會經由 `onMessage` 抵達，並在那裡被辨識出來（`isUnknownCommand`）。在處理這一點之前，promise 永遠不會 settle，這一步就卡住（review 時發現，2026-11-23）。只有偵測用來分辨舊後端：fluxghost 在處理函式丟出 `ValueError` 時送的是同一個回覆（`fluxghost/api/misc.py`），比對可能發生這種情況，偵測的文字指令則不會。因此 `autoPnPMatch` 收到這個回覆時 reject，兩者收到小寫的 `error` 也都 reject：這一步以失敗警示結束，而不是進入手動步驟（決策 4；#1063 的 review，2026-11-26）。
 
@@ -321,7 +381,10 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 1. fluxghost #128（2026-11-23 合併）：`auto_pnp_detect`、`auto_pnp_match`、`solve_pnp_calculate` 的 `rms`、測試資料的測試、`docs/api/camera-calibration.md`、`ws_smoke.py` 的項目。版本不變：tag 2.5.8 移到該合併。fluxghost #130（2.5.9）在比對失敗的回覆加上 `predicted`；CD workflow 以 2.5.9 建置。
 2. beam-studio（`feat/auto-solve-pnp`）：API client 方法、`common/autoLocateMarks.ts`、三個對話框的自動步驟、所有語言的字串、spec、`camera-calibration` skill。
 3. 實機驗證（§12），門檻記錄在 §11。三台 `fbm2` 上的正常流程與缺標記點已完成；舊後端路徑尚未測試，其餘列在 §12。
-4. 後續 PR：`fbb2` / `fhx2rf` 廣角相機（決策 1），接著是 Promark，它需要先處理偵測器（決策 12）。
+4. 廣角相機，疊在步驟 2 之上（`feat/auto-solve-pnp-wide-angle`）：
+   - fluxghost（`feat/auto-pnp-pinhole`，版本 2.5.9）：`auto_pnp_detect` 的針孔去畸變、`auto_pnp_match` 的 `tight_tol`、一份 `fhx2rf` fixture、API 文件。
+   - beam-studio：`autoSolvePnP` 搬到 `common/` 並參數化、`tightTol` 與 `onProgress` 經過 `autoLocateMarks`、`WideAngleCamera/index.tsx` 的兩個自動步驟、四個對話框的進度條、雷射頭的新曝光輪、`WideAngleCamera/index.spec.tsx`。CD 升到 2.5.9 也在這裡。
+5. 後續：Promark，它需要先處理偵測器（決策 12）。
 
 ---
 
@@ -336,7 +399,7 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
    - 漏失常見，且與曝光或位置有關：先修正拍攝（曝光組合的值）；
    - 漏失仍然存在：只用鄰近標記點擬合的單應性補上缺少的影像點，限制每次執行一個標記點，並在摘要那一行回報。補上的點是預測，不是量測，所以這是最後手段。
 6. ~~**CHECK_PNP。**~~ **2026-11-16 定案：** 保留目視確認。
-7. ~~**曝光組合的值。**~~ **2026-11-19 就 `fbm2` 定案：兩輪**，75 + 200，只有缺標記點時才 50 / 125 / 350 / 500 / 800（§7.1）。辦公室的三台都在第一輪通過。曝光刻度不同的相機模組（§11，第三台 `fbm2`）還不需要自己的值。步驟 0 資料：`fbm2` 第一台：75 + 200 涵蓋全部 16 個標記點，目前的 350 / 100 則不行。`fbm2` 第二台：單是 75 就涵蓋全部 16 個，200 找到 8 個，350 找到 7 個，所以這一對在不同機台之間有差異，主要靠低的那個值。`fbb2` 廣角第一台：75 到 125 之間任何單一曝光都涵蓋全部 16 個。最終值取自步驟 0 其餘的機台。
+7. ~~**曝光組合的值。**~~ **2026-11-19 就 `fbm2` 定案：兩輪**，75 + 200，只有缺標記點時才 50 / 125 / 350 / 500 / 800（§7.1）。辦公室的三台都在第一輪通過。曝光刻度不同的相機模組（§11，第三台 `fbm2`）還不需要自己的值。步驟 0 資料：`fbm2` 第一台：75 + 200 涵蓋全部 16 個標記點，目前的 350 / 100 則不行。`fbm2` 第二台：單是 75 就涵蓋全部 16 個，200 找到 8 個，350 找到 7 個，所以這一對在不同機台之間有差異，主要靠低的那個值。`fbb2` 廣角第一台：75 到 125 之間任何單一曝光都涵蓋全部 16 個。最終值取自步驟 0 其餘的機台。**2026-11-25：**兩輪對廣角相機不成立，見決策 13。
 8. **共用 `k` / `d`，以及用標記點精修內參。** **2026-11-19 延後：第一版使用每台自己的 ChArUco `k` / `d`**，不做精修。辦公室沒有足夠的相機能證明共用值在每一台上都成立，而一台離群的相機用了共用值又不精修，會比現在還糟。目前已知的內容如下；共用值如果要做，是以相機模組為鍵，不是以機型為鍵（§11，第三台 `fbm2`）。提案：比對之後，在 16 個標記點上精修內參（`cv2.fisheye.calibrate`，單一視角），再以精修後的值求解分區姿態。在 `fbb2` 那台上，這勝過儲存的手動校正（§11），預覽看起來也比 ChArUco 的結果好。
    - **那個結果說明了什麼、沒說明什麼。** 那次執行是從這一台自己的 ChArUco `k` / `d` 出發，並固定主點（`CALIB_USE_INTRINSIC_GUESS | CALIB_FIX_PRINCIPAL_POINT | CALIB_FIX_SKEW`），所以只有 `fx`、`fy` 與四個畸變係數會動。它是「對工作平面調過的 ChArUco 內參」，不是不靠 ChArUco 的校正。調過的值吻合工作平面；離開平面（厚的材料）時，並不知道它們是否比 ChArUco 的好。
    - **目標：以每個機型一組 `k` / `d` 為起點，ChArUco 只作為進階路徑。** 這三組參數在同一種鏡頭的機台之間，轉移的情況不同：畸變來自鏡頭設計，應該可以轉移；焦距差一兩個百分點，正是精修已經在修正的；主點取決於鏡頭在感光元件上的位置，可能差到數十像素。主點是未解的部分。魚眼的畸變以它為中心對稱，所以從單一平面可以部分觀測到它（與針孔模型不同），剩下的大多被工作平面上的姿態吸收。跨高度時則不會被吸收，這在預覽 `h` 隨對焦改變的 `fbb2` 上比較重要（§7.1）。
@@ -362,6 +425,8 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
     - `ado1` 在兩個高度求解。2026-11-20 同意：兩次獨立的流程，雕刻、找、請使用者墊高材料、雕刻、找。
     - 曝光。手動的 8 個標記點對話框都不設定曝光；只有 `fbm2` 傳入 `initExposure`。每個機型都需要由掃描得出自己的曝光輪。`fbb2` 雷射頭，一台、一種照明（2026-11-20，從 50 到 3000 共 16 張單張照片，沒有 weak 清單）：100 到 800 的每個值都是 8 個中的 8 個（rms 0.042 到 0.050 mm，標記點位置彼此相差 0.64 px 以內，對比最好在 200 到 300）；50 以及 900 以上是 8 個中的 7 個。過曝是代價高的那一邊：2000 / 3000 時有 89 到 97 個暗點，在比對器裡花 22 到 38 秒，最後以失敗結束。對 `fbb2` 的提案：在約 250 拍一張，然後 `[100, 500]`，絕不超過 800。`fhx2rf` 與 Promark 沒有做掃描。`ado1`，一台、門蓋關上（2026-11-24，新雕刻，從 50 到 1500 共 17 張單張照片）：100 到 450 是 8 個中的 8 個，標記點對比最好在 250 到 300；75 是 8 個中的 7 個；500 以上是 8 個中的 5 到 6 個，小的標記點（5 到 6 px）被洗掉。這一台原本是 440，在那裡已經有一個標記點要靠 weak 清單。一張疊了兩組圖案的舊紙在 100 到 500 是 8 個中的 8 個。即使有約 2000 個 weak 候選（蜂巢板），比對到 800 為止都在 1 秒內。曝光輪：`[250]`，然後 `[125, 450]`。
     - 自動曝光。`fbm2`、`fbb2` 與 `fhx2rf` 有自動曝光開關（`supportCameraAutoExposureModels`），它開啟時固定曝光應該不會生效。自動步驟必須在第一張照片前把它關掉，並連同曝光值一起還原。`fbm2` 已在 `autoSolvePnP.ts` 完成，並在一台自動曝光開啟的機器上通過（2026-11-20）。`fbb2` 需要 `useCamera` 所做的韌體檢查（`BB2_AUTO_EXPOSURE`）。
+13. ~~**廣角相機的曝光。**~~ **2026-11-25 定案：每個機型一條加倍的階梯，由低到高，每輪一張**（§7.3.2）。在開燈房間選出的三個固定值，當天在拍片燈光下就失敗（全部洗白），在暗處也會失敗。否決的做法：拉開的一對值如 5 和 100（可用範圍不到 2 倍寬，兩端都錯過：昏暗房間的掃描只有 16 個中的 9 個）；從中間往兩邊以 1.5 倍展開（照片更多，而且會去拍幫不上忙的更暗照片）；亮度回饋（只有機器燈光時不存在單一可用的曝光）。雷射頭相機維持短的曝光輪：它的可用範圍有 8 倍寬，開燈與暗室的範圍有重疊（§7.3.1）。`fbm2` 與 `ado1` 不變；兩者都是在門或蓋子關著的狀態下量的。
+14. ~~**`fhx2rf` 廣角相機的 `k1`。**~~ **2026-11-26 定案：不擬合。** fluxghost 以 `CALIB_FIX_K1` 校正針孔模型。用 16 個標記點擬合一個 `k1`（兩個平台高度的照片分別得到 0.0234 與 0.0238）可以把整個床台的單一姿態從 1.46 mm 降到 0.36 mm rms，目視對焦高度的預覽明顯比手動校正好；低 40 mm 處則明顯較差，因為高度斜率來自 `k1 = 0` 的模型。不擬合時兩個高度的預覽都可以接受，和仔細手動校正的差不多，所以 `k1` 維持 0，差異由比對的門檻吸收（§7.3.2）。若之後再提起，尚未試過的有：兩個高度都在擬合後的 `k1` 下求解，或是在 ChArUco 校正時放開 `k1`；不論哪一種，第一次自動校正若改了 `k1`，都不能讓下一次自動校正失敗。
 
 ---
 
@@ -492,7 +557,39 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 - 正向假設在四種機型上都成立，包括這台 Promark。
 - Promark，亮點偵測器（不在程式裡）：在一般的最小面積 15 px 下，兩張紙上都找不到標記點。在 4 px 下，用過的紙上找到 8 個中的 7 個（85 個暗點）；素面紙上一張照片找到 8 個中的 8 個（90 個暗點，比對到 8 個中的 8 個，RMS 0.265 mm，與手動擺放的點相差 1.7 px 以內），30 秒後同一次雕刻的第二張照片找到 8 個中的 7 個。影像是每 mm 2.4 px，所以殘差約 0.6 px：這是標記點的大小造成的，不是配錯。乾淨一點的紙能去掉雜點，但去不掉原因；標記點太小了。
 
-尚待量測：A6 手動與自動在檢查標記點上的準確度、A8 的散佈、拍攝時間、R_MAX 會擋下多少現場機台。
+**廣角相機，`fhx2rf`（一台，2026-11-24 / 25）。** 針孔模型，`d[0] = 0`。儲存的姿態對上在對焦高度偵測到的標記點：0.26 mm rms。全部 16 個標記點套一個單應性：1.54 到 1.56 mm rms，最大 2.5 mm，呈放射狀；擬合一個 `k1` 後為 0.33 mm。預設的收斂值：每個曝光都是 16 個中的 12 個。`tight_tol` 5 mm、`r_max` 2.0 到 2.5 mm：16 個中的 16 個。
+
+- 偵測器對上仔細的手動拖曳（16 個標記點，同一批照片）：暗點中心與使用者沒動過的建議點相差 0.09 px 以內。拖過的點朝固定方向偏約 (-0.3, -0.4) px：拖曳畫面會截斷成整數像素（`Number.parseInt`）。以亮度加權的質心與暗點中心相差 0.1 px 以內。同一批照片用手動與自動姿態拉正後的預覽看起來一樣。
+- 曝光，單張照片，16 個中比對到的數量：
+
+  | 環境 | 曝光 → 比對到 |
+  |---|---|
+  | 拍片燈光（機器旁在拍片） | 50 → 8、35 → 7、25 → 9、15 → 16（1 個來自弱候選）、10 → 16 |
+  | 開燈的房間 | 10 → 0、15 → 8、20 → 9、25 → 12 到 14、35 到 50 → 16、75 → 12、100 → 9 |
+  | 房間全暗，只有機器的燈 | 80 以下 → 0、160 → 10、320 → 11、640 → 10；合起來 16 |
+
+  拍片燈光對上開燈的房間：在五分之一的曝光下得到同樣的畫面（機身、兩張紙與第 90 百分位相差 3 % 以內）。曝光刻度本身沒有變：Beam Studio 還原成 50 之後 `v4l2-ctl` 讀到 50，直接以 50 拍的照片與開燈房間的相符。
+- 經由 Beam Studio 的階梯：開燈的房間，`[10, 20, 40]`，16 個中的 16 個，rms 1.49 mm。暗室，兩個高度都在 640 停下，16 個中的 16 個，rms 1.59 與 1.48 mm，約 20 秒。rms 來自缺少的 `k1`，在每種光線下都一樣（1.46 到 1.59）。
+- 曝光適當時一張約 3 秒，嚴重過曝時約 10 秒（要偵測數百個暗點）。
+- 相機閒置後的頭幾張照片仍是舊的曝光（§11「改變曝光後的第一張照片」）；丟掉的那一張在這裡同樣涵蓋到。
+
+**廣角相機，`fbb2`（一台，2026-11-25）。** 魚眼模型；用的是機台目前的 `wide-angle.json`，不是上面 2026-11-17 發現中的那一份。單張照片，16 個中的數量，含弱候選清單：
+
+| 曝光 | 開燈的房間 | 房間全暗 |
+|---|---|---|
+| 5 到 40（畫面完全相同） | 12 到 13 | 0 |
+| 80 | 16（1 個來自弱候選） | 0 |
+| 160 | 13 | 6 |
+| 320 | 10 | 14 |
+| 640 | 6 | 16（2 個來自弱候選） |
+| 1280 | – | 11 |
+| 2560 | – | 7 |
+
+經由 Beam Studio 的階梯：開燈，兩個高度，`[40, 80]`，不靠弱候選清單 16 個中的 16 個，rms 0.27 與 0.32 mm。暗室：對焦高度 `[40 … 320]`（0.19 mm），低 40 mm 處 `[40 … 640]`（0.39 mm）。使用者自己的曝光是 597，落在暗室的可用範圍內，離開燈的範圍很遠：依最初的實作只用相機當下的曝光拍一張，開燈時會失敗。fluxghost 每個連線只保留 8 張除錯照片，比這更長的掃描會被覆蓋。
+
+**雷射頭相機，`fbb2`（同一台，2026-11-25）。** 經由 Beam Studio 一輪拍 50 到 6400，單張照片，8 個中的數量，不含 / 含弱候選清單：開燈 50 → 7 / 8、100 到 400 → 8、800 → 7 / 8、1600 → 5、3200 → 6、6400 → 0；暗室 50 到 100 → 0、200 → 6、400 到 3200 → 8、6400 → 7。8 個都找到時 rms 為 0.041 到 0.046 mm。弱候選：範圍內數百個，過曝時 1700 到 3400 個。
+
+尚待量測：`fhx2rf` 雷射頭相機用新曝光輪在開燈的房間、每種廣角相機的第二台、A6 手動與自動在檢查標記點上的準確度、A8 的散佈、拍攝時間、R_MAX 會擋下多少現場機台。
 
 ---
 
@@ -507,14 +604,18 @@ PUT_PAPER 會從 CHECK_PNP 的 Back、比對失敗與殘差過高的警告再次
 | T5 | A5 | 實機：拍攝期間開門 |
 | T6 | A6 | 實機：標記點的照片，以送出的 `h` 用 fluxghost 的預覽程式變形，同一台上手動與自動比較；加上 Beam Studio 中的目視檢查 |
 | T7 | A8 | 實機：跑五次，比較姿態 |
-| T8 | §7.2、§7.3 | fluxghost `tests/usage/test_auto_pnp.py`（22 個測試）：`fbm2` 各曝光、遮住的標記點、淡的標記點、8 個標記點的照片、websocket 指令。通過 |
+| T8 | §7.2、§7.3 | fluxghost `tests/usage/test_auto_pnp.py`（27 個測試）：`fbm2` 各曝光、遮住的標記點、淡的標記點、8 個標記點的照片、websocket 指令、針孔去畸變，以及 `fhx2rf` 廣角標記點在預設與放寬門檻下的結果。通過 |
 | T9 | §6 | `ws_smoke.py` 結尾為 `ALL PASS`；`test_camera_match_points.py` 不變且通過；`fbb2` 或 `fhx2rf` 上的手動校正仍然可用 |
 | T10 | §6 | Print and Cut 的標記點偵測（`detect_blobs`）在一次對位執行中不變 |
-| T11 | 邊界情況表 | `common/autoLocateMarks.spec.ts`：曝光輪、失敗原因、有點與沒有點的殘差過高、曝光與自動曝光依序還原、拋出錯誤。通過。對話框的分支由 `Beamo2Calibration.spec.tsx`、`LaserHeadFisheyeCalibration.spec.tsx` 與 `AdorCalibration/AdorCalibration.spec.tsx` 涵蓋（9 + 9 + 8 個測試）：`UNSUPPORTED` 時退回手動步驟、缺標記點、基本與進階模式下殘差過高警告的兩邊、拋出錯誤、從下一步按 Back，以及 `fbm2` 在 PUT_PAPER 再次執行前的釋放與狀態更新。未涵蓋：拍攝期間關閉對話框、啟動函式（`key`、`replaceOpenDialog`） |
+| T11 | 邊界情況表 | `common/autoLocateMarks.spec.ts`：曝光輪、失敗原因、有點與沒有點的殘差過高、曝光與自動曝光依序還原、拋出錯誤。通過。對話框的分支由 `Beamo2Calibration.spec.tsx`、`LaserHeadFisheyeCalibration.spec.tsx` 與 `AdorCalibration/AdorCalibration.spec.tsx` 涵蓋（10 + 9 + 10 個測試）：`UNSUPPORTED` 時退回手動步驟、缺標記點、基本與進階模式下殘差過高警告的兩邊、拋出錯誤、從下一步按 Back，以及 `fbm2` 在 PUT_PAPER 再次執行前的釋放與狀態更新。未涵蓋：拍攝期間關閉對話框、啟動函式（`key`、`replaceOpenDialog`） |
 | T13 | A10 | 實機，`fbm2`，調低 `R_MAX_MM`：基本模式的警告。切換到進階模式在一台上通過（2026-11-20，在重新掛載的修正之後）；Continue Anyway 與進階模式的變化沒有記錄結果 |
 | T14 | A11 | 實機，`fbm2`：從 CHECK_PNP 按 Back 再按 Skip，基本與進階。卡住的轉圈畫面與遺失的 ChArUco 結果已修正；最後一項變更（`releaseMachine` 內的狀態更新）尚未確認 |
-| T16 | A12 | 實機，雷射頭相機。`fbb2`：在 250 的一張照片 8 個中的 8 個，rms 0.046 mm。`fhx2rf`：自動曝光開啟、在 250 下 8 個中的 8 個，rms 0.105 mm；下方內側兩個標記點在 CHECK_PNP 中偏了約 0.2 mm（3 px），與逐標記點的殘差相符，已接受。遮住標記點與 Back 未記錄 |
+| T16 | A12 | 實機，雷射頭相機。`fbb2`：在 250 的一張照片 8 個中的 8 個，rms 0.046 mm。`fhx2rf`：自動曝光開啟、在 250 下 8 個中的 8 個，rms 0.105 mm；下方內側兩個標記點在 CHECK_PNP 中偏了約 0.2 mm（3 px），與逐標記點的殘差相符，已接受。遮住標記點與 Back 未記錄。用 2026-11-25 的曝光輪（先拍 `[500]`）：`fbb2`，開燈（rms 0.039 mm）與暗室（0.034 mm）都是第一張 8 個中的 8 個；`fhx2rf`，暗室第一張 8 個中的 8 個（2026-11-26，rms 0.099 mm，自動曝光原本開啟），開燈未跑 |
 | T17 | A13、A14 | 實機，`ado1`，在一張帶有舊 `fbb2` 圖樣的紙上：第一次執行為較低高度存下了錯誤的姿態（舊圖樣，rms 0.05 mm）；加上比例檢查之後，兩個高度都比對到新的標記點（同樣的照片離線為 0.071 與 0.055 mm），預覽正確 |
-| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts`（12 個測試）與 `common/autoSolvePnP.spec.ts`（5 個測試）。通過。fluxghost `test_auto_pnp.py` 現在有 22 個測試，包含 T17 的 `ado1` 照片 |
+| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts`（16 個測試，含收斂容許值與進度回報）與 `common/autoSolvePnP.spec.ts`（5 個測試）。通過。fluxghost `test_auto_pnp.py` 包含 T17 的 `ado1` 照片 |
 | T15 | 邊界情況表 | 實機，`fbm2`，自動曝光開啟：找到 16 個標記點，之後自動曝光再次開啟。一台通過（2026-11-20） |
 | T12 | A9 | Beam Studio 對上 #128 之前建置的 fluxghost：出現手動步驟；對上新的並遮住一個標記點：警示、取消，以及點落在標記點上的手動校正。未在實機上執行。Spec：`common/showNotEnoughMarksAlert.spec.ts`、`autoLocateMarks.spec.ts` 與 `autoSolvePnP.spec.ts` 的起始點，以及三個對話框 spec 裡的手動選擇（`ado1` 兩個高度）；fluxghost `test_auto_pnp.py`（缺兩個標記點的 `fbm2` 照片上，預測位置在 10 px 內）。`helpers/api/camera-calibration.spec.ts`（6 個測試）涵蓋舊後端實際送出的回覆 |
+| T19 | A15 | 實機，廣角相機，兩個高度，開燈與暗室。`fhx2rf`：開燈 `[10, 20, 40]` 16 個中的 16 個；暗室兩個高度都在 640 得到 16 個中的 16 個（當時 5 排在最前面，還沒把 5 和 1 移到 80 之後；最終順序於 2026-11-26 在暗室重跑通過，數字未記錄）。`fbb2`：開燈兩個高度都是 `[40, 80]`，暗室到 320 與 640。數字在 §11。儲存後的預覽、一行的說明頁與進度條只在 `fhx2rf` 上看過 |
+| T20 | A16、§6 | `WideAngleCamera/index.spec.tsx`（10 個測試）：兩個機型的選項、退回拖曳畫面、缺標記點、較低高度的失敗與殘差過高及其平台移動、重拍圖案、CHECK_PNP 的 Back、拋出錯誤、拍攝中關閉對話框。通過。A16 都沒有在實機上跑過 |
+| T21 | §6 | 對上 fluxghost 2.5.8、或自動步驟退回時的手動廣角校正：八個拖曳步驟依序出現，存出同樣的檔案。新步驟加到 enum 最後之後還沒跑過 |
+| T22 | §7.3.2 | 四個對話框：進度條每張照片前進、小提示輪播。在廣角對話框上看過；`fbm2`、`ado1` 與雷射頭對話框還沒看 |
