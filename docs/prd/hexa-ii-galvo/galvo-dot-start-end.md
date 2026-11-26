@@ -102,8 +102,10 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 - The two table strings are one table: a pair that does not fit (lengths differ, idle times not ascending) is
   refused whole with a warning and the default is used.
 - swiftray wrote no `GALVO_OPTICS` before; the v2 metadata writer gained an object-valued branch for it.
-- **Open**: the existing `galvo_blank_jump_wait` (300 us) still applies on top — a short run before a blank
-  waits 200 + 300 us, a long one skips its three dots and then waits 300. The machine tests had no such wait.
+- ~~Open: the existing `galvo_blank_jump_wait` (300 us) still applied on top.~~ Settled 2026-11-26: its default is
+  0 in swiftray and in the panel, where it now sits in this group as a legacy field next to
+  `galvo_blank_jump_min` (renamed "run boundary": it is what parts two runs). To be removed once the end
+  handling is confirmed on a machine.
 - `docs/galvo-packed-dots.md` in swiftray still says dots only appear as packed records.
 
 ## 6. Scenarios & acceptance criteria
@@ -141,7 +143,8 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 4. Jump delay value; the tables must be re-measured after it changes.
 5. Apply to labels / vector-converted dots too?
 
-6. With the handling on, should `galvo_blank_jump_wait` drop to 0 (as in the machine tests)?
+6. ~~With the handling on, should `galvo_blank_jump_wait` drop to 0?~~ Yes (2026-11-26): default 0, field kept as
+   legacy until the machine check.
 
 ## 10. Risks
 

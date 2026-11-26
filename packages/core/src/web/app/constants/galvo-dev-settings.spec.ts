@@ -36,7 +36,7 @@ describe('test galvo-dev-settings', () => {
       galvo_backlash_x: 5,
       galvo_backlash_y: 5,
       galvo_blank_jump_min: 0.5,
-      galvo_blank_jump_wait: 300,
+      galvo_blank_jump_wait: 0,
       galvo_block_start_delay: 150,
       galvo_dither: 'blue-noise',
       galvo_hseam_spread: 2,
@@ -66,15 +66,8 @@ describe('test galvo-dev-settings', () => {
     expect(strategy.kind === 'select' && strategy.options.map((option) => option.value)).toContain('dot-kpass-walk');
   });
 
-  test('tone, threshold, dither and the blank-jump wait are gradient image processing, whatever the strategy', () => {
-    for (const key of [
-      'galvo_threshold',
-      'galvo_tone_min',
-      'galvo_tone_max',
-      'galvo_dither',
-      'galvo_blank_jump_wait',
-      'galvo_blank_jump_min',
-    ]) {
+  test('tone, threshold and dither are gradient image processing, whatever the strategy', () => {
+    for (const key of ['galvo_threshold', 'galvo_tone_min', 'galvo_tone_max', 'galvo_dither']) {
       expect(field(key).group).toBe('raster');
       expect(field(key).strategies).toBeUndefined();
     }
@@ -90,6 +83,9 @@ describe('test galvo-dev-settings', () => {
       'galvo_end_skip_min_run',
       'galvo_short_run_off_factor',
       'galvo_list_end_wait',
+      // what parts two runs, and the wait the end handling made redundant (off by default)
+      'galvo_blank_jump_min',
+      'galvo_blank_jump_wait',
     ];
 
     expect(GALVO_DEV_SETTING_FIELDS.filter((f) => f.group === 'dots').map((f) => f.key)).toEqual(keys);

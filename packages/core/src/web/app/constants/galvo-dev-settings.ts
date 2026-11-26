@@ -39,9 +39,9 @@ export interface GalvoDevConfig {
   /** How far short of a park the gantry goes first on each axis, mm, so it arrives moving +. 0 skips the axis. */
   galvo_backlash_x: number;
   galvo_backlash_y: number;
-  /** Jumps across at least this much blank of the picture are waited before, mm. */
+  /** Dots of a row further apart than this are two runs, mm; also the blank the legacy wait looks for. */
   galvo_blank_jump_min: number;
-  /** How long the beam waits on a dot before such a jump, us. 0 switches it off. */
+  /** Legacy: how long the beam waits on a dot before a jump across that much blank, us. 0 (the default) is off. */
   galvo_blank_jump_wait: number;
   /** Gantry stop spacing [width, height] in mm. Must be a whole number of full steps. */
   galvo_block: [number, number];
@@ -482,6 +482,33 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     unit: 'us',
   },
   {
+    default: 0.5,
+    group: 'dots',
+    key: 'galvo_blank_jump_min',
+    kind: 'number',
+    label: '段的分界距離',
+    min: 0.05,
+    step: 0.1,
+    tooltip:
+      '同一列中，兩顆點相隔超過這個距離就算兩段，各自套用起點補償與結尾處理（剛好等於不分）。' +
+      '淺色區的點距常大於它，那裡每顆點自成一段。下一欄的等待也用它判斷原圖的空白。不建議低於 0.3。',
+    unit: 'mm',
+  },
+  {
+    default: 0,
+    group: 'dots',
+    key: 'galvo_blank_jump_wait',
+    kind: 'number',
+    label: '空白跳躍前等待（舊）',
+    max: 65535,
+    min: 0,
+    tooltip:
+      '結尾處理之前的做法：光束要跨過原圖的空白（連續空白達到上一欄的距離）時，先在原地停這麼久再跳。' +
+      '結尾處理開著時是多餘的（短段已停滿 5 倍打點時間，長段把餘光留給最後幾顆），所以預設 0；' +
+      '只有把結尾處理關掉做對照時才需要，當時用 300。上機確認結尾處理後會移除這一欄。',
+    unit: 'us',
+  },
+  {
     default: '',
     group: 'blend',
     key: 'galvo_strategy',
@@ -594,32 +621,6 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     tooltip:
       '漸層圖怎麼變成點。藍噪聲用一張 128 × 128 的遮罩平鋪在機器的像素格上，點的分布均勻、沒有方向性，' +
       '相鄰區塊用的是同一張遮罩；接縫與色階測試都是用它做的。Floyd–Steinberg 是原本的誤差擴散。',
-  },
-  {
-    default: 300,
-    group: 'raster',
-    key: 'galvo_blank_jump_wait',
-    kind: 'number',
-    label: '空白跳躍前等待',
-    max: 65535,
-    min: 0,
-    tooltip:
-      '光束要跨過原圖的空白時，先在原地停這麼久再跳，讓雷射關閉後的餘光落在剛打的點上，' +
-      '不會拖進空白裡（圖案邊緣與線條之間的淡痕）。只看原圖是不是空白，淡色區裡稀疏的點不會等。填 0 則關閉。',
-    unit: 'us',
-  },
-  {
-    default: 0.5,
-    group: 'raster',
-    key: 'galvo_blank_jump_min',
-    kind: 'number',
-    label: '空白跳躍門檻',
-    min: 0.05,
-    step: 0.1,
-    tooltip:
-      '跳躍路徑上，原圖連續空白至少這麼長才等。調太低，筆畫邊緣的窄縫也會等，工時略增、' +
-      '質地也可能變粗（不建議低於 0.3）；調高則窄的空白不處理。',
-    unit: 'mm',
   },
   {
     default: 10,

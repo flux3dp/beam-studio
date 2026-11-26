@@ -181,8 +181,8 @@
 | 接縫 | `galvo_hseam_spread` | 橫縫各趟偏移總寬 | KW | 2 mm | **新增** |
 | 接縫 | `galvo_seam_walk_length` | 漫步彎曲長度 | KW | 10 mm | **新增**，直縫、橫縫共用 |
 | 接縫 | `galvo_seam_min_cost` | 直縫走最小成本路徑 | KW | **true** | **新增**（7.4）；關閉＝純漫步 |
-| 點陣圖處理 | `galvo_blank_jump_wait` | 空白跳躍前等待 | 全部（漸層圖） | **300 µs** | **新增**（7.7）；0＝關閉 |
-| 點陣圖處理 | `galvo_blank_jump_min` | 空白跳躍門檻 | 全部（漸層圖） | **0.5 mm** | **新增**（7.7） |
+| 起點與結尾 | `galvo_blank_jump_wait` | 空白跳躍前等待（舊） | 全部（漸層圖） | ~~300 µs~~ **0**（2026-11-26） | 被結尾處理取代，預設關閉、移到「起點與結尾」區，上機確認後移除；見 `galvo-dot-start-end.md` |
+| 起點與結尾 | `galvo_blank_jump_min` | 段的分界距離（原：空白跳躍門檻） | 全部（漸層圖） | **0.5 mm** | 2026-11-26 起同時是切段的依據，移到「起點與結尾」區 |
 | List 前置指令 | `galvo_jump_speed` | 跳躍速度 | 全部 | **7000 mm/s** | 預設 4000 → 7000（Beam Studio `galvo-dev-settings.ts:460`、swiftray 同步改） |
 | List 前置指令 | `galvo_jump_delay` | 跳躍延遲 | 全部 | 0（＝韌體內插 200–400 µs） | **新增**（7.5） |
 | List 前置指令 | `galvo_laser_on_delay` | 雷射開啟延遲 | 全部 | **−680 µs** | 預設 −100 → −680 |
