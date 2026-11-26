@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Beam Studio dev settings landed (2026-11-26); swiftray not started — the settings have no effect until it lands |
+| **Status** | Beam Studio dev settings landed (2026-11-26); swiftray implemented in `d64628d` (2026-11-26) — syntax-checked and module-tested only, never linked, no fcode exported, not on a machine |
 | **Author** | EstherFu (with Claude) |
 | **Created** | 2026-11-26 |
 | **Target product** | Beam Studio + swiftray, HEXA G (`fhx2galvo`), CO2 glass tube |
 | **Owner area** | HEXA II galvo raster export |
-| **Related code** | Beam Studio: `packages/core/src/web/app/constants/galvo-dev-settings.ts` (+ spec), `interfaces/ITaskConfig.ts`, sent by `helpers/api/svg-laser-parser.ts` (`getActiveGalvoDevOverrides`). swiftray: `src/toolpath_exporter/toolpath-exporter-fcode.cpp` (`parseParam`, galvo raster), `src/promark_timing.h` (time estimate) |
+| **Related code** | Beam Studio: `packages/core/src/web/app/constants/galvo-dev-settings.ts` (+ spec), `interfaces/ITaskConfig.ts`, sent by `helpers/api/svg-laser-parser.ts` (`getActiveGalvoDevOverrides`). swiftray: `src/toolpath_exporter/generators/galvo-dot-runs.{h,cpp}` (table, ping-pong order, run split, owed-time bookkeeping), `generators/galvo-list.cpp` (`writeHandledRun`, `writeListEndWait`, `GalvoParams::jump_delay_ms` — the time estimate), `toolpath-exporter-fcode.cpp` (`parseParam`, GALVO_OPTICS metadata), `generators/fcode-generator.cpp` (object-valued metadata), `tests/test_galvo_dot_runs.h` |
 | **External repos** | swiftray `dev/hx2-galvo-blend` (`~/dev/swiftray-hx2`); firmware BeamOS_NX_backend `promark-updates` `74524ad` (reads `GALVO_OPTICS.jumpDelay`) |
 | **Playground** | `~/dev/hx2-galvo-tests/fc/itemfour.py` (reference implementation: `run()`, `pingpong()`, `label()`), `test112`–`test123`; results in `~/Downloads/galvo-seam-tests/galvo-seam-tests.md` |
 
@@ -87,6 +87,25 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 `0,200,280,380,400`, max 440 (interpolated, not measured), M 2 (assumed); 40 us — idle
 `0.3,0.9,1.4,2.4,5.4,20`, gain `40,80,160,240,360,400`, max 400, M 0.
 
+**As built (swiftray `d64628d`), where it differs from the above**
+
+- Applies to a dithered image's own dots only (`LaserRasterGalvoFactory::emitLine`, every seam strategy). Not the
+  hybrid strategies' band dots, not single dots, not vector marks. A **Mopa** layer has all four switched off:
+  the numbers were measured on the CO2 tube.
+- The list-end wait goes before `SET_END_OF_LIST` of every list that fired image dots (before the jump back to
+  the centre on a block's last list), not before `DISABLE_LASER`, which a block has only one of.
+- A run is parted by a gap of more than `galvo_blank_jump_min` (exactly 0.5 mm does not part it).
+- The time estimate is `GalvoParams::jump_delay_ms` in `galvo-list.h`; `promark_timing.h` is the Promark model
+  and is untouched. List times still leave the off delay out, so the estimate runs slightly short.
+- Warm-up pulses and one-by-one dots always carry a `JUMP_ABS`, even in place, so the card pays its jump delay
+  between pulses on one dot.
+- The two table strings are one table: a pair that does not fit (lengths differ, idle times not ascending) is
+  refused whole with a warning and the default is used.
+- swiftray wrote no `GALVO_OPTICS` before; the v2 metadata writer gained an object-valued branch for it.
+- **Open**: the existing `galvo_blank_jump_wait` (300 us) still applies on top — a short run before a blank
+  waits 200 + 300 us, a long one skips its three dots and then waits 300. The machine tests had no such wait.
+- `docs/galvo-packed-dots.md` in swiftray still says dots only appear as packed records.
+
 ## 6. Scenarios & acceptance criteria
 
 | # | Operate | Expected |
@@ -110,8 +129,8 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 ## 8. Rollout
 
 1. ~~Beam Studio dev settings + spec~~ — 2026-11-26.
-2. swiftray: parse the keys; list-end wait and jump-delay metadata (small).
-3. swiftray: run segmentation, start compensation, end handling; decode-and-count check before any machine run.
+2. ~~swiftray: parse the keys; list-end wait and jump-delay metadata.~~ — `d64628d`.
+3. ~~swiftray: run segmentation, start compensation, end handling~~ — `d64628d`; the decode-and-count check before any machine run is **still to do** (needs a build that links).
 4. Machine verification against §6, then decide defaults.
 
 ## 9. Open decisions
@@ -121,6 +140,8 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 3. A job's first list not firing: no production answer yet.
 4. Jump delay value; the tables must be re-measured after it changes.
 5. Apply to labels / vector-converted dots too?
+
+6. With the handling on, should `galvo_blank_jump_wait` drop to 0 (as in the machine tests)?
 
 ## 10. Risks
 
