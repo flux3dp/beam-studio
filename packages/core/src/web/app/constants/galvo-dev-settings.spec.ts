@@ -80,7 +80,7 @@ describe('test galvo-dev-settings', () => {
     }
   });
 
-  test('run start and end handling is off by default, in a group of its own, whatever the strategy', () => {
+  test('run start and end handling is a group of its own, whatever the strategy, with the tested values as defaults', () => {
     const keys = [
       'galvo_start_comp',
       'galvo_start_comp_idle',
@@ -96,12 +96,16 @@ describe('test galvo-dev-settings', () => {
 
     for (const key of keys) expect(field(key).strategies).toBeUndefined();
 
-    // the defaults leave the export as it is today
+    // the values the 80 us tests settled on (test112-122)
     expect(galvoDevDefaults).toMatchObject({
-      galvo_end_skip_dots: 0,
-      galvo_list_end_wait: 0,
-      galvo_short_run_off_factor: 0,
-      galvo_start_comp: false,
+      galvo_end_skip_dots: 3,
+      galvo_end_skip_min_run: 20,
+      galvo_list_end_wait: 2000,
+      galvo_short_run_off_factor: 5,
+      galvo_start_comp: true,
+      galvo_start_comp_gain: '0,240,320,400,400',
+      galvo_start_comp_idle: '0.9,1.4,2.4,5.4,20',
+      galvo_start_comp_max: 480,
     });
     // the table shown is the 80 us one, two lists of one length
     expect(galvoDevDefaults.galvo_start_comp_idle.split(',')).toHaveLength(

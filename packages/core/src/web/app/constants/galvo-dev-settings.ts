@@ -197,7 +197,7 @@ export const GALVO_DEV_SETTING_GROUPS: Array<{ description: string; key: GalvoDe
   {
     description:
       '雷射管停止出光一小段時間後，下一段的前幾顆點打不出來（起點較弱）；關閉後還有餘光，會讓段尾變深或拖出淡痕（結尾殘餘）。' +
-      '這一區的預設值都是「不處理」。測試（test112～122，80 µs、密集板）用的值寫在各欄的說明裡；' +
+      '這一區的預設值就是測試（test112～122，80 µs、密集板）用的值，也就是預設會處理；其他打點時間該填的值寫在各欄的說明裡。' +
       '換打點時間、換跳躍延遲或換材料都要重新量。swiftray 尚未實作這一區的參數時，填了也不會有作用。',
     key: 'dots',
     title: '起點與結尾',
@@ -387,7 +387,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
   // --- seam blending -----------------------------------------------------
   // --- run start and end --------------------------------------------------
   {
-    default: false,
+    default: true,
     group: 'dots',
     key: 'galvo_start_comp',
     kind: 'boolean',
@@ -433,7 +433,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     unit: 'us',
   },
   {
-    default: 0,
+    default: 3,
     group: 'dots',
     key: 'galvo_end_skip_dots',
     kind: 'number',
@@ -443,7 +443,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     step: 1,
     tooltip:
       '夠長的段，最後這幾顆只移動、不出光（每顆停 40 µs），讓餘光去打它們，消掉關光側的深溝。' +
-      '80 µs 測試用 3（test118）；60 µs 的 2、40 µs 的 0 是推定值。0 則不處理。',
+      '預設 3 是 80 µs 測試用的值（test118）；60 µs 的 2、40 µs 的 0 是推定值。0 則不處理。',
   },
   {
     default: 20,
@@ -457,7 +457,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
       '點數達到這個值的段才算長段，套用上一欄；比它短的段（文字、細線、孤立點）改用下一欄。短段少打幾顆筆畫會變細。',
   },
   {
-    default: 0,
+    default: 5,
     group: 'dots',
     key: 'galvo_short_run_off_factor',
     kind: 'number',
@@ -467,10 +467,10 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     step: 0.5,
     tooltip:
       '短段的最後一顆打完後，停在原地直到「關光後的等待」達到打點時間的這麼多倍（含雷射關閉延遲）才離開，收掉餘光。' +
-      '測試定為 5（40 µs→200、60 µs→300、80 µs→400 µs）；超過 5 倍，短的打點時間反而打不出來（60 µs 配 400 µs 破損）。0 則不處理。',
+      '預設 5 是測試定的值（40 µs→200、60 µs→300、80 µs→400 µs）；超過 5 倍，短的打點時間反而打不出來（60 µs 配 400 µs 破損）。0 則不處理。',
   },
   {
-    default: 0,
+    default: 2000,
     group: 'dots',
     key: 'galvo_list_end_wait',
     kind: 'number',
@@ -478,7 +478,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     max: 65535,
     min: 0,
     tooltip:
-      '每個 list 最後一顆點打完後，先等這麼久再結束 list。不等的話 list 的最後一段會偏弱（test120）。測試用 2000。0 則不等。',
+      '每個 list 最後一顆點打完後，先等這麼久再結束 list。不等的話 list 的最後一段會偏弱（test120）。預設 2000 是測試用的值。0 則不等。',
     unit: 'us',
   },
   {

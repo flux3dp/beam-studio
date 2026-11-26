@@ -16,7 +16,9 @@
 ## 1. Summary
 
 Four developer settings groups so the start / end behaviour found in tests 103–123 can be switched and tuned
-from Beam Studio's HEXA II developer panel without a rebuild. All defaults mean "as today".
+from Beam Studio's HEXA II developer panel without a rebuild. The start / end defaults are the values the
+80 us tests settled on (user, 2026-11-26), so the handling is **on by default**; the jump delay default stays
+the card's own 200 / 400 us.
 
 ## 2. Background
 
@@ -37,16 +39,22 @@ problem; a new tone table.
 
 | Key | Type / unit | Default | Meaning |
 |---|---|---|---|
-| `galvo_start_comp` | bool | false | Warm-up pulses before each run |
+| `galvo_start_comp` | bool | **true** | Warm-up pulses before each run |
 | `galvo_start_comp_idle` | string, ms, comma list ascending | `0.9,1.4,2.4,5.4,20` | Idle times of the table |
 | `galvo_start_comp_gain` | string, us, same length | `0,240,320,400,400` | Laser-on time owed after each idle time |
 | `galvo_start_comp_max` | us | 480 | Cap of what is owed; what a list's first run owes |
-| `galvo_end_skip_dots` | int | 0 | Long runs: last M dots visited, not fired |
+| `galvo_end_skip_dots` | int | **3** | Long runs: last M dots visited, not fired |
 | `galvo_end_skip_min_run` | int, dots | 20 | A run of at least this many dots is long |
-| `galvo_short_run_off_factor` | number | 0 | Short runs: hold on the last dot until the gate has been closed factor × dwell |
-| `galvo_list_end_wait` | us | 0 | Wait before a list ends |
+| `galvo_short_run_off_factor` | number | **5** | Short runs: hold on the last dot until the gate has been closed factor × dwell |
+| `galvo_list_end_wait` | us | **2000** | Wait before a list ends |
 | `galvo_jump_delay_min` / `_max` | us | 200 / 400 | Card jump delay at 0 mm / at the limit |
 | `galvo_jump_delay_limit` | mm | 10 | Jump length where the delay reaches max |
+
+Beam Studio never sends an untouched key, so **these defaults have to be swiftray's own**: with nothing sent,
+swiftray applies the table, M = 3, factor 5 and the 2 ms list-end wait. They are 80 us values; a layer at
+another dot time needs the table (and M) overridden by hand until open decision 1 is settled. To switch the
+handling off, the panel sends `galvo_start_comp: false`, `galvo_end_skip_dots: 0`,
+`galvo_short_run_off_factor: 0`, `galvo_list_end_wait: 0`.
 
 ## 5. Design (swiftray)
 
@@ -83,7 +91,7 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 
 | # | Operate | Expected |
 |---|---|---|
-| 1 | Panel untouched, export | fcode byte-identical to before this feature |
+| 1 | All four switched off in the panel (false / 0 / 0 / 0), jump delay untouched | fcode byte-identical to before this feature |
 | 2 | Start compensation on, one-way text at 80 us | No missing dots at run starts; row starts not darker than the rest (eye / microscope) |
 | 3 | `galvo_end_skip_dots` 3, bars with blanks, three directions | No groove where the beam leaves; right edge not shortened |
 | 4 | `galvo_short_run_off_factor` 5, text | No afterglow halo; strokes not thinner |
@@ -97,7 +105,7 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 |---|---|
 | `galvo-dev-settings.ts` | Every existing field's key, default, group, strategies; `getActiveGalvoDevOverrides` semantics (untouched keys not sent) — covered by its spec |
 | `ITaskConfig.ts` | Keys only added |
-| swiftray galvo raster path | With none of the new keys present, output unchanged (criterion 1); non-galvo machines untouched |
+| swiftray galvo raster path | With the handling switched off, output unchanged (criterion 1); with no keys present the new defaults apply — a deliberate change for every HEXA G dithered image; non-galvo machines untouched |
 
 ## 8. Rollout
 
@@ -115,6 +123,9 @@ Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 
 5. Apply to labels / vector-converted dots too?
 
 ## 10. Risks
+
+- On by default with 80 us tables: a layer at 60 or 40 us gets the wrong amount (too little at 40 us, short runs
+  may break) unless overridden.
 
 - Tables come from one board and 20-dot patches; too much compensation blackens row starts.
 - Dots written one by one are 32 bytes each: text-heavy jobs grow.
