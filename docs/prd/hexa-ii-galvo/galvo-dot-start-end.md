@@ -8,7 +8,7 @@
 | **Target product** | Beam Studio + swiftray, HEXA G (`fhx2galvo`), CO2 glass tube |
 | **Owner area** | HEXA II galvo raster export |
 | **Related code** | Beam Studio: `packages/core/src/web/app/constants/galvo-dev-settings.ts` (+ spec), `interfaces/ITaskConfig.ts`, sent by `helpers/api/svg-laser-parser.ts` (`getActiveGalvoDevOverrides`). swiftray: `src/toolpath_exporter/generators/galvo-dot-runs.{h,cpp}` (table, ping-pong order, run split, owed-time bookkeeping), `generators/galvo-list.cpp` (`writeHandledRun`, `writeListEndWait`, `GalvoParams::jump_delay_ms` — the time estimate), `toolpath-exporter-fcode.cpp` (`parseParam`, GALVO_OPTICS metadata), `generators/fcode-generator.cpp` (object-valued metadata), `tests/test_galvo_dot_runs.h` |
-| **External repos** | swiftray `dev/hx2-galvo-blend` (`~/dev/swiftray-hx2`); firmware BeamOS_NX_backend `promark-updates` `74524ad` (reads `GALVO_OPTICS.jumpDelay`) |
+| **External repos** | swiftray `dev/hx2-galvo-blend` (`~/dev/swiftray`); firmware BeamOS_NX_backend `promark-updates` `74524ad` (reads `GALVO_OPTICS.jumpDelay`) |
 | **Playground** | `~/dev/hx2-galvo-tests/fc/itemfour.py` (reference implementation: `run()`, `pingpong()`, `label()`), `test112`–`test123`; results in `~/Downloads/galvo-seam-tests/galvo-seam-tests.md` |
 
 ---
