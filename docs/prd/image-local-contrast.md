@@ -152,6 +152,13 @@ a worker — the function has no DOM dependency.
 
 ## 11. Risks & follow-ups
 
+- 2026-11-26: the first dialog build jumped visibly between strength 0 and 0.1 on pictures that are large on
+  the canvas. Cause: OpenCV-style clipping works in whole pixels, and the ≤ 600 px preview of a large picture
+  has only a few hundred pixels per 5 mm tile, so every tile was fully equalised whatever the strength (and
+  the preview did not match the full-size result). `clahe.ts` now clips in fractions by default
+  (`opencvCompatible` restores the old arithmetic): the effect fades to nothing at 0 and is the same at every
+  resolution. The Curve button became half-width so the two sit on one row.
+
 - High strength amplifies noise and makes smooth areas (faces, sky) blotchy; the preview is the mitigation.
 - It changes the picture's overall light/dark balance (a dark photo gets lighter); users who want fidelity
   should not use it — which is why it is an explicit action, not a default.

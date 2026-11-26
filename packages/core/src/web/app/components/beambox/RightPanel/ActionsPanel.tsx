@@ -271,7 +271,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         showCurvePanel,
         <ActionPanelIcons.Grading />,
         <ActionPanelIcons.Brightness />,
-        { autoClose: false, isFullLine: true, mobileLabel: lang.brightness, supportedIn3D: true },
+        { autoClose: false, mobileLabel: lang.brightness, supportedIn3D: true },
       ),
       imageEditPanel: renderButtons(
         'imageEditPanel',

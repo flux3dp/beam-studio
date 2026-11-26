@@ -55,7 +55,7 @@ describe('claheGray', () => {
     ])('%s', (_, name, clipLimit, tilesX, tilesY) => {
       const { gray, height, width } = readGray(`${name}.png`);
       const expected = readGray(`${name}.expected.png`).gray;
-      const result = claheGray(gray, width, height, { clipLimit, tilesX, tilesY });
+      const result = claheGray(gray, width, height, { clipLimit, opencvCompatible: true, tilesX, tilesY });
 
       expect(result).toHaveLength(expected.length);
       expect(maxAbsDiff(result, expected)).toBeLessThanOrEqual(1);
@@ -115,18 +115,54 @@ describe('claheGray', () => {
       expect(strong).toBeGreaterThan(mild);
     });
 
-    test('a limit of 1 is the weakest setting, but not a no-op', () => {
-      // The clipped excess is spread back on top of the clipped bins, so a tile's contrast can still grow by up
-      // to about clipLimit + 1: "no effect" has to be handled by the caller, not by a small limit.
-      const weakest = spread(run(1), indices);
+    test('a limit of 0 leaves the picture as it was, and the effect grows smoothly from there', () => {
+      expect(maxAbsDiff(run(0), gray)).toBeLessThanOrEqual(1);
 
-      expect(weakest).toBeLessThan(spread(run(2), indices));
-      expect(weakest).toBeLessThanOrEqual(spread(gray, indices) * 2.1);
+      const change = (clipLimit: number) => {
+        const out = run(clipLimit);
+
+        return indices.reduce((sum, i) => sum + Math.abs(out[i] - gray[i]), 0) / indices.length;
+      };
+
+      expect(change(0.1)).toBeLessThan(change(0.5));
+      expect(change(0.5)).toBeLessThan(change(1));
+      expect(change(0.1)).toBeLessThan(change(1) / 4);
     });
 
-    test('a limit of 0 or less means no clipping: plain adaptive equalisation, the strongest', () => {
-      expect(spread(run(0), indices)).toBeGreaterThan(spread(run(4), indices));
-      expect(run(-1)).toEqual(run(0));
+    test('a negative limit means no clipping: plain adaptive equalisation, the strongest', () => {
+      expect(spread(run(-1), indices)).toBeGreaterThan(spread(run(4), indices));
+    });
+
+    test('the result does not depend on how many pixels a tile holds', () => {
+      // the same picture at 1x and 4x (each pixel repeated 4 x 4): the small one has 64 pixels per tile
+      const small = noise(32 * 32, 60, 200, 8);
+      const big = new Uint8Array(128 * 128);
+
+      for (let y = 0; y < 128; y += 1) {
+        for (let x = 0; x < 128; x += 1) big[y * 128 + x] = small[(y >> 2) * 32 + (x >> 2)];
+      }
+
+      for (const clipLimit of [0.2, 1, 3]) {
+        const a = claheGray(small, 32, 32, { clipLimit, tilesX: 4, tilesY: 4 });
+        const b = claheGray(big, 128, 128, { clipLimit, tilesX: 4, tilesY: 4 });
+        let total = 0;
+
+        // compare at the centre of each 4 x 4 block; only the blend between tiles differs slightly
+        for (let y = 0; y < 32; y += 1) {
+          for (let x = 0; x < 32; x += 1) total += Math.abs(a[y * 32 + x] - b[(y * 4 + 2) * 128 + x * 4 + 2]);
+        }
+
+        expect(total / (32 * 32)).toBeLessThan(2);
+      }
+    });
+
+    test('opencvCompatible: whole-pixel clipping cannot go below one pixel per level', () => {
+      const compat = (clipLimit: number) =>
+        claheGray(gray, size, size, { clipLimit, opencvCompatible: true, tilesX: 4, tilesY: 4 });
+
+      // 256 pixels per tile: every limit up to 1 clips to the same one pixel
+      expect(Array.from(compat(0.1))).toEqual(Array.from(compat(1)));
+      expect(Array.from(compat(-1))).toEqual(Array.from(compat(0)));
     });
   });
 

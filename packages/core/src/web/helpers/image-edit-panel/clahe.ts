@@ -23,8 +23,17 @@ export interface ClaheOptions {
   /** How far a tile's contrast may be stretched: the histogram is clipped at this multiple of its average bin
    * height, and since the clipped excess is spread back on top, the contrast grows by up to about
    * `clipLimit + 1`. 1 is the weakest setting (not a no-op: skip the call for "off"); 2 is a mild, common one;
-   * 4 is strong. Values <= 0 disable clipping, which is the strongest of all. */
+   * 4 is strong. Values < 0 (and 0 with `opencvCompatible`) disable clipping, which is the strongest of all;
+   * otherwise 0 leaves the picture as it is. */
   clipLimit: number;
+  /**
+   * Clip in whole pixels, exactly as OpenCV does. Off by default: with whole pixels the limit cannot go below
+   * one pixel per grey level, so a tile of a few hundred pixels (a small preview of a large picture) is fully
+   * equalised whatever `clipLimit` says, and the preview stops matching the full-size result. The default
+   * clips in fractions instead, which gives the same answer at every resolution and fades to "no change" as
+   * `clipLimit` goes to 0. With tens of thousands of pixels per tile the two agree within a grey level or two.
+   */
+  opencvCompatible?: boolean;
   /** Number of tiles across the width. */
   tilesX: number;
   /** Number of tiles down the height. */
@@ -59,13 +68,13 @@ const buildTileTables = (
   gray: ArrayLike<number>,
   width: number,
   height: number,
-  { clipLimit, tilesX, tilesY }: ClaheOptions,
+  { clipLimit, opencvCompatible, tilesX, tilesY }: ClaheOptions,
   tileWidth: number,
   tileHeight: number,
   mask?: ArrayLike<number>,
 ): Uint8Array => {
   const tables = new Uint8Array(tilesX * tilesY * LEVELS);
-  const hist = new Int32Array(LEVELS);
+  const hist = new Float64Array(LEVELS);
 
   for (let ty = 0; ty < tilesY; ty += 1) {
     for (let tx = 0; tx < tilesX; tx += 1) {
@@ -95,7 +104,22 @@ const buildTileTables = (
         continue;
       }
 
-      if (clipLimit > 0) {
+      if (!opencvCompatible && clipLimit >= 0) {
+        // Fractional clipping: no rounding, so the result does not depend on how many pixels a tile has.
+        const limit = (clipLimit * count) / LEVELS;
+        let excess = 0;
+
+        for (let i = 0; i < LEVELS; i += 1) {
+          if (hist[i] > limit) {
+            excess += hist[i] - limit;
+            hist[i] = limit;
+          }
+        }
+
+        const share = excess / LEVELS;
+
+        for (let i = 0; i < LEVELS; i += 1) hist[i] += share;
+      } else if (opencvCompatible && clipLimit > 0) {
         const limit = Math.max(1, Math.floor((clipLimit * count) / LEVELS));
         let excess = 0;
 
@@ -125,8 +149,12 @@ const buildTileTables = (
       let sum = 0;
 
       for (let i = 0; i < LEVELS; i += 1) {
+        // The fractional path counts a grey level's own bin as half below it, so a flat histogram maps every
+        // grey onto itself; OpenCV counts the whole bin.
+        const below = opencvCompatible ? sum + hist[i] : sum + hist[i] / 2;
+
         sum += hist[i];
-        table[i] = Math.min(LEVELS - 1, Math.round(sum * scale));
+        table[i] = Math.min(LEVELS - 1, Math.round(below * scale));
       }
     }
   }
@@ -163,7 +191,7 @@ export const claheGray = (
     gray,
     width,
     height,
-    { clipLimit: options.clipLimit, tilesX, tilesY },
+    { clipLimit: options.clipLimit, opencvCompatible: options.opencvCompatible, tilesX, tilesY },
     tileWidth,
     tileHeight,
     mask,
