@@ -39,6 +39,9 @@ describe('test galvo-dev-settings', () => {
       galvo_blank_jump_wait: 0,
       galvo_block_start_delay: 150,
       galvo_dither: 'blue-noise',
+      // the horizontal twin is not verified on a machine yet
+      galvo_hseam_min_cost: false,
+      galvo_hseam_min_cost_range: 6,
       galvo_hseam_spread: 2,
       galvo_hseam_walk: 1,
       galvo_jump_speed: 7000,
@@ -67,7 +70,7 @@ describe('test galvo-dev-settings', () => {
   });
 
   test('tone, threshold and dither are gradient image processing, whatever the strategy', () => {
-    for (const key of ['galvo_threshold', 'galvo_tone_min', 'galvo_tone_max', 'galvo_dither']) {
+    for (const key of ['galvo_threshold', 'galvo_tone_curve', 'galvo_tone_min', 'galvo_tone_max', 'galvo_dither']) {
       expect(field(key).group).toBe('raster');
       expect(field(key).strategies).toBeUndefined();
     }
@@ -129,6 +132,21 @@ describe('test galvo-dev-settings', () => {
     expect(getActiveGalvoDevOverrides({})).toEqual({});
   });
 
+  test('the tone curve shown is the measured table: ascending greys, densities falling to 0 at white', () => {
+    const points = galvoDevDefaults.galvo_tone_curve.split(',').map((point) => point.split(':').map(Number));
+
+    expect(points[0]).toEqual([0, 0.935]);
+    expect(points.at(-1)).toEqual([255, 0]);
+
+    for (let i = 1; i < points.length; i += 1) {
+      expect(points[i][0]).toBeGreaterThan(points[i - 1][0]);
+      expect(points[i][1]).toBeLessThanOrEqual(points[i - 1][1]);
+    }
+
+    // every grey below white lays some dots
+    expect(points.at(-2)![1]).toBeGreaterThan(0);
+  });
+
   test('settings the strategy now decides are off the panel', () => {
     expect(field('galvo_line_blend_emission')).toBeUndefined();
     expect(field('galvo_dot_blend_line_core')).toBeUndefined();
@@ -146,6 +164,8 @@ describe('test galvo-dev-settings', () => {
       'galvo_hseam_spread',
       'galvo_seam_walk_length',
       'galvo_seam_min_cost',
+      'galvo_hseam_min_cost',
+      'galvo_hseam_min_cost_range',
     ];
     const dotBand = ['galvo_dot_blend_overlap', 'galvo_dot_blend_profile', 'galvo_dot_blend_grain'];
     const lineBand = ['galvo_line_blend_overlap', 'galvo_line_blend_profile'];

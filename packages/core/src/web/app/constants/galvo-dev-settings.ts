@@ -67,6 +67,9 @@ export interface GalvoDevConfig {
   galvo_end_skip_min_run: number;
   /** How long the beam stands on each of those visited dots, us. 0 is the dot's own dwell. */
   galvo_end_skip_visit: number;
+  /** K-pass walk: horizontal seams follow the cheapest path through the picture, up to _range mm from their line. */
+  galvo_hseam_min_cost: boolean;
+  galvo_hseam_min_cost_range: number;
   /** K-pass walk: range and per-pass spread of the horizontal seams, mm. */
   galvo_hseam_spread: number;
   galvo_hseam_walk: number;
@@ -149,6 +152,11 @@ export interface GalvoDevConfig {
   galvo_threshold: number;
   /** Pause before every park that has work but the first, s. */
   galvo_tile_pause: number;
+  /**
+   * Grey -> dot density for a gradient image, as 'grey:density' points joined by commas (grey 0..255 ascending,
+   * linear between points). 'linear' is density = darkness. Applied after the threshold, before min / max.
+   */
+  galvo_tone_curve: string;
   /**
    * Where a gradient image's tone lands as dot density: darkness t (0 white .. 1 black) becomes
    * min + (max - min) x t before dithering, white staying white. 0 / 1 leave the tone alone.
@@ -597,6 +605,19 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     unit: 'mm',
   },
   {
+    default:
+      '0:0.935,16:0.917,32:0.874,48:0.825,64:0.733,80:0.636,96:0.608,112:0.543,128:0.506,144:0.455,160:0.318,176:0.152,192:0.060,208:0.031,224:0.018,240:0.008,248:0.004,252:0.002,254:0.001,255:0.000',
+    group: 'raster',
+    key: 'galvo_tone_curve',
+    kind: 'text',
+    label: '色階曲線',
+    tooltip:
+      '原圖灰度（0 黑～255 白）要打多少密度（0～1），寫成「灰度:密度」用逗號相連，灰度由小到大，中間線性內插。' +
+      '預設是 test127 量的表（密集板、80 µs、K4、起點與結尾處理開啟）：淺色壓在很低的密度，灰度 255 以外都不歸零。' +
+      '填 linear 則是原本的線性對應（密度等於黑度）。在二值化門檻之後、密度上下限之前套用。' +
+      '換材料、打點時間、K 或起點結尾設定後要重新量。MOPA 圖層固定用線性。',
+  },
+  {
     default: 0,
     group: 'raster',
     key: 'galvo_tone_min',
@@ -791,7 +812,33 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     tooltip:
       '直縫在漫步幅度的範圍內改走墨最少的路徑：會繞過跨到隔壁區塊的小突出、盡量切在空白處；' +
       '空白夠寬（1 mm 以上）時各趟的切點收在同一條線上；某個區塊只剩零星幾點時，交給左右鄰居、不為它停靠。' +
-      '能繞多遠由「直縫漫步幅度」決定。整片都是墨的地方和純漫步差不多。關閉＝純漫步。橫縫不受影響。',
+      '能繞多遠由「直縫漫步幅度」決定。整片都是墨的地方和純漫步差不多。關閉＝純漫步。橫縫由下一欄決定。',
+  },
+  {
+    default: false,
+    group: 'blend',
+    key: 'galvo_hseam_min_cost',
+    kind: 'boolean',
+    label: '橫縫走最小成本路徑',
+    strategies: KW,
+    tooltip:
+      '橫縫也改走墨最少的路徑，做法和直縫相同（把圖轉 90 度來看）：盡量切在空白處，空白夠寬時各趟的切點收在同一條線上。' +
+      '能繞多遠由下一欄決定。橫縫彎曲時，接縫附近的每一列會被切成較多短段，補打的次數會增加。' +
+      '尚未上機驗證，所以預設關閉（關閉時橫縫只做漫步）。',
+  },
+  {
+    default: 6,
+    group: 'blend',
+    key: 'galvo_hseam_min_cost_range',
+    kind: 'number',
+    label: '橫縫最小成本的範圍',
+    min: 0,
+    step: 0.5,
+    strategies: KW,
+    tooltip:
+      '橫縫走最小成本路徑時，最多可以離開原本的接縫線多遠。受場鏡在 tile 外的餘裕限制，空間不足時會自動縮小。' +
+      '只在「橫縫走最小成本路徑」開啟時有作用。',
+    unit: 'mm',
   },
   {
     default: 0,

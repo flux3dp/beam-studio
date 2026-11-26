@@ -141,6 +141,8 @@ export type TFcodeOptionalConfig = Partial<{
    * swiftray reads the two distances above; this stays for one from before it had them.
    */
   galvo_fix_backlash: boolean;
+  galvo_hseam_min_cost: boolean;
+  galvo_hseam_min_cost_range: number;
   galvo_hseam_spread: number;
   galvo_hseam_walk: number;
   galvo_jump_delay_limit: number;
@@ -187,6 +189,8 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_threshold: number;
   galvo_tile_pause: number;
   /** Tone remap of a gradient image before dithering: darkness t -> min + (max - min) x t. */
+  /** 'grey:density' points, or 'linear' (developer override; see galvo-dev-settings.ts). */
+  galvo_tone_curve: string;
   galvo_tone_max: number;
   galvo_tone_min: number;
   /** gantry travel speed while a galvo layer runs, mm/min; ordinary layers keep using `ts` */
