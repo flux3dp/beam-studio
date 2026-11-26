@@ -815,7 +815,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
       '能繞多遠由「直縫漫步幅度」決定。整片都是墨的地方和純漫步差不多。關閉＝純漫步。橫縫由下一欄決定。',
   },
   {
-    default: false,
+    default: true,
     group: 'blend',
     key: 'galvo_hseam_min_cost',
     kind: 'boolean',
@@ -824,7 +824,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     tooltip:
       '橫縫也改走墨最少的路徑，做法和直縫相同（把圖轉 90 度來看）：盡量切在空白處，空白夠寬時各趟的切點收在同一條線上。' +
       '能繞多遠由下一欄決定。橫縫彎曲時，接縫附近的每一列會被切成較多短段，補打的次數會增加。' +
-      '尚未上機驗證，所以預設關閉（關閉時橫縫只做漫步）。',
+      'test131、132 上機後預設開啟（相機上與漫步看不出差別，目視結果見測試報告）；關閉時橫縫只做漫步。',
   },
   {
     default: 6,

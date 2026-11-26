@@ -39,8 +39,7 @@ describe('test galvo-dev-settings', () => {
       galvo_blank_jump_wait: 0,
       galvo_block_start_delay: 150,
       galvo_dither: 'blue-noise',
-      // the horizontal twin is not verified on a machine yet
-      galvo_hseam_min_cost: false,
+      galvo_hseam_min_cost: true,
       galvo_hseam_min_cost_range: 6,
       galvo_hseam_spread: 2,
       galvo_hseam_walk: 1,
