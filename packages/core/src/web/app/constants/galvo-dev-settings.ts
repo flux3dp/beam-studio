@@ -59,9 +59,22 @@ export interface GalvoDevConfig {
   galvo_dot_blend_overlap: number;
   /** How the dots' density falls off across their band. */
   galvo_dot_blend_profile: GalvoBlendProfile;
+  /**
+   * A run of at least `galvo_end_skip_min_run` dots visits its last this-many dots without firing:
+   * the tube's afterglow marks them. 0 switches it off.
+   */
+  galvo_end_skip_dots: number;
+  galvo_end_skip_min_run: number;
   /** K-pass walk: range and per-pass spread of the horizontal seams, mm. */
   galvo_hseam_spread: number;
   galvo_hseam_walk: number;
+  /**
+   * The card's jump delay, us: what it waits after every jump, growing from min to max as the jump
+   * grows to `limit` mm. Paid by every dot. Written to the job's GALVO_OPTICS for the firmware.
+   */
+  galvo_jump_delay_limit: number;
+  galvo_jump_delay_max: number;
+  galvo_jump_delay_min: number;
   /** Galvo jump speed, mm/s. */
   galvo_jump_speed: number;
   /** Laser off delay, us. */
@@ -76,6 +89,8 @@ export interface GalvoDevConfig {
   galvo_line_blend_profile: GalvoBlendProfile;
   /** Length of one ownership stretch along a scan line, mm. */
   galvo_line_blend_segment: number;
+  /** Wait after a list's last dot before the list ends, us. 0 switches it off. */
+  galvo_list_end_wait: number;
   /** Command cap per galvo list. 0 means no cap. */
   galvo_max_list_commands: number;
   /** ENABLE_LASER's MO delay, us: how long the card waits after switching the laser on, once per block. */
@@ -102,18 +117,30 @@ export interface GalvoDevConfig {
   galvo_process_dot_pulse_period: number;
   /** Scanner mark delay, us. */
   galvo_scanner_mark_delay: number;
+  /** Scanner polygon delay, us. */
+  galvo_scanner_polygon_delay: number;
   /** K-pass walk: vertical seams follow the cheapest path through the picture instead of a plain walk. */
   galvo_seam_min_cost: boolean;
   /** K-pass walk: length of seam over which the walk turns once, mm. */
   galvo_seam_walk_length: number;
-  /** Scanner polygon delay, us. */
-  galvo_scanner_polygon_delay: number;
+  /**
+   * A run shorter than `galvo_end_skip_min_run` holds on its last dot until the gate has been closed this many
+   * dot dwells in all (the laser off delay included) before the beam leaves. 0 switches it off.
+   */
+  galvo_short_run_off_factor: number;
   /** Send the standby (pre-ionization) train. CO2 only; a Mopa layer skips it regardless. */
   galvo_standby: boolean;
   /** Standby period, us. */
   galvo_standby_period: number;
   /** Standby width, us. Rounded to a whole microsecond, floored at 1. */
   galvo_standby_width: number;
+  /** Fire the laser-on time a run is owed after an idle stretch on the run's own first dots, before the run. */
+  galvo_start_comp: boolean;
+  /** Laser-on time owed (us) after each idle time of `galvo_start_comp_idle` (ms): two comma lists of one length. */
+  galvo_start_comp_gain: string;
+  galvo_start_comp_idle: string;
+  /** The most that can be owed, us; also what the first run of a list owes. */
+  galvo_start_comp_max: number;
   /** One of the simulator's strategy ids, or the K-pass walk; settles the whole seam at once. */
   galvo_strategy: GalvoStrategy;
   /** A gradient image's pixels at or above this (0 black .. 255 white) are cleared before the remap. */
@@ -135,7 +162,7 @@ export interface GalvoDevConfig {
 
 export type GalvoDevConfigKey = keyof GalvoDevConfig;
 
-export type GalvoDevSettingGroup = 'blend' | 'prologue' | 'raster' | 'readOnly' | 'split' | 'travel';
+export type GalvoDevSettingGroup = 'blend' | 'dots' | 'prologue' | 'raster' | 'readOnly' | 'split' | 'travel';
 
 export const GALVO_DEV_SETTING_GROUPS: Array<{ description: string; key: GalvoDevSettingGroup; title: string }> = [
   // First, because everything below is read against it: the same override means something
@@ -166,6 +193,14 @@ export const GALVO_DEV_SETTING_GROUPS: Array<{ description: string; key: GalvoDe
       '門檻必須在色調重新對應之前：密度下限大於 0 時，接近白色的雜點會先被抬成看得見的點，之後就清不掉了。',
     key: 'raster',
     title: '點陣圖處理',
+  },
+  {
+    description:
+      '雷射管停止出光一小段時間後，下一段的前幾顆點打不出來（起點較弱）；關閉後還有餘光，會讓段尾變深或拖出淡痕（結尾殘餘）。' +
+      '這一區的預設值都是「不處理」。測試（test112～122，80 µs、密集板）用的值寫在各欄的說明裡；' +
+      '換打點時間、換跳躍延遲或換材料都要重新量。swiftray 尚未實作這一區的參數時，填了也不會有作用。',
+    key: 'dots',
+    title: '起點與結尾',
   },
   {
     description:
@@ -350,6 +385,102 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
   },
 
   // --- seam blending -----------------------------------------------------
+  // --- run start and end --------------------------------------------------
+  {
+    default: false,
+    group: 'dots',
+    key: 'galvo_start_comp',
+    kind: 'boolean',
+    label: '起點補償',
+    tooltip:
+      '每一段（同一列中相連的點）開始前，依這一段之前沒出光的時間算出「欠的出光時間」，先在這一段自己的前幾顆點上補打' +
+      '（來回走、停在起點旁），再正常打。欠的量會累積：每打一發扣掉一發的打點時間，沒補完的帶到下一段。' +
+      '補的發數＝欠的時間 ÷ 打點時間，無條件進位。',
+  },
+  {
+    default: '0.9,1.4,2.4,5.4,20',
+    group: 'dots',
+    key: 'galvo_start_comp_idle',
+    kind: 'text',
+    label: '補償表：空檔',
+    tooltip:
+      '空檔時間的清單，逗號分隔、由小到大，和下一欄一一對應。空檔＝上一發結束到這一段第一顆之間沒出光的時間' +
+      '（跳躍移動＋跳躍延遲＋關光延遲＋等待）。比第一個值短的空檔不欠；兩個值之間線性內插；比最後一個值長就用最後一個。' +
+      '40 µs 要把短空檔也列進來，例如 0.3,0.9,1.4,2.4,5.4,20。',
+    unit: 'ms',
+  },
+  {
+    default: '0,240,320,400,400',
+    group: 'dots',
+    key: 'galvo_start_comp_gain',
+    kind: 'text',
+    label: '補償表：欠的出光時間',
+    tooltip:
+      '對應上一欄每個空檔新增的欠量。預設是 80 µs 量到的（test114）。60 µs 用 0,200,280,380,400（內插，未實測）；' +
+      '40 µs 配上面的短空檔清單用 40,80,160,240,360,400（test112、121）。補太多行首會變黑。',
+    unit: 'us',
+  },
+  {
+    default: 480,
+    group: 'dots',
+    key: 'galvo_start_comp_max',
+    kind: 'number',
+    label: '欠量上限',
+    max: 65535,
+    min: 0,
+    tooltip:
+      '累積的欠量不超過這個值；每個 list 的第一段直接欠這麼多（list 開頭是冷的）。80 µs 用 480、60 µs 用 440、40 µs 用 400。',
+    unit: 'us',
+  },
+  {
+    default: 0,
+    group: 'dots',
+    key: 'galvo_end_skip_dots',
+    kind: 'number',
+    label: '長段結尾：只走不打的點數',
+    max: 20,
+    min: 0,
+    step: 1,
+    tooltip:
+      '夠長的段，最後這幾顆只移動、不出光（每顆停 40 µs），讓餘光去打它們，消掉關光側的深溝。' +
+      '80 µs 測試用 3（test118）；60 µs 的 2、40 µs 的 0 是推定值。0 則不處理。',
+  },
+  {
+    default: 20,
+    group: 'dots',
+    key: 'galvo_end_skip_min_run',
+    kind: 'number',
+    label: '長段的最少點數',
+    min: 1,
+    step: 1,
+    tooltip:
+      '點數達到這個值的段才算長段，套用上一欄；比它短的段（文字、細線、孤立點）改用下一欄。短段少打幾顆筆畫會變細。',
+  },
+  {
+    default: 0,
+    group: 'dots',
+    key: 'galvo_short_run_off_factor',
+    kind: 'number',
+    label: '短段結尾：關光等待倍數',
+    max: 20,
+    min: 0,
+    step: 0.5,
+    tooltip:
+      '短段的最後一顆打完後，停在原地直到「關光後的等待」達到打點時間的這麼多倍（含雷射關閉延遲）才離開，收掉餘光。' +
+      '測試定為 5（40 µs→200、60 µs→300、80 µs→400 µs）；超過 5 倍，短的打點時間反而打不出來（60 µs 配 400 µs 破損）。0 則不處理。',
+  },
+  {
+    default: 0,
+    group: 'dots',
+    key: 'galvo_list_end_wait',
+    kind: 'number',
+    label: 'list 結束前等待',
+    max: 65535,
+    min: 0,
+    tooltip:
+      '每個 list 最後一顆點打完後，先等這麼久再結束 list。不等的話 list 的最後一段會偏弱（test120）。測試用 2000。0 則不等。',
+    unit: 'us',
+  },
   {
     default: '',
     group: 'blend',
@@ -631,8 +762,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     min: 0.5,
     step: 0.5,
     strategies: KW,
-    tooltip:
-      '縫大約每隔這個長度轉一次彎，直縫、橫縫共用。調短，縫會變成細碎的鋸齒；調長則接近直線，失去漫步的效果。',
+    tooltip: '縫大約每隔這個長度轉一次彎，直縫、橫縫共用。調短，縫會變成細碎的鋸齒；調長則接近直線，失去漫步的效果。',
     unit: 'mm',
   },
   {
@@ -743,9 +873,44 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     kind: 'number',
     label: '跳躍速度',
     min: 1,
-    tooltip:
-      '雷射關閉時鏡片的移動速度。4000 時光束離開圖案的拖尾較明顯，接縫與牽連測試一律用 7000。',
+    tooltip: '雷射關閉時鏡片的移動速度。4000 時光束離開圖案的拖尾較明顯，接縫與牽連測試一律用 7000。',
     unit: 'mm/s',
+  },
+  {
+    default: 200,
+    group: 'prologue',
+    key: 'galvo_jump_delay_min',
+    kind: 'number',
+    label: '跳躍延遲（最短）',
+    max: 65535,
+    min: 0,
+    tooltip:
+      '每次跳躍後控制卡等待鏡片穩定的時間，距離越長等越久；這是最短跳躍的值。點陣圖的每一顆點都要付這段時間，' +
+      '所以直接影響工時，也決定點與點之間沒出光多久。200 → 100 工時有縮短，再小的效果還沒有結論（test102）。' +
+      '改了之後，起點補償表和短段的關光倍數都要重新量。需要韌體支援（promark-updates 74524ad 之後）。',
+    unit: 'us',
+  },
+  {
+    default: 400,
+    group: 'prologue',
+    key: 'galvo_jump_delay_max',
+    kind: 'number',
+    label: '跳躍延遲（最長）',
+    max: 65535,
+    min: 0,
+    tooltip: '跳躍距離達到下一欄的長度時的等待時間。不可小於最短值。',
+    unit: 'us',
+  },
+  {
+    default: 10,
+    group: 'prologue',
+    key: 'galvo_jump_delay_limit',
+    kind: 'number',
+    label: '跳躍延遲：長跳躍的距離',
+    min: 0.1,
+    step: 1,
+    tooltip: '跳躍距離從 0 到這個長度，等待時間由最短值線性增加到最長值；更長的跳躍都用最長值。',
+    unit: 'mm',
   },
   {
     default: -680,
@@ -848,7 +1013,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
  * panel shows it and the export sends it.
  */
 export const isGalvoDevFieldActive = (field: GalvoDevSettingField, strategy: string | undefined): boolean =>
-  !field.strategies || (field.strategies as readonly string[]).includes(strategy ?? '');
+  !field.strategies || (field.strategies as ReadonlyArray<string>).includes(strategy ?? '');
 
 /**
  * The overrides to hand swiftray: everything stored, less the fields the strategy in use does

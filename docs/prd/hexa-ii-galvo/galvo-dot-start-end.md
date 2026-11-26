@@ -1,0 +1,127 @@
+# PRD: Galvo dots — run start compensation, run end handling, list end wait, jump delay
+
+| | |
+|---|---|
+| **Status** | Beam Studio dev settings landed (2026-11-26); swiftray not started — the settings have no effect until it lands |
+| **Author** | EstherFu (with Claude) |
+| **Created** | 2026-11-26 |
+| **Target product** | Beam Studio + swiftray, HEXA G (`fhx2galvo`), CO2 glass tube |
+| **Owner area** | HEXA II galvo raster export |
+| **Related code** | Beam Studio: `packages/core/src/web/app/constants/galvo-dev-settings.ts` (+ spec), `interfaces/ITaskConfig.ts`, sent by `helpers/api/svg-laser-parser.ts` (`getActiveGalvoDevOverrides`). swiftray: `src/toolpath_exporter/toolpath-exporter-fcode.cpp` (`parseParam`, galvo raster), `src/promark_timing.h` (time estimate) |
+| **External repos** | swiftray `dev/hx2-galvo-blend` (`~/dev/swiftray-hx2`); firmware BeamOS_NX_backend `promark-updates` `74524ad` (reads `GALVO_OPTICS.jumpDelay`) |
+| **Playground** | `~/dev/hx2-galvo-tests/fc/itemfour.py` (reference implementation: `run()`, `pingpong()`, `label()`), `test112`–`test123`; results in `~/Downloads/galvo-seam-tests/galvo-seam-tests.md` |
+
+---
+
+## 1. Summary
+
+Four developer settings groups so the start / end behaviour found in tests 103–123 can be switched and tuned
+from Beam Studio's HEXA II developer panel without a rebuild. All defaults mean "as today".
+
+## 2. Background
+
+- After about 1 ms without pulses the tube's first dots of a run do not mark; after it stops, its afterglow
+  keeps marking. Measured on test112–122 (80 / 60 / 40 us dots, dense fibreboard).
+- The card pays a jump delay (200–400 us) on every dot; the firmware can now take it per job.
+- A list's last run comes out weak unless the list waits before ending (test120).
+- Not solved here: a job's first list not firing. The test files dodge it with a warm-up square, which a real
+  job cannot do (it marks the user's material).
+
+## 3. Goals & non-goals
+
+Goals: the eleven keys below, sent only when overridden; swiftray applies them to dithered-image dots.
+Non-goals: user-facing settings; per-dwell tables chosen automatically; line (vector) runs; the first-list
+problem; a new tone table.
+
+## 4. Data contract (Beam Studio → swiftray, all optional)
+
+| Key | Type / unit | Default | Meaning |
+|---|---|---|---|
+| `galvo_start_comp` | bool | false | Warm-up pulses before each run |
+| `galvo_start_comp_idle` | string, ms, comma list ascending | `0.9,1.4,2.4,5.4,20` | Idle times of the table |
+| `galvo_start_comp_gain` | string, us, same length | `0,240,320,400,400` | Laser-on time owed after each idle time |
+| `galvo_start_comp_max` | us | 480 | Cap of what is owed; what a list's first run owes |
+| `galvo_end_skip_dots` | int | 0 | Long runs: last M dots visited, not fired |
+| `galvo_end_skip_min_run` | int, dots | 20 | A run of at least this many dots is long |
+| `galvo_short_run_off_factor` | number | 0 | Short runs: hold on the last dot until the gate has been closed factor × dwell |
+| `galvo_list_end_wait` | us | 0 | Wait before a list ends |
+| `galvo_jump_delay_min` / `_max` | us | 200 / 400 | Card jump delay at 0 mm / at the limit |
+| `galvo_jump_delay_limit` | mm | 10 | Jump length where the delay reaches max |
+
+## 5. Design (swiftray)
+
+A **run** is the dots of one scan row with no blank wider than 0.5 mm between neighbours (as the tests; may
+share `galvo_blank_jump_min`).
+
+**Start compensation** — state per list: `owed` (us), unset at a list's start.
+1. Idle time T before a run = time since the last pulse ended: jump travel + jump delay + the laser off delay
+   when the beam really jumps (more than 1.5 pitches) + any waits.
+2. `owed = min(max, owed + gain(T))`; a list's first run takes `owed = max`. `gain` interpolates the table
+   linearly, 0 below its first idle time, the last value above its last.
+3. `k = ceil(owed / dwell)` pulses are fired on the run's own dots before the run, walking back and forth and
+   ending next to the first dot (n = 4, k = 10: 3 2 1 1 2 3 4 4 3 2, then 1 2 3 4). Not offset sideways.
+4. Every pulse, warm-up or not, takes its dwell off `owed` (floor 0).
+
+**End** — a run of ≥ `galvo_end_skip_min_run` dots: its last M dots are jumped to and waited on 40 us each,
+not fired. A shorter run: all dots fired, then a wait of `factor × dwell − laser off delay` (if positive) on
+the last dot.
+
+**List end** — `LONG_DELAY(galvo_list_end_wait)` before `DISABLE_LASER`.
+
+**Jump delay** — written to the FILE metadata as `GALVO_OPTICS.jumpDelay = {min, max, limit}` only when
+overridden; the time estimate (`promark_timing.h` `jumpDelayMs`) uses the same values.
+
+Packed dot records cannot carry the warm-up pulses or the visited-only dots: those are written one by one
+(`JUMP_ABS` + `LASER_ON` / `LONG_DELAY`), the rest of the run stays packed (as `itemfour.run()` with
+`PACK_BODY`). Lists must not be split inside a run.
+
+Values the tests used: 80 us — table as the defaults, M 3, factor 5, list end 2000; 60 us — gain
+`0,200,280,380,400`, max 440 (interpolated, not measured), M 2 (assumed); 40 us — idle
+`0.3,0.9,1.4,2.4,5.4,20`, gain `40,80,160,240,360,400`, max 400, M 0.
+
+## 6. Scenarios & acceptance criteria
+
+| # | Operate | Expected |
+|---|---|---|
+| 1 | Panel untouched, export | fcode byte-identical to before this feature |
+| 2 | Start compensation on, one-way text at 80 us | No missing dots at run starts; row starts not darker than the rest (eye / microscope) |
+| 3 | `galvo_end_skip_dots` 3, bars with blanks, three directions | No groove where the beam leaves; right edge not shortened |
+| 4 | `galvo_short_run_off_factor` 5, text | No afterglow halo; strokes not thinner |
+| 5 | `galvo_list_end_wait` 2000, isolated short runs | A list's last run as strong as the others |
+| 6 | Jump delay 100 / 100 | Job metadata carries it; machine time shorter; the next job without it runs at 200 / 400 |
+| 7 | Characters `ABCDEFGH0123456789` each alone | Every one complete (the acceptance test of item 4) |
+
+## 7. Must not change
+
+| Shared file | Must stay |
+|---|---|
+| `galvo-dev-settings.ts` | Every existing field's key, default, group, strategies; `getActiveGalvoDevOverrides` semantics (untouched keys not sent) — covered by its spec |
+| `ITaskConfig.ts` | Keys only added |
+| swiftray galvo raster path | With none of the new keys present, output unchanged (criterion 1); non-galvo machines untouched |
+
+## 8. Rollout
+
+1. ~~Beam Studio dev settings + spec~~ — 2026-11-26.
+2. swiftray: parse the keys; list-end wait and jump-delay metadata (small).
+3. swiftray: run segmentation, start compensation, end handling; decode-and-count check before any machine run.
+4. Machine verification against §6, then decide defaults.
+
+## 9. Open decisions
+
+1. Tables per dwell: one table chosen by hand now; later keyed by the layer's dot time?
+2. Long/short boundary of 20 dots is a guess; M for 60 and 40 us unverified.
+3. A job's first list not firing: no production answer yet.
+4. Jump delay value; the tables must be re-measured after it changes.
+5. Apply to labels / vector-converted dots too?
+
+## 10. Risks
+
+- Tables come from one board and 20-dot patches; too much compensation blackens row starts.
+- Dots written one by one are 32 bytes each: text-heavy jobs grow.
+- The tone table (lut124) was measured without these fixes and has to be re-measured after they are on.
+
+## 11. Test plan
+
+Beam Studio: `galvo-dev-settings.spec.ts` (defaults off, group, not sent when untouched). swiftray: unit test
+of the warm-up order and the owed-time bookkeeping against `itemfour.py`; fcode decode counting warm-up pulses
+per run. Machine: §6 with `test122`'s layout exported from Beam Studio.

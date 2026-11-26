@@ -18,6 +18,7 @@ describe('test galvo-dev-settings', () => {
       'travel',
       'split',
       'raster',
+      'dots',
       'blend',
       'prologue',
     ]);
@@ -77,6 +78,52 @@ describe('test galvo-dev-settings', () => {
       expect(field(key).group).toBe('raster');
       expect(field(key).strategies).toBeUndefined();
     }
+  });
+
+  test('run start and end handling is off by default, in a group of its own, whatever the strategy', () => {
+    const keys = [
+      'galvo_start_comp',
+      'galvo_start_comp_idle',
+      'galvo_start_comp_gain',
+      'galvo_start_comp_max',
+      'galvo_end_skip_dots',
+      'galvo_end_skip_min_run',
+      'galvo_short_run_off_factor',
+      'galvo_list_end_wait',
+    ];
+
+    expect(GALVO_DEV_SETTING_FIELDS.filter((f) => f.group === 'dots').map((f) => f.key)).toEqual(keys);
+
+    for (const key of keys) expect(field(key).strategies).toBeUndefined();
+
+    // the defaults leave the export as it is today
+    expect(galvoDevDefaults).toMatchObject({
+      galvo_end_skip_dots: 0,
+      galvo_list_end_wait: 0,
+      galvo_short_run_off_factor: 0,
+      galvo_start_comp: false,
+    });
+    // the table shown is the 80 us one, two lists of one length
+    expect(galvoDevDefaults.galvo_start_comp_idle.split(',')).toHaveLength(
+      galvoDevDefaults.galvo_start_comp_gain.split(',').length,
+    );
+  });
+
+  test("the jump delay sits with the list prologue at the card's own 200 / 400 us over 10 mm", () => {
+    for (const key of ['galvo_jump_delay_min', 'galvo_jump_delay_max', 'galvo_jump_delay_limit']) {
+      expect(field(key).group).toBe('prologue');
+    }
+
+    expect(galvoDevDefaults).toMatchObject({
+      galvo_jump_delay_limit: 10,
+      galvo_jump_delay_max: 400,
+      galvo_jump_delay_min: 200,
+    });
+  });
+
+  test('an untouched start / end setting is not sent', () => {
+    expect(getActiveGalvoDevOverrides({ galvo_list_end_wait: 2000 })).toEqual({ galvo_list_end_wait: 2000 });
+    expect(getActiveGalvoDevOverrides({})).toEqual({});
   });
 
   test('settings the strategy now decides are off the panel', () => {

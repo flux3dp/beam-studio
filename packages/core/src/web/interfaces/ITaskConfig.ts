@@ -118,6 +118,12 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_dot_blend_overlap: number;
   galvo_dot_blend_profile: GalvoBlendProfile;
   /**
+   * Run start and end handling (developer overrides; see galvo-dev-settings.ts). Not read by swiftray
+   * until its side lands: docs/prd/hexa-ii-galvo/galvo-dot-start-end.md.
+   */
+  galvo_end_skip_dots: number;
+  galvo_end_skip_min_run: number;
+  /**
    * Field lens size in mm, from the mounted head's own config on the machine. Not a developer
    * override: it decides how far the galvo reaches, the block size and whether the drawing is
    * split at all, so it has to be the lens that is actually fitted.
@@ -136,6 +142,9 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_fix_backlash: boolean;
   galvo_hseam_spread: number;
   galvo_hseam_walk: number;
+  galvo_jump_delay_limit: number;
+  galvo_jump_delay_max: number;
+  galvo_jump_delay_min: number;
   galvo_jump_speed: number;
   galvo_laser_off_delay: number;
   galvo_laser_on_delay: number;
@@ -143,6 +152,7 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_line_blend_overlap: number;
   galvo_line_blend_profile: GalvoBlendProfile;
   galvo_line_blend_segment: number;
+  galvo_list_end_wait: number;
   galvo_max_list_commands: number;
   galvo_mo_delay: number;
   galvo_mopa_pulse_length: number;
@@ -160,9 +170,14 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_scanner_polygon_delay: number;
   galvo_seam_min_cost: boolean;
   galvo_seam_walk_length: number;
+  galvo_short_run_off_factor: number;
   galvo_standby: boolean;
   galvo_standby_period: number;
   galvo_standby_width: number;
+  galvo_start_comp: boolean;
+  galvo_start_comp_gain: string;
+  galvo_start_comp_idle: string;
+  galvo_start_comp_max: number;
   /**
    * One of laser-phy-simulator's own strategy ids, which settles the whole seam at once.
    * Read before the individual keys above, so one of them still overrides it.
