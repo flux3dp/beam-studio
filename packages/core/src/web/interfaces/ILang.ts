@@ -445,6 +445,8 @@ export interface ILang {
       diameter: string;
       free: string;
       invert: string;
+      local_contrast: string;
+      local_contrast_strength: string;
       original: string;
       phote_edit: string;
       processing: string;
@@ -855,6 +857,7 @@ export interface ILang {
           fetching_web_font: string;
           grading: string;
           invert: string;
+          local_contrast: string;
           offset: string;
           outline: string;
           replace_with: string;

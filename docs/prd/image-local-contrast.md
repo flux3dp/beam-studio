@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Algorithm landed (`ec90d675b`); dialog and entry not started |
+| **Status** | Algorithm (`ec90d675b`) and dialog + Actions-panel entry + i18n landed with specs (2026-11-26); manual check on web / desktop with the reference photos pending |
 | **Author** | EstherFu (with Claude) |
 | **Created** | 2026-11-26 |
 | **Target product** | Beam Studio (desktop + web) |
 | **Owner area** | Image editing (right panel → Actions) |
-| **Related code** | Algorithm: `packages/core/src/web/helpers/image-edit-panel/clahe.ts` (+ `clahe.spec.ts`, `__fixtures__/`). To add: `packages/core/src/web/app/components/dialogs/image/LocalContrast.tsx`. To touch: `dialogs/image/index.tsx`, `components/beambox/RightPanel/ActionsPanel.tsx`, `icons/action-panel/ActionPanelIcons.ts`, `lang/*.ts`, `interfaces/ILang.ts` |
+| **Related code** | Algorithm: `packages/core/src/web/helpers/image-edit-panel/clahe.ts` (+ `clahe.spec.ts`, `__fixtures__/`). Processing + tile grid: `helpers/image-edit-panel/local-contrast.ts` (+ spec). Dialog: `packages/core/src/web/app/components/dialogs/image/LocalContrast.tsx` (+ spec). Touched: `dialogs/image/index.tsx`, `components/beambox/RightPanel/ActionsPanel.tsx` (+ spec, snapshot), `icons/action-panel/ActionPanelIcons.tsx` (+ `local-contrast.svg`), `lang/*.ts`, `interfaces/ILang.ts` |
 
 ---
 
@@ -73,7 +73,7 @@ processing — deterministic, no model, no backend.
 | # | How to operate | Expected |
 |---|---|---|
 | A1 | Select a bitmap image; look at the right panel Actions | A *Local Contrast* button directly after *Curve* (desktop section "ACTIONS"; on mobile right after the brightness button) |
-| A2 | Click it | Compare dialog titled *Local Contrast*: preview, a Strength slider + number input (0–4, step 0.1, default 2), Compare, Cancel, OK |
+| A2 | Click it | Compare dialog titled *Local Contrast*: preview (already showing the default strength once the image has loaded), a Strength slider + number input (0–4, step 0.1, default 2), Compare, Cancel, OK |
 | A3 | Change Strength | Preview updates when the slider is released / the input blurs; a progress indicator shows meanwhile |
 | A4 | Hold *Compare* | Preview shows the original while held |
 | A5 | OK with Strength > 0 | Image on canvas replaced; `origImage` updated; element size, position, gradient / threshold settings unchanged; one undo step named for the feature |
@@ -93,7 +93,7 @@ limit is not a no-op — see `clahe.ts` and its spec).
 |---|---|
 | `components/beambox/RightPanel/ActionsPanel.tsx` | Image branch — every existing button keeps its label, icon, order relative to the others, options (`autoClose`, `supportedIn3D`, `isFullLine`) and handler; other branches (text, path, rect, …) untouched. Snapshot spec changes only by the added button |
 | `components/dialogs/image/index.tsx` | `showCurvePanel`, `showSharpenPanel`, `showUpscaleModal`, `showRotaryWarped` and the rest — unchanged signatures and behaviour (`menuActions.ts` `IMAGE_CURVE` / `IMAGE_SHARPEN`, `ActionsPanel`) |
-| `icons/action-panel/ActionPanelIcons.ts` | All existing exports unchanged; one icon added |
+| `icons/action-panel/ActionPanelIcons.tsx` | All existing exports unchanged; one icon added |
 | `lang/*.ts`, `interfaces/ILang.ts` | Keys only added |
 | `helpers/image-edit-panel/clahe.ts` | Already covered by `clahe.spec.ts`; not expected to change |
 | `ImageEditComparePanel.tsx`, `useImageEdit.ts`, `Sharpen.tsx`, `Curve.tsx` | Reused as is; if a change is needed, list it here first |
@@ -102,24 +102,32 @@ limit is not a no-op — see `clahe.ts` and its spec).
 
 - **Component** `dialogs/image/LocalContrast.tsx`, modelled on `Sharpen.tsx`: `useImageEdit(element, src)`,
   `ImageEditComparePanel`, antd `Slider` + `InputNumber`, `progressCaller` while processing.
-- **Processing** (new helper next to the component or in `helpers/image-edit-panel/`):
+- **Processing** `helpers/image-edit-panel/local-contrast.ts` — `applyLocalContrast(url, strength, grid)`:
   `jimpHelper.urlToImage(url)` → `claheRgba(bitmap.data, w, h, options)` → write back → `imageToUrl`.
   Preview runs on `state.previewSrc` (≤ 600 px), apply on the full `src`.
+- **Preview timing**: because the default strength is not 0, the dialog runs one preview as soon as
+  `useImageEdit` has the preview image (`state.imageWidth > 0`), then again whenever the slider is released or
+  the input blurs. A preview that finishes after a newer one was requested is dropped (its blob url revoked).
 - **Tile grid** from physical size, not pixels: element width / height in mm (canvas units ÷ dpmm 10, from the
-  element's `width` / `height` attributes) ÷ tile size **5 mm**, rounded, min 1. The same grid is used for
+  element's `width` / `height` attributes) ÷ tile size **5 mm**, rounded, min 1
+  (`getLocalContrastTileGrid(element)`; a missing or invalid size gives one tile). The same grid is used for
   preview and full resolution, so the preview is faithful. (test126 used 8 tiles across a 35 mm short side,
   ≈ 4.4 mm.)
-- **Strength** = `clipLimit`. 0 skips processing entirely.
+- **Strength** = `clipLimit`. 0 skips processing entirely: the preview goes back to the unprocessed image, and
+  OK just closes the dialog (no undo step).
 - **Apply** `imageEdit.addBatchCommand('Local Contrast', element, { origImage: newUrl, 'xlink:href': result })`
   with `result = await calculateImageData(newUrl)`, as Sharpen does.
 - **Launcher** `showLocalContrastPanel` in `dialogs/image/index.tsx` (id `local-contrast-panel`), no
   `webNeedConnectionWrapper`.
-- **Entry** `ActionsPanel.tsx`: `content.localContrast`, inserted after `content.grading` in the desktop
-  ACTIONS list and after `'grading'` in the mobile order; `{ autoClose: false }`.
+- **Entry** `ActionsPanel.tsx`: `content.localContrast` (button id `local-contrast`), inserted after
+  `content.grading` in the desktop ACTIONS list and after `'grading'` in the mobile order;
+  `{ autoClose: false }` (half-width on desktop, not `supportedIn3D`, so disabled for inner-engraving photos).
 - **i18n** `beambox.right_panel.object_panel.actions_panel.local_contrast` (button) and
   `beambox.photo_edit_panel.local_contrast` (title) / `.local_contrast_strength`. EN "Local Contrast" /
-  "Strength"; zh-TW「局部對比」/「強度」. All 23 language files before the PR.
-- **Icon** a new `local-contrast.svg` in `icons/action-panel/` (placeholder until design supplies one).
+  "Strength"; zh-TW「局部對比」/「強度」. Added to all 23 language files (the 21 others are our own translations,
+  not reviewed by native speakers).
+- **Icon** a new `local-contrast.svg` in `icons/action-panel/` (half-filled circle, used for desktop and
+  mobile; placeholder until design supplies one).
 
 ## 8. Performance
 
@@ -130,7 +138,7 @@ a worker — the function has no DOM dependency.
 ## 9. Rollout
 
 1. ~~Algorithm + spec~~ — done, `ec90d675b` (2026-11-26).
-2. Dialog, launcher, Actions-panel entry, i18n (en + zh-TW first, then the rest), specs.
+2. ~~Dialog, launcher, Actions-panel entry, i18n (all 23 languages), specs~~ — done (2026-11-26).
 3. Manual check on web and desktop with the two reference photos (dark group photo, bright family portrait).
 
 ## 10. Open decisions
@@ -156,6 +164,7 @@ a worker — the function has no DOM dependency.
 - `LocalContrast.spec.tsx`: renders; strength change triggers preview processing with the expected options;
   strength 0 skips processing; OK calls `addBatchCommand` with `origImage` + `xlink:href`; Cancel does not
   (A2, A3, A5, A6).
-- Tile-grid helper spec: mm → tiles, same grid for preview and full size, min 1 (A9).
+- `local-contrast.spec.ts`: mm → tiles, same grid for preview and full size, min 1; `applyLocalContrast` passes
+  the decoded pixels, strength and grid to `claheRgba` and writes the result back (A9).
 - `ActionsPanel` spec / snapshot: button present after Curve on desktop and mobile (A1).
-- Manual: A4, A7, A8, A10, undo / redo.
+- Manual: A4, A7, A8, A10, A11 (`showLocalContrastPanel` has no spec), undo / redo, and a visual check of A9.

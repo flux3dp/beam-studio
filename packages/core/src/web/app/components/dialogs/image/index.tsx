@@ -13,6 +13,7 @@ import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
 
 import Curve from './Curve';
+import LocalContrast from './LocalContrast';
 import RotaryWarped from './RotaryWarped';
 import Sharpen from './Sharpen';
 import UpscaleModal from './UpscaleModal';
@@ -57,6 +58,19 @@ export const showCurvePanel = () => {
   const onClose = () => popDialogById('curve-panel');
 
   addDialogComponent('curve-panel', <Curve element={element} onClose={onClose} src={src} />);
+};
+
+export const showLocalContrastPanel = () => {
+  if (isIdExist('local-contrast-panel')) return;
+
+  const data = getProps();
+
+  if (!data) return;
+
+  const { element, src } = data;
+  const onClose = () => popDialogById('local-contrast-panel');
+
+  addDialogComponent('local-contrast-panel', <LocalContrast element={element} onClose={onClose} src={src} />);
 };
 
 /** Checks size and login, works out the layer-DPI recommendation, then opens the upscale dialog. */

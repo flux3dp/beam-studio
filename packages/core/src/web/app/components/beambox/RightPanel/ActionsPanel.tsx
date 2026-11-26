@@ -10,6 +10,7 @@ import Dialog from '@core/app/actions/dialog-caller';
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import {
   showCurvePanel,
+  showLocalContrastPanel,
   showRotaryWarped,
   showSharpenPanel,
   showUpscaleModal,
@@ -288,6 +289,14 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         <ActionPanelIcons.Invert />,
         { supportedIn3D: true },
       ),
+      localContrast: renderButtons(
+        'local-contrast',
+        lang.local_contrast,
+        showLocalContrastPanel,
+        <ActionPanelIcons.LocalContrast />,
+        <ActionPanelIcons.LocalContrast />,
+        { autoClose: false },
+      ),
       offset: renderOffsetButton(),
       potrace: renderButtons(
         'potrace',
@@ -353,6 +362,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         'replace_with',
         'potrace',
         'grading',
+        'localContrast',
         'sharpen',
         'crop',
         'offset',
@@ -379,6 +389,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           content.sharpen,
           content.invert,
           content.grading,
+          content.localContrast,
         ],
         title: 'ACTIONS',
       },

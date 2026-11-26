@@ -22,6 +22,7 @@ import EditPathMobile from './edit-path-mobile.svg';
 import EditPath from './edit-path.svg';
 import Grading from './grading.svg';
 import Invert from './invert.svg';
+import LocalContrast from './local-contrast.svg';
 import Offset from './offset.svg';
 import Outline from './outline.svg';
 import ReplaceMobile from './replace-mobile.svg';
@@ -63,6 +64,7 @@ export default {
   EditPathMobile,
   Grading,
   Invert,
+  LocalContrast,
   Offset,
   Outline,
   Replace,

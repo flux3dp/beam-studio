@@ -64,12 +64,14 @@ jest.mock('@core/app/actions/beambox/textPathEdit', () => ({
 }));
 
 const mockShowCurvePanel = jest.fn();
+const mockShowLocalContrastPanel = jest.fn();
 const mockShowRotaryWarped = jest.fn();
 const mockShowSharpenPanel = jest.fn();
 const mockShowUpscaleModal = jest.fn();
 
 jest.mock('@core/app/components/dialogs/image', () => ({
   showCurvePanel: (...args: any[]) => mockShowCurvePanel(...args),
+  showLocalContrastPanel: (...args: any[]) => mockShowLocalContrastPanel(...args),
   showRotaryWarped: (...args: any[]) => mockShowRotaryWarped(...args),
   showSharpenPanel: (...args: any[]) => mockShowSharpenPanel(...args),
   showUpscaleModal: (...args: any[]) => mockShowUpscaleModal(...args),
@@ -240,6 +242,13 @@ describe('should render correctly', () => {
 
     fireEvent.click(getByText(tActionPanel.grading));
     expect(mockShowCurvePanel).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(getByText(tActionPanel.local_contrast));
+    expect(mockShowLocalContrastPanel).toHaveBeenCalledTimes(1);
+    // directly after Curve
+    expect(container.querySelector('button#grading')?.closest('.btn-container')?.nextElementSibling).toBe(
+      container.querySelector('button#local-contrast')?.closest('.btn-container'),
+    );
 
     fireEvent.click(getByText(tActionPanel.sharpen));
     expect(mockShowSharpenPanel).toHaveBeenCalledTimes(1);
@@ -579,6 +588,11 @@ describe('should render correctly in mobile', () => {
 
     fireEvent.click(getByText(tActionPanel.brightness));
     expect(mockShowCurvePanel).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(getByText(tActionPanel.local_contrast));
+    expect(mockShowLocalContrastPanel).toHaveBeenCalledTimes(1);
+    // directly after the brightness (Curve) button
+    expect(container.querySelector('#grading')?.nextElementSibling).toBe(container.querySelector('#local-contrast'));
 
     mockCheckConnection.mockReturnValueOnce(true);
     fireEvent.click(getByText(tActionPanel.sharpen));
