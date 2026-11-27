@@ -146,8 +146,12 @@ Edge cases:
   20 mm tag, cells of a row merged into one rectangle, as `make_tags.py` writes them, in scene
   px at `constant.dpmm`), placed per lens with `transform="translate(x y)"` from the layout of
   the table above. The layer keeps the parameters `loadCameraCalibrationTask` sets today, apart
-  from the fill interval (decision 8). To check: Swiftray applies the `transform` of a path (the
-  current `.bvg` files only hold plain ellipses).
+  from the fill interval (decision 8). Swiftray applies the `transform` of a path and of every
+  ancestor group (`getNodeTransform` in `src/parser/mysvg/mysvg-helper.h`, used for `QSVG_PATH`
+  nodes in `processMySVGNode`, `src/parser/mysvg/mysvg-functions.h`; since 2024), so the
+  `translate` may sit on the path or on a wrapping `<g>`. The same function skips a filled path
+  whose fill is near white (grey above 248), so the tags keep a dark fill such as the layer
+  colour the `.bvg` files use.
 
 ### 7.2 Flow
 
