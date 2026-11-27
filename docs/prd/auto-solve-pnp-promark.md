@@ -5,7 +5,7 @@
 | **Status** | Draft. Decisions 1 to 7 settled; three test engravings measured on one MOPA 100 W unit (220 mm lens, 2026-11-27, §11); nothing implemented |
 | **Author** | Beam Studio team |
 | **Created** | 2026-11-27 |
-| **Target product** | Beam Studio (desktop + web), fluxghost 2.5.10 (new `auto_pnp_tags` command) |
+| **Target product** | Beam Studio (desktop + web), fluxghost 2.5.9 (new `auto_pnp_tags` command; 2.5.9 is not released yet, so the tag is moved) |
 | **Owner area** | Promark camera calibration dialog, fluxghost camera calibration API |
 | **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/PromarkCalibration.tsx`, `camera/common/SolvePnP.tsx`, `camera/common/CheckPnP.tsx`, `camera/common/showNotEnoughMarksAlert.ts`; engraving task: `packages/core/src/web/helpers/device/promark/calibration.ts` (`loadCameraCalibrationTask`, `assets/fcode/promark-calibration-<width>.bvg`); webcam: `packages/core/src/web/helpers/webcam-helper.ts`, `helpers/device/promark/camera-rotation.ts`; constants: `packages/core/src/web/app/constants/fisheyeCameraConstants.ts` (`promarkPnPPoints`); API client: `packages/core/src/web/helpers/api/camera-calibration.ts` |
 | **Companion PRD** | `docs/prd/auto-solve-pnp.md` (phases 1 and 2: `fbm2`, laser head, `ado1`, wide-angle). Its decision 12 records why the dot pattern does not work on Promark |
@@ -108,6 +108,8 @@ Edge cases:
 | Old dot marks or an older tag sheet in view | A second tag with the same id: fail with `DUPLICATE_TAG`, never a guess (decision 7) |
 | Webcam gives no frame | The existing `connectWebcam` timeout (5 s), then the failure alert |
 | Over-exposed engraving | Found (§11.1: the engraving saturates at 253 and is still found in every frame) |
+| Dust, old dots, text on the sheet | Never taken for a tag: a candidate must have the square border and decode to one of the four ids. Every frame of §11 had a few rejected candidates and no false tag |
+| Skip at `PUT_PAPER` on a sheet engraved for another lens (one set, ids right, positions wrong) | Solves to a wrong pose without any error or high residual; the grid at `CHECK_PNP` does not line up with the engraving and the user goes back. The manual flow has the same case |
 
 ## 6. Must not change
 
@@ -167,31 +169,41 @@ detection and before the solve (lesson of the #1063 reviews).
 ArUco reports each tag's corners clockwise from the tag's own top-left, whatever way the photo is
 turned. The bed coordinates of tag `id` with centre `(cx, cy)` and size `s` are
 `(cx − s/2, cy − s/2)`, `(cx + s/2, cy − s/2)`, `(cx + s/2, cy + s/2)`, `(cx − s/2, cy + s/2)`.
-All 16 corners go to the solve (decision 5).
+All 16 corners go to the solve at their nominal 20 mm positions (decision 5). The burn spread
+makes every tag about 0.3 mm larger per side, but with the four tags placed symmetrically about
+the field centre the outward shifts cancel and the pose is the same as from the four centres
+(§11.6). **Constraint:** the layout of every lens keeps the four tags symmetric about the field
+centre; a one-sided layout would turn the spread into a scale error.
+
+The residuals are logged, not gated: the corner rms carries the spread (about 0.5 mm on its
+own), and both corner and centre rms carry how well the unit's `k` / `d` fit (0.55 mm of centre
+rms on the measured unit). The gate of the dot flow existed to catch a stray blob taken for a
+mark, which a tag cannot be. `CHECK_PNP` stays the check, as in the manual flow.
 
 ## 8. Data contracts
 
 `auto_pnp_tags <file_length>` → `{"status": "continue"}` → binary upload of the frame →
 
 ```
-← {"status": "ok", "tags": {"8": [[x, y], [x, y], [x, y], [x, y]], ...}, "rejected": 7}
+← {"status": "ok", "tags": [{"id": 8, "corners": [[x, y], [x, y], [x, y], [x, y]]}, ...], "rejected": 3}
 ```
 
 Corners undistorted into the same px space `solve_pnp_calculate` takes (`undistort_centers` in
-`auto_pnp.py`, padded fisheye / pinhole by the stored `is_fisheye`). Every tag found is returned;
-picking ids is the frontend's job. `rejected` (candidate squares that did not decode) is for the
+`auto_pnp.py`, padded fisheye / pinhole by the stored `is_fisheye`). Every tag found is returned, a
+repeated id included (a list, so that the frontend can tell `DUPLICATE_TAG`); picking ids is the
+frontend's job. `rejected` (candidate squares that did not decode) is for the
 log. Fails: `NO_DATA` without stored `k` (as `auto_pnp_detect`). Detector: `DICT_4X4_50`,
 `detectInvertedMarker = True`, `cornerRefinementMethod = CORNER_REFINE_SUBPIX`,
 `perspectiveRemoveIgnoredMarginPerCell = 0.33` (§11.1).
 
-Frontend result: `{ success: true, points, rms }` or
+Frontend result: `{ success: true, points, rms: { corners, centres } }` (rms for the log) or
 `{ success: false, reason: 'NOT_ENOUGH_MARKS' | 'DUPLICATE_TAG' | 'NO_IMAGE' | 'CANCELLED', found, initialPoints? }`.
 
 ## 9. Rollout
 
-1. fluxghost: `auto_pnp_tags`, tests on the frames of §11, API doc, `ws_smoke`, 2.5.10.
+1. fluxghost: `auto_pnp_tags`, tests on the frames of §11, API doc, `ws_smoke`, still 2.5.9 (flux3dp/fluxghost branch `feat/auto-pnp-tags`).
 2. Beam Studio, stacked on the wide-angle PR: layout + scene builder, `AUTO_SOLVE_PNP` step,
-   manual option, 23 languages, CD to fluxghost 2.5.10, this PRD and the `camera-calibration`
+   manual option, 23 languages, CD to the moved fluxghost 2.5.9 tag, this PRD and the `camera-calibration`
    skill.
 
 ## 10. Open decisions
@@ -212,10 +224,11 @@ Frontend result: `{ success: true, points, rms }` or
 4. ~~**Telling an old backend.**~~ Settled 2026-11-27: not needed. Promark runs only in the
    desktop app (the web version has no Swiftray), and the desktop app ships with its own
    fluxghost, so the backend always has `auto_pnp_tags`. No probe, no dot fallback.
-5. ~~**Which points solve.**~~ Settled 2026-11-27: the 16 corners. They give redundancy and an
-   rms, and spread over more of the field than the 4 centres (10 to 60 mm of 70 on the smallest
-   lens, against 20 to 50). The burn spread pushes every corner outward by about 1 to 2 px
-   (§11.1); the check step shows whether that matters.
+5. ~~**Which points solve.**~~ Settled 2026-11-27: the 16 corners at their nominal positions.
+   They spread over more of the field than the 4 centres (10 to 60 mm of 70 on the smallest
+   lens, against 20 to 50), and the burn spread cancels in a symmetric layout (§11.6). The 4
+   centres alone solve to the same pose but leave nothing over. Residuals are logged, not gated
+   (§7.3).
 6. ~~**Turned camera.**~~ Settled 2026-11-27: no check. Tags are found whichever way the frame
    is turned and each corner keeps its identity, so a wrong `rotate180` still solves (the
    rotation goes into `rvec`). A6 confirms the preview lives with it.
@@ -293,6 +306,29 @@ appears three times, which also makes the frames a fixture for `DUPLICATE_TAG` (
 Bleed is the share of dark-cell pixels brighter than halfway between the engraved and bare
 levels. The three sets look alike: the mark follows the energy per area, not the speed, so the
 burn spread (and with it the outward shift of the corners) does not grow with the speed.
+
+### 11.6 Burn spread and the solve (first engraving, fluxghost fixture `fpm1_220_tags.jpg`)
+
+The fixture is the native frame turned 180° and cropped / scaled to 2400 × 1600 as Chrome does
+(the textbook crop, scale 1.36, 136 px off the top, fits the stored `k` / `d` better than the
+crop measured in §11.3: 0.552 against 0.591 mm of centre rms). `k` / `d` are the unit's stored
+ones (same values as on 2026-11-19).
+
+- Homography from the 16 corners to the bed: 0.545 mm rms at the nominal 20 mm, lowest
+  (0.291 mm) with the tags 0.3 mm larger per side.
+- Cancellation, against the tag centres (which the spread does not move): a fit through all 16
+  corners puts the centres 0.03 to 0.09 mm off; through only the outer corner of each tag
+  0.49 to 0.74 mm toward the field centre; through only the inner corner 0.59 to 1.06 mm away
+  from it. A fit through the 4 centres puts every corner outward of its tag centre (0.08 to
+  0.91 mm, sideways within about 0.2 mm), more along the line to the field centre (0.5 to
+  0.9 mm) than across it (0.1 to 0.35 mm), which looks like lens distortion `k` / `d` leave
+  (`d` has k1 = 0) or galvo field shape; symmetric about the field centre either way.
+- PnP poses from 16 corners at 20 mm, at 20.6 mm and from the 4 centres put a 10 mm grid over
+  the whole 220 mm field within 0.07 mm of each other.
+- PnP with the stored `k` / `d`: 0.76 mm corner rms, 0.55 mm centre rms. Shifting one tag by
+  2 mm in eight directions gives 0.17 to 1.22 mm of centre rms: a wrong point can lower the
+  residual when the model already misses by that much, so the rms is no gate. The stored pose
+  (a manual calibration after 2026-11-19) predicts the tags within 1.2 to 1.5 mm.
 
 ## 12. Risks & follow-ups
 
