@@ -511,19 +511,20 @@ export class GcodePreview {
 
   getSimTimeInfo(simTime) {
     let min = 0;
-    let max = this.timeInterval.length;
-    let guess;
+    let max = this.timeInterval.length - 1;
     let index = -1;
     let position = [0, 0];
     let next = [-1, -1];
     let a = 0;
 
     while (min <= max) {
-      guess = Math.floor((max + min) / 2);
+      const guess = Math.floor((max + min) / 2);
+      const start = this.timeInterval[guess - 1] ?? 0;
+      const end = this.timeInterval[guess];
 
-      if (this.timeInterval[guess] < simTime && this.timeInterval[guess + 1] > simTime) {
-        index = guess + 1;
-        const ratio = (simTime - this.timeInterval[guess]) / (this.timeInterval[index] - this.timeInterval[guess]);
+      if (start < simTime && simTime < end) {
+        index = guess;
+        const ratio = (simTime - start) / (end - start);
         const ref = index * drawStride * 2;
         const ref2 = ref + drawStride; // second vertex of the segment
         const x = this.array[ref + 1] + (this.array[ref2 + 1] - this.array[ref + 1]) * ratio;
@@ -533,7 +534,7 @@ export class GcodePreview {
         position = [x, -y];
         next = [this.array[ref2 + 1], this.array[ref2 + 2]];
         break;
-      } else if (this.timeInterval[guess] < simTime) {
+      } else if (end <= simTime) {
         min = guess + 1;
       } else {
         max = guess - 1;

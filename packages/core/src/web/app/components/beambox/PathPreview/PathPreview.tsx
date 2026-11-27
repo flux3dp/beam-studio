@@ -1554,8 +1554,16 @@ class PathPreview extends React.Component<Props, State> {
     };
   };
 
+  private isPostTaskTime = (simTime: number): boolean => {
+    const first = this.fcodeTask?.postTaskFirstRecord;
+
+    return typeof first === 'number' && simTime > 0 && simTime >= (this.gcodePreview.timeInterval[first - 2] ?? 0);
+  };
+
   private handleStartHere = async (e?: React.MouseEvent): Promise<void> => {
     const { workspace } = this.state;
+
+    if (this.isPostTaskTime(workspace.simTime)) return;
 
     // Dev-only: shift-click exports the sliced start-here fcode for inspection,
     // no machine needed. Enable with localStorage.setItem('dev', 'true').
@@ -2257,7 +2265,7 @@ class PathPreview extends React.Component<Props, State> {
           cutDist={`${Math.round(this.gcodePreview.g1DistReal)} mm`}
           estTime={this.transferTime(this.simTimeMax)}
           handleStartHere={this.handleStartHere}
-          isStartHereEnabled={playState !== PlayState.PLAY}
+          isStartHereEnabled={playState !== PlayState.PLAY && !this.isPostTaskTime(workspace.simTime)}
           lightTime={this.transferTime(this.gcodePreview.g1TimeReal)}
           rapidDist={`${Math.round(this.gcodePreview.g0DistReal)} mm`}
           rapidTime={this.transferTime(this.gcodePreview.g0TimeReal)}

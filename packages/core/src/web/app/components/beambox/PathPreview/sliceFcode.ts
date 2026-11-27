@@ -208,6 +208,7 @@ export const sliceFcode = (
       moduleEvents,
       parsedGcode,
       pauseEvents,
+      postTaskFirstRecord,
       recordOffsets,
       sCurveEvents,
     } = task;
@@ -216,6 +217,9 @@ export const sliceFcode = (
     let cutAfter = simTimeInfo.index;
 
     if (cutAfter < 0 || cutAfter + 1 >= recordCount) return null;
+
+    // The return to the origin is part of the preview, with no work left to resume.
+    if (postTaskFirstRecord !== null && cutAfter + 1 >= postTaskFirstRecord) return null;
 
     // A galvo list is indivisible: its prologue sets the speed, power and pulses
     // for everything after it (§19.3), so a cut landing inside one falls back to

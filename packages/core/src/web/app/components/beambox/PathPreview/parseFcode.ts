@@ -362,6 +362,7 @@ export interface ContentEntry {
   bodyStart: number;
   end: number;
   isBlock: boolean;
+  procId?: string;
   start: number;
   tag: string;
 }
@@ -396,16 +397,64 @@ export function walkContentEntries(buffer: ArrayBuffer, start: number, end: numb
     // ones are ASCII digits ('0001'..'0008') — never a valid length (would be >800MB)
     const peek = r.bytes.subarray(r.pos, r.pos + 4);
 
-    if (peek.every((b) => b >= 0x30 && b <= 0x39)) r.pos += 4;
-
+    const procId = peek.every((b) => b >= 0x30 && b <= 0x39) ? r.tag() : undefined;
     const length = r.u32();
 
-    entries.push({ bodyStart: r.pos, end: r.pos + length, isBlock: true, start: entryStart, tag });
+    entries.push({ bodyStart: r.pos, end: r.pos + length, isBlock: true, procId, start: entryStart, tag });
     r.pos += length;
   }
 
   return entries;
 }
+
+/** XY and feedrate from the startup/return scripts, without applying their machine setup. */
+const readGantryScriptMoves = (buffer: ArrayBuffer, { bodyStart, end }: ContentEntry) => {
+  const reader = new Reader(buffer, bodyStart);
+  const moves: Array<{ end: number; f?: number; start: number; x?: number; y?: number }> = [];
+
+  try {
+    while (reader.pos < end) {
+      const start = reader.pos;
+      const cmd = reader.u8();
+
+      if (cmd & 128) {
+        const f = cmd & 64 ? reader.f32() : undefined;
+        const x = cmd & 32 ? reader.f32() : undefined;
+        const y = cmd & 16 ? -reader.f32() : undefined;
+
+        for (const bit of [8, 4, 2, 1]) {
+          if (cmd & bit) reader.pos += 4;
+        }
+
+        moves.push({ end: reader.pos, f, start, x, y });
+      } else if (cmd === 18) {
+        const sub = reader.u8();
+
+        reader.pos += 4; // M137 command number
+
+        if (sub === 1 || sub === 2) {
+          const flags = reader.u8();
+
+          for (const bit of sub === 1 ? [64, 32, 16, 8, 4, 1] : [128]) {
+            if (flags & bit) reader.pos += 4;
+          }
+        } else if (sub !== 0) {
+          return [];
+        }
+      } else if (cmd === 4 || cmd === 32 || cmd === 48) {
+        reader.pos += 4; // sleep, PWM, fan
+      } else if (cmd === 20 || cmd === 21 || cmd === 22) {
+        reader.pos += 1; // machine control
+      } else if (cmd !== 1 && cmd !== 5 && cmd !== 6) {
+        return []; // home, boost, rotary mode have no payload
+      }
+    }
+
+    return reader.pos === end ? moves : [];
+  } catch {
+    return []; // an unsupported or truncated auxiliary script must not block the job preview
+  }
+};
 
 export interface GalvoListInfo {
   /** record index of the block's first list's first record; the record before it is the park move */
@@ -469,7 +518,9 @@ export interface ParsedFcode {
    * start-here slicing re-emits them after restoring the y/axis position.
    */
   pauseEvents: Array<[number, number]>;
-  /** Per record: byte offset of the END of the command that produced it (for start-here slicing) */
+  /** First arrival record of the post-task return, where machining is already complete. */
+  postTaskFirstRecord: null | number;
+  /** Per record: byte offset where a slice resumes, normally the end of the producing command. */
   recordOffsets: number[];
   /**
    * [recordIndex, pCmd, [startOffset, endOffset] | null]: s-curve device commands, sparse.
@@ -493,6 +544,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
   const galvoLists: Array<[number, number]> = [];
   const galvoListInfo: GalvoListInfo[] = [];
   const galvoRuns: Array<[number, number]> = [];
+  let postTaskFirstRecord: null | number = null;
   let pendingBlock: null | { bodyStart: number; recordCount: number } = null;
   const reader = new Reader(buffer);
 
@@ -502,6 +554,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
   const state = { a: Number.NaN, f: 7500, printS: 0, pwm: 0, x: 0, y: 0, z: 0 };
   let raster: null | RasterState = null;
   let galvo: GalvoState | null = null;
+  let needsGantryStartRecord = false;
   // Payload length announced by the printer packet-length sub-command; the
   // payload marker is followed by that many raw unframed bytes.
   let printerPayloadLength = 0;
@@ -546,6 +599,15 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
     state.x = sx;
     state.y = sy;
     state.f = sf;
+  };
+
+  const pushGantryStart = () => {
+    const feedrate = state.f;
+
+    state.f = Number.NaN;
+    push(0, 0);
+    state.f = feedrate;
+    needsGantryStartRecord = false;
   };
 
   const emitRasterSweep = (targetX: number) => {
@@ -697,6 +759,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
   // is the field centre every local coordinate is measured from.
 
   const beginGalvoRun = (cmdStart: number) => {
+    needsGantryStartRecord = false;
     galvo = {
       blockFirstRecord: recordOffsets.length,
       blockStart: cmdStart,
@@ -755,6 +818,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
     pushBreak();
     state.x = galvo.originX;
     state.y = galvo.originY;
+    needsGantryStartRecord = true;
     galvo = null;
   };
 
@@ -987,11 +1051,19 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
   const parseCommands = (end: number) => {
     while (reader.pos < end) {
       const cmdStart = reader.pos;
-      const cmd = reader.u8();
+      const cmd = reader.bytes[cmdStart];
 
       // A galvo block is a run of byte 23 and ends at the first command that is
       // not one (§19.1) -- the container carries no block marker.
       if (galvo && cmd !== 23) endGalvoRun();
+
+      if (needsGantryStartRecord && (cmd & 128 || cmd === 1)) {
+        // Anchor the next gantry segment at home or at the park, with no motion of
+        // its own. Record the offset before the opcode so a slice keeps the whole move.
+        pushGantryStart();
+      }
+
+      reader.pos += 1;
 
       if (cmd & 128) {
         handleMoveto(cmd);
@@ -1201,6 +1273,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
 
   const parseV2Content = (start: number, end: number) => {
     const entries = walkContentEntries(buffer, start, end);
+    let positionKnown = false;
 
     // INFO trails its layer's MAIN block, so collect the per-task ink first
     for (const entry of entries) {
@@ -1222,13 +1295,57 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
         continue;
       }
 
-      // xMIN blocks are machine scripts (homing, prespray, lid/table moves, post-task),
-      // not design content: skip them so their moves and prespray swaths stay out of the preview
-      if (!entry.isBlock || entry.tag === 'xMIN') continue;
+      if (!entry.isBlock) continue;
+
+      if (entry.tag === 'xMIN') {
+        if (entry.procId === '0003') {
+          const moves = readGantryScriptMoves(buffer, entry);
+
+          for (const { f, x, y } of moves) {
+            state.f = f ?? state.f;
+            state.x = x ?? state.x;
+            state.y = y ?? state.y;
+          }
+
+          // Keep the final startup position, with no line for the homing motion itself.
+          positionKnown = moves.some(({ x }) => x !== undefined) && moves.some(({ y }) => y !== undefined);
+          needsGantryStartRecord = positionKnown;
+        } else if (entry.procId === '0004' && positionKnown && recordOffsets.length) {
+          for (const { end: moveEnd, f, start: moveStart, x, y } of readGantryScriptMoves(buffer, entry)) {
+            state.f = f ?? state.f;
+
+            if ((x ?? state.x) === state.x && (y ?? state.y) === state.y) continue;
+
+            // A rotary work record may be projected by A. The return uses gantry XY.
+            reader.pos = moveStart;
+
+            if (!Number.isNaN(state.a)) {
+              pushBreak();
+              state.a = Number.NaN;
+              needsGantryStartRecord = true;
+            }
+
+            if (needsGantryStartRecord) pushGantryStart();
+
+            postTaskFirstRecord ??= recordOffsets.length;
+            state.x = x ?? state.x;
+            state.y = y ?? state.y;
+            reader.pos = moveEnd;
+            push(0, 0);
+          }
+        } else {
+          // Prespray and lid/table scripts can move the gantry to a different position.
+          positionKnown = false;
+          needsGantryStartRecord = false;
+        }
+
+        continue;
+      }
 
       reader.pos = entry.bodyStart;
       pendingBlock = { bodyStart: entry.bodyStart, recordCount: recordOffsets.length };
       parseCommands(entry.end);
+      positionKnown ||= pendingBlock === null;
       pendingBlock = null;
     }
   };
@@ -1302,6 +1419,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
     moduleEvents,
     parsedGcode,
     pauseEvents,
+    postTaskFirstRecord,
     recordOffsets,
     sCurveEvents,
   };

@@ -21,6 +21,7 @@ import parseFcode, {
   packedDotsIssue,
   RASTER_T,
 } from './parseFcode';
+import sliceFcode from './sliceFcode';
 
 describe('decodePixelRuns', () => {
   test('splits on laser off and on power changes, keeping each run power', () => {
@@ -104,10 +105,21 @@ const prologue = (markSpeedMmS: number): number[] => [
   ...galvo(14, 0), // ENABLE_LASER
 ];
 
-/** Wraps a command script in a minimal v2 container (FILE + CONT, no previews). */
-const buildTask = (script: number[]): ArrayBuffer => {
+/** Wraps command scripts in a minimal v2 container (FILE + CONT, no previews). */
+const buildTaskWithMachineScripts = (
+  scripts: number[][],
+  startup: number[] = [],
+  postTask: number[] = [],
+): ArrayBuffer => {
   const meta = [...new TextEncoder().encode('{"version":"2"}')];
-  const content = [...new TextEncoder().encode('TASKMAIN'), ...u32(script.length), ...script];
+  const taskMain = [...new TextEncoder().encode('TASKMAIN')];
+  const machineScript = (procId: string, commands: number[]) =>
+    commands.length ? [...new TextEncoder().encode(`xMIN${procId}`), ...u32(commands.length), ...commands] : [];
+  const content = [
+    ...machineScript('0003', startup),
+    ...scripts.flatMap((script) => [...taskMain, ...u32(script.length), ...script]),
+    ...machineScript('0004', postTask),
+  ];
 
   return Uint8Array.from([
     ...new TextEncoder().encode('FCx0003\n'),
@@ -122,6 +134,8 @@ const buildTask = (script: number[]): ArrayBuffer => {
   ]).buffer;
 };
 
+const buildTask = (...scripts: number[][]): ArrayBuffer => buildTaskWithMachineScripts(scripts);
+
 /** Park the gantry at (115, 115) mm, then wait for the move (§10 step 2). */
 const park = [128 | 64 | 32 | 16, ...f32(7500), ...f32(115), ...f32(115), 18, 0, ...u32(0)];
 
@@ -130,7 +144,7 @@ const records = (buffer: ArrayBuffer) => {
   const get = (i: number, field: number) => parsed.parsedGcode.getItem(i * 9 + field);
 
   return {
-    galvoLists: parsed.galvoLists,
+    ...parsed,
     rows: parsed.recordOffsets.map((_, i) => ({
       /** minutes the beam dwells here with nothing moving, in the slot LaserWeb called e */
       dwell: get(i, 4),
@@ -145,6 +159,33 @@ const records = (buffer: ArrayBuffer) => {
 };
 
 describe('parseFcode galvo lists', () => {
+  test('uses the startup script’s final XY as the first gantry move’s start', () => {
+    const startup = [21, 1, 128 | 32 | 16, ...f32(10), ...f32(20), 128 | 16, ...f32(30), 5, 21, 0];
+    const { pauseEvents, recordOffsets, rows } = records(buildTaskWithMachineScripts([park], startup));
+
+    expect(rows).toMatchObject([
+      { f: Number.NaN, g: 0, x: 10, y: -30 },
+      { f: 7500, g: 0, x: 115, y: -115 },
+    ]);
+    expect(recordOffsets[0]).toBe(recordOffsets[1] - 13);
+    expect(pauseEvents).toEqual([]);
+  });
+
+  test('draws the end-of-job return from the gantry park as preview-only travel', () => {
+    const script = [...park, ...prologue(800), ...galvo(1, -15, -15), ...galvo(3, 15, -15), ...galvo(19, 1)];
+    const postTask = [128 | 64 | 32 | 16, ...f32(6000), ...f32(0), ...f32(30), 18, 2, ...u32(179), 128, ...f32(3)];
+    const buffer = buildTaskWithMachineScripts([script], [], postTask);
+    const task = records(buffer);
+
+    expect(task.rows.slice(3)).toMatchObject([
+      { f: Number.NaN, x: Number.NaN, y: Number.NaN },
+      { f: Number.NaN, g: 0, x: 115, y: -115 },
+      { f: 6000, g: 0, x: 0, y: -30 },
+    ]);
+    expect(task.postTaskFirstRecord).toBe(5);
+    expect(sliceFcode({ ...task, buffer }, { index: 4, position: [57.5, 72.5] })).toBeNull();
+  });
+
   test('places marks at park + field-local offset, in preview space', () => {
     const { galvoLists, rows } = records(
       buildTask([
@@ -191,24 +232,49 @@ describe('parseFcode galvo lists', () => {
     ]);
   });
 
-  test('leaves the gantry parked after the run', () => {
-    const { rows } = records(
-      buildTask([
-        ...park,
-        ...prologue(800),
-        ...galvo(1, -15, -15),
-        ...galvo(19, 1),
-        // a second gantry move, after the block
-        128 | 32 | 16,
-        ...f32(200),
-        ...f32(50),
-      ]),
-    );
+  test.each([false, true])('starts the next gantry move at the park (new script: %s)', async (newScript) => {
+    const firstTile = [...park, ...prologue(800), ...galvo(1, -15, -15), ...galvo(19, 1)];
+    const secondTile = [
+      128 | 32 | 16,
+      ...f32(200),
+      ...f32(50),
+      18,
+      0,
+      ...u32(0),
+      ...prologue(800),
+      ...galvo(1, 0, 0),
+      ...galvo(3, 5, 0),
+      ...galvo(19, 1),
+    ];
+    const buffer = newScript ? buildTask(firstTile, secondTile) : buildTask([...firstTile, ...secondTile]);
+    const task = records(buffer);
+    const { recordOffsets, rows } = task;
 
-    // the break hides the jump back, and the next move starts from the park
-    expect(rows[2].x).toBeNaN();
-    expect(rows[2].f).toBeNaN();
-    expect(rows[3]).toMatchObject({ x: 200, y: -50 });
+    // The break hides the return from the beam position. The park itself takes no time.
+    expect(rows.slice(2, 5)).toMatchObject([
+      { f: Number.NaN, x: Number.NaN, y: Number.NaN },
+      { f: Number.NaN, g: 0, x: 115, y: -115 },
+      { f: 7500, g: 0, x: 200, y: -50 },
+    ]);
+    // The park record has no command of its own. Its offset leaves the next moveto intact.
+    expect(recordOffsets[3]).toBe(recordOffsets[4] - 9);
+
+    const sliced = sliceFcode({ ...task, buffer }, { index: 3, position: [157.5, 82.5] });
+
+    expect(sliced).not.toBeNull();
+
+    const slicedBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(sliced!);
+    });
+    const resumed = records(slicedBuffer);
+
+    expect(resumed.rows[0]).toMatchObject({ g: 0, x: 157.5, y: -82.5 });
+    expect(resumed.rows).toContainEqual(expect.objectContaining({ g: 0, x: 200, y: -50 }));
+    expect(resumed.galvoLists).toHaveLength(1);
   });
 
   test('draws a dot as a zero-length DOT_T mark at its centre', () => {
