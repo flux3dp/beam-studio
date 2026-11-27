@@ -1,0 +1,89 @@
+import { buildTagScene, getTagCorners, TAG_LAYOUT, TAG_SIZE_MM } from './calibration-tags';
+
+const layer = { fillInterval: 0.03, frequency: 27, power: 60, pulseWidth: 500, speed: 3000 };
+
+describe('Promark calibration tags', () => {
+  test.each(Object.keys(TAG_LAYOUT).map(Number))('the %i mm layout is symmetric about the field centre', (width) => {
+    const [near, far] = TAG_LAYOUT[width];
+
+    expect(near + far + TAG_SIZE_MM).toBe(width);
+    expect(near).toBeGreaterThan(0);
+    expect(far - near).toBeGreaterThan(TAG_SIZE_MM);
+  });
+
+  test('corners run clockwise from each tag top-left, with ids 8 / 9 / 6 / 4 in the corners', () => {
+    expect(getTagCorners(220)).toEqual([
+      {
+        corners: [
+          [20, 20],
+          [40, 20],
+          [40, 40],
+          [20, 40],
+        ],
+        id: 8,
+      },
+      {
+        corners: [
+          [180, 20],
+          [200, 20],
+          [200, 40],
+          [180, 40],
+        ],
+        id: 9,
+      },
+      {
+        corners: [
+          [20, 180],
+          [40, 180],
+          [40, 200],
+          [20, 200],
+        ],
+        id: 6,
+      },
+      {
+        corners: [
+          [180, 180],
+          [200, 180],
+          [200, 200],
+          [180, 200],
+        ],
+        id: 4,
+      },
+    ]);
+  });
+
+  test('the scene places each tag in scene px with the layer parameters', () => {
+    const scene = buildTagScene(70, layer);
+    const doc = new DOMParser().parseFromString(scene, 'image/svg+xml');
+    const paths = Array.from(doc.querySelectorAll('path'));
+
+    expect(doc.documentElement.getAttribute('width')).toBe('700');
+    expect(paths.map((path) => path.getAttribute('transform'))).toEqual([
+      `translate(100 100) scale(${200 / 6})`,
+      `translate(400 100) scale(${200 / 6})`,
+      `translate(100 400) scale(${200 / 6})`,
+      `translate(400 400) scale(${200 / 6})`,
+    ]);
+
+    const g = doc.querySelector('g')!;
+
+    expect(g.getAttribute('data-speed')).toBe('3000');
+    expect(g.getAttribute('data-strength')).toBe('60');
+    expect(g.getAttribute('data-fillInterval')).toBe('0.03');
+  });
+
+  test('every tag keeps its engraved border: full first and last row, first and last cell of the rows between', () => {
+    const doc = new DOMParser().parseFromString(buildTagScene(220, layer), 'image/svg+xml');
+
+    doc.querySelectorAll('path').forEach((path) => {
+      const runs = [...path.getAttribute('d')!.matchAll(/M(\d) (\d)h(\d)/g)].map(([, x, y, w]) => [+x, +y, +w]);
+
+      expect(runs).toContainEqual([0, 0, 6]);
+      expect(runs).toContainEqual([0, 5, 6]);
+      [1, 2, 3, 4].forEach((row) => {
+        expect(runs.some(([x, y]) => y === row && x === 0)).toBe(true);
+        expect(runs.some(([x, y, w]) => y === row && x + w === 6)).toBe(true);
+      });
+    });
+  });
+});
