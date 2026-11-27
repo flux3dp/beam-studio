@@ -300,6 +300,14 @@ debug 圖的階段：1-source、**2-threshold（新增）**、3-remapped、4-dit
   - 偏移的收合係數算出來之後，再把路徑夾回「餘裕 − 係數 × 偏移總寬的一半」以內，所以任何一趟的切點都不會超出場鏡。
   - 墨上的範圍本來就等於要求值時（例如 90 mm 區塊的直縫），輸出不變。
 - 驗證：使用者的「跨 tile 範例」（3 × 3、tile 40、場鏡 50、環狀圖案）改前改後——左右兩條直縫由 x 51.25／88.75（四趟散開）變成 x 54.2～54.5／86.5（收成一條線）；中間 tile 的點由 48,935 降到 9,312（只剩缺角與角落）；所有點都在所屬 tile 的場鏡內。歸屬圖 `~/Downloads/galvo-seam-tests/cross-tile-owner.png`，驅動程式 `~/dev/hx2-galvo-tests/sw/cross_tile_example.cpp`，單元測試 `APathReachesABlankStripPastItsRangeAndStaysInTheField`。
+- **第三層範圍（2026-11-27，使用者指定；swiftray `HEAD` 見 git log「with nothing beyond it」）**：只有外側完全空白時才可以到場鏡邊緣；兩側都有內容時回到指定的漫步幅度。三層：
+  | 情況 | 路徑可離開分界線 |
+  |---|---|
+  | 切在墨上 | 場鏡餘裕 − 偏移總寬的一半（不變） |
+  | 在空白帶裡，但外側（到鄰 tile 的另一邊為止）還有內容 | 指定的漫步幅度（直縫 `galvo_vseam_walk`、橫縫 `galvo_hseam_min_cost_range`），不超過場鏡餘裕 |
+  | 外側到鄰 tile 的另一邊為止完全沒有內容 | 場鏡餘裕（切點收成一條線） |
+  判斷「外側有沒有內容」看的是原圖，逐列（橫縫逐欄）往外找到鄰 tile 的寬度為止。離開指定範圍的路徑一律收攏偏移。全家福（90 mm 區塊、圖右緣離接縫 6.8 mm）：最後一欄由 6,660 點變成 0 點、不需要停靠，直縫漫步幅度維持預設 6。單元測試 `WithNothingBeyondThePathGoesToTheFieldsEdge`、`WithInkBeyondThePathKeepsToWhatWasAsked`；`sw/family_edge.cpp`。
+- 和「整個 tile 交給鄰居」的關係：這條規則已經涵蓋「內容全部在鄰居範圍內、而且外側沒有別的東西」的情況（不論點數、直橫都適用），所以不需要再放寬交給鄰居的 200 顆上限或補上下方向。原有的交給鄰居仍然保留：零星幾顆落在指定範圍之外的點，路徑不會為了它們特地繞出去（跨出範圍有代價），仍然靠它收掉（全家福那次仍有 1 個 tile、2 顆點是這樣交出去的）。
 - 沒有新參數。Python 參考（`test61.py`）沒有跟著改。
 - 仍然沒有處理的：「整個 tile 交給鄰居」的 200 顆上限與只做左右方向（見 §11）。
 
