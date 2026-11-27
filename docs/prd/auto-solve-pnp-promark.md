@@ -268,6 +268,12 @@ crops the 4:3 sensor frame to 3:2 rather than squeezing it, but not exactly by t
 (1.36, offset (0, 136)): native-resolution points cannot be mapped into the `k` / `d` frame by a
 formula. Hence the non-goal.
 
+### 11.4 Simulation before the engraving
+
+Synthetic tags pasted into the 2026-11-19 frame (2.36 px/mm, contrast 150 as measured on the
+dots): 15 mm 15 to 20 of 20 found, 20 mm and up 20 of 20, corner rms 0.5 to 1.1 px. The real
+engraving did better than the simulation at 2400 wide once the margin parameter was set.
+
 ### 11.5 Faster engravings (same unit and sheet, 2026-11-27)
 
 Two more sets of the four tags on the same sheet, each moved inward to save paper, at the same
@@ -283,12 +289,6 @@ appears three times, which also makes the frames a fixture for `DUPLICATE_TAG` (
 Bleed is the share of dark-cell pixels brighter than halfway between the engraved and bare
 levels. The three sets look alike: the mark follows the energy per area, not the speed, so the
 burn spread (and with it the outward shift of the corners) does not grow with the speed.
-
-### 11.4 Simulation before the engraving
-
-Synthetic tags pasted into the 2026-11-19 frame (2.36 px/mm, contrast 150 as measured on the
-dots): 15 mm 15 to 20 of 20 found, 20 mm and up 20 of 20, corner rms 0.5 to 1.1 px. The real
-engraving did better than the simulation at 2400 wide once the margin parameter was set.
 
 ## 12. Risks & follow-ups
 
