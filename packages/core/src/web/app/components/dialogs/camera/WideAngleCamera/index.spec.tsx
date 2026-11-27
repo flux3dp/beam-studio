@@ -78,7 +78,19 @@ jest.mock(
 
 jest.mock('../common/checkpointData', () => ({ applyCheckpointData: async () => true }));
 jest.mock('../common/downloadCalibrationFile', () => jest.fn());
-jest.mock('../common/SolvePnP', () => () => <div data-testid="solve-pnp" />);
+
+const mockShowNotEnoughMarksAlert = jest.fn();
+
+jest.mock(
+  '../common/showNotEnoughMarksAlert',
+  () =>
+    (...args: any[]) =>
+      mockShowNotEnoughMarksAlert(...args),
+);
+
+jest.mock('../common/SolvePnP', () => ({ initialPoints }: any) => (
+  <div data-testid="solve-pnp">{JSON.stringify(initialPoints ?? null)}</div>
+));
 jest.mock('../common/ChArUco', () => () => <div data-testid="charuco" />);
 jest.mock('../common/CheckPnP', () => ({ dh, onBack, onNext, title }: any) => (
   <div data-testid="check-pnp">
@@ -154,6 +166,14 @@ const runAutoStep = async (utils: ReturnType<typeof render>, calls: number) => {
   await click(utils, t.next);
   await waitFor(() => expect(mockAutoSolvePnP).toHaveBeenCalledTimes(calls));
   await settle(utils);
+};
+
+const startPoints = (offset: number) => Array.from({ length: 4 }, (_, i) => [offset + i, i * 10]);
+const imgPoints = {
+  bottomLeft: startPoints(20),
+  bottomRight: startPoints(30),
+  topLeft: startPoints(0),
+  topRight: startPoints(10),
 };
 
 describe('WideAngleCamera automatic solve steps', () => {
@@ -236,13 +256,49 @@ describe('WideAngleCamera automatic solve steps', () => {
 
     await runAutoStep(utils, 1);
 
-    expect(mockPopUpError.mock.calls[0][0].message).toContain('12');
+    expect(mockPopUpError).not.toHaveBeenCalled();
+    expect(mockShowNotEnoughMarksAlert).toHaveBeenCalledWith(expect.objectContaining({ found: 12, total: 16 }));
     expect(utils.getByTestId('content')).toHaveTextContent(t.solve_pnp_open_the_lid);
     expect(moves).toEqual([]);
 
     // Next starts it again
     await runAutoStep(utils, 2);
     expect(utils.getByTestId('check-pnp')).toBeInTheDocument();
+  });
+
+  test('the manual steps chosen at the first height start from the found points, and the lower height is automatic again', async () => {
+    mockAutoSolvePnP.mockResolvedValueOnce({ imgPoints, matched: 14, reason: 'NOT_ENOUGH_MARKS', success: false });
+
+    const utils = await toFirstInstruction();
+
+    await runAutoStep(utils, 1);
+    await act(async () => {
+      await mockShowNotEnoughMarksAlert.mock.calls[0][0].onManual();
+    });
+
+    // the first drag screen is the top-left quadrant; the platform stays where it is
+    expect(utils.getByTestId('solve-pnp')).toHaveTextContent(JSON.stringify(imgPoints.topLeft));
+    expect(moves).toEqual([]);
+  });
+
+  test('the manual steps chosen at the lower height lower the platform again and start from the found points', async () => {
+    const utils = await toFirstInstruction();
+
+    await runAutoStep(utils, 1);
+    mockAutoSolvePnP.mockResolvedValueOnce({ imgPoints, matched: 13, reason: 'NOT_ENOUGH_MARKS', success: false });
+    await click(utils, 'check-next');
+    await waitFor(() => expect(mockShowNotEnoughMarksAlert).toHaveBeenCalledTimes(1));
+
+    // down for the capture, up to rest on the instruction
+    expect(moves).toEqual([-40, 40]);
+    expect(utils.getByTestId('content')).toHaveTextContent(t.solve_pnp_move_platform);
+
+    await act(async () => {
+      await mockShowNotEnoughMarksAlert.mock.calls[0][0].onManual();
+    });
+
+    expect(moves).toEqual([-40, 40, -40]);
+    expect(utils.getByTestId('solve-pnp')).toHaveTextContent(JSON.stringify(imgPoints.topLeft));
   });
 
   test('a failure at the lower height raises the platform, and Next lowers it again', async () => {

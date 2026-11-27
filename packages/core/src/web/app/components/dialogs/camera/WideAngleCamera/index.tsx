@@ -1,6 +1,5 @@
 import React, { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 
-import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
@@ -35,6 +34,7 @@ import Instruction from '../common/Instruction';
 import { moveZRel } from '../common/moveZRel';
 import ProcessingDialog from '../common/ProcessingDialog';
 import showHighResidualAlert from '../common/showHighResidualAlert';
+import showNotEnoughMarksAlert from '../common/showNotEnoughMarksAlert';
 import SolvePnP from '../common/SolvePnP';
 
 const enum Step {
@@ -106,6 +106,10 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
   const calibratingParam = useRef<FisheyeCameraParametersV4Cali>({});
   // whether the poses of a height came from the automatic step, to know where Back leads from CHECK_PNP
   const isAutoSolved = useRef(false);
+  // false once the backend turned out not to know the automatic commands: the lower height then skips them too
+  const isAutoSupported = useRef(true);
+  // per height: where the manual steps start from when they are chosen after the automatic one came up short
+  const manualInitialPoints = useRef<Partial<Record<1 | 2, Record<string, Array<[number, number]>>>>>({});
   const isUnmounted = useIsUnmounted();
   const handleClose = (res?: boolean) => {
     progressCaller.popById(PROGRESS_ID);
@@ -398,6 +402,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
             currentStep={currentStep}
             dh={calibratingParam.current[keys.dh]!}
             hasNext
+            initialPoints={manualInitialPoints.current[keys.dh === 'dh1' ? 1 : 2]?.[region]}
             initInterestArea={interestArea}
             label={['A', 'B', 'C', 'D'][currentStep]}
             onBack={async () => {
@@ -507,7 +512,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
           onClose={onClose}
           onNext={async () => {
             // found automatically at the first height: nothing to explain before the second one
-            if (step === Step.CHECK_PNP_1 && isAutoSolved.current) {
+            if (step === Step.CHECK_PNP_1 && isAutoSupported.current) {
               await lowerPlatform();
               setStep(Step.AUTO_SOLVE_PNP_2);
             } else {
@@ -562,18 +567,43 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
 
                 // backend without the commands: the manual steps still work
                 if (res.reason === 'UNSUPPORTED') {
+                  isAutoSupported.current = false;
                   setStep(height === 1 ? Step.SOLVE_PNP_TL_1 : Step.SOLVE_PNP_TL_2);
 
                   return;
                 }
 
-                alertCaller.popUpError({
-                  message:
-                    res.reason === 'NOT_ENOUGH_MARKS'
-                      ? sprintf(tCali.auto_solve_pnp_not_enough_marks, { found: res.matched ?? 0, total: 16 })
-                      : `${tCali.failed_to_calibrate_with_pictures} (${res.reason})`,
-                });
+                if (res.reason !== 'NOT_ENOUGH_MARKS') {
+                  alertCaller.popUpError({ message: `${tCali.failed_to_calibrate_with_pictures} (${res.reason})` });
+                  await backToInstruction(height);
+
+                  return;
+                }
+
+                // rest on the instruction before the alert opens (see showHighResidualAlert)
                 await backToInstruction(height);
+
+                if (isUnmounted.current) return;
+
+                showNotEnoughMarksAlert({
+                  found: res.matched ?? 0,
+                  onManual: async () => {
+                    if (isUnmounted.current) return;
+
+                    manualInitialPoints.current[height] = res.imgPoints;
+
+                    try {
+                      // the instruction's Next lowers the platform for the second height; so does this way in
+                      if (height === 2) await lowerPlatform();
+
+                      setStep(height === 1 ? Step.SOLVE_PNP_TL_1 : Step.SOLVE_PNP_TL_2);
+                    } catch (error) {
+                      console.error('Failed to lower the platform', error);
+                      alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
+                    }
+                  },
+                  total: 16,
+                });
 
                 return;
               }
