@@ -148,8 +148,8 @@ No dragging: after the engraving a `ProcessingDialog` step finds the marks and s
   only `autoPnPDetect` reports it, any other error reply rejects) → the manual steps ·
   `NOT_ENOUGH_MARKS` → back to the engraving step, then `common/showNotEnoughMarksAlert.ts`: Cancel, or
   Calibrate Manually (primary), which enters the manual steps with `initialPoints` (`fbm2`: split by
-  quadrant into `imgPoints1`; `ado1`: per height, and the second height stays automatic, see
-  `isAutoSupported`) · any other reason / a thrown error → alert, back to the engraving step ·
+  quadrant into `imgPoints1`; `ado1` and wide-angle: per height, and the second height stays automatic,
+  see `isAutoSupported`; wide-angle lowers the platform again before the lower height's drag screens) · any other reason / a thrown error → alert, back to the engraving step ·
   `highResidual` (all marks found, residual over the limit) → `common/showHighResidualAlert.ts`: Continue
   Anyway, plus Calibrate Camera (Advanced) in basic mode (`onSwitchToAdvanced`) or Capture Calibration
   Pattern in advanced mode.

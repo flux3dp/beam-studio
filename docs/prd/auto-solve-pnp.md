@@ -243,10 +243,13 @@ height. The titles count five steps, one per height. The console line of each he
 the exposures shot, lowest first after the starting value, and `restoredTo` is the exposure
 the camera had before. Repeat with the room lights off: more photos, same result.
 
-**A16 Wide-angle failures.** (a) Cover one mark before Next: the message gives "15 of 16",
-then the one-line instruction again; Next retries. (b) The same at the lower height: the
-platform goes up first, the instruction of the lower height is shown, and Next lowers it
-again. (c) High residual (force it with `R_MAX_MM`): the warning recommends capturing the
+**A16 Wide-angle failures.** (a) Cover one mark before Next: the dialog returns to the
+one-line instruction and the alert gives "15 of 16" with Cancel and Calibrate Manually. Cancel,
+then Next, retries; Calibrate Manually opens the drag screen of the top-left quadrant with the
+points on the marks. (b) The same at the lower height: the platform goes up first, the
+instruction of the lower height is shown, and Next lowers it again; Calibrate Manually lowers it
+again too before the drag screen. After a manual first height, the lower height still runs the
+automatic step. (c) High residual (force it with `R_MAX_MM`): the warning recommends capturing the
 pattern again; Continue Anyway goes on to CHECK_PNP of that height, at the lower height after
 the platform is lowered again. (d) Back from CHECK_PNP after an automatic solve leads to the
 instruction of that height, not to a drag screen. (e) Close the dialog while the progress bar
@@ -1235,6 +1238,6 @@ number of field units R_MAX blocks.
 | T15 | Edge cases table | Hardware, `fbm2`, auto exposure on: 16 marks found, auto exposure on again afterwards. Passed on one unit (2026-11-20) |
 | T12 | A9 | Beam Studio against a fluxghost built before #128: manual steps appear; against the new one with a covered mark: the alert, Cancel, and Calibrate Manually with the points on the marks. Not run on hardware. Specs: `common/showNotEnoughMarksAlert.spec.ts`, the starting points in `autoLocateMarks.spec.ts` and `autoSolvePnP.spec.ts`, and the manual choice in the three dialog specs (both heights on `ado1`); fluxghost `test_auto_pnp.py` (predicted within 10 px on an `fbm2` photo with two marks missing). `helpers/api/camera-calibration.spec.ts` (6 tests) covers the reply an old backend really sends |
 | T19 | A15 | Hardware, wide-angle camera, both heights, lit and dark room. `fhx2rf`: lit `[10, 20, 40]` 16 of 16; dark 16 of 16 at 640 at both heights (shot with 5 first, before 5 and 1 moved behind 80; the final order was re-run in the dark on 2026-11-26 and passed, numbers not recorded). `fbb2`: lit `[40, 80]` at both heights, dark up to 320 and 640. Numbers in §11. The preview after saving, the one-line instruction and the progress bar were looked at on `fhx2rf` only |
-| T20 | A16, §6 | `WideAngleCamera/index.spec.tsx` (10 tests): both models' options, the fallback to the drag screens, missing marks, failure and high residual at the lower height with the platform moves, capture again, Back from CHECK_PNP, a thrown error, the dialog closed during the capture. Passing. None of A16 is run on hardware |
+| T20 | A16, §6 | `WideAngleCamera/index.spec.tsx` (12 tests): both models' options, the fallback to the drag screens, missing marks, the manual choice at either height with its starting points and platform moves, failure and high residual at the lower height with the platform moves, capture again, Back from CHECK_PNP, a thrown error, the dialog closed during the capture. Passing. None of A16 is run on hardware |
 | T21 | §6 | Manual wide-angle calibration against fluxghost 2.5.8 or with the automatic step failing over to it: the eight drag steps in order, same saved file. Not run since the steps were appended |
 | T22 | §7.3.2 | The four dialogs: the progress bar advances per photo and the tips rotate. Seen on the wide-angle dialog; `fbm2`, `ado1` and the laser-head dialog not looked at |
