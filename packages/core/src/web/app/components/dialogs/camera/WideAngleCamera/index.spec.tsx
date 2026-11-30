@@ -61,10 +61,13 @@ jest.mock(
 
 /** platform moves in the order they happened */
 let moves: number[];
+/** runs during a platform move, e.g. to close the dialog meanwhile */
+let mockDuringMove: ((dz: number) => void) | undefined;
 
 jest.mock('../common/moveZRel', () => ({
   moveZRel: async (dz: number) => {
     moves.push(dz);
+    mockDuringMove?.(dz);
   },
 }));
 
@@ -183,6 +186,7 @@ describe('WideAngleCamera automatic solve steps', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(console, 'log').mockImplementation(() => {});
     moves = [];
+    mockDuringMove = undefined;
     mockMachine.model = 'fhx2rf';
     // the focus height, then the lower one each time the platform goes down
     mockGetFocalDistance.mockResolvedValueOnce(-2.5).mockResolvedValue(-42.5);
@@ -463,5 +467,38 @@ describe('WideAngleCamera automatic solve steps', () => {
 
     expect(utils.getByTestId('content')).toHaveTextContent(t.solve_pnp_open_the_lid);
     expect(utils.queryByTestId('solve-pnp')).not.toBeInTheDocument();
+  });
+
+  test('high residual at the lower height: closing the dialog while the platform goes up shows no warning', async () => {
+    const utils = await toFirstInstruction();
+
+    await runAutoStep(utils, 1);
+    mockAutoSolvePnP.mockResolvedValueOnce({ ...solved, highResidual: true, rms: 3 });
+    mockDuringMove = (dz) => {
+      if (dz === 40) utils.unmount();
+    };
+    await click(utils, 'check-next');
+    await waitFor(() => expect(moves).toEqual([-40, 40]));
+    await act(async () => {});
+
+    expect(mockShowHighResidualAlert).not.toHaveBeenCalled();
+  });
+
+  test('high residual at the lower height: Continue Anyway after the dialog was closed leaves the platform up', async () => {
+    const utils = await toFirstInstruction();
+
+    await runAutoStep(utils, 1);
+    mockAutoSolvePnP.mockResolvedValueOnce({ ...solved, highResidual: true, rms: 3 });
+    await click(utils, 'check-next');
+    await waitFor(() => expect(mockShowHighResidualAlert).toHaveBeenCalledTimes(1));
+
+    const { onContinue } = mockShowHighResidualAlert.mock.calls[0][0];
+
+    utils.unmount();
+    await act(async () => {
+      await onContinue();
+    });
+
+    expect(moves).toEqual([-40, 40]);
   });
 });

@@ -254,7 +254,9 @@ pattern again; Continue Anyway goes on to CHECK_PNP of that height, at the lower
 the platform is lowered again. (d) Back from CHECK_PNP after an automatic solve leads to the
 instruction of that height, not to a drag screen, also when the lower height failed afterwards.
 (e) Close the dialog while the progress bar is up: the capture stops at the next photo and
-nothing further happens, no alert and no platform move even if a request fails later. (f) Press
+nothing further happens, no alert and no platform move even if a request fails later; closed
+while the platform goes up for a high-residual warning, the warning does not open, and Continue
+Anyway on a warning left open no longer lowers it. (f) Press
 Cancel on the progress bar: the capture stops at the next photo, nothing of the run is kept (not
 even marks that came back), and the instruction of that height is shown again.
 

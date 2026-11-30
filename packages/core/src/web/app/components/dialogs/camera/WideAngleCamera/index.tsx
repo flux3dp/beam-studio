@@ -644,9 +644,16 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
 
               // rest on the instruction behind the alert (see showHighResidualAlert); the lower height goes up for it
               await backToInstruction(height);
+
+              // closed while the platform went up: no warning
+              if (isUnmounted.current) return;
+
               showHighResidualAlert({
                 isAdvanced: true,
                 onContinue: async () => {
+                  // closed behind the warning: the platform stays up
+                  if (isUnmounted.current) return;
+
                   // the check step photographs again: back down to where the marks were found
                   if (height === 2) {
                     progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.moving_platform });
