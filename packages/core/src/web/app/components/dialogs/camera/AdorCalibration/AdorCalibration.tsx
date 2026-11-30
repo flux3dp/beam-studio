@@ -176,10 +176,16 @@ const AdorCalibration = ({
       onClose={onClose}
       onNext={() => {}}
       process={async () => {
+        // the progress dialog's Cancel: the capture stops before its next photo, and nothing is saved
+        let cancelled = false;
+
         try {
           progressCaller.openSteppingProgress({
             id: PROGRESS_ID,
             message: tCali.auto_solve_pnp_locating,
+            onCancel: () => {
+              cancelled = true;
+            },
             showTips: true,
           });
 
@@ -189,7 +195,7 @@ const AdorCalibration = ({
           try {
             located = await autoLocateMarks({
               exposureRounds: EXPOSURE_ROUNDS,
-              isCancelled: () => isUnmounted.current,
+              isCancelled: () => isUnmounted.current || cancelled,
               onProgress: (taken, total) => progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
               params: calibratingParam.current,
               refPoints: adorPnPPoints,
@@ -202,6 +208,13 @@ const AdorCalibration = ({
           }
 
           if (isUnmounted.current) return;
+
+          // also when the marks were found already: nothing of this run is kept
+          if (cancelled) {
+            setStep(engraveStep);
+
+            return;
+          }
 
           if (!located.success) {
             // backend without the commands: the manual steps still work

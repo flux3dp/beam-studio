@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
+import progressCaller from '@core/app/actions/progress-caller';
 import { bb2WideAngleCameraPnpPoints, hx2WideAngleCameraPnpPoints } from '@core/app/constants/fisheyeCameraConstants';
 import i18n from '@core/helpers/i18n';
 
@@ -421,6 +422,33 @@ describe('WideAngleCamera automatic solve steps', () => {
 
     expect(mockPopUpError).not.toHaveBeenCalled();
     expect(moves).toEqual([-40]);
+  });
+
+  test('Cancel on the progress stops the capture and keeps nothing, even when the marks came back', async () => {
+    let finish: (res: typeof solved) => void = () => {};
+
+    mockAutoSolvePnP.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+
+    const utils = await toFirstInstruction();
+
+    await click(utils, t.next);
+    await waitFor(() => expect(mockAutoSolvePnP).toHaveBeenCalledTimes(1));
+    expect(mockAutoSolvePnP.mock.calls[0][0].isCancelled()).toBe(false);
+    (progressCaller.openSteppingProgress as jest.Mock).mock.calls[0][0].onCancel();
+    expect(mockAutoSolvePnP.mock.calls[0][0].isCancelled()).toBe(true);
+    await act(async () => {
+      finish(solved);
+    });
+    await settle(utils);
+
+    expect(utils.getByTestId('content')).toHaveTextContent(t.solve_pnp_open_the_lid);
+    expect(mockSolvePnPCalculate).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
   });
 
   test('a failure at the lower height leaves Back from the first check leading to its instruction', async () => {

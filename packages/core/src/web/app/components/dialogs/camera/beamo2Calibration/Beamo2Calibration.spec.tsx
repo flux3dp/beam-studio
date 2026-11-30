@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
+import progressCaller from '@core/app/actions/progress-caller';
 import { bm2PnPPoints } from '@core/app/constants/fisheyeCameraConstants';
 import i18n from '@core/helpers/i18n';
 
@@ -434,6 +435,25 @@ describe('Beamo2Calibration automatic solve step', () => {
     await waitFor(() => expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper));
 
     expect(mockAutoSolvePnP).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
+  });
+
+  test('Cancel on the progress returns to the paper step: no new capture for an opened door, no result kept', async () => {
+    mockAutoSolvePnP.mockImplementationOnce(async ({ isCancelled }) => {
+      (progressCaller.openSteppingProgress as jest.Mock).mock.calls.at(-1)[0].onCancel();
+      mockDoor.keepClosed = false;
+      expect(isCancelled()).toBe(true);
+
+      return solved;
+    });
+
+    const utils = renderDialog();
+
+    await runAutoStep(utils);
+
+    expect(mockAutoSolvePnP).toHaveBeenCalledTimes(1);
+    expect(mockSolvePnPCalculate).not.toHaveBeenCalled();
+    expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper);
     expect(mockPopUpError).not.toHaveBeenCalled();
   });
 });

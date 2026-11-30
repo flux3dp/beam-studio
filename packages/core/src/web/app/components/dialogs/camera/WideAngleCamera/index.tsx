@@ -534,10 +534,16 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
           onClose={handleClose}
           onNext={() => {}}
           process={async () => {
+            // the progress dialog's Cancel: the capture stops before its next photo
+            let cancelled = false;
+
             try {
               progressCaller.openSteppingProgress({
                 id: PROGRESS_ID,
                 message: tCali.auto_solve_pnp_locating,
+                onCancel: () => {
+                  cancelled = true;
+                },
                 showTips: true,
               });
 
@@ -547,7 +553,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
                 res = await autoSolvePnP({
                   cameraIndex: 1,
                   dh: calibratingParam.current[keys.dh]!,
-                  isCancelled: () => isUnmounted.current,
+                  isCancelled: () => isUnmounted.current || cancelled,
                   onProgress: (taken, total) =>
                     progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
                   params: calibratingParam.current,
@@ -561,6 +567,13 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
               }
 
               if (isUnmounted.current) return;
+
+              // also when the marks were found already: nothing of this run is kept
+              if (cancelled) {
+                await backToInstruction(height);
+
+                return;
+              }
 
               if (!res.success) {
                 isAutoSolved.current[height] = false;

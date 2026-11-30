@@ -449,4 +449,24 @@ describe('AdorCalibration automatic solve steps', () => {
         (progressCaller.openSteppingProgress as jest.Mock).mock.calls.length,
     );
   });
+
+  test('Cancel on the progress at the second height saves nothing, even when the marks came back', async () => {
+    mockAutoLocateMarks.mockResolvedValueOnce(located).mockImplementationOnce(async ({ isCancelled }) => {
+      (progressCaller.openSteppingProgress as jest.Mock).mock.calls.at(-1)[0].onCancel();
+      expect(isCancelled()).toBe(true);
+
+      return located;
+    });
+
+    const utils = renderDialog();
+
+    await runAutoStep(utils, t.start_engrave, 1);
+    await runAutoStep(utils, 'elevate-next', 2);
+
+    expect(utils.getByTestId('elevate')).toBeInTheDocument();
+    expect(mockExtrinsicRegression).not.toHaveBeenCalled();
+    expect(mockSetFisheyeConfig).not.toHaveBeenCalled();
+    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
+  });
 });

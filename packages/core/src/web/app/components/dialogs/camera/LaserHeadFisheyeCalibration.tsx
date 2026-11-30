@@ -230,10 +230,16 @@ const LaserHeadFisheyeCalibration = ({
         onClose={onClose}
         onNext={() => {}}
         process={async () => {
+          // the progress dialog's Cancel: the capture stops before its next photo
+          let cancelled = false;
+
           try {
             progressCaller.openSteppingProgress({
               id: PROGRESS_ID,
               message: tCali.auto_solve_pnp_locating,
+              onCancel: () => {
+                cancelled = true;
+              },
               showTips: true,
             });
 
@@ -244,7 +250,7 @@ const LaserHeadFisheyeCalibration = ({
               located = await autoLocateMarks({
                 cameraIndex: 0,
                 exposureRounds: EXPOSURE_ROUNDS,
-                isCancelled: () => isUnmounted.current,
+                isCancelled: () => isUnmounted.current || cancelled,
                 onProgress: (taken, total) => progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
                 params: calibratingParam.current,
                 refPoints: bb2PnPPoints,
@@ -257,6 +263,13 @@ const LaserHeadFisheyeCalibration = ({
             }
 
             if (isUnmounted.current) return;
+
+            // also when the marks were found already: nothing of this run is kept
+            if (cancelled) {
+              setStep(Steps.PUT_PAPER);
+
+              return;
+            }
 
             isAutoSolved.current = false;
 

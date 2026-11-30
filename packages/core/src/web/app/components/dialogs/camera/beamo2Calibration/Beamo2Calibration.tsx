@@ -256,6 +256,8 @@ const Beamo2Calibration = ({ currentData, isAdvanced, onClose, onSwitchToAdvance
           process={async () => {
             try {
               const isDoorOpened = () => doorChecker.current?.keepClosed === false;
+              // the progress dialog's Cancel: the capture stops before its next photo
+              let cancelled = false;
               let res: Awaited<ReturnType<typeof autoSolvePnP>>;
 
               // a door opened during capture voids the whole capture: close it, relocate, shoot from the first exposure
@@ -275,13 +277,16 @@ const Beamo2Calibration = ({ currentData, isAdvanced, onClose, onSwitchToAdvance
                 progressCaller.openSteppingProgress({
                   id: PROGRESS_ID,
                   message: tCalibration.auto_solve_pnp_locating,
+                  onCancel: () => {
+                    cancelled = true;
+                  },
                   showTips: true,
                 });
 
                 try {
                   res = await autoSolvePnP({
                     exposureRounds: EXPOSURE_ROUNDS,
-                    isCancelled: () => isUnmounted.current || isDoorOpened(),
+                    isCancelled: () => isUnmounted.current || cancelled || isDoorOpened(),
                     onProgress: (taken, total) =>
                       progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
                     params: calibratingParam.current,
@@ -292,7 +297,14 @@ const Beamo2Calibration = ({ currentData, isAdvanced, onClose, onSwitchToAdvance
                 }
 
                 if (isUnmounted.current) return;
-              } while (isDoorOpened());
+              } while (!cancelled && isDoorOpened());
+
+              // also when the marks were found already: nothing of this run is kept
+              if (cancelled) {
+                setStep(Steps.PUT_PAPER);
+
+                return;
+              }
 
               if (res.success) {
                 const { imgPoints, rvecs, tvecs } = res;
