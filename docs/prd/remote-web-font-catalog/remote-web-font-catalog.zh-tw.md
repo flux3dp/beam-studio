@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **狀態** | 草稿 — flux-id 目錄（§11 決策 1）與內建加目錄（決策 4）已於 2026-11-30 定案；決策 2、3、5、6 未定 |
+| **狀態** | 草稿 — flux-id 目錄（§11 決策 1）與內建加目錄（決策 4）已於 2026-11-30 定案；決策 2（新 model）與 5（自動 `fontkitError`）同日定案；決策 3、6 未定 |
 | **作者** | 產品，與 Claude Code 協作 |
 | **建立** | 2026-11-30 |
 | **翻譯** | 本檔；英文版為準 |
@@ -216,10 +216,10 @@
 ## 11. 待決事項
 
 1. ~~**S3 manifest 還是 flux-id endpoint。**~~ **flux-id**（2026-11-30）。見 §7。
-2. **新的 `WebFont` model，還是在 Monotype 的 `Font` 加 `source` 欄位。** 傾向新 model：`Font.font_id` 為必填且唯一，`DownloadFont` 假設是 Monotype；混在一起有被 FLUX+ 檢查擋住、汙染 Monotype 清單的風險。提案見 [backend.md](backend.md) §2：新增 `WebFontFamily` + `WebFontFile` 兩個 model，沿用 `Locale`。
+2. ~~**新的 `WebFont` model，還是在 Monotype 的 `Font` 加 `source` 欄位。**~~ **2026-11-30 確認採用新 model**（backend.md B-決策 1）。理由：`Font.font_id` 為必填且唯一，`DownloadFont` 假設是 Monotype；混在一起有被 FLUX+ 檢查擋住、汙染 Monotype 清單的風險。提案見 [backend.md](backend.md) §2：新增 `WebFontFamily` + `WebFontFile` 兩個 model，沿用 `Locale`。
 3. **開檔時的等待。** `loadContextGoogleFonts` 要等 `ready` 多久（提案：3 秒，僅在沒有快取時）。
 4. ~~**現有字體：內建為基準，目錄字體為額外新增。**~~ **2026-11-30 確認。** `webFonts.ts` 現有字體維持內建、永不搬遷；目錄只新增字體，本功能上線後新字體一律只進目錄。理由：離線首次啟動與舊檔依賴的就是內建清單（§2.3），且 §8.2 的識別欄位規則代表目錄出錯也改不壞已發布的字體。**日後搬遷仍可行且不會重複：**現有字體可用其內建的 `postscriptName` 加進 flux-id；前端會把兩者合為一筆，之後它的顯示名稱、預覽圖、語系與是否顯示都能在 admin 管理而不需發版。其識別欄位仍固定以內建那份為準，內建那份也繼續支撐離線首次啟動。是否移除內建項目是另一個決策，要等所有支援中的版本都會讀目錄之後才考慮。
-5. **`fontkitError`。** admin 手動勾選，或在 flux-id 流程中加入 Node 檢查（Python 的 fontTools 只能近似）。追蹤於 [backend.md](backend.md) B-決策 3（提案：勾選框）。
+5. ~~**`fontkitError`。**~~ **2026-11-30 確認自動標記**（[backend.md](backend.md) §4.4，B-決策 3）：flux-id 對 CID-keyed CFF 檔案自動標記，即內建 Glow Sans 失敗的原因；勾選框可覆寫；不需 Node。
 6. **更新頻率。** 每次啟動一次（提案），或也在切換語言時／定期更新。
 
 ## 12. 風險與後續

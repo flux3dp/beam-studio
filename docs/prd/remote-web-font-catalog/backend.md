@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft — B-decision 2 settled 2026-11-30; B-decisions 1, 3, 4, 5 (§10) open |
+| **Status** | Draft — all B-decisions (§10) settled 2026-11-30; ready for the flux-id PR |
 | **Created** | 2026-11-30 |
 | **Owner** | flux-id repo (`../flux-id`, Django 4.2 / DRF / django-storages S3), app `fluxid/apps/beam_studio/` |
 | **Companion of** | [Remote web font catalog](remote-web-font-catalog.md) (Beam Studio client; owns the merge, cache, file-protection rules and the response contract in its §9) |
@@ -53,7 +53,7 @@ class WebFontFile(models.Model):
     style = models.CharField(max_length=50)                  # filled from the file; staff may relabel
     weight = models.IntegerField()                           # filled from the file (OS/2 usWeightClass)
     italic = models.BooleanField()                           # filled from the file
-    fontkit_error = models.BooleanField(default=False)       # §10 B-decision 3
+    fontkit_error = models.BooleanField(default=False)       # set from the file (§4.4); staff may override
     created_at / updated_at
 ```
 
@@ -126,7 +126,11 @@ Runs after the files are saved, when `preview_is_manual` is false and the displa
 
 ### 4.4 `fontkit_error`
 
-Beam Studio desktop hides fonts fontkit cannot open (`webFonts.ts:1656`). fontTools is not fontkit, so flux-id cannot compute this exactly. Default is a manual checkbox with help text describing how to check (§10 B-decision 3). All 22 November files passed fontkit, so in practice it stays unchecked.
+Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`); web still lists it, because web text-to-path runs on the machine, not in fontkit.
+
+**What actually fails.** The six bundled fonts flagged today are all Glow Sans (`GlowSans{TC,SC,J}-Normal-{Regular,Bold}.otf`). Checked 2026-11-30 against the fontkit version in `apps/app`: `create()`, `hasGlyphForCodePoint` and `layout()` succeed, but `glyph.path` throws `Cannot destructure property 'stream' of 'cff' as it is undefined` — fontkit cannot read the outlines, which is exactly what fontkit text-to-path and glyph rendering need. Glow Sans is a **CID-keyed** CFF font (top dict has `ROS` and an `FDArray`); 一粟 (`.otf`, name-keyed CFF) and every November `.ttf` draw outlines fine.
+
+**Rule.** On save, set `fontkit_error = True` when the file has a `CFF ` table whose top dict is CID-keyed (`hasattr(top, 'ROS')` in fontTools). `CFF2` (variable CFF) is treated the same way until tested. The checkbox stays editable as an override, with help text naming the rule. This is an inference from one font family: §9 adds a test that keeps the rule honest, and a staging upload of a CID-keyed font should be checked on desktop once (B-decision 3).
 
 ## 5. Endpoint
 
@@ -172,7 +176,7 @@ Beam Studio desktop hides fonts fontkit cannot open (`webFonts.ts:1656`). fontTo
 - `beam_studio/storage.py` `BeamStudioWebStorage` — reused as is, not subclassed with different ACL or overwrite settings (Monotype previews and other uploads depend on it).
 - `beam-studio-web` bucket — no existing object under `fonts/` or `font-preview/` is overwritten or deleted (§3, §4.2 rule 4).
 - `nginx/site.conf.template` — the 32 MB limit stays unless B-decision 2 changes it explicitly.
-- `pyproject.toml` / `requirements.txt` — only `fonttools` is added (pure Python wheel; no system packages, no change to the Docker image).
+- `pyproject.toml` / `requirements.txt` — only `fonttools` is added; it is not in `uv.lock` today, not even transitively. Checked 2026-11-30: 4.69.1, `requires-python >=3.11`, no runtime dependencies; `uv pip compile --python-version 3.12` resolves it for both `x86_64-` and `aarch64-unknown-linux-gnu`, with cp312 manylinux wheels (optional compiled speedups) and a `py3-none-any` pure-Python fallback. No system packages (no FreeType), no Node, no change to the `python:3.12` Docker image. Everything §4 uses (`ttLib`, `pens.svgPathPen`, `pens.boundsPen`, `pens.transformPen`, the CFF top dict) is pure Python.
 
 ## 7. Performance and limits
 
@@ -198,6 +202,7 @@ Fonts are built in `setUpTestData` with `fontTools.fontBuilder.FontBuilder` (a f
 | §4.2 rules 1–8 | One test per rejection, asserting the error names the values found in the file |
 | §4.1 existing key | Key under `fonts/` that exists → row saved with `font_file.name == key`, nothing uploaded, fields filled from the downloaded file; `../x.ttf`, `font-preview/x.svg`, a missing key, a key used by another row → rejected |
 | §4.2 ProperScript case | Font with two ID1 records → default is the Windows English one; choosing the other is accepted; choosing an unrelated string is rejected |
+| §4.4 | A name-keyed CFF and a TrueType font built with `FontBuilder` → `fontkit_error` false; a CID-keyed CFF (`FontBuilder.setupCFF` with `ROS`) → true; an explicit override survives re-save |
 | §4.3 | Preview is valid SVG with `<path>` and no `<text>`; missing glyph → falls back to `family`; manual preview not regenerated |
 | §3 no delete | `has_delete_permission` is false for both admins; `PROTECT` blocks deleting a family with files |
 | §5 shape | Response matches the client §9 shape; disabled family → `hidden: true`; empty `supported_lang` → no `supportLangs` key; no pagination with 13+ files |
@@ -206,8 +211,8 @@ Fonts are built in `setUpTestData` with `fontTools.fontBuilder.FontBuilder` (a f
 
 ## 10. Open decisions
 
-1. **Two models vs one.** Proposal: `WebFontFamily` + `WebFontFile` (§3). A single model with family fields repeated per style is simpler to build but lets styles of one family disagree on display name, languages and preview.
+1. ~~**Two models vs one.**~~ **Confirmed 2026-11-30: two models.** Proposal was: `WebFontFamily` + `WebFontFile` (§3). A single model with family fields repeated per style is simpler to build but lets styles of one family disagree on display name, languages and preview.
 2. ~~**Files over 32 MB.**~~ **Confirmed 2026-11-30: the `existing_key` field (§4.1).** Proposal was: the `existing_key` field (§4.1) — someone with bucket access uploads the file to `fonts/` by hand, staff enters the key, flux-id validates it exactly like an upload. No infra change, and the same field covers migrating bundled fonts. Cost: that one upload still needs AWS credentials, so keep it to the rare oversize file. Alternatives: an nginx `location` for the admin URL with a larger `client_max_body_size`; or browser-direct upload with the already-installed `django-s3direct` to a pending prefix, validated and copied on save — no credentials, more moving parts.
-3. **`fontkit_error`.** Proposal: manual checkbox (§4.4). Alternative: a Node check — needs Node in the `python:3.12` image or a separate job.
-4. **Who may publish.** Proposal: staff with the `beam_studio.add_webfontfamily` / `change_webfontfamily` permissions, granted per person in Django admin; no new group.
-5. **Slack notice on publish.** Proposal: post the family, styles and staging/production environment to the existing flux-id Slack webhook on create (`send_message_to_slack`, as `google_font.py` uses), so an unexpected publish is visible.
+3. ~~**`fontkit_error`.**~~ **Confirmed 2026-11-30: automatic, no Node.** Proposal (updated 2026-11-30 after testing Glow Sans) was: set it automatically for CID-keyed CFF files, checkbox as override (§4.4). Alternatives: manual checkbox only; or a real fontkit check — needs Node in the `python:3.12` image or a separate job.
+4. ~~**Who may publish.**~~ **Confirmed 2026-11-30.** Staff with the `beam_studio.add_webfontfamily` / `change_webfontfamily` permissions, granted per person in Django admin; no new group.
+5. ~~**Slack notice on publish.**~~ **Dropped 2026-11-30: no Slack notice.** The Django admin log already records who added or changed a family.
