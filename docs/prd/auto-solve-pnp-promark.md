@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Draft. Decisions 1 to 7 settled; three test engravings measured on one MOPA 100 W unit (220 mm lens, 2026-11-27, §11); nothing implemented |
+| **Status** | Implemented in 2.7.5 with fluxghost 2.5.9 (branch `feat/auto-pnp-tags`). Decisions 1 to 7 settled; three test engravings measured on one MOPA 100 W unit (220 mm lens, 2026-11-27, §11). Pending: hardware run of the implemented dialog (T7), the other lenses and laser sources (decisions 1, 8) |
 | **Author** | Beam Studio team |
 | **Created** | 2026-11-27 |
 | **Target product** | Beam Studio (desktop + web), fluxghost 2.5.9 (new `auto_pnp_tags` command; 2.5.9 is not released yet, so the tag is moved) |
 | **Owner area** | Promark camera calibration dialog, fluxghost camera calibration API |
-| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/PromarkCalibration.tsx`, `camera/common/SolvePnP.tsx`, `camera/common/CheckPnP.tsx`, `camera/common/showNotEnoughMarksAlert.ts`; engraving task: `packages/core/src/web/helpers/device/promark/calibration.ts` (`loadCameraCalibrationTask`, `assets/fcode/promark-calibration-<width>.bvg`); webcam: `packages/core/src/web/helpers/webcam-helper.ts`, `helpers/device/promark/camera-rotation.ts`; constants: `packages/core/src/web/app/constants/fisheyeCameraConstants.ts` (`promarkPnPPoints`); API client: `packages/core/src/web/helpers/api/camera-calibration.ts` |
+| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/PromarkCalibration.tsx` (+ `.spec.tsx`), `camera/common/SolvePnP.tsx`, `camera/common/CheckPnP.tsx`, `camera/common/ProcessingDialog.tsx`, `camera/common/showNotEnoughMarksAlert.ts`; tags: `packages/core/src/web/helpers/device/promark/calibration-tags.ts` (layout, scene, pairing); engraving task: `packages/core/src/web/helpers/device/promark/calibration.ts` (`loadCameraCalibrationTagTask`, `getTagLayerParams`); webcam: `packages/core/src/web/helpers/webcam-helper.ts`, `helpers/device/promark/camera-rotation.ts`; API client: `packages/core/src/web/helpers/api/camera-calibration.ts` (`autoPnPTags`) |
 | **Companion PRD** | `docs/prd/auto-solve-pnp.md` (phases 1 and 2: `fbm2`, laser head, `ado1`, wide-angle). Its decision 12 records why the dot pattern does not work on Promark |
 | **External repos** | fluxghost: `fluxghost/api/camera_calibration.py`, `fluxghost/utils/camera/auto_pnp.py` (`undistort_centers`), `docs/api/camera-calibration.md`, `tests/usage/`, `tools/ws_smoke.py` |
 | **Playground** | `~/Desktop/experiment-data/auto-pnp/fpm1-220/tags/` (tag SVGs, `make_tags.py`, `detect_tags.py`, frames, `NOTES.txt`); not in the repo |
@@ -30,13 +30,13 @@ makes the larger filled marks affordable.
 
 ## 2. Background & current state
 
-- `PromarkCalibration.tsx` steps: `PRE_CHESSBOARD` (Skip reuses the stored intrinsics) →
+- Before this feature, `PromarkCalibration.tsx` steps: `PRE_CHESSBOARD` (Skip reuses the stored intrinsics) →
   `CALIBRATION` (chessboard or ChArUco) → `PUT_PAPER` (engrave, or Skip) →
   `SOLVE_PNP_INSTRUCTION` → `SOLVE_PNP` (drag 8 points, `promarkPnPPoints[workareaWidth]`) →
   `CHECK_PNP` → `promarkDataStore.set(serial, 'cameraParameters', …)`. The same component runs
   inside the machine setup (`pages/InitializeMachine/Promark/InitCameraCalibration.tsx`,
   `renderWrapper`).
-- The engraving is `assets/fcode/promark-calibration-<width>.bvg` for widths 70 / 110 / 150 / 200 /
+- The engraving was `assets/fcode/promark-calibration-<width>.bvg` for widths 70 / 110 / 150 / 200 /
   220 (one per lens), loaded into Swiftray by `loadCameraCalibrationTask`
   (`helpers/device/promark/calibration.ts`), 8 filled circles of 0.3 mm radius. Power by source:
   UV weakest output, MOPA 100 W 20 %, Desktop 50 W 40 %, else 100 %; speed 1000 mm/s; frequency
@@ -115,12 +115,13 @@ Edge cases:
 
 | Shared code | Callers — expected behaviour |
 |---|---|
-| `helpers/device/promark/calibration.ts` | `PromarkSettings.tsx`, `ConnectionTest.tsx`, `ZAxisAdjustment.tsx` (`generateCalibrationTaskString`, `loadTaskToSwiftray`) — same tasks; only `loadCameraCalibrationTask`'s scene changes, and only for `PromarkCalibration` |
+| `helpers/device/promark/calibration.ts` | `PromarkSettings.tsx`, `ConnectionTest.tsx`, `ZAxisAdjustment.tsx` (`generateCalibrationTaskString`, `loadTaskToSwiftray`) — same tasks, untouched. `loadCameraCalibrationTask` and the five `promark-calibration-<width>.bvg` files are removed (`PromarkCalibration` was their only user), replaced by `loadCameraCalibrationTagTask` |
 | `helpers/api/camera-calibration.ts` | every calibration dialog — one method added, the rest untouched |
 | `constants/fisheyeCameraConstants.ts` | `promarkPnPPoints` removed with the dot engraving (its only users are `PromarkCalibration.tsx`'s `SOLVE_PNP` and `CHECK_PNP`); the other models' points untouched |
 | `camera/common/SolvePnP.tsx`, `CheckPnP.tsx` | all dialogs — not changed; Promark passes other `refPoints` / `initialPoints` |
 | `webcam-helper.ts` | preview, calibration — not changed |
-| `PromarkCalibration.tsx` | `camera/index.tsx` (`showPromarkCalibration`), `InitCameraCalibration.tsx` — same props, same steps before `PUT_PAPER` |
+| `PromarkCalibration.tsx` | `camera/index.tsx` (`showPromarkCalibration`), `InitCameraCalibration.tsx` — same props, same steps before `PUT_PAPER`. In the machine setup the automatic step shows as a modal over the setup page (`ProcessingDialog` takes no `renderWrapper`), as the other models' automatic steps do |
+| `app/lang/*.ts` (key added) | No existing key changed: `calibration.auto_solve_pnp_duplicate_tags` added in 23 languages (21 machine-drafted) |
 | fluxghost `camera_calibration.py` | every dialog — one command added to `cmd_mapping` |
 
 ## 7. Design
@@ -147,8 +148,8 @@ Edge cases:
   the solve cannot drift apart (decision 2): one SVG path `d` per id (the engraved cells of a
   20 mm tag, cells of a row merged into one rectangle, as `make_tags.py` writes them, in scene
   px at `constant.dpmm`), placed per lens with `transform="translate(x y)"` from the layout of
-  the table above. The layer keeps the parameters `loadCameraCalibrationTask` sets today, apart
-  from the fill interval (decision 8). Swiftray applies the `transform` of a path and of every
+  the table above. The layer parameters come from `getTagLayerParams` (`calibration.ts`,
+  decision 8). Swiftray applies the `transform` of a path and of every
   ancestor group (`getNodeTransform` in `src/parser/mysvg/mysvg-helper.h`, used for `QSVG_PATH`
   nodes in `processMySVGNode`, `src/parser/mysvg/mysvg-functions.h`; since 2024), so the
   `translate` may sit on the path or on a wrapping `<g>`. The same function skips a filled path
@@ -160,9 +161,14 @@ Edge cases:
 `PUT_PAPER` → Start Engrave: the tag scene is engraved, then a new `AUTO_SOLVE_PNP` step: grab
 one frame with `getPicture({ rotate180 })` → `auto_pnp_tags` → pair corners with the layout →
 `solvePnPCalculate(0, imgPoints, refPoints)` → `CHECK_PNP`. There is no old-backend branch
-(decision 4). Skip at `PUT_PAPER` (a sheet already engraved) goes to the same step. The manual
-steps after a failure drag the four outer tag corners (decision 3). Cancellation is checked after the photo, after the
-detection and before the solve (lesson of the #1063 reviews).
+(decision 4). Skip at `PUT_PAPER` (a sheet already engraved) goes to the same step. The webcam
+is connected for the one frame and released (`webcamHelper.connectWebcam` → `getPicture` → `end`).
+`doPromarkCalibration` returns once the engraving has finished (`waitTillStatusPredicate`), so
+the frame can follow at once. The manual steps after a failure drag the four outer tag corners
+(decision 3). The dialog stops after the photo and after the detection when it was closed
+(lesson of the #1063 reviews). The step runs once on mount, so it is replaced in the step history
+rather than pushed on it (`leaveAutoStep`): Back from `CHECK_PNP` or from the manual steps leads
+to `PUT_PAPER`, never into a second run.
 
 ### 7.3 Pairing and solve
 
@@ -196,8 +202,12 @@ log. Fails: `NO_DATA` without stored `k` (as `auto_pnp_detect`). Detector: `DICT
 `detectInvertedMarker = True`, `cornerRefinementMethod = CORNER_REFINE_SUBPIX`,
 `perspectiveRemoveIgnoredMarginPerCell = 0.33` (§11.1).
 
-Frontend result: `{ success: true, points, rms: { corners, centres } }` (rms for the log) or
-`{ success: false, reason: 'NOT_ENOUGH_MARKS' | 'DUPLICATE_TAG' | 'NO_IMAGE' | 'CANCELLED', found, initialPoints? }`.
+Frontend: `pairTags(tags, width)` (`calibration-tags.ts`) gives `{ success: true, imgPoints, refPoints }`
+(16 each) or `{ success: false, reason: 'NOT_ENOUGH_MARKS' | 'DUPLICATE_TAG', found }`; a repeated
+id wins over a missing one, since the remedy is a fresh sheet. The dialog logs `rejected`, the ids
+found and the corner rms `solvePnPCalculate` returns. The centre rms is not computed: it needs
+the tag centres projected with the solved pose, one more backend call for a value nothing reads
+yet; add it with a gate if one is ever wanted.
 
 ## 9. Rollout
 
@@ -218,9 +228,12 @@ Frontend result: `{ success: true, points, rms: { corners, centres } }` (rms for
    into place with `translate` (§7.1).
 3. ~~**Manual fallback target.**~~ Settled 2026-11-27: the dots are not engraved any more, so
    the manual steps drag the four outer tag corners (`(20, 20)`, `(200, 20)`, `(20, 200)`,
-   `(200, 200)` at 220): sharp and visible, unlike tag centres. Found tags place theirs
-   (`initialPoints`); missing ones start at their nominal position projected with the stored
-   pose if any. `CHECK_PNP` shows the same points.
+   `(200, 200)` at 220): sharp and visible, unlike tag centres. `CHECK_PNP` shows the same
+   points. **Amended 2026-11-30:** the found tags are not placed in advance. A failure always
+   means a tag is missing, and placing the missing corners needs a projection from the found
+   ones that the frontend has no tool for. The manual steps run their usual corner finding
+   (`solve_pnp_find_corners`), which falls back to the positions the stored pose projects when
+   no dot is near them (`camera_calibration.py`), so the user drags from about 1 to 2 mm off.
 4. ~~**Telling an old backend.**~~ Settled 2026-11-27: not needed. Promark runs only in the
    desktop app (the web version has no Swiftray), and the desktop app ships with its own
    fluxghost, so the backend always has `auto_pnp_tags`. No probe, no dot fallback.
@@ -236,9 +249,10 @@ Frontend result: `{ success: true, points, rms: { corners, centres } }` (rms for
    lens) fail with `DUPLICATE_TAG` rather than pick one; the user takes a fresh sheet.
 8. **Engraving parameters.** Fill interval 0.03 mm, frequency and pulse width default. Time and
    energy per area both go with 1 / (speed × interval), so a source can go as much faster as it
-   has power to spare. `loadCameraCalibrationTask` already sets the power per source for the
-   dots (MOPA 100 W 20 %, Desktop 50 W 40 %, UV its weakest output, the rest 100 %), all at
-   1000 mm/s; the sources at 100 % have nothing to spare.
+   has power to spare. The former dot task (`loadCameraCalibrationTask`) set the power per
+   source (MOPA 100 W 20 %, Desktop 50 W 40 %, UV its weakest output, the rest 100 %), all at
+   1000 mm/s; the sources at 100 % have nothing to spare. `getTagLayerParams` holds the table
+   below.
 
    | Source | Power / speed | Four 20 mm tags | State |
    |---|---|---|---|
@@ -341,10 +355,10 @@ ones (same values as on 2026-11-19).
 
 | # | What | Maps to |
 |---|---|---|
-| T1 | fluxghost unit test: the six frames of §11.1 (scaled to 2400 × 1600) give ids 8, 9, 6, 4 | §8 |
-| T2 | fluxghost: a frame with one tag masked returns three; a frame with a tag copied returns both | A4, decision 7 |
-| T3 | Jest: pairing turns ids and corners into the layout's bed points, also for a frame turned 180° | §7.3, A6 |
-| T4 | Jest: dialog reaches `CHECK_PNP` without `SOLVE_PNP`; cancel after photo / detection / before solve sends nothing further | A1, A7b |
-| T5 | Jest: Back from `CHECK_PNP` and a second run use the second run's points; a missing-tag run after a good one offers no stale points | A7a |
-| T6 | Jest: the manual steps after a failure get the four outer corners as `refPoints` and the found ones as `initialPoints` | A4, decision 3 |
+| T1 | fluxghost `TestTags`: the first engraving (as Beam Studio sends it) gives ids 8, 9, 6, 4 with the 16 corners in order; a frame without tags gives none; the command over the websocket, `NO_DATA` first | §8 |
+| T2 | fluxghost `TestTags`: the three-set frame gives every id three times | decision 7 |
+| T3 | Jest `calibration-tags.spec.ts`: every layout symmetric, corners clockwise per tag, the scene in scene px with the layer parameters, every tag's border engraved; `pairTags` orders by the layout, ignores other ids, fails on a missing or a repeated id. `calibration.spec.ts`: parameters per source | §7.1, §7.3, decisions 7, 8 |
+| T4 | Jest `PromarkCalibration.spec.tsx`: engrave (or Skip) → one turned frame → `CHECK_PNP` with no drag screen; closing while shooting sends nothing further; an error never leaves the spinner | A1, A7b |
+| T5 | Jest `PromarkCalibration.spec.tsx`: Back from `CHECK_PNP` returns to `PUT_PAPER` without a new photo; a run after a failed one starts from its own photo | A7a, A7c |
+| T6 | Jest `PromarkCalibration.spec.tsx`: a missing tag rests on `PUT_PAPER` with 3 of 4; the manual steps get the four outer corners, and Back from them leads to `PUT_PAPER`; a repeated id asks for a fresh sheet | A4, decisions 3, 7 |
 | T7 | Hardware: A1 to A4 on the 220 mm lens, then A2 per lens | A1–A4 |
