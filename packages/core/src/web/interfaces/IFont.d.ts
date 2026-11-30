@@ -92,6 +92,24 @@ export interface WebFont {
   weight: number;
 }
 
+/** One entry of the flux-id web font catalog (docs/prd/remote-web-font-catalog/remote-web-font-catalog.md §9) */
+export interface WebFontCatalogEntry {
+  displayName: string;
+  family: string;
+  fileName: string;
+  fontkitError: boolean;
+  /** Disabled in flux-id: kept resolvable for saved files, left out of the font menu */
+  hidden: boolean;
+  italic: boolean;
+  postscriptName: string;
+  previewUrl?: string;
+  style: string;
+  /** Omitted = every language */
+  supportLangs?: string[];
+  url: string;
+  weight: number;
+}
+
 export type GoogleFont = {
   binaryLoader?: (family: string, weight?: number, style?: 'italic' | 'normal') => Promise<ArrayBuffer | null>;
   family: string;
