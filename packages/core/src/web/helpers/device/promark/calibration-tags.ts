@@ -77,3 +77,31 @@ export const buildTagScene = (
     `data-diode="0" data-module="15" data-backlash="0"><title>1</title>${tags}</g></svg>`
   );
 };
+
+export type PairTagsResult =
+  | { found: number; reason: 'DUPLICATE_TAG' | 'NOT_ENOUGH_MARKS'; success: false }
+  | { imgPoints: Array<[number, number]>; refPoints: Array<[number, number]>; success: true };
+
+/**
+ * Pair the tags `autoPnPTags` found with the layout of the field: 16 image points and their bed points, every
+ * corner at its nominal position. Other ids are ignored; a missing or a repeated one fails (a repeat is a sheet
+ * engraved twice, and picking one would be a guess).
+ */
+export const pairTags = (
+  tags: Array<{ corners: Array<[number, number]>; id: number }>,
+  width: number,
+): PairTagsResult => {
+  const layout = getTagCorners(width);
+  const found = layout.map(({ id }) => tags.filter((tag) => tag.id === id));
+  const count = found.filter((copies) => copies.length > 0).length;
+
+  if (found.some((copies) => copies.length > 1)) return { found: count, reason: 'DUPLICATE_TAG', success: false };
+
+  if (count < layout.length) return { found: count, reason: 'NOT_ENOUGH_MARKS', success: false };
+
+  return {
+    imgPoints: found.flatMap(([tag]) => tag.corners),
+    refPoints: layout.flatMap(({ corners }) => corners),
+    success: true,
+  };
+};

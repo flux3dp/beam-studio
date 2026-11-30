@@ -1,4 +1,4 @@
-import { buildTagScene, getTagCorners, TAG_LAYOUT, TAG_SIZE_MM } from './calibration-tags';
+import { buildTagScene, getTagCorners, pairTags, TAG_LAYOUT, TAG_SIZE_MM } from './calibration-tags';
 
 const layer = { fillInterval: 0.03, frequency: 27, power: 60, pulseWidth: 500, speed: 3000 };
 
@@ -84,6 +84,42 @@ describe('Promark calibration tags', () => {
         expect(runs.some(([x, y]) => y === row && x === 0)).toBe(true);
         expect(runs.some(([x, y, w]) => y === row && x + w === 6)).toBe(true);
       });
+    });
+  });
+});
+
+describe('pairTags', () => {
+  const tag = (id: number, x = id) => ({
+    corners: [
+      [x, 0],
+      [x + 1, 0],
+      [x + 1, 1],
+      [x, 1],
+    ] as Array<[number, number]>,
+    id,
+  });
+
+  test('pairs the corners of each id with its bed corners, in layout order, ignoring other ids', () => {
+    const res = pairTags([tag(4), tag(23), tag(9), tag(6), tag(8)], 220);
+
+    expect(res.success).toBe(true);
+
+    if (!res.success) return;
+
+    expect(res.imgPoints.slice(0, 4)).toEqual(tag(8).corners);
+    expect(res.imgPoints.slice(12)).toEqual(tag(4).corners);
+    expect(res.refPoints).toEqual(getTagCorners(220).flatMap(({ corners }) => corners));
+  });
+
+  test('a missing tag fails with the number found', () => {
+    expect(pairTags([tag(8), tag(9), tag(4)], 220)).toEqual({ found: 3, reason: 'NOT_ENOUGH_MARKS', success: false });
+  });
+
+  test('a repeated id fails rather than picking one', () => {
+    expect(pairTags([tag(8), tag(9), tag(6), tag(4), tag(9, 50)], 220)).toEqual({
+      found: 4,
+      reason: 'DUPLICATE_TAG',
+      success: false,
     });
   });
 });
