@@ -1063,6 +1063,7 @@ export interface ILang {
     at_lower_height: string;
     auto_solve_pnp_calibrate_manually: string;
     auto_solve_pnp_continue_anyway: string;
+    auto_solve_pnp_duplicate_tags: string;
     auto_solve_pnp_high_residual: string;
     auto_solve_pnp_high_residual_advanced: string;
     auto_solve_pnp_locating: string;

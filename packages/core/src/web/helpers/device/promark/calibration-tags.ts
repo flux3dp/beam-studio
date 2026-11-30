@@ -51,6 +51,10 @@ export const getTagCorners = (width: number): Array<{ corners: Array<[number, nu
     id,
   }));
 
+/** the corner of each tag nearest the field corner, in layout order: what the manual steps drag and the check shows */
+export const getTagOuterCorners = (width: number): Array<[number, number]> =>
+  getTagCorners(width).map(({ corners }, i) => corners[[0, 1, 3, 2][i]]);
+
 /**
  * The calibration scene for one field width, in the shape of the `promark-calibration-<width>.bvg` files it
  * replaces. The dark fill matters: Swiftray skips a filled path whose fill is near white.

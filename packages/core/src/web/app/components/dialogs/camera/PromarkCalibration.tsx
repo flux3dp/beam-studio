@@ -5,16 +5,18 @@ import { Checkbox, Segmented } from 'antd';
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
-import { promarkPnPPoints } from '@core/app/constants/fisheyeCameraConstants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { cameraCalibrationApi } from '@core/helpers/api/camera-calibration';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
-import { loadCameraCalibrationTask } from '@core/helpers/device/promark/calibration';
+import { loadCameraCalibrationTagTask } from '@core/helpers/device/promark/calibration';
+import { getTagOuterCorners, pairTags } from '@core/helpers/device/promark/calibration-tags';
 import { getInitialCameraRotation, isCameraRotated } from '@core/helpers/device/promark/camera-rotation';
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import deviceMaster from '@core/helpers/device-master';
+import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import useI18n from '@core/helpers/useI18n';
+import webcamHelper from '@core/helpers/webcam-helper';
 import type { FisheyeCameraParametersV3Cali } from '@core/interfaces/FisheyePreview';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { PromarkCameraParameters } from '@core/interfaces/Promark';
@@ -24,6 +26,8 @@ import Calibration from './common/Calibration';
 import CheckPnP from './common/CheckPnP';
 import downloadCalibrationFile from './common/downloadCalibrationFile';
 import Instruction from './common/Instruction';
+import ProcessingDialog from './common/ProcessingDialog';
+import showNotEnoughMarksAlert from './common/showNotEnoughMarksAlert';
 import SolvePnP from './common/SolvePnP';
 import Title from './common/Title';
 import type { RenderWrapper } from './common/types';
@@ -36,6 +40,7 @@ enum Steps {
   SOLVE_PNP_INSTRUCTION = 4,
   SOLVE_PNP = 5,
   CHECK_PNP = 6,
+  AUTO_SOLVE_PNP = 7,
 }
 /* eslint-enable perfectionist/sort-enums */
 
@@ -69,6 +74,14 @@ const PromarkCalibration = ({
   }, []);
   const step = useMemo(() => steps[steps.length - 1], [steps]);
   const setStep = useCallback((newStep: Steps) => setSteps((prev) => [...prev, newStep]), []);
+  // the automatic step runs once on mount, so it never stays in the history: Back from what follows returns to
+  // the paper step instead of shooting again
+  const leaveAutoStep = useCallback(
+    (next?: Steps) => setSteps((prev) => [...prev.slice(0, -1), ...(next ? [next] : [])]),
+    [],
+  );
+  const isUnmounted = useIsUnmounted();
+  const outerCorners = useMemo(() => getTagOuterCorners(workareaWidth), [workareaWidth]);
   const handleStepBack = useCallback(() => {
     const newSteps = [...steps];
 
@@ -189,7 +202,7 @@ const PromarkCalibration = ({
             id: PROGRESS_ID,
             message: tCali.drawing_calibration_image,
           });
-          await loadCameraCalibrationTask(model, workareaWidth);
+          await loadCameraCalibrationTagTask(model, workareaWidth);
 
           // the image must be marked with the document's lens, whatever was sent to the machine last
           const device = deviceMaster.currentDevice!.info;
@@ -202,7 +215,7 @@ const PromarkCalibration = ({
           await deviceMaster.doPromarkCalibration(getJobLens(device));
         }
 
-        setStep(Steps.SOLVE_PNP_INSTRUCTION);
+        setStep(Steps.AUTO_SOLVE_PNP);
       } catch (err) {
         console.error(err);
 
@@ -250,6 +263,95 @@ const PromarkCalibration = ({
     );
   }
 
+  if (step === Steps.AUTO_SOLVE_PNP) {
+    return (
+      <ProcessingDialog
+        onClose={onClose}
+        onNext={() => {}}
+        process={async () => {
+          try {
+            progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.auto_solve_pnp_locating });
+
+            let pose: Awaited<ReturnType<typeof cameraCalibrationApi.solvePnPCalculate>> | undefined;
+            let failure: undefined | { found: number; reason: string };
+
+            try {
+              await cameraCalibrationApi.updateData(calibratingParam.current);
+
+              const webcam = await webcamHelper.connectWebcam();
+              let imgBlob: Blob | undefined;
+
+              try {
+                imgBlob = await webcam?.getPicture({ rotate180 });
+              } finally {
+                webcam?.end();
+              }
+
+              if (isUnmounted.current) return;
+
+              const detected = imgBlob ? await cameraCalibrationApi.autoPnPTags(imgBlob) : undefined;
+
+              if (isUnmounted.current) return;
+
+              if (!detected?.success) {
+                failure = { found: 0, reason: detected?.reason ?? 'NO_IMAGE' };
+              } else {
+                const paired = pairTags(detected.tags, workareaWidth);
+
+                console.log('[auto solve pnp] promark', {
+                  rejected: detected.rejected,
+                  tags: detected.tags.map(({ id }) => id),
+                });
+
+                if (paired.success) {
+                  pose = await cameraCalibrationApi.solvePnPCalculate(0, paired.imgPoints, paired.refPoints);
+                  console.log('[auto solve pnp] promark corner rms', pose.data?.rms);
+                } else {
+                  failure = paired;
+                }
+              }
+            } finally {
+              progressCaller.popById(PROGRESS_ID);
+            }
+
+            if (isUnmounted.current) return;
+
+            if (failure) {
+              // rest on the paper step before the alert opens (see showNotEnoughMarksAlert)
+              leaveAutoStep();
+
+              if (failure.reason === 'NOT_ENOUGH_MARKS') {
+                showNotEnoughMarksAlert({
+                  found: failure.found,
+                  onManual: () => {
+                    if (!isUnmounted.current) setStep(Steps.SOLVE_PNP_INSTRUCTION);
+                  },
+                  total: outerCorners.length,
+                });
+              } else if (failure.reason === 'DUPLICATE_TAG') {
+                alertCaller.popUpError({ message: tCali.auto_solve_pnp_duplicate_tags });
+              } else {
+                alertCaller.popUpError({ message: `${tCali.failed_to_calibrate_with_pictures} (${failure.reason})` });
+              }
+
+              return;
+            }
+
+            if (!pose?.success) throw new Error('solvePnPCalculate failed');
+
+            updateParam({ rvec: pose.data.rvec, tvec: pose.data.tvec });
+            leaveAutoStep(Steps.CHECK_PNP);
+          } catch (error) {
+            // never leave this step spinning: the paper step can start it again
+            console.error('Auto solve pnp failed', error);
+            alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
+            leaveAutoStep();
+          }
+        }}
+      />
+    );
+  }
+
   if (step === Steps.SOLVE_PNP_INSTRUCTION) {
     return (
       <Instruction
@@ -286,7 +388,7 @@ const PromarkCalibration = ({
           setStep(Steps.CHECK_PNP);
         }}
         params={calibratingParam.current}
-        refPoints={promarkPnPPoints[workareaWidth]}
+        refPoints={outerCorners}
         renderWrapper={renderWrapper}
         titleLink={tCali.promark_help_link}
       />
@@ -316,7 +418,7 @@ const PromarkCalibration = ({
           onClose(true);
         }}
         params={params}
-        points={promarkPnPPoints[workareaWidth]}
+        points={outerCorners}
         renderWrapper={renderWrapper}
       />
     );

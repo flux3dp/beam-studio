@@ -1,4 +1,11 @@
-import { buildTagScene, getTagCorners, pairTags, TAG_LAYOUT, TAG_SIZE_MM } from './calibration-tags';
+import {
+  buildTagScene,
+  getTagCorners,
+  getTagOuterCorners,
+  pairTags,
+  TAG_LAYOUT,
+  TAG_SIZE_MM,
+} from './calibration-tags';
 
 const layer = { fillInterval: 0.03, frequency: 27, power: 60, pulseWidth: 500, speed: 3000 };
 
@@ -49,6 +56,15 @@ describe('Promark calibration tags', () => {
         ],
         id: 4,
       },
+    ]);
+  });
+
+  test('the outer corners are the corners of the tag area', () => {
+    expect(getTagOuterCorners(70)).toEqual([
+      [10, 10],
+      [60, 10],
+      [10, 60],
+      [60, 60],
     ]);
   });
 

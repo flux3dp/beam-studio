@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'at Lower Height',
     auto_solve_pnp_calibrate_manually: 'Calibrate Manually',
     auto_solve_pnp_continue_anyway: 'Continue Anyway',
+    auto_solve_pnp_duplicate_tags: 'Each calibration mark was found more than once, so the sheet was probably engraved before. Please put in a fresh sheet and engrave again.',
     auto_solve_pnp_high_residual: 'The marks were found, but the verification error is large. We recommend recalibrating in advanced calibration mode.',
     auto_solve_pnp_high_residual_advanced: 'The marks were found, but the verification error is large. We recommend capturing the calibration pattern again.',
     auto_solve_pnp_locating: 'Locating calibration marks...',
