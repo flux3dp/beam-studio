@@ -104,8 +104,8 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
   }, [isHexaRf]);
 
   const calibratingParam = useRef<FisheyeCameraParametersV4Cali>({});
-  // whether the poses of a height came from the automatic step, to know where Back leads from CHECK_PNP
-  const isAutoSolved = useRef(false);
+  // per height: whether its poses came from the automatic step, to know where Back leads from its CHECK_PNP
+  const isAutoSolved = useRef<Record<1 | 2, boolean>>({ 1: false, 2: false });
   // false once the backend turned out not to know the automatic commands: the lower height then skips them too
   const isAutoSupported = useRef(true);
   // per height: where the manual steps start from when they are chosen after the automatic one came up short
@@ -506,7 +506,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
           onBack={() => {
             const height = step === Step.CHECK_PNP_1 ? 1 : 2;
 
-            if (isAutoSolved.current) backToInstruction(height);
+            if (isAutoSolved.current[height]) backToInstruction(height);
             else setStep(height === 1 ? Step.SOLVE_PNP_TL_1 : Step.SOLVE_PNP_TL_2);
           }}
           onClose={onClose}
@@ -563,7 +563,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
               if (isUnmounted.current) return;
 
               if (!res.success) {
-                isAutoSolved.current = false;
+                isAutoSolved.current[height] = false;
 
                 // backend without the commands: the manual steps still work
                 if (res.reason === 'UNSUPPORTED') {
@@ -612,7 +612,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
               const applyResult = () => {
                 if (isUnmounted.current) return;
 
-                isAutoSolved.current = true;
+                isAutoSolved.current[height] = true;
                 updateParam({
                   [keys.imgPoints]: imgPoints,
                   [keys.rvecs]: rvecs,
@@ -651,8 +651,12 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
                 onSwitchToAdvanced: () => {},
               });
             } catch (error) {
-              // never leave this step spinning: the instruction step can start it again
               console.error('Auto solve pnp failed', error);
+
+              // closed meanwhile: no alert, and the platform stays where it is
+              if (isUnmounted.current) return;
+
+              // never leave this step spinning: the instruction step can start it again
               alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
 
               try {

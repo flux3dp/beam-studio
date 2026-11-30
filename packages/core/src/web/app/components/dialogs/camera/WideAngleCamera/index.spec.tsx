@@ -399,4 +399,41 @@ describe('WideAngleCamera automatic solve steps', () => {
     expect(mockSolvePnPCalculate).not.toHaveBeenCalled();
     expect(mockShowHighResidualAlert).not.toHaveBeenCalled();
   });
+
+  test('closing the dialog at the lower height: a later failure neither alerts nor moves the platform', async () => {
+    let fail: (error: Error) => void = () => {};
+
+    const utils = await toFirstInstruction();
+
+    await runAutoStep(utils, 1);
+    mockAutoSolvePnP.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = reject;
+        }),
+    );
+    await click(utils, 'check-next');
+    await waitFor(() => expect(mockAutoSolvePnP).toHaveBeenCalledTimes(2));
+    utils.unmount();
+    await act(async () => {
+      fail(new Error('timeout'));
+    });
+
+    expect(mockPopUpError).not.toHaveBeenCalled();
+    expect(moves).toEqual([-40]);
+  });
+
+  test('a failure at the lower height leaves Back from the first check leading to its instruction', async () => {
+    const utils = await toFirstInstruction();
+
+    await runAutoStep(utils, 1);
+    mockAutoSolvePnP.mockResolvedValueOnce({ reason: 'NO_IMAGE', success: false });
+    await click(utils, 'check-next');
+    await waitFor(() => expect(utils.getByTestId('content')).toHaveTextContent(t.solve_pnp_move_platform));
+    await click(utils, t.back);
+    await click(utils, 'check-back');
+
+    expect(utils.getByTestId('content')).toHaveTextContent(t.solve_pnp_open_the_lid);
+    expect(utils.queryByTestId('solve-pnp')).not.toBeInTheDocument();
+  });
 });
