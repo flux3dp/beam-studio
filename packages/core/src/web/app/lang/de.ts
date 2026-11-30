@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'auf niedrigerer Höhe',
     auto_solve_pnp_calibrate_manually: 'Manuell kalibrieren',
     auto_solve_pnp_continue_anyway: 'Trotzdem fortfahren',
+    auto_solve_pnp_duplicate_tags: 'Jede Kalibrierungsmarke wurde mehrfach gefunden, das Blatt wurde wahrscheinlich bereits graviert. Bitte legen Sie ein neues Blatt ein und gravieren Sie erneut.',
     auto_solve_pnp_high_residual: 'Die Markierungen wurden gefunden, aber der Überprüfungsfehler ist groß. Wir empfehlen, im erweiterten Kalibrierungsmodus neu zu kalibrieren.',
     auto_solve_pnp_high_residual_advanced: 'Die Markierungen wurden gefunden, aber der Überprüfungsfehler ist groß. Wir empfehlen, das Kalibriermuster erneut aufzunehmen.',
     auto_solve_pnp_locating: 'Kalibrierungsmarkierungen werden gesucht...',

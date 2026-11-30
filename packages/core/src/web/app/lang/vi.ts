@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'ở độ cao thấp hơn',
     auto_solve_pnp_calibrate_manually: 'Hiệu chỉnh thủ công',
     auto_solve_pnp_continue_anyway: 'Vẫn tiếp tục',
+    auto_solve_pnp_duplicate_tags: 'Mỗi dấu hiệu chỉnh đều được tìm thấy nhiều hơn một lần, có thể tờ giấy đã được khắc trước đó. Vui lòng đặt tờ giấy mới và khắc lại.',
     auto_solve_pnp_high_residual: 'Đã tìm thấy các điểm đánh dấu, nhưng sai số kiểm tra lớn. Chúng tôi khuyên bạn nên hiệu chuẩn lại ở chế độ hiệu chuẩn nâng cao.',
     auto_solve_pnp_high_residual_advanced: 'Đã tìm thấy các điểm đánh dấu, nhưng sai số kiểm tra lớn. Chúng tôi khuyên bạn nên chụp lại mẫu hiệu chuẩn.',
     auto_solve_pnp_locating: 'Đang tìm các điểm đánh dấu hiệu chuẩn...',

@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: "a un'altezza inferiore",
     auto_solve_pnp_calibrate_manually: 'Calibra manualmente',
     auto_solve_pnp_continue_anyway: 'Continua comunque',
+    auto_solve_pnp_duplicate_tags: 'Ogni segno di calibrazione è stato trovato più di una volta, quindi il foglio è probabilmente già stato inciso. Inserire un foglio nuovo e incidere di nuovo.',
     auto_solve_pnp_high_residual: "I marcatori sono stati trovati, ma l'errore di verifica è elevato. Si consiglia di ricalibrare in modalità di calibrazione avanzata.",
     auto_solve_pnp_high_residual_advanced: "I marcatori sono stati trovati, ma l'errore di verifica è elevato. Si consiglia di acquisire di nuovo lo schema di calibrazione.",
     auto_solve_pnp_locating: 'Ricerca dei marcatori di calibrazione...',

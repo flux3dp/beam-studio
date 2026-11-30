@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'na nižší výšce',
     auto_solve_pnp_calibrate_manually: 'Kalibrovat ručně',
     auto_solve_pnp_continue_anyway: 'Přesto pokračovat',
+    auto_solve_pnp_duplicate_tags: 'Každá kalibrační značka byla nalezena vícekrát, list byl pravděpodobně již gravírován. Vložte nový list a gravírujte znovu.',
     auto_solve_pnp_high_residual: 'Značky byly nalezeny, ale chyba ověření je velká. Doporučujeme provést kalibraci znovu v pokročilém režimu kalibrace.',
     auto_solve_pnp_high_residual_advanced: 'Značky byly nalezeny, ale chyba ověření je velká. Doporučujeme znovu vyfotit kalibrační vzor.',
     auto_solve_pnp_locating: 'Vyhledávání kalibračních značek...',

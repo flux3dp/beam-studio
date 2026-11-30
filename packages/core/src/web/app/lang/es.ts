@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'a menor altura',
     auto_solve_pnp_calibrate_manually: 'Calibrar manualmente',
     auto_solve_pnp_continue_anyway: 'Continuar de todos modos',
+    auto_solve_pnp_duplicate_tags: 'Cada marca de calibración se encontró más de una vez, por lo que probablemente la hoja ya estaba grabada. Coloque una hoja nueva y vuelva a grabar.',
     auto_solve_pnp_high_residual: 'Se encontraron las marcas, pero el error de verificación es grande. Recomendamos volver a calibrar en el modo de calibración avanzada.',
     auto_solve_pnp_high_residual_advanced: 'Se encontraron las marcas, pero el error de verificación es grande. Recomendamos volver a capturar el patrón de calibración.',
     auto_solve_pnp_locating: 'Localizando las marcas de calibración...',

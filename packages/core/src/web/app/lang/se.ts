@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'på lägre höjd',
     auto_solve_pnp_calibrate_manually: 'Kalibrera manuellt',
     auto_solve_pnp_continue_anyway: 'Fortsätt ändå',
+    auto_solve_pnp_duplicate_tags: 'Varje kalibreringsmärke hittades mer än en gång, så arket har troligen redan graverats. Lägg i ett nytt ark och gravera igen.',
     auto_solve_pnp_high_residual: 'Markeringarna hittades, men verifieringsfelet är stort. Vi rekommenderar att kalibrera om i avancerat kalibreringsläge.',
     auto_solve_pnp_high_residual_advanced: 'Markeringarna hittades, men verifieringsfelet är stort. Vi rekommenderar att fotografera kalibreringsmönstret igen.',
     auto_solve_pnp_locating: 'Söker efter kalibreringsmarkeringar...',

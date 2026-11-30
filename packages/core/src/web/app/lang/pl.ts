@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'na niższej wysokości',
     auto_solve_pnp_calibrate_manually: 'Kalibruj ręcznie',
     auto_solve_pnp_continue_anyway: 'Kontynuuj mimo to',
+    auto_solve_pnp_duplicate_tags: 'Każdy znacznik kalibracyjny został znaleziony więcej niż raz, więc arkusz był prawdopodobnie już grawerowany. Włóż nowy arkusz i wygraweruj ponownie.',
     auto_solve_pnp_high_residual: 'Znaczniki zostały znalezione, ale błąd weryfikacji jest duży. Zalecamy ponowną kalibrację w zaawansowanym trybie kalibracji.',
     auto_solve_pnp_high_residual_advanced: 'Znaczniki zostały znalezione, ale błąd weryfikacji jest duży. Zalecamy ponowne sfotografowanie wzoru kalibracyjnego.',
     auto_solve_pnp_locating: 'Wyszukiwanie znaczników kalibracyjnych...',

@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'a Alçada inferior',
     auto_solve_pnp_calibrate_manually: 'Calibra manualment',
     auto_solve_pnp_continue_anyway: 'Continua igualment',
+    auto_solve_pnp_duplicate_tags: "Cada marca de calibratge s'ha trobat més d'una vegada; probablement el full ja s'havia gravat. Col·loqueu un full nou i torneu a gravar.",
     auto_solve_pnp_high_residual: "S'han trobat les marques, però l'error de verificació és gran. Recomanem tornar a calibrar en el mode de calibratge avançat.",
     auto_solve_pnp_high_residual_advanced: "S'han trobat les marques, però l'error de verificació és gran. Recomanem tornar a capturar el patró de calibratge.",
     auto_solve_pnp_locating: 'Localitzant les marques de calibratge...',

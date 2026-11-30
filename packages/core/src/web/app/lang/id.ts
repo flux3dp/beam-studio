@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'pada ketinggian lebih rendah',
     auto_solve_pnp_calibrate_manually: 'Kalibrasi Manual',
     auto_solve_pnp_continue_anyway: 'Tetap lanjutkan',
+    auto_solve_pnp_duplicate_tags: 'Setiap tanda kalibrasi ditemukan lebih dari sekali, kemungkinan lembaran sudah pernah diukir. Silakan pasang lembaran baru dan ukir kembali.',
     auto_solve_pnp_high_residual: 'Tanda ditemukan, tetapi kesalahan verifikasinya besar. Kami menyarankan untuk mengkalibrasi ulang dalam mode kalibrasi lanjutan.',
     auto_solve_pnp_high_residual_advanced: 'Tanda ditemukan, tetapi kesalahan verifikasinya besar. Kami menyarankan untuk memotret ulang pola kalibrasi.',
     auto_solve_pnp_locating: 'Mencari tanda kalibrasi...',

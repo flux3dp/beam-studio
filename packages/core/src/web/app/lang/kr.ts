@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: '더 낮은 높이에서',
     auto_solve_pnp_calibrate_manually: '수동 보정',
     auto_solve_pnp_continue_anyway: '그래도 계속',
+    auto_solve_pnp_duplicate_tags: '같은 보정 마크가 두 번 이상 발견되었습니다. 이 용지는 이미 각인된 것 같습니다. 새 용지를 넣고 다시 각인해 주세요.',
     auto_solve_pnp_high_residual: '마크를 찾았지만 검증 오차가 큽니다. 고급 보정 모드로 다시 보정하는 것을 권장합니다.',
     auto_solve_pnp_high_residual_advanced: '마크를 찾았지만 검증 오차가 큽니다. 보정 패턴을 다시 촬영하는 것을 권장합니다.',
     auto_solve_pnp_locating: '보정 마크를 찾는 중...',

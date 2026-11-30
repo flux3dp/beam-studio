@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: '在较低高度',
     auto_solve_pnp_calibrate_manually: '手动校正',
     auto_solve_pnp_continue_anyway: '仍要继续',
+    auto_solve_pnp_duplicate_tags: '同一个标记点出现不止一次，这张纸可能已经雕刻过。请换一张新的纸重新雕刻。',
     auto_solve_pnp_high_residual: '已找到标记点，但验证误差较大，建议使用高级校正模式重新校正。',
     auto_solve_pnp_high_residual_advanced: '已找到标记点，但验证误差较大，建议重新拍摄校准图案。',
     auto_solve_pnp_locating: '正在寻找校正标记点...',

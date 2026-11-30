@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'à une hauteur inférieure',
     auto_solve_pnp_calibrate_manually: 'Calibrer manuellement',
     auto_solve_pnp_continue_anyway: 'Continuer quand même',
+    auto_solve_pnp_duplicate_tags: "Chaque repère d'étalonnage a été trouvé plusieurs fois ; la feuille a probablement déjà été gravée. Placez une nouvelle feuille et gravez à nouveau.",
     auto_solve_pnp_high_residual: "Les repères ont été trouvés, mais l'erreur de vérification est importante. Nous recommandons de recalibrer en mode de calibration avancé.",
     auto_solve_pnp_high_residual_advanced: "Les repères ont été trouvés, mais l'erreur de vérification est importante. Nous recommandons de capturer à nouveau le motif de calibration.",
     auto_solve_pnp_locating: 'Recherche des repères de calibration...',

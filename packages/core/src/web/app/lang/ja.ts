@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: '低い高さで',
     auto_solve_pnp_calibrate_manually: '手動でキャリブレーション',
     auto_solve_pnp_continue_anyway: 'このまま続行',
+    auto_solve_pnp_duplicate_tags: '同じキャリブレーションマークが複数見つかりました。この用紙はすでに彫刻されている可能性があります。新しい用紙をセットして、もう一度彫刻してください。',
     auto_solve_pnp_high_residual: 'マークは見つかりましたが、検証誤差が大きくなっています。詳細キャリブレーションモードで再度キャリブレーションすることをお勧めします。',
     auto_solve_pnp_high_residual_advanced: 'マークは見つかりましたが、検証誤差が大きくなっています。キャリブレーションパターンを撮影し直すことをお勧めします。',
     auto_solve_pnp_locating: 'キャリブレーションマークを検出中...',

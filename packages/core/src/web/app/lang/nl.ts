@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'op lagere hoogte',
     auto_solve_pnp_calibrate_manually: 'Handmatig kalibreren',
     auto_solve_pnp_continue_anyway: 'Toch doorgaan',
+    auto_solve_pnp_duplicate_tags: 'Elke kalibratiemarkering is meer dan eens gevonden, dus het vel is waarschijnlijk al gegraveerd. Plaats een nieuw vel en graveer opnieuw.',
     auto_solve_pnp_high_residual: 'De markeringen zijn gevonden, maar de verificatiefout is groot. We raden aan opnieuw te kalibreren in de geavanceerde kalibratiemodus.',
     auto_solve_pnp_high_residual_advanced: 'De markeringen zijn gevonden, maar de verificatiefout is groot. We raden aan het kalibratiepatroon opnieuw vast te leggen.',
     auto_solve_pnp_locating: 'Kalibratiemarkeringen zoeken...',

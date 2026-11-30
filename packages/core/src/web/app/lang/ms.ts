@@ -1059,6 +1059,7 @@ const lang: ILang = {
     at_lower_height: 'pada ketinggian lebih rendah',
     auto_solve_pnp_calibrate_manually: 'Tentukur Secara Manual',
     auto_solve_pnp_continue_anyway: 'Teruskan juga',
+    auto_solve_pnp_duplicate_tags: 'Setiap tanda penentukuran ditemui lebih daripada sekali, jadi helaian mungkin telah diukir sebelum ini. Sila letakkan helaian baharu dan ukir semula.',
     auto_solve_pnp_high_residual: 'Tanda telah ditemui, tetapi ralat pengesahan adalah besar. Kami mengesyorkan penentukuran semula dalam mod penentukuran lanjutan.',
     auto_solve_pnp_high_residual_advanced: 'Tanda telah ditemui, tetapi ralat pengesahan adalah besar. Kami mengesyorkan untuk menangkap semula corak penentukuran.',
     auto_solve_pnp_locating: 'Mencari tanda penentukuran...',
