@@ -191,7 +191,7 @@
       "family": "Pop Gothic CJK TC",         // 必須等於檔案的 name ID16（無 ID16 時為 ID1）
       "postscriptName": "PopGothicCjkTc-Bold", // name ID6；內建 + 目錄之間唯一
       "fileName": "PopGothicCjkTc-Bold.ttf",   // fonts/ 底下的物件鍵；也是在機器上的檔名
-      "url": "https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/PopGothicCjkTc-Bold.ttf", // §8.4
+      "url": "https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/PopGothicCjkTc-Bold.ttf", // §8.4; path-style, as flux-id returns it
       "style": "Bold",
       "weight": 700,
       "italic": false,

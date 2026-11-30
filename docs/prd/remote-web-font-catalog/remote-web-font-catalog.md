@@ -189,7 +189,7 @@ Each catalog entry carries the file's full `url` (§9), because staging flux-id 
       "family": "Pop Gothic CJK TC",         // must equal the file's name ID16 (or ID1 when no ID16)
       "postscriptName": "PopGothicCjkTc-Bold", // name ID6; unique across bundled + catalog
       "fileName": "PopGothicCjkTc-Bold.ttf",   // object key under fonts/; also the file name on the machine
-      "url": "https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/PopGothicCjkTc-Bold.ttf", // §8.4
+      "url": "https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/PopGothicCjkTc-Bold.ttf", // §8.4; path-style, as flux-id returns it
       "style": "Bold",
       "weight": 700,
       "italic": false,
