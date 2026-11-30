@@ -252,8 +252,11 @@ again too before the drag screen. After a manual first height, the lower height 
 automatic step. (c) High residual (force it with `R_MAX_MM`): the warning recommends capturing the
 pattern again; Continue Anyway goes on to CHECK_PNP of that height, at the lower height after
 the platform is lowered again. (d) Back from CHECK_PNP after an automatic solve leads to the
-instruction of that height, not to a drag screen. (e) Close the dialog while the progress bar
-is up: the capture stops at the next photo and nothing further happens.
+instruction of that height, not to a drag screen, also when the lower height failed afterwards.
+(e) Close the dialog while the progress bar is up: the capture stops at the next photo and
+nothing further happens, no alert and no platform move even if a request fails later. (f) Press
+Cancel on the progress bar: the capture stops at the next photo, nothing of the run is kept (not
+even marks that came back), and the instruction of that height is shown again.
 
 **A11 Retry from PUT_PAPER.** Reach CHECK_PNP through the automatic step, press Back, then
 Skip (or Start Engrave). Result: no prompt about a machine in use, the automatic step runs
@@ -589,7 +592,9 @@ washes out before the top row shows (160 to 640 are needed together). The number
 **Progress.** `autoLocateMarks` reports `onProgress(taken, total)` before the first photo and
 after each one, `total` being the most the rounds can take. The four dialogs show it as a
 stepping progress with the app tips (`showTips`). A run that succeeds early closes with the
-bar part-way.
+bar part-way. The bar's Cancel sets a flag that `isCancelled` reads, so the capture stops before
+its next photo; whatever the run returns afterwards is dropped and the dialog goes back to the
+step that starts it (the paper or engraving step, the instruction on the wide-angle camera).
 
 ### 7.4 Failure handling
 

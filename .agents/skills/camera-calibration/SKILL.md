@@ -111,7 +111,8 @@ No dragging: after the engraving a `ProcessingDialog` step finds the marks and s
   (a later round only after `NOT_ENOUGH_MARKS`; omit `exposureRounds` to take one photo and leave the
   exposure alone; the same happens when the exposure cannot be read, e.g. older `ado1` firmware), each photo → `autoPnPDetect`, all lists so far → `autoPnPMatch(refPoints, blobs, weak,
   rMax, tightTol)`, restore, disconnect. `onProgress(taken, total)` fires before the first photo and after each
-  one; every dialog shows it as `openSteppingProgress` with `showTips`. Returns `{ points, rms, highResidual }` or a failure reason; the caller
+  one; every dialog shows it as `openSteppingProgress` with `showTips`, and wires the bar's `onCancel` into
+  `isCancelled` (a cancelled run is dropped even when it came back with marks). Returns `{ points, rms, highResidual }` or a failure reason; the caller
   solves. After `NOT_ENOUGH_MARKS` the failure also carries `initialPoints` when the backend could predict
   the missing marks (fluxghost 2.5.9, at least 4 found): found marks as found, missing ones as predicted.
   When an exposure cannot be set, that photo is taken as it is and is the last one; when auto exposure
