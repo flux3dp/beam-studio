@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft — all B-decisions (§10) settled 2026-11-30; ready for the flux-id PR |
+| **Status** | Implemented in flux-id #701 (`feat/web-font-catalog`, 2026-11-30). Pending: CI, review, staging check (§8 step 2) |
 | **Created** | 2026-11-30 |
 | **Owner** | flux-id repo (`../flux-id`, Django 4.2 / DRF / django-storages S3), app `fluxid/apps/beam_studio/` |
 | **Companion of** | [Remote web font catalog](remote-web-font-catalog.md) (Beam Studio client; owns the merge, cache, file-protection rules and the response contract in its §9) |
@@ -74,7 +74,8 @@ class WebFontFile(models.Model):
 `WebFontFamilyAdmin` with `WebFontFileInline` (`TabularInline`, `extra = 1`):
 
 - Family form: `display_name`, `supported_lang` (filter_horizontal), `enabled`, `preview_img` (optional manual upload, sets `preview_is_manual`), read-only `family`, read-only preview thumbnail (`format_html('<img src=… height=32>')`, the same read-only-display pattern as the announcement `preview` field at `admin.py:33–36`).
-- Inline: `font_file`, `style` (editable label), `fontkit_error`; read-only `postscript_name`, `weight`, `italic`.
+- Inline: `font_file` or `existing_key`, `postscript_name` (blank = the file's only name), `style` (editable label), `fontkit_error`; read-only `weight`, `italic`, file link.
+- **Saved rows are frozen.** Once a row is saved, its `font_file`, `existing_key` and `postscript_name` are disabled, and `family` becomes read-only as soon as the family has a file. These are the identity fields saved `.beam` files depend on, so they are checked once, when the file is added, and never again; a mistake is retired with `enabled` and re-added, not edited. (Implemented in `beam_studio/web_font_admin.py`, registered from one line at the end of `admin.py`.)
 - List: `display_name`, `family`, style count, languages, `enabled`, `updated_at`; search on `family`, `display_name`, `files__postscript_name`.
 
 **One file per save.** nginx caps a request at 32 MB (`nginx/site.conf.template:23`). The November batch had files up to 30.1 MB, and one family (大波浪圓體) totals ~50 MB across five styles, so the inline shows one empty row and the help text says to save after each file.
@@ -92,8 +93,8 @@ For each new or replaced file, open it with `fontTools.ttLib.TTFont` (lazy; an u
 
 | Field | Source | Notes |
 |---|---|---|
-| `family` | name ID16, else ID1 | Default: the Windows English record (3, 1, 0x409). Staff may pick another value only if it is one of the file's own ID16/ID1 records — needed for files like `ProperScript-Regular.ttf`, whose Windows record reads `3;1;en;Proper` while another record reads `ProperScript` |
-| `postscript_name` | name ID6 | Same record preference |
+| `family` | name ID16, else ID1 | Set on the first file of a family. If the file declares exactly one name, it is used; if it declares several (localized names, or a broken record like `ProperScript-Regular.ttf`'s Windows `3;1;en;Proper`), staff **must** enter one of them — no silent default, because the family is frozen once saved. Later files must declare the same name |
+| `postscript_name` | name ID6 | Same rule: blank uses the only name; several names → staff must enter one of the file's own. Needed in practice: `ProperScript-Regular.ttf`'s Windows ID6 reads `3;1;en;Proper-Regular`, its other record `ProperScript-Regular` (the name bundled in Beam Studio — picking the other would break the migration path, client §8.2) |
 | `style` | name ID17, else ID2 | Prefilled; staff may relabel (display only — the November `細體` label became `Regular` to match weight 400) |
 | `weight` | `OS/2.usWeightClass` | Not editable |
 | `italic` | `OS/2.fsSelection` bit 0 or `head.macStyle` bit 1 | Not editable |
@@ -107,7 +108,8 @@ Rejected, with a message listing what the file actually contains:
 5. The file name changes under `get_valid_filename`.
 6. Two rows in the same family with the same `(weight, italic)`.
 7. Both or neither of `font_file` / `existing_key` given.
-8. `existing_key`: not under `fonts/`, contains `..` or a leading `/`, does not exist in the bucket (checked with a `HeadObject`, not `FluxidS3Storage.exists`, which reports `True` on errors), or is already used by another `WebFontFile`.
+8. `existing_key`: not directly under `fonts/` (no subfolders), not `.ttf` / `.otf`, contains `..` or a leading `/`, does not exist in the bucket (checked with a `HeadObject`, not `FluxidS3Storage.exists`, which reports `True` on errors), or is already used by another `WebFontFile`.
+9. The file declares several family names (first file of a family) or several PostScript names, and staff left the field blank — the error lists the file's own names to choose from.
 
 Rule 4 does not apply to `existing_key` — the key is expected to exist. Pointing at a bundled font's file is allowed (that is the migration path); the client's identity rule (client §8.2) still pins family / style / weight to the bundled copy.
 
@@ -149,7 +151,7 @@ Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`)
       "family": "Pop Gothic CJK TC",
       "postscriptName": "PopGothicCjkTc-Bold",
       "fileName": "PopGothicCjkTc-Bold.ttf",       // basename of font_file.name
-      "url": "https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/PopGothicCjkTc-Bold.ttf", // font_file.url
+      "url": "https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/PopGothicCjkTc-Bold.ttf", // font_file.url
       "style": "Bold",
       "weight": 700,
       "italic": false,
@@ -163,7 +165,7 @@ Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`)
 }
 ```
 
-`font_file.url` is unsigned because `AWS_QUERYSTRING_AUTH = False` (`settings.py:496`). Disabled families are **included** with `hidden: true` so old files keep resolving (client §8.2).
+`font_file.url` is unsigned because `AWS_QUERYSTRING_AUTH = False` (`settings.py:496`), and **path-style** because `AWS_S3_ENDPOINT_URL` is the regional endpoint: `https://s3.ap-northeast-1.amazonaws.com/<bucket>/fonts/…`, percent-encoded. Beam Studio's hard-coded URLs use the virtual-hosted form (`<bucket>.s3.ap-northeast-1.amazonaws.com`); both reach the same object and CORS is per bucket, so the client uses `url` as given. Disabled families are **included** with `hidden: true` so old files keep resolving (client §8.2).
 
 **Caching.** The serialized body is stored under one cache key (pattern from `api/views/google_font.py`, without the gzip — the body is small) with no expiry, and deleted by `post_save` / `post_delete` / `m2m_changed` receivers on both models. Response header `Cache-Control: public, max-age=300` so Cloudflare or the browser may hold it for five minutes; the client fetches once per startup anyway.
 
@@ -186,7 +188,7 @@ Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`)
 
 ## 8. Rollout
 
-1. **flux-id PR:** `fonttools` dependency, models + migration, admin with validation and preview generation, view + route + cache invalidation, tests. `AGENTS.md` `beam_studio` bullet gains one line pointing at this spec.
+1. **flux-id PR (#701):** `fonttools` dependency, models + migration, admin with validation and preview generation, view + route + cache invalidation, tests. `AGENTS.md` `beam_studio` bullet gains one line pointing at this spec.
 2. **Staging:** deploy; upload one November family (e.g. 貓啃什錦黑) to `beam-studio-web-test`; check the endpoint, the preview in a browser, and a staging Beam Studio build reading it.
 3. **Production:** deploy; publish the first new family; the bundled November fonts stay bundled (client §11 decision 4).
 
