@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft — flux-id catalog (§11 decision 1) and bundled-plus-catalog (decision 4) settled 2026-11-30; decisions 2 (new models) and 5 (automatic `fontkitError`) settled the same day; decisions 3 and 6 open |
+| **Status** | Draft — flux-id catalog (§11 decision 1) and bundled-plus-catalog (decision 4) settled 2026-11-30; decisions 2, 3, 5 and 6 settled the same day; no open decisions |
 | **Author** | Product, with Claude Code |
 | **Created** | 2026-11-30 |
 | **Translation** | [remote-web-font-catalog.zh-tw.md](remote-web-font-catalog.zh-tw.md) — English is canonical |
@@ -215,10 +215,10 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 
 1. ~~**S3 manifest or flux-id endpoint.**~~ **flux-id** (2026-11-30). See §7.
 2. ~~**New `WebFont` model or a `source` field on the Monotype `Font`.**~~ **New models, confirmed 2026-11-30** (backend.md B-decision 1). Reasoning: `Font.font_id` is required/unique and `DownloadFont` assumes Monotype; mixing them risks the FLUX+ gate and the Monotype list. Proposal in [backend.md](backend.md) §2: new `WebFontFamily` + `WebFontFile` models, reusing `Locale`.
-3. **Wait on file open.** How long `loadContextGoogleFonts` waits for `ready` (proposal: 3 s, only when the cache is empty).
+3. ~~**Wait on file open.**~~ **Confirmed 2026-11-30: 3 s, only when the cache is empty.** With a cache, `isWebFont` already knows the catalog families (§8.2), so file open does not wait at all.
 4. ~~**Existing fonts: bundled baseline, catalog fonts additional.**~~ **Confirmed 2026-11-30.** The fonts already in `webFonts.ts` stay bundled and are never migrated; the catalog only adds fonts, and new fonts go only to the catalog once this ships. Why: the bundled list is what offline first launch and old files rely on (§2.3), and the identity rule in §8.2 means a catalog mistake cannot break a shipped font. **Later migration stays open without duplicates:** an existing font can be added to flux-id under its bundled `postscriptName`; the client collapses the two into one entry, and from then on its display name, preview, languages and visibility are managed in the admin without a release. Its identity fields stay pinned to the bundled copy, which keeps serving offline first launch. Removing bundled entries would be a separate decision, only once every supported version reads the catalog.
 5. ~~**`fontkitError`.**~~ **Automatic, confirmed 2026-11-30** ([backend.md](backend.md) §4.4, B-decision 3): flux-id flags CID-keyed CFF files, the cause found in the bundled Glow Sans fonts; checkbox as override; no Node.
-6. **Refresh cadence.** Once per startup (proposal) or also on language change / periodically.
+6. ~~**Refresh cadence.**~~ **Confirmed 2026-11-30: once per startup.** A language switch needs no refetch: the endpoint returns every language and the client filters (§7, backend.md §5).
 
 ## 12. Risks & follow-ups
 
