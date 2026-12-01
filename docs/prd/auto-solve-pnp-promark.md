@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in 2.7.5 with fluxghost 2.5.9 (branch `feat/auto-pnp-tags`). Decisions 1 to 7 settled; three test engravings measured on one MOPA 100 W unit (220 mm lens, 2026-11-27, §11). Hardware run of the dialog on that unit passed 2026-12-01 (A1, A3, A4, A7; §11.7). Pending: the other lenses (A2) and laser sources (decisions 1, 8), A6 |
+| **Status** | Implemented in 2.7.5 with fluxghost 2.5.9 (branch `feat/auto-pnp-tags`). Decisions 1 to 7 settled; three test engravings measured on one MOPA 100 W unit (220 mm lens, 2026-11-27, §11). Hardware run of the dialog on that unit passed 2026-12-01 (A1, A3, A4, A7; §11.7). A2 (70 / 150 / 200 mm) not run for want of units, accepted 2026-12-01 with the layouts and parameters as they are. Pending: the other laser sources (decision 8), A6 |
 | **Author** | Beam Studio team |
 | **Created** | 2026-11-27 |
 | **Target product** | Beam Studio (desktop + web), fluxghost 2.5.9 (new `auto_pnp_tags` command; 2.5.9 is not released yet, so the tag is moved) |
@@ -111,7 +111,7 @@ Edge cases:
 | Over-exposed engraving | Found (§11.1: the engraving saturates at 253 and is still found in every frame) |
 | Dust, old dots, text on the sheet | Never taken for a tag: a candidate must have the square border and decode to one of the four ids. Every frame of §11 had a few rejected candidates and no false tag |
 | A bright line touching a tag (an old engraving, the edge of another sheet) | That tag is not found: the line joins the tag's bright border into one shape, which is no square (§11.7). 3 of 4, then the manual steps |
-| A room light mirrored by the card into the camera (no lid) | The pixels saturate and the tag under the bright spot is gone (§11.7); shade the light |
+| A strong light (a spotlight) mirrored by the card into the camera, no lid | The pixels saturate and the tag under the bright spot is gone (§11.7): 3 of 4, then the manual steps from the tags found; shading the light avoids it |
 | Light coming in at a slant (door or shield open) | The black card reflects and turns grey around the tags; the bottom tags are lost first (§11.7). Close the door before shooting |
 | Skip at `PUT_PAPER` on a sheet engraved for another lens (one set, ids right, positions wrong) | Solves to a wrong pose without any error or high residual; the grid at `CHECK_PNP` does not line up with the engraving and the user goes back. The manual flow has the same case |
 
@@ -238,8 +238,8 @@ yet; add it with a gate if one is ever wanted.
    as in the table of §7.1. The 220 mm lens puts the bed furthest from the fixed camera, so it is
    the worst case (3.1 to 3.3 px/mm native, 2.2 to 2.4 at 2400 wide); smaller lenses only add
    px. On 70 the tags are 10 mm apart, more than the 3.3 mm quiet zone a tag needs, and the
-   corners still span 10 to 60 mm of the 70 mm field. Open: the 200 mm row, and one photo per
-   lens (A2).
+   corners still span 10 to 60 mm of the 70 mm field. 110 mm checked on an M20 (2026-12-01). The
+   70, 150 and 200 mm rows (200 never engraved) are accepted untested: no units at hand.
 2. ~~**Scene source.**~~ Settled 2026-11-27: generated from constants, one path per id moved
    into place with `translate` (§7.1).
 3. ~~**Manual fallback target.**~~ Settled 2026-11-27: the dots are not engraved any more, so
@@ -378,7 +378,7 @@ ones (same values as on 2026-11-19).
   Promark task's progress by time and got no task time (§7.2).
 - Interval 0.06 mm: the cells still fill solid and every tag reads clearly. On an M20 with the
   110 mm lens (no lid) the engraving took about 1 minute and the progress bar moved.
-- M20, 110 mm, no lid: the top-left tag sat in the mirror image of a room light on the card,
+- M20, 110 mm, no lid: the top-left tag sat in the mirror image of a spotlight aimed at the machine,
   99 % of the pixels around it at 240 to 254. Nothing was left to detect; shading the light is the
   remedy (edge case in §5).
 - First run, 3 of 4: an old engraving on the sheet drew a bright line along the bottom edge of
@@ -400,11 +400,13 @@ ones (same values as on 2026-11-19).
 
 - ~~Engraving time~~ (about 2 min on MOPA 100 W, §11.7): settled 2026-12-01, fill interval 0.06
   for every source. Checked on MOPA 100 W and M20 only.
-- Room light mirrored by the card on a machine without a lid (§11.7). An exposure ladder would
-  help, but the M20's webcam (USB Medical CAM, 0edc:2050) offers Chrome no exposure control at
-  all (`getCapabilities()`: no `exposureMode`, `exposureTime`, `exposureCompensation` or
-  `brightness`). Left: a line in the paper step telling to shade the light, and the manual steps,
-  which start from the tags found.
+- Light mirrored by the card on a machine without a lid (§11.7). The case seen came from a
+  spotlight aimed at the machine, not from ordinary room light, so the paper step gets no line
+  about shading for now; a missing tag falls back to the manual steps, which start from the tags
+  found. Add the line if field reports show it more often. An exposure ladder would help, but the
+  M20's webcam (USB Medical CAM, 0edc:2050) offers Chrome no exposure control at all
+  (`getCapabilities()`: no `exposureMode`, `exposureTime`, `exposureCompensation` or
+  `brightness`).
 - Light: a lit room with the door open defeats the black card (§11.7). Nothing in the flow says
   to close the door before the photo.
 
@@ -423,4 +425,4 @@ ones (same values as on 2026-11-19).
 | T4 | Jest `PromarkCalibration.spec.tsx`: engrave (or Skip) → one turned frame → `CHECK_PNP` with no drag screen; closing while shooting sends nothing further; an error never leaves the spinner | A1, A7b |
 | T5 | Jest `PromarkCalibration.spec.tsx`: Back from `CHECK_PNP` returns to `PUT_PAPER` without a new photo; a run after a failed one starts from its own photo | A7a, A7c |
 | T6 | Jest `PromarkCalibration.spec.tsx`: a missing tag rests on `PUT_PAPER` with 3 of 4; the manual steps get the four outer corners and start from the found tags, and Back from them leads to `PUT_PAPER`; a repeated id asks for a fresh sheet. `useCamera.spec.tsx`: the USB first picture gets `firstImageArgs` | A4, decisions 3, 7 |
-| T7 | Hardware: A1 to A4 on the 220 mm lens, then A2 per lens. 2026-12-01, MOPA 100 W, 220 mm: A1 (door closed, rms 2.04 px), A3, A4 (manual start on the found tags), A7 passed; A2 and A6 not run (§11.7) | A1–A4 |
+| T7 | Hardware: A1 to A4 on the 220 mm lens, then A2 per lens. 2026-12-01, MOPA 100 W, 220 mm: A1 (door closed, rms 2.04 px), A3, A4 (manual start on the found tags), A7 passed; M20, 110 mm: the layout lies inside the field and the camera view, engraving and progress bar checked; a spotlight's glare cost tags, so no full A1 there. A2 on 70 / 150 / 200 not run (no units, accepted); A6 not run (§11.7) | A1–A4 |
