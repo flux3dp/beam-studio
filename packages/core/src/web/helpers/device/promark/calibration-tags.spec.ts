@@ -18,7 +18,7 @@ describe('Promark calibration tags', () => {
     expect(far - near).toBeGreaterThan(TAG_SIZE_MM);
   });
 
-  test('corners run clockwise from each tag top-left, with ids 8 / 9 / 6 / 4 in the corners', () => {
+  test('corners run clockwise from each tag top-left, with ids 0 / 1 / 2 / 3 in the corners', () => {
     expect(getTagCorners(220)).toEqual([
       {
         corners: [
@@ -27,7 +27,7 @@ describe('Promark calibration tags', () => {
           [40, 40],
           [20, 40],
         ],
-        id: 8,
+        id: 0,
       },
       {
         corners: [
@@ -36,7 +36,7 @@ describe('Promark calibration tags', () => {
           [200, 40],
           [180, 40],
         ],
-        id: 9,
+        id: 1,
       },
       {
         corners: [
@@ -45,7 +45,7 @@ describe('Promark calibration tags', () => {
           [40, 200],
           [20, 200],
         ],
-        id: 6,
+        id: 2,
       },
       {
         corners: [
@@ -54,7 +54,7 @@ describe('Promark calibration tags', () => {
           [200, 200],
           [180, 200],
         ],
-        id: 4,
+        id: 3,
       },
     ]);
   });
@@ -116,14 +116,14 @@ describe('pairTags', () => {
   });
 
   test('pairs the corners of each id with its bed corners, in layout order, ignoring other ids', () => {
-    const res = pairTags([tag(4), tag(23), tag(9), tag(6), tag(8)], 220);
+    const res = pairTags([tag(3), tag(23), tag(1), tag(2), tag(0)], 220);
 
     expect(res.success).toBe(true);
 
     if (!res.success) return;
 
-    expect(res.imgPoints.slice(0, 4)).toEqual(tag(8).corners);
-    expect(res.imgPoints.slice(12)).toEqual(tag(4).corners);
+    expect(res.imgPoints.slice(0, 4)).toEqual(tag(0).corners);
+    expect(res.imgPoints.slice(12)).toEqual(tag(3).corners);
     expect(res.refPoints).toEqual(getTagCorners(220).flatMap(({ corners }) => corners));
   });
 
@@ -131,7 +131,7 @@ describe('pairTags', () => {
     // an image that is an affine map of the bed: the missing corner is placed exactly
     const toImage = ([x, y]: [number, number]): [number, number] => [2 * x + 0.5 * y + 100, -0.3 * x + 3 * y + 50];
     const seen = getTagCorners(220)
-      .filter(({ id }) => id !== 6)
+      .filter(({ id }) => id !== 2)
       .map(({ corners, id }) => ({ corners: corners.map(toImage), id }));
     const [tl, tr, bl, br] = getTagOuterCorners(220);
     // a found tag gives its own outer corner, not the fit's: moved a little, it stays where it was found
@@ -162,7 +162,7 @@ describe('pairTags', () => {
   });
 
   test('a repeated id fails rather than picking one', () => {
-    expect(pairTags([tag(8), tag(9), tag(6), tag(4), tag(9, 50)], 220)).toEqual({
+    expect(pairTags([tag(0), tag(1), tag(2), tag(3), tag(1, 50)], 220)).toEqual({
       found: 4,
       reason: 'DUPLICATE_TAG',
       success: false,
