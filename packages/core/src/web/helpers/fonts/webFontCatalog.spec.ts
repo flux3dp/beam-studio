@@ -137,6 +137,55 @@ describe('webFontCatalog', () => {
     });
   });
 
+  describe('hasCache', () => {
+    test('is false until a good catalog was stored, even an empty one', async () => {
+      const { catalog, get, storage } = load();
+
+      expect(catalog.hasCache()).toBe(false);
+      storage.set('web-font-catalog', 'corrupt' as any);
+      expect(catalog.hasCache()).toBe(false);
+      get.mockResolvedValueOnce({ data: { fonts: [], version: 1 } });
+      await catalog.refresh();
+      expect(catalog.hasCache()).toBe(true);
+    });
+  });
+
+  describe('onCatalogUpdate', () => {
+    test('listeners get the fetched catalog before ready settles', async () => {
+      const { catalog, get } = load();
+      const order: string[] = [];
+
+      catalog.onCatalogUpdate((fonts) => order.push(`listener ${fonts.length}`));
+      catalog.ready.then(() => order.push('ready'));
+      get.mockResolvedValueOnce({ data: { fonts: [entry()], version: 1 } });
+      await catalog.refresh();
+      await catalog.ready;
+      expect(order).toEqual(['listener 1', 'ready']);
+    });
+
+    test('a failing listener does not lose the catalog', async () => {
+      const { catalog, get } = load();
+
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      catalog.onCatalogUpdate(() => {
+        throw new Error('boom');
+      });
+      get.mockResolvedValueOnce({ data: { fonts: [entry()], version: 1 } });
+      await expect(catalog.refresh()).resolves.toEqual([entry()]);
+      expect(catalog.getCached()).toEqual([entry()]);
+    });
+
+    test('listeners are not called when the fetch fails', async () => {
+      const { catalog, get } = load();
+      const listener = jest.fn();
+
+      catalog.onCatalogUpdate(listener);
+      get.mockRejectedValueOnce(new Error('offline'));
+      await catalog.refresh();
+      expect(listener).not.toHaveBeenCalled();
+    });
+  });
+
   describe('waitForReady', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());

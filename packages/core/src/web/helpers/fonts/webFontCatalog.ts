@@ -42,6 +42,16 @@ const isCatalogEntry = (value: unknown): value is WebFontCatalogEntry => {
 const pickEntries = (fonts: unknown): WebFontCatalogEntry[] =>
   Array.isArray(fonts) ? fonts.filter(isCatalogEntry) : [];
 
+/**
+ * Whether this install has ever stored a good catalog (an empty one counts). Without one, a family nobody recognises
+ * may be a catalog font this install has not seen yet (remote-web-font-catalog PRD §8.3).
+ */
+export const hasCache = (): boolean => {
+  const cached: unknown = storage.get(STORAGE_KEY);
+
+  return !!cached && typeof cached === 'object' && Array.isArray((cached as { fonts?: unknown }).fonts);
+};
+
 /** The last good catalog, synchronously. Missing or corrupt storage gives an empty list. */
 export const getCached = (): WebFontCatalogEntry[] => {
   const cached: unknown = storage.get(STORAGE_KEY);
@@ -49,9 +59,20 @@ export const getCached = (): WebFontCatalogEntry[] => {
   return cached && typeof cached === 'object' ? pickEntries((cached as { fonts?: unknown }).fonts) : [];
 };
 
+type CatalogListener = (fonts: WebFontCatalogEntry[]) => void;
+
+const listeners = new Set<CatalogListener>();
+
+/** Called with each fetched catalog, before `ready` settles, so `ready` means "merged" (fontHelper registers). */
+export const onCatalogUpdate = (listener: CatalogListener): (() => void) => {
+  listeners.add(listener);
+
+  return () => listeners.delete(listener);
+};
+
 let resolveReady: () => void;
 
-/** Settles when the first refresh() settles, whether it succeeded or not. */
+/** Settles once the first refresh() is over and its result has reached the listeners, success or not. */
 export const ready = new Promise<void>((resolve) => {
   resolveReady = resolve;
 });
@@ -76,6 +97,13 @@ export const refresh = (): Promise<null | WebFontCatalogEntry[]> => {
       const fonts = pickEntries(data.fonts);
 
       storage.set(STORAGE_KEY, { fetchedAt: Date.now(), fonts });
+      listeners.forEach((listener) => {
+        try {
+          listener(fonts);
+        } catch (error) {
+          console.error('Web font catalog listener failed', error);
+        }
+      });
 
       return fonts;
     } catch (error) {

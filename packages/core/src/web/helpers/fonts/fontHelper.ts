@@ -7,12 +7,19 @@ import i18n from '@core/helpers/i18n';
 import isFluxPlusActive from '@core/helpers/is-flux-plus-active';
 import isWeb from '@core/helpers/is-web';
 import localFontHelper from '@core/implementations/localFontHelper';
-import type { FontDescriptor, FontDescriptorKeys, FontHelper, GeneralFont, WebFont } from '@core/interfaces/IFont';
+import type {
+  FontDescriptor,
+  FontDescriptorKeys,
+  FontHelper,
+  GeneralFont,
+  WebFont,
+  WebFontCatalogEntry,
+} from '@core/interfaces/IFont';
 
 import fontNameMap from './fontNameMap';
 import previewSrcMap from './fontPreviewSrc';
 import monotypeFonts from './monotypeFonts';
-import { refresh as refreshCatalog } from './webFontCatalog';
+import { onCatalogUpdate, refresh as refreshCatalog } from './webFontCatalog';
 import webFonts from './webFonts';
 import googleFonts from './webFonts.google';
 
@@ -66,15 +73,8 @@ const getMonotypeFonts = async (): Promise<boolean> => {
   return monotypeLoaded;
 };
 
-/**
- * Fetch the flux-id web font catalog (once per app start) and rebuild the font lists with it. Monotype fonts that
- * already loaded are kept. Listeners (TextOptions, font-funcs' families cache) reload on FONT_LIST_CHANGED.
- */
-export const refreshWebFontCatalog = async (): Promise<void> => {
-  const entries = await refreshCatalog();
-
-  if (!entries) return;
-
+/** Rebuild the font lists with a newly fetched catalog, keeping Monotype fonts that already loaded. */
+const applyWebFontCatalog = (entries: WebFontCatalogEntry[]): void => {
   webFonts.mergeCatalog(entries);
 
   const isMonotype = (font: GeneralFont) => 'hasLoaded' in font;
@@ -85,7 +85,15 @@ export const refreshWebFontCatalog = async (): Promise<void> => {
   allFontsWithoutMonotype = getFonts(false);
   visibleFonts = [...visibleFontsWithoutMonotype, ...visibleMonotype];
   allFonts = [...allFontsWithoutMonotype, ...loadedMonotype];
+  // Listeners (TextOptions, font-funcs' families cache) reload on FONT_LIST_CHANGED.
   eventEmitter.emit('FONT_LIST_CHANGED');
+};
+
+onCatalogUpdate(applyWebFontCatalog);
+
+/** Fetch the flux-id web font catalog (once per app start); the lists are rebuilt before this resolves. */
+export const refreshWebFontCatalog = async (): Promise<void> => {
+  await refreshCatalog();
 };
 
 useStorageStore.subscribe(

@@ -3,8 +3,22 @@ import type { WebFontCatalogEntry } from '@core/interfaces/IFont';
 
 const mockRefresh = jest.fn();
 const mockMonotypeFonts = jest.fn();
+let mockCatalogListener: ((fonts: unknown[]) => void) | undefined;
 
-jest.mock('./webFontCatalog', () => ({ getCached: () => [], refresh: () => mockRefresh() }));
+// Like the real module: a successful refresh hands the entries to the listener before resolving.
+jest.mock('./webFontCatalog', () => ({
+  getCached: () => [],
+  onCatalogUpdate: (listener: (fonts: unknown[]) => void) => {
+    mockCatalogListener = listener;
+  },
+  refresh: async () => {
+    const fonts = await mockRefresh();
+
+    if (fonts) mockCatalogListener?.(fonts);
+
+    return fonts;
+  },
+}));
 jest.mock('./monotypeFonts', () => ({
   applyStyle: jest.fn(),
   getAvailableFonts: () => mockMonotypeFonts(),
