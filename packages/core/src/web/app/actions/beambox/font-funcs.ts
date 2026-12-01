@@ -37,7 +37,7 @@ import type { GeneralFont, GoogleFont, IFontQuery } from '@core/interfaces/IFont
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
-import { getGlyphCharRanges, loadGoogleFont, loadWebFont, memoize } from './font-funcs.util';
+import { getGlyphCharRanges, loadGoogleFont, loadWebFont, memoize, pickFontDisplayName } from './font-funcs.util';
 
 let svgCanvas: ISVGCanvas;
 let svgedit: any;
@@ -100,13 +100,18 @@ const requestAvailableFontFamilies = ({
   // get all available fonts in local
   const fonts = fontHelper.getAvailableFonts({ queryByLang, withoutMonotype });
 
+  // Installed fonts keep their first name (naming them is costly); all others are renamed on each rebuild, unless an
+  // installed font provides the same family, whose name then stays as before.
+  const installedFamilies = new Set(fonts.filter((font) => 'path' in font).map((font) => font.family));
+
   fonts.forEach((font) => {
     const family = font.family!;
 
-    if (!fontNameMap.get(family)) {
-      const fontName = fontNameMapObj[family] ? fontNameMapObj[family] : fontHelper.getFontName(font);
-
-      fontNameMap.set(family, typeof fontName === 'string' ? fontName : family);
+    if ('path' in font ? !fontNameMap.get(family) : !installedFamilies.has(family)) {
+      fontNameMap.set(
+        family,
+        pickFontDisplayName(font, fontNameMapObj[family], (f) => fontHelper.getFontName(f)),
+      );
     }
   });
 
