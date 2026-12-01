@@ -167,7 +167,7 @@ Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`)
 
 `font_file.url` is unsigned because `AWS_QUERYSTRING_AUTH = False` (`settings.py:496`), and **path-style** because `AWS_S3_ENDPOINT_URL` is the regional endpoint: `https://s3.ap-northeast-1.amazonaws.com/<bucket>/fonts/…`, percent-encoded. Beam Studio's hard-coded URLs use the virtual-hosted form (`<bucket>.s3.ap-northeast-1.amazonaws.com`); both reach the same object and CORS is per bucket, so the client uses `url` as given. Disabled families are **included** with `hidden: true` so old files keep resolving (client §8.2).
 
-**Caching.** The serialized body is stored under one cache key (pattern from `api/views/google_font.py`, without the gzip — the body is small) with no expiry, and deleted by `post_save` / `post_delete` / `m2m_changed` receivers on both models. Response header `Cache-Control: public, max-age=300` so Cloudflare or the browser may hold it for five minutes; the client fetches once per startup anyway.
+**Caching.** The serialized body (the whole catalog, every language, hidden families included) is stored under a **versioned** key, `beam-studio-web-font-catalog:<version>`, for one hour. `post_save` / `post_delete` / `m2m_changed` receivers on both models change the version to a fresh random value in `transaction.on_commit`, and the view reads the version before it reads the rows. A request that read rows before a change committed can therefore only cache them under the old version, which nobody reads any more; the hour only cleans up old versions. (Review of #701, 2026-12-01: the first design deleted one unversioned, non-expiring key in `post_save`, before the commit, so a request reading in that gap cached the old rows again for good. A mutex was considered and dropped: to be correct, readers would have to hold it across read and write, writers would wait inside their transaction, and a rolled-back save would leave it held until it expired.) Response header `Cache-Control: public, max-age=300` so Cloudflare or the browser may hold it for five minutes; the client fetches once per startup anyway.
 
 ## 6. Must not change
 
@@ -208,7 +208,7 @@ Fonts are built in `setUpTestData` with `fontTools.fontBuilder.FontBuilder` (a f
 | §4.3 | Preview is valid SVG with `<path>` and no `<text>`; missing glyph → falls back to `family`; manual preview not regenerated |
 | §3 no delete | `has_delete_permission` is false for both admins; `PROTECT` blocks deleting a family with files |
 | §5 shape | Response matches the client §9 shape; disabled family → `hidden: true`; empty `supported_lang` → no `supportLangs` key; no pagination with 13+ files |
-| §5 cache | Second request served from cache; saving a family, a file, or changing languages invalidates it |
+| §5 cache | Second request served from cache; each committed change (family, file, languages) is visible on the next request; a body cached between `save()` and commit is never served after the commit (fails if the version moves inside the transaction); bodies expire after an hour |
 | §6 | Existing `MonotypeTestCase` passes unchanged; `FontList` response unchanged with web fonts present |
 
 ## 10. Open decisions

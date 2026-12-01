@@ -142,7 +142,7 @@ The client design in §8 is identical for both; only the catalog URL and the pub
 | Edit / hide / rollback | Edit JSON and re-upload; history only if bucket versioning is on | Admin form, `enabled` toggle; Django admin log records who changed what |
 | Staging | Separate manifest key or bucket by hand | flux-id test env already uses `beam-studio-web-test` (`settings.py:402`) |
 | Availability | S3 direct; no server in the path | Depends on flux-id uptime; mitigated by the client cache + bundled list (§8) — same as Monotype today |
-| Latency / caching | `Cache-Control` on the object; stale up to max-age | Django cache (pattern in `api/views/google_font.py`), invalidated on save — changes visible immediately |
+| Latency / caching | `Cache-Control` on the object; stale up to max-age | Django cache under a versioned key, moved on commit (backend.md §5) — changes visible on the next request |
 | Backend work | None | Model + migration, admin, serializer, view, validation/preview on save, tests (~1 PR in flux-id) |
 | Tooling work | Publish script (validation + preview + upload) | Same validation/preview code, but server-side |
 | Consistency | New pattern | Matches the Monotype list (`monotypeFonts.ts:81`), same client code shape |

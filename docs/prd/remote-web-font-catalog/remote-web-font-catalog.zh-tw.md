@@ -144,7 +144,7 @@
 | 修改／隱藏／回復 | 編輯 JSON 後重新上傳；只有開啟 bucket 版本控制才有歷史 | admin 表單、`enabled` 開關；Django admin log 記錄誰改了什麼 |
 | Staging | 需手動另設 manifest key 或 bucket | flux-id 測試環境已使用 `beam-studio-web-test`（`settings.py:402`） |
 | 可用性 | 直接走 S3；路徑上沒有伺服器 | 取決於 flux-id 是否正常；由前端快取 + 內建清單兜底（§8）— 與現在的 Monotype 相同 |
-| 延遲／快取 | 物件上設 `Cache-Control`；最多過期 max-age | Django cache（作法見 `api/views/google_font.py`），儲存時失效——修改立即生效 |
+| 延遲／快取 | 物件上設 `Cache-Control`；最多過期 max-age | Django cache，以版本化的鍵儲存並於提交後換版本（backend.md §5）——修改於下一次請求生效 |
 | 後端工作 | 無 | Model + migration、admin、serializer、view、儲存時驗證／預覽、測試（flux-id 約 1 個 PR） |
 | 工具工作 | 發布腳本（驗證 + 預覽 + 上傳） | 同樣的驗證／預覽程式，改放在伺服器端 |
 | 一致性 | 新模式 | 與 Monotype 清單一致（`monotypeFonts.ts:81`），前端程式結構相同 |
