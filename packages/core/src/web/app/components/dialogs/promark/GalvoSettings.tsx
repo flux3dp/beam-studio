@@ -180,8 +180,13 @@ export const GalvoSettings = ({ device, initData, initOffsets, module, onClose }
     setConfig((cur) => ({ ...cur, field: typeof value === 'function' ? value(cur.field) : value }));
 
   const handleSave = async () => {
+    // `config set` is the command task's; the control task does not know it. Leave the mode
+    // first, or the write fails and the dialog closes as if it had saved. A failed save keeps the
+    // dialog open, and the next galvo button enters the mode again on its own.
+    await release();
     try {
-      await updateGalvoConfig(module, config);
+      if (!(await updateGalvoConfig(module, config))) throw new Error('the machine did not take the galvo config');
+
       await updateModuleOffsetsInDevice([offsets.x, offsets.y], { module, workarea: device.model });
     } catch (error) {
       reportError(error, 'Save');
@@ -193,7 +198,6 @@ export const GalvoSettings = ({ device, initData, initOffsets, module, onClose }
     // redraws it on its own.
     boundaryDrawer.update();
 
-    await release();
     onClose();
   };
 
