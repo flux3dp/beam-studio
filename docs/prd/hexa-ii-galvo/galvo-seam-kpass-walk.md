@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 參數已和使用者逐項確認（2026-11-18、11-20）。**2026-11-20 已實作、未上機**：swiftray `dev/hx2-galvo-blend` `ce9a94a`（預設值、backlash X/Y、tile 停頓）、`fd5dacf`（KW、最小成本路徑、門檻、藍噪聲、空白跳躍前等待、seams debug 圖），Beam Studio 面板見第 9 節。swiftray 只做過語法檢查與接縫模組的獨立執行測試，整個 app 沒有 link、沒有匯出過 fcode。**jump delay（PR 4）未實作**，等韌體確認 |
+| **Status** | 參數已和使用者逐項確認（2026-11-18、11-20）。**2026-11-20 已實作、未上機**：swiftray `dev/hx2-galvo-blend` `ce9a94a`（預設值、backlash X/Y、tile 停頓）、`fd5dacf`（KW、最小成本路徑、門檻、藍噪聲、空白跳躍前等待、seams debug 圖），Beam Studio 面板見第 9 節。swiftray 只做過語法檢查與接縫模組的獨立執行測試，整個 app 沒有 link、沒有匯出過 fcode。**jump delay（PR 4）未實作**，等韌體確認。2026-12-01：KW 加切點兩側的隨機混合帶（7.4.3，swiftray `a8d6eab`），模組測試通過、未匯出未上機 |
 | **Author** | EstherFu |
 | **Created** | 2026-11-18 |
 | **Target product** | Beam Studio（desktop + web）開發設定，機型 `fhx2galvo`（HEXA G）；swiftray fcode 匯出；HEXA G 韌體（bsl） |
@@ -109,6 +109,7 @@
 | A12 | 設 debug 圖路徑後匯出 KW | 多一張 `<前綴>-layerN-seams.png`：全圖疊上每條縫各趟切點（各趟一色）、右側是中央縫交叉 24 mm 局部 | 只有一個 tile 時不輸出這張 |
 | A14 | 空白跳躍前等待 300、門檻 0.5，匯出一張有空白間隔的漸層圖 | 每一次跨過 ≥ 0.5 mm 原圖空白的跳躍（列內或換列）之前有一筆 300 µs 的 LONG_DELAY；路徑上沒有那麼長空白的跳躍沒有；點的位置與數量和關閉時相同；預估時間增加＝次數 × 300 µs | 等待設 0＝沒有任何插入；門檻比圖上所有空白都大＝沒有任何插入；淡色區內部點距超過門檻但原圖不是空白＝不等 |
 | A15 | KW、最小成本路徑開（預設），匯出一張直縫附近有空白的漸層圖 | 直縫切點落在名義線 ± 直縫漫步幅度內；「切點左右一格內有點」的列數不多於關閉時；路徑所在處有寬 ≥ 1 mm 的原圖空白時，該列各趟切點重合在空白裡；點的集合與關閉時相同，只有 tile 歸屬不同；seams debug 圖標題註明「最小成本路徑」 | 關閉＝與純漫步的輸出逐位元相同；整片是墨或整片空白的縫＝路徑等於漫步；某個 tile 剩不到 200 點且全部落在左右鄰居可打範圍內＝交給鄰居、該停靠點跳過；直縫漫步幅度為 0（或被空間限制縮成 0）＝路徑就是名義線 |
+| A16 | KW、「隨機混合帶寬度」填 W（例如 20）、「點陣密度曲線」選 linear，匯出含漸層圖的文件 | 每條縫、每一趟切點兩側共 W mm 內的點，依曲線機率隨機分給兩側 tile（linear：離切點 −W/2 處 0%、+W/2 處 100% 給對側）；帶外照切點歸屬；每顆點只打一次、點的集合與 W = 0 相同；同一文件兩次匯出結果相同；seams debug 圖標題多一句 `dots mixed at random across W mm around each cut` | W = 0（預設）＝輸出與改動前逐位元相同；漫步、最小成本路徑、各趟偏移的可用範圍先扣掉 W/2（區塊 70、場鏡 90、W 20 時不能再漫步），所有點仍在場鏡內；曲線填 granular／simple／super-granular 時，兩側的佔比照非 KW 點帶的做法正規化 |
 | A13 | 面板顯示預設值 | 開光 −680、關光 200、跳躍速度 7000、list 上限 10000、停靠後等待 150、dither 藍噪聲、門檻 255、最小成本路徑開、tile／趟停頓 0 | 顯示的預設必須和 swiftray 實際預設一致（兩邊同時改） |
 
 ## 6. Must not change
@@ -123,6 +124,9 @@
 | swiftray 預設值 | 開關光延遲、跳躍速度（`toolpath-exporter-fcode.cpp:380`、`generators/galvo-list.h:69`，4000 → 7000）、list 上限、停靠後等待的預設改變，會影響所有 HEXA G 工作（包括非接縫的單一停靠點工作）。這是刻意的，發 PR 時要列出 |
 | swiftray 打點記錄的切分（`too_sparse`、list 指令上限） | 關閉空白跳躍等待時，輸出的記錄與現在逐位元相同；開啟時只多出 LONG_DELAY 與因此產生的記錄切點，點不變 |
 | Beam Studio `parseFcode.ts`／Path Preview | list 內的 `LONG_DELAY` 已被計入時間；筆數變多不影響繪製 |
+| swiftray `GalvoKpassSeams`（2026-12-01 加混合帶） | `galvo_kpass_blend` 未設定或 0：歸屬、可用範圍、reach 與改動前相同（單元測試全數照舊通過） |
+| swiftray `LaserRasterGalvoFactory::BlendProfile`（加 `Linear`） | 非 KW 的點帶與線段帶：沒選 linear 時行為不變 |
+| Beam Studio `galvo_dot_blend_profile` 欄位 | 非 KW 策略的顯示與送出不變；KW 下多顯示這一欄（混合帶為 0 時 swiftray 不讀它的效果） |
 | bsl `applyCardBaseline` | 沒有設定 jump delay 的工作，維持 200–400 µs、10 mm 內插 |
 
 ## 7. Design
@@ -313,6 +317,20 @@ debug 圖的階段：1-source、**2-threshold（新增）**、3-remapped、4-dit
 - 沒有新參數。Python 參考（`test61.py`）自己的接縫沒有跟著改；2026-11-27 起加 `T61_SEAMS=swiftray` 時，點的歸屬直接由這個模組決定（測試工作區的 `sw/seams_cli.cpp`），格線位置仍由腳本決定。
 - 仍然沒有處理的：「整個 tile 交給鄰居」的 200 顆上限與只做左右方向（見 §11）。
 
+### 7.4.3 切點兩側的隨機混合帶（2026-12-01 新增）
+
+- 起因：MOPA 光斑細，在黑紙上 0.1～0.2 mm 的 tile 對位誤差會直接變成一條縫或重疊線；K 趟在 MOPA＋黑紙上主要讓顏色均勻，對錯位幫助小（使用者 2026-12-01）。test135 的「把點的位置隨機偏移」蓋不住而且會讓帶子變淡，又會破壞 packed 寫法；改成「點留在格點上、只隨機決定由哪一側打」。
+- 做法（swiftray `GalvoKpassSeams`）：
+  - `Params::blend`（mm，總寬，預設 0）與 `Params::blend_curve`（Linear／Simple／Granular／SuperGranular）。
+  - 切點本身照舊（漫步、最小成本路徑、各趟偏移）。歸屬時，若點與該趟切點的距離 d 小於 W/2，以點的格點位置做雜湊得到固定的亂數 u，`u < farShare((d + W/2) / W)` 就給對側；直縫、橫縫各用不同的雜湊（交會處分別決定欄與列）。帶外照原本的切點。
+  - `farShare`：兩側各自以點帶的密度曲線（`profileDensity` 相同的階梯）取權重，再正規化；linear 即直線 0→1。兩側在對稱位置的佔比相加恆為 1。
+  - 建構時把半場鏡先扣掉 W/2，所有範圍（漫步、偏移、最小成本、空白帶的寬範圍、交給鄰居）都在這個縮小的場鏡內計算；`reachX/Y` 加上 W/2，切點＋帶子不會超出場鏡。
+  - 零星幾點交給鄰居的判斷在混合之後（以混合後的歸屬計數）。
+- 參數：Beam Studio `galvo_kpass_blend`（只在 KW 顯示）；曲線沿用 `galvo_dot_blend_profile`（KW 也顯示，新增 `linear` 選項；非 KW 的點帶也能選 linear）。預設 granular 與點帶一致；MOPA 測試檔用 linear。
+- 參考實作與測試：`~/dev/hx2-galvo-tests/jitter/mix_fc.py`（直接改寫 fcode 的歸屬，white noise、linear；test139～141），`sw/seams_cli`（`blend=`、`blend_curve=`）。單元測試 `ABlendBandMixesOwnersAlongItsCurve`、`ABlendBandFitsTheFieldWithTheCut`、`BlendCurvesHandOverWhatTheOtherSideGivesUp`。
+- 和 test139 系列的差別：`mix_fc.py` 的帶子以「沒有各趟偏移的路徑」為中心；swiftray 以「各趟自己的切點」為中心，要重現測試檔時把直縫、橫縫的各趟偏移總寬設 0。亂數也不同（同機率、不同的點）。
+- 驗證狀態（2026-12-01）：swiftray 模組測試 16 項通過、語法檢查；沒有 link 整個 app、沒有匯出過 fcode、沒有上機。
+
 ### 7.5 backlash、停靠後等待、jump delay
 
 - **backlash**：每個有內容的停靠點 (x, y)，依序移動到 (x − bx, y − by) → (x − bx, y) → (x, y)；某軸為 0 時省略該軸那一步。取代現在「列首往左一欄」的做法，同時涵蓋 Y。
@@ -369,6 +387,8 @@ galvo_hseam_walk         number   mm, ≥0
 galvo_hseam_spread       number   mm, ≥0
 galvo_seam_walk_length   number   mm, >0
 galvo_seam_min_cost      bool     預設 true
+galvo_kpass_blend        number   mm, ≥0（0＝不混合；2026-12-01）
+galvo_dot_blend_profile  string   新增值 "linear"；KW 時是混合帶的曲線
 galvo_threshold          int      1..255
 galvo_dither             string   "fs" | "blue-noise"
 galvo_blank_jump_wait    int      µs, 0..65535（0＝關閉）
@@ -461,6 +481,7 @@ swiftray → 韌體：fcode 新增 list opcode `SET_JUMP_DELAY`（暫定 17，1 
 | A11 | 韌體：上機打一排 0.5 mm 間距的點，jump delay 0／100／400 各一份，比較工時與點的落位 |
 | A14 | 解碼匯出的 fcode，還原打點順序，對每次跳躍重算原圖空白長度，核對「該等的全等、不該等的全沒等」（playground `v65b.py` 的做法）；上機：皮卡丘開／關各一張，比圖案邊緣與白色空隙 |
 | A15 | swiftray 單元測試：小點陣上直縫附近放一條空白帶與一小塊突出，檢查路徑走進空白、偏移收攏、零碎 tile 併給鄰居、整片墨時等於漫步；開關關閉時輸出與純漫步逐位元相同。以 test61i 的圖和參數匯出，和 `test61.py … mincost`＋`gap_mm 1` 比較「切點左右一格內有點」的列數（同量級）與停靠點數 |
+| A16 | swiftray 單元測試：直縫兩側 1 mm 一格的對側佔比符合 linear（±0.05）、帶外歸屬不變、W 扣掉後的範圍與 reach、所有點在場鏡內、各曲線兩側佔比相加為 1。上機：test140（20 mm、tile 60）與 swiftray 匯出的同設定版本並排 |
 | A1、A2、A13 | Beam Studio 單元測試：欄位顯示條件、匯出時排除隱藏欄位、預設值與欄位表一致 |
 | A12 | 手動：設 debug 路徑匯出，目視 seams 圖 |
 | 上機 | KW 預設值打鯨魚圖（同 test61b），和 test61b 照片比對 |

@@ -11,7 +11,7 @@
  * its own default and the two cannot drift apart into a silent disagreement.
  */
 
-export type GalvoBlendProfile = 'granular' | 'simple' | 'super-granular';
+export type GalvoBlendProfile = 'granular' | 'linear' | 'simple' | 'super-granular';
 /**
  * laser-phy-simulator's own strategy ids (GeneratorStrategyId), less the ones
  * swiftray does not implement: exp-001 through exp-004. Naming one settles the
@@ -82,6 +82,11 @@ export interface GalvoDevConfig {
   galvo_jump_delay_min: number;
   /** Galvo jump speed, mm/s. */
   galvo_jump_speed: number;
+  /**
+   * K-pass walk: total width of a band around every cut, mm, in which a dot goes to the tile on
+   * either side at random (curve: galvo_dot_blend_profile). 0 is the plain cut.
+   */
+  galvo_kpass_blend: number;
   /** Laser off delay, us. */
   galvo_laser_off_delay: number;
   /** Laser on delay, us. Negative fires the laser before the move. */
@@ -581,12 +586,32 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
       { label: 'granular（預設）', value: 'granular' },
       { label: 'simple', value: 'simple' },
       { label: 'super-granular', value: 'super-granular' },
+      { label: 'linear', value: 'linear' },
     ],
-    strategies: DOT_BAND,
+    strategies: [...DOT_BAND, ...KW],
     tooltip:
       '一個區塊的佔比在帶內如何遞減。simple 全程固定一半，最粗糙。' +
       'granular 分四段走 0.75 / 0.5 / 0.5 / 0.25。' +
-      'super-granular 分十段從 0.9 降到 0.1，最平滑但收斂最慢。',
+      'super-granular 分十段從 0.9 降到 0.1，最平滑但收斂最慢。linear 從 1 直線降到 0。' +
+      'K 趟＋漫步時，這是下一欄「隨機混合帶」的分配曲線（混合帶為 0 時沒有作用）；' +
+      'MOPA 黑紙的測試檔（test139～141）用的是 linear。',
+  },
+  {
+    default: 0,
+    group: 'blend',
+    key: 'galvo_kpass_blend',
+    kind: 'number',
+    label: '隨機混合帶寬度',
+    min: 0,
+    step: 0.5,
+    strategies: KW,
+    tooltip:
+      '每條縫（每一趟的切點）兩側共這麼寬的帶子裡，每一顆點依上一欄的曲線隨機交給左右（或上下）其中一個區塊打，' +
+      '不再只看落在切點的哪一邊。對位有誤差時，錯位不會集中成一條縫或重疊線，而是攤成帶內兩組點交錯的質感；' +
+      '每顆點仍只打一次，總密度不變。隨機以點的位置決定，同一份文件每次匯出都一樣。' +
+      '帶子的一半會先從場鏡在區塊外的餘裕扣掉，漫步、最小成本路徑與各趟偏移只能用剩下的空間' +
+      '（例如區塊 70、場鏡 90 時餘裕 10 mm，帶寬 20 就不能再漫步）。填 0 則照原本的切點硬切。',
+    unit: 'mm',
   },
   {
     default: 0,

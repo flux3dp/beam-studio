@@ -149,6 +149,7 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_jump_delay_max: number;
   galvo_jump_delay_min: number;
   galvo_jump_speed: number;
+  galvo_kpass_blend: number;
   galvo_laser_off_delay: number;
   galvo_laser_on_delay: number;
   galvo_line_blend_emission: GalvoRunEmission;

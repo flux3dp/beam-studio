@@ -44,6 +44,7 @@ describe('test galvo-dev-settings', () => {
       galvo_hseam_spread: 2,
       galvo_hseam_walk: 1,
       galvo_jump_speed: 7000,
+      galvo_kpass_blend: 0,
       galvo_laser_off_delay: 200,
       galvo_laser_on_delay: -680,
       galvo_max_list_commands: 10000,
@@ -154,6 +155,8 @@ describe('test galvo-dev-settings', () => {
   test('the seam group shows only what the strategy reads', () => {
     const kpass = [
       'galvo_strategy',
+      'galvo_dot_blend_profile',
+      'galvo_kpass_blend',
       'galvo_passes',
       'galvo_pass_directions',
       'galvo_pass_pause',
