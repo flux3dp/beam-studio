@@ -14,7 +14,9 @@ import { getPromarkInfo } from './promark-info';
  * Loads `scene` and converts it. `width` is the field size the scene was drawn for, in mm; without
  * it the document size is used, which clips a calibration pattern drawn for another lens.
  */
-export const loadTaskToSwiftray = async (scene: string, model: WorkAreaModel, width?: number): Promise<void> => {
+/** @returns the estimated task time in seconds, for `doPromarkCalibration` to report progress by */
+export const loadTaskToSwiftray = async (scene: string, model: WorkAreaModel, width?: number): Promise<number> => {
+  let taskTime = 0;
   const uploadRes = await swiftrayClient.loadSVG(
     {
       data: scene,
@@ -33,13 +35,21 @@ export const loadTaskToSwiftray = async (scene: string, model: WorkAreaModel, wi
 
   const convertRes = await swiftrayClient.convert(
     'gcode',
-    { onError: () => {}, onFinished: () => {}, onProgressing: () => {} },
+    {
+      onError: () => {},
+      onFinished: (_blob, timeCost) => {
+        taskTime = timeCost;
+      },
+      onProgressing: () => {},
+    },
     { isPromark: true, model, travelSpeed: 4000, ...(width ? { workarea: { height: width, width } } : {}) },
   );
 
   if (!convertRes.success) {
     throw new Error(`Failed to convert calibration task: ${convertRes.error?.message ?? 'Unknown Error'}`);
   }
+
+  return taskTime;
 };
 
 export const generateCalibrationTaskString = async ({
@@ -86,8 +96,8 @@ export const getTagLayerParams = () => {
   return { ...base, power: 100, speed: 1000 };
 };
 
-export const loadCameraCalibrationTagTask = async (model: WorkAreaModel, width: number): Promise<void> => {
-  await loadTaskToSwiftray(buildTagScene(width, getTagLayerParams()), model, width);
-};
+/** @returns the estimated task time in seconds */
+export const loadCameraCalibrationTagTask = (model: WorkAreaModel, width: number): Promise<number> =>
+  loadTaskToSwiftray(buildTagScene(width, getTagLayerParams()), model, width);
 
 export default { loadCameraCalibrationTagTask };

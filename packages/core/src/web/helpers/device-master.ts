@@ -1001,12 +1001,15 @@ class DeviceMaster {
     lens,
     onProgress,
     silent = false,
+    taskTime,
   }: {
     blob?: Blob;
     fcodeSource?: string;
     lens?: JobLens;
     onProgress?: (progress: number) => void;
     silent?: boolean;
+    /** seconds; Swiftray reports a Promark task's progress by time, and stays at 0 without it */
+    taskTime?: number;
   } = {}) => {
     const vc = VersionChecker(this.currentDevice!.info.version);
 
@@ -1035,7 +1038,7 @@ class DeviceMaster {
       // ignore
     }
     try {
-      await this.go(blob, undefined, undefined, lens);
+      await this.go(blob, undefined, taskTime, lens);
     } catch {
       const err = new Error('UPLOAD_FAILED');
 
@@ -1116,10 +1119,13 @@ class DeviceMaster {
     await this.doCalibration({ fcodeSource: 'fcode/bm2-ir.fc' });
   }
 
-  /** @param lens the lens the loaded task runs with, see `doCalibration` */
-  async doPromarkCalibration(lens?: JobLens) {
+  /**
+   * @param lens the lens the loaded task runs with, see `doCalibration`
+   * @param taskTime the loaded task's estimated time in seconds, for the progress bar
+   */
+  async doPromarkCalibration(lens?: JobLens, taskTime?: number) {
     // the Promark dialogs handle the door-opened error themselves
-    await this.doCalibration({ lens, silent: true });
+    await this.doCalibration({ lens, silent: true, taskTime });
   }
 
   // fs functions

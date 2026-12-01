@@ -204,7 +204,8 @@ const PromarkCalibration = ({
             id: PROGRESS_ID,
             message: tCali.drawing_calibration_image,
           });
-          await loadCameraCalibrationTagTask(model, workareaWidth);
+
+          const taskTime = await loadCameraCalibrationTagTask(model, workareaWidth);
 
           // the image must be marked with the document's lens, whatever was sent to the machine last
           const device = deviceMaster.currentDevice!.info;
@@ -214,7 +215,7 @@ const PromarkCalibration = ({
           }
 
           // and again with the start, which Swiftray applies in the same request
-          await deviceMaster.doPromarkCalibration(getJobLens(device));
+          await deviceMaster.doPromarkCalibration(getJobLens(device), taskTime);
         }
 
         setStep(Steps.AUTO_SOLVE_PNP);

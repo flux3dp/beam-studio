@@ -152,6 +152,7 @@ describe('PromarkCalibration automatic solve step', () => {
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
     mockUpdateData.mockResolvedValue(true);
+    mockLoadTagTask.mockResolvedValue(95);
     mockGetPicture.mockResolvedValue(photo);
     mockAutoPnPTags.mockResolvedValue({ rejected: 3, success: true, tags: allTags });
     mockSolvePnPCalculate.mockResolvedValue({ data: { rms: 1.2, rvec: [[1]], tvec: [[2]] }, success: true });
@@ -165,7 +166,8 @@ describe('PromarkCalibration automatic solve step', () => {
     await runAutoStep(utils);
 
     expect(mockLoadTagTask).toHaveBeenCalledWith('fpm1', 220);
-    expect(mockDoPromarkCalibration).toHaveBeenCalledWith('lens');
+    // the task time lets Swiftray report the engraving's progress
+    expect(mockDoPromarkCalibration).toHaveBeenCalledWith('lens', 95);
     expect(mockGetPicture).toHaveBeenCalledWith({ rotate180: true });
     expect(mockEndWebcam).toHaveBeenCalledTimes(1);
     expect(mockAutoPnPTags).toHaveBeenCalledWith(photo);

@@ -42,6 +42,16 @@ describe('test loadTaskToSwiftray', () => {
     });
   });
 
+  test('returns the estimated time of the converted task', async () => {
+    mockConvert.mockImplementationOnce(async (_type, { onFinished }) => {
+      onFinished(new Blob(), 42.5, {});
+
+      return { success: true };
+    });
+
+    expect(await loadTaskToSwiftray('<svg />', 'fpm1', 200)).toBe(42.5);
+  });
+
   test('without a size, leaves the work area to the document', async () => {
     await loadTaskToSwiftray('<svg />', 'fpm1');
 
