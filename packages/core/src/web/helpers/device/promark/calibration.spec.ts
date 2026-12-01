@@ -83,10 +83,10 @@ describe('tag calibration task', () => {
     [LaserType.Desktop, 50, { power: 80, speed: 2000 }],
     [LaserType.Desktop, 20, { power: 100, speed: 1000 }],
     [LaserType.UV, 5, { frequency: UV_FREQUENCY_LIMIT.max, power: UV_POWER_LIMIT.min, speed: 1000 }],
-  ])('source %i, %i W engraves at %o, fill interval 0.03 mm', (laserType, watt, expected) => {
+  ])('source %i, %i W engraves at %o, fill interval 0.06 mm', (laserType, watt, expected) => {
     mockGetPromarkInfo.mockReturnValue({ laserType, watt });
 
-    expect(getTagLayerParams()).toEqual(expect.objectContaining({ ...expected, fillInterval: 0.03 }));
+    expect(getTagLayerParams()).toEqual(expect.objectContaining({ ...expected, fillInterval: 0.06 }));
   });
 
   test('loads the tag scene of the field width and converts for that field', async () => {

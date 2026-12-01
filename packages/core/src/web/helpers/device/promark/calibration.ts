@@ -79,7 +79,7 @@ export const getTagLayerParams = () => {
   const defaultConfig = getDefaultConfig();
   const { laserType, watt } = getPromarkInfo();
   const base = {
-    fillInterval: 0.03,
+    fillInterval: 0.06,
     frequency: defaultConfig.frequency ?? 27,
     pulseWidth: defaultConfig.pulseWidth ?? 500,
   };
