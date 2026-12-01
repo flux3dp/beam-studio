@@ -82,6 +82,8 @@ const PromarkCalibration = ({
   );
   const isUnmounted = useIsUnmounted();
   const outerCorners = useMemo(() => getTagOuterCorners(workareaWidth), [workareaWidth]);
+  // where the manual steps start, set when they are chosen after a tag was missing
+  const manualInitialPoints = useRef<Array<[number, number]> | undefined>(undefined);
   const handleStepBack = useCallback(() => {
     const newSteps = [...steps];
 
@@ -273,7 +275,7 @@ const PromarkCalibration = ({
             progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.auto_solve_pnp_locating });
 
             let pose: Awaited<ReturnType<typeof cameraCalibrationApi.solvePnPCalculate>> | undefined;
-            let failure: undefined | { found: number; reason: string };
+            let failure: undefined | { found: number; initialPoints?: Array<[number, number]>; reason: string };
 
             try {
               await cameraCalibrationApi.updateData(calibratingParam.current);
@@ -321,10 +323,16 @@ const PromarkCalibration = ({
               leaveAutoStep();
 
               if (failure.reason === 'NOT_ENOUGH_MARKS') {
+                const { initialPoints } = failure;
+
                 showNotEnoughMarksAlert({
                   found: failure.found,
                   onManual: () => {
-                    if (!isUnmounted.current) setStep(Steps.SOLVE_PNP_INSTRUCTION);
+                    if (isUnmounted.current) return;
+
+                    // from the found tags; without them the manual steps find the corners themselves
+                    manualInitialPoints.current = initialPoints;
+                    setStep(Steps.SOLVE_PNP_INSTRUCTION);
                   },
                   total: outerCorners.length,
                 });
@@ -377,6 +385,7 @@ const PromarkCalibration = ({
         cameraSource={{ rotate180, source: 'usb' }}
         dh={0}
         hasNext
+        initialPoints={manualInitialPoints.current}
         onBack={handleStepBack}
         onClose={onClose}
         onNext={async (rvec, tvec) => {

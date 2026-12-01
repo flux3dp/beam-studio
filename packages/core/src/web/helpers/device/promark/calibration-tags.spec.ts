@@ -127,8 +127,38 @@ describe('pairTags', () => {
     expect(res.refPoints).toEqual(getTagCorners(220).flatMap(({ corners }) => corners));
   });
 
-  test('a missing tag fails with the number found', () => {
-    expect(pairTags([tag(8), tag(9), tag(4)], 220)).toEqual({ found: 3, reason: 'NOT_ENOUGH_MARKS', success: false });
+  test('a missing tag fails with the number found and starts the manual steps from the found tags', () => {
+    // an image that is an affine map of the bed: the missing corner is placed exactly
+    const toImage = ([x, y]: [number, number]): [number, number] => [2 * x + 0.5 * y + 100, -0.3 * x + 3 * y + 50];
+    const seen = getTagCorners(220)
+      .filter(({ id }) => id !== 6)
+      .map(({ corners, id }) => ({ corners: corners.map(toImage), id }));
+    const [tl, tr, bl, br] = getTagOuterCorners(220);
+    // a found tag gives its own outer corner, not the fit's: moved a little, it stays where it was found
+    const movedTl: [number, number] = [toImage(tl)[0] + 0.4, toImage(tl)[1]];
+
+    seen[0].corners[0] = movedTl;
+
+    const res = pairTags(seen, 220);
+
+    expect(res).toMatchObject({ found: 3, reason: 'NOT_ENOUGH_MARKS', success: false });
+
+    const { initialPoints } = res as { initialPoints: Array<[number, number]> };
+
+    expect(initialPoints[0]).toEqual(movedTl);
+    [toImage(tr), toImage(bl), toImage(br)].forEach(([x, y], i) => {
+      expect(initialPoints[i + 1][0]).toBeCloseTo(x, 0);
+      expect(initialPoints[i + 1][1]).toBeCloseTo(y, 0);
+    });
+  });
+
+  test('with no tag found there is nothing to start the manual steps from', () => {
+    expect(pairTags([tag(23)], 220)).toEqual({
+      found: 0,
+      initialPoints: undefined,
+      reason: 'NOT_ENOUGH_MARKS',
+      success: false,
+    });
   });
 
   test('a repeated id fails rather than picking one', () => {

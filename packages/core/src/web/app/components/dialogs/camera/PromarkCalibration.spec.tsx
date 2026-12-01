@@ -73,9 +73,10 @@ jest.mock(
 jest.mock('./common/downloadCalibrationFile', () => jest.fn());
 jest.mock('./common/Calibration', () => () => <div data-testid="calibration" />);
 jest.mock('./common/Title', () => ({ title }: any) => <span>{title}</span>);
-jest.mock('./common/SolvePnP', () => ({ onBack, refPoints }: any) => (
+jest.mock('./common/SolvePnP', () => ({ initialPoints, onBack, refPoints }: any) => (
   <div data-testid="solve-pnp">
     {JSON.stringify(refPoints)}
+    <span data-testid="initial-points">{JSON.stringify(initialPoints ?? null)}</span>
     <button onClick={onBack} type="button">
       solve-back
     </button>
@@ -212,6 +213,14 @@ describe('PromarkCalibration automatic solve step', () => {
     fireEvent.click(utils.getByText(t.next));
 
     expect(utils.getByTestId('solve-pnp')).toHaveTextContent(JSON.stringify(getTagOuterCorners(220)));
+
+    // the found tags start at their own outer corners (image points here are the bed points moved by 1000 in x)
+    const initialPoints = JSON.parse(utils.getByTestId('initial-points').textContent!);
+
+    getTagOuterCorners(220).forEach(([x, y], i) => {
+      expect(initialPoints[i][0]).toBeCloseTo(x + 1000, 0);
+      expect(initialPoints[i][1]).toBeCloseTo(y, 0);
+    });
 
     // Back from the manual steps leads to the paper step, not to the automatic step
     fireEvent.click(utils.getByText('solve-back'));

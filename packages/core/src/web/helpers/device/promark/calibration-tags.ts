@@ -51,9 +51,41 @@ export const getTagCorners = (width: number): Array<{ corners: Array<[number, nu
     id,
   }));
 
+/** per tag in layout order: which of its clockwise corners is nearest the field corner */
+const OUTER_CORNER = [0, 1, 3, 2];
+
 /** the corner of each tag nearest the field corner, in layout order: what the manual steps drag and the check shows */
 export const getTagOuterCorners = (width: number): Array<[number, number]> =>
-  getTagCorners(width).map(({ corners }, i) => corners[[0, 1, 3, 2][i]]);
+  getTagCorners(width).map(({ corners }, i) => corners[OUTER_CORNER[i]]);
+
+const det3 = (m: number[][]): number =>
+  m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
+  m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
+  m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+
+/**
+ * Least-squares affine map from bed points to image points, or null when they are collinear. The camera looks
+ * almost straight down, so an affine map from the found tags places a missing corner well enough to start a drag.
+ */
+const fitAffine = (
+  bed: Array<[number, number]>,
+  img: Array<[number, number]>,
+): ((point: [number, number]) => [number, number]) | null => {
+  // normal equations (AᵀA) p = Aᵀb with the rows [x, y, 1] of A, solved by Cramer's rule for u and v
+  const ata = [0, 1, 2].map((r) => [0, 1, 2].map((c) => bed.reduce((sum, p) => sum + [...p, 1][r] * [...p, 1][c], 0)));
+  const det = det3(ata);
+
+  if (Math.abs(det) < 1e-9) return null;
+
+  const solve = (axis: 0 | 1) => {
+    const atb = [0, 1, 2].map((r) => bed.reduce((sum, p, i) => sum + [...p, 1][r] * img[i][axis], 0));
+
+    return [0, 1, 2].map((c) => det3(ata.map((row, r) => row.map((v, j) => (j === c ? atb[r] : v)))) / det);
+  };
+  const [u, v] = [solve(0), solve(1)];
+
+  return ([x, y]) => [u[0] * x + u[1] * y + u[2], v[0] * x + v[1] * y + v[2]];
+};
 
 /**
  * The calibration scene for one field width, in the shape of the `promark-calibration-<width>.bvg` files it
@@ -83,13 +115,16 @@ export const buildTagScene = (
 };
 
 export type PairTagsResult =
-  | { found: number; reason: 'DUPLICATE_TAG' | 'NOT_ENOUGH_MARKS'; success: false }
+  | { found: number; initialPoints?: Array<[number, number]>; reason: 'NOT_ENOUGH_MARKS'; success: false }
+  /** initialPoints: where the manual steps start, the outer corners of the layout; absent when no tag was found */
+  | { found: number; reason: 'DUPLICATE_TAG'; success: false }
   | { imgPoints: Array<[number, number]>; refPoints: Array<[number, number]>; success: true };
 
 /**
  * Pair the tags `autoPnPTags` found with the layout of the field: 16 image points and their bed points, every
  * corner at its nominal position. Other ids are ignored; a missing or a repeated one fails (a repeat is a sheet
- * engraved twice, and picking one would be a guess).
+ * engraved twice, and picking one would be a guess). A missing one also returns where the manual steps start: the
+ * outer corners of the found tags as found, the missing ones from an affine fit to the found corners.
  */
 export const pairTags = (
   tags: Array<{ corners: Array<[number, number]>; id: number }>,
@@ -101,7 +136,25 @@ export const pairTags = (
 
   if (found.some((copies) => copies.length > 1)) return { found: count, reason: 'DUPLICATE_TAG', success: false };
 
-  if (count < layout.length) return { found: count, reason: 'NOT_ENOUGH_MARKS', success: false };
+  if (count < layout.length) {
+    const pairs = layout.flatMap(({ corners }, i) =>
+      found[i].length ? corners.map((corner, j) => [corner, found[i][0].corners[j]]) : [],
+    ) as Array<[[number, number], [number, number]]>;
+    const toImage = count
+      ? fitAffine(
+          pairs.map(([bed]) => bed),
+          pairs.map(([, img]) => img),
+        )
+      : null;
+    // a found tag gives its own outer corner; only the missing ones come from the fit
+    const initialPoints = toImage
+      ? layout.map(({ corners }, i) =>
+          found[i].length ? found[i][0].corners[OUTER_CORNER[i]] : toImage(corners[OUTER_CORNER[i]]),
+        )
+      : undefined;
+
+    return { found: count, initialPoints, reason: 'NOT_ENOUGH_MARKS', success: false };
+  }
 
   return {
     imgPoints: found.flatMap(([tag]) => tag.corners),

@@ -172,7 +172,7 @@ const useCamera = <T>(
           await connectWebCam();
 
           if (webCamConnection.current) {
-            handleTakePicture();
+            handleTakePicture({ callbackArgs: firstImageArgs });
           }
         }
       } finally {
