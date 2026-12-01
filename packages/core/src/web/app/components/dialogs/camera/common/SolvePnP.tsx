@@ -47,6 +47,8 @@ interface Props {
   onNext: (rvec: number[][], tvec: number[][], imgPoints: Array<[number, number]>) => void;
   params: FisheyeCaliParameters;
   refPoints?: Array<[number, number]>;
+  /** replaces the PointIndicator beside the photo; gets the point being dragged and how to pick another */
+  renderPointIndicator?: (props: { currentIndex: number; onSelect: (index: number) => void }) => React.ReactNode;
   renderWrapper?: RenderWrapper;
   steps?: string[];
   title?: string;
@@ -77,6 +79,7 @@ const SolvePnP = ({
   onNext,
   params,
   refPoints = adorPnPPoints,
+  renderPointIndicator,
   renderWrapper,
   steps,
   title,
@@ -461,12 +464,16 @@ const SolvePnP = ({
           </Col>
         </Row>
       </div>
-      <PointIndicator
-        currentIndex={selectedPointIdx}
-        label={label}
-        onSelect={setSelectedPointIdx}
-        points={refPoints.length as 4 | 8}
-      />
+      {renderPointIndicator ? (
+        renderPointIndicator({ currentIndex: selectedPointIdx, onSelect: setSelectedPointIdx })
+      ) : (
+        <PointIndicator
+          currentIndex={selectedPointIdx}
+          label={label}
+          onSelect={setSelectedPointIdx}
+          points={refPoints.length as 4 | 8}
+        />
+      )}
     </Flex>
   );
   const imageDisplayNode = (

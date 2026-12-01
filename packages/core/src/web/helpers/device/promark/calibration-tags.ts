@@ -7,10 +7,10 @@ import { dpmm } from '@core/app/actions/beambox/constant';
  */
 export const TAG_SIZE_MM = 20;
 
-const TAG_CELLS = 6;
+export const TAG_CELLS = 6;
 
 /** id → engraved cells; generated with cv2.aruco.generateImageMarker and decoded back from the drawing */
-const TAG_PATHS: Record<number, string> = {
+export const TAG_PATHS: Record<number, string> = {
   0: 'M0 0h6v1h-6zM0 1h1v1h-1zM2 1h1v1h-1zM5 1h1v1h-1zM0 2h2v1h-2zM3 2h1v1h-1zM5 2h1v1h-1zM0 3h3v1h-3zM5 3h1v1h-1zM0 4h3v1h-3zM4 4h2v1h-2zM0 5h6v1h-6z',
   1: 'M0 0h6v1h-6zM0 1h6v1h-6zM0 2h1v1h-1zM5 2h1v1h-1zM0 3h1v1h-1zM2 3h2v1h-2zM5 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h2v1h-2zM0 5h6v1h-6z',
   2: 'M0 0h6v1h-6zM0 1h3v1h-3zM5 1h1v1h-1zM0 2h3v1h-3zM5 2h1v1h-1zM0 3h3v1h-3zM4 3h2v1h-2zM0 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM0 5h6v1h-6z',

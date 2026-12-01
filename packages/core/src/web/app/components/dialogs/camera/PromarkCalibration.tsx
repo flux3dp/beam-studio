@@ -31,6 +31,7 @@ import showNotEnoughMarksAlert from './common/showNotEnoughMarksAlert';
 import SolvePnP from './common/SolvePnP';
 import Title from './common/Title';
 import type { RenderWrapper } from './common/types';
+import PromarkTagFigure from './PromarkTagFigure';
 
 /* eslint-disable perfectionist/sort-enums */
 enum Steps {
@@ -364,14 +365,12 @@ const PromarkCalibration = ({
   if (step === Steps.SOLVE_PNP_INSTRUCTION) {
     return (
       <Instruction
-        animationSrcs={[
-          { src: 'video/promark-calibration/3-align.webm', type: 'video/webm' },
-          { src: 'video/promark-calibration/3-align.mp4', type: 'video/mp4' },
-        ]}
         buttons={[
           { label: tCali.back, onClick: handleStepBack },
           { label: tCali.next, onClick: () => setStep(Steps.SOLVE_PNP), type: 'primary' },
         ]}
+        // stands in for the dot animation of the former flow until a tag one exists
+        contentAfterAnimation={<PromarkTagFigure width={workareaWidth} />}
         onClose={() => onClose(false)}
         renderWrapper={renderWrapper}
         steps={[tCali.promark_align_corners_step, tCali.solve_pnp_step2]}
@@ -400,6 +399,9 @@ const PromarkCalibration = ({
         }}
         params={calibratingParam.current}
         refPoints={outerCorners}
+        renderPointIndicator={({ currentIndex, onSelect }) => (
+          <PromarkTagFigure onSelect={onSelect} selectedIndex={currentIndex} width={workareaWidth} />
+        )}
         renderWrapper={renderWrapper}
         title={tCali.promark_align_corners_title}
         titleLink={tCali.promark_help_link}

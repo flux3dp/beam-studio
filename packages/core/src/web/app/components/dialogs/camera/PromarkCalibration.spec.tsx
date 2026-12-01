@@ -73,8 +73,9 @@ jest.mock(
 jest.mock('./common/downloadCalibrationFile', () => jest.fn());
 jest.mock('./common/Calibration', () => () => <div data-testid="calibration" />);
 jest.mock('./common/Title', () => ({ title }: any) => <span>{title}</span>);
-jest.mock('./common/SolvePnP', () => ({ initialPoints, onBack, refPoints }: any) => (
+jest.mock('./common/SolvePnP', () => ({ initialPoints, onBack, refPoints, renderPointIndicator }: any) => (
   <div data-testid="solve-pnp">
+    {renderPointIndicator?.({ currentIndex: 1, onSelect: () => {} })}
     {JSON.stringify(refPoints)}
     <span data-testid="initial-points">{JSON.stringify(initialPoints ?? null)}</span>
     <button onClick={onBack} type="button">
@@ -217,6 +218,8 @@ describe('PromarkCalibration automatic solve step', () => {
     fireEvent.click(utils.getByText(t.next));
 
     expect(utils.getByTestId('solve-pnp')).toHaveTextContent(JSON.stringify(getTagOuterCorners(220)));
+    // the tag sheet stands beside the photo in place of the plain point indicator
+    expect(utils.getByTestId('solve-pnp').querySelector('svg')).toBeInTheDocument();
 
     // the found tags start at their own outer corners (image points here are the bed points moved by 1000 in x)
     const initialPoints = JSON.parse(utils.getByTestId('initial-points').textContent!);
