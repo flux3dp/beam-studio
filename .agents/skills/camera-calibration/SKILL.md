@@ -213,8 +213,11 @@ the automatic step's `ProcessingDialog` shows as a modal over it). PRD `docs/prd
   cannot be a stray, and the rms carries the burn spread and the `k` / `d` fit). The step is replaced in the
   step history, not pushed (`leaveAutoStep`), so Back never runs it again. Missing tag → PUT_PAPER +
   `showNotEnoughMarksAlert` (found of 4); repeated id → `auto_solve_pnp_duplicate_tags` (fresh sheet).
-- The manual SOLVE_PNP and CHECK_PNP use the four outer tag corners; the manual corner finding falls back to
-  where the stored pose projects them. Spec: `PromarkCalibration.spec.tsx`.
+- The manual SOLVE_PNP and CHECK_PNP use the four outer tag corners. After a missing tag, `pairTags` returns
+  `initialPoints` (found tags' outer corners as detected, a missing one from an affine fit to the found corners)
+  and SolvePnP starts from them without corner finding — never let the corner finding run on a tag sheet: it
+  snaps to screw holes, reflections and dark tag cells. `useCamera` hands `firstImageArgs` to the first picture
+  on both the device and the USB path. Spec: `PromarkCalibration.spec.tsx`, `calibration-tags.spec.ts`.
 
 **Calibration task files**: the PUT_PAPER tasks are pre-exported fcode in `assets/fcode/*.fc`, sent by
 `deviceMaster.doCalibration` (which adds `IGNORE_AIR_ASSIST_WARNING` to v2+ FILE metadata at send time).

@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in 2.7.5 with fluxghost 2.5.9 (branch `feat/auto-pnp-tags`). Decisions 1 to 7 settled; three test engravings measured on one MOPA 100 W unit (220 mm lens, 2026-11-27, §11). Pending: hardware run of the implemented dialog (T7), the other lenses and laser sources (decisions 1, 8) |
+| **Status** | Implemented in 2.7.5 with fluxghost 2.5.9 (branch `feat/auto-pnp-tags`). Decisions 1 to 7 settled; three test engravings measured on one MOPA 100 W unit (220 mm lens, 2026-11-27, §11). Hardware run of the dialog on that unit passed 2026-12-01 (A1, A3, A4, A7; §11.7). Pending: the other lenses (A2) and laser sources (decisions 1, 8), A6 |
 | **Author** | Beam Studio team |
 | **Created** | 2026-11-27 |
 | **Target product** | Beam Studio (desktop + web), fluxghost 2.5.9 (new `auto_pnp_tags` command; 2.5.9 is not released yet, so the tag is moved) |
 | **Owner area** | Promark camera calibration dialog, fluxghost camera calibration API |
-| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/PromarkCalibration.tsx` (+ `.spec.tsx`), `camera/common/SolvePnP.tsx`, `camera/common/CheckPnP.tsx`, `camera/common/ProcessingDialog.tsx`, `camera/common/showNotEnoughMarksAlert.ts`; tags: `packages/core/src/web/helpers/device/promark/calibration-tags.ts` (layout, scene, pairing); engraving task: `packages/core/src/web/helpers/device/promark/calibration.ts` (`loadCameraCalibrationTagTask`, `getTagLayerParams`); webcam: `packages/core/src/web/helpers/webcam-helper.ts`, `helpers/device/promark/camera-rotation.ts`; API client: `packages/core/src/web/helpers/api/camera-calibration.ts` (`autoPnPTags`) |
+| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/PromarkCalibration.tsx` (+ `.spec.tsx`), `camera/common/SolvePnP.tsx`, `camera/common/CheckPnP.tsx`, `camera/common/useCamera.ts`, `camera/common/ProcessingDialog.tsx`, `camera/common/showNotEnoughMarksAlert.ts`; tags: `packages/core/src/web/helpers/device/promark/calibration-tags.ts` (layout, scene, pairing); engraving task: `packages/core/src/web/helpers/device/promark/calibration.ts` (`loadCameraCalibrationTagTask`, `getTagLayerParams`); webcam: `packages/core/src/web/helpers/webcam-helper.ts`, `helpers/device/promark/camera-rotation.ts`; API client: `packages/core/src/web/helpers/api/camera-calibration.ts` (`autoPnPTags`) |
 | **Companion PRD** | `docs/prd/auto-solve-pnp.md` (phases 1 and 2: `fbm2`, laser head, `ado1`, wide-angle). Its decision 12 records why the dot pattern does not work on Promark |
 | **External repos** | fluxghost: `fluxghost/api/camera_calibration.py`, `fluxghost/utils/camera/auto_pnp.py` (`undistort_centers`), `docs/api/camera-calibration.md`, `tests/usage/`, `tools/ws_smoke.py` |
 | **Playground** | `~/Desktop/experiment-data/auto-pnp/fpm1-220/tags/` (tag SVGs, `make_tags.py`, `detect_tags.py`, frames, `NOTES.txt`); not in the repo |
@@ -90,7 +90,8 @@ wrapper; finishing continues the setup.
 **A4 Missing tag (S4).** Cover one tag with paper after the engraving (Skip the engraving on a
 second run with the sheet in place). Expected: the alert names the number found (3 of 4) with
 Cancel and Calibrate Manually; Cancel returns to `PUT_PAPER`; Calibrate Manually opens the manual
-steps with the found corners already placed (decision 3).
+steps with the outer corners of the found tags already in place and the missing one 1 to 2 mm off
+(decision 3).
 
 **A6 Turned camera.** Run A1 with the rotation choice the unit was calibrated with, then a second
 unit or a stored flag of the other kind if available. Expected: both solve; the check step grid
@@ -109,6 +110,8 @@ Edge cases:
 | Webcam gives no frame | The existing `connectWebcam` timeout (5 s), then the failure alert |
 | Over-exposed engraving | Found (§11.1: the engraving saturates at 253 and is still found in every frame) |
 | Dust, old dots, text on the sheet | Never taken for a tag: a candidate must have the square border and decode to one of the four ids. Every frame of §11 had a few rejected candidates and no false tag |
+| A bright line touching a tag (an old engraving, the edge of another sheet) | That tag is not found: the line joins the tag's bright border into one shape, which is no square (§11.7). 3 of 4, then the manual steps |
+| Light coming in at a slant (door or shield open) | The black card reflects and turns grey around the tags; the bottom tags are lost first (§11.7). Close the door before shooting |
 | Skip at `PUT_PAPER` on a sheet engraved for another lens (one set, ids right, positions wrong) | Solves to a wrong pose without any error or high residual; the grid at `CHECK_PNP` does not line up with the engraving and the user goes back. The manual flow has the same case |
 
 ## 6. Must not change
@@ -120,6 +123,7 @@ Edge cases:
 | `constants/fisheyeCameraConstants.ts` | `promarkPnPPoints` removed with the dot engraving (its only users are `PromarkCalibration.tsx`'s `SOLVE_PNP` and `CHECK_PNP`); the other models' points untouched |
 | `camera/common/SolvePnP.tsx`, `CheckPnP.tsx` | all dialogs — not changed; Promark passes other `refPoints` / `initialPoints` |
 | `webcam-helper.ts` | preview, calibration — not changed |
+| `camera/common/useCamera.ts` | `SolvePnP`, `CheckPnP`, `Calibration`, `useLiveFeed` — the device camera path is unchanged. The USB path now hands `firstImageArgs` to the first picture as the device path does; only `SolvePnP` passes them, so before this the Promark manual steps ignored their `initialPoints` |
 | `PromarkCalibration.tsx` | `camera/index.tsx` (`showPromarkCalibration`), `InitCameraCalibration.tsx` — same props, same steps before `PUT_PAPER`. In the machine setup the automatic step shows as a modal over the setup page (`ProcessingDialog` takes no `renderWrapper`), as the other models' automatic steps do |
 | `app/lang/*.ts` (key added) | No existing key changed: `calibration.auto_solve_pnp_duplicate_tags` added in 23 languages (21 machine-drafted) |
 | fluxghost `camera_calibration.py` | every dialog — one command added to `cmd_mapping` |
@@ -164,8 +168,8 @@ one frame with `getPicture({ rotate180 })` → `auto_pnp_tags` → pair corners 
 (decision 4). Skip at `PUT_PAPER` (a sheet already engraved) goes to the same step. The webcam
 is connected for the one frame and released (`webcamHelper.connectWebcam` → `getPicture` → `end`).
 `doPromarkCalibration` returns once the engraving has finished (`waitTillStatusPredicate`), so
-the frame can follow at once. The manual steps after a failure drag the four outer tag corners
-(decision 3). The dialog stops after the photo and after the detection when it was closed
+the frame can follow at once. The manual steps after a failure drag the four outer tag corners,
+starting from the found tags (decision 3). The dialog stops after the photo and after the detection when it was closed
 (lesson of the #1063 reviews). The step runs once on mount, so it is replaced in the step history
 rather than pushed on it (`leaveAutoStep`): Back from `CHECK_PNP` or from the manual steps leads
 to `PUT_PAPER`, never into a second run.
@@ -204,7 +208,10 @@ log. Fails: `NO_DATA` without stored `k` (as `auto_pnp_detect`). Detector: `DICT
 
 Frontend: `pairTags(tags, width)` (`calibration-tags.ts`) gives `{ success: true, imgPoints, refPoints }`
 (16 each) or `{ success: false, reason: 'NOT_ENOUGH_MARKS' | 'DUPLICATE_TAG', found }`; a repeated
-id wins over a missing one, since the remedy is a fresh sheet. The dialog logs `rejected`, the ids
+id wins over a missing one, since the remedy is a fresh sheet. `NOT_ENOUGH_MARKS` also carries
+`initialPoints` when at least one tag was found: the four outer corners in layout order, a found
+tag's as detected, a missing one through a least-squares affine map fitted to the found corners
+(bed → image). The dialog logs `rejected`, the ids
 found and the corner rms `solvePnPCalculate` returns. The centre rms is not computed: it needs
 the tag centres projected with the solved pose, one more backend call for a value nothing reads
 yet; add it with a gate if one is ever wanted.
@@ -234,6 +241,13 @@ yet; add it with a gate if one is ever wanted.
    ones that the frontend has no tool for. The manual steps run their usual corner finding
    (`solve_pnp_find_corners`), which falls back to the positions the stored pose projects when
    no dot is near them (`camera_calibration.py`), so the user drags from about 1 to 2 mm off.
+   **Amended 2026-12-01 (hardware, §11.7):** that fallback rarely happens. Next to a tag there is
+   nearly always something bright (the bed's screw holes, a reflection, a dark cell of the tag
+   itself), and the corner finding snapped the points onto it. The found tags now place their own
+   outer corners as detected, and a missing corner comes from a least-squares affine map fitted to
+   the found corners: 0.9 to 2.1 mm off on the measured unit, where a homography gave 1.7 to
+   3.9 mm. With no tag found the manual steps keep their corner finding. Fixing it also needed
+   `useCamera` to hand `firstImageArgs` to the first USB picture (§6).
 4. ~~**Telling an old backend.**~~ Settled 2026-11-27: not needed. Promark runs only in the
    desktop app (the web version has no Swiftray), and the desktop app ships with its own
    fluxghost, so the backend always has `auto_pnp_tags`. No probe, no dot fallback.
@@ -344,7 +358,31 @@ ones (same values as on 2026-11-19).
   residual when the model already misses by that much, so the rms is no gate. The stored pose
   (a manual calibration after 2026-11-19) predicts the tags within 1.2 to 1.5 mm.
 
+### 11.7 Hardware run of the dialog (same unit, 220 mm lens, 2026-12-01)
+
+- Engraving at P60 / S3000 / interval 0.03 mm took about 2 minutes: about 2,700 fill lines, each
+  with its galvo jump and laser on / off delays. Interval 0.06 would halve it (follow-up below).
+- First run, 3 of 4: an old engraving on the sheet drew a bright line along the bottom edge of
+  tag 4. In the adaptive threshold the line joined the tag's border, so no candidate square came
+  out (none was rejected near it either). Masking the line beside the tag gave all four.
+- Second run on a clean sheet, 2 of 4: the door was open and light came in at a slant. Around the
+  bottom tags the card read 150 to 230 grey instead of about 45 (top) and 90 to 100 (bottom,
+  light through the green shield); tag 6 still decoded to the right cells, but at 150 to 210
+  against 250. No detector setting (threshold constant, CLAHE, margin) recovered it.
+- Door closed: 4 of 4 on the native frame and on the 2400 × 1600 crop; corner rms 2.04 px, about
+  0.87 mm at 2.3 px/mm, against 0.76 mm offline (§11.6). The grid lined up; saved.
+- Manual steps after a missing tag (before decision 3 was settled again): the corner finding
+  snapped the points to the bed's screw holes, a reflection and a dark cell of tag 4, though the
+  stored pose put them on the tag corners. Predicting each tag's outer corner from the other
+  three: affine 0.9 to 2.1 mm, homography 1.7 to 3.9 mm (the three small clusters let it fit
+  noise).
+
 ## 12. Risks & follow-ups
+
+- Engraving time (about 2 min on MOPA 100 W, §11.7): try fill interval 0.06 on one sheet, and
+  keep it if the cells still fill and the tags are found.
+- Light: a lit room with the door open defeats the black card (§11.7). Nothing in the flow says
+  to close the door before the photo.
 
 - Other lenses not measured (decision 1).
 - One unit, one sheet, one light. A second unit, a lit room and the other sources are untested
@@ -357,8 +395,8 @@ ones (same values as on 2026-11-19).
 |---|---|---|
 | T1 | fluxghost `TestTags`: the first engraving (as Beam Studio sends it) gives ids 8, 9, 6, 4 with the 16 corners in order; a frame without tags gives none; the command over the websocket, `NO_DATA` first | §8 |
 | T2 | fluxghost `TestTags`: the three-set frame gives every id three times | decision 7 |
-| T3 | Jest `calibration-tags.spec.ts`: every layout symmetric, corners clockwise per tag, the scene in scene px with the layer parameters, every tag's border engraved; `pairTags` orders by the layout, ignores other ids, fails on a missing or a repeated id. `calibration.spec.ts`: parameters per source | §7.1, §7.3, decisions 7, 8 |
+| T3 | Jest `calibration-tags.spec.ts`: every layout symmetric, corners clockwise per tag, the scene in scene px with the layer parameters, every tag's border engraved; `pairTags` orders by the layout, ignores other ids, fails on a missing or a repeated id; a missing one starts the manual steps from the found tags (the affine fit places the missing corner), none found gives no start. `calibration.spec.ts`: parameters per source | §7.1, §7.3, decisions 7, 8 |
 | T4 | Jest `PromarkCalibration.spec.tsx`: engrave (or Skip) → one turned frame → `CHECK_PNP` with no drag screen; closing while shooting sends nothing further; an error never leaves the spinner | A1, A7b |
 | T5 | Jest `PromarkCalibration.spec.tsx`: Back from `CHECK_PNP` returns to `PUT_PAPER` without a new photo; a run after a failed one starts from its own photo | A7a, A7c |
-| T6 | Jest `PromarkCalibration.spec.tsx`: a missing tag rests on `PUT_PAPER` with 3 of 4; the manual steps get the four outer corners, and Back from them leads to `PUT_PAPER`; a repeated id asks for a fresh sheet | A4, decisions 3, 7 |
-| T7 | Hardware: A1 to A4 on the 220 mm lens, then A2 per lens | A1–A4 |
+| T6 | Jest `PromarkCalibration.spec.tsx`: a missing tag rests on `PUT_PAPER` with 3 of 4; the manual steps get the four outer corners and start from the found tags, and Back from them leads to `PUT_PAPER`; a repeated id asks for a fresh sheet. `useCamera.spec.tsx`: the USB first picture gets `firstImageArgs` | A4, decisions 3, 7 |
+| T7 | Hardware: A1 to A4 on the 220 mm lens, then A2 per lens. 2026-12-01, MOPA 100 W, 220 mm: A1 (door closed, rms 2.04 px), A3, A4 (manual start on the found tags), A7 passed; A2 and A6 not run (§11.7) | A1–A4 |
