@@ -38,16 +38,16 @@ jest.mock('@core/app/actions/progress-caller', () => ({}));
 import fontHelper, { refreshWebFontCatalog } from './fontHelper';
 
 const catalogEntry = (overrides: Partial<WebFontCatalogEntry> = {}): WebFontCatalogEntry => ({
-  displayName: '大波浪圓體',
-  family: 'Pop Gothic CJK TC',
-  fileName: 'PopGothicCjkTc-Bold.ttf',
+  displayName: '目錄測試體',
+  family: 'Catalog Test Sans',
+  fileName: 'CatalogTestSans-Bold.ttf',
   fontkitError: false,
   hidden: false,
   italic: false,
-  postscriptName: 'PopGothicCjkTc-Bold',
-  previewUrl: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/font-preview/Pop%20Gothic%20CJK%20TC.svg',
+  postscriptName: 'CatalogTestSans-Bold',
+  previewUrl: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/font-preview/Catalog%20Test%20Sans.svg',
   style: 'Bold',
-  url: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/PopGothicCjkTc-Bold.ttf',
+  url: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/CatalogTestSans-Bold.ttf',
   weight: 700,
   ...overrides,
 });
@@ -86,7 +86,7 @@ describe('fontHelper web font catalog', () => {
     for (const queryByLang of [true, false]) {
       const names = postscriptNames(fontHelper.getAvailableFonts({ queryByLang }));
 
-      expect(names).toContain('PopGothicCjkTc-Bold');
+      expect(names).toContain('CatalogTestSans-Bold');
       expect(names).toContain('MonotypeSans');
     }
     expect(onFontListChange).toHaveBeenCalledTimes(1);
@@ -96,17 +96,17 @@ describe('fontHelper web font catalog', () => {
     mockRefresh.mockResolvedValueOnce([catalogEntry()]);
     await refreshWebFontCatalog();
 
-    const font = fontHelper.findFont({ postscriptName: 'PopGothicCjkTc-Bold' });
+    const font = fontHelper.findFont({ postscriptName: 'CatalogTestSans-Bold' });
 
-    expect(fontHelper.getFontName(font)).toBe('大波浪圓體');
-    expect(fontHelper.getWebFontPreviewUrl('Pop Gothic CJK TC')).toBe(catalogEntry().previewUrl);
+    expect(fontHelper.getFontName(font)).toBe('目錄測試體');
+    expect(fontHelper.getWebFontPreviewUrl('Catalog Test Sans')).toBe(catalogEntry().previewUrl);
   });
 
   test('a hidden font is out of the menu but still found for saved files', async () => {
     mockRefresh.mockResolvedValueOnce([catalogEntry({ hidden: true })]);
     await refreshWebFontCatalog();
 
-    expect(postscriptNames(fontHelper.getAvailableFonts())).not.toContain('PopGothicCjkTc-Bold');
-    expect(fontHelper.findFont({ postscriptName: 'PopGothicCjkTc-Bold' }).family).toBe('Pop Gothic CJK TC');
+    expect(postscriptNames(fontHelper.getAvailableFonts())).not.toContain('CatalogTestSans-Bold');
+    expect(fontHelper.findFont({ postscriptName: 'CatalogTestSans-Bold' }).family).toBe('Catalog Test Sans');
   });
 });

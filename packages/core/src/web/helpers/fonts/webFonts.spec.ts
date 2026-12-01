@@ -10,17 +10,18 @@ jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
 
 const S3 = 'https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/';
 
+/** A catalog-only font: never bundled, so merge rules for new fonts apply (a bundled name would be an override). */
 const entry = (overrides: Partial<WebFontCatalogEntry> = {}): WebFontCatalogEntry => ({
-  displayName: '大波浪圓體',
-  family: 'Pop Gothic CJK TC',
-  fileName: 'PopGothicCjkTc-Bold.ttf',
+  displayName: '目錄測試體',
+  family: 'Catalog Test Sans',
+  fileName: 'CatalogTestSans-Bold.ttf',
   fontkitError: false,
   hidden: false,
   italic: false,
-  postscriptName: 'PopGothicCjkTc-Bold',
+  postscriptName: 'CatalogTestSans-Bold',
   style: 'Bold',
   supportLangs: ['zh-tw'],
-  url: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/PopGothicCjkTc-Bold.ttf',
+  url: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/CatalogTestSans-Bold.ttf',
   weight: 700,
   ...overrides,
 });
@@ -68,27 +69,27 @@ describe('webFonts catalog merge', () => {
     const webFonts = load();
 
     expect(postscriptNames(webFonts.getAvailableFonts())).toContain('PassengersScript-Regular');
-    expect(webFonts.allFontNames.has('Pop Gothic CJK TC')).toBe(false);
+    expect(webFonts.allFontNames.has('Catalog Test Sans')).toBe(false);
   });
 
   test('the cached catalog is merged before the module is used', () => {
     const webFonts = load([entry()]);
 
-    expect(webFonts.allFontNames.has('Pop Gothic CJK TC')).toBe(true);
+    expect(webFonts.allFontNames.has('Catalog Test Sans')).toBe(true);
     expect(webFonts.getAvailableFonts('zh-tw').at(-1)).toMatchObject({
-      family: 'Pop Gothic CJK TC',
-      postscriptName: 'PopGothicCjkTc-Bold',
+      family: 'Catalog Test Sans',
+      postscriptName: 'CatalogTestSans-Bold',
       url: entry().url,
     });
-    expect(postscriptNames(webFonts.getAvailableFonts('en'))).not.toContain('PopGothicCjkTc-Bold');
-    expect(webFonts.getCatalogDisplayName('Pop Gothic CJK TC')).toBe('大波浪圓體');
+    expect(postscriptNames(webFonts.getAvailableFonts('en'))).not.toContain('CatalogTestSans-Bold');
+    expect(webFonts.getCatalogDisplayName('Catalog Test Sans')).toBe('目錄測試體');
   });
 
   test('mergeCatalog replaces the previous catalog', () => {
     const webFonts = load([entry()]);
 
     webFonts.mergeCatalog([entry({ family: 'Other', postscriptName: 'Other-Regular' })]);
-    expect(webFonts.allFontNames.has('Pop Gothic CJK TC')).toBe(false);
+    expect(webFonts.allFontNames.has('Catalog Test Sans')).toBe(false);
     expect(webFonts.allFontNames.has('Other')).toBe(true);
     expect(webFonts.allFontNames.has('passengers script')).toBe(true);
   });
@@ -96,10 +97,10 @@ describe('webFonts catalog merge', () => {
   test('hidden fonts resolve but stay out of the menu', () => {
     const webFonts = load([entry({ hidden: true })]);
 
-    expect(webFonts.allFontNames.has('Pop Gothic CJK TC')).toBe(true);
-    expect(postscriptNames(webFonts.getAvailableFonts('zh-tw'))).not.toContain('PopGothicCjkTc-Bold');
+    expect(webFonts.allFontNames.has('Catalog Test Sans')).toBe(true);
+    expect(postscriptNames(webFonts.getAvailableFonts('zh-tw'))).not.toContain('CatalogTestSans-Bold');
     expect(postscriptNames(webFonts.getAvailableFonts(undefined, { includeHidden: true }))).toContain(
-      'PopGothicCjkTc-Bold',
+      'CatalogTestSans-Bold',
     );
   });
 
@@ -107,8 +108,8 @@ describe('webFonts catalog merge', () => {
     const webFonts = load([entry(), entry({ displayName: 'second copy' })]);
     const all = postscriptNames(webFonts.getAvailableFonts());
 
-    expect(all.filter((name) => name === 'PopGothicCjkTc-Bold')).toHaveLength(1);
-    expect(webFonts.getCatalogDisplayName('Pop Gothic CJK TC')).toBe('大波浪圓體');
+    expect(all.filter((name) => name === 'CatalogTestSans-Bold')).toHaveLength(1);
+    expect(webFonts.getCatalogDisplayName('Catalog Test Sans')).toBe('目錄測試體');
   });
 
   test('a bundled font takes only presentation fields from the catalog', () => {
@@ -140,7 +141,7 @@ describe('webFonts catalog merge', () => {
 
     const webFonts = load([entry({ fontkitError: true })]);
 
-    expect(postscriptNames(webFonts.getAvailableFonts('zh-tw'))).not.toContain('PopGothicCjkTc-Bold');
+    expect(postscriptNames(webFonts.getAvailableFonts('zh-tw'))).not.toContain('CatalogTestSans-Bold');
   });
 
   test('@font-face uses the catalog URL, and the S3 path for bundled fonts', () => {
@@ -156,9 +157,11 @@ describe('webFonts catalog merge', () => {
   });
 
   test('catalog previews are kept per family', () => {
-    const webFonts = load([entry({ previewUrl: 'https://bucket.test/font-preview/Pop.svg' })]);
+    const webFonts = load([entry({ previewUrl: 'https://bucket.test/font-preview/CatalogTestSans.svg' })]);
 
-    expect(webFonts.getCatalogPreviewUrl('Pop Gothic CJK TC')).toBe('https://bucket.test/font-preview/Pop.svg');
+    expect(webFonts.getCatalogPreviewUrl('Catalog Test Sans')).toBe(
+      'https://bucket.test/font-preview/CatalogTestSans.svg',
+    );
     expect(webFonts.getCatalogPreviewUrl('passengers script')).toBeUndefined();
   });
 });
