@@ -7,6 +7,7 @@ import { sprintf } from 'sprintf-js';
 import alertCaller from '@core/app/actions/alert-caller';
 import { boundaryDrawer } from '@core/app/actions/canvas/boundaryDrawer';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import DeviceConstants from '@core/app/constants/device-constants';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { checkHexa2GalvoDev } from '@core/helpers/checkFeature';
@@ -84,8 +85,8 @@ export const GalvoSettings = ({ device, initData, initOffsets, module, onClose }
   const run = async (action: GalvoAction, label: string, body: () => Promise<void>) => {
     // Entering the control task is refused while a job runs, and forcing it would leave the one
     // connection to the galvo card waiting on a lock the player holds until the card is restarted
-    // under the running job. The same check the dialog opened with says so in words the operator
-    // already knows, and offers to stop the job.
+    // under the running job. The dialog opened only after the same check stopped any job, so here
+    // it is the camera preview and the background tasks it takes the machine back from.
     if (!(await checkDeviceStatus(device))) return;
 
     setPending(action);
@@ -331,10 +332,14 @@ export const showGalvoSettings = async (device: IDeviceInfo, module: GalvoModule
   const initData = await getGalvoConfig(module, { useCache: false });
   const [offsetX, offsetY] = await getModuleOffsets({ module, useCache: false, workarea: device.model });
 
+  // `device` is the discovery snapshot taken before the check: if a job was running, the check has
+  // just stopped it, yet the snapshot still says running and every button would offer to stop it
+  // again. Past the check the machine is idle. The live status is no use instead: once a button
+  // has entered the control task the machine reports TASK_RAW, which the check would offer to kick.
   addDialogComponent(
     id,
     <GalvoSettings
-      device={device}
+      device={{ ...device, st_id: DeviceConstants.status.IDLE }}
       initData={initData}
       initOffsets={{ x: offsetX, y: offsetY }}
       module={module}
