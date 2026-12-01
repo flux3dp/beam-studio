@@ -45,6 +45,14 @@ jest.mock('@core/app/stores/googleFontStore/utils/detection', () => ({
   isLocalOrWebFont: (...args: any[]) => mockIsLocalOrWebFont(...args),
 }));
 
+const mockHasWebFontCatalog = jest.fn();
+const mockWaitForWebFontCatalog = jest.fn();
+
+jest.mock('./webFontCatalog', () => ({
+  hasCache: () => mockHasWebFontCatalog(),
+  waitForReady: (...args: any[]) => mockWaitForWebFontCatalog(...args),
+}));
+
 jest.mock('./webFonts.google', () => ({
   applyStyle: (...args: any[]) => mockApplyStyle(...args),
   getAvailableFonts: (...args: any[]) => mockGetAvailableFonts(...args),
@@ -81,6 +89,9 @@ describe('googleFontService', () => {
     mockIsNetworkAvailable.mockReturnValue(true);
     mockIsGoogleFontLoaded.mockReturnValue(false);
     mockIsLocalOrWebFont.mockReturnValue(false);
+    // Default: a web font catalog is cached, so unknown families are treated as Google fonts (today's behaviour).
+    mockHasWebFontCatalog.mockReturnValue(true);
+    mockWaitForWebFontCatalog.mockResolvedValue(undefined);
     useStorageStore.getState().set('font-history', []);
     useStorageStore.getState().set('active-lang', 'en');
   });
@@ -204,6 +215,63 @@ describe('googleFontService', () => {
 
       expect(() => loadContextGoogleFonts()).not.toThrow();
       spy.mockRestore();
+    });
+  });
+
+  describe('before any web font catalog was fetched (remote-web-font-catalog PRD §8.3)', () => {
+    beforeEach(() => {
+      mockHasWebFontCatalog.mockReturnValue(false);
+      mockGetFallbackFont.mockReturnValue('Times New Roman, serif');
+      mockGetFallbackPostScriptName.mockReturnValue('TimesNewRomanPSMT');
+    });
+
+    it('waits up to 3 s for the catalog before classifying fonts in an opened file', async () => {
+      let arrive: () => void;
+
+      mockWaitForWebFontCatalog.mockReturnValueOnce(new Promise<void>((resolve) => (arrive = resolve)));
+      mountSvgContext([makeTextElement({ 'font-family': 'Roboto' })]);
+
+      const done = loadContextGoogleFonts();
+
+      expect(mockWaitForWebFontCatalog).toHaveBeenCalledWith(3000);
+      expect(mockLoadGoogleFont).not.toHaveBeenCalled();
+      arrive!();
+      await done;
+      expect(mockLoadGoogleFont).toHaveBeenCalledWith('Roboto');
+    });
+
+    it('does not rewrite unknown fonts in a file opened offline', async () => {
+      mockIsNetworkAvailable.mockReturnValue(false);
+
+      const textElem = makeTextElement({
+        'font-family': 'Pop Gothic CJK TC',
+        'font-postscript-name': 'PopGothic-Bold',
+      });
+
+      mountSvgContext([textElem]);
+      await loadContextGoogleFonts();
+
+      expect(textElem.getAttribute('font-family')).toBe('Pop Gothic CJK TC');
+      expect(textElem.getAttribute('font-postscript-name')).toBe('PopGothic-Bold');
+      expect(mockGetFallbackFont).not.toHaveBeenCalled();
+    });
+
+    it('does not drop unknown fonts from history offline', () => {
+      mockGetAvailableFonts.mockReturnValue([]);
+      mockIsNetworkAvailable.mockReturnValue(false);
+      useStorageStore.getState().set('font-history', ['Arial', 'Pop Gothic CJK TC']);
+
+      loadAllInitialGoogleFonts('en', []);
+
+      expect(useStorageStore.getState()['font-history']).toEqual(['Arial', 'Pop Gothic CJK TC']);
+    });
+
+    it('does not wait when a catalog is cached', async () => {
+      mockHasWebFontCatalog.mockReturnValue(true);
+      mountSvgContext([]);
+      await loadContextGoogleFonts();
+
+      expect(mockWaitForWebFontCatalog).not.toHaveBeenCalled();
     });
   });
 

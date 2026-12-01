@@ -37,7 +37,7 @@ import type { GeneralFont, GoogleFont, IFontQuery } from '@core/interfaces/IFont
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
-import { getGlyphCharRanges, loadGoogleFont, loadWebFont } from './font-funcs.util';
+import { getGlyphCharRanges, loadGoogleFont, loadWebFont, memoize, pickFontDisplayName } from './font-funcs.util';
 
 let svgCanvas: ISVGCanvas;
 let svgedit: any;
@@ -69,24 +69,6 @@ type IConvertInfo = null | {
   transform: null | string;
 };
 
-// a simple memoize function that takes in a function
-// and returns a memoized function
-const memoize = <T extends (arg: any) => any>(fn: T): T => {
-  const cache: Record<string, ReturnType<T>> = {};
-
-  return ((...args: Parameters<T>): ReturnType<T> => {
-    const n = args[0];
-
-    if (n in cache) return cache[n];
-
-    const result = fn(n);
-
-    cache[n] = result;
-
-    return result;
-  }) as T;
-};
-
 let fontNameMapObj: Record<string, string> = storage.get('font-name-map') || {};
 
 if (fontNameMapObj.navigatorLang !== navigator.language) {
@@ -99,12 +81,8 @@ const fontNameMap = new Map<string, string>();
 let lowercaseFontFamilyMap: Map<string, string> | null = null;
 
 // Cache computed family lists per variant; the underlying font list only changes
-// when monotype fonts finish loading or the active language changes
+// when monotype fonts finish loading, the web font catalog arrives, or the active language changes
 const familiesCache = new Map<string, { families: string[]; lowercaseMap: Map<string, string> }>();
-const clearFamiliesCache = () => familiesCache.clear();
-
-eventEmitterFactory.createEventEmitter('font').on('GET_MONOTYPE_FONTS', clearFamiliesCache);
-useStorageStore.subscribe((state) => state['active-lang'], clearFamiliesCache);
 
 const requestAvailableFontFamilies = ({
   queryByLang = true,
@@ -122,13 +100,18 @@ const requestAvailableFontFamilies = ({
   // get all available fonts in local
   const fonts = fontHelper.getAvailableFonts({ queryByLang, withoutMonotype });
 
+  // Installed fonts keep their first name (naming them is costly); all others are renamed on each rebuild, unless an
+  // installed font provides the same family, whose name then stays as before.
+  const installedFamilies = new Set(fonts.filter((font) => 'path' in font).map((font) => font.family));
+
   fonts.forEach((font) => {
     const family = font.family!;
 
-    if (!fontNameMap.get(family)) {
-      const fontName = fontNameMapObj[family] ? fontNameMapObj[family] : fontHelper.getFontName(font);
-
-      fontNameMap.set(family, typeof fontName === 'string' ? fontName : family);
+    if ('path' in font ? !fontNameMap.get(family) : !installedFamilies.has(family)) {
+      fontNameMap.set(
+        family,
+        pickFontDisplayName(font, fontNameMapObj[family], (f) => fontHelper.getFontName(f)),
+      );
     }
   });
 
@@ -172,6 +155,15 @@ const getInstalledFontOfPostscriptName = memoize((postscriptName: string) => {
 
   return (fit.length > 0 ? fit : allFonts)[0];
 });
+
+// The lookups below are memoized too, and must forget their answers when the font list changes: a family or
+// postscript name looked up before its font arrived (a web font catalog published after this build, Monotype)
+// would otherwise keep an empty style list or a stand-in font for the rest of the session.
+const clearFontListCaches = () => {
+  familiesCache.clear();
+  getInstalledFontOfPostscriptName.clear();
+  requestFontsOfTheFontFamily.clear();
+};
 
 const getFontOfPostscriptName = (postscriptName: string): GeneralFont => {
   // A registered Google font wins over a bundled copy of the same face (Lobster-Regular is both): the
@@ -228,6 +220,9 @@ const requestFontsOfTheFontFamily = memoize((family: string) => {
 
   return fonts;
 });
+
+eventEmitterFactory.createEventEmitter('font').on('FONT_LIST_CHANGED', clearFontListCaches);
+useStorageStore.subscribe((state) => state['active-lang'], clearFontListCaches);
 
 /** Pin the local faces of every family used by text in the document (call after a file is loaded). */
 export const registerDocumentLocalFontFaces = (): void => {

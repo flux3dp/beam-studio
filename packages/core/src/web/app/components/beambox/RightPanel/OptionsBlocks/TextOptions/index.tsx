@@ -214,10 +214,10 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
   useEffect(() => {
     const handler = () => setFontFamilies(FontFuncs.requestAvailableFontFamilies());
 
-    eventEmitter.on('GET_MONOTYPE_FONTS', handler);
+    eventEmitter.on('FONT_LIST_CHANGED', handler);
 
     return () => {
-      eventEmitter.removeListener('GET_MONOTYPE_FONTS', handler);
+      eventEmitter.removeListener('FONT_LIST_CHANGED', handler);
     };
   }, []);
 
