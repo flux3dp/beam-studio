@@ -142,6 +142,7 @@ export type TFcodeOptionalConfig = Partial<{
    */
   galvo_fix_backlash: boolean;
   galvo_hseam_min_cost: boolean;
+  galvo_hseam_blend: number;
   galvo_hseam_min_cost_range: number;
   galvo_hseam_spread: number;
   galvo_hseam_walk: number;
@@ -149,7 +150,6 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_jump_delay_max: number;
   galvo_jump_delay_min: number;
   galvo_jump_speed: number;
-  galvo_kpass_blend: number;
   galvo_laser_off_delay: number;
   galvo_laser_on_delay: number;
   galvo_line_blend_emission: GalvoRunEmission;
@@ -196,6 +196,7 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_tone_min: number;
   /** gantry travel speed while a galvo layer runs, mm/min; ordinary layers keep using `ts` */
   galvo_ts: number;
+  galvo_vseam_blend: number;
   galvo_vseam_spread: number;
   galvo_vseam_walk: number;
   gc: boolean; // output gcode

@@ -69,6 +69,11 @@ export interface GalvoDevConfig {
   galvo_end_skip_visit: number;
   /** K-pass walk: horizontal seams follow the cheapest path through the picture, up to _range mm from their line. */
   galvo_hseam_min_cost: boolean;
+  /**
+   * K-pass walk: total width of a band around every cut of a horizontal seam, mm, in which a dot
+   * goes to the tile above or below at random (curve: galvo_dot_blend_profile). 0 is the plain cut.
+   */
+  galvo_hseam_blend: number;
   galvo_hseam_min_cost_range: number;
   /** K-pass walk: range and per-pass spread of the horizontal seams, mm. */
   galvo_hseam_spread: number;
@@ -82,11 +87,6 @@ export interface GalvoDevConfig {
   galvo_jump_delay_min: number;
   /** Galvo jump speed, mm/s. */
   galvo_jump_speed: number;
-  /**
-   * K-pass walk: total width of a band around every cut, mm, in which a dot goes to the tile on
-   * either side at random (curve: galvo_dot_blend_profile). 0 is the plain cut.
-   */
-  galvo_kpass_blend: number;
   /** Laser off delay, us. */
   galvo_laser_off_delay: number;
   /** Laser on delay, us. Negative fires the laser before the move. */
@@ -171,6 +171,8 @@ export interface GalvoDevConfig {
   /** Gantry travel speed while a galvo layer is running, mm/min. */
   galvo_ts: number;
   /** K-pass walk: range and per-pass spread of the vertical seams, mm. */
+  /** K-pass walk: the same band around every cut of a vertical seam, left or right, mm. */
+  galvo_vseam_blend: number;
   galvo_vseam_spread: number;
   galvo_vseam_walk: number;
 }
@@ -593,24 +595,39 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
       '一個區塊的佔比在帶內如何遞減。simple 全程固定一半，最粗糙。' +
       'granular 分四段走 0.75 / 0.5 / 0.5 / 0.25。' +
       'super-granular 分十段從 0.9 降到 0.1，最平滑但收斂最慢。linear 從 1 直線降到 0。' +
-      'K 趟＋漫步時，這是下一欄「隨機混合帶」的分配曲線（混合帶為 0 時沒有作用）；' +
+      'K 趟＋漫步時，這是「直縫／橫縫隨機混合帶」的分配曲線（兩者都是 0 時沒有作用）；' +
       'MOPA 黑紙的測試檔（test139～141）用的是 linear。',
   },
   {
     default: 0,
     group: 'blend',
-    key: 'galvo_kpass_blend',
+    key: 'galvo_vseam_blend',
     kind: 'number',
-    label: '隨機混合帶寬度',
+    label: '直縫隨機混合帶寬度',
     min: 0,
     step: 0.5,
     strategies: KW,
     tooltip:
-      '每條縫（每一趟的切點）兩側共這麼寬的帶子裡，每一顆點依上一欄的曲線隨機交給左右（或上下）其中一個區塊打，' +
+      '直縫（左右兩個區塊之間）每一趟的切點兩側共這麼寬的帶子裡，每一顆點依「點陣密度曲線」隨機交給左或右的區塊打，' +
       '不再只看落在切點的哪一邊。對位有誤差時，錯位不會集中成一條縫或重疊線，而是攤成帶內兩組點交錯的質感；' +
       '每顆點仍只打一次，總密度不變。隨機以點的位置決定，同一份文件每次匯出都一樣。' +
-      '帶子的一半會先從場鏡在區塊外的餘裕扣掉，漫步、最小成本路徑與各趟偏移只能用剩下的空間' +
+      '帶子的一半會先從場鏡在區塊外的餘裕扣掉，直縫的漫步、最小成本路徑與各趟偏移只能用剩下的空間' +
       '（例如區塊 70、場鏡 90 時餘裕 10 mm，帶寬 20 就不能再漫步）。填 0 則照原本的切點硬切。',
+    unit: 'mm',
+  },
+  {
+    default: 0,
+    group: 'blend',
+    key: 'galvo_hseam_blend',
+    kind: 'number',
+    label: '橫縫隨機混合帶寬度',
+    min: 0,
+    step: 0.5,
+    strategies: KW,
+    tooltip:
+      '同上，給橫縫（上下兩個區塊之間），點隨機交給上或下的區塊。和直縫分開設定：' +
+      '混合會把每個區塊的點抽稀，MOPA 仍有些微的密度門檻，實測上下方向通常要比左右窄。' +
+      '場鏡餘裕只扣這條帶子的一半，不影響直縫。',
     unit: 'mm',
   },
   {
