@@ -37,21 +37,27 @@ interface Options {
   exposureRounds?: ReadonlyArray<ReadonlyArray<number>>;
   /** checked before each photo and each match, and before the result is handed back: true ends with `CANCELLED` */
   isCancelled?: () => boolean;
+  /** photos taken so far and the most there can be, before the first photo and after each one */
+  onProgress?: (taken: number, total: number) => void;
   /** the detection needs `k` and `d` */
   params: FisheyeCaliParameters;
   /** mark positions on the bed, mm */
   refPoints: Array<[number, number]>;
   /** residual limit in mm for `HIGH_RESIDUAL`; the backend default suits 16 marks, 8-mark layouts pass their own */
   rMax?: number;
+  /** settling tolerance in mm, for a camera whose `k` / `d` leave more than the backend default to the homography */
+  tightTol?: number;
 }
 
 const locate = async ({
   cameraIndex,
   exposureRounds,
   isCancelled,
+  onProgress,
   params,
   refPoints,
   rMax,
+  tightTol,
 }: Options): Promise<AutoLocateMarksResult> => {
   const blobs: AutoPnPBlob[][] = [];
   const weak: AutoPnPBlob[][] = [];
@@ -106,6 +112,9 @@ const locate = async ({
     }
 
     let matchRes: Awaited<ReturnType<typeof cameraCalibrationApi.autoPnPMatch>> | undefined;
+    const total = rounds?.reduce((sum, round) => sum + round.length, 0) ?? 1;
+
+    onProgress?.(0, total);
 
     for (const round of rounds ?? [[undefined]]) {
       for (const exposure of round) {
@@ -142,13 +151,14 @@ const locate = async ({
         shot.push(canSetExposure ? exposure : undefined);
         blobs.push(detectRes.blobs);
         weak.push(detectRes.weak);
+        onProgress?.(shot.length, total);
 
         if (!canSetExposure) break;
       }
 
       if (isCancelled?.()) return { reason: 'CANCELLED', success: false };
 
-      matchRes = await cameraCalibrationApi.autoPnPMatch(refPoints, blobs, weak, rMax);
+      matchRes = await cameraCalibrationApi.autoPnPMatch(refPoints, blobs, weak, rMax, tightTol);
 
       if (isCancelled?.()) return { reason: 'CANCELLED', success: false };
 

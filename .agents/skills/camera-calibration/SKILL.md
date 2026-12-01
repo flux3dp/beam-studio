@@ -101,7 +101,7 @@ No-data handling:
 `setFisheyeConfig`. `dh=0`. The manual SOLVE_PNP_INSTRUCTION → SOLVE_PNP remain for a backend without
 the auto commands.
 
-### Automatic solve step (`fbm2`, `fbb2`/`fhx2rf` laser head, `ado1`)
+### Automatic solve step (`fbm2`, `fbb2`/`fhx2rf` laser head and wide-angle, `ado1`)
 
 No dragging: after the engraving a `ProcessingDialog` step finds the marks and solves. PRD
 `docs/prd/auto-solve-pnp.md`; matcher constants and their basis in fluxghost
@@ -110,13 +110,15 @@ No dragging: after the engraving a `ProcessingDialog` step finds the marks and s
 - **`common/autoLocateMarks.ts`** — shared: connect camera, optional `cameraIndex`, exposure rounds
   (a later round only after `NOT_ENOUGH_MARKS`; omit `exposureRounds` to take one photo and leave the
   exposure alone; the same happens when the exposure cannot be read, e.g. older `ado1` firmware), each photo → `autoPnPDetect`, all lists so far → `autoPnPMatch(refPoints, blobs, weak,
-  rMax)`, restore, disconnect. Returns `{ points, rms, highResidual }` or a failure reason; the caller
+  rMax, tightTol)`, restore, disconnect. `onProgress(taken, total)` fires before the first photo and after each
+  one; every dialog shows it as `openSteppingProgress` with `showTips`, and wires the bar's `onCancel` into
+  `isCancelled` (a cancelled run is dropped even when it came back with marks). Returns `{ points, rms, highResidual }` or a failure reason; the caller
   solves. After `NOT_ENOUGH_MARKS` the failure also carries `initialPoints` when the backend could predict
   the missing marks (fluxghost 2.5.9, at least 4 found): found marks as found, missing ones as predicted.
   When an exposure cannot be set, that photo is taken as it is and is the last one; when auto exposure
   cannot be turned off, the exposure is not touched and one photo is taken. One photo is dropped after every exposure change (it still has the old exposure). Camera auto exposure is turned off first and back on **after** the exposure value is restored.
-  `isCancelled` is checked before each photo, before and after the match, and before each of `fbm2`'s four
-  solves: every dialog passes its unmounted flag (`helpers/hooks/useIsUnmounted`)
+  `isCancelled` is checked before each photo, before and after the match, and before each of the four
+  quadrant solves in `autoSolvePnP`: every dialog passes its unmounted flag (`helpers/hooks/useIsUnmounted`)
   and checks it again before applying or saving; `fbm2` also stops when the door poll (`DoorChecker.keepClosed`)
   sees the door open, then checks the door, relocates and captures again from the first exposure.
 - `cameraCalibrationApi` sends one command at a time (`p-queue`, as `open-cv.ts`): every command swaps the
@@ -128,14 +130,27 @@ No dragging: after the engraving a `ProcessingDialog` step finds the marks and s
 - The matcher uses `k`, `d` and the mark positions only, never the stored `rvec`/`tvec`, and assumes the
   image is not rotated by 90 / 180 degrees against the bed (Promark's `rotate180` is why it is not wired).
 - Per machine: `fbm2` 16 marks, own rounds, backend residual limit, four quadrant solves
-  (`beamo2Calibration/autoSolvePnP.ts`); laser head 8 marks, `EXPOSURE_ROUNDS` / `R_MAX_MM` at the top of
-  the dialog file, `cameraIndex: 0`; `ado1` 8 marks, own rounds, one automatic step per height.
-- Outcomes, same in the three dialogs: ok → next step · `UNSUPPORTED` (fluxghost without the commands;
+  (`common/autoSolvePnP.ts`, shared with the wide-angle camera; `EXPOSURE_ROUNDS` in `Beamo2Calibration.tsx`); laser head 8 marks, `EXPOSURE_ROUNDS` / `R_MAX_MM` at the top of
+  the dialog file, `cameraIndex: 0`; `ado1` 8 marks, own rounds, one automatic step per height; wide-angle
+  16 marks through `autoSolvePnP` with `cameraIndex: 1` and the measured `dh`, once per height.
+- **Exposure lists are measured, per camera, in more than one room light.** Room light moves the usable
+  exposure: the `fhx2rf` wide-angle camera needed 10 under studio lights, 40 in a lit room and 160–640
+  together in the dark, where no single photo has every mark. Where the window is narrow the list is a
+  ladder (one photo per round, doubling, lowest first, stops at the first photo completing the marks):
+  `HX2_EXPOSURE_ROUNDS` / `BB2_EXPOSURE_ROUNDS` in `WideAngleCamera/index.tsx`. Where it is wide (laser
+  head, 8x) a short list starting where lit and dark overlap is enough. To sweep a camera, put every
+  exposure in **one** round (all are shot whatever is found) and read fluxghost's `debug-imgs/`; it keeps
+  only 8 photos, so no more than 8 per run. Details and numbers: PRD §7.3.2, §11.
+- `fhx2rf` wide-angle is a pinhole model with `k1` fixed at 0 (`is_fisheye: false`): correct marks sit up
+  to 2.5 mm off a bed-wide homography, so it passes `rMax` 2.5 / `tightTol` 5 (`HX2_R_MAX_MM`,
+  `HX2_TIGHT_TOL_MM`) and needs fluxghost 2.5.9. `fbb2` wide-angle is a fisheye model and uses the backend
+  defaults.
+- Outcomes, same in the four dialogs (the wide-angle one returns to the instruction of the height instead of the engraving step): ok → next step · `UNSUPPORTED` (fluxghost without the commands;
   only `autoPnPDetect` reports it, any other error reply rejects) → the manual steps ·
   `NOT_ENOUGH_MARKS` → back to the engraving step, then `common/showNotEnoughMarksAlert.ts`: Cancel, or
   Calibrate Manually (primary), which enters the manual steps with `initialPoints` (`fbm2`: split by
-  quadrant into `imgPoints1`; `ado1`: per height, and the second height stays automatic, see
-  `isAutoSupported`) · any other reason / a thrown error → alert, back to the engraving step ·
+  quadrant into `imgPoints1`; `ado1` and wide-angle: per height, and the second height stays automatic,
+  see `isAutoSupported`; wide-angle lowers the platform again before the lower height's drag screens) · any other reason / a thrown error → alert, back to the engraving step ·
   `highResidual` (all marks found, residual over the limit) → `common/showHighResidualAlert.ts`: Continue
   Anyway, plus Calibrate Camera (Advanced) in basic mode (`onSwitchToAdvanced`) or Capture Calibration
   Pattern in advanced mode.
@@ -158,8 +173,18 @@ No dragging: after the engraving a `ProcessingDialog` step finds the marks and s
   The laser-head and Ador dialogs release the machine before the photos and do not need this.
 
 **WideAngleCamera** (V4, cam #2): always opens at PREPARE_MATERIALS; **Skip button** there (when
-`currentData`) jumps to PUT_PAPER. Two heights (focus + lowered 40mm via `moveZRel`), each: 4× SolvePnP
-+ SOLVE_OTHER_PNP + CHECK_PNP → SOLVE_EXTRINSIC_REGRESSION → `uploadJson(wide-angle.json)`.
+`currentData`) jumps to PUT_PAPER. Two heights (focus + lowered 40mm via `moveZRel`), each:
+AUTO_SOLVE_PNP_x + SOLVE_OTHER_PNP + CHECK_PNP → SOLVE_EXTRINSIC_REGRESSION → `uploadJson(wide-angle.json)`.
+
+- SOLVE_PNP_INSTRUCTION_1 is one line ("open the lid": engraving needs it closed, the photo open); its Next
+  starts the automatic step. After an automatic first height CHECK_PNP_1's Next lowers the platform
+  (`lowerPlatform`, which measures `dh2` again) and goes straight to AUTO_SOLVE_PNP_2.
+- The platform must end where it started: leaving the lower height without a result goes through
+  `backToInstruction(2)`, which raises it 40 mm first; Continue Anyway after a high residual lowers it again
+  before CHECK_PNP_2. `index.spec.tsx` asserts the sequence of moves.
+- The 4× SolvePnP drag steps per height remain for a backend without the commands. The AUTO steps sit at the
+  **end** of the `Step` enum because the manual steps move with `step ± 1`.
+- Titles count 5 steps, one number per height.
 
 **AdorCalibration** (V2, `ado1`): initial step = advanced→PREPARE_CALIBRATION, factory→CALIBRATE, basic→PUT_PAPER.
 - advanced → ChArUco (sets `d,k,rvec,tvec`); its `onNext` **also seeds `levelingData`(zeros)/`refHeight:0`/`source:'device'`** (matching CalibrateChessBoard, since ChArUco alone leaves them unset).
@@ -239,7 +264,7 @@ on Save writes that sum and clears pnc.
 - `common/checkpointData.ts` — `getCheckpointData`, `applyCheckpointData`
 - `AdorCalibration/{index,AdorCalibration,CalibrateChessBoard,utils}.tsx` (`utils.ts`: `calibrateWithDevicePictures`, `calibrateFromDevicePictures`, `saveCheckPoint`, `getMaterialHeight`)
 - `common/autoLocateMarks.ts` (+ spec), `common/showHighResidualAlert.ts`
-- `beamo2Calibration/{index,Beamo2Calibration}.tsx`, `beamo2Calibration/autoSolvePnP.ts` (+ spec), `WideAngleCamera/index.tsx`, `PromarkCalibration.tsx`
+- `beamo2Calibration/{index,Beamo2Calibration}.tsx`, `common/autoSolvePnP.ts` (+ spec), `WideAngleCamera/index.tsx` (+ spec), `PromarkCalibration.tsx`
 - `ManualConfiguration/{ManualConfiguration,CameraTab,FisheyeOffsetBlock,RegionOffsetGrid,LegacyCameraBlock,ModulesTab,PrintAndCutTab}.tsx`, `store.ts`, `offsetParams.ts` — PRD `docs/prd/manual-calibration-config.md`
 - `interfaces/FisheyePreview.d.ts`, `helpers/api/camera-calibration.ts`, `helpers/device/jsonDataHelper.ts`, `helpers/device/promark/promark-data-store.ts`, `helpers/device/promark/camera-rotation.ts`, `helpers/webcam-helper.ts`
 

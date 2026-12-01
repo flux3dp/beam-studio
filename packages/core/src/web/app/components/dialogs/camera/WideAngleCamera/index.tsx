@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import React, { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 
 import { match } from 'ts-pattern';
 
@@ -16,6 +16,7 @@ import checkDeviceStatus from '@core/helpers/check-device-status';
 import getFocalDistance from '@core/helpers/device/camera/getFocalDistance';
 import { uploadJson } from '@core/helpers/device/jsonDataHelper';
 import deviceMaster from '@core/helpers/device-master';
+import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import useI18n from '@core/helpers/useI18n';
 import type {
   FisheyeCameraParametersV4,
@@ -24,6 +25,7 @@ import type {
 } from '@core/interfaces/FisheyePreview';
 
 import styles from '../Calibration.module.scss';
+import autoSolvePnP from '../common/autoSolvePnP';
 import ChArUco from '../common/ChArUco';
 import CheckPnP from '../common/CheckPnP';
 import { applyCheckpointData } from '../common/checkpointData';
@@ -31,6 +33,8 @@ import downloadCalibrationFile from '../common/downloadCalibrationFile';
 import Instruction from '../common/Instruction';
 import { moveZRel } from '../common/moveZRel';
 import ProcessingDialog from '../common/ProcessingDialog';
+import showHighResidualAlert from '../common/showHighResidualAlert';
+import showNotEnoughMarksAlert from '../common/showNotEnoughMarksAlert';
 import SolvePnP from '../common/SolvePnP';
 
 const enum Step {
@@ -52,7 +56,33 @@ const enum Step {
   SOLVE_OTHER_PNP_2,
   CHECK_PNP_2,
   SOLVE_EXTRINSIC_REGRESSION,
+  // last, so that next / prev of the manual steps keep their order
+  AUTO_SOLVE_PNP_1,
+  AUTO_SOLVE_PNP_2,
 }
+
+/**
+ * fhx2rf, one unit: 10 with studio lights on, 40 in a lit room, 160 to 640 together with only the machine's own
+ * light (the gantry shades the top row, no single photo has every mark). Twice the exposure per photo keeps every
+ * mark in at least one; 5 and 1 are for a brighter room than measured, tried once the usual range has failed
+ */
+const HX2_EXPOSURE_ROUNDS = [[10], [20], [40], [80], [5, 1], [160], [320], [640], [1280], [2560]];
+/**
+ * fbb2, one unit: 80 in a lit room, 320 and 640 together with only the machine's own light. Below 40 the camera
+ * no longer gets darker, and its fisheye calibration leaves 0.2 to 0.4 mm, well inside the backend limits
+ */
+const BB2_EXPOSURE_ROUNDS = [[40], [80], [160], [320], [640], [1280], [2560]];
+/**
+ * fhx2rf: the pinhole calibration fixes k1 at 0, which leaves about 1.5 mm to the bed-wide homography the matching
+ * fits; the quadrant solves absorb it, so only the matching needs wider limits
+ */
+const HX2_R_MAX_MM = 2.5;
+const HX2_TIGHT_TOL_MM = 5;
+
+const heightKeys = {
+  1: { dh: 'dh1', imgPoints: 'imgPoints1', rvecs: 'rvecs1', tvecs: 'tvecs1' },
+  2: { dh: 'dh2', imgPoints: 'imgPoints2', rvecs: 'rvecs2', tvecs: 'tvecs2' },
+} as const;
 
 interface Props {
   currentData?: FisheyeCameraParametersV4Cali | null;
@@ -74,6 +104,13 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
   }, [isHexaRf]);
 
   const calibratingParam = useRef<FisheyeCameraParametersV4Cali>({});
+  // per height: whether its poses came from the automatic step, to know where Back leads from its CHECK_PNP
+  const isAutoSolved = useRef<Record<1 | 2, boolean>>({ 1: false, 2: false });
+  // false once the backend turned out not to know the automatic commands: the lower height then skips them too
+  const isAutoSupported = useRef(true);
+  // per height: where the manual steps start from when they are chosen after the automatic one came up short
+  const manualInitialPoints = useRef<Partial<Record<1 | 2, Record<string, Array<[number, number]>>>>>({});
+  const isUnmounted = useIsUnmounted();
   const handleClose = (res?: boolean) => {
     progressCaller.popById(PROGRESS_ID);
     onClose(res);
@@ -83,6 +120,34 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
     calibratingParam.current = { ...calibratingParam.current, ...param };
   }, []);
 
+  /** to the lower height, measured again as the platform does not land on exactly the same spot every time */
+  const lowerPlatform = async () => {
+    progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.moving_platform });
+
+    try {
+      await moveZRel(-40);
+      updateParam({ dh2: await getFocalDistance() });
+    } finally {
+      progressCaller.popById(PROGRESS_ID);
+    }
+  };
+
+  /** back to the instruction of a height; at the lower one the platform goes up first, as its Next lowers it */
+  const backToInstruction = async (height: 1 | 2) => {
+    if (height === 2) {
+      progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.moving_platform });
+
+      try {
+        await moveZRel(40);
+      } finally {
+        progressCaller.popById(PROGRESS_ID);
+      }
+    }
+
+    setStep(height === 1 ? Step.SOLVE_PNP_INSTRUCTION_1 : Step.SOLVE_PNP_INSTRUCTION_2);
+  };
+
+  // one number per height: with the marks found automatically its align screens are never shown
   const title = useMemo(() => {
     const res = match<Step, null | { displayStep: number; text: string }>(step)
       .with(Step.PREPARE_MATERIALS, () => ({ displayStep: 1, text: tCali.title_prepare_materials }))
@@ -100,7 +165,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
         }),
       )
       .with(Step.CHECK_PNP_1, () => ({
-        displayStep: 5,
+        displayStep: 4,
         text: `${tCali.title_confirm_calibration_result} (${tCali.at_focus_height})`,
       }))
       .with(
@@ -110,12 +175,12 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
         Step.SOLVE_PNP_BL_2,
         Step.SOLVE_PNP_BR_2,
         () => ({
-          displayStep: 6,
+          displayStep: 5,
           text: `${tCali.title_align_marker_points} (${tCali.at_lower_height})`,
         }),
       )
       .with(Step.CHECK_PNP_2, () => ({
-        displayStep: 7,
+        displayStep: 5,
         text: `${tCali.title_confirm_calibration_result} (${tCali.at_lower_height})`,
       }))
       .otherwise(() => null);
@@ -124,7 +189,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
 
     let { displayStep, text } = res;
 
-    return `${tCali.step} ${displayStep}/7 - ${text}`;
+    return `${tCali.step} ${displayStep}/5 - ${text}`;
   }, [step, tCali]);
 
   return match<Step, ReactNode>(step)
@@ -248,36 +313,22 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
     })
     .with(Step.SOLVE_PNP_INSTRUCTION_1, Step.SOLVE_PNP_INSTRUCTION_2, (step) => (
       <Instruction
-        animationSrcs={[
-          { src: 'video/wide-angle-calibration/3-align.webm', type: 'video/webm' },
-          { src: 'video/wide-angle-calibration/3-align.mp4', type: 'video/mp4' },
-        ]}
         buttons={[
           { label: tCali.back, onClick: prev },
           {
             label: tCali.next,
             onClick: async () => {
-              if (step === Step.SOLVE_PNP_INSTRUCTION_2) {
-                progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.moving_platform });
-                await moveZRel(-40);
+              if (step === Step.SOLVE_PNP_INSTRUCTION_2) await lowerPlatform();
 
-                const dh2 = await getFocalDistance();
-
-                updateParam({ dh2 });
-                progressCaller.popById(PROGRESS_ID);
-              }
-
-              next();
+              setStep(step === Step.SOLVE_PNP_INSTRUCTION_1 ? Step.AUTO_SOLVE_PNP_1 : Step.AUTO_SOLVE_PNP_2);
             },
             type: 'primary',
           },
         ]}
+        contentBeforeSteps={
+          step === Step.SOLVE_PNP_INSTRUCTION_1 ? tCali.solve_pnp_open_the_lid : tCali.solve_pnp_move_platform
+        }
         onClose={() => onClose(false)}
-        steps={[
-          step === Step.SOLVE_PNP_INSTRUCTION_1 ? tCali.solve_pnp_open_the_lid : tCali.solve_pnp_move_platform,
-          tCali.solve_pnp_step1,
-          tCali.solve_pnp_step2,
-        ].filter(Boolean)}
         title={title}
       />
     ))
@@ -351,6 +402,7 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
             currentStep={currentStep}
             dh={calibratingParam.current[keys.dh]!}
             hasNext
+            initialPoints={manualInitialPoints.current[keys.dh === 'dh1' ? 1 : 2]?.[region]}
             initInterestArea={interestArea}
             label={['A', 'B', 'C', 'D'][currentStep]}
             onBack={async () => {
@@ -451,12 +503,190 @@ const WideAngleCamera = ({ currentData, onClose }: Props): ReactNode => {
           dh={dh!}
           grid={isHexaRf ? hx2FullAreaPerspectiveGrid : bb2FullAreaPerspectiveGrid}
           hasNext
-          onBack={() => setStep(step === Step.CHECK_PNP_1 ? Step.SOLVE_PNP_TL_1 : Step.SOLVE_PNP_TL_2)}
+          onBack={() => {
+            const height = step === Step.CHECK_PNP_1 ? 1 : 2;
+
+            if (isAutoSolved.current[height]) backToInstruction(height);
+            else setStep(height === 1 ? Step.SOLVE_PNP_TL_1 : Step.SOLVE_PNP_TL_2);
+          }}
           onClose={onClose}
-          onNext={next}
+          onNext={async () => {
+            // found automatically at the first height: nothing to explain before the second one
+            if (step === Step.CHECK_PNP_1 && isAutoSupported.current) {
+              await lowerPlatform();
+              setStep(Step.AUTO_SOLVE_PNP_2);
+            } else {
+              next();
+            }
+          }}
           params={{ d: d!, is_fisheye: isFisheye, k: k!, rvecs: rvecs!, tvecs: tvecs! }}
           points={Object.values(solvePnPPoints).flat()}
           title={title}
+        />
+      );
+    })
+    .with(Step.AUTO_SOLVE_PNP_1, Step.AUTO_SOLVE_PNP_2, (step) => {
+      const height = step === Step.AUTO_SOLVE_PNP_1 ? 1 : 2;
+      const keys = heightKeys[height];
+
+      return (
+        <ProcessingDialog
+          onClose={handleClose}
+          onNext={() => {}}
+          process={async () => {
+            // the progress dialog's Cancel: the capture stops before its next photo
+            let cancelled = false;
+
+            try {
+              progressCaller.openSteppingProgress({
+                id: PROGRESS_ID,
+                message: tCali.auto_solve_pnp_locating,
+                onCancel: () => {
+                  cancelled = true;
+                },
+                showTips: true,
+              });
+
+              let res: Awaited<ReturnType<typeof autoSolvePnP>>;
+
+              try {
+                res = await autoSolvePnP({
+                  cameraIndex: 1,
+                  dh: calibratingParam.current[keys.dh]!,
+                  isCancelled: () => isUnmounted.current || cancelled,
+                  onProgress: (taken, total) =>
+                    progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
+                  params: calibratingParam.current,
+                  points: solvePnPPoints,
+                  ...(isHexaRf
+                    ? { exposureRounds: HX2_EXPOSURE_ROUNDS, rMax: HX2_R_MAX_MM, tightTol: HX2_TIGHT_TOL_MM }
+                    : { exposureRounds: BB2_EXPOSURE_ROUNDS }),
+                });
+              } finally {
+                progressCaller.popById(PROGRESS_ID);
+              }
+
+              if (isUnmounted.current) return;
+
+              // also when the marks were found already: nothing of this run is kept
+              if (cancelled) {
+                await backToInstruction(height);
+
+                return;
+              }
+
+              if (!res.success) {
+                isAutoSolved.current[height] = false;
+
+                // backend without the commands: the manual steps still work
+                if (res.reason === 'UNSUPPORTED') {
+                  isAutoSupported.current = false;
+                  setStep(height === 1 ? Step.SOLVE_PNP_TL_1 : Step.SOLVE_PNP_TL_2);
+
+                  return;
+                }
+
+                if (res.reason !== 'NOT_ENOUGH_MARKS') {
+                  alertCaller.popUpError({ message: `${tCali.failed_to_calibrate_with_pictures} (${res.reason})` });
+                  await backToInstruction(height);
+
+                  return;
+                }
+
+                // rest on the instruction before the alert opens (see showHighResidualAlert)
+                await backToInstruction(height);
+
+                if (isUnmounted.current) return;
+
+                showNotEnoughMarksAlert({
+                  found: res.matched ?? 0,
+                  onManual: async () => {
+                    if (isUnmounted.current) return;
+
+                    manualInitialPoints.current[height] = res.imgPoints;
+
+                    try {
+                      // the instruction's Next lowers the platform for the second height; so does this way in
+                      if (height === 2) await lowerPlatform();
+
+                      setStep(height === 1 ? Step.SOLVE_PNP_TL_1 : Step.SOLVE_PNP_TL_2);
+                    } catch (error) {
+                      console.error('Failed to lower the platform', error);
+                      alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
+                    }
+                  },
+                  total: 16,
+                });
+
+                return;
+              }
+
+              const { imgPoints, rvecs, tvecs } = res;
+              const applyResult = () => {
+                if (isUnmounted.current) return;
+
+                isAutoSolved.current[height] = true;
+                updateParam({
+                  [keys.imgPoints]: imgPoints,
+                  [keys.rvecs]: rvecs,
+                  [keys.tvecs]: tvecs,
+                  rvec: rvecs.bottomRight,
+                  tvec: tvecs.bottomRight,
+                });
+                setStep(height === 1 ? Step.SOLVE_OTHER_PNP_1 : Step.SOLVE_OTHER_PNP_2);
+              };
+
+              if (!res.highResidual) {
+                applyResult();
+
+                return;
+              }
+
+              // rest on the instruction behind the alert (see showHighResidualAlert); the lower height goes up for it
+              await backToInstruction(height);
+
+              // closed while the platform went up: no warning
+              if (isUnmounted.current) return;
+
+              showHighResidualAlert({
+                isAdvanced: true,
+                onContinue: async () => {
+                  // closed behind the warning: the platform stays up
+                  if (isUnmounted.current) return;
+
+                  // the check step photographs again: back down to where the marks were found
+                  if (height === 2) {
+                    progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.moving_platform });
+
+                    try {
+                      await moveZRel(-40);
+                    } finally {
+                      progressCaller.popById(PROGRESS_ID);
+                    }
+                  }
+
+                  applyResult();
+                },
+                onRecapture: () => setStep(Step.CALIBRATE_CHARUCO),
+                onSwitchToAdvanced: () => {},
+              });
+            } catch (error) {
+              console.error('Auto solve pnp failed', error);
+
+              // closed meanwhile: no alert, and the platform stays where it is
+              if (isUnmounted.current) return;
+
+              // never leave this step spinning: the instruction step can start it again
+              alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
+
+              try {
+                await backToInstruction(height);
+              } catch (moveError) {
+                console.error(moveError);
+                setStep(height === 1 ? Step.SOLVE_PNP_INSTRUCTION_1 : Step.SOLVE_PNP_INSTRUCTION_2);
+              }
+            }
+          }}
         />
       );
     })

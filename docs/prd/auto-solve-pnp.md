@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in 2.7.5 with fluxghost 2.5.9 (flux3dp/fluxghost#128 for the automatic step, #130 for the predicted positions the manual option starts from) for `fbm2` (16 marks), the `fbb2` / `fhx2rf` laser-head camera and `ado1` (8 marks). Hardware (2026-11-19 / 20): three `fbm2`, one `fbb2`, one `fhx2rf`, one `ado1`, each with its own `k` / `d` (§11, §12). Not included: Promark (mark size and detector, decision 12) and the `fbb2` / `fhx2rf` wide-angle camera (decision 1). Pending: the old-backend fallback and the manual option after missing marks on hardware (§12 T12), the `ado1` exposure rounds through Beam Studio on hardware (§7.3.1), decision 8 |
+| **Status** | Implemented in 2.7.5 with fluxghost 2.5.9 (flux3dp/fluxghost#128 for the automatic step, #130 for the predicted positions the manual option starts from) for `fbm2` (16 marks), the `fbb2` / `fhx2rf` laser-head camera and `ado1` (8 marks). Hardware (2026-11-19 / 20): three `fbm2`, one `fbb2`, one `fhx2rf`, one `ado1`, each with its own `k` / `d` (§11, §12). The `fbb2` / `fhx2rf` wide-angle camera (16 marks, two heights, §7.3.2) follows in its own PR and needs fluxghost 2.5.9; hardware (2026-11-25): one `fhx2rf` and one `fbb2`, lit and dark room. Not included: Promark (mark size and detector, decision 12). Pending: the old-backend fallback and the manual option after missing marks on hardware (§12 T12), the `ado1` exposure rounds through Beam Studio on hardware (§7.3.1), decision 8 |
 | **Author** | Beam Studio team |
 | **Created** | 2026-11-16 |
-| **Target product** | Beam Studio (desktop + web), fluxghost 2.5.9 |
+| **Target product** | Beam Studio (desktop + web), fluxghost 2.5.9 (`predicted` for the manual option; pinhole undistortion and `tight_tol` for the wide-angle camera) |
 | **Owner area** | Camera calibration dialogs, fluxghost camera calibration API |
-| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`, `beamo2Calibration/autoSolvePnP.ts`, `camera/common/autoLocateMarks.ts`, `camera/common/showHighResidualAlert.ts`, `camera/LaserHeadFisheyeCalibration.tsx`, `camera/AdorCalibration/AdorCalibration.tsx`, `camera/common/SolvePnP.tsx`, `camera/common/useCamera.ts`, `camera/common/ProcessingDialog.tsx`, `camera/common/CheckPnP.tsx`; API client: `packages/core/src/web/helpers/api/camera-calibration.ts`; constants: `packages/core/src/web/app/constants/fisheyeCameraConstants.ts` (`bm2PnPPoints`, `getRegionalPoints`); exposure: `packages/core/src/web/helpers/device/camera/cameraExposure.ts`; engraving task: `packages/core/src/web/helpers/device-master.ts` (`doBeamo2Calibration`, `fcode/bm2-calibration.fc`, source `resources/calibration-tasks/bm2-calibration.beam`) |
+| **Related code** | Dialog: `packages/core/src/web/app/components/dialogs/camera/beamo2Calibration/Beamo2Calibration.tsx`, `common/autoSolvePnP.ts`, `camera/WideAngleCamera/index.tsx`, `camera/common/autoLocateMarks.ts`, `camera/common/showHighResidualAlert.ts`, `camera/LaserHeadFisheyeCalibration.tsx`, `camera/AdorCalibration/AdorCalibration.tsx`, `camera/common/SolvePnP.tsx`, `camera/common/useCamera.ts`, `camera/common/ProcessingDialog.tsx`, `camera/common/CheckPnP.tsx`; API client: `packages/core/src/web/helpers/api/camera-calibration.ts`; constants: `packages/core/src/web/app/constants/fisheyeCameraConstants.ts` (`bm2PnPPoints`, `getRegionalPoints`); exposure: `packages/core/src/web/helpers/device/camera/cameraExposure.ts`; engraving task: `packages/core/src/web/helpers/device-master.ts` (`doBeamo2Calibration`, `fcode/bm2-calibration.fc`, source `resources/calibration-tasks/bm2-calibration.beam`) |
 | **External repos** | fluxghost: `fluxghost/utils/camera/auto_pnp.py`, `tests/usage/test_auto_pnp.py`, `fluxghost/api/camera_calibration.py`, `fluxghost/utils/camera/corner_detection/find_corners.py`, `corner_detection/match_points.py`, `utils/camera/solve_pnp.py`, `docs/api/camera-calibration.md`, `tests/usage/test_camera_match_points.py`, `tools/ws_smoke.py` |
 
 ---
@@ -26,6 +26,9 @@ different exposures (five more only when marks are missing), no user interaction
 never falls back to dragging on its own: the outcome is either a solved calibration or a failure
 with a stated reason. After missing marks the user can engrave again or choose the manual steps,
 which then start from the marks that were found (decision 4).
+
+The same step then serves the `fbb2` / `fhx2rf` laser-head camera and `ado1` (8 marks, §7.3.1)
+and the `fbb2` / `fhx2rf` wide-angle camera (16 marks at two platform heights, §7.3.2).
 
 Three design choices drive the rest:
 
@@ -112,7 +115,8 @@ quality measure and it is not returned.
 
 - G1. On `fbm2` and on the `fbb2` / `fhx2rf` laser-head camera, the user does nothing between
   starting the engraving and the final check screen. On `ado1`, nothing but raising the
-  material between the two heights.
+  material between the two heights. On the `fbb2` / `fhx2rf` wide-angle camera, nothing but
+  opening the lid after the engraving and confirming the check screen of each height.
 - G2. No manual point dragging anywhere in the automatic flow. Failure is a message plus retry.
   The manual steps remain for a backend without the new commands, and as a choice the user makes
   after missing marks (decision 4).
@@ -126,10 +130,12 @@ quality measure and it is not returned.
 - Changing the intrinsic calibration (ChArUco) step.
 - Changing the engraved pattern or generating the task at run time (decision 3). The mark
   size is a separate question (decision 11).
-- Promark and the `fbb2` / `fhx2rf` wide-angle camera in the first release (decisions 1 and
-  12).
+- Promark (decision 12). The `fbb2` / `fhx2rf` wide-angle camera was left out of the first
+  release and has its own PR (decision 1, §7.3.2).
 - Removing the `SolvePnP` component. Other dialogs keep using it.
-- Automatic exposure search. Two fixed rounds per model are enough (decision 7).
+- Exposure search driven by the photo (metering, feedback). The exposures are fixed lists per
+  camera. Where room light moves the usable exposure by more than its width, the list is a
+  ladder that stops at the first photo completing the marks (decisions 7 and 13).
 
 ---
 
@@ -211,7 +217,7 @@ on PUT_PAPER.
 
 **A12 Laser-head camera (`fbb2`, `fhx2rf`).** Calibrate Camera in basic mode, white paper,
 Start Engrave. Result: no drag screen; CHECK_PNP opens with the grid on the 8 marks. The
-console line shows `exposures: [250]` when one photo was enough and `[250, 100, 500]` after a
+console line shows `exposures: [500]` when one photo was enough and `[500, 125]` after a
 second round, and `restoredTo` is the exposure the camera had before. With auto exposure on
 (`wasAutoExposure: true`) it is on again afterwards. Back from CHECK_PNP returns to PUT_PAPER.
 One mark covered: `NOT_ENOUGH_MARKS` with "7 of 8", back to PUT_PAPER.
@@ -225,6 +231,34 @@ height: Ador has no CHECK_PNP, the preview is the only check.
 **A14 Reused paper (8 marks).** Run A12 or A13 on a sheet that already carries marks of another
 machine's pattern. Result: the new marks are used, or the run fails by mark count or residual;
 it never saves a pose from the old pattern.
+
+**A15 Wide-angle camera (`fbb2`, `fhx2rf`).** Calibration menu → Calibrate Camera (Wide-Angle Camera).
+Skip the pattern capture when the machine has parameters (or capture it), put the paper,
+Start Engrave. Result: an instruction with one line, "open the lid", and no animation; Next
+shows a progress bar that advances with every photo, with the rotating tips under it, then
+CHECK_PNP of the focus height with the grid on the 16 marks. Next on it lowers the platform
+40 mm without another instruction, finds the marks again and opens CHECK_PNP of the lower
+height; Next on that saves `wide-angle.json` and raises the platform. No drag screen at either
+height. The titles count five steps, one per height. The console line of each height lists
+the exposures shot, lowest first after the starting value, and `restoredTo` is the exposure
+the camera had before. Repeat with the room lights off: more photos, same result.
+
+**A16 Wide-angle failures.** (a) Cover one mark before Next: the dialog returns to the
+one-line instruction and the alert gives "15 of 16" with Cancel and Calibrate Manually. Cancel,
+then Next, retries; Calibrate Manually opens the drag screen of the top-left quadrant with the
+points on the marks. (b) The same at the lower height: the platform goes up first, the
+instruction of the lower height is shown, and Next lowers it again; Calibrate Manually lowers it
+again too before the drag screen. After a manual first height, the lower height still runs the
+automatic step. (c) High residual (force it with `R_MAX_MM`): the warning recommends capturing the
+pattern again; Continue Anyway goes on to CHECK_PNP of that height, at the lower height after
+the platform is lowered again. (d) Back from CHECK_PNP after an automatic solve leads to the
+instruction of that height, not to a drag screen, also when the lower height failed afterwards.
+(e) Close the dialog while the progress bar is up: the capture stops at the next photo and
+nothing further happens, no alert and no platform move even if a request fails later; closed
+while the platform goes up for a high-residual warning, the warning does not open, and Continue
+Anyway on a warning left open no longer lowers it. (f) Press
+Cancel on the progress bar: the capture stops at the next photo, nothing of the run is kept (not
+even marks that came back), and the instruction of that height is shown again.
 
 **A11 Retry from PUT_PAPER.** Reach CHECK_PNP through the automatic step, press Back, then
 Skip (or Start Engrave). Result: no prompt about a machine in use, the automatic step runs
@@ -243,6 +277,8 @@ Edge cases and expected behaviour:
 | Camera auto exposure is on | Turned off before the first photo, turned back on after the exposure value is restored |
 | Auto-exposure state cannot be read (old firmware, timeout) | Treated as off; the run continues |
 | Anything throws inside the automatic step | `failed_to_calibrate_with_pictures`, back to PUT_PAPER; the step never stays on the spinner |
+| Wide-angle camera, the room far brighter than measured | `fhx2rf` reaches down to exposure 1. `fbb2` does not get darker below about 40, where a lit room already costs 3 to 4 marks in a single photo: brighter still, the step fails by mark count and the user has to shade the bed or switch lights off |
+| Wide-angle camera, only the machine's own light | No single photo has every mark (the gantry shades the top row on `fhx2rf`, the light strip washes out the bottom row); the ladder finds them over several photos |
 
 ---
 
@@ -265,11 +301,19 @@ Edge cases and expected behaviour:
 | `camera/index.tsx` (`key`, `onSwitchToAdvanced`) | `showLaserHeadFisheyeCalibration(device, false / true)` from the menu and the missing-parameters alert — same dialog, same resolved value |
 | `AdorCalibration/AdorCalibration.tsx` (two automatic steps; the `onNext` bodies of the two `SolvePnP` steps moved into `handleFirstPose` / `handleSecondPose`) | Manual SOLVE_PNP_1 and SOLVE_PNP_2 — same checkpoint, regression and saved V2 parameters. PREPARE_CALIBRATION, CALIBRATE (ChArUco and factory chessboard) unchanged |
 | `AdorCalibration/index.tsx` (`key`, `onSwitchToAdvanced`, `replaceOpenDialog`) | `showAdorCalibration()` from the menu, factory mode — still returns `false` when the dialog is already open |
+| `WideAngleCamera/index.tsx` (two AUTO_SOLVE_PNP steps; the instruction pages reduced to one line; titles count 5 steps) | PREPARE_MATERIALS, CALIBRATE_CHARUCO, PUT_PAPER, SOLVE_OTHER_PNP, CHECK_PNP, SOLVE_EXTRINSIC_REGRESSION and the saved V4 `wide-angle.json` unchanged. The eight SOLVE_PNP_xx drag steps unchanged, reached only with a backend that lacks the commands; their `next` / `prev` order is kept by appending the new steps to the end of the enum |
+| | The platform ends where it started: every path that leaves the lower height raises it 40 mm again (failure, high residual, Back), as the manual flow does from SOLVE_PNP_TL_2 |
+| `common/autoSolvePnP.ts` (moved from `beamo2Calibration/`, options object) | `Beamo2Calibration.tsx` — same rounds, same 16 marks, poses at dh 0 |
+| `common/autoLocateMarks.ts` (`tightTol`, `onProgress` added) | `LaserHeadFisheyeCalibration.tsx`, `AdorCalibration.tsx`, `autoSolvePnP.ts` — nothing changes for a caller that passes neither; `tight_tol` is left out of the request |
+| `helpers/api/camera-calibration.ts` (`autoPnPMatch` takes `tightTol`) | The other callers send the same request as before |
+| `Beamo2Calibration.tsx`, `LaserHeadFisheyeCalibration.tsx`, `AdorCalibration.tsx` (progress while locating) | Same step flow; the progress dialog is a stepping one with the app tips instead of a spinner, and is still closed in `finally` |
+| `LaserHeadFisheyeCalibration.tsx` (`EXPOSURE_ROUNDS`) | Same 8 marks, `R_MAX_MM` and flow; only the exposures and their order differ |
+| fluxghost `auto_pnp.py` (`undistort_centers(is_fisheye)`, `match_grid(tight_tol)`) | Fisheye cameras (`fbm2`, laser head, `ado1`) — same undistortion and the same 3 mm default; the 25 earlier tests pass unchanged |
 | `packages/core/src/web/app/lang/*.ts` (keys added) | No existing key renamed or removed. Reused as button labels, text unchanged: `topbar.menu.calibrate_camera_advanced`, `calibration.title_capture_calibration_pattern` |
 | `camera/common/SolvePnP.tsx` (remap after a lost connection, review of #1063, 2026-11-27) | Manual steps of every dialog — same requests. When a remap without corner finding (`initialPoints`, exposure change) gets `NO_DATA` because a timed-out command replaced the connection, the parameters are uploaded again and the remap repeats, as corner finding already did; before, the reply was ignored and the step waited for the 2-minute timeout |
 | `helpers/websocket.ts` (`close(false)` during a handshake, review of #1063, 2026-11-27) | Every websocket api client — unchanged while open, and `close()` / `close(true)` unchanged. `close(false)` now also drops a handshake still running (the socket is closed as soon as it opens; nothing queued is sent) and stops the keep-alive ping. Callers of `close(false)`: `camera-calibration.ts` (timeout), `camera.ts`, `camera-transform.ts` (end of use) — none expected a closed wrapper to send afterwards |
 
-Not touched: `WideAngleCamera/`, `PromarkCalibration.tsx`,
+Not touched: `PromarkCalibration.tsx`,
 `device-master.ts`, `match_points.py`
 (`match_projected_points` keeps its signature; the new matcher is a new module).
 `fcode/bm2-calibration.fc` changes only if decision 11 is taken; the mark positions stay.
@@ -284,7 +328,7 @@ SOLVE_PNP_INSTRUCTION and the four SOLVE_PNP_xx steps collapse into one AUTO_SOL
 built on `ProcessingDialog`:
 
 1. Door check and `moveLaserHead` as SOLVE_PNP_INSTRUCTION does today.
-2. `autoSolvePnP` (`beamo2Calibration/autoSolvePnP.ts`) shoots in rounds, `EXPOSURE_ROUNDS` =
+2. `autoSolvePnP` (`common/autoSolvePnP.ts`) shoots in rounds, `EXPOSURE_ROUNDS` (in `Beamo2Calibration.tsx`) =
    `[75, 200]` then `[50, 125, 350, 500, 800]`. For each exposure of a round: set exposure,
    take a photo, send it to `auto_pnp_detect`, keep the returned `blobs` and `weak` lists.
 3. After each round, send every list collected so far and the 16 reference points to
@@ -433,12 +477,12 @@ after two exposures; 8 to 9 s after seven (about 95 blobs); up to 5 s for an 8-m
 `common/autoLocateMarks.ts` holds what the machines share: connect the camera, optionally
 select one (`cameraIndex`), handle exposure and auto exposure, shoot the rounds, detect, match,
 restore, disconnect. It returns the points and stops there; each dialog solves its own poses.
-`beamo2Calibration/autoSolvePnP.ts` is a caller like the others.
+`common/autoSolvePnP.ts` is a caller like the others.
 
 | | `fbm2` | `fbb2` / `fhx2rf` laser head | `ado1` |
 |---|---|---|---|
 | Reference points | 16, `bm2PnPPoints` | 8, `bb2PnPPoints` | 8, `adorPnPPoints` |
-| Exposure rounds | `[75, 200]`, `[50, 125, 350, 500, 800]` | `[250]`, `[100, 500]` | `[250]`, `[125, 450]` |
+| Exposure rounds | `[75, 200]`, `[50, 125, 350, 500, 800]` | `[500]`, `[125]`, `[2000]`, `[50]` | `[250]`, `[125, 450]` |
 | Residual limit (`rMax`) | backend default, 1.0 mm | 0.2 mm | 0.2 mm |
 | Camera | default | `cameraIndex: 0` | default |
 | Poses solved | four quadrants at dh 0 | one at dh 0 | one per height (`dh1`, `dh2`), then `extrinsicRegression` |
@@ -456,7 +500,13 @@ restore, disconnect. It returns the points and stops there; each dialog solves i
   second height returns to ELEVATED_CUT, not PUT_PAPER: the first pose is already saved as a
   checkpoint.
 - `fhx2rf` uses the `fbb2` values (decided 2026-11-23: the same laser-head camera module; one
-  `fhx2rf` passed with them, no sweep of its own). `ado1` has rounds of its own
+  `fhx2rf` passed with the first set, no sweep of its own). The laser-head rounds were
+  `[250]`, `[100, 500]` until 2026-11-25: one `fbb2` finds the 8 marks in a single photo from
+  100 to 800 in a lit room and from 400 to 3200 with only the machine's own light, so 250
+  needed a second round in the dark and 500 serves both. 125 is for a brighter room, 2000 for
+  a unit with weaker lighting; the short exposure comes first because over-exposed photos
+  are slow to match. Passed on that `fbb2`, lit and dark, at `[500]` (rms 0.039 and 0.034
+  mm), and on one `fhx2rf` in the dark (2026-11-26, rms 0.099 mm; lit room not run). `ado1` has rounds of its own
   from a sweep (decision 12): the exposure with the best mark contrast first, then one below
   and one above. Its firmware exposes the camera exposure from some version on only, so
   `autoLocateMarks` falls back to one photo at the camera's exposure, untouched, whenever the
@@ -468,6 +518,85 @@ restore, disconnect. It returns the points and stops there; each dialog solves i
 - The laser-head camera rides on the head and the motors are released before the photos, as
   in the manual flow: a head moved by hand between `moveLaserHead()` and the photo gives a
   wrong pose.
+
+### 7.3.2 The wide-angle camera (`fbb2`, `fhx2rf`)
+
+The lid camera sees the whole bed. Its layout is the `fbm2` one, 16 marks in four quadrants
+(`bb2WideAngleCameraPnpPoints`, `hx2WideAngleCameraPnpPoints`), solved at two platform heights
+40 mm apart and joined by `extrinsicRegression` into `rvec_polyfits` / `tvec_polyfits`. The
+dialog (`WideAngleCamera/index.tsx`) calls `common/autoSolvePnP.ts` with `cameraIndex: 1` and
+the measured height of the platform as `dh`.
+
+```
+PUT_PAPER ── engrave, measure dh1
+SOLVE_PNP_INSTRUCTION_1 ── "open the lid", Next
+AUTO_SOLVE_PNP_1 ── exposure ladder, 16 marks, four quadrant poses
+SOLVE_OTHER_PNP_1 ── the five overlapping regions from the same points (unchanged)
+CHECK_PNP_1 ── Next: platform down 40 mm, measure dh2
+AUTO_SOLVE_PNP_2 → SOLVE_OTHER_PNP_2 → CHECK_PNP_2 → SOLVE_EXTRINSIC_REGRESSION (save, platform up)
+```
+
+- **The lid.** The engraving needs the lid closed and the photo needs it open, so one
+  instruction stays between them. It says that and nothing else; the animation and the two
+  lines about aligning points described the drag screens, which carry that text themselves.
+- **The second instruction is skipped** after an automatic first height: CHECK_PNP_1 lowers
+  the platform and starts the second capture. It remains the place the step returns to when
+  the lower height fails, and the entry of the manual flow.
+- **The platform.** The lower height is measured again each time it is reached
+  (`lowerPlatform`): repositioning repeats to about 0.4 mm, enough to matter. Leaving the
+  lower height without a result raises the platform first (`backToInstruction`), so Next can
+  lower it again; Continue Anyway after a high residual lowers it before CHECK_PNP_2, which
+  photographs again.
+- **Titles.** Five steps instead of seven: one number per height covers its instruction, its
+  drag screens and its check, so neither flow skips a number.
+
+The two machines differ in the lens model, and that decides the limits:
+
+| | `fhx2rf` | `fbb2` |
+|---|---|---|
+| Intrinsic model | pinhole (`is_fisheye: false`), calibrated with `CALIB_FIX_K1`, so `d[0]` is 0 | fisheye, four coefficients fitted |
+| Bed-wide homography residual of correct marks | 1.4 to 1.6 mm, up to 2.5 mm at the outer column | 0.2 to 0.4 mm |
+| `rMax` / `tightTol` | 2.5 mm / 5 mm | backend defaults, 1.0 mm / 3 mm |
+| Exposure ladder | `[10] [20] [40] [80] [5, 1] [160] [320] [640] [1280] [2560]` | `[40] [80] [160] [320] [640] [1280] [2560]` |
+
+**Pinhole undistortion (fluxghost 2.5.9).** `auto_pnp_detect` undistorted every centre with the
+fisheye model. `undistort_centers` now follows `is_fisheye`; for the pinhole model it uses
+`cv2.undistortPointsIter` with a termination criterion, because `cv2.undistortPoints` stops
+after 5 iterations and is 0.5 to 0.9 px off at 85 % of the way to the corner with this lens.
+
+**Settling tolerance (`tight_tol`).** The matcher grows a hypothesis at 15 mm and settles at
+`TIGHT_TOL_MM`, 3 mm. With `k1` fixed at 0 one homography over the `fhx2rf` bed leaves a radial
+pattern of up to 2.5 mm, and settling at 3 mm drops the outer column: 12 of 16. The four
+quadrant solves absorb the same error (each is a pose of its own), so only the matching needs
+room. `auto_pnp_match` takes `tight_tol` like `r_max`; the dialog passes 5 mm and an `r_max`
+of 2.5 mm. Fitting `k1` instead was rejected (decision 14).
+
+**Exposure ladders.** The room moves the usable exposure further than it is wide. On one
+`fhx2rf`, a single photo has all 16 marks only within a factor of less than 2, and that window
+sat at 10 to 15 under studio lights, at 40 in a lit room, and nowhere with the room dark: the
+machine's light strip is at the front, the gantry shades the top row, and the bottom row
+washes out before the top row shows (160 to 640 are needed together). The numbers are in §11.
+
+- One photo per round, doubling, and the match runs on every photo so far. A mark needs to be
+  detectable in one of them, not all in the same one: marks are found over a range wider than
+  2x each, so doubling leaves no gap.
+- Lowest first. The run stops at the first photo that completes the marks, so it never shoots
+  far past the right exposure, where stray blobs multiply and matching slows down (75 s for
+  one `fhx2rf` photo at 500 in a dim room).
+- `fhx2rf` starts at 10; 5 and 1 are tried after 80, once the usual range has failed, for a
+  room brighter than any measured. `fbb2` starts at 40 because the camera does not get darker
+  below that (photos at 5, 10, 20 and 40 are identical).
+- Worst case 11 photos on `fhx2rf` and 7 on `fbb2`, about 3 s each on `fhx2rf` and 1.3 s on
+  `fbb2`. Before the ladder the same failure took one photo.
+- Considered and dropped: choosing the next exposure from the brightness of the last photo.
+  It finds one exposure, and with only the machine's light there is none.
+
+**Progress.** `autoLocateMarks` reports `onProgress(taken, total)` before the first photo and
+after each one, `total` being the most the rounds can take. The four dialogs show it as a
+stepping progress with the app tips (`showTips`). A run that succeeds early closes with the
+bar part-way. The bar's Cancel sets a flag that `isCancelled` reads, so the capture stops before
+its next photo; whatever the run returns afterwards is dropped and the dialog goes back to the
+step that starts it (the paper or engraving step, the instruction on the wide-angle camera).
 
 ### 7.4 Failure handling
 
@@ -526,7 +655,8 @@ Both commands live on the existing `camera-calibration` websocket and need `k` /
    args: { "ref_points": [[x, y], ...],          // mm, a full lattice or nested rectangles
            "blobs": [[[x, y, size, contrast], ...], ...],  // one list per exposure
            "weak":  [[[x, y, size, contrast], ...], ...],  // optional, one list per exposure
-           "r_max": number }                               // optional, mm; default R_MAX_MM
+           "r_max": number,                                // optional, mm; default R_MAX_MM
+           "tight_tol": number }                           // optional, mm; default TIGHT_TOL_MM (2.5.9)
 ← {"status": "ok",
    "points": [[x, y], ...],                      // per ref point, undistorted px
    "matched": number, "filled": number, "rms": number}
@@ -539,6 +669,10 @@ Both commands live on the existing `camera-calibration` websocket and need `k` /
 → solve_pnp_calculate ...            // unchanged request
 ← {"status": "ok", "rvec": ..., "tvec": ..., "rms": number}   // rms is new
 ```
+
+`auto_pnp_detect` undistorts with the model `update_data` gave (`is_fisheye`, default true;
+the pinhole branch is new in 2.5.9). A 2.5.8 backend ignores `tight_tol` and undistorts a
+pinhole camera as a fisheye; no client guard, as 2.5.9 ships with the wide-angle step.
 
 `filled` counts the marks taken from `weak`. The first draft also had `workarea`,
 `prior_points`, per-point `residuals`, a `rejected` count and an `AMBIGUOUS` reason; none was
@@ -588,8 +722,14 @@ Command names are final once fluxghost's `cmd_mapping` has them; do not rename a
    `camera-calibration` skill.
 3. Hardware pass (§12), thresholds recorded in §11. Done for the happy path and missing marks
    on three `fbm2`; the old-backend path is not tested yet, the rest is listed in §12.
-4. Follow-up PRs: the `fbb2` / `fhx2rf` wide-angle camera (decision 1), then Promark, which
-   needs detector work first (decision 12).
+4. Wide-angle camera, stacked on step 2 (`feat/auto-solve-pnp-wide-angle`):
+   - fluxghost (`feat/auto-pnp-pinhole`, version 2.5.9): pinhole undistortion in
+     `auto_pnp_detect`, `tight_tol` in `auto_pnp_match`, one `fhx2rf` fixture, API doc.
+   - beam-studio: `autoSolvePnP` moved to `common/` and parameterized, `tightTol` and
+     `onProgress` through `autoLocateMarks`, the two automatic steps in
+     `WideAngleCamera/index.tsx`, the stepping progress in all four dialogs, new laser-head
+     rounds, `WideAngleCamera/index.spec.tsx`. The CD bump to 2.5.9 goes with it.
+5. Follow-up: Promark, which needs detector work first (decision 12).
 
 ---
 
@@ -641,7 +781,8 @@ Command names are final once fluxghost's `cmd_mapping` has them; do not rename a
    350 / 100 do not. `fbm2` second unit: 75 alone covers all 16, 200 finds 8, 350 finds 7, so
    the pair differs between units and the low value carries most of it. `fbb2` wide-angle
    first unit: any single exposure from 75 to 125 covers all 16. Final values from the
-   remaining units of step 0.
+   remaining units of step 0. **2026-11-25:** two rounds do not hold for the wide-angle camera,
+   see decision 13.
 8. **Shared `k` / `d`, and refining the intrinsics from the marks.** **Deferred 2026-11-19:
    the first version uses each unit's own ChArUco `k` / `d`** and does not refine. The office
    does not have enough cameras to show that shared values hold on every unit, and an outlier
@@ -781,6 +922,25 @@ Command names are final once fluxghost's `cmd_mapping` has them; do not rename a
       it with the exposure value. Done for `fbm2` in `autoSolvePnP.ts` and passed on one unit
       with auto exposure on (2026-11-20). `fbb2` needs the firmware check `useCamera` makes
       (`BB2_AUTO_EXPOSURE`).
+13. ~~**Exposure for the wide-angle camera.**~~ **Settled 2026-11-25: a doubling ladder per
+    model, lowest first, one photo per round** (§7.3.2). Three fixed values chosen in a lit
+    room failed the same day under studio lights (everything washed out) and would have
+    failed in the dark. Rejected: a wider pair such as 5 and 100 (the window is narrower than
+    2x, both ends miss it: 9 of 16 on the dim-room sweep); steps of 1.5x outwards from the
+    middle (more photos, and it shot darker photos that could not help); brightness feedback
+    (no single exposure exists with only the machine's light). The laser-head camera keeps
+    short rounds: its window is 8x wide and the lit and dark windows overlap (§7.3.1).
+    `fbm2` and `ado1` are unchanged; both are measured with the door or lid closed.
+14. ~~**`k1` of the `fhx2rf` wide-angle camera.**~~ **Settled 2026-11-26: not fitted.** fluxghost calibrates the pinhole model
+    with `CALIB_FIX_K1`. Fitting one `k1` from the 16 marks (0.0234 and 0.0238 on photos at
+    two platform heights) brings a bed-wide pose from 1.46 mm to 0.36 mm rms, and by eye the
+    preview at the focus height is clearly better than the manual calibration; 40 mm lower
+    it was clearly worse, because the height slopes came from the `k1 = 0` model. Without the
+    fit the preview is acceptable at both heights, about as good as a careful manual
+    calibration, so `k1` stays at 0 and the matching limits carry the difference (§7.3.2).
+    Not tried, should it come up again: both heights solved under the fitted `k1`, or leaving
+    `k1` free in the ChArUco calibration; either way a first automatic calibration that
+    changes `k1` must not make the next one fail.
 
 ---
 
@@ -998,7 +1158,66 @@ so every photo carries old marks of the same look.
   The image has 2.4 px per mm, so the residual is about 0.6 px: the size of the marks, not a
   wrong match. A cleaner sheet removes strays but not the cause; the marks are too small.
 
-Still to measure: A6 manual vs automatic accuracy on check marks, A8 spread, capture time, the
+**Wide-angle camera, `fhx2rf` (one unit, 2026-11-24 / 25).** Pinhole model, `d[0] = 0`.
+Stored poses against the detected marks at the focus height: 0.26 mm rms. All 16 marks
+through one homography: 1.54 to 1.56 mm rms, up to 2.5 mm, radial; with one fitted `k1`, 0.33
+mm. Default settling: 12 of 16 at every exposure. With `tight_tol` 5 mm and `r_max` 2.0 to
+2.5 mm: 16 of 16.
+
+- Detector against a careful manual drag (16 marks, same photos): blob centres within 0.09 px
+  of the suggested points the user left alone. Dragged points differ by about (-0.3, -0.4) px
+  in a constant direction: the drag screen truncates to whole pixels (`Number.parseInt`).
+  An intensity-weighted centroid agrees with the blob centre within 0.1 px. Warped previews
+  from manual and automatic poses of the same photos look the same.
+- Exposure, single photos, marks matched of 16:
+
+  | Room | Exposure → matched |
+  |---|---|
+  | Studio lights (filming next to the machine) | 50 → 8, 35 → 7, 25 → 9, 15 → 16 (1 from weak), 10 → 16 |
+  | Lit room | 10 → 0, 15 → 8, 20 → 9, 25 → 12 to 14, 35 to 50 → 16, 75 → 12, 100 → 9 |
+  | Room dark, machine light only | up to 80 → 0, 160 → 10, 320 → 11, 640 → 10; together 16 |
+
+  Studio lights against a lit room: the same picture at one fifth of the exposure (frame
+  parts, both sheets and the 90th percentile agree within 3 %). The exposure scale itself did
+  not change: `v4l2-ctl` read 50 after Beam Studio restored 50, and a direct photo at 50
+  matched the lit-room one.
+- The ladder through Beam Studio: lit room, `[10, 20, 40]`, 16 of 16, rms 1.49 mm. Dark,
+  both heights, stopping at 640, 16 of 16, rms 1.59 and 1.48 mm, about 20 s. rms is the
+  missing `k1`, the same in every light (1.46 to 1.59).
+- A photo is about 3 s when exposed well and 10 s when badly over-exposed (hundreds of blobs
+  to detect).
+- The first photos after the camera idled showed the old exposure (§11, "The first photo
+  after an exposure change"); the dropped photo covers it here too.
+
+**Wide-angle camera, `fbb2` (one unit, 2026-11-25).** Fisheye model; the unit's current
+`wide-angle.json`, not the one of the 2026-11-17 findings above. Single photos, marks of 16,
+with the weak list:
+
+| Exposure | Lit room | Room dark |
+|---|---|---|
+| 5 to 40 (all the same picture) | 12 to 13 | 0 |
+| 80 | 16 (1 from weak) | 0 |
+| 160 | 13 | 6 |
+| 320 | 10 | 14 |
+| 640 | 6 | 16 (2 from weak) |
+| 1280 | – | 11 |
+| 2560 | – | 7 |
+
+The ladder through Beam Studio: lit, both heights, `[40, 80]`, 16 of 16 without the weak
+list, rms 0.27 and 0.32 mm. Dark: `[40 … 320]` at the focus height (0.19 mm) and
+`[40 … 640]` 40 mm lower (0.39 mm). The user's own exposure was 597, inside the dark window
+and far outside the lit one: one photo at the camera's exposure, as first implemented, would
+have failed with the lights on. fluxghost keeps 8 debug photos per session, which a sweep
+longer than that overwrites.
+
+**Laser-head camera, `fbb2` (the same unit, 2026-11-25).** One round of 50 to 6400 through
+Beam Studio, single photos, marks of 8 without / with the weak list: lit 50 → 7 / 8, 100 to
+400 → 8, 800 → 7 / 8, 1600 → 5, 3200 → 6, 6400 → 0; dark 50 to 100 → 0, 200 → 6, 400 to 3200
+→ 8, 6400 → 7. rms 0.041 to 0.046 mm whenever all 8 are found. Weak candidates: hundreds in
+range, 1700 to 3400 when over-exposed.
+
+Still to measure: the `fhx2rf` laser-head camera with the new rounds in a lit room, a second unit of each
+wide-angle camera, A6 manual vs automatic accuracy on check marks, A8 spread, capture time, the
 number of field units R_MAX blocks.
 
 ---
@@ -1014,14 +1233,18 @@ number of field units R_MAX blocks.
 | T5 | A5 | Hardware: open the door during capture |
 | T6 | A6 | Hardware: photo of the marks, warped with fluxghost's preview code at the sent `h`, manual vs automatic on the same unit; plus a visual check in Beam Studio |
 | T7 | A8 | Hardware: five runs, compare poses |
-| T8 | §7.2, §7.3 | fluxghost `tests/usage/test_auto_pnp.py` (22 tests): `fbm2` exposures, covered marks, faint marks, the 8-mark photos, the websocket commands. Passing |
+| T8 | §7.2, §7.3 | fluxghost `tests/usage/test_auto_pnp.py` (27 tests): `fbm2` exposures, covered marks, faint marks, the 8-mark photos, the websocket commands, pinhole undistortion, and the `fhx2rf` wide-angle marks with the default and the widened limits. Passing |
 | T9 | §6 | `ws_smoke.py` ends `ALL PASS`; `test_camera_match_points.py` unchanged and passing; manual calibration on `fbb2` or `fhx2rf` still works |
 | T10 | §6 | Print and Cut mark detection (`detect_blobs`) unchanged on one alignment run |
-| T11 | Edge cases table | `common/autoLocateMarks.spec.ts`: rounds, failure reasons, high residual with and without points, exposure and auto exposure restored in order, a thrown error. Passing. The dialog branches are covered by `Beamo2Calibration.spec.tsx`, `LaserHeadFisheyeCalibration.spec.tsx` and `AdorCalibration/AdorCalibration.spec.tsx` (9 + 9 + 8 tests): fallback to the manual steps on `UNSUPPORTED`, missing marks, both sides of the high-residual warning in basic and advanced mode, a thrown error, Back from the next step, and for `fbm2` the release and status refresh before PUT_PAPER runs again. Not covered: closing the dialog during capture, the launchers (`key`, `replaceOpenDialog`) |
+| T11 | Edge cases table | `common/autoLocateMarks.spec.ts`: rounds, failure reasons, high residual with and without points, exposure and auto exposure restored in order, a thrown error. Passing. The dialog branches are covered by `Beamo2Calibration.spec.tsx`, `LaserHeadFisheyeCalibration.spec.tsx` and `AdorCalibration/AdorCalibration.spec.tsx` (10 + 9 + 10 tests): fallback to the manual steps on `UNSUPPORTED`, missing marks, both sides of the high-residual warning in basic and advanced mode, a thrown error, Back from the next step, and for `fbm2` the release and status refresh before PUT_PAPER runs again. Not covered: closing the dialog during capture, the launchers (`key`, `replaceOpenDialog`) |
 | T13 | A10 | Hardware, `fbm2`, `R_MAX_MM` lowered: the warning in basic mode. The switch to advanced mode passed on one unit (2026-11-20, after the remount fix); Continue Anyway and the advanced-mode variant have no recorded result |
 | T14 | A11 | Hardware, `fbm2`: Back from CHECK_PNP then Skip, basic and advanced. The stuck spinner and the lost ChArUco result are fixed; the last change (status refresh in `releaseMachine`) not confirmed yet |
-| T16 | A12 | Hardware, laser-head camera. `fbb2`: 8 of 8 from one photo at 250, rms 0.046 mm. `fhx2rf`: 8 of 8 at 250 with auto exposure on, rms 0.105 mm; the two lower inner marks sit about 0.2 mm (3 px) off in CHECK_PNP, which matches the per-mark residual and was accepted. Covered mark and Back not recorded |
+| T16 | A12 | Hardware, laser-head camera. `fbb2`: 8 of 8 from one photo at 250, rms 0.046 mm. `fhx2rf`: 8 of 8 at 250 with auto exposure on, rms 0.105 mm; the two lower inner marks sit about 0.2 mm (3 px) off in CHECK_PNP, which matches the per-mark residual and was accepted. Covered mark and Back not recorded. With the rounds of 2026-11-25 (`[500]` first): `fbb2`, 8 of 8 from the first photo with the room lit (rms 0.039 mm) and dark (0.034 mm); `fhx2rf`, 8 of 8 from the first photo with the room dark (2026-11-26, rms 0.099 mm, auto exposure was on), lit room not run |
 | T17 | A13, A14 | Hardware, `ado1`, on a sheet carrying an old `fbb2` pattern: first run saved a wrong pose for the lower height (the old pattern, rms 0.05 mm); after the proportion check both heights match the new marks (0.071 and 0.055 mm offline on the same photos) and the preview is right |
-| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts` (12 tests) and `beamo2Calibration/autoSolvePnP.spec.ts` (4 tests). Passing. fluxghost `test_auto_pnp.py` now 22 tests, including the `ado1` photo of T17 |
+| T18 | §7.3.1 | `common/autoLocateMarks.spec.ts` (16 tests, with the settling tolerance and the progress report) and `common/autoSolvePnP.spec.ts` (5 tests). Passing. fluxghost `test_auto_pnp.py` includes the `ado1` photo of T17 |
 | T15 | Edge cases table | Hardware, `fbm2`, auto exposure on: 16 marks found, auto exposure on again afterwards. Passed on one unit (2026-11-20) |
 | T12 | A9 | Beam Studio against a fluxghost built before #128: manual steps appear; against the new one with a covered mark: the alert, Cancel, and Calibrate Manually with the points on the marks. Not run on hardware. Specs: `common/showNotEnoughMarksAlert.spec.ts`, the starting points in `autoLocateMarks.spec.ts` and `autoSolvePnP.spec.ts`, and the manual choice in the three dialog specs (both heights on `ado1`); fluxghost `test_auto_pnp.py` (predicted within 10 px on an `fbm2` photo with two marks missing). `helpers/api/camera-calibration.spec.ts` (6 tests) covers the reply an old backend really sends |
+| T19 | A15 | Hardware, wide-angle camera, both heights, lit and dark room. `fhx2rf`: lit `[10, 20, 40]` 16 of 16; dark 16 of 16 at 640 at both heights (shot with 5 first, before 5 and 1 moved behind 80; the final order was re-run in the dark on 2026-11-26 and passed, numbers not recorded). `fbb2`: lit `[40, 80]` at both heights, dark up to 320 and 640. Numbers in §11. The preview after saving, the one-line instruction and the progress bar were looked at on `fhx2rf` only |
+| T20 | A16, §6 | `WideAngleCamera/index.spec.tsx` (12 tests): both models' options, the fallback to the drag screens, missing marks, the manual choice at either height with its starting points and platform moves, failure and high residual at the lower height with the platform moves, capture again, Back from CHECK_PNP, a thrown error, the dialog closed during the capture. Passing. None of A16 is run on hardware |
+| T21 | §6 | Manual wide-angle calibration against fluxghost 2.5.8 or with the automatic step failing over to it: the eight drag steps in order, same saved file. Not run since the steps were appended |
+| T22 | §7.3.2 | The four dialogs: the progress bar advances per photo and the tips rotate. Seen on the wide-angle dialog; `fbm2`, `ado1` and the laser-head dialog not looked at |

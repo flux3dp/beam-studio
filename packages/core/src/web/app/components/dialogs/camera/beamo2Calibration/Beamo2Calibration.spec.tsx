@@ -2,6 +2,8 @@ import React, { useEffect } from 'react';
 
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
+import progressCaller from '@core/app/actions/progress-caller';
+import { bm2PnPPoints } from '@core/app/constants/fisheyeCameraConstants';
 import i18n from '@core/helpers/i18n';
 
 const mockPopUp = jest.fn();
@@ -14,6 +16,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: jest.fn(),
+  openSteppingProgress: jest.fn(),
   popById: jest.fn(),
   update: jest.fn(),
 }));
@@ -77,7 +80,7 @@ jest.mock('@core/helpers/device-master', () => ({
 const mockAutoSolvePnP = jest.fn();
 
 jest.mock(
-  './autoSolvePnP',
+  '../common/autoSolvePnP',
   () =>
     (...args: any[]) =>
       mockAutoSolvePnP(...args),
@@ -231,7 +234,16 @@ describe('Beamo2Calibration automatic solve step', () => {
 
     expect(mockDoBeamo2Calibration).toHaveBeenCalledTimes(1);
     expect(mockMoveLaserHead).toHaveBeenCalledWith(undefined, { shouldKeepPosition: true });
-    expect(mockAutoSolvePnP).toHaveBeenCalledWith({ d: [[0]], k: [[1]] }, expect.any(Function));
+    expect(mockAutoSolvePnP).toHaveBeenCalledWith(
+      expect.objectContaining({
+        exposureRounds: [
+          [75, 200],
+          [50, 125, 350, 500, 800],
+        ],
+        params: { d: [[0]], k: [[1]] },
+        points: bm2PnPPoints,
+      }),
+    );
     // SOLVE_OTHER_PNP: the five regions that share marks between quadrants
     expect(mockSolvePnPCalculate).toHaveBeenCalledTimes(5);
     expect(utils.getByTestId('check-pnp')).toBeInTheDocument();
@@ -393,7 +405,7 @@ describe('Beamo2Calibration automatic solve step', () => {
   test('drops the capture and shoots again from the first exposure when the door was opened during it', async () => {
     const seen: boolean[] = [];
 
-    mockAutoSolvePnP.mockImplementationOnce(async (_params, isCancelled) => {
+    mockAutoSolvePnP.mockImplementationOnce(async ({ isCancelled }) => {
       seen.push(isCancelled());
       mockDoor.keepClosed = false;
       seen.push(isCancelled());
@@ -423,6 +435,25 @@ describe('Beamo2Calibration automatic solve step', () => {
     await waitFor(() => expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper));
 
     expect(mockAutoSolvePnP).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
+  });
+
+  test('Cancel on the progress returns to the paper step: no new capture for an opened door, no result kept', async () => {
+    mockAutoSolvePnP.mockImplementationOnce(async ({ isCancelled }) => {
+      (progressCaller.openSteppingProgress as jest.Mock).mock.calls.at(-1)[0].onCancel();
+      mockDoor.keepClosed = false;
+      expect(isCancelled()).toBe(true);
+
+      return solved;
+    });
+
+    const utils = renderDialog();
+
+    await runAutoStep(utils);
+
+    expect(mockAutoSolvePnP).toHaveBeenCalledTimes(1);
+    expect(mockSolvePnPCalculate).not.toHaveBeenCalled();
+    expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper);
     expect(mockPopUpError).not.toHaveBeenCalled();
   });
 });
