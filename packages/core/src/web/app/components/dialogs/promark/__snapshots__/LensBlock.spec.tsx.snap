@@ -61,7 +61,7 @@ exports[`test LensBlock should render correctly 1`] = `
               </p>
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="scale-x"
@@ -86,7 +86,7 @@ exports[`test LensBlock should render correctly 1`] = `
               UnitInput: 
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="bulge-x"
@@ -111,7 +111,7 @@ exports[`test LensBlock should render correctly 1`] = `
               UnitInput: 
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="skew-x"
@@ -136,7 +136,7 @@ exports[`test LensBlock should render correctly 1`] = `
               UnitInput: 
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="trapezoid-x"
@@ -177,7 +177,7 @@ exports[`test LensBlock should render correctly 1`] = `
               </p>
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="scale-y"
@@ -202,7 +202,7 @@ exports[`test LensBlock should render correctly 1`] = `
               UnitInput: 
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="bulge-y"
@@ -227,7 +227,7 @@ exports[`test LensBlock should render correctly 1`] = `
               UnitInput: 
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="skew-y"
@@ -252,7 +252,7 @@ exports[`test LensBlock should render correctly 1`] = `
               UnitInput: 
               <p>
                 precision: 
-                3
+                6
               </p>
               <input
                 data-testid="trapezoid-y"

@@ -55,7 +55,7 @@ const LensBlock = ({ data, issues, setData }: Props): React.JSX.Element => {
                       clipValue={false}
                       data-testid={`scale-${axis}`}
                       onChange={(val) => handleChange('scale', val)}
-                      precision={3}
+                      precision={6}
                       size="small"
                       status={issues?.[`galvoParameters.${axis}.scale`]?.level}
                       value={scale}
@@ -73,7 +73,7 @@ const LensBlock = ({ data, issues, setData }: Props): React.JSX.Element => {
                       clipValue={false}
                       data-testid={`bulge-${axis}`}
                       onChange={(val) => handleChange('bulge', val)}
-                      precision={3}
+                      precision={6}
                       size="small"
                       status={issues?.[`galvoParameters.${axis}.bulge`]?.level}
                       step={0.001}
@@ -92,7 +92,7 @@ const LensBlock = ({ data, issues, setData }: Props): React.JSX.Element => {
                       clipValue={false}
                       data-testid={`skew-${axis}`}
                       onChange={(val) => handleChange('skew', val)}
-                      precision={3}
+                      precision={6}
                       size="small"
                       status={issues?.[`galvoParameters.${axis}.skew`]?.level}
                       step={0.001}
@@ -111,7 +111,7 @@ const LensBlock = ({ data, issues, setData }: Props): React.JSX.Element => {
                       clipValue={false}
                       data-testid={`trapezoid-${axis}`}
                       onChange={(val) => handleChange('trapezoid', val)}
-                      precision={3}
+                      precision={6}
                       size="small"
                       status={issues?.[`galvoParameters.${axis}.trapezoid`]?.level}
                       step={0.001}
