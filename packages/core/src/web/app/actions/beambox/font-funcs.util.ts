@@ -145,3 +145,27 @@ export const getGlyphCharRanges = (glyphs: Array<Pick<Glyph, 'codePoints'>>): Ar
     return previous;
   });
 };
+
+/**
+ * Memoize a one-argument function, with `clear()` to forget every stored result. font-funcs clears its lookups when
+ * the font list changes (Monotype or web font catalog arriving, language switch), so a lookup made before a font
+ * existed does not keep answering with an empty list or a stand-in font.
+ */
+export const memoize = <T extends (arg: any) => any>(fn: T): T & { clear: () => void } => {
+  let cache = new Map<Parameters<T>[0], ReturnType<T>>();
+  const memoized = (arg: Parameters<T>[0]): ReturnType<T> => {
+    if (cache.has(arg)) return cache.get(arg)!;
+
+    const result = fn(arg);
+
+    cache.set(arg, result);
+
+    return result;
+  };
+
+  return Object.assign(memoized as T, {
+    clear: () => {
+      cache = new Map();
+    },
+  });
+};
