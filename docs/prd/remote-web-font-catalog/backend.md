@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in flux-id #701 (`feat/web-font-catalog`, 2026-11-30). Pending: CI, review, staging check (§8 step 2) |
+| **Status** | Implemented in flux-id #701 (`feat/web-font-catalog`, 2026-11-30); CI passed; staging check (§8 step 2) passed 2026-12-01 with beam-studio #1073. Pending: review, production deploy |
 | **Created** | 2026-11-30 |
 | **Owner** | flux-id repo (`../flux-id`, Django 4.2 / DRF / django-storages S3), app `fluxid/apps/beam_studio/` |
 | **Companion of** | [Remote web font catalog](remote-web-font-catalog.md) (Beam Studio client; owns the merge, cache, file-protection rules and the response contract in its §9) |
