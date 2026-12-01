@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Double click the height adjustment button to rise the honeycomb table up and make the probe touch the engraving material.',
     },
     preparing_to_take_picture: 'Vorbereitung zum Fotografieren...',
+    promark_align_corners_step: 'Ziehen Sie jeden nummerierten Punkt auf die äußere Ecke seiner quadratischen Marke, also die Ecke, die dem Rand des Arbeitsfelds am nächsten liegt. Bei erkannten Marken liegt der Punkt bereits an der richtigen Stelle.',
+    promark_align_corners_title: 'Ecken der Marken ausrichten',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Kalibriermuster Platzieren',
     put_charuco_1: 'Kalibriermuster drucken (A4/Letter).',

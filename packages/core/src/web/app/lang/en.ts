@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Double click the height adjustment button to rise the honeycomb table up and make the probe touch the engraving material.',
     },
     preparing_to_take_picture: 'Preparing to take picture...',
+    promark_align_corners_step: 'Drag each numbered point onto the outer corner of its square mark, the corner nearest the edge of the field. Marks that were found already have their point in place.',
+    promark_align_corners_title: 'Align the Mark Corners',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Place Calibration Pattern',
     put_charuco_1: 'Print the calibration pattern (A4/Letter).',

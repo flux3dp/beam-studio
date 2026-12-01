@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Dobbeltklik på højdejusteringsknappen for at løfte bordet op og få proben til at røre graveringsmaterialet.',
     },
     preparing_to_take_picture: 'Forbereder til at tage billede...',
+    promark_align_corners_step: 'Træk hvert nummereret punkt hen på det yderste hjørne af dets firkantede mærke, det hjørne der er tættest på feltets kant. For fundne mærker står punktet allerede på plads.',
+    promark_align_corners_title: 'Juster mærkernes hjørner',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Placer kalibreringsmønster',
     put_charuco_1: 'Udskriv kalibreringsmønsteret (A4/Letter).',

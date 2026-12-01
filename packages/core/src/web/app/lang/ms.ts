@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Klik dua kali butang pelarasan ketinggian untuk menaikkan meja sarang lebah dan membuat prob menyentuh bahan ukiran.',
     },
     preparing_to_take_picture: 'Sedang Bersedia untuk Ambil Gambar...',
+    promark_align_corners_step: 'Seret setiap titik bernombor ke bucu luar tanda segi empatnya, iaitu bucu yang paling hampir dengan tepi kawasan. Bagi tanda yang dikesan, titiknya sudah berada di tempat yang betul.',
+    promark_align_corners_title: 'Jajarkan Bucu Tanda',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Letakkan Corak Penentukuran',
     put_charuco_1: 'Cetak corak penentukuran (A4/Letter).',

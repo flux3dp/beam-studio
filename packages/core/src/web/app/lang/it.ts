@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: "Fai doppio clic sul pulsante di regolazione dell'altezza per sollevare il tavolo a nido d'ape e fare in modo che la sonda tocchi il materiale di incisione.",
     },
     preparing_to_take_picture: 'Preparazione per scattare una foto...',
+    promark_align_corners_step: "Trascina ogni punto numerato sull'angolo esterno del suo segno quadrato, l'angolo più vicino al bordo del campo. Per i segni rilevati, il punto è già in posizione.",
+    promark_align_corners_title: 'Allinea gli angoli dei segni',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Posiziona il motivo di calibrazione',
     put_charuco_1: 'Stampa il motivo di calibrazione (A4/Letter).',

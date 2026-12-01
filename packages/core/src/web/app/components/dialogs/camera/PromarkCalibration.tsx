@@ -374,8 +374,8 @@ const PromarkCalibration = ({
         ]}
         onClose={() => onClose(false)}
         renderWrapper={renderWrapper}
-        steps={[tCali.solve_pnp_step1, tCali.solve_pnp_step2]}
-        title={tCali.solve_pnp_title}
+        steps={[tCali.promark_align_corners_step, tCali.solve_pnp_step2]}
+        title={tCali.promark_align_corners_title}
       />
     );
   }
@@ -387,6 +387,7 @@ const PromarkCalibration = ({
         dh={0}
         hasNext
         initialPoints={manualInitialPoints.current}
+        instruction={tCali.promark_align_corners_step}
         onBack={handleStepBack}
         onClose={onClose}
         onNext={async (rvec, tvec) => {
@@ -400,6 +401,7 @@ const PromarkCalibration = ({
         params={calibratingParam.current}
         refPoints={outerCorners}
         renderWrapper={renderWrapper}
+        title={tCali.promark_align_corners_title}
         titleLink={tCali.promark_help_link}
       />
     );

@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: "Double-cliquez sur le bouton de réglage de la hauteur pour soulever la table en nid d'abeille et faire toucher la sonde au matériau de gravure.",
     },
     preparing_to_take_picture: 'Préparation à la prise de photo...',
+    promark_align_corners_step: 'Faites glisser chaque point numéroté sur le coin extérieur de son repère carré, le coin le plus proche du bord du champ. Pour les repères détectés, le point est déjà en place.',
+    promark_align_corners_title: 'Aligner les coins des repères',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Placer le motif de calibration',
     put_charuco_1: 'Imprimez le motif de calibration (A4/Letter).',

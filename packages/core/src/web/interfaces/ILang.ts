@@ -1156,6 +1156,8 @@ export interface ILang {
       hexa: string;
     };
     preparing_to_take_picture: string;
+    promark_align_corners_step: string;
+    promark_align_corners_title: string;
     promark_help_link: string;
     put_charuco: string;
     put_charuco_1: string;

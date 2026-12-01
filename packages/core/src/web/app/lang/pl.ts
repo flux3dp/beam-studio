@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Kliknij dwukrotnie przycisk regulacji wysokości, aby podnieść stół o strukturze plastra miodu i sprawić, by sonda dotknęła materiału do grawerowania.',
     },
     preparing_to_take_picture: 'Przygotowanie do zrobienia zdjęcia...',
+    promark_align_corners_step: 'Przeciągnij każdy numerowany punkt na zewnętrzny narożnik jego kwadratowego znacznika, czyli narożnik najbliższy krawędzi pola. Dla wykrytych znaczników punkt jest już na miejscu.',
+    promark_align_corners_title: 'Wyrównaj narożniki znaczników',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Umieść wzór kalibracyjny',
     put_charuco_1: 'Wydrukuj wzór kalibracyjny (A4/Letter).',

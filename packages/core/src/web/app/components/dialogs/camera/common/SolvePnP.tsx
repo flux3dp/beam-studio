@@ -39,6 +39,8 @@ interface Props {
   initialPoints?: Array<[number, number]>;
   initInterestArea?: { height: number; width: number; x: number; y: number };
   initPoseWithDefaultPoints?: boolean;
+  /** the first line of the instruction beside the photo; `calibration.solve_pnp_step1` by default */
+  instruction?: string;
   label?: string;
   onBack: () => void;
   onClose: (complete: boolean) => void;
@@ -68,6 +70,7 @@ const SolvePnP = ({
   initialPoints,
   initInterestArea,
   initPoseWithDefaultPoints,
+  instruction,
   label,
   onBack,
   onClose,
@@ -379,7 +382,7 @@ const SolvePnP = ({
     <>
       <div>
         <ol className={styles.steps}>
-          <li>{lang.calibration.solve_pnp_step1}</li>
+          <li>{instruction ?? lang.calibration.solve_pnp_step1}</li>
           {doorChecker && <li>{lang.calibration.solve_pnp_keep_door_closed}</li>}
         </ol>
         {steps && <StepProgress currentStep={currentStep ?? 0} steps={steps} />}

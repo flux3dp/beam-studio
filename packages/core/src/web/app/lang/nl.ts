@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Dubbelklik op de hoogteverstelknop om de honingraattabel omhoog te brengen en de sonde het graveermateriaal te laten aanraken.',
     },
     preparing_to_take_picture: 'Voorbereiden om foto te nemen...',
+    promark_align_corners_step: 'Sleep elk genummerd punt naar de buitenste hoek van de bijbehorende vierkante markering, de hoek die het dichtst bij de rand van het veld ligt. Bij gevonden markeringen staat het punt al op de juiste plek.',
+    promark_align_corners_title: 'Hoeken van de markeringen uitlijnen',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Kalibratiepatroon Plaatsen',
     put_charuco_1: 'Print het kalibratiepatroon (A4/Letter).',

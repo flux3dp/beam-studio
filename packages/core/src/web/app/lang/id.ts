@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Klik dua kali tombol penyesuaian tinggi untuk menaikkan meja sarang lebah dan membuat probe menyentuh bahan benda ukiran.',
     },
     preparing_to_take_picture: 'Persiapan untuk mengambil foto...',
+    promark_align_corners_step: 'Seret setiap titik bernomor ke sudut luar tanda perseginya, yaitu sudut yang paling dekat dengan tepi area. Untuk tanda yang terdeteksi, titiknya sudah berada di tempat yang benar.',
+    promark_align_corners_title: 'Sejajarkan Sudut Tanda',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Tempatkan Pola Kalibrasi',
     put_charuco_1: 'Cetak pola kalibrasi (A4/Letter).',

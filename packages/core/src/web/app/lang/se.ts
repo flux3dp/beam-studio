@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Dubbelklicka på höjdjusteringsknappen för att höja honungskakan uppåt och låta sonden vidröra graveringsmaterialet.',
     },
     preparing_to_take_picture: 'Förbereder för att ta bild...',
+    promark_align_corners_step: 'Dra varje numrerad punkt till det yttre hörnet av dess fyrkantiga markering, det hörn som ligger närmast fältets kant. För markeringar som hittades står punkten redan på plats.',
+    promark_align_corners_title: 'Justera markeringarnas hörn',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Placera kalibreringsmönstret',
     put_charuco_1: 'Skriv ut kalibreringsmönstret (A4/Letter).',

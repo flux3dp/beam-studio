@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: "Fes doble clic al botó d'ajust d'alçada per pujar la taula de niu d'abella i fer que la sonda toqui el material de gravat.",
     },
     preparing_to_take_picture: 'Preparant per fer foto...',
+    promark_align_corners_step: 'Arrossegueu cada punt numerat fins a la cantonada exterior de la seva marca quadrada, la cantonada més propera a la vora del camp. A les marques detectades, el punt ja és al seu lloc.',
+    promark_align_corners_title: 'Alinea les cantonades de les marques',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Col·locar el patró de calibratge',
     put_charuco_1: 'Imprimeix el patró de calibratge (A4/Letter).',

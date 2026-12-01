@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Dvakrát klikněte na tlačítko přizpůsobení výšky, abyste zvedli nahoru voštinový stůl a sonda se dotýkala gravírovaného materiálu.',
     },
     preparing_to_take_picture: 'Připravuji se k vyfocení...',
+    promark_align_corners_step: 'Přetáhněte každý očíslovaný bod na vnější roh jeho čtvercové značky, tedy roh nejblíže okraji pole. U nalezených značek je bod již na místě.',
+    promark_align_corners_title: 'Zarovnat rohy značek',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Umístěte kalibrační vzor',
     put_charuco_1: 'Vytiskněte kalibrační vzor (A4/Letter).',

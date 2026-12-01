@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Napsauta korkeudensäätöpainiketta kahdesti nostaaksesi hunajakennopöydän ylös ja saadaksesi anturin koskettamaan kaiverrettavaa materiaalia.',
     },
     preparing_to_take_picture: 'Valmistaudutaan valokuvan ottamiseen...',
+    promark_align_corners_step: 'Vedä jokainen numeroitu piste sen neliönmuotoisen merkin ulkokulmaan, eli kulmaan, joka on lähimpänä kentän reunaa. Löydettyjen merkkien piste on jo oikealla paikalla.',
+    promark_align_corners_title: 'Kohdista merkkien kulmat',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Aseta kalibrointikuvio',
     put_charuco_1: 'Tulosta kalibrointikuvio (A4/Letter).',

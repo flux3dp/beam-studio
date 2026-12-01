@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Nhấn đúp nút điều chỉnh chiều cao để nâng bàn tổ ong lên và làm cho đầu dò chạm vào vật liệu khắc.',
     },
     preparing_to_take_picture: 'Chuẩn bị để chụp ảnh...',
+    promark_align_corners_step: 'Kéo từng điểm được đánh số đến góc ngoài của dấu hình vuông tương ứng, tức góc gần mép vùng làm việc nhất. Với các dấu đã được phát hiện, điểm đã nằm đúng vị trí.',
+    promark_align_corners_title: 'Căn chỉnh góc của dấu',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Đặt Mẫu Hiệu Chuẩn',
     put_charuco_1: 'In mẫu hiệu chuẩn (A4/Letter).',

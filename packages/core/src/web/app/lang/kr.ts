@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: '높이 조정 버튼을 두 번 클릭하여 허니콤 테이블을 들어 올려 프로브가 각인 재료에 닿게하십시오.',
     },
     preparing_to_take_picture: '사진 촬영 준비 중...',
+    promark_align_corners_step: '번호가 매겨진 각 점을 해당 사각형 마크의 바깥쪽 모서리(작업 영역 가장자리에 가장 가까운 모서리)로 드래그하세요. 감지된 마크의 점은 이미 올바른 위치에 있습니다.',
+    promark_align_corners_title: '마크 모서리 맞추기',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: '교정 패턴 배치',
     put_charuco_1: '교정 패턴을 인쇄하세요 (A4/Letter).',

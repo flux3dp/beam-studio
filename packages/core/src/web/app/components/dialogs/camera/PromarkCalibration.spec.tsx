@@ -212,6 +212,8 @@ describe('PromarkCalibration automatic solve step', () => {
     expect(mockShowNotEnoughMarksAlert).toHaveBeenCalledWith(expect.objectContaining({ found: 3, total: 4 }));
 
     act(() => mockShowNotEnoughMarksAlert.mock.calls[0][0].onManual());
+    // the manual steps speak of the tag corners, not of the old dots
+    expect(utils.getByTestId('title')).toHaveTextContent(t.promark_align_corners_title);
     fireEvent.click(utils.getByText(t.next));
 
     expect(utils.getByTestId('solve-pnp')).toHaveTextContent(JSON.stringify(getTagOuterCorners(220)));

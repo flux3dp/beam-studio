@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Pulse dos veces en el botón de ajuste de altura para elevar la mesa de nido de abeja y hacer que la sonda toque el material de grabado.',
     },
     preparing_to_take_picture: 'Preparando para tomar foto...',
+    promark_align_corners_step: 'Arrastre cada punto numerado a la esquina exterior de su marca cuadrada, la esquina más cercana al borde del campo. En las marcas detectadas, el punto ya está en su lugar.',
+    promark_align_corners_title: 'Alinear las esquinas de las marcas',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Colocar el patrón de calibración',
     put_charuco_1: 'Imprima el patrón de calibración (A4/Letter).',

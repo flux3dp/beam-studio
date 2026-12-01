@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Double click the height adjustment button to rise the honeycomb table up and make the probe touch the engraving material.',
     },
     preparing_to_take_picture: '写真撮影の準備中...',
+    promark_align_corners_step: '番号付きの各ポイントを、対応する四角いマークの外側の角（加工範囲の端に最も近い角）までドラッグしてください。検出されたマークのポイントは、すでに正しい位置にあります。',
+    promark_align_corners_title: 'マークの角を合わせる',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'キャリブレーションパターンを配置',
     put_charuco_1: 'キャリブレーションパターンを印刷してください（A4/レター）。',

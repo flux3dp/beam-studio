@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Clique duas vezes no botão de ajuste de altura para elevar a mesa de favo de mel e fazer a sonda tocar o material de gravação.',
     },
     preparing_to_take_picture: 'Preparando para tirar uma foto...',
+    promark_align_corners_step: 'Arraste cada ponto numerado para o canto externo da sua marca quadrada, o canto mais próximo da borda do campo. Nas marcas detectadas, o ponto já está no lugar.',
+    promark_align_corners_title: 'Alinhar os cantos das marcas',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Colocar Padrão de Calibração',
     put_charuco_1: 'Imprima o padrão de calibração (A4/Letter).',

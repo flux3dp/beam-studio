@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: '請連續按壓升降平台左側按鈕 2 次，使平台上移、自動對焦探針輕觸雕刻材料。',
     },
     preparing_to_take_picture: '準備拍攝...',
+    promark_align_corners_step: '請將每個編號點拖到對應方形標記的外側角（最靠近雕刻範圍邊緣的那個角）。已偵測到的標記，點已經放在正確位置。',
+    promark_align_corners_title: '對齊標記角點',
     promark_help_link: 'https://support.flux3dp.com/hc/zh-tw/articles/11173605809295',
     put_charuco: '放置校正圖案',
     put_charuco_1: '列印校正圖案於 A4 大小的紙上。',

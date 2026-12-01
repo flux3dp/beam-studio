@@ -1152,6 +1152,8 @@ const lang: ILang = {
       hexa: 'Dobbeltklikk på høydejusteringsknappen for å heve honningkakebordet opp og la sonden berøre graveringsmaterialet.',
     },
     preparing_to_take_picture: 'Forbereder for å ta bilde...',
+    promark_align_corners_step: 'Dra hvert nummererte punkt til det ytre hjørnet av det kvadratiske merket, hjørnet nærmest kanten av feltet. For merker som ble funnet, står punktet allerede på plass.',
+    promark_align_corners_title: 'Juster hjørnene på merkene',
     promark_help_link: 'https://support.flux3dp.com/hc/en-us/articles/11173605809295',
     put_charuco: 'Plasser kalibreringsmønster',
     put_charuco_1: 'Skriv ut kalibreringsmønsteret (A4/Letter).',
