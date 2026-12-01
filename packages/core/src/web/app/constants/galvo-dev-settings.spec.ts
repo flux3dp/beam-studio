@@ -47,6 +47,7 @@ describe('test galvo-dev-settings', () => {
       galvo_jump_speed: 7000,
       galvo_laser_off_delay: 200,
       galvo_laser_on_delay: -680,
+      galvo_mark_seams: false,
       galvo_max_list_commands: 10000,
       galvo_pass_directions: 'UDUD',
       galvo_pass_pause: 0,

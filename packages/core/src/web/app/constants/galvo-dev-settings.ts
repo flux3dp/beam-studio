@@ -102,6 +102,11 @@ export interface GalvoDevConfig {
   /** Wait after a list's last dot before the list ends, us. 0 switches it off. */
   galvo_list_end_wait: number;
   /** Command cap per galvo list. 0 means no cap. */
+  /**
+   * Developer aid: every tile of a stitched raster first marks the seams it borders with short ticks
+   * outside the content -- on the lattice line, and on the K-pass blend band's edges.
+   */
+  galvo_mark_seams: boolean;
   galvo_max_list_commands: number;
   /** ENABLE_LASER's MO delay, us: how long the card waits after switching the laser on, once per block. */
   galvo_mo_delay: number;
@@ -385,6 +390,18 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
       '拼接策略是「K 趟＋漫步」而且分成多塊時，另有一張 <前綴>-layerN-seams.png：' +
       '每條縫各趟的切點疊在 dither 後的圖上（一趟一色），右側是中央縫交叉 24 mm 的局部。' +
       '留空就不輸出。',
+  },
+  {
+    default: false,
+    group: 'split',
+    key: 'galvo_mark_seams',
+    kind: 'boolean',
+    label: '標記接縫處',
+    tooltip:
+      '方便在成品上找到接縫：每個區塊開打前，先在圖案外框外 1 mm、每條縫的兩端各打一小段刻線。' +
+      '長的（3 mm）是區塊的分界線；K 趟＋漫步開了隨機混合帶時，另外在帶子兩側邊界各打一段短的（1.5 mm）。' +
+      '刻線標的是名義位置，實際的切點會隨漫步或最小成本路徑偏移。刻線用和點陣相同的打點時間；' +
+      '只在有多個區塊時打，超出場鏡的刻線會略過。',
   },
 
   // --- gradient image processing -----------------------------------------
