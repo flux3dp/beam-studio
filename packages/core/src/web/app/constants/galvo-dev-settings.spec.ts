@@ -39,6 +39,7 @@ describe('test galvo-dev-settings', () => {
       galvo_blank_jump_wait: 0,
       galvo_block_start_delay: 150,
       galvo_dither: 'blue-noise',
+      galvo_dot_jitter: 0,
       galvo_hseam_blend: 0,
       galvo_hseam_min_cost: true,
       galvo_hseam_min_cost_range: 6,
@@ -72,7 +73,7 @@ describe('test galvo-dev-settings', () => {
   });
 
   test('tone, threshold and dither are gradient image processing, whatever the strategy', () => {
-    for (const key of ['galvo_threshold', 'galvo_tone_curve', 'galvo_tone_min', 'galvo_tone_max', 'galvo_dither']) {
+    for (const key of ['galvo_threshold', 'galvo_tone_curve', 'galvo_tone_min', 'galvo_tone_max', 'galvo_dither', 'galvo_dot_jitter']) {
       expect(field(key).group).toBe('raster');
       expect(field(key).strategies).toBeUndefined();
     }

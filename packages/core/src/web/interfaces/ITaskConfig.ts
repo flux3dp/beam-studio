@@ -117,6 +117,7 @@ export type TFcodeOptionalConfig = Partial<{
   galvo_dot_blend_line_core: boolean;
   galvo_dot_blend_overlap: number;
   galvo_dot_blend_profile: GalvoBlendProfile;
+  galvo_dot_jitter: number;
   /**
    * Run start and end handling (developer overrides; see galvo-dev-settings.ts). Not read by swiftray
    * until its side lands: docs/prd/hexa-ii-galvo/galvo-dot-start-end.md.

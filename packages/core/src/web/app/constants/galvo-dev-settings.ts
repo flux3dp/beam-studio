@@ -59,6 +59,8 @@ export interface GalvoDevConfig {
   galvo_dot_blend_overlap: number;
   /** How the dots' density falls off across their band. */
   galvo_dot_blend_profile: GalvoBlendProfile;
+  /** Whole-image dot jitter, mm per axis: bsl moves every packed dot by its own offset (SET_DOT_JITTER). 0 is off. */
+  galvo_dot_jitter: number;
   /**
    * A run of at least `galvo_end_skip_min_run` dots visits its last this-many dots without firing:
    * the tube's afterglow marks them. 0 switches it off.
@@ -717,6 +719,22 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     tooltip:
       '漸層圖怎麼變成點。藍噪聲用一張 128 × 128 的遮罩平鋪在機器的像素格上，點的分布均勻、沒有方向性，' +
       '相鄰區塊用的是同一張遮罩；接縫與色階測試都是用它做的。Floyd–Steinberg 是原本的誤差擴散。',
+  },
+  {
+    default: 0,
+    group: 'raster',
+    key: 'galvo_dot_jitter',
+    kind: 'number',
+    label: '全幅抖動幅度',
+    max: 1,
+    min: 0,
+    step: 0.005,
+    tooltip:
+      '整張漸層點陣圖的每一顆點，在 x、y 各自偏移 ± 這個距離內的隨機量，打散格點，讓接縫兩側格點的錯位混進雜訊裡。' +
+      '偏移由機器（bsl）在展開點資料時依點的原本位置計算，檔案裡的點仍在格點上、照樣壓縮，大小不變；' +
+      '同一份檔案每次打出來都一樣。路徑預覽不會顯示偏移。需要支援 SET_DOT_JITTER 的韌體，舊韌體會拒絕整份工作。' +
+      '偏移越大，點越容易疊在一起或空出來，細光斑時整體會變淡、變粗糙（test135f：±0.2 mm 時接縫帶明顯變淡）。填 0 則不抖動。',
+    unit: 'mm',
   },
   {
     default: 10,
