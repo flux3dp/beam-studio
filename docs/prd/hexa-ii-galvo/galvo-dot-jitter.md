@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 2026-12-01 已實作、未部署、未上機：BeamOS_NX_backend `29ff730`（bsl＋player，交叉編譯通過）、swiftray `3512813`（語法檢查、writer_check 對照）、Beam Studio 開發設定欄位（spec、型別檢查通過） |
+| **Status** | 2026-12-01 已實作、已部署到 192.168.1.187（bsl＋player）、未上機：BeamOS_NX_backend `29ff730`（bsl＋player，交叉編譯通過）、swiftray `3512813`（語法檢查、writer_check 對照）、Beam Studio 開發設定欄位（spec、型別檢查通過） |
 | **Author** | EstherFu |
 | **Created** | 2026-12-01 |
 | **Target product** | HEXA G（`fhx2galvo`），開發設定；swiftray fcode 匯出；HEXA G 韌體（bsl、player） |
@@ -81,7 +81,7 @@ swiftray → fcode         byte 23, opcode 0x23, param_count 2: f64 on (0/1), f6
 2. swiftray。
 3. Beam Studio 開發設定。
 
-韌體未部署前不要開這個選項。目前本機的韌體建置包含 `promark-updates` 上機器還沒有的 commit（`0d9cf44`、`535eb8a`、`9c44856`），部署時會一併帶上，需要使用者確認。
+2026-12-01 已部署到 192.168.1.187（bsl 已重啟），同時帶上 `promark-updates` 的 `0d9cf44`、`535eb8a`、`9c44856`。其他機器的韌體未更新前不要開這個選項。
 
 ## 10. Open decisions
 
