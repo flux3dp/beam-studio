@@ -191,4 +191,30 @@ describe('test MonitorFilelist', () => {
     expect(mockUploadFile).toHaveBeenCalledTimes(1);
     expect(mockUploadFile).toHaveBeenLastCalledWith(mockFile2);
   });
+
+  test('an ok that carries no listing, as during a reconnect, shows an empty list instead of crashing', async () => {
+    mockLs.mockResolvedValueOnce({ cmd: 'play report', status: 'ok' });
+
+    const { container } = render(
+      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+        <MonitorFilelist path="Recent" />
+      </MonitorContext>,
+    );
+
+    await waitFor(() => expect(mockLs).toHaveBeenCalledWith('Recent'));
+    expect(container.querySelectorAll('[class*="container"] > *')).toHaveLength(0);
+  });
+
+  test('a listing that fails shows an empty list instead of crashing', async () => {
+    mockLs.mockRejectedValueOnce(new Error('reconnecting'));
+
+    const { container } = render(
+      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+        <MonitorFilelist path="Recent" />
+      </MonitorContext>,
+    );
+
+    await waitFor(() => expect(mockLs).toHaveBeenCalledWith('Recent'));
+    expect(container.querySelectorAll('[class*="container"] > *')).toHaveLength(0);
+  });
 });

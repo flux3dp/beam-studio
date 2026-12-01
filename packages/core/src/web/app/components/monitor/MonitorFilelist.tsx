@@ -48,28 +48,42 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
   };
 
   const updateContents = async () => {
-    const res = await DeviceMaster.ls(path);
+    let res: { directories?: string[]; error?: string; files?: string[] };
 
-    if (res.error && res.error !== DeviceConstants.NOT_EXIST) {
+    try {
+      res = await DeviceMaster.ls(path);
+    } catch (error) {
+      // e.g. the control socket is being reconnected; an empty list until the next update
+      console.error('Failed to list', path, error);
+      setContents({ directories: [], files: [], path });
+
+      return;
+    }
+
+    if (res?.error && res.error !== DeviceConstants.NOT_EXIST) {
       alertCaller.popUpError({ id: 'ls error', message: res.error });
       setContents({ directories: [], files: [], path });
 
       return;
     }
 
+    // An "ok" that is not this listing (seen while the monitor reconnects) carries neither array.
+    const directories = Array.isArray(res?.directories) ? [...res.directories] : [];
+    const files = Array.isArray(res?.files) ? res.files : [];
+
     if (doUsbExist.current === undefined && path === '') {
       await checkUsbDirectoryExistance();
     }
 
     if (!doUsbExist.current && path === '') {
-      const i = res.directories.indexOf('USB');
+      const i = directories.indexOf('USB');
 
       if (i >= 0) {
-        res.directories.splice(i, 1);
+        directories.splice(i, 1);
       }
     }
 
-    setContents({ directories: res.directories, files: res.files, path });
+    setContents({ directories, files, path });
   };
 
   useEffect(() => {

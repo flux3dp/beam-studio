@@ -1018,6 +1018,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         }
       } else if (mode === Mode.FILE_PREVIEW) {
         await DeviceMaster.goFromFile(currentPath.join('/'), fileInfo[0]);
+
+        // The report that follows cannot switch to working mode on its own: processReport keeps a
+        // file mode, so that browsing files while another job runs is not pulled away. This job is
+        // the file being previewed, so its thumbnail and time are already here.
+        const { taskImageURL, taskTime } = this.state;
+
+        await this.enterWorkingMode({ taskImageURL, taskTime });
       }
     } else if (MonitorStatus.isAbortedOrCompleted(report)) {
       DeviceMaster.restart();
