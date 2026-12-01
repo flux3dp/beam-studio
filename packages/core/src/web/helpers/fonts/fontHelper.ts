@@ -12,6 +12,7 @@ import type { FontDescriptor, FontDescriptorKeys, FontHelper, GeneralFont, WebFo
 import fontNameMap from './fontNameMap';
 import previewSrcMap from './fontPreviewSrc';
 import monotypeFonts from './monotypeFonts';
+import { refresh as refreshCatalog } from './webFontCatalog';
 import webFonts from './webFonts';
 import googleFonts from './webFonts.google';
 
@@ -24,7 +25,10 @@ const getFonts = (queryByLang?: boolean) => {
   const localFonts = localFontHelper.getAvailableFonts();
   const activeLang = i18n.getActiveLang();
   const googleLangFonts = googleFonts.getAvailableFonts(queryByLang ? activeLang : undefined);
-  const webLangFonts = webFonts.getAvailableFonts(queryByLang ? activeLang : undefined);
+  // Hidden catalog fonts stay in the lookup list (allFonts) so saved files keep resolving, but not in the menu.
+  const webLangFonts = webFonts.getAvailableFonts(queryByLang ? activeLang : undefined, {
+    includeHidden: !queryByLang,
+  });
 
   // google font styles are applied in googleFontService.ts
   webFonts.applyStyle(webLangFonts);
@@ -56,10 +60,32 @@ const getMonotypeFonts = async (): Promise<boolean> => {
     visibleFonts = [...visibleFonts, ...monotypeLangFonts];
     previewSourceMap = { ...previewSrcMap, ...monotypePreviewSrcMap };
     monotypeLoaded = true;
-    eventEmitter.emit('GET_MONOTYPE_FONTS');
+    eventEmitter.emit('FONT_LIST_CHANGED');
   }
 
   return monotypeLoaded;
+};
+
+/**
+ * Fetch the flux-id web font catalog (once per app start) and rebuild the font lists with it. Monotype fonts that
+ * already loaded are kept. Listeners (TextOptions, font-funcs' families cache) reload on FONT_LIST_CHANGED.
+ */
+export const refreshWebFontCatalog = async (): Promise<void> => {
+  const entries = await refreshCatalog();
+
+  if (!entries) return;
+
+  webFonts.mergeCatalog(entries);
+
+  const isMonotype = (font: GeneralFont) => 'hasLoaded' in font;
+  const loadedMonotype = allFonts.filter(isMonotype);
+  const visibleMonotype = visibleFonts.filter(isMonotype);
+
+  visibleFontsWithoutMonotype = getFonts(true);
+  allFontsWithoutMonotype = getFonts(false);
+  visibleFonts = [...visibleFontsWithoutMonotype, ...visibleMonotype];
+  allFonts = [...allFontsWithoutMonotype, ...loadedMonotype];
+  eventEmitter.emit('FONT_LIST_CHANGED');
 };
 
 useStorageStore.subscribe(
@@ -207,6 +233,12 @@ export default {
     return queryByLang ? visibleFonts : allFonts;
   },
   getFontName(font: GeneralFont): string {
+    const catalogName = font.family ? webFonts.getCatalogDisplayName(font.family) : undefined;
+
+    if (catalogName) {
+      return catalogName;
+    }
+
     if (font.family && font.family in fontNameMap) {
       return fontNameMap[font.family] || font.family;
     }
@@ -249,7 +281,8 @@ export default {
       });
 
       const { protocol } = window.location;
-      const url = `${protocol}//beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/${fileName}`;
+      // Catalog fonts carry their own URL (it may be another bucket, e.g. staging); bundled ones use the S3 path.
+      const url = font?.url ?? `${protocol}//beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/${fileName}`;
       let resp = (await fetch(url, {
         mode: 'cors',
       })) as Response;
@@ -342,7 +375,8 @@ export default {
 
     return true;
   },
-  getWebFontPreviewUrl: (fontFamily: string) => previewSourceMap[fontFamily] || null,
+  getWebFontPreviewUrl: (fontFamily: string) =>
+    webFonts.getCatalogPreviewUrl(fontFamily) || previewSourceMap[fontFamily] || null,
   usePostscriptAsFamily: (font?: FontDescriptor | string) => {
     if (getOS() !== 'MacOS' || isWeb() || !font) {
       return false;

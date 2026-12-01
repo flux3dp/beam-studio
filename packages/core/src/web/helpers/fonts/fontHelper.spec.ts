@@ -1,0 +1,98 @@
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import type { WebFontCatalogEntry } from '@core/interfaces/IFont';
+
+const mockRefresh = jest.fn();
+const mockMonotypeFonts = jest.fn();
+
+jest.mock('./webFontCatalog', () => ({ getCached: () => [], refresh: () => mockRefresh() }));
+jest.mock('./monotypeFonts', () => ({
+  applyStyle: jest.fn(),
+  getAvailableFonts: () => mockMonotypeFonts(),
+  getUrlWithToken: jest.fn(),
+}));
+jest.mock('./webFonts.google', () => ({ getAvailableFonts: () => [] }));
+jest.mock('@core/implementations/localFontHelper', () => ({
+  findFont: () => null,
+  findFonts: () => [],
+  getAvailableFonts: () => [],
+}));
+jest.mock('@core/helpers/is-flux-plus-active', () => true);
+jest.mock('@core/helpers/is-web', () => () => true);
+jest.mock('@core/helpers/api/utils-ws', () => () => ({}));
+jest.mock('@core/app/actions/progress-caller', () => ({}));
+
+import fontHelper, { refreshWebFontCatalog } from './fontHelper';
+
+const catalogEntry = (overrides: Partial<WebFontCatalogEntry> = {}): WebFontCatalogEntry => ({
+  displayName: '大波浪圓體',
+  family: 'Pop Gothic CJK TC',
+  fileName: 'PopGothicCjkTc-Bold.ttf',
+  fontkitError: false,
+  hidden: false,
+  italic: false,
+  postscriptName: 'PopGothicCjkTc-Bold',
+  previewUrl: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/font-preview/Pop%20Gothic%20CJK%20TC.svg',
+  style: 'Bold',
+  url: 'https://s3.ap-northeast-1.amazonaws.com/beam-studio-web/fonts/PopGothicCjkTc-Bold.ttf',
+  weight: 700,
+  ...overrides,
+});
+
+const monotypeFont = { family: 'Monotype Sans', hasLoaded: false, italic: false, postscriptName: 'MonotypeSans' };
+
+const postscriptNames = (fonts: Array<{ postscriptName?: string }>) => fonts.map((font) => font.postscriptName);
+
+describe('fontHelper web font catalog', () => {
+  const onFontListChange = jest.fn();
+
+  beforeAll(async () => {
+    eventEmitterFactory.createEventEmitter('font').on('FONT_LIST_CHANGED', onFontListChange);
+    mockMonotypeFonts.mockResolvedValue({ monotypeLangFonts: [monotypeFont], monotypePreviewSrcMap: {} });
+    await fontHelper.getMonotypeFonts();
+  });
+
+  beforeEach(() => {
+    onFontListChange.mockClear();
+  });
+
+  test('a failed refresh changes nothing', async () => {
+    mockRefresh.mockResolvedValueOnce(null);
+
+    const before = fontHelper.getAvailableFonts({ queryByLang: false });
+
+    await refreshWebFontCatalog();
+    expect(fontHelper.getAvailableFonts({ queryByLang: false })).toBe(before);
+    expect(onFontListChange).not.toHaveBeenCalled();
+  });
+
+  test('catalog fonts join the lists and loaded Monotype fonts survive', async () => {
+    mockRefresh.mockResolvedValueOnce([catalogEntry()]);
+    await refreshWebFontCatalog();
+
+    for (const queryByLang of [true, false]) {
+      const names = postscriptNames(fontHelper.getAvailableFonts({ queryByLang }));
+
+      expect(names).toContain('PopGothicCjkTc-Bold');
+      expect(names).toContain('MonotypeSans');
+    }
+    expect(onFontListChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('display name and preview come from the catalog', async () => {
+    mockRefresh.mockResolvedValueOnce([catalogEntry()]);
+    await refreshWebFontCatalog();
+
+    const font = fontHelper.findFont({ postscriptName: 'PopGothicCjkTc-Bold' });
+
+    expect(fontHelper.getFontName(font)).toBe('大波浪圓體');
+    expect(fontHelper.getWebFontPreviewUrl('Pop Gothic CJK TC')).toBe(catalogEntry().previewUrl);
+  });
+
+  test('a hidden font is out of the menu but still found for saved files', async () => {
+    mockRefresh.mockResolvedValueOnce([catalogEntry({ hidden: true })]);
+    await refreshWebFontCatalog();
+
+    expect(postscriptNames(fontHelper.getAvailableFonts())).not.toContain('PopGothicCjkTc-Bold');
+    expect(fontHelper.findFont({ postscriptName: 'PopGothicCjkTc-Bold' }).family).toBe('Pop Gothic CJK TC');
+  });
+});

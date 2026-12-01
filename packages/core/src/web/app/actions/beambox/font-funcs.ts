@@ -99,11 +99,11 @@ const fontNameMap = new Map<string, string>();
 let lowercaseFontFamilyMap: Map<string, string> | null = null;
 
 // Cache computed family lists per variant; the underlying font list only changes
-// when monotype fonts finish loading or the active language changes
+// when monotype fonts finish loading, the web font catalog arrives, or the active language changes
 const familiesCache = new Map<string, { families: string[]; lowercaseMap: Map<string, string> }>();
 const clearFamiliesCache = () => familiesCache.clear();
 
-eventEmitterFactory.createEventEmitter('font').on('GET_MONOTYPE_FONTS', clearFamiliesCache);
+eventEmitterFactory.createEventEmitter('font').on('FONT_LIST_CHANGED', clearFamiliesCache);
 useStorageStore.subscribe((state) => state['active-lang'], clearFamiliesCache);
 
 const requestAvailableFontFamilies = ({

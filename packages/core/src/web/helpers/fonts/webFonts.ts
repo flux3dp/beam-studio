@@ -1,8 +1,10 @@
 import { useStorageStore } from '@core/app/stores/storageStore';
 import isWeb from '@core/helpers/is-web';
-import type { WebFont } from '@core/interfaces/IFont';
+import type { WebFont, WebFontCatalogEntry } from '@core/interfaces/IFont';
 
-const fonts: WebFont[] = [
+import { getCached } from './webFontCatalog';
+
+const bundledFonts: WebFont[] = [
   // Passengers Script
   {
     family: 'passengers script',
@@ -1813,8 +1815,67 @@ const fonts: WebFont[] = [
   },
 ];
 
-const allFontNames = new Set(fonts.map((font) => font.family));
+const S3_FONTS_URL = 'https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/';
+
+/** What saved files and the machine resolve a font by; the catalog may not change these for a bundled font. */
+const IDENTITY_KEYS = ['family', 'fileName', 'style', 'weight', 'italic'] as const;
+const bundledByPostscriptName = new Map(bundledFonts.map((font) => [font.postscriptName, font]));
+
+/** Bundled fonts (with catalog presentation overrides) followed by catalog-only fonts; set by mergeCatalog. */
+let fonts: WebFont[] = bundledFonts;
+/** Every family that resolves, hidden catalog fonts included, so saved files keep finding them. */
+const allFontNames = new Set<string>();
+const hiddenPostscriptNames = new Set<string>();
+const catalogDisplayNames = new Map<string, string>();
+const catalogPreviewUrls = new Map<string, string>();
 const appliedFontFamilies: Set<string> = new Set();
+
+/**
+ * Merge the flux-id catalog over the bundled list (remote-web-font-catalog PRD §8.2): one entry per PostScript name;
+ * for a bundled font the catalog may only change presentation (languages, hidden, display name, preview).
+ */
+const mergeCatalog = (entries: WebFontCatalogEntry[]): void => {
+  const overrides = new Map<string, WebFont>();
+  const added: WebFont[] = [];
+  const seen = new Set<string>();
+
+  hiddenPostscriptNames.clear();
+  catalogDisplayNames.clear();
+  catalogPreviewUrls.clear();
+
+  for (const entry of entries) {
+    if (seen.has(entry.postscriptName)) continue;
+
+    seen.add(entry.postscriptName);
+
+    const bundled = bundledByPostscriptName.get(entry.postscriptName);
+
+    if (bundled && IDENTITY_KEYS.some((key) => bundled[key] !== entry[key])) {
+      console.warn(`Web font catalog entry ${entry.postscriptName} differs from the bundled font; ignored`);
+      continue;
+    }
+
+    if (entry.hidden) hiddenPostscriptNames.add(entry.postscriptName);
+
+    if (!catalogDisplayNames.has(entry.family)) catalogDisplayNames.set(entry.family, entry.displayName);
+
+    if (entry.previewUrl && !catalogPreviewUrls.has(entry.family)) {
+      catalogPreviewUrls.set(entry.family, entry.previewUrl);
+    }
+
+    if (bundled) {
+      overrides.set(entry.postscriptName, { ...bundled, supportLangs: entry.supportLangs });
+    } else {
+      const { family, fileName, fontkitError, italic, postscriptName, style, supportLangs, url, weight } = entry;
+
+      added.push({ family, fileName, fontkitError, italic, postscriptName, style, supportLangs, url, weight });
+    }
+  }
+
+  fonts = [...bundledFonts.map((font) => overrides.get(font.postscriptName) ?? font), ...added];
+  allFontNames.clear();
+  fonts.forEach((font) => allFontNames.add(font.family));
+};
 
 const applyStyle = (fontsInUse: WebFont[]): void => {
   const style = document.createElement('style');
@@ -1833,7 +1894,7 @@ const applyStyle = (fontsInUse: WebFont[]): void => {
       font-style: ${font.italic ? 'italic' : 'normal'};
       font-weight: ${font.weight};
       font-display: swap;
-      src : url('https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/${font.fileName}');
+      src : url('${font.url ?? `${S3_FONTS_URL}${font.fileName}`}');
     }`;
     appliedFontFamilies.add(font.family);
   }
@@ -1850,8 +1911,9 @@ const applyByFontNames = (fontNames: string[]): void => {
   applyStyle(fontsInUse);
 };
 
-const getAvailableFonts = (lang?: string): WebFont[] => {
-  let availableFonts = fonts;
+/** Fonts for the menu. `includeHidden` is for lookups (fontHelper's allFonts), never for the menu. */
+const getAvailableFonts = (lang?: string, { includeHidden = false } = {}): WebFont[] => {
+  let availableFonts = includeHidden ? fonts : fonts.filter((font) => !hiddenPostscriptNames.has(font.postscriptName));
 
   if (lang) {
     availableFonts = availableFonts.filter((font) => {
@@ -1870,10 +1932,15 @@ const getAvailableFonts = (lang?: string): WebFont[] => {
   return availableFonts;
 };
 
+// Before anything reads the list: the last good catalog, so startup sees fonts published after this build.
+mergeCatalog(getCached());
 applyByFontNames(useStorageStore.getState()['font-history']);
 
 export default {
   allFontNames,
   applyStyle,
   getAvailableFonts,
+  getCatalogDisplayName: (family: string): string | undefined => catalogDisplayNames.get(family),
+  getCatalogPreviewUrl: (family: string): string | undefined => catalogPreviewUrls.get(family),
+  mergeCatalog,
 };
