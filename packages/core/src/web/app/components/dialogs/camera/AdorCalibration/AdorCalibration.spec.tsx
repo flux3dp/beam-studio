@@ -16,6 +16,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: jest.fn(),
+  openSteppingProgress: jest.fn(),
   popById: jest.fn(),
   update: jest.fn(),
 }));
@@ -444,7 +445,28 @@ describe('AdorCalibration automatic solve steps', () => {
     expect(mockPopUpError).toHaveBeenCalledWith({ message: t.failed_to_calibrate_with_pictures });
     expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper);
     expect(progressCaller.popById).toHaveBeenCalledTimes(
-      (progressCaller.openNonstopProgress as jest.Mock).mock.calls.length,
+      (progressCaller.openNonstopProgress as jest.Mock).mock.calls.length +
+        (progressCaller.openSteppingProgress as jest.Mock).mock.calls.length,
     );
+  });
+
+  test('Cancel on the progress at the second height saves nothing, even when the marks came back', async () => {
+    mockAutoLocateMarks.mockResolvedValueOnce(located).mockImplementationOnce(async ({ isCancelled }) => {
+      (progressCaller.openSteppingProgress as jest.Mock).mock.calls.at(-1)[0].onCancel();
+      expect(isCancelled()).toBe(true);
+
+      return located;
+    });
+
+    const utils = renderDialog();
+
+    await runAutoStep(utils, t.start_engrave, 1);
+    await runAutoStep(utils, 'elevate-next', 2);
+
+    expect(utils.getByTestId('elevate')).toBeInTheDocument();
+    expect(mockExtrinsicRegression).not.toHaveBeenCalled();
+    expect(mockSetFisheyeConfig).not.toHaveBeenCalled();
+    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
   });
 });

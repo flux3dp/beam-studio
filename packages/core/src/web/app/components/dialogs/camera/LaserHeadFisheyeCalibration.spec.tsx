@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
+import progressCaller from '@core/app/actions/progress-caller';
 import { bb2PnPPoints } from '@core/app/constants/fisheyeCameraConstants';
 import i18n from '@core/helpers/i18n';
 
@@ -15,6 +16,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: jest.fn(),
+  openSteppingProgress: jest.fn(),
   popById: jest.fn(),
   update: jest.fn(),
 }));
@@ -176,7 +178,7 @@ describe('LaserHeadFisheyeCalibration automatic solve step', () => {
     expect(options.cameraIndex).toBe(0);
     expect(options.refPoints).toBe(bb2PnPPoints);
     expect(options.rMax).toBe(0.2);
-    expect(options.exposureRounds).toEqual([[250], [100, 500]]);
+    expect(options.exposureRounds).toEqual([[500], [125], [2000], [50]]);
     expect(options.params).toEqual({ d: [[0]], k: [[1]] });
     expect(mockSolvePnPCalculate).toHaveBeenCalledWith(0, points, bb2PnPPoints);
     expect(utils.getByTestId('check-pnp')).toBeInTheDocument();
@@ -325,5 +327,22 @@ describe('LaserHeadFisheyeCalibration automatic solve step', () => {
     });
     expect(mockAutoLocateMarks).not.toHaveBeenCalled();
     expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper);
+  });
+
+  test('Cancel on the progress returns to the paper step and drops the marks that came back', async () => {
+    mockAutoLocateMarks.mockImplementationOnce(async ({ isCancelled }) => {
+      (progressCaller.openSteppingProgress as jest.Mock).mock.calls.at(-1)[0].onCancel();
+      expect(isCancelled()).toBe(true);
+
+      return { highResidual: false, points, rms: 0.05, success: true };
+    });
+
+    const utils = renderDialog();
+
+    await runAutoStep(utils);
+
+    expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper);
+    expect(utils.queryByTestId('check-pnp')).not.toBeInTheDocument();
+    expect(mockPopUpError).not.toHaveBeenCalled();
   });
 });

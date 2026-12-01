@@ -24,6 +24,7 @@ import type {
 } from '@core/interfaces/FisheyePreview';
 
 import styles from '../Calibration.module.scss';
+import autoSolvePnP from '../common/autoSolvePnP';
 import ChArUco from '../common/ChArUco';
 import CheckPnP from '../common/CheckPnP';
 import downloadCalibrationFile from '../common/downloadCalibrationFile';
@@ -33,8 +34,6 @@ import ProcessingDialog from '../common/ProcessingDialog';
 import showHighResidualAlert from '../common/showHighResidualAlert';
 import showNotEnoughMarksAlert from '../common/showNotEnoughMarksAlert';
 import SolvePnP from '../common/SolvePnP';
-
-import autoSolvePnP from './autoSolvePnP';
 
 /* eslint-disable perfectionist/sort-objects */
 const Steps = {
@@ -62,6 +61,17 @@ interface Props {
   /** close this dialog and start over in advanced mode; the machine is released before it is called */
   onSwitchToAdvanced: () => void;
 }
+
+/**
+ * Exposure rounds. The lighting sits below the work area, so no single exposure shows every mark on every
+ * unit: the first round covers the units measured (one needs 75 alone, one needs 75 + 200), the second is only
+ * taken when marks are still missing and reaches both ways. 50 is the camera's minimum; on the units measured
+ * nothing above 500 found a mark the lower values missed, 800 is there for a unit with weaker lighting.
+ */
+const EXPOSURE_ROUNDS = [
+  [75, 200],
+  [50, 125, 350, 500, 800],
+] as const;
 
 const DEFAULT_POINTS_TL: Array<[number, number]> = [
   [884, 1490],
@@ -246,6 +256,8 @@ const Beamo2Calibration = ({ currentData, isAdvanced, onClose, onSwitchToAdvance
           process={async () => {
             try {
               const isDoorOpened = () => doorChecker.current?.keepClosed === false;
+              // the progress dialog's Cancel: the capture stops before its next photo
+              let cancelled = false;
               let res: Awaited<ReturnType<typeof autoSolvePnP>>;
 
               // a door opened during capture voids the whole capture: close it, relocate, shoot from the first exposure
@@ -262,19 +274,37 @@ const Beamo2Calibration = ({ currentData, isAdvanced, onClose, onSwitchToAdvance
                   return;
                 }
 
-                progressCaller.openNonstopProgress({
+                progressCaller.openSteppingProgress({
                   id: PROGRESS_ID,
                   message: tCalibration.auto_solve_pnp_locating,
+                  onCancel: () => {
+                    cancelled = true;
+                  },
+                  showTips: true,
                 });
 
                 try {
-                  res = await autoSolvePnP(calibratingParam.current, () => isUnmounted.current || isDoorOpened());
+                  res = await autoSolvePnP({
+                    exposureRounds: EXPOSURE_ROUNDS,
+                    isCancelled: () => isUnmounted.current || cancelled || isDoorOpened(),
+                    onProgress: (taken, total) =>
+                      progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
+                    params: calibratingParam.current,
+                    points: bm2PnPPoints,
+                  });
                 } finally {
                   progressCaller.popById(PROGRESS_ID);
                 }
 
                 if (isUnmounted.current) return;
-              } while (isDoorOpened());
+              } while (!cancelled && isDoorOpened());
+
+              // also when the marks were found already: nothing of this run is kept
+              if (cancelled) {
+                setStep(Steps.PUT_PAPER);
+
+                return;
+              }
 
               if (res.success) {
                 const { imgPoints, rvecs, tvecs } = res;
