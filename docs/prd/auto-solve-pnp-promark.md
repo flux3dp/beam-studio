@@ -123,7 +123,8 @@ Edge cases:
 | `helpers/api/camera-calibration.ts` | every calibration dialog — one method added, the rest untouched |
 | `helpers/device-master.ts` (`doCalibration`, `doPromarkCalibration`) | every calibration task — an optional `taskTime` passed to `go`; without it nothing changes. `PromarkSettings.tsx` and `ZAxisAdjustment.tsx` do not pass it yet, so their bars still stand still on Promark (follow-up) |
 | `constants/fisheyeCameraConstants.ts` | `promarkPnPPoints` removed with the dot engraving (its only users are `PromarkCalibration.tsx`'s `SOLVE_PNP` and `CHECK_PNP`); the other models' points untouched |
-| `camera/common/SolvePnP.tsx`, `CheckPnP.tsx` | all dialogs — `SolvePnP` gains an optional `instruction` (the first line beside the photo, `solve_pnp_step1` without it); Promark passes other `refPoints` / `initialPoints` and its own instruction and title |
+| `camera/common/SolvePnP.tsx`, `CheckPnP.tsx` | all dialogs — `SolvePnP` gains an optional `instruction` (the first line beside the photo, `solve_pnp_step1` without it) and an optional `renderPointIndicator` (`PointIndicator` without it); Promark passes other `refPoints` / `initialPoints`, its own instruction and title, and its tag sheet as the indicator |
+| `camera/Calibration.module.scss` | the camera dialogs — classes added (`tagFigure`, `tagIndicator`), none changed |
 | `webcam-helper.ts` | preview, calibration — not changed |
 | `camera/common/useCamera.ts` | `SolvePnP`, `CheckPnP`, `Calibration`, `useLiveFeed` — the device camera path is unchanged. The USB path now hands `firstImageArgs` to the first picture as the device path does; only `SolvePnP` passes them, so before this the Promark manual steps ignored their `initialPoints` |
 | `PromarkCalibration.tsx` | `camera/index.tsx` (`showPromarkCalibration`), `InitCameraCalibration.tsx` — same props, same steps before `PUT_PAPER`. In the machine setup the automatic step shows as a modal over the setup page (`ProcessingDialog` takes no `renderWrapper`), as the other models' automatic steps do |
@@ -175,7 +176,9 @@ is connected for the one frame and released (`webcamHelper.connectWebcam` → `g
 the frame can follow at once. It gets the task time `convert` estimated (`loadTaskToSwiftray`
 returns it), because Swiftray reports a Promark task's progress by time and leaves the bar at 0
 without one. The manual steps after a failure drag the four outer tag corners,
-starting from the found tags (decision 3). The dialog stops after the photo and after the detection when it was closed
+starting from the found tags (decision 3). Their instruction page and the indicator beside the
+photo show the tag sheet drawn from the same constants as the engraving (`PromarkTagFigure.tsx`),
+in place of the dot animation; the paper step keeps its video until tag ones exist. The dialog stops after the photo and after the detection when it was closed
 (lesson of the #1063 reviews). The step runs once on mount, so it is replaced in the step history
 rather than pushed on it (`leaveAutoStep`): Back from `CHECK_PNP` or from the manual steps leads
 to `PUT_PAPER`, never into a second run.
