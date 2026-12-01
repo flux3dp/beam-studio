@@ -43,6 +43,7 @@
 |---|---|---|---|
 | J1 | 幅度留空或 0，匯出 | fcode 與改動前逐位元相同（沒有 0x23） | — |
 | J2 | 幅度 0.05，匯出 | 每個 list 的前置在 SET_LASER_PULSES（與 SET_WOBBLE）之後多一筆 `0x23 (1, 0.05)`；點的記錄不變 | 幅度 > 1 被 swiftray 夾到 1 |
+| J7 | 幅度 0.05、同時開「標記接縫處」，匯出多區塊 | 每個區塊第一個 list 的前置沒有 0x23；刻線的點之後才出現 `0x23 (1, 0.05)`；刻線之後的 list 前置照常有 | 刻線把 list 撐滿而切開時，新 list 的前置也不帶 0x23，直到刻線打完 |
 | J3 | J2 的檔案在新韌體上執行 | bsl log 每個 list 有 `SET_DOT_JITTER 1 0.05`；寫進卡的每個點位置＝名義位置＋固定偏移（各軸 ≤ 0.05） | bsl 收到 amplitude 非數或 ≤ 0＝關閉；> 1 夾到 1；下一個 list 開始時自動關閉 |
 | J4 | 同一檔案打兩次 | 點位逐點相同 | 偏移只依點的名義位置（0.1 µm 量化），與 list 切法無關 |
 | J5 | J2 的檔案在舊韌體上執行 | player 以 `Unknown opcode for galvo list cmd (23): 35` 拒絕 | — |
@@ -65,6 +66,7 @@
 - **只動 packed 點**：逐點寫的 JUMP_ABS 不動。MOPA 圖層沒有起點／結尾處理，點陣全部是 packed；CO2 開起點處理時，暖機點與只走不打的點是逐點寫的，會維持在格點上。
 - **zero-length jump 規則**以名義位置判斷（`expand` 不變），偏移只加在送給卡的座標上。超出場鏡的點計數仍以名義位置。
 - **swiftray**：`GalvoParams::dot_jitter_mm`（每個圖層從 `config_.galvo_params` 複製，整份工作一個值），`openList()` 在 wobble 之後送出。設定鍵 `galvo_dot_jitter`，夾在 0～1。
+- **刻線不抖動**（2026-12-01，使用者指定）：`GalvoListWriter::setDotJitterActive(bool)`。關閉期間開啟的 list 前置不送 0x23（bsl 在 list 開始時已關閉）；list 中途切換時立刻送 `0x23 (0|1, amplitude)`。「標記接縫處」的刻線前關閉、打完開啟，所以刻線落在原位，只有點陣圖抖動。writer_check `jit`：第一個 list 刻線後才出現 `35 1 0.05`，切開後的 list 前置都有。
 
 ## 8. Data contracts
 
@@ -87,7 +89,7 @@ swiftray → fcode         byte 23, opcode 0x23, param_count 2: f64 on (0/1), f6
 
 1. 種子：目前固定（只由位置決定）。是否要能換種子（例如每份工作不同）。
 2. 是否改成圓盤內均勻（目前是方形，對角最遠 √2 × amplitude）。
-3. 是否要逐圖層設定，或只對漸層圖層生效（目前同一份工作的所有 packed 點都會抖動，包括「標記接縫處」的刻線）。
+3. 是否要逐圖層設定，或只對漸層圖層生效（目前同一份工作的所有 packed 點都會抖動）。~~包括「標記接縫處」的刻線~~ 2026-12-01（使用者）：刻線先打、不抖動，打完才開啟抖動，只影響點陣圖（swiftray `41e42ce`）。
 
 ## 11. Risks & follow-ups
 
