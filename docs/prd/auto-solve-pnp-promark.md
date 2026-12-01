@@ -22,7 +22,7 @@ Today the user drags 8 points by hand. Phases 1 and 2 made that pairing automati
 models with dot marks; on Promark the dots show as 2.3 to 3.2 px blobs, too small to tell from
 dust and the red pointer (companion PRD, decision 12 and §11).
 
-This phase replaces the dots with four ArUco tags (`DICT_4X4_50`, ids 8 / 9 / 6 / 4 at the top-left,
+This phase replaces the dots with four ArUco tags (`DICT_4X4_50`, ids 0 / 1 / 2 / 3 at the top-left,
 top-right, bottom-left and bottom-right). A tag carries its own identity, so there is nothing to
 match: fluxghost finds the tags, Beam Studio pairs their corners with the layout and solves. The
 user presses Start Engrave and lands on the check step. Promark engraves fast, which is what
@@ -111,6 +111,7 @@ Edge cases:
 | Over-exposed engraving | Found (§11.1: the engraving saturates at 253 and is still found in every frame) |
 | Dust, old dots, text on the sheet | Never taken for a tag: a candidate must have the square border and decode to one of the four ids. Every frame of §11 had a few rejected candidates and no false tag |
 | A bright line touching a tag (an old engraving, the edge of another sheet) | That tag is not found: the line joins the tag's bright border into one shape, which is no square (§11.7). 3 of 4, then the manual steps |
+| A room light mirrored by the card into the camera (no lid) | The pixels saturate and the tag under the bright spot is gone (§11.7); shade the light |
 | Light coming in at a slant (door or shield open) | The black card reflects and turns grey around the tags; the bottom tags are lost first (§11.7). Close the door before shooting |
 | Skip at `PUT_PAPER` on a sheet engraved for another lens (one set, ids right, positions wrong) | Solves to a wrong pose without any error or high residual; the grid at `CHECK_PNP` does not line up with the engraving and the user goes back. The manual flow has the same case |
 
@@ -118,14 +119,15 @@ Edge cases:
 
 | Shared code | Callers — expected behaviour |
 |---|---|
-| `helpers/device/promark/calibration.ts` | `PromarkSettings.tsx`, `ConnectionTest.tsx`, `ZAxisAdjustment.tsx` (`generateCalibrationTaskString`, `loadTaskToSwiftray`) — same tasks, untouched. `loadCameraCalibrationTask` and the five `promark-calibration-<width>.bvg` files are removed (`PromarkCalibration` was their only user), replaced by `loadCameraCalibrationTagTask` |
+| `helpers/device/promark/calibration.ts` | `PromarkSettings.tsx`, `ConnectionTest.tsx`, `ZAxisAdjustment.tsx` (`generateCalibrationTaskString`, `loadTaskToSwiftray`) — same tasks; `loadTaskToSwiftray` now returns the converted task time, which they ignore. `loadCameraCalibrationTask` and the five `promark-calibration-<width>.bvg` files are removed (`PromarkCalibration` was their only user), replaced by `loadCameraCalibrationTagTask` |
 | `helpers/api/camera-calibration.ts` | every calibration dialog — one method added, the rest untouched |
+| `helpers/device-master.ts` (`doCalibration`, `doPromarkCalibration`) | every calibration task — an optional `taskTime` passed to `go`; without it nothing changes. `PromarkSettings.tsx` and `ZAxisAdjustment.tsx` do not pass it yet, so their bars still stand still on Promark (follow-up) |
 | `constants/fisheyeCameraConstants.ts` | `promarkPnPPoints` removed with the dot engraving (its only users are `PromarkCalibration.tsx`'s `SOLVE_PNP` and `CHECK_PNP`); the other models' points untouched |
-| `camera/common/SolvePnP.tsx`, `CheckPnP.tsx` | all dialogs — not changed; Promark passes other `refPoints` / `initialPoints` |
+| `camera/common/SolvePnP.tsx`, `CheckPnP.tsx` | all dialogs — `SolvePnP` gains an optional `instruction` (the first line beside the photo, `solve_pnp_step1` without it); Promark passes other `refPoints` / `initialPoints` and its own instruction and title |
 | `webcam-helper.ts` | preview, calibration — not changed |
 | `camera/common/useCamera.ts` | `SolvePnP`, `CheckPnP`, `Calibration`, `useLiveFeed` — the device camera path is unchanged. The USB path now hands `firstImageArgs` to the first picture as the device path does; only `SolvePnP` passes them, so before this the Promark manual steps ignored their `initialPoints` |
 | `PromarkCalibration.tsx` | `camera/index.tsx` (`showPromarkCalibration`), `InitCameraCalibration.tsx` — same props, same steps before `PUT_PAPER`. In the machine setup the automatic step shows as a modal over the setup page (`ProcessingDialog` takes no `renderWrapper`), as the other models' automatic steps do |
-| `app/lang/*.ts` (key added) | No existing key changed: `calibration.auto_solve_pnp_duplicate_tags` added in 23 languages (21 machine-drafted) |
+| `app/lang/*.ts` (keys added) | No existing key changed: `calibration.auto_solve_pnp_duplicate_tags`, `promark_align_corners_title` and `promark_align_corners_step` added in 23 languages (21 machine-drafted). The shared `solve_pnp_*` keys still speak of dots; the other models keep them |
 | fluxghost `camera_calibration.py` | every dialog — one command added to `cmd_mapping` |
 
 ## 7. Design
@@ -133,7 +135,9 @@ Edge cases:
 ### 7.1 Marks
 
 - Dictionary `DICT_4X4_50`: the fewest cells (6 × 6 with the border), so the largest cell for a
-  given tag size. Ids 8 (top-left), 9 (top-right), 6 (bottom-left), 4 (bottom-right).
+  given tag size. Ids 0 (top-left), 1 (top-right), 2 (bottom-left), 3 (bottom-right): the start
+  of the dictionary, in reading order. Until 2026-12-01 they were 8 / 9 / 6 / 4; every sheet and
+  fixture in §11 carries those ids, and a sheet engraved before the change is no longer found.
 - Inverted: the tag's black cells are engraved and show bright on black card; the bare card
   around the tag is its quiet zone. fluxghost detects with `detectInvertedMarker`.
 - 20 mm tags on every lens, the same span on both axes (decision 1):
@@ -168,7 +172,9 @@ one frame with `getPicture({ rotate180 })` → `auto_pnp_tags` → pair corners 
 (decision 4). Skip at `PUT_PAPER` (a sheet already engraved) goes to the same step. The webcam
 is connected for the one frame and released (`webcamHelper.connectWebcam` → `getPicture` → `end`).
 `doPromarkCalibration` returns once the engraving has finished (`waitTillStatusPredicate`), so
-the frame can follow at once. The manual steps after a failure drag the four outer tag corners,
+the frame can follow at once. It gets the task time `convert` estimated (`loadTaskToSwiftray`
+returns it), because Swiftray reports a Promark task's progress by time and leaves the bar at 0
+without one. The manual steps after a failure drag the four outer tag corners,
 starting from the found tags (decision 3). The dialog stops after the photo and after the detection when it was closed
 (lesson of the #1063 reviews). The step runs once on mount, so it is replaced in the step history
 rather than pushed on it (`leaveAutoStep`): Back from `CHECK_PNP` or from the manual steps leads
@@ -261,7 +267,8 @@ yet; add it with a gate if one is ever wanted.
    rotation goes into `rvec`). A6 confirms the preview lives with it.
 7. ~~**Duplicate ids.**~~ Settled 2026-11-27: two tags with one id (a sheet reused at another
    lens) fail with `DUPLICATE_TAG` rather than pick one; the user takes a fresh sheet.
-8. **Engraving parameters.** Fill interval 0.03 mm, frequency and pulse width default. Time and
+8. **Engraving parameters.** Fill interval 0.06 mm (0.03 until 2026-12-01, §11.7), frequency and
+   pulse width default. Time and
    energy per area both go with 1 / (speed × interval), so a source can go as much faster as it
    has power to spare. The former dot task (`loadCameraCalibrationTask`) set the power per
    source (MOPA 100 W 20 %, Desktop 50 W 40 %, UV its weakest output, the rest 100 %), all at
@@ -270,10 +277,13 @@ yet; add it with a gate if one is ever wanted.
 
    | Source | Power / speed | Four 20 mm tags | State |
    |---|---|---|---|
-   | MOPA 100 W | 60 % / 3000 mm/s | about 13 s | Settled 2026-11-27 (§11.5) |
-   | Desktop 50 W | 80 % / 2000 mm/s | about 20 s | Proposed, not engraved |
-   | MOPA 20 W / 60 W, Desktop 20 W / 30 W | 100 % / 1000 mm/s | about 40 s | Proposed, not engraved |
-   | UV | weakest output (frequency), 1000 mm/s | about 40 s | Not engraved; may lack contrast on black card |
+   | MOPA 100 W | 60 % / 3000 mm/s | about 2 min at 0.03 | Settled 2026-11-27 (§11.5); 0.06 checked 2026-12-01 |
+   | Desktop 50 W | 80 % / 2000 mm/s | | Proposed, not engraved |
+   | MOPA 20 W / 60 W, Desktop 20 W / 30 W | 100 % / 1000 mm/s | about 1 min at 0.06 (MOPA 20 W) | MOPA 20 W engraved 2026-12-01 (§11.7); the rest proposed |
+   | UV | weakest output (frequency), 1000 mm/s | | Not engraved; may lack contrast on black card |
+
+   The time is not area ÷ speed: every fill line adds a galvo jump and laser on / off delays, so
+   the 13 s estimated for MOPA 100 W at 0.03 took about 2 minutes.
 
    MOPA 100 W could reach 100 % / 5000 mm/s, but that leaves no margin for a weaker source of
    the same model or an ageing one. Open: one engraving per source.
@@ -361,7 +371,13 @@ ones (same values as on 2026-11-19).
 ### 11.7 Hardware run of the dialog (same unit, 220 mm lens, 2026-12-01)
 
 - Engraving at P60 / S3000 / interval 0.03 mm took about 2 minutes: about 2,700 fill lines, each
-  with its galvo jump and laser on / off delays. Interval 0.06 would halve it (follow-up below).
+  with its galvo jump and laser on / off delays. The progress bar stood still: Swiftray reports a
+  Promark task's progress by time and got no task time (§7.2).
+- Interval 0.06 mm: the cells still fill solid and every tag reads clearly. On an M20 with the
+  110 mm lens (no lid) the engraving took about 1 minute and the progress bar moved.
+- M20, 110 mm, no lid: the top-left tag sat in the mirror image of a room light on the card,
+  99 % of the pixels around it at 240 to 254. Nothing was left to detect; shading the light is the
+  remedy (edge case in §5).
 - First run, 3 of 4: an old engraving on the sheet drew a bright line along the bottom edge of
   tag 4. In the adaptive threshold the line joined the tag's border, so no candidate square came
   out (none was rejected near it either). Masking the line beside the tag gave all four.
@@ -379,8 +395,13 @@ ones (same values as on 2026-11-19).
 
 ## 12. Risks & follow-ups
 
-- Engraving time (about 2 min on MOPA 100 W, §11.7): try fill interval 0.06 on one sheet, and
-  keep it if the cells still fill and the tags are found.
+- ~~Engraving time~~ (about 2 min on MOPA 100 W, §11.7): settled 2026-12-01, fill interval 0.06
+  for every source. Checked on MOPA 100 W and M20 only.
+- Room light mirrored by the card on a machine without a lid (§11.7). An exposure ladder would
+  help, but the M20's webcam (USB Medical CAM, 0edc:2050) offers Chrome no exposure control at
+  all (`getCapabilities()`: no `exposureMode`, `exposureTime`, `exposureCompensation` or
+  `brightness`). Left: a line in the paper step telling to shade the light, and the manual steps,
+  which start from the tags found.
 - Light: a lit room with the door open defeats the black card (§11.7). Nothing in the flow says
   to close the door before the photo.
 
@@ -393,7 +414,7 @@ ones (same values as on 2026-11-19).
 
 | # | What | Maps to |
 |---|---|---|
-| T1 | fluxghost `TestTags`: the first engraving (as Beam Studio sends it) gives ids 8, 9, 6, 4 with the 16 corners in order; a frame without tags gives none; the command over the websocket, `NO_DATA` first | §8 |
+| T1 | fluxghost `TestTags`: the first engraving (as Beam Studio sends it) gives ids 8, 9, 6, 4 (the ids of the time, §7.1) with the 16 corners in order; a frame without tags gives none; the command over the websocket, `NO_DATA` first | §8 |
 | T2 | fluxghost `TestTags`: the three-set frame gives every id three times | decision 7 |
 | T3 | Jest `calibration-tags.spec.ts`: every layout symmetric, corners clockwise per tag, the scene in scene px with the layer parameters, every tag's border engraved; `pairTags` orders by the layout, ignores other ids, fails on a missing or a repeated id; a missing one starts the manual steps from the found tags (the affine fit places the missing corner), none found gives no start. `calibration.spec.ts`: parameters per source | §7.1, §7.3, decisions 7, 8 |
 | T4 | Jest `PromarkCalibration.spec.tsx`: engrave (or Skip) → one turned frame → `CHECK_PNP` with no drag screen; closing while shooting sends nothing further; an error never leaves the spinner | A1, A7b |

@@ -196,7 +196,7 @@ Starts at PRE_CHESSBOARD with a **Skip** button (when `currentData`) → PUT_PAP
 → PUT_PAPER → AUTO_SOLVE_PNP → CHECK_PNP → `promarkDataStore.set`. Has a `with/without_promark_safe_plus`
 toggle and supports an embedded `renderWrapper` (used by `InitializeMachine/Promark/InitCameraCalibration`;
 the automatic step's `ProcessingDialog` shows as a modal over it). PRD `docs/prd/auto-solve-pnp-promark.md`.
-- Marks are four inverted ArUco tags (`DICT_4X4_50`, ids 8 / 9 / 6 / 4 top-left / top-right / bottom-left /
+- Marks are four inverted ArUco tags (`DICT_4X4_50`, ids 0 / 1 / 2 / 3 top-left / top-right / bottom-left /
   bottom-right), 20 mm, engraved bright on black card: dots show at 2 to 3 px on this camera, too small.
   `helpers/device/promark/calibration-tags.ts` holds the layout per field width (`TAG_LAYOUT`, 70/110/150/200/220),
   the tag paths in cell units, `buildTagScene` (the Swiftray scene; dark fill, Swiftray skips near-white fills),
