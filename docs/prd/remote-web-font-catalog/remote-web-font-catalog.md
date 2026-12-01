@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft — flux-id catalog (§11 decision 1) and bundled-plus-catalog (decision 4) settled 2026-11-30; decisions 2, 3, 5 and 6 settled the same day; no open decisions |
+| **Status** | Implemented — flux-id #701 (backend) and beam-studio #1073 (client); all decisions settled 2026-11-30. Tested on staging 2026-12-01: S1–S7 on web, convert to path on desktop (fontkit). Pending: review, production deploy of #701, first production publish |
 | **Author** | Product, with Claude Code |
 | **Created** | 2026-11-30 |
 | **Translation** | [remote-web-font-catalog.zh-tw.md](remote-web-font-catalog.zh-tw.md) — English is canonical |
@@ -51,7 +51,7 @@ The list is consumed at import time or in sync code, before any network request 
 
 ### 2.4 Precedent: Monotype is already a remote list
 
-- Client: `monotypeFonts.getAvailableFonts` (`monotypeFonts.ts:81`) fetches `api/beam-studio/monotype/fonts?lang=` from flux-id; `fontHelper.getMonotypeFonts` (`fontHelper.ts:40`) merges the result into `allFonts` / `visibleFonts` / `previewSourceMap` and emits `GET_MONOTYPE_FONTS` so the menu refreshes.
+- Client: `monotypeFonts.getAvailableFonts` (`monotypeFonts.ts:81`) fetches `api/beam-studio/monotype/fonts?lang=` from flux-id; `fontHelper.getMonotypeFonts` (`fontHelper.ts:40`) merges the result into `allFonts` / `visibleFonts` / `previewSourceMap` and emits `GET_MONOTYPE_FONTS` so the menu refreshes (renamed `FONT_LIST_CHANGED` by #1073: both listeners already treated it as "the font list changed").
 - flux-id: `beam_studio/models/monotype.py` `Font` (`font_id` unique, `family`, `italic`, `style`, `weight`, `fileName`, `postscript_name` unique, `preview_img` uploaded through `BeamStudioWebStorage` to `beam-studio-web/font-preview/monotype/`, `supported_lang` M2M `Locale`, `enabled`), `FontAdmin` (`admin.py:94`), `FontList` view (`views/monotype.py:24`). Files themselves are proxied from Monotype's API behind a FLUX+ check (`DownloadFont`), so the model is Monotype-specific.
 - flux-id already writes to the same bucket: `BeamStudioWebStorage` (`storage.py`, `default_acl = 'public-read'`), and its test settings point to `beam-studio-web-test` (`settings.py:402`).
 
@@ -119,7 +119,10 @@ Shared files the design touches and what their callers must keep seeing:
   - Monotype merge (`fontHelper.ts:40–60`) — still adds Monotype fonts on top; a catalog refresh must not drop them.
 - `app/actions/beambox/font-funcs.util.ts` `loadWebFont` — Monotype and `font.url` branches unchanged; bundled fonts still load from the S3 path.
 - `helpers/fonts/googleFontService.ts` `cleanGoogleFontsFromHistory`, `applyGoogleFontFallbacks` — real Google fonts behave exactly as today offline.
-- `app/svgedit/operations/import/importBvg.ts` → `loadContextGoogleFonts` — file open timing unchanged for files without catalog fonts.
+- `app/svgedit/operations/import/importBvg.ts` and `loadAllInitialGoogleFonts` → `loadContextGoogleFonts` — file open timing unchanged for files without catalog fonts. It is now `async`; both callers already ignored its result, and with a catalog cached it never awaits, so it still finishes synchronously.
+- `TextOptions/index.tsx` (font menu) and `app/actions/beambox/font-funcs.ts` (families cache) — reload on the renamed `FONT_LIST_CHANGED` exactly as they did on `GET_MONOTYPE_FONTS`; Monotype loading still triggers it.
+- `app/actions/beambox/beambox-init.ts` — calls `refreshWebFontCatalog()` before `initializeAllFonts`; startup never waits for it.
+- `interfaces/IStorage.d.ts`, `app/constants/storageConstants.ts` — one new key, `web-font-catalog`; no existing key changes.
 - `fontNameMap.ts`, `fontPreviewSrc.ts` — existing keys keep their values.
 - flux-id: `Font`, `FontList`, `FontAdmin` — Monotype list response unchanged.
 
@@ -155,7 +158,10 @@ New `helpers/fonts/webFontCatalog.ts`:
 
 - `getCached(): CatalogEntry[]` — synchronous read of the last good response from storage (key `web-font-catalog`, `{ fetchedAt, fonts }`). Invalid JSON → `[]`.
 - `refresh(): Promise<boolean>` — fetch, validate shape, store, merge, notify. Never throws.
-- `ready: Promise<void>` — resolves after the first `refresh()` settles (success or failure).
+- `ready: Promise<void>` — resolves after the first `refresh()` settles (success or failure) **and** its result has reached the listeners, so waiting on it means the lists are rebuilt.
+- `onCatalogUpdate(listener)` — called synchronously with each fetched catalog, before `ready` settles; `fontHelper` registers its merge here. (Implementation finding: resolving `ready` in `refresh()` alone let waiters wake before `fontHelper` had merged.)
+- `hasCache()` — a valid catalog was ever stored, an empty one included; drives the §8.3 guards.
+- `waitForReady(ms)` — `ready` or a timeout, whichever first.
 
 ### 8.2 Merge
 
@@ -167,7 +173,7 @@ New `helpers/fonts/webFontCatalog.ts`:
 - `hidden: true` entries are added to `allFontNames` (so detection and old files still work, S6) but filtered out of `getAvailableFonts`.
 - Preview URLs and display names from the catalog are merged into the maps `fontHelper` reads (`previewSourceMap`, the `fontNameMap` lookup), the same way Monotype previews are merged at `fontHelper.ts:57`.
 
-Startup order in `webFonts.ts` / `fontHelper.ts`: `mergeCatalog(getCached())` runs **before** `allFontNames` is first read and before `getFonts()` builds `allFonts`, so every sync consumer in §2.3 sees the last-known catalog. After `refresh()`, `fontHelper` rebuilds `visibleFonts` / `allFonts` (keeping Monotype entries) and emits an event the menu already listens for, as `GET_MONOTYPE_FONTS` does.
+Startup order in `webFonts.ts` / `fontHelper.ts`: `mergeCatalog(getCached())` runs **before** `allFontNames` is first read and before `getFonts()` builds `allFonts`, so every sync consumer in §2.3 sees the last-known catalog. After `refresh()`, `fontHelper` rebuilds `visibleFonts` / `allFonts` (keeping Monotype entries) and emits `FONT_LIST_CHANGED`, the event the menu already listens for (formerly `GET_MONOTYPE_FONTS`).
 
 ### 8.3 Protecting files (S4)
 
@@ -208,7 +214,7 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 ## 10. Rollout (PR plan)
 
 1. **flux-id:** `WebFont` model + migration, admin with validation and preview generation on save, `web-fonts` view with cache invalidation, tests. Details in the companion `backend.md`.
-2. **beam-studio:** catalog module, merge, startup order, §8.3 guards, specs. An empty or missing catalog (endpoint not deployed yet, or 404) is a no-op, so this can merge in either order with PR 1.
+2. **beam-studio (#1073):** catalog module, merge, startup order, §8.3 guards, specs. An empty or missing catalog (endpoint not deployed yet, or 404) is a no-op, so this can merge in either order with PR 1.
 3. **First publish:** one family through the admin on staging (`beam-studio-web-test`), then production.
 
 ## 11. Open decisions
@@ -227,6 +233,10 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 - **§8.3 narrows offline fallback.** An unknown non-Google family in an offline-opened file is no longer rewritten. That leaves it rendering in the browser fallback instead of a chosen Google fallback font — acceptable since the attribute is preserved and the font resolves once online.
 - **Cache poisoning / stale cache.** Only shape-validated responses are stored; a bad response never replaces a good cache.
 - **Follow-up:** the three hard-coded bucket URLs (§2.2) could become one constant; not required by this design.
+- **Follow-up (pre-existing, found while testing):** `webFonts.applyStyle` skips a family once one face is added (`appliedFontFamilies` is keyed by family), so only the first weight of a multi-weight family gets `@font-face` and the canvas synthesizes the others. Affects bundled and catalog families alike; key it on family + weight + italic.
+- **Follow-up (pre-existing):** some older flux-id uploads in `beam-studio-web` (e.g. `font-preview/monotype/Adorn-Banners.png`) are stored with a server-side encryption that fails even a credentialed `HeadObject`, so they cannot be downloaded. Current flux-id uploads are `AES256` and public (probe 2026-12-01).
+- **Offline files:** fonts and previews live only in the browser HTTP cache (S3 sends no `Cache-Control`; the web service worker precaches build assets only). On staging the font kept rendering offline while its preview broke, as bundled previews do. A Workbox runtime-caching rule for `beam-studio-web*` would make offline behaviour predictable for all web fonts — a separate change.
+- **Staging:** flux-id's test deploy redeploys id-test on every PR event (Dependabot included), so check which branch is deployed before testing; `beam-studio-web-test` got the production CORS rule on 2026-12-01.
 
 ## 13. Test plan
 

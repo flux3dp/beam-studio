@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **狀態** | 草稿 — flux-id 目錄（§11 決策 1）與內建加目錄（決策 4）已於 2026-11-30 定案；決策 2、3、5、6 同日定案；無未決事項 |
+| **狀態** | 已實作 — flux-id #701（後端）與 beam-studio #1073（前端）；所有決策已於 2026-11-30 定案。2026-12-01 於 staging 測試：網頁版 S1–S7、桌面版轉路徑（fontkit）。待辦：審閱、#701 部署到 production、production 首次發布 |
 | **作者** | 產品，與 Claude Code 協作 |
 | **建立** | 2026-11-30 |
 | **翻譯** | 本檔；英文版為準 |
@@ -53,7 +53,7 @@
 
 ### 2.4 前例：Monotype 已經是遠端清單
 
-- 前端：`monotypeFonts.getAvailableFonts`（`monotypeFonts.ts:81`）向 flux-id 抓 `api/beam-studio/monotype/fonts?lang=`；`fontHelper.getMonotypeFonts`（`fontHelper.ts:40`）把結果合併進 `allFonts` / `visibleFonts` / `previewSourceMap`，並發出 `GET_MONOTYPE_FONTS` 讓選單更新。
+- 前端：`monotypeFonts.getAvailableFonts`（`monotypeFonts.ts:81`）向 flux-id 抓 `api/beam-studio/monotype/fonts?lang=`；`fontHelper.getMonotypeFonts`（`fontHelper.ts:40`）把結果合併進 `allFonts` / `visibleFonts` / `previewSourceMap`，並發出 `GET_MONOTYPE_FONTS` 讓選單更新（#1073 改名為 `FONT_LIST_CHANGED`：兩個監聽者原本就把它當成「字體清單變了」）。
 - flux-id：`beam_studio/models/monotype.py` 的 `Font`（`font_id` 唯一、`family`、`italic`、`style`、`weight`、`fileName`、`postscript_name` 唯一、`preview_img` 透過 `BeamStudioWebStorage` 上傳到 `beam-studio-web/font-preview/monotype/`、`supported_lang` 多對多 `Locale`、`enabled`）、`FontAdmin`（`admin.py:94`）、`FontList` view（`views/monotype.py:24`）。字體檔本身經 FLUX+ 檢查後從 Monotype API 轉送（`DownloadFont`），所以這個 model 是 Monotype 專用的。
 - flux-id 已經會寫入同一個 bucket：`BeamStudioWebStorage`（`storage.py`，`default_acl = 'public-read'`），測試環境設定指向 `beam-studio-web-test`（`settings.py:402`）。
 
@@ -121,7 +121,10 @@
   - Monotype 合併（`fontHelper.ts:40–60`）— 仍會疊加 Monotype 字體；目錄更新不得把它們弄掉。
 - `app/actions/beambox/font-funcs.util.ts` `loadWebFont` — Monotype 與 `font.url` 分支不變；內建字體仍從 S3 路徑載入。
 - `helpers/fonts/googleFontService.ts` `cleanGoogleFontsFromHistory`、`applyGoogleFontFallbacks` — 真正的 Google 字體離線行為與現況完全相同。
-- `app/svgedit/operations/import/importBvg.ts` → `loadContextGoogleFonts` — 不含目錄字體的檔案，開檔時序不變。
+- `app/svgedit/operations/import/importBvg.ts` 與 `loadAllInitialGoogleFonts` → `loadContextGoogleFonts` — 不含目錄字體的檔案，開檔時序不變。它現在是 `async`；兩個呼叫端原本就不使用回傳值，且有快取時不會 await，仍同步完成。
+- `TextOptions/index.tsx`（字體選單）與 `app/actions/beambox/font-funcs.ts`（字族快取）— 收到改名後的 `FONT_LIST_CHANGED` 時的重新載入行為與原本收到 `GET_MONOTYPE_FONTS` 時相同；Monotype 載入仍會觸發它。
+- `app/actions/beambox/beambox-init.ts` — 在 `initializeAllFonts` 之前呼叫 `refreshWebFontCatalog()`；啟動不會等待它。
+- `interfaces/IStorage.d.ts`、`app/constants/storageConstants.ts` — 新增一個鍵 `web-font-catalog`；現有鍵不變。
 - `fontNameMap.ts`、`fontPreviewSrc.ts` — 現有鍵值不變。
 - flux-id：`Font`、`FontList`、`FontAdmin` — Monotype 清單回應不變。
 
@@ -157,7 +160,10 @@
 
 - `getCached(): CatalogEntry[]` — 從 storage 同步讀取上一次成功的回應（鍵 `web-font-catalog`，`{ fetchedAt, fonts }`）。JSON 無效 → `[]`。
 - `refresh(): Promise<boolean>` — 抓取、驗證格式、儲存、合併、通知。永不 throw。
-- `ready: Promise<void>` — 第一次 `refresh()` 結束後 resolve（成功或失敗皆然）。
+- `ready: Promise<void>` — 第一次 `refresh()` 結束（成功或失敗皆然）**且**結果已交給監聽者後 resolve，因此等待它代表字體清單已重建。
+- `onCatalogUpdate(listener)` — 每次抓到目錄時、在 `ready` resolve 之前同步呼叫；`fontHelper` 在此註冊合併。（實作時發現：只在 `refresh()` 裡 resolve `ready`，等待者可能在 `fontHelper` 合併前就被喚醒。）
+- `hasCache()` — 曾經儲存過有效的目錄（空目錄也算）；§8.3 的防護依此判斷。
+- `waitForReady(ms)` — `ready` 或逾時，先到者為準。
 
 ### 8.2 合併
 
@@ -169,7 +175,7 @@
 - `hidden: true` 的項目會加入 `allFontNames`（偵測與舊檔仍可運作，S6），但會從 `getAvailableFonts` 中過濾掉。
 - 目錄中的預覽 URL 與顯示名稱，合併進 `fontHelper` 讀取的對照表（`previewSourceMap`、`fontNameMap` 查詢），方式與 `fontHelper.ts:57` 合併 Monotype 預覽圖相同。
 
-`webFonts.ts` / `fontHelper.ts` 的啟動順序：`mergeCatalog(getCached())` 必須在第一次讀取 `allFontNames`、以及 `getFonts()` 建立 `allFonts` **之前**執行，讓 §2.3 所有同步讀取者都看到最後一次已知的目錄。`refresh()` 之後，`fontHelper` 重建 `visibleFonts` / `allFonts`（保留 Monotype 項目），並發出選單已在監聽的事件，與 `GET_MONOTYPE_FONTS` 相同。
+`webFonts.ts` / `fontHelper.ts` 的啟動順序：`mergeCatalog(getCached())` 必須在第一次讀取 `allFontNames`、以及 `getFonts()` 建立 `allFonts` **之前**執行，讓 §2.3 所有同步讀取者都看到最後一次已知的目錄。`refresh()` 之後，`fontHelper` 重建 `visibleFonts` / `allFonts`（保留 Monotype 項目），並發出選單已在監聽的 `FONT_LIST_CHANGED`（原名 `GET_MONOTYPE_FONTS`）。
 
 ### 8.3 保護檔案（S4）
 
@@ -210,7 +216,7 @@
 ## 10. 上線計畫（PR 規劃）
 
 1. **flux-id：** `WebFont` model + migration、儲存時驗證並產生預覽圖的 admin、會讓快取失效的 `web-fonts` view、測試。細節見配套的 `backend.md`。
-2. **beam-studio：** 目錄模組、合併、啟動順序、§8.3 的防護、spec。目錄為空或不存在（endpoint 尚未部署或 404）時不做任何事，所以與 PR 1 的合併順序不拘。
+2. **beam-studio（#1073）：** 目錄模組、合併、啟動順序、§8.3 的防護、spec。目錄為空或不存在（endpoint 尚未部署或 404）時不做任何事，所以與 PR 1 的合併順序不拘。
 3. **首次發布：** 先在 staging（`beam-studio-web-test`）透過 admin 發布一個字族，再上 production。
 
 ## 11. 待決事項
@@ -229,6 +235,10 @@
 - **§8.3 縮小了離線後備處理。** 離線開啟的檔案中，不認得的非 Google 字族不再被改寫，而是以瀏覽器後備字體顯示、不換成選定的 Google 後備字體——可接受，因為屬性被保留，連線後字體就能正確解析。
 - **快取汙染／過期快取。** 只儲存通過格式驗證的回應；錯誤回應絕不會覆蓋正常的快取。
 - **後續：** §2.2 三個寫死的 bucket URL 可以收斂成一個常數；本設計不需要。
+- **後續（既有問題，測試時發現）：** `webFonts.applyStyle` 在字族加入一個字面後就跳過該字族（`appliedFontFamilies` 以字族為鍵），所以多字重字族只有第一個字重有 `@font-face`，畫布會以它合成其他字重。內建與目錄字族都受影響；改以字族 + 字重 + 斜體為鍵即可。
+- **後續（既有問題）：** `beam-studio-web` 中部分較舊的 flux-id 上傳檔（例如 `font-preview/monotype/Adorn-Banners.png`）使用的伺服器端加密連帶憑證的 `HeadObject` 都會失敗，因此無法下載。目前 flux-id 的上傳為 `AES256` 且可公開讀取（2026-12-01 測試）。
+- **離線檔案：** 字體檔與預覽圖只存在瀏覽器 HTTP 快取中（S3 未送 `Cache-Control`；網頁版 service worker 只預先快取建置產物）。staging 測試時離線字體仍能顯示，但預覽圖壞掉，與內建字體的預覽相同。為 `beam-studio-web*` 加上 Workbox runtime caching 可讓所有 Web 字體的離線行為一致——屬另一個變更。
+- **Staging：** flux-id 的 test deploy 會在每個 PR 事件（含 Dependabot）時重新部署 id-test，測試前請先確認部署的是哪個分支；`beam-studio-web-test` 已於 2026-12-01 加上與 production 相同的 CORS 規則。
 
 ## 13. 測試計畫
 
