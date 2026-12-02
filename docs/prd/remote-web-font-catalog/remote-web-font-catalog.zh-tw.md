@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **狀態** | 已實作 — flux-id #701（後端）與 beam-studio #1073（前端）；所有決策已於 2026-11-30 定案。2026-12-01 於 staging 測試：網頁版 S1–S7、桌面版轉路徑（fontkit）。待辦：審閱、#701 部署到 production、production 首次發布 |
+| **狀態** | 已實作 — flux-id #701（後端）與 beam-studio #1073（前端），皆於 2026-12-01 合併；所有決策已於 2026-11-30 定案。2026-12-01 於 staging 測試：網頁版 S1–S7、桌面版轉路徑（fontkit）。待辦：#701 部署到 production、production 首次發布。進行中的後續：§14 搬遷內建字體（決策 M1–M3 已於 2026-12-02 定案） |
 | **作者** | 產品，與 Claude Code 協作 |
 | **建立** | 2026-11-30 |
 | **翻譯** | 本檔；英文版為準 |
@@ -224,7 +224,7 @@
 1. ~~**S3 manifest 還是 flux-id endpoint。**~~ **flux-id**（2026-11-30）。見 §7。
 2. ~~**新的 `WebFont` model，還是在 Monotype 的 `Font` 加 `source` 欄位。**~~ **2026-11-30 確認採用新 model**（backend.md B-決策 1）。理由：`Font.font_id` 為必填且唯一，`DownloadFont` 假設是 Monotype；混在一起有被 FLUX+ 檢查擋住、汙染 Monotype 清單的風險。提案見 [backend.md](backend.md) §2：新增 `WebFontFamily` + `WebFontFile` 兩個 model，沿用 `Locale`。
 3. ~~**開檔時的等待。**~~ **2026-11-30 確認：3 秒，僅在沒有快取時。** 有快取時 `isWebFont` 已認得目錄字族（§8.2），開檔完全不需等待。
-4. ~~**現有字體：內建為基準，目錄字體為額外新增。**~~ **2026-11-30 確認。** `webFonts.ts` 現有字體維持內建、永不搬遷；目錄只新增字體，本功能上線後新字體一律只進目錄。理由：離線首次啟動與舊檔依賴的就是內建清單（§2.3），且 §8.2 的識別欄位規則代表目錄出錯也改不壞已發布的字體。**日後搬遷仍可行且不會重複：**現有字體可用其內建的 `postscriptName` 加進 flux-id；前端會把兩者合為一筆，之後它的顯示名稱、預覽圖、語系與是否顯示都能在 admin 管理而不需發版。其識別欄位仍固定以內建那份為準，內建那份也繼續支撐離線首次啟動。是否移除內建項目是另一個決策，要等所有支援中的版本都會讀目錄之後才考慮。
+4. ~~**現有字體：內建為基準，目錄字體為額外新增。**~~ **2026-11-30 確認。** `webFonts.ts` 現有字體維持內建、永不移除；目錄只新增字體，本功能上線後新字體一律只進目錄。理由：離線首次啟動與舊檔依賴的就是內建清單（§2.3），且 §8.2 的識別欄位規則代表目錄出錯也改不壞已發布的字體。**日後搬遷仍可行且不會重複**（§14）：現有字體可用其內建的 `postscriptName` 加進 flux-id；前端會把兩者合為一筆，之後它的顯示名稱、預覽圖、語系與是否顯示都能在 admin 管理而不需發版。其識別欄位仍固定以內建那份為準，內建那份也繼續支撐離線首次啟動。是否移除內建項目是另一個決策，要等所有支援中的版本都會讀目錄之後才考慮。
 5. ~~**`fontkitError`。**~~ **2026-11-30 確認自動標記**（[backend.md](backend.md) §4.4，B-決策 3）：flux-id 對 CID-keyed CFF 檔案自動標記，即內建 Glow Sans 失敗的原因；勾選框可覆寫；不需 Node。
 6. ~~**更新頻率。**~~ **2026-11-30 確認：每次啟動一次。** 切換語言不需重新抓取：endpoint 回傳所有語系，由前端過濾（§7、backend.md §5）。
 
@@ -238,6 +238,7 @@
 - **後續（既有問題，測試時發現）：** `webFonts.applyStyle` 在字族加入一個字面後就跳過該字族（`appliedFontFamilies` 以字族為鍵），所以多字重字族只有第一個字重有 `@font-face`，畫布會以它合成其他字重。內建與目錄字族都受影響；改以字族 + 字重 + 斜體為鍵即可。
 - **後續（既有問題）：** `beam-studio-web` 中部分較舊的 flux-id 上傳檔（例如 `font-preview/monotype/Adorn-Banners.png`）使用的伺服器端加密連帶憑證的 `HeadObject` 都會失敗，因此無法下載。目前 flux-id 的上傳為 `AES256` 且可公開讀取（2026-12-01 測試）。
 - **離線檔案：** 字體檔與預覽圖只存在瀏覽器 HTTP 快取中（S3 未送 `Cache-Control`；網頁版 service worker 只預先快取建置產物）。staging 測試時離線字體仍能顯示，但預覽圖壞掉，與內建字體的預覽相同。為 `beam-studio-web*` 加上 Workbox runtime caching 可讓所有 Web 字體的離線行為一致——屬另一個變更。
+- **後續（既有問題，規劃 §14 時發現）：** `webFonts.ts` 將 `Carlito-Regular` 的字族寫成 `carlito`，但其字體檔與另外三個 Carlito 樣式都是 `Carlito`。字體選單以區分大小寫的方式建立字族，所以很可能出現兩個 Carlito 選項（其中一個只有 Regular）。修正會改到已存檔案可能包含的識別字串，需另開變更並確認這類檔案仍能解析（`font-funcs.ts` 的 `findFontFamilyCaseInsensitive` 應是相關路徑）。
 - **Staging：** flux-id 的 test deploy 會在每個 PR 事件（含 Dependabot）時重新部署 id-test，測試前請先確認部署的是哪個分支；`beam-studio-web-test` 已於 2026-12-01 加上與 production 相同的 CORS 規則。
 
 ## 13. 測試計畫
@@ -252,3 +253,35 @@
 | S6 | 手動：隱藏一個字族，重新開啟舊檔 |
 | S7 | 手動：上一版 app 搭配已發布的目錄 |
 | S1 | flux-id admin 拒絕情況的測試；在 staging 上傳 11 月那批檔案，重現 14 張預覽圖與名稱報告 |
+
+## 14. 搬遷內建字體（後續，2026-12-01 開始）
+
+**目標。** 為每個內建 Web 字體建立目錄項目，讓它的顯示名稱、預覽圖、語系與是否顯示都能在 admin 修改而不需發版，且**匯入當天畫面完全不變**。內建清單維持原樣：它仍是離線基準，也是舊版本使用的清單（§11 決策 4）。
+
+**現況**（`main` 為 b491254ab，2026-12-01 檢查）：`webFonts.ts` 共 129 個字族、186 個檔案；186 個字體檔與 113 張預覽圖都存在於 `beam-studio-web`（匿名 `HEAD`）；81 個字族在 `fontNameMap.ts` 有顯示名稱，其餘 48 個顯示字族名稱；6 個檔案為 `fontkitError`（Glow Sans）；沒有兩個檔案的字族 + 字重 + 斜體相同；PostScript 名稱沒有衝突。`beam-studio-web-test` 沒有這些檔案。
+
+**為何不用 admin。** admin 從字體檔讀出識別欄位（backend.md §4.2），對新字體正確、對這裡不對：已存檔案與前端的識別規則（§8.2）用的是內建字串，其中有些並不是檔案宣告的名稱（`allura`、`carlito`、`passengers script`），admin 會拒絕；另外 32 個字族的預覽圖鍵不是 `<family>.svg`（例如 `allura` → `Allura.svg`），admin 會產生新預覽圖蓋掉現有手工製作的。
+
+**匯入規則**——照抄，不重新推導：
+
+| 欄位 | 來源 |
+|---|---|
+| `family`、`postscript_name`、`style`、`weight`、`italic` | `webFonts.ts`，原樣 |
+| `font_file` | 既有的鍵 `fonts/<fileName>`；不上傳任何檔案 |
+| `fontkit_error` | `webFonts.ts` |
+| `supported_lang` | `webFonts.ts` 的 `supportLangs`（186 個都有）；缺少的 `Locale` 會建立 |
+| `display_name` | `fontNameMap.ts`，沒有則用字族名稱（即目前 `getFontName` 顯示的） |
+| `preview_img` | `fontPreviewSrc.ts` 的既有鍵，並設 `preview_is_manual = true`，flux-id 永不重新產生；沒有預覽圖的字族不設預覽，同樣 `preview_is_manual = true`，維持以文字顯示 |
+| `enabled` | `true` |
+
+如此前端合併（§8.2）對每一筆都會看到相同的識別與呈現欄位，選單不變。只有預覽圖 URL 的形式不同（path-style，backend.md §5），指向同一個物件。
+
+**工具。**
+1. beam-studio：一支腳本，從 App 讀取的同一批模組（`webFonts.ts`、`fontNameMap.ts`、`fontPreviewSrc.ts`）把內建清單輸出成 JSON。內建陣列移到沒有副作用的獨立模組，腳本才能匯入而不啟動 App。
+2. flux-id：`manage.py import_bundled_web_fonts <json> [--dry-run] [--only <字族,…>]`。`--only` 只匯入列出的字族（用於只有樣本的 staging，或一次處理一個字族）。單一交易（只換一次目錄版本）、略過已匯入的 PostScript 名稱（可重複執行）、以 `HeadObject` 檢查每個鍵，並輸出報告：將建立的列、缺少的鍵、略過的字族，以及（僅供參考）字體檔名稱表沒有宣告內建字族名稱的檔案。
+3. 驗證：對每個匯入的 PostScript 名稱，逐欄比對目錄回應與輸出的 JSON。欄位相同代表合併在結構上不會改變任何東西。
+
+**待決事項（M）。**
+1. ~~**`carlito` / `Carlito`。**~~ **2026-12-02 定案：略過 `carlito`**（`Carlito-Regular` 維持只有內建，並列入報告）。`Carlito-Regular` 的字族是 `carlito`，其他三個樣式是 `Carlito`；MySQL 預設排序規則把它們視為同一個唯一的 `family`。字體檔本身已說明原因：四個檔案都宣告 `Carlito`（Mac 與 Windows 記錄皆然），所以 `carlito` 是 `webFonts.ts` 的錯字，並非另一個字族（另外 Regular 檔案本身的 PostScript 名稱是 `Carlito`，不是內建的 `Carlito-Regular`）。修正錯字是另一個變更（§12）。
+2. ~~**Staging。**~~ **2026-12-02 定案。** id-test 的 bucket 沒有這些檔案：複製一組樣本（多字重字族、預覽圖鍵不同的字族、沒有預覽圖的字族、一個 Glow Sans 檔案、`Carlito`）到 `beam-studio-web-test`，在那裡以 `--only`（樣本字族）匯入；production 先跑 `--dry-run`，再完整執行。
+3. ~~**在 production 執行。**~~ **2026-12-02 定案：** flux-id 部署後，由部署的人在 production 伺服器上執行 `manage.py`，並把 dry-run 報告附在 PR。

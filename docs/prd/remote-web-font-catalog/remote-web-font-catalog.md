@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented — flux-id #701 (backend) and beam-studio #1073 (client); all decisions settled 2026-11-30. Tested on staging 2026-12-01: S1–S7 on web, convert to path on desktop (fontkit). Pending: review, production deploy of #701, first production publish |
+| **Status** | Implemented — flux-id #701 (backend) and beam-studio #1073 (client), both merged 2026-12-01; all decisions settled 2026-11-30. Tested on staging 2026-12-01: S1–S7 on web, convert to path on desktop (fontkit). Pending: production deploy of #701, first production publish. Follow-up in progress: §14 migrating the bundled fonts (decisions M1–M3 settled 2026-12-02) |
 | **Author** | Product, with Claude Code |
 | **Created** | 2026-11-30 |
 | **Translation** | [remote-web-font-catalog.zh-tw.md](remote-web-font-catalog.zh-tw.md) — English is canonical |
@@ -222,7 +222,7 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 1. ~~**S3 manifest or flux-id endpoint.**~~ **flux-id** (2026-11-30). See §7.
 2. ~~**New `WebFont` model or a `source` field on the Monotype `Font`.**~~ **New models, confirmed 2026-11-30** (backend.md B-decision 1). Reasoning: `Font.font_id` is required/unique and `DownloadFont` assumes Monotype; mixing them risks the FLUX+ gate and the Monotype list. Proposal in [backend.md](backend.md) §2: new `WebFontFamily` + `WebFontFile` models, reusing `Locale`.
 3. ~~**Wait on file open.**~~ **Confirmed 2026-11-30: 3 s, only when the cache is empty.** With a cache, `isWebFont` already knows the catalog families (§8.2), so file open does not wait at all.
-4. ~~**Existing fonts: bundled baseline, catalog fonts additional.**~~ **Confirmed 2026-11-30.** The fonts already in `webFonts.ts` stay bundled and are never migrated; the catalog only adds fonts, and new fonts go only to the catalog once this ships. Why: the bundled list is what offline first launch and old files rely on (§2.3), and the identity rule in §8.2 means a catalog mistake cannot break a shipped font. **Later migration stays open without duplicates:** an existing font can be added to flux-id under its bundled `postscriptName`; the client collapses the two into one entry, and from then on its display name, preview, languages and visibility are managed in the admin without a release. Its identity fields stay pinned to the bundled copy, which keeps serving offline first launch. Removing bundled entries would be a separate decision, only once every supported version reads the catalog.
+4. ~~**Existing fonts: bundled baseline, catalog fonts additional.**~~ **Confirmed 2026-11-30.** The fonts already in `webFonts.ts` stay bundled and are never removed; the catalog only adds fonts, and new fonts go only to the catalog once this ships. Why: the bundled list is what offline first launch and old files rely on (§2.3), and the identity rule in §8.2 means a catalog mistake cannot break a shipped font. **Later migration stays open without duplicates** (§14): an existing font can be added to flux-id under its bundled `postscriptName`; the client collapses the two into one entry, and from then on its display name, preview, languages and visibility are managed in the admin without a release. Its identity fields stay pinned to the bundled copy, which keeps serving offline first launch. Removing bundled entries would be a separate decision, only once every supported version reads the catalog.
 5. ~~**`fontkitError`.**~~ **Automatic, confirmed 2026-11-30** ([backend.md](backend.md) §4.4, B-decision 3): flux-id flags CID-keyed CFF files, the cause found in the bundled Glow Sans fonts; checkbox as override; no Node.
 6. ~~**Refresh cadence.**~~ **Confirmed 2026-11-30: once per startup.** A language switch needs no refetch: the endpoint returns every language and the client filters (§7, backend.md §5).
 
@@ -236,6 +236,7 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 - **Follow-up (pre-existing, found while testing):** `webFonts.applyStyle` skips a family once one face is added (`appliedFontFamilies` is keyed by family), so only the first weight of a multi-weight family gets `@font-face` and the canvas synthesizes the others. Affects bundled and catalog families alike; key it on family + weight + italic.
 - **Follow-up (pre-existing):** some older flux-id uploads in `beam-studio-web` (e.g. `font-preview/monotype/Adorn-Banners.png`) are stored with a server-side encryption that fails even a credentialed `HeadObject`, so they cannot be downloaded. Current flux-id uploads are `AES256` and public (probe 2026-12-01).
 - **Offline files:** fonts and previews live only in the browser HTTP cache (S3 sends no `Cache-Control`; the web service worker precaches build assets only). On staging the font kept rendering offline while its preview broke, as bundled previews do. A Workbox runtime-caching rule for `beam-studio-web*` would make offline behaviour predictable for all web fonts — a separate change.
+- **Follow-up (pre-existing, found while planning §14):** `webFonts.ts` gives `Carlito-Regular` the family `carlito` while its file and the other three Carlito styles say `Carlito`. The font menu keys families case-sensitively, so it most likely lists two Carlito entries (one with only Regular). Fixing it changes an identity string saved files may contain, so it needs its own change that checks such files still resolve (`findFontFamilyCaseInsensitive` in `font-funcs.ts` is the likely path).
 - **Staging:** flux-id's test deploy redeploys id-test on every PR event (Dependabot included), so check which branch is deployed before testing; `beam-studio-web-test` got the production CORS rule on 2026-12-01.
 
 ## 13. Test plan
@@ -250,3 +251,35 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 | S6 | Manual: hide a family, reopen an old file |
 | S7 | Manual: previous release against the published catalog |
 | S1 | flux-id admin tests for the rejection cases; uploading the November files on staging reproduces the 14 previews and the name report |
+
+## 14. Migrating the bundled fonts (follow-up, started 2026-12-01)
+
+**Goal.** Give every bundled web font a catalog entry, so its display name, preview, languages and visibility can be changed in the admin without a release — with **no visible change on the day of the import**. The bundled list stays as it is: it is still the offline baseline and what older versions use (§11 decision 4).
+
+**Current state** (`main` at b491254ab, checked 2026-12-01): 186 files in 129 families in `webFonts.ts`; all 186 font files and all 113 previews exist in `beam-studio-web` (anonymous `HEAD`); 81 families have a display name in `fontNameMap.ts`, the other 48 show their family; 6 files are `fontkitError` (Glow Sans); no two files share family + weight + italic; no two PostScript names collide. `beam-studio-web-test` holds none of these files.
+
+**Why not the admin.** The admin derives identity from the font file (backend.md §4.2), which is right for new fonts and wrong here: saved files and the client's identity rule (§8.2) use the bundled strings, and some are not names the file declares (`allura`, `carlito`, `passengers script`). The admin would reject them, and for 32 families it would generate a new preview over today's hand-made one (their preview key is not `<family>.svg`, e.g. `allura` → `Allura.svg`).
+
+**Import rules** — copy, never re-derive:
+
+| Field | Source |
+|---|---|
+| `family`, `postscript_name`, `style`, `weight`, `italic` | `webFonts.ts`, verbatim |
+| `font_file` | existing key `fonts/<fileName>`; nothing is uploaded |
+| `fontkit_error` | `webFonts.ts` |
+| `supported_lang` | `supportLangs` from `webFonts.ts` (all 186 have one); missing `Locale` rows are created |
+| `display_name` | `fontNameMap.ts`, else the family (what `getFontName` shows today) |
+| `preview_img` | the existing key from `fontPreviewSrc.ts`, with `preview_is_manual = true` so flux-id never regenerates it; families without a preview get none, also `preview_is_manual = true`, so they keep showing as text |
+| `enabled` | `true` |
+
+With these, the client merge (§8.2) finds equal identity and equal presentation for every entry, so the menu does not change. Only the preview URL's form changes (path-style, backend.md §5) — same object.
+
+**Tools.**
+1. beam-studio: a script that writes the bundled list to JSON from the same modules the app reads (`webFonts.ts`, `fontNameMap.ts`, `fontPreviewSrc.ts`). The bundled array moves to its own side-effect-free module so the script can import it without starting the app.
+2. flux-id: `manage.py import_bundled_web_fonts <json> [--dry-run] [--only <family,…>]`. `--only` limits the run to the listed families (staging, where only a sample is in the bucket; or one family at a time). One transaction (one catalog version change), skips PostScript names it already imported (safe to re-run), checks every key with `HeadObject`, and prints a report: rows to create, keys missing, families skipped, and — for information only — files whose own name table does not declare the bundled family.
+3. Verification: compare the catalog response with the exported JSON, field by field, for every imported PostScript name. Equal fields mean the merge is a no-op by construction.
+
+**Open decisions (M).**
+1. ~~**`carlito` / `Carlito`.**~~ **Settled 2026-12-02: skip `carlito`** (`Carlito-Regular` stays bundled-only and is reported). `Carlito-Regular` uses family `carlito`, the other three styles `Carlito`; MySQL's default collation treats them as the same unique `family`. The files settle what it is: all four declare `Carlito` (Mac and Windows records), so `carlito` is a typo in `webFonts.ts`, not a second family (and Regular's own PostScript name is `Carlito`, not the bundled `Carlito-Regular`). Fixing the typo is a separate change (§12).
+2. ~~**Staging.**~~ **Settled 2026-12-02.** id-test's bucket has none of the files: copy a sample (a multi-weight family, one with a mismatched preview key, one without a preview, a Glow Sans file, `Carlito`) into `beam-studio-web-test` and import with `--only` (the sampled families) there; production gets a `--dry-run` first, then the full run.
+3. ~~**Running it in production.**~~ **Settled 2026-12-02:** `manage.py` on the production server after flux-id's deploy, by whoever deploys, with the dry-run report attached to the PR.
