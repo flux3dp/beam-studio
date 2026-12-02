@@ -123,7 +123,7 @@ describe('webFontCatalog', () => {
       const settled = jest.fn();
 
       catalog.ready.then(settled);
-      get.mockRejectedValueOnce(new Error('offline'));
+      get.mockResolvedValueOnce({ error: new Error('offline') });
       await expect(catalog.refresh()).resolves.toBeNull();
       await catalog.ready;
       expect(settled).toHaveBeenCalled();
@@ -180,7 +180,7 @@ describe('webFontCatalog', () => {
       const listener = jest.fn();
 
       catalog.onCatalogUpdate(listener);
-      get.mockRejectedValueOnce(new Error('offline'));
+      get.mockResolvedValueOnce({ error: new Error('offline') });
       await catalog.refresh();
       expect(listener).not.toHaveBeenCalled();
     });
