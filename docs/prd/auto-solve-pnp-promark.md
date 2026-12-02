@@ -99,7 +99,9 @@ lines up (decision 6).
 
 **A7 Retry paths.** (a) From `CHECK_PNP` press Back and run again: the second run uses its own
 photo, never the first run's points. (b) Close the dialog while locating: nothing is solved or
-saved afterwards. (c) A failure, then Start Engrave again: succeeds without leftovers.
+saved afterwards, and a request that fails later shows no alert. (c) A failure, then Start
+Engrave again: succeeds without leftovers. (d) In the manual steps, correct the points, Next,
+then Back from `CHECK_PNP`: the points are as corrected, not as first placed.
 
 Edge cases:
 
@@ -126,7 +128,7 @@ Edge cases:
 | `camera/common/SolvePnP.tsx`, `CheckPnP.tsx` | all dialogs — `SolvePnP` gains an optional `instruction` (the first line beside the photo, `solve_pnp_step1` without it) and an optional `renderPointIndicator` (`PointIndicator` without it); Promark passes other `refPoints` / `initialPoints`, its own instruction and title, and its tag sheet as the indicator |
 | `camera/Calibration.module.scss` | the camera dialogs — classes added (`tagFigure`, `tagIndicator`), none changed |
 | `webcam-helper.ts` | preview, calibration — not changed |
-| `camera/common/useCamera.ts` | `SolvePnP`, `CheckPnP`, `Calibration`, `useLiveFeed` — the device camera path is unchanged. The USB path now hands `firstImageArgs` to the first picture as the device path does; only `SolvePnP` passes them, so before this the Promark manual steps ignored their `initialPoints` |
+| `camera/common/useCamera.ts` | `SolvePnP`, `CheckPnP`, `Calibration`, `useLiveFeed` — the device camera path is unchanged. The USB path now hands `firstImageArgs` to the first picture as the device path does, and a retry after a missing or rejected picture keeps its arguments (both paths); only `SolvePnP` passes them, so before this the Promark manual steps ignored their `initialPoints` |
 | `PromarkCalibration.tsx` | `camera/index.tsx` (`showPromarkCalibration`), `InitCameraCalibration.tsx` — same props, same steps before `PUT_PAPER`. In the machine setup the automatic step shows as a modal over the setup page (`ProcessingDialog` takes no `renderWrapper`), as the other models' automatic steps do |
 | `app/lang/*.ts` (keys added) | No existing key changed: `calibration.auto_solve_pnp_duplicate_tags`, `promark_align_corners_title` and `promark_align_corners_step` added in 23 languages (21 machine-drafted). The shared `solve_pnp_*` keys still speak of dots; the other models keep them |
 | fluxghost `camera_calibration.py` | every dialog — one command added to `cmd_mapping` |
