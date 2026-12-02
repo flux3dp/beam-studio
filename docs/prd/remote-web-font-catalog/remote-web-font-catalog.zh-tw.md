@@ -239,7 +239,7 @@
 - **後續（既有問題）：** `beam-studio-web` 中部分較舊的 flux-id 上傳檔（例如 `font-preview/monotype/Adorn-Banners.png`）使用的伺服器端加密連帶憑證的 `HeadObject` 都會失敗，因此無法下載。目前 flux-id 的上傳為 `AES256` 且可公開讀取（2026-12-01 測試）。
 - **離線檔案：** 字體檔與預覽圖只存在瀏覽器 HTTP 快取中（S3 未送 `Cache-Control`；網頁版 service worker 只預先快取建置產物）。staging 測試時離線字體仍能顯示，但預覽圖壞掉，與內建字體的預覽相同。為 `beam-studio-web*` 加上 Workbox runtime caching 可讓所有 Web 字體的離線行為一致——屬另一個變更。
 - ~~**後續（既有問題，規劃 §14 時發現）：** `webFonts.ts` 將 `Carlito-Regular` 的字族寫成 `carlito`，但其字體檔與另外三個 Carlito 樣式都是 `Carlito`，選單因此出現兩個 Carlito 字族。~~ **2026-12-02 已修正**（`Carlito`，§14 M1）。已知問題：以 `carlito` 儲存的文字不再被精確比對的偵測（`detection.ts` 的 `isWebFont`）認為是 Web 字體——連線時可能另向 Google Fonts 請求，離線且有目錄快取時後備機制可能把這些文字換成其他字體——且預設字體存為 `carlito` 時設定頁不會顯示樣式。重新選一次 Carlito 即可；刻意不保留別名。
-- **後續（既有問題，規劃 §14 時發現）：** 20 筆內建項目共用 10 個 `.ttc` 字型集合檔（各為一個 TW 與一個 JP 字族），但只有 GenSenRounded 的兩筆設定了 `collectionIdx`；其餘 18 筆在 `loadWebFont` 中退回第 0 個字面，所以 GenYoGothic、GenRyuMin、GenWanMin、GenSekiGothic 的 JP 與 TW 字族很可能畫出同一個字面。目錄也沒有 `collectionIdx` 欄位（backend.md §3），因此 `.ttc` 字體無法透過 admin 發布。
+- ~~**後續（既有問題，規劃 §14 時發現）：** 20 筆內建項目共用 10 個 `.ttc` 字型集合檔，但只有 GenSenRounded Regular 的兩筆設定了 `collectionIdx`。~~ **2026-12-02 已於內建清單修正（#1078）。** 每個集合檔的第 0 個字面是 TW、第 1 個是 JP（逐一讀取全部 10 個檔案）；JP 字面約 2.45 萬個碼位且全都包含於 TW，TW 多出 6.6–8.3 千個；約 145 個漢字在 JP 對應到日本專用字形（真 清 税 説 …）。原本設定的兩個索引是相反的，其餘預設為 0，所以 fontkit（桌面版轉路徑、不支援字元檢查）對所有 JP 字族都讀 TW 字面，對 GenSenRounded TW Regular 則讀 JP 字面——字形錯誤，且數千個字元的支援判斷有誤。現在 20 筆一律 TW = 0、JP = 1，並以測試固定。此處無法修正的部分：瀏覽器的 `@font-face` 無法選擇 `.ttc` 中的字面，所以畫布上的 JP 字族仍顯示第 0 個字面；機器端轉路徑依字族名稱選字面，原本即正確。目錄仍沒有 `collectionIdx` 欄位——內建項目在合併中優先（§8.2）時不需要，但是 M4 的前提。
 - **Staging：** flux-id 的 test deploy 會在每個 PR 事件（含 Dependabot）時重新部署 id-test，測試前請先確認部署的是哪個分支；`beam-studio-web-test` 已於 2026-12-01 加上與 production 相同的 CORS 規則。
 
 ## 13. 測試計畫

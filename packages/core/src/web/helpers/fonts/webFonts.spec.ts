@@ -165,6 +165,22 @@ describe('webFonts catalog merge', () => {
     expect(carlito).toHaveLength(4);
   });
 
+  test('every .ttc entry points at its face: TW is face 0, JP face 1', () => {
+    // Face order read from every bundled collection (each holds a TW face, then a JP face). fontkit uses this index;
+    // a wrong one draws the other region's glyphs and misjudges which characters the font supports.
+    const collections = load()
+      .getAvailableFonts()
+      .filter((font) => font.fileName?.toLowerCase().endsWith('.ttc'));
+
+    expect(collections).toHaveLength(20);
+    collections.forEach((font) => {
+      expect([font.postscriptName, font.collectionIdx]).toEqual([
+        font.postscriptName,
+        font.family.endsWith(' JP') ? 1 : 0,
+      ]);
+    });
+  });
+
   test('catalog previews are kept per family', () => {
     const webFonts = load([entry({ previewUrl: 'https://bucket.test/font-preview/CatalogTestSans.svg' })]);
 
