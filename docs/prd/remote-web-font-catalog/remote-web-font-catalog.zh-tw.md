@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **狀態** | 已實作 — flux-id #701（後端）與 beam-studio #1073（前端），皆於 2026-12-01 合併；所有決策已於 2026-11-30 定案。2026-12-01 於 staging 測試：網頁版 S1–S7、桌面版轉路徑（fontkit）。待辦：#701 部署到 production、production 首次發布。進行中的後續：§14 搬遷內建字體（決策 M1–M3 已於 2026-12-02 定案） |
+| **狀態** | 已實作 — flux-id #701（後端）與 beam-studio #1073（前端），皆於 2026-12-01 合併；所有決策已於 2026-11-30 定案。2026-12-01 於 staging 測試：網頁版 S1–S7、桌面版轉路徑（fontkit）。待辦：#701 部署到 production、production 首次發布。進行中的後續：§14 搬遷內建字體（M1–M3 已於 2026-12-02 定案；M4 移除內建清單未定） |
 | **作者** | 產品，與 Claude Code 協作 |
 | **建立** | 2026-11-30 |
 | **翻譯** | 本檔；英文版為準 |
@@ -238,7 +238,8 @@
 - **後續（既有問題，測試時發現）：** `webFonts.applyStyle` 在字族加入一個字面後就跳過該字族（`appliedFontFamilies` 以字族為鍵），所以多字重字族只有第一個字重有 `@font-face`，畫布會以它合成其他字重。內建與目錄字族都受影響；改以字族 + 字重 + 斜體為鍵即可。
 - **後續（既有問題）：** `beam-studio-web` 中部分較舊的 flux-id 上傳檔（例如 `font-preview/monotype/Adorn-Banners.png`）使用的伺服器端加密連帶憑證的 `HeadObject` 都會失敗，因此無法下載。目前 flux-id 的上傳為 `AES256` 且可公開讀取（2026-12-01 測試）。
 - **離線檔案：** 字體檔與預覽圖只存在瀏覽器 HTTP 快取中（S3 未送 `Cache-Control`；網頁版 service worker 只預先快取建置產物）。staging 測試時離線字體仍能顯示，但預覽圖壞掉，與內建字體的預覽相同。為 `beam-studio-web*` 加上 Workbox runtime caching 可讓所有 Web 字體的離線行為一致——屬另一個變更。
-- **後續（既有問題，規劃 §14 時發現）：** `webFonts.ts` 將 `Carlito-Regular` 的字族寫成 `carlito`，但其字體檔與另外三個 Carlito 樣式都是 `Carlito`。字體選單以區分大小寫的方式建立字族，所以很可能出現兩個 Carlito 選項（其中一個只有 Regular）。修正會改到已存檔案可能包含的識別字串，需另開變更並確認這類檔案仍能解析（`font-funcs.ts` 的 `findFontFamilyCaseInsensitive` 應是相關路徑）。
+- ~~**後續（既有問題，規劃 §14 時發現）：** `webFonts.ts` 將 `Carlito-Regular` 的字族寫成 `carlito`，但其字體檔與另外三個 Carlito 樣式都是 `Carlito`，選單因此出現兩個 Carlito 字族。~~ **2026-12-02 已修正**（`Carlito`，§14 M1）。已知問題：以 `carlito` 儲存的文字不再被精確比對的偵測（`detection.ts` 的 `isWebFont`）認為是 Web 字體——連線時可能另向 Google Fonts 請求，離線且有目錄快取時後備機制可能把這些文字換成其他字體——且預設字體存為 `carlito` 時設定頁不會顯示樣式。重新選一次 Carlito 即可；刻意不保留別名。
+- **後續（既有問題，規劃 §14 時發現）：** 20 筆內建項目共用 10 個 `.ttc` 字型集合檔（各為一個 TW 與一個 JP 字族），但只有 GenSenRounded 的兩筆設定了 `collectionIdx`；其餘 18 筆在 `loadWebFont` 中退回第 0 個字面，所以 GenYoGothic、GenRyuMin、GenWanMin、GenSekiGothic 的 JP 與 TW 字族很可能畫出同一個字面。目錄也沒有 `collectionIdx` 欄位（backend.md §3），因此 `.ttc` 字體無法透過 admin 發布。
 - **Staging：** flux-id 的 test deploy 會在每個 PR 事件（含 Dependabot）時重新部署 id-test，測試前請先確認部署的是哪個分支；`beam-studio-web-test` 已於 2026-12-01 加上與 production 相同的 CORS 規則。
 
 ## 13. 測試計畫
@@ -277,11 +278,12 @@
 如此前端合併（§8.2）對每一筆都會看到相同的識別與呈現欄位，選單不變。只有預覽圖 URL 的形式不同（path-style，backend.md §5），指向同一個物件。
 
 **工具。**
-1. beam-studio：一支腳本，從 App 讀取的同一批模組（`webFonts.ts`、`fontNameMap.ts`、`fontPreviewSrc.ts`）把內建清單輸出成 JSON。內建陣列移到沒有副作用的獨立模組，腳本才能匯入而不啟動 App。
+1. 一次性的輸出腳本，不進 repo：從 `webFonts.ts` 擷取 `bundledFonts` 陣列，連同 `fontNameMap.ts`、`fontPreviewSrc.ts` 以 `ts-node` 實際執行，因此 JSON 與 App 讀到的內容完全相同（先前以 regex 計算漏了 8 張網址換行的預覽圖）。JSON 與 flux-id 指令一起提交，在伺服器上執行；production 匯入後由另一個 flux-id PR 刪除兩者。
 2. flux-id：`manage.py import_bundled_web_fonts <json> [--dry-run] [--only <字族,…>]`。`--only` 只匯入列出的字族（用於只有樣本的 staging，或一次處理一個字族）。單一交易（只換一次目錄版本）、略過已匯入的 PostScript 名稱（可重複執行）、以 `HeadObject` 檢查每個鍵，並輸出報告：將建立的列、缺少的鍵、略過的字族，以及（僅供參考）字體檔名稱表沒有宣告內建字族名稱的檔案。
 3. 驗證：對每個匯入的 PostScript 名稱，逐欄比對目錄回應與輸出的 JSON。欄位相同代表合併在結構上不會改變任何東西。
 
 **待決事項（M）。**
-1. ~~**`carlito` / `Carlito`。**~~ **2026-12-02 定案：略過 `carlito`**（`Carlito-Regular` 維持只有內建，並列入報告）。`Carlito-Regular` 的字族是 `carlito`，其他三個樣式是 `Carlito`；MySQL 預設排序規則把它們視為同一個唯一的 `family`。字體檔本身已說明原因：四個檔案都宣告 `Carlito`（Mac 與 Windows 記錄皆然），所以 `carlito` 是 `webFonts.ts` 的錯字，並非另一個字族（另外 Regular 檔案本身的 PostScript 名稱是 `Carlito`，不是內建的 `Carlito-Regular`）。修正錯字是另一個變更（§12）。
+1. ~~**`carlito` / `Carlito`。**~~ **2026-12-02 定案，同日修訂：修正錯字，並將 `Carlito-Regular` 以 `Carlito` 匯入。** 字體檔已說明原因：四個 Carlito 檔案都宣告 `Carlito`（Mac 與 Windows 記錄皆然），所以 `carlito` 是 `webFonts.ts` 的錯字，並非另一個字族（Regular 檔案本身的 PostScript 名稱是 `Carlito`，內建項目維持 `Carlito-Regular`）。最初提案是略過，因為字族與內建不同的目錄項目會被前端忽略；錯字在同一版修正後，兩者即一致。指令仍會把只差大小寫的字族合併到檔案最多的寫法，並回報每個被移動的檔案。以 `carlito` 儲存的文字的已知問題見 §12。
 2. ~~**Staging。**~~ **2026-12-02 定案。** id-test 的 bucket 沒有這些檔案：複製一組樣本（多字重字族、預覽圖鍵不同的字族、沒有預覽圖的字族、一個 Glow Sans 檔案、`Carlito`）到 `beam-studio-web-test`，在那裡以 `--only`（樣本字族）匯入；production 先跑 `--dry-run`，再完整執行。
 3. ~~**在 production 執行。**~~ **2026-12-02 定案：** flux-id 部署後，由部署的人在 production 伺服器上執行 `manage.py`，並把 dry-run 報告附在 PR。
+4. **移除內建清單（之後規劃）。** 目錄收錄所有內建字體後，`webFonts.ts` 可以拿掉內建清單，讓字體只在 flux-id 管理。這會推翻 §11 決策 4，上線前需要：目錄新增 `collectionIdx` 欄位（GenSenRounded 的兩筆依賴它，§12）；接受沒有目錄快取的首次啟動（離線或 flux-id 停擺）完全沒有 Web 字體（已存檔案保留屬性，§8.3，但以後備字體顯示）。舊版本 App 保有自己的內建清單，不受影響。
