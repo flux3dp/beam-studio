@@ -54,6 +54,7 @@ class WebFontFile(models.Model):
     weight = models.IntegerField()                           # filled from the file (OS/2 usWeightClass)
     italic = models.BooleanField()                           # filled from the file
     fontkit_error = models.BooleanField(default=False)       # set from the file (§4.4); staff may override
+    collection_index = models.PositiveSmallIntegerField(null=True, blank=True)  # face in a .ttc; added in #705
     created_at / updated_at
 ```
 
@@ -159,6 +160,7 @@ Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`)
       "displayName": "大波浪圓體",
       "previewUrl": "https://…/font-preview/Pop Gothic CJK TC.svg", // omitted when no preview
       "fontkitError": false,
+      "collectionIdx": 1,                           // only when set: the face inside a .ttc (#705)
       "hidden": false                               // = not family.enabled
     }
   ]
