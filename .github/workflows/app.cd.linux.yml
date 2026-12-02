@@ -60,13 +60,13 @@ jobs:
         uses: ./apps/app/.github/actions/beamify
 
       - name: Install Fluxsvg
-        uses: flux3dp/fluxsvg@2.7.9
+        uses: flux3dp/fluxsvg@2.7.10
 
       - name: Checkout FluxClient
         uses: actions/checkout@v5
         with:
           repository: flux3dp/fluxclient-dev
-          ref: 2.10.5
+          ref: 2.10.6
           token: ${{ secrets.REPO_TOKEN }}
           path: ./apps/app/.github/actions/fluxclient
 
