@@ -17,7 +17,7 @@ const bundledFonts: WebFont[] = [
   },
   // Carlito
   {
-    family: 'carlito',
+    family: 'Carlito',
     fileName: 'Carlito-Regular.ttf',
     italic: false,
     postscriptName: 'Carlito-Regular',

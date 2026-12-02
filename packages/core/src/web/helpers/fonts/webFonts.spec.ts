@@ -156,6 +156,15 @@ describe('webFonts catalog merge', () => {
     expect(css).toContain(`url('${S3}PassengersScript.ttf')`);
   });
 
+  test('Carlito is one family (the Regular entry used to say `carlito`)', () => {
+    const carlito = load()
+      .getAvailableFonts()
+      .filter((font) => font.family.toLowerCase() === 'carlito');
+
+    expect(new Set(carlito.map((font) => font.family))).toEqual(new Set(['Carlito']));
+    expect(carlito).toHaveLength(4);
+  });
+
   test('catalog previews are kept per family', () => {
     const webFonts = load([entry({ previewUrl: 'https://bucket.test/font-preview/CatalogTestSans.svg' })]);
 
