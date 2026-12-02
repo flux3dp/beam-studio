@@ -37,8 +37,8 @@
 | 位置 | 用途 |
 |---|---|
 | `webFonts.ts:1625`（`applyStyle`） | 畫布顯示用的 `@font-face` |
-| `fontHelper.ts:252`（`getWebFontAndUpload`） | 網頁版：轉路徑前下載字體檔並推到機器的 `fontDirectory`（`/usr/share/fonts/truetype/beam-studio/`）；機器再用**字族名稱**找到字體 |
-| `font-funcs.util.ts:102`（`loadWebFont`） | 桌面版與網頁版：抓字體檔給 fontkit（缺字檢查、fontkit 轉路徑）。有設定 `font.url` 時會改用它（`font-funcs.util.ts:95`） |
+| `fontHelper.ts:252`（`getWebFontAndUpload`） | 網頁版：轉路徑前下載字體檔並推到機器的 `fontDirectory`（`/usr/share/fonts/truetype/beam-studio/`）；機器再用**字族名稱**找到字體。只有機器端轉換會用到：fontkit 是網頁版與桌面版預設的轉路徑方式（`font-convert` 為 `'2.0'`，`beambox-preference.ts:44`、`font-funcs.ts:842`）；機器端轉換只在選用舊的 `'1.0'` 或 fontkit 失敗時作為後備 |
+| `font-funcs.util.ts:102`（`loadWebFont`） | 桌面版與網頁版：抓字體檔給 fontkit（缺字檢查，以及兩者預設的轉路徑方式）。有設定 `font.url` 時會改用它（`font-funcs.util.ts:95`） |
 
 ### 2.3 誰同步讀取清單
 
@@ -61,7 +61,7 @@
 
 1. 用 AWS key 上傳 22 個檔案（key 貼在對話中，事後停用）。
 2. 用 fontTools 產生 14 張純路徑預覽圖（`<img>` 中的 SVG 無法載入外部字體，內嵌字體又會讓每張圖數 MB）。
-3. 逐一比對每個 `family` / `postscriptName` 與字體的 name table（ID16 或 ID1、ID6）——機器是用字族名稱找字體，打錯字就會讓網頁版轉路徑失敗。其中一套（`ProperScript`）的 Windows 名稱記錄是壞的。
+3. 逐一比對每個 `family` / `postscriptName` 與字體的 name table（ID16 或 ID1、ID6）——已存檔案、字體選單與機器端轉換（`'1.0'`）都依字族名稱找字體，打錯字就會出錯。其中一套（`ProperScript`）的 Windows 名稱記錄是壞的。
 4. 用 fontkit 解析每個檔案，決定 `fontkitError`。
 5. 修改 `webFonts.ts`、`fontPreviewSrc.ts`、`fontNameMap.ts`，然後發版。
 
@@ -88,9 +88,9 @@
 
 - **S1 發布。** 有人新增一個字族（檔案、顯示名稱、語系）。
 - **S2 連線使用者。** 使用支援版本的使用者開啟 app，選單中出現新字體與其預覽圖。
-- **S3 快取後離線。** 同一位使用者之後離線啟動；字體仍列在選單中，且若字體檔已被瀏覽器快取／已推到機器上，就能使用。
+- **S3 快取後離線。** 同一位使用者之後離線啟動；字體仍列在選單中，且若字體檔已被瀏覽器快取就能使用（fontkit 與 `@font-face` 都從 S3 取得；只有 `'1.0'` 的機器端轉換能沿用已推到機器上的檔案）。
 - **S4 先開檔。** 從未取得過目錄的使用者，開啟一個使用目錄字體的 `.beam`（先連線，再離線）。
-- **S5 轉路徑。** 將目錄字體的文字轉成路徑：網頁版（機器）與桌面版（fontkit）。
+- **S5 轉路徑。** 將目錄字體的文字轉成路徑：網頁版與桌面版（預設為 fontkit；選 `'1.0'` 時為機器端）。
 - **S6 下架。** 某目錄字體之後被隱藏，但已存的檔案仍在使用它。
 - **S7 舊版 app。** 沒有此功能的版本，繼續用它的內建清單正常運作。
 
@@ -170,7 +170,7 @@
 `webFonts.ts` 新增 `mergeCatalog(entries)`，把目錄項目加入其 `fonts` 陣列與 `allFontNames`。規則：
 
 - 以 `postscriptName` 為鍵，每個鍵只產生**一筆**，絕不會變成兩筆（樣式下拉選單會列出 `findFonts` 對某字族的所有結果，`fontHelper.ts:170`，鍵重複就會出現兩個一樣的樣式；字族選單本身已由 `font-funcs.ts:121–131` 的 `Map` 去重）。
-- 目錄中的鍵若也是內建字體，目錄只能覆寫**呈現**欄位——`displayName`、`previewUrl`、`supportLangs`、`hidden`。**識別**欄位——`family`、`fileName`、`style`、`weight`、`italic`——必須與內建項目相同；否則捨棄該目錄項目、console 警告，保留內建那筆。已存檔案與機器都是依識別欄位找字體，所以目錄出錯也永遠不會改變既有檔案的顯示或轉路徑結果。這也讓現有字體日後能搬進 flux-id 而不產生重複（§11 決策 4）。
+- 目錄中的鍵若也是內建字體，目錄只能覆寫**呈現**欄位——`displayName`、`previewUrl`、`supportLangs`、`hidden`。**識別**欄位——`family`、`fileName`、`style`、`weight`、`italic`——必須與內建項目相同；否則捨棄該目錄項目、console 警告，保留內建那筆。已存檔案、字體選單與 `'1.0'` 的機器端轉換都是依識別欄位找字體，所以目錄出錯也永遠不會改變既有檔案的顯示或轉路徑結果。這也讓現有字體日後能搬進 flux-id 而不產生重複（§11 決策 4）。
 - 使用者作業系統上安裝的字體（桌面版）照現況優先於兩者：`findFont` / `findFonts` 先回傳 `localFontHelper` 的結果（`fontHelper.ts:75–83、170–175`）。
 - `hidden: true` 的項目會加入 `allFontNames`（偵測與舊檔仍可運作，S6），但會從 `getAvailableFonts` 中過濾掉。
 - 目錄中的預覽 URL 與顯示名稱，合併進 `fontHelper` 讀取的對照表（`previewSourceMap`、`fontNameMap` 查詢），方式與 `fontHelper.ts:57` 合併 Monotype 預覽圖相同。
@@ -232,7 +232,7 @@
 ## 12. 風險與後續
 
 - **錯誤的項目會立刻影響所有人。** 緩解：發布時驗證、先上 staging、以 `hidden` 作為緊急開關（S6）。
-- **字族必須與機器找到的名稱一致。** 網頁版轉路徑把字族名稱送到機器，機器依名稱找到推上去的檔案；驗證會比對檔案的 name table，但名稱記錄互相衝突的字體（例如 `ProperScript`）仍需實機確認。
+- **字族必須與機器找到的名稱一致（僅 `'1.0'` 轉換）。** 選用舊的 `'1.0'` 或 fontkit 失敗時，網頁版轉路徑把字族名稱送到機器，機器依名稱找到推上去的檔案；驗證會比對檔案的 name table，但名稱記錄互相衝突的字體（例如 `ProperScript`）仍需實機確認。
 - **§8.3 縮小了離線後備處理。** 離線開啟的檔案中，不認得的非 Google 字族不再被改寫，而是以瀏覽器後備字體顯示、不換成選定的 Google 後備字體——可接受，因為屬性被保留，連線後字體就能正確解析。
 - **快取汙染／過期快取。** 只儲存通過格式驗證的回應；錯誤回應絕不會覆蓋正常的快取。
 - **後續：** §2.2 三個寫死的 bucket URL 可以收斂成一個常數；本設計不需要。
@@ -240,7 +240,7 @@
 - **後續（既有問題）：** `beam-studio-web` 中部分較舊的 flux-id 上傳檔（例如 `font-preview/monotype/Adorn-Banners.png`）使用的伺服器端加密連帶憑證的 `HeadObject` 都會失敗，因此無法下載。目前 flux-id 的上傳為 `AES256` 且可公開讀取（2026-12-01 測試）。
 - **離線檔案：** 字體檔與預覽圖只存在瀏覽器 HTTP 快取中（S3 未送 `Cache-Control`；網頁版 service worker 只預先快取建置產物）。staging 測試時離線字體仍能顯示，但預覽圖壞掉，與內建字體的預覽相同。為 `beam-studio-web*` 加上 Workbox runtime caching 可讓所有 Web 字體的離線行為一致——屬另一個變更。
 - ~~**後續（既有問題，規劃 §14 時發現）：** `webFonts.ts` 將 `Carlito-Regular` 的字族寫成 `carlito`，但其字體檔與另外三個 Carlito 樣式都是 `Carlito`，選單因此出現兩個 Carlito 字族。~~ **2026-12-02 已修正**（`Carlito`，§14 M1）。已知問題：以 `carlito` 儲存的文字不再被精確比對的偵測（`detection.ts` 的 `isWebFont`）認為是 Web 字體——連線時可能另向 Google Fonts 請求，離線且有目錄快取時後備機制可能把這些文字換成其他字體——且預設字體存為 `carlito` 時設定頁不會顯示樣式。重新選一次 Carlito 即可；刻意不保留別名。
-- ~~**後續（既有問題，規劃 §14 時發現）：** 20 筆內建項目共用 10 個 `.ttc` 字型集合檔，但只有 GenSenRounded Regular 的兩筆設定了 `collectionIdx`。~~ **2026-12-02 已於內建清單修正（#1078）。** 每個集合檔的第 0 個字面是 TW、第 1 個是 JP（逐一讀取全部 10 個檔案）；JP 字面約 2.45 萬個碼位且全都包含於 TW，TW 多出 6.6–8.3 千個；約 145 個漢字在 JP 對應到日本專用字形（真 清 税 説 …）。原本設定的兩個索引是相反的，其餘預設為 0，所以 fontkit（桌面版轉路徑、不支援字元檢查）對所有 JP 字族都讀 TW 字面，對 GenSenRounded TW Regular 則讀 JP 字面——字形錯誤，且數千個字元的支援判斷有誤。現在 20 筆一律 TW = 0、JP = 1，並以測試固定。此處無法修正的部分：瀏覽器的 `@font-face` 無法選擇 `.ttc` 中的字面，所以畫布上的 JP 字族仍顯示第 0 個字面；機器端轉路徑依字族名稱選字面，原本即正確。目錄自 flux-id #705 起有 `collectionIdx` 欄位，其 migration 已為這 20 筆填值；前端仍採用內建的值（內建項目在合併中優先，§8.2），尚未讀取目錄的值——這是 M4 剩下的一步。
+- ~~**後續（既有問題，規劃 §14 時發現）：** 20 筆內建項目共用 10 個 `.ttc` 字型集合檔，但只有 GenSenRounded Regular 的兩筆設定了 `collectionIdx`。~~ **2026-12-02 已於內建清單修正（#1078）。** 每個集合檔的第 0 個字面是 TW、第 1 個是 JP（逐一讀取全部 10 個檔案）；JP 字面約 2.45 萬個碼位且全都包含於 TW，TW 多出 6.6–8.3 千個；約 145 個漢字在 JP 對應到日本專用字形（真 清 税 説 …）。原本設定的兩個索引是相反的，其餘預設為 0，所以 fontkit（網頁版與桌面版預設的轉路徑方式，以及不支援字元檢查）對所有 JP 字族都讀 TW 字面，對 GenSenRounded TW Regular 則讀 JP 字面——字形錯誤，且數千個字元的支援判斷有誤。現在 20 筆一律 TW = 0、JP = 1，並以測試固定。此處無法修正的部分：瀏覽器的 `@font-face` 無法選擇 `.ttc` 中的字面，所以畫布上的 JP 字族仍顯示第 0 個字面；`'1.0'` 的機器端轉換依字族名稱選字面，原本即正確。目錄自 flux-id #705 起有 `collectionIdx` 欄位，其 migration 已為這 20 筆填值；前端仍採用內建的值（內建項目在合併中優先，§8.2），尚未讀取目錄的值——這是 M4 剩下的一步。
 - **Staging：** flux-id 的 test deploy 會在每個 PR 事件（含 Dependabot）時重新部署 id-test，測試前請先確認部署的是哪個分支；`beam-studio-web-test` 已於 2026-12-01 加上與 production 相同的 CORS 規則。
 
 ## 13. 測試計畫
@@ -287,4 +287,4 @@
 1. ~~**`carlito` / `Carlito`。**~~ **2026-12-02 定案，同日修訂：修正錯字，並將 `Carlito-Regular` 以 `Carlito` 匯入。** 字體檔已說明原因：四個 Carlito 檔案都宣告 `Carlito`（Mac 與 Windows 記錄皆然），所以 `carlito` 是 `webFonts.ts` 的錯字，並非另一個字族（Regular 檔案本身的 PostScript 名稱是 `Carlito`，內建項目維持 `Carlito-Regular`）。最初提案是略過，因為字族與內建不同的目錄項目會被前端忽略；錯字在同一版修正後，兩者即一致。指令仍會把只差大小寫的字族合併到檔案最多的寫法，並回報每個被移動的檔案。以 `carlito` 儲存的文字的已知問題見 §12。
 2. ~~**Staging。**~~ **2026-12-02 定案。** id-test 的 bucket 沒有這些檔案：複製一組樣本（多字重字族、預覽圖鍵不同的字族、沒有預覽圖的字族、一個 Glow Sans 檔案、`Carlito`）到 `beam-studio-web-test`，在那裡以 `--only`（樣本字族）匯入；production 先跑 `--dry-run`，再完整執行。
 3. ~~**在 production 執行。**~~ **2026-12-02 定案，同日完成：** flux-id 部署後在 production 伺服器上執行 `manage.py`（`docker compose exec -T web uv run manage.py import_bundled_web_fonts …`）。dry run：128 個字族、186 個檔案，沒有缺少、略過或改名，回報 20 筆 `.ttc`；實際執行結果相同。之後逐欄比對 production 目錄與輸出檔：186 筆中 185 筆相同，剩下一筆是上述 `irohamaru` 的語系差異，已在 admin 修正。事先在 staging（id-test）以 7 個字族的樣本（`--only`）演練。
-4. **移除內建清單（之後規劃）。** 目錄收錄所有內建字體後，`webFonts.ts` 可以拿掉內建清單，讓字體只在 flux-id 管理。這會推翻 §11 決策 4，上線前需要：前端讀取目錄字體的 `collectionIdx`（欄位本身已由 flux-id #705 新增，§12）；接受沒有目錄快取的首次啟動（離線或 flux-id 停擺）完全沒有 Web 字體（已存檔案保留屬性，§8.3，但以後備字體顯示）。舊版本 App 保有自己的內建清單，不受影響。
+4. **移除內建清單（之後規劃；2026-12-02 決定不放在 #1078）。** 離線時內建清單提供的是名稱，不是可用的字體：字體檔從未打包進 App，畫布顯示、預覽圖與轉路徑（fontkit）都從 S3 取得，所以不論有沒有內建清單，離線時只有瀏覽器快取過的字體可用（只有 `'1.0'` 的機器端轉換能沿用機器上已有的檔案）。它剩下的價值是在沒有目錄快取的首次啟動時列出字體並辨識已存檔案——後者已由 §8.3 的防護涵蓋。移除後的新風險是首次啟動必須等 flux-id 回應一次，即使 S3 正常。2026-12-02 在本機清空內建清單、對 production 目錄測試，選單、顯示與轉路徑都能只靠目錄運作。離線的真正改善是快取字體檔（Workbox，§12），與是否保留內建清單無關。 目錄收錄所有內建字體後，`webFonts.ts` 可以拿掉內建清單，讓字體只在 flux-id 管理。這會推翻 §11 決策 4，上線前需要：前端讀取目錄字體的 `collectionIdx`（欄位本身已由 flux-id #705 新增，§12）；接受沒有目錄快取的首次啟動（離線或 flux-id 停擺）完全沒有 Web 字體（已存檔案保留屬性，§8.3，但以後備字體顯示）。舊版本 App 保有自己的內建清單，不受影響。
