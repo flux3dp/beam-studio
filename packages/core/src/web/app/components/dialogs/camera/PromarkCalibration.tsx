@@ -352,8 +352,11 @@ const PromarkCalibration = ({
             updateParam({ rvec: pose.data.rvec, tvec: pose.data.tvec });
             leaveAutoStep(Steps.CHECK_PNP);
           } catch (error) {
-            // never leave this step spinning: the paper step can start it again
             console.error('Auto solve pnp failed', error);
+
+            if (isUnmounted.current) return;
+
+            // never leave this step spinning: the paper step can start it again
             alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
             leaveAutoStep();
           }
@@ -389,8 +392,10 @@ const PromarkCalibration = ({
         instruction={tCali.promark_align_corners_step}
         onBack={handleStepBack}
         onClose={onClose}
-        onNext={async (rvec, tvec) => {
+        onNext={async (rvec, tvec, imgPoints) => {
           progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: lang.device.processing });
+          // Back from the check step returns to the points as corrected, not as first placed
+          manualInitialPoints.current = imgPoints;
           updateParam({ rvec, tvec });
           console.log('calibratingParam.current', calibratingParam.current);
           progressCaller.popById(PROGRESS_ID);

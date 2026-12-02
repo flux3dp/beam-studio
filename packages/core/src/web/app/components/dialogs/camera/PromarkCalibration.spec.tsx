@@ -73,13 +73,24 @@ jest.mock(
 jest.mock('./common/downloadCalibrationFile', () => jest.fn());
 jest.mock('./common/Calibration', () => () => <div data-testid="calibration" />);
 jest.mock('./common/Title', () => ({ title }: any) => <span>{title}</span>);
-jest.mock('./common/SolvePnP', () => ({ initialPoints, onBack, refPoints, renderPointIndicator }: any) => (
+
+const correctedPoints = [
+  [1, 1],
+  [2, 2],
+  [3, 3],
+  [4, 4],
+];
+
+jest.mock('./common/SolvePnP', () => ({ initialPoints, onBack, onNext, refPoints, renderPointIndicator }: any) => (
   <div data-testid="solve-pnp">
     {renderPointIndicator?.({ currentIndex: 1, onSelect: () => {} })}
     {JSON.stringify(refPoints)}
     <span data-testid="initial-points">{JSON.stringify(initialPoints ?? null)}</span>
     <button onClick={onBack} type="button">
       solve-back
+    </button>
+    <button onClick={() => onNext([[5]], [[6]], correctedPoints)} type="button">
+      solve-next
     </button>
   </div>
 ));
@@ -229,6 +240,13 @@ describe('PromarkCalibration automatic solve step', () => {
       expect(initialPoints[i][1]).toBeCloseTo(y, 0);
     });
 
+    // Next, then Back from the check step: the points come back as the user corrected them
+    await act(async () => {
+      fireEvent.click(utils.getByText('solve-next'));
+    });
+    fireEvent.click(utils.getByText('check-back'));
+    expect(utils.getByTestId('initial-points')).toHaveTextContent(JSON.stringify(correctedPoints));
+
     // Back from the manual steps leads to the paper step, not to the automatic step
     fireEvent.click(utils.getByText('solve-back'));
     fireEvent.click(utils.getByText(t.back));
@@ -296,5 +314,30 @@ describe('PromarkCalibration automatic solve step', () => {
 
     expect(mockPopUpError).toHaveBeenCalledWith({ message: t.failed_to_calibrate_with_pictures });
     expect(utils.getByTestId('title')).toHaveTextContent(t.put_paper_promark);
+  });
+
+  test('a failure after the dialog was closed shows no alert', async () => {
+    let fail: (error: Error) => void = () => {};
+
+    mockAutoPnPTags.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          fail = reject;
+        }),
+    );
+
+    const utils = renderDialog();
+
+    await act(async () => {
+      fireEvent.click(utils.getByText(i18n.lang.global.skip));
+    });
+    await act(async () => {
+      fireEvent.click(utils.getByText(t.start_engrave));
+    });
+    await waitFor(() => expect(mockAutoPnPTags).toHaveBeenCalled());
+    utils.unmount();
+    await act(async () => fail(new Error('timeout')));
+
+    expect(mockPopUpError).not.toHaveBeenCalled();
   });
 });

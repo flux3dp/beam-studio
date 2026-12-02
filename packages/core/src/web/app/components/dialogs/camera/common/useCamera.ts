@@ -92,7 +92,7 @@ const useCamera = <T>(
       if (!imgBlob) {
         if (hasEnded.current) return null;
 
-        if (retryTimes < 2) return handleTakePicture({ retryTimes: retryTimes + 1, silent });
+        if (retryTimes < 2) return handleTakePicture({ callbackArgs, retryTimes: retryTimes + 1, silent });
 
         alertCaller.popUpError({ message: 'Unable to get image' });
 
@@ -105,7 +105,7 @@ const useCamera = <T>(
         const res = await handleImg(imgBlob, callbackArgs);
 
         if (!res && retryTimes < 2) {
-          return handleTakePicture({ retryTimes: retryTimes + 1, silent });
+          return handleTakePicture({ callbackArgs, retryTimes: retryTimes + 1, silent });
         }
       }
 
