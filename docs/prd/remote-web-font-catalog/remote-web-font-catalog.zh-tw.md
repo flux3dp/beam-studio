@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **狀態** | 已實作 — flux-id #701（後端）與 beam-studio #1073（前端），皆於 2026-12-01 合併；所有決策已於 2026-11-30 定案。2026-12-01 於 staging 測試：網頁版 S1–S7、桌面版轉路徑（fontkit）。待辦：#701 部署到 production、production 首次發布。進行中的後續：§14 搬遷內建字體（M1–M3 已於 2026-12-02 定案；M4 移除內建清單未定） |
+| **狀態** | 已實作 — flux-id #701（後端）與 beam-studio #1073（前端），皆於 2026-12-01 合併；所有決策已於 2026-11-30 定案。2026-12-01 於 staging 測試：網頁版 S1–S7、桌面版轉路徑（fontkit）。待辦：#701 部署到 production、production 首次發布。內建字體已於 2026-12-02 匯入 production 目錄（§14：flux-id #703、beam-studio #1078；186 個檔案、128 個字族，逐欄驗證）；M4 移除內建清單未定 |
 | **作者** | 產品，與 Claude Code 協作 |
 | **建立** | 2026-11-30 |
 | **翻譯** | 本檔；英文版為準 |
@@ -270,7 +270,7 @@
 | `family`、`postscript_name`、`style`、`weight`、`italic` | `webFonts.ts`，原樣 |
 | `font_file` | 既有的鍵 `fonts/<fileName>`；不上傳任何檔案 |
 | `fontkit_error` | `webFonts.ts` |
-| `supported_lang` | `webFonts.ts` 的 `supportLangs`（186 個都有）；缺少的 `Locale` 會建立 |
+| `supported_lang` | `webFonts.ts` 的 `supportLangs`（186 個都有）；缺少的 `Locale` 會建立。flux-id 的語系以**字族**為單位，`webFonts.ts` 卻是逐檔設定，所以匯入取字族第一個檔案的值：同字族的檔案必須一致。有一個字族不一致——`irohamaru` Regular 是 `zh-tw`、Bold 是 `zh-tw, ja`——匯入後 Bold 從日文選單消失；2026-12-02 在 admin 將字族設為 `ja, zh-tw`，並在 `webFonts.ts` 為 Regular 加上 `ja`（#1078）修正。凡是從逐檔變成以字族為單位的欄位，都應逐字族比對確認。 |
 | `display_name` | `fontNameMap.ts`，沒有則用字族名稱（即目前 `getFontName` 顯示的） |
 | `preview_img` | `fontPreviewSrc.ts` 的既有鍵，並設 `preview_is_manual = true`，flux-id 永不重新產生；沒有預覽圖的字族不設預覽，同樣 `preview_is_manual = true`，維持以文字顯示 |
 | `enabled` | `true` |
@@ -285,5 +285,5 @@
 **待決事項（M）。**
 1. ~~**`carlito` / `Carlito`。**~~ **2026-12-02 定案，同日修訂：修正錯字，並將 `Carlito-Regular` 以 `Carlito` 匯入。** 字體檔已說明原因：四個 Carlito 檔案都宣告 `Carlito`（Mac 與 Windows 記錄皆然），所以 `carlito` 是 `webFonts.ts` 的錯字，並非另一個字族（Regular 檔案本身的 PostScript 名稱是 `Carlito`，內建項目維持 `Carlito-Regular`）。最初提案是略過，因為字族與內建不同的目錄項目會被前端忽略；錯字在同一版修正後，兩者即一致。指令仍會把只差大小寫的字族合併到檔案最多的寫法，並回報每個被移動的檔案。以 `carlito` 儲存的文字的已知問題見 §12。
 2. ~~**Staging。**~~ **2026-12-02 定案。** id-test 的 bucket 沒有這些檔案：複製一組樣本（多字重字族、預覽圖鍵不同的字族、沒有預覽圖的字族、一個 Glow Sans 檔案、`Carlito`）到 `beam-studio-web-test`，在那裡以 `--only`（樣本字族）匯入；production 先跑 `--dry-run`，再完整執行。
-3. ~~**在 production 執行。**~~ **2026-12-02 定案：** flux-id 部署後，由部署的人在 production 伺服器上執行 `manage.py`，並把 dry-run 報告附在 PR。
+3. ~~**在 production 執行。**~~ **2026-12-02 定案，同日完成：** flux-id 部署後在 production 伺服器上執行 `manage.py`（`docker compose exec -T web uv run manage.py import_bundled_web_fonts …`）。dry run：128 個字族、186 個檔案，沒有缺少、略過或改名，回報 20 筆 `.ttc`；實際執行結果相同。之後逐欄比對 production 目錄與輸出檔：186 筆中 185 筆相同，剩下一筆是上述 `irohamaru` 的語系差異，已在 admin 修正。事先在 staging（id-test）以 7 個字族的樣本（`--only`）演練。
 4. **移除內建清單（之後規劃）。** 目錄收錄所有內建字體後，`webFonts.ts` 可以拿掉內建清單，讓字體只在 flux-id 管理。這會推翻 §11 決策 4，上線前需要：目錄新增 `collectionIdx` 欄位（GenSenRounded 的兩筆依賴它，§12）；接受沒有目錄快取的首次啟動（離線或 flux-id 停擺）完全沒有 Web 字體（已存檔案保留屬性，§8.3，但以後備字體顯示）。舊版本 App 保有自己的內建清單，不受影響。

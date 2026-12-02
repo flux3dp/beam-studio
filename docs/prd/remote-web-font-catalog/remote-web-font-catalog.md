@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented — flux-id #701 (backend) and beam-studio #1073 (client), both merged 2026-12-01; all decisions settled 2026-11-30. Tested on staging 2026-12-01: S1–S7 on web, convert to path on desktop (fontkit). Pending: production deploy of #701, first production publish. Follow-up in progress: §14 migrating the bundled fonts (M1–M3 settled 2026-12-02; M4, removing the bundled list, open) |
+| **Status** | Implemented — flux-id #701 (backend) and beam-studio #1073 (client), both merged 2026-12-01; all decisions settled 2026-11-30. Tested on staging 2026-12-01: S1–S7 on web, convert to path on desktop (fontkit). Pending: production deploy of #701, first production publish. Bundled fonts imported into the production catalog 2026-12-02 (§14: flux-id #703, beam-studio #1078; 186 files, 128 families, verified field by field); M4, removing the bundled list, open |
 | **Author** | Product, with Claude Code |
 | **Created** | 2026-11-30 |
 | **Translation** | [remote-web-font-catalog.zh-tw.md](remote-web-font-catalog.zh-tw.md) — English is canonical |
@@ -268,7 +268,7 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 | `family`, `postscript_name`, `style`, `weight`, `italic` | `webFonts.ts`, verbatim |
 | `font_file` | existing key `fonts/<fileName>`; nothing is uploaded |
 | `fontkit_error` | `webFonts.ts` |
-| `supported_lang` | `supportLangs` from `webFonts.ts` (all 186 have one); missing `Locale` rows are created |
+| `supported_lang` | `supportLangs` from `webFonts.ts` (all 186 have one); missing `Locale` rows are created. flux-id stores languages **per family** while `webFonts.ts` sets them per file, so the import takes the family's first file: files of one family must agree. One family did not — `irohamaru` Regular had `zh-tw`, its Bold `zh-tw, ja` — which left Bold out of the Japanese menu after the import; fixed 2026-12-02 by giving the family `ja, zh-tw` in the admin and adding `ja` to Regular in `webFonts.ts` (#1078). Check with a per-family comparison of every field that becomes per-family. |
 | `display_name` | `fontNameMap.ts`, else the family (what `getFontName` shows today) |
 | `preview_img` | the existing key from `fontPreviewSrc.ts`, with `preview_is_manual = true` so flux-id never regenerates it; families without a preview get none, also `preview_is_manual = true`, so they keep showing as text |
 | `enabled` | `true` |
@@ -283,5 +283,5 @@ With these, the client merge (§8.2) finds equal identity and equal presentation
 **Open decisions (M).**
 1. ~~**`carlito` / `Carlito`.**~~ **Settled 2026-12-02, revised the same day: fix the typo and import `Carlito-Regular` as `Carlito`.** The files settle what it is: all four Carlito files declare `Carlito` (Mac and Windows records), so `carlito` was a typo in `webFonts.ts`, not a second family (Regular's own PostScript name is `Carlito`, while the bundled entry keeps `Carlito-Regular`). First proposed: skip it, since the client ignores a catalog entry whose family differs from the bundled one; with the typo fixed in the same release, the entry matches. The command still merges families that differ only by case under the spelling with the most files, and reports each moved file. Known issue for texts saved as `carlito`: §12.
 2. ~~**Staging.**~~ **Settled 2026-12-02.** id-test's bucket has none of the files: copy a sample (a multi-weight family, one with a mismatched preview key, one without a preview, a Glow Sans file, `Carlito`) into `beam-studio-web-test` and import with `--only` (the sampled families) there; production gets a `--dry-run` first, then the full run.
-3. ~~**Running it in production.**~~ **Settled 2026-12-02:** `manage.py` on the production server after flux-id's deploy, by whoever deploys, with the dry-run report attached to the PR.
+3. ~~**Running it in production.**~~ **Settled 2026-12-02, done the same day:** `manage.py` on the production server after flux-id's deploy (`docker compose exec -T web uv run manage.py import_bundled_web_fonts …`). Dry run: 128 families, 186 files, nothing missing, skipped or renamed, 20 `.ttc` entries reported; the real run matched it. The live catalog was then compared with the export field by field: 185 of 186 equal, the remaining one is the `irohamaru` language difference above, fixed in the admin. Staging (id-test) was rehearsed first with a 7-family sample (`--only`).
 4. **Removing the bundled list (planned later).** Once the catalog holds every bundled font, `webFonts.ts` could drop its list so fonts are managed only in flux-id. This reverses §11 decision 4, so it needs, before it ships: a `collectionIdx` field in the catalog (the two GenSenRounded entries rely on it, §12); accepting that a first launch with no cached catalog — offline, or flux-id down — has no web fonts at all (saved files keep their attributes, §8.3, but render in a fallback). Older app versions keep their own bundled list and are unaffected.

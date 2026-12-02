@@ -1284,7 +1284,7 @@ const bundledFonts: WebFont[] = [
     italic: false,
     postscriptName: 'irohamaru',
     style: 'Regular',
-    supportLangs: ['zh-tw'],
+    supportLangs: ['zh-tw', 'ja'],
     weight: 400,
   },
   {
