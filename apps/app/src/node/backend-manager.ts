@@ -8,7 +8,7 @@ import { app, ipcMain } from 'electron';
 
 import { BackendEvents } from '@core/app/constants/ipcEvents';
 
-import { getSwiftrayPaths, killStaleSwiftray, killSwiftrayPid } from './helpers/swiftrayProcess';
+import { getSwiftrayPaths, isExternalSwiftray, killStaleSwiftray, killSwiftrayPid } from './helpers/swiftrayProcess';
 
 /** Consecutive failed starts before we tell the renderer the backend is broken, not just slow. */
 const MAX_FAILED_STARTS = 3;
@@ -234,6 +234,8 @@ class BackendManager extends EventEmitter {
   }
 
   checkSwiftrayExists = (): boolean => {
+    if (isExternalSwiftray()) return true;
+
     const paths = getSwiftrayPaths();
 
     if (!paths) {
@@ -246,6 +248,12 @@ class BackendManager extends EventEmitter {
   };
 
   spawnSwiftray(): void {
+    if (isExternalSwiftray()) {
+      console.log('BEAM_STUDIO_EXTERNAL_SWIFTRAY=1: using the externally run Swiftray, not spawning or killing one');
+
+      return;
+    }
+
     const paths = getSwiftrayPaths();
 
     if (!paths) {

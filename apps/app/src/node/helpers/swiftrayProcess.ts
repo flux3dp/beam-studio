@@ -4,6 +4,14 @@ import path from 'path';
 
 import { SWIFTRAY_PORT } from '@core/app/constants/swiftray-constants';
 
+/**
+ * Development only: `BEAM_STUDIO_EXTERNAL_SWIFTRAY=1` means Swiftray is run by someone else (e.g. Qt
+ * Creator with a debugger), so Beam Studio neither spawns its bundled daemon nor kills the external
+ * one as stale. It just connects to whatever listens on SWIFTRAY_PORT.
+ */
+export const isExternalSwiftray = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  env.BEAM_STUDIO_EXTERNAL_SWIFTRAY === '1';
+
 export const getSwiftrayPaths = (): null | { dir: string; exec: string } => {
   if (!process.env.BACKEND_ROOT) return null;
 
