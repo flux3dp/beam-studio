@@ -124,7 +124,6 @@ const ConnectBeamGo = (): React.JSX.Element => {
               <>
                 <div>{t.failed_not_found}</div>
                 <ul>
-                  <li>{t.tip_power}</li>
                   <li>{t.tip_cable}</li>
                   <li>{t.tip_hub}</li>
                   <li>{t.tip_replug}</li>

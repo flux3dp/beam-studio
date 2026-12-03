@@ -1004,7 +1004,6 @@ const lang: ILang = {
       step_power: 'Turn on BeamGo.',
       tip_cable: 'The USB cable supports data transfer. Some cables can only charge.',
       tip_hub: 'BeamGo is plugged directly into the computer, not through a USB hub or dock.',
-      tip_power: 'BeamGo is turned on and its screen is lit.',
       tip_replug: 'Unplug the USB cable, wait a few seconds, and plug it back in.',
       title: 'Connect BeamGo',
     },

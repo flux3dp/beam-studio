@@ -1004,7 +1004,6 @@ const lang: ILang = {
       step_power: '開啟 BeamGo 電源。',
       tip_cable: 'USB 線可以傳輸資料（部分 USB 線只能充電）。',
       tip_hub: 'BeamGo 直接插在電腦上，沒有經過 USB 集線器或擴充座。',
-      tip_power: 'BeamGo 已開機，而且螢幕有亮。',
       tip_replug: '拔除 USB 線，等待幾秒後重新插上。',
       title: '連接 BeamGo',
     },

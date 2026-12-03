@@ -1006,7 +1006,6 @@ export interface ILang {
       step_power: string;
       tip_cable: string;
       tip_hub: string;
-      tip_power: string;
       tip_replug: string;
       title: string;
     };
