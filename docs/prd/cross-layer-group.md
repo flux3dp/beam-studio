@@ -156,6 +156,12 @@ release: all objects are present in the correct layers and are not grouped.
 | `selectedElementStore.ts` `getDerivedData` | `nodeType` stays `multi_select` for every temporary group, so `ActionsPanel`, `DimensionPanel`, `SelLayerBlock` render as today. `canUngroup` stays true for `<g>`. |
 | `paste.ts` `pasteElements` | Elements without a group id paste unchanged. `data-origin-layer` placement, 3D paste, and the `useCache` path used by Array are unchanged. |
 | `sanitize.js` | Only additions to attribute whitelists. |
+| `svgcanvas.ts` `distHori` / `distVert` (now one `distribute`) and `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. |
+| `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. |
+| `autoFit/apply.ts` | Clones of elements without a group id are unchanged. |
+| `helpers/layer/setLayerVisibility.ts` | Toggling the current layer still clears the selection. New: any multi-selection is cleared too, whichever layer is toggled. |
+| `svgcanvas.ts` `convertToPath`, `helpers/path/convertToPath.ts` `convertTextToPath`, `disassembleUse.ts` | The new element only gains a copy of `data-group-ids`; nothing else changes. |
+| `SelectionManager.ts` enter / leave temporary group | The code moved to `selection/originalLayer.ts` (`rememberLayerPosition`, `returnToLayer`) without a change in behaviour for visible layers. |
 
 Not touched: `ungroup.ts`, `layer-helper.ts`, `layerManager.ts`, `moveToLayer.ts`, export and
 task code, `svg-laser-parser.ts`.
@@ -230,7 +236,25 @@ applies a rotation (`svgcanvas.ts:2772`).
 `pasteElements` calls `remapGroupIds` on the elements of each paste call. Array pastes once per
 cell, so each cell becomes its own group.
 
-### 7.6 Persistence
+### 7.6 A group as one object
+
+Operations that walk the selection element by element use `splitIntoUnits` (members of one
+outermost group together, everything else alone):
+
+- Align and distribute (`svgcanvas.ts`) take the union bbox of a unit and move its members by the
+  same amount.
+- Smart Nest moves and rotates elements by id from the nesting library, so
+  `wrapGroupsAsUnits` (`app/svgedit/group/groupUnits.ts`) puts each group into a transient `<g>`
+  for the run and unwraps it when nesting stops, before the undo commands are built.
+- Auto Fit already places the whole selection rigidly per contour; it only regroups the clones of
+  each contour (§7.5).
+- Convert to Image merges the selection into one image in the topmost layer, as it does for any
+  multi-selection (`groupSelectedElements(true, { intoOneLayer: true })`).
+
+Operations that replace an element (shape or text to path, disassemble) copy `data-group-ids` to
+the new element with `copyGroupIds`.
+
+### 7.7 Persistence
 
 `data-group-ids` is added to the whitelist of every tag that can be a direct layer child in
 `sanitize.js` (the same tags that list `data-original-layer`). A version without the whitelist
@@ -282,20 +306,9 @@ The remembered rotation angle is not in this PR (§10.1).
 
 ## 11. Risks & follow-ups
 
-- **Operations that replace an element** (convert to path, boolean, image edit, trace, disassemble)
-  create new elements. Whether they copy `data-group-ids` has not been checked; without it the
-  result silently leaves its group. Audit in commit 4.
-- **A group is not one unit to operations that walk the selection.** Smart Nest takes the flat
-  list from `getSelectedElements(true)` (`SvgNestButtons.tsx:223`) and places every element as its
-  own part, so a cross-layer group would be pulled apart; a `<g>` is one rigid part today. The same
-  applies to align and distribute when a group is selected together with other objects, and to
-  Auto Fit. Found 2026-12-03 while sizing an all-attribute design; these operations need to treat
-  the members of one outermost group as one unit. Planned as commit 5 of the PR.
-- **Auto Fit clones element by element** (`autoFit/apply.ts:74`). A per-paste remap would give
-  each cloned member a different id and split the copy. It needs one remap per placed copy.
-- **Convert to Image on a group** regroups the images through `groupSelectedElements(true)` and
-  reads `groupResult.group` (`convertGroupToImage.ts:71`). With images in different layers there
-  is no `<g>`; transform and angle handling there needs a cross-layer branch.
+- **Operations that replace an element.** Shape to path, text to path and disassemble carry the
+  group ids over. Boolean operations, trace and image edit produce a new object that is not in
+  the group.
 - **Firefox and Safari** may answer `getBBox()` differently for elements under a `display="none"`
   ancestor. Measured on Chromium only.
 - **Saving or exporting while a group is selected** relies on the existing temporary-group

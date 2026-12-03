@@ -120,6 +120,12 @@
 | `selectedElementStore.ts` `getDerivedData` | 所有暫時群組的 `nodeType` 仍是 `multi_select`，所以 `ActionsPanel`、`DimensionPanel`、`SelLayerBlock` 的顯示不變。`<g>` 的 `canUngroup` 仍為 true。 |
 | `paste.ts` `pasteElements` | 沒有群組 id 的元素貼上行為不變。`data-origin-layer` 的放置、3D 貼上、Array 使用的 `useCache` 路徑都不變。 |
 | `sanitize.js` | 只在 attribute 白名單新增項目。 |
+| `svgcanvas.ts` `distHori`／`distVert`（現為同一個 `distribute`）與 `alignSelectedElements` | `ObjectPanel.tsx`、`svgeditor-function-wrapper.ts`、`readBitmapFile.ts`：沒有群組 id 的元素各自是一個物件，均分與對齊結果不變。 |
+| `SvgNestButtons.tsx` | 沒有群組 id 的元素照舊逐一排版；一次復原即可還原。 |
+| `autoFit/apply.ts` | 沒有群組 id 的元素，複本不變。 |
+| `helpers/layer/setLayerVisibility.ts` | 切換目前圖層仍會清除選取。新增：只要是多選，不論切換哪個圖層都會清除。 |
+| `svgcanvas.ts` `convertToPath`、`helpers/path/convertToPath.ts` `convertTextToPath`、`disassembleUse.ts` | 新元素只多了一份 `data-group-ids`；其他不變。 |
+| `SelectionManager.ts` 進出暫時群組 | 程式搬到 `selection/originalLayer.ts`（`rememberLayerPosition`、`returnToLayer`），可見圖層的行為不變。 |
 
 不會動到：`ungroup.ts`、`layer-helper.ts`、`layerManager.ts`、`moveToLayer.ts`、輸出與工作相關程式、`svg-laser-parser.ts`。
 
@@ -170,7 +176,18 @@
 
 `pasteElements` 對每次貼上的元素呼叫 `remapGroupIds`。Array 每一格貼上一次，所以每一格各自成為一個群組。
 
-### 7.6 儲存
+### 7.6 群組作為一個物件
+
+逐一走訪選取內容的操作使用 `splitIntoUnits`（同一個最外層群組的成員在一起，其餘各自一個）：
+
+- 對齊與均分（`svgcanvas.ts`）取一個單位的聯集 bbox，成員移動相同的量。
+- Smart Nest 的排版函式庫是依 id 移動與旋轉元素，所以 `wrapGroupsAsUnits`（`app/svgedit/group/groupUnits.ts`）在排版期間把每個群組放進暫時的 `<g>`，排版停止時、建立復原指令之前再拆開。
+- Auto Fit 本來就是把整個選取依輪廓做剛性擺放；只需要把每個輪廓上的複本重新成群（§7.5）。
+- Convert to Image 把選取合併成最上層圖層的一張圖，和任何多選一樣（`groupSelectedElements(true, { intoOneLayer: true })`）。
+
+會取代元素的操作（形狀或文字轉路徑、拆解）用 `copyGroupIds` 把 `data-group-ids` 複製到新元素。
+
+### 7.7 儲存
 
 `sanitize.js` 中，所有可以是圖層直接子物件的 tag 的白名單都加入 `data-group-ids`（也就是目前列有 `data-original-layer` 的那些 tag）。沒有這個白名單項目的版本在載入時會濾掉 attribute，顯示為位於正確圖層的未群組物件。
 
@@ -206,10 +223,7 @@
 
 ## 11. 風險與後續
 
-- **會取代元素的操作**（轉路徑、布林運算、圖片編輯、描圖、拆解）會建立新元素。它們是否複製 `data-group-ids` 尚未檢查；沒複製的話，結果會無聲地脫離群組。在第 4 個 commit 稽核。
-- **對逐一走訪選取內容的操作來說，群組不是一個單位。** Smart Nest 從 `getSelectedElements(true)` 拿到攤平的清單（`SvgNestButtons.tsx:223`），把每個元素各自當成一個零件擺放，所以跨圖層群組會被拆散；`<g>` 目前是一個剛性零件。群組和其他物件一起被選取時的對齊與均分，以及 Auto Fit，也有同樣問題。2026-12-03 評估全 attribute 設計時發現；這些操作需要把同一個最外層群組的成員當成一個單位。排為這個 PR 的第 5 個 commit。
-- **Auto Fit 是逐個元素複製**（`autoFit/apply.ts:74`）。每次貼上就重新對應 id，會讓同一份複本的成員拿到不同 id 而散開。需要改成每個放置的複本對應一次。
-- **對群組執行 Convert to Image** 會透過 `groupSelectedElements(true)` 把圖片重新群組，並讀取 `groupResult.group`（`convertGroupToImage.ts:71`）。圖片在不同圖層時沒有 `<g>`；那裡的 transform 與角度處理需要一個跨圖層分支。
+- **會取代元素的操作。** 形狀轉路徑、文字轉路徑、拆解會把群組 id 帶過去。布林運算、描圖、圖片編輯產生的是不屬於群組的新物件。
 - **Firefox 與 Safari** 對 `display="none"` 祖先底下的元素，`getBBox()` 的回答可能不同。目前只在 Chromium 量過。
 - **選取群組時存檔或輸出**，依賴既有的暫時群組拆除流程來移除 `visibility="hidden"`。要確認每條序列化路徑都會先解散。
 - 上述若不夠嚴密，**當機後的自動儲存資料可能殘留 `visibility`**。
