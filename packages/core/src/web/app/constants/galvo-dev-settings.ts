@@ -112,7 +112,10 @@ export interface GalvoDevConfig {
   galvo_max_list_commands: number;
   /** ENABLE_LASER's MO delay, us: how long the card waits after switching the laser on, once per block. */
   galvo_mo_delay: number;
-  /** Mopa pulse length, us. Ignored on a CO2 head, which derives it from power. */
+  /**
+   * opcode 12's second parameter on a Mopa layer, us (0 by default). Not the Mopa pulse width, which is
+   * the layer's own setting (ns, third parameter). Ignored on a CO2 head, which derives it from power.
+   */
   galvo_mopa_pulse_length: number;
   /** K-pass walk: one letter per pass, cycled. U runs a pass bottom to top, D top to bottom. */
   galvo_pass_directions: string;
@@ -213,8 +216,9 @@ export const GALVO_DEV_SETTING_GROUPS: Array<{ description: string; key: GalvoDe
   {
     description:
       '只作用在漸層點陣圖，依序是：① 二值化門檻——原圖值大於等於門檻的像素清成白色；' +
-      '② 色調重新對應——剩下的像素黑度依密度上下限重新對應；③ dither。' +
-      '門檻必須在色調重新對應之前：密度下限大於 0 時，接近白色的雜點會先被抬成看得見的點，之後就清不掉了。',
+      '② 色調重新對應——剩下的像素先依色階曲線換成密度（MOPA 圖層固定用線性），再依密度上下限重新對應；③ dither。' +
+      '門檻必須在色調重新對應之前：密度下限大於 0 時，接近白色的雜點會先被抬成看得見的點，之後就清不掉了。' +
+      '全幅抖動不在這個流程裡：它是機器展開點資料時才加上的偏移，檔案裡的點不變。',
     key: 'raster',
     title: '點陣圖處理',
   },
@@ -238,7 +242,9 @@ export const GALVO_DEV_SETTING_GROUPS: Array<{ description: string; key: GalvoDe
   {
     description:
       '每個振鏡 list 的開頭都會重送一次，因為每個 list 都必須自足（HX2_GALVO_PROTOCOL.md 19.3）。' +
-      '雕刻速度、功率與脈衝週期來自圖層設定，不在這裡。',
+      '雕刻速度、功率、脈衝週期與 Mopa 的脈衝寬度來自圖層設定，不在這裡。' +
+      '兩個例外：開雷射等待（MO delay）只在每個區塊的第一個 list 送一次（趟與趟之間有停頓時，停頓後的 list 會再送）；' +
+      '跳躍延遲不在 list 裡，而是寫進工作的 metadata，由機器在工作開始時套用一次。',
     key: 'prologue',
     title: 'List 前置指令',
   },
@@ -404,8 +410,8 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     tooltip:
       '方便在成品上找到接縫：每個區塊開打前，先在圖案外框外 1 mm、每條縫的兩端各打一小段刻線。' +
       '長的（3 mm）是區塊的分界線；K 趟＋漫步開了隨機混合帶時，另外在帶子兩側邊界各打一段短的（1.5 mm）。' +
-      '刻線標的是名義位置，實際的切點會隨漫步或最小成本路徑偏移。刻線用和點陣相同的打點時間；' +
-      '只在有多個區塊時打，超出場鏡的刻線會略過。',
+      '刻線標的是名義位置，實際的切點會隨漫步或最小成本路徑偏移。刻線用和點陣相同的打點時間，' +
+      '不套用全幅抖動（打完刻線才開啟）；只在有多個區塊時打，超出場鏡的刻線會略過。',
   },
 
   // --- gradient image processing -----------------------------------------
@@ -506,7 +512,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     min: 1,
     step: 1,
     tooltip:
-      '點數達到這個值的段才算長段，套用上一欄；比它短的段（文字、細線、孤立點）改用下一欄。短段少打幾顆筆畫會變細。',
+      '點數達到這個值的段才算長段，套用上面兩欄（只走不打）；比它短的段（文字、細線、孤立點）改用下一欄。短段少打幾顆筆畫會變細。',
   },
   {
     default: 5,
@@ -867,7 +873,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     min: 0,
     step: 0.5,
     strategies: KW,
-    tooltip: '同一條橫縫上，第一趟的切點到最後一趟的切點相距多遠；各趟等距排開。',
+    tooltip: '同一條橫縫上，第一趟的切點到最後一趟的切點相距多遠；各趟等距排開，第一趟最下。',
     unit: 'mm',
   },
   {
@@ -931,9 +937,9 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     tooltip:
       '帶內每一個點的停留時間，對應 simulator 的 processDot.pulseOnTimeUs。' +
       '填 0 會由掃描間距與雕刻速度推算——也就是線段掃過同一塊地會花的時間——' +
-      '讓帶內的深淺和相接的核心區一致。只有開啟「重疊帶改用打點」時才會用到。' +
-      'processDot 其餘六項（功率、點距、脈衝週期、跳躍速度、兩個延遲）目前沒有對應，' +
-      '帶內的點會沿用圖層的設定。',
+      '讓帶內的深淺和相接的核心區一致。只有拼接策略是 dot-blend-line-core 時才會用到。' +
+      'processDot 其餘六項（功率、點距、脈衝週期、跳躍速度、兩個延遲）在下面各有一欄，' +
+      '沒有覆寫的項目沿用圖層與前置指令的設定。',
     unit: 'us',
   },
   {
@@ -1029,8 +1035,11 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     min: 0,
     tooltip:
       '每次跳躍後控制卡等待鏡片穩定的時間，距離越長等越久；這是最短跳躍的值。點陣圖的每一顆點都要付這段時間，' +
-      '所以直接影響工時，也決定點與點之間沒出光多久。200 → 100 工時有縮短，再小的效果還沒有結論（test102）。' +
-      '改了之後，起點補償表和短段的關光倍數都要重新量。需要韌體支援（promark-updates 74524ad 之後）。',
+      '所以會影響工時，也決定點與點之間沒出光多久。CO2：200 → 100 工時有縮短，再小的效果還沒有結論（test102）。' +
+      'MOPA：100 與 30 實測工時沒有差別（12/01），工時主要由打點時間與雷射關閉延遲決定。' +
+      '改了之後，起點補償表和短段的關光倍數都要重新量。' +
+      '這三欄都沒有覆寫時不會寫進工作，機器用自己的值（200／400／10）；覆寫任何一欄，三欄都會寫入，' +
+      '只在工作開始時套用一次。需要韌體支援（promark-updates 74524ad 之後）。',
     unit: 'us',
   },
   {
@@ -1070,7 +1079,10 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     key: 'galvo_laser_off_delay',
     kind: 'number',
     label: '雷射關閉延遲',
-    tooltip: '鏡片停下後雷射還要持續出光多久，避免線段末端雕不足。',
+    tooltip:
+      '鏡片停下後雷射還要持續出光多久，避免線段末端雕不足。點陣圖的每一顆點打完也都要等這段時間，' +
+      '所以直接影響工時：每顆點的實際耗時約是打點時間＋這個值（MOPA 實測 200 → 50 明顯變快，12/01）。' +
+      'swiftray 的預估時間已經把它算進每顆點。CO2 的短段關光倍數把這段時間算在內，改了要重新量。',
     unit: 'us',
   },
   {
@@ -1134,7 +1146,8 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     tooltip:
       'ENABLE_LASER 的參數：板卡打開雷射主振盪器（MO）後等多久才繼續。每個區塊只開一次、' +
       '結尾才關，中間的 list 不再重複開關。Mopa 模組頭需要這段暖機：工廠實測 5 ms 略有缺點、' +
-      '10 ms 完整，業界建議 8 ms。CO2 模組頭沒有 MO，這個值沒有作用。',
+      '10 ms 完整，業界建議 8 ms。CO2 模組頭沒有 MO，但指令與這段時間仍照樣送出、計入預估時間；' +
+      '板卡在 CO2 上是否真的等待沒有確認過。',
     unit: 'us',
   },
   {
@@ -1145,8 +1158,9 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     label: 'Mopa 脈衝寬度',
     min: 0,
     tooltip:
-      'Mopa 模組頭雕刻時的脈衝寬度。CO2 模組頭沒有獨立的功率輸入——佔空比就是功率——' +
-      '所以它會由圖層功率推算，忽略這裡的值。',
+      '脈衝設定指令（opcode 12）的第二個參數，只有 Mopa 圖層會照這裡的值送，預設 0（執行端一直以來用的值），一般不用改。' +
+      '這不是 Mopa 的脈衝寬度：脈衝寬度（ns）來自圖層的「脈衝寬度」設定，走第三個參數。' +
+      'CO2 模組頭沒有獨立的功率輸入——佔空比就是功率——所以第二個參數由圖層功率推算，忽略這裡的值。',
     unit: 'us',
   },
 ];
