@@ -7,6 +7,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import autoAlign from '../autoAlign';
+import { expandToGroups } from '../group/crossLayerGroup';
 import history from '../history/history';
 import layerManager from '../layer/layerManager';
 import selector from '../selector';
@@ -121,6 +122,8 @@ export class SelectionManager {
   };
 
   multiSelect = (elems: SVGElement[]): void => {
+    // a member of a cross-layer group brings the rest of its group along
+    elems = expandToGroups(elems, { forTransform: true }) as SVGElement[];
     this.clearSelection(true);
     this.addToSelection(elems, true);
 
@@ -215,6 +218,11 @@ export class SelectionManager {
           if (elem.nextSibling) {
             elem.setAttribute('data-next-sibling', (elem.nextSibling as Element).id);
           }
+
+          // Only a cross-layer group brings in a member of a hidden layer. Outside its layer it
+          // would show, so it is hidden by itself. Not display="none": that zeroes its bbox,
+          // which pushGroupProperties needs when it applies a rotation.
+          if (originalLayer.elem.getAttribute('display') === 'none') elem.setAttribute('visibility', 'hidden');
         }
 
         g.appendChild(elem);
@@ -280,7 +288,21 @@ export class SelectionManager {
     return [g];
   };
 
+  /** Takes the element out of the multi-selection, together with the rest of its cross-layer group. */
   removeFromTempGroup = (elem: Element): void => {
+    if (!this.tempGroup || !this.tempGroup.contains(elem)) {
+      return;
+    }
+
+    const tempGroup = this.tempGroup;
+    const members = expandToGroups([elem], { forTransform: true }).filter((member) => tempGroup.contains(member));
+    const selectedCount = Array.from(tempGroup.children).filter((c) => !c.hasAttribute('data-imageborder')).length;
+
+    if (members.length === selectedCount) this.clearSelection();
+    else members.forEach((member) => this.removeOneFromTempGroup(member));
+  };
+
+  private removeOneFromTempGroup = (elem: Element): void => {
     if (!this.tempGroup || !this.tempGroup.contains(elem)) {
       return;
     }
@@ -322,6 +344,7 @@ export class SelectionManager {
       targetLayer.appendChild(elem);
     }
 
+    elem.removeAttribute('visibility');
     updateElementColor(elem);
 
     if (this.tempGroup.childNodes.length > 1) {
@@ -400,6 +423,7 @@ export class SelectionManager {
           targetLayer.appendChild(child);
         }
 
+        child.removeAttribute('visibility');
         updateElementColor(child as SVGElement);
 
         children.push(child as SVGElement);
