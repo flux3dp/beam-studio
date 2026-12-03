@@ -993,6 +993,20 @@ export interface ILang {
   };
   beamgo: {
     calibration: string;
+    connection: {
+      check_device: string;
+      check_service: string;
+      failed_connect: string;
+      failed_not_found: string;
+      failed_service: string;
+      step_cable: string;
+      step_power: string;
+      tip_cable: string;
+      tip_hub: string;
+      tip_power: string;
+      tip_replug: string;
+      title: string;
+    };
     cut: string;
     door_check: string;
     field_warning: string;

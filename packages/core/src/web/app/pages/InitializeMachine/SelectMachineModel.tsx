@@ -65,7 +65,13 @@ const SelectMachineModel = (): React.JSX.Element => {
 
     useInitializeMachineStore.getState().set('modelAnnotation', annotation);
 
-    if (workarea === 'fpm1' || workarea === 'fbg1') {
+    if (workarea === 'fbg1') {
+      window.location.hash = '#/initialize/connect/beamgo';
+
+      return;
+    }
+
+    if (workarea === 'fpm1') {
       window.location.hash = `#/initialize/connect/connect-usb?model=${workarea}`;
 
       return;
