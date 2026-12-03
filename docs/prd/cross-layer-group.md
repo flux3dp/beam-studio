@@ -7,7 +7,7 @@
 | **Created** | 2026-12-03 |
 | **Target product** | Beam Studio desktop (Electron) and web. All models. 2D canvas only. |
 | **Owner area** | Canvas selection and grouping |
-| **Related code** | Group / ungroup: `packages/core/src/web/app/svgedit/svgcanvas.ts` (`groupSelectedElements`, `ungroupSelectedElement`), `app/svgedit/group/ungroup.ts`; Selection: `app/svgedit/selection/SelectionManager.ts`, `app/svgedit/interaction/mouse/index.ts`; Panel state: `app/stores/selectedElementStore.ts`; Clipboard: `app/svgedit/operations/clipboard/actions/paste.ts`; Layer lookup: `helpers/layer/layer-helper.ts`; File load whitelist: `packages/core/public/js/lib/svgeditor/sanitize.js` |
+| **Related code** | Group / ungroup: `packages/core/src/web/app/svgedit/group/group.ts` (`groupSelectedElements`, `ungroupSelectedElement`, moved out of `svgcanvas.ts` by this feature), `app/svgedit/group/ungroup.ts`, `app/svgedit/group/crossLayerGroup.ts`; Selection: `app/svgedit/selection/SelectionManager.ts`, `app/svgedit/interaction/mouse/index.ts`; Panel state: `app/stores/selectedElementStore.ts`; Clipboard: `app/svgedit/operations/clipboard/actions/paste.ts`; Layer lookup: `helpers/layer/layer-helper.ts`; File load whitelist: `packages/core/public/js/lib/svgeditor/sanitize.js` |
 
 ---
 
@@ -27,7 +27,8 @@ project and is not started here.
 
 - **Layers are DOM parents.** An object's layer is its `g.layer` ancestor
   (`helpers/layer/layer-helper.ts:35`, `getObjectLayer`). A `<g>` group can only live in one layer.
-- **Group merges layers.** `groupSelectedElements` (`app/svgedit/svgcanvas.ts:2611`) creates the
+- **Group merges layers.** `groupSelectedElements` (in `app/svgedit/svgcanvas.ts` before this
+  feature, now `app/svgedit/group/group.ts`) creates the
   `<g>` in the topmost selected layer and moves every selected object into it. It records
   `data-original-layer` on each child, and `ungroupElement` (`app/svgedit/group/ungroup.ts:53`)
   sends children back to that layer, but while the group exists the members share one layer's
@@ -69,8 +70,8 @@ Measured 2026-12-03 in the web editor (Chrome 158), native `getBBox()`:
 
 - No change to same-layer `<g>` groups.
 - No change to task export, `svg-laser-parser.ts`, or any backend.
-- No remembered rotation angle or rotated bounding box for a cross-layer group. After deselect and
-  reselect the frame is axis-aligned at 0°, as for any multi-selection today.
+- No remembered rotation angle in this PR. After deselect and reselect the frame is axis-aligned
+  at 0°, as for any multi-selection today. Whether and when to add it is open (§10.1).
 - No change to stacking order rules. Members float to the top while selected, as multi-select does.
 - Inner engraving (3D canvas) is out of scope; it does not use temporary groups.
 - The scene-model rewrite.
@@ -146,8 +147,8 @@ release: all objects are present in the correct layers and are not grouped.
 
 | Shared file / function | Callers and the behaviour that must stay |
 |---|---|
-| `svgcanvas.ts` `groupSelectedElements` | `ObjectPanel.tsx`, `Workarea.tsx` context menu, `menuActions.ts` GROUP: same-layer selections still produce a `<g>` and select it. `postImportElement.ts:38`: imported elements are still wrapped in a `<g>`. `convertGroupToImage.ts:71` (`isSubCmd = true`): still returns `{ command, group }` when the images share a layer. The return type gains a case without a `group` element; this caller must handle it. |
-| `svgcanvas.ts` `ungroupSelectedElement` | `ObjectPanel.tsx`, `Workarea.tsx`, `menuActions.ts` UNGROUP: a selected `<g>` or `<use>` ungroups or disassembles as today. |
+| `group/group.ts` `groupSelectedElements` (was a method of `svgCanvas`; removed from `svgcanvas.ts` and `ISVGCanvas`) | `ObjectPanel.tsx`, `Workarea.tsx` context menu, `menuActions.ts` GROUP: same-layer selections still produce a `<g>` and select it. `postImportElement.ts:38`: imported elements are still wrapped in a `<g>`. `convertGroupToImage.ts:71` (`isSubCmd = true`): still returns `{ command, group }` when the images share a layer. For a cross-layer group `group` is the temporary group, so the return shape is unchanged. |
+| `group/group.ts` `ungroupSelectedElement` (moved the same way) | `ObjectPanel.tsx`, `Workarea.tsx`, `menuActions.ts` UNGROUP: a selected `<g>` or `<use>` ungroups or disassembles as today. |
 | `SelectionManager.multiSelect` | About 80 call sites in 36 files. For elements without a group id the selection is exactly the passed list. `autoFit/apply.ts:120` and `SvgNestButtons.tsx:209` reselect their results. |
 | `SelectionManager.addToSelection`, `selectOnly` | Not changed. Programmatic single selection of a group member stays a single selection. |
 | `SelectionManager.tempGroupSelectedElements`, `ungroupTempGroup`, `removeFromTempGroup` | Members without a group id and in visible layers go through unchanged. Inner engraving still skips the temporary group. |
@@ -246,28 +247,50 @@ Nothing is sent to fluxghost, Swiftray or fluxclient.
 
 ## 9. Rollout (PR plan)
 
+One PR for the whole feature, built as commits in this order:
+
 1. PRD, `sanitize.js` whitelist, `crossLayerGroup.ts` helper with specs.
-2. Group / ungroup and `selectedElementStore`.
+2. Move `groupSelectedElements` / `ungroupSelectedElement` out of `svgcanvas.ts` into
+   `app/svgedit/group/group.ts` (no behaviour change), then the cross-layer branches and
+   `selectedElementStore`.
 3. Selection expansion, shift+click, locked and hidden members.
 4. Paste remap; verify and fix Array, Offset, Convert to Image, Smart Nest, Auto Fit.
+5. Group as one unit for Smart Nest, Auto Fit, align and distribute (§11).
+
+The remembered rotation angle is not in this PR (§10.1).
 
 ## 10. Open decisions
 
-1. **Rotation of a cross-layer group.** Currently always 0° after reselect, like multi-select.
-   Keeping the angle needs a stored angle and a rebuilt frame. To be decided after trying the
-   first build.
+1. **Rotation of a cross-layer group.** Wanted, but out of this PR and to be discussed again
+   (2026-12-03). Agreed so far, if it is built: the
+   stored angle means "the rotation all members went through together". A rotation applied while
+   some members are left out (locked layer) clears it to 0°; move and scale do not. Still open: where the angle is stored (next to each id, one per nesting level) and how the
+   rotated frame is rebuilt on select. `setRotationAngle` pushes the angle down to the children
+   of a temporary group at once (`app/svgedit/transform/rotation.ts:78`), which this has to bypass.
 2. **Frame includes hidden members.** Accepted as a first try on 2026-12-03; revisit after use.
    Excluding them needs separate bbox code for the frame and the Object panel.
 3. ~~Nesting.~~ Decided 2026-12-03: supported, as an id list in one attribute.
 4. ~~Locked members.~~ Decided 2026-12-03: left out of selection and transform; relative position
    may drift.
 5. ~~Shift+click on a member.~~ Decided 2026-12-03: removes the whole group from the selection.
+6. ~~Use attribute groups for same-layer groups too.~~ Decided 2026-12-03: no, same-layer groups
+   stay `<g>`. Going all-attribute means digesting every `<g>` created by import and disassemble,
+   converting old files on load, pushing group fill and stroke down to members (a TODO in
+   `pushGroupProperties`), reviewing about 38 `<g>` checks in 23 files, and paying the
+   temporary-group cost on every click of a large group. This feature is needed first
+   either way, so this can be reopened afterwards with real performance numbers.
 
 ## 11. Risks & follow-ups
 
 - **Operations that replace an element** (convert to path, boolean, image edit, trace, disassemble)
   create new elements. Whether they copy `data-group-ids` has not been checked; without it the
-  result silently leaves its group. Audit in PR 4.
+  result silently leaves its group. Audit in commit 4.
+- **A group is not one unit to operations that walk the selection.** Smart Nest takes the flat
+  list from `getSelectedElements(true)` (`SvgNestButtons.tsx:223`) and places every element as its
+  own part, so a cross-layer group would be pulled apart; a `<g>` is one rigid part today. The same
+  applies to align and distribute when a group is selected together with other objects, and to
+  Auto Fit. Found 2026-12-03 while sizing an all-attribute design; these operations need to treat
+  the members of one outermost group as one unit. Planned as commit 5 of the PR.
 - **Auto Fit clones element by element** (`autoFit/apply.ts:74`). A per-paste remap would give
   each cloned member a different id and split the copy. It needs one remap per placed copy.
 - **Convert to Image on a group** regroups the images through `groupSelectedElements(true)` and
