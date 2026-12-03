@@ -67,7 +67,7 @@ import type ISVGConfig from '@core/interfaces/ISVGConfig';
 import autoAlign from './autoAlign';
 import canvasBackground from './canvasBackground';
 import currentFileManager from './currentFileManager';
-import { copyGroupIds } from './group/crossLayerGroup';
+import { copyGroupIds, splitIntoUnits } from './group/crossLayerGroup';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
@@ -83,7 +83,7 @@ import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
 import { getRotationAngle, setRotationAngle } from './transform/rotation';
 import findDefs from './utils/findDef';
-import { getBBox } from './utils/getBBox';
+import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import workareaManager from './workarea';
 
 let svgCanvas: ISVGCanvas;
@@ -2891,39 +2891,36 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     };
   };
 
-  this.distHori = (isSubCmd) => {
+  // Spaces the centers of the selected objects evenly. The members of one cross-layer group are
+  // one object here.
+  const distribute = (axis: 'x' | 'y', isSubCmd?: boolean) => {
     const selectedElements = selectionManager.getSelectedElements(true);
-    const len = selectedElements.length;
+    const units = splitIntoUnits(selectedElements).map((elems) => {
+      const bbox = getBBoxFromElements(elems as unknown as SVGGraphicsElement[]);
 
-    if (len < 3) {
-      selectionManager.tempGroupSelectedElements();
-
-      return;
-    }
-
-    const batchCmd = new history.BatchCommand('Dist Hori');
-
-    selectedElements.sort((a, b) => {
-      const xa = this.getCenter(a).x;
-      const xb = this.getCenter(b).x;
-
-      return xa - xb;
+      return { center: axis === 'x' ? bbox.x + bbox.width / 2 : bbox.y + bbox.height / 2, elems };
     });
+    const len = units.length;
 
-    const minX = this.getCenter(selectedElements[0]).x;
-    const maxX = this.getCenter(selectedElements[len - 1]).x;
+    units.sort((a, b) => a.center - b.center);
 
-    if (maxX === minX) {
+    const min = units[0]?.center;
+    const max = units[len - 1]?.center;
+
+    if (len < 3 || max === min) {
       selectionManager.tempGroupSelectedElements();
 
       return;
     }
 
-    const dx = (maxX - minX) / (len - 1);
+    const batchCmd = new history.BatchCommand(axis === 'x' ? 'Dist Hori' : 'Dist Verti');
+    const step = (max - min) / (len - 1);
 
     for (let i = 1; i < len - 1; i++) {
-      const x = this.getCenter(selectedElements[i]).x;
-      const cmd = moveElements([minX + dx * i - x], [0], [selectedElements[i]], false);
+      const { center, elems } = units[i];
+      const delta = Array(elems.length).fill(min + step * i - center);
+      const zero = Array(elems.length).fill(0);
+      const cmd = moveElements(axis === 'x' ? delta : zero, axis === 'x' ? zero : delta, elems, false);
 
       if (cmd && !cmd.isEmpty()) {
         batchCmd.addSubCommand(cmd);
@@ -2939,53 +2936,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     return batchCmd;
   };
 
-  this.distVert = (isSubCmd) => {
-    const selectedElements = selectionManager.getSelectedElements(true);
-    const len = selectedElements.length;
+  this.distHori = (isSubCmd?: boolean) => distribute('x', isSubCmd);
 
-    if (len < 3) {
-      selectionManager.tempGroupSelectedElements();
-
-      return;
-    }
-
-    const batchCmd = new history.BatchCommand('Dist Verti');
-
-    selectedElements.sort((a, b) => {
-      const ya = this.getCenter(a).y;
-      const yb = this.getCenter(b).y;
-
-      return ya - yb;
-    });
-
-    const minY = this.getCenter(selectedElements[0]).y;
-    const maxY = this.getCenter(selectedElements[len - 1]).y;
-
-    if (maxY === minY) {
-      selectionManager.tempGroupSelectedElements();
-
-      return;
-    }
-
-    const dy = (maxY - minY) / (len - 1);
-
-    for (let i = 1; i < len - 1; i++) {
-      const y = this.getCenter(selectedElements[i]).y;
-      const cmd = moveElements([0], [minY + dy * i - y], [selectedElements[i]], false);
-
-      if (cmd && !cmd.isEmpty()) {
-        batchCmd.addSubCommand(cmd);
-      }
-    }
-
-    if (!batchCmd.isEmpty() && !isSubCmd) {
-      addCommandToHistory(batchCmd);
-    }
-
-    selectionManager.tempGroupSelectedElements();
-
-    return batchCmd;
-  };
+  this.distVert = (isSubCmd?: boolean) => distribute('y', isSubCmd);
 
   this.distEven = function () {
     const selectedElements = selectionManager.getSelectedElements(true);
@@ -3101,11 +3054,16 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let curheight = Number.MIN_VALUE;
 
     const selectedElements = selectionManager.getSelectedElements(true);
+    // the members of one cross-layer group share the group's bbox, so they move as one object
+    const units = splitIntoUnits(selectedElements);
 
     for (let i = 0; i < selectedElements.length; ++i) {
-      const elem = selectedElements[i];
+      const unit = units.find((elems) => elems.includes(selectedElements[i]))!;
 
-      bboxes[i] = getBBox(elem, { ignoreRotation: false, withStroke: true });
+      bboxes[i] = getBBoxFromElements(unit as unknown as SVGGraphicsElement[], {
+        ignoreRotation: false,
+        withStroke: true,
+      });
 
       // now bbox is axis-aligned and handles rotation
       switch (relativeTo) {

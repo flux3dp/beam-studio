@@ -6,6 +6,7 @@ import {
   getWholeGroupId,
   remapGroupIds,
   setGroupIds,
+  splitIntoUnits,
 } from './crossLayerGroup';
 
 const el = (id: string) => document.getElementById(id)!;
@@ -111,6 +112,12 @@ describe('crossLayerGroup', () => {
 
     el('layerA').setAttribute('data-lock', 'true');
     expect(getWholeGroupId([el('b1'), el('b2')])).toBe('outer');
+  });
+
+  test('splitIntoUnits keeps a group together and everything else apart', () => {
+    const units = splitIntoUnits([el('a2'), el('b1'), el('c1'), el('a1'), el('b2')]);
+
+    expect(units.map(ids)).toEqual([['a2'], ['a1', 'b1', 'b2'], ['c1']]);
   });
 
   test('remapGroupIds gives a copy its own ids and keeps the nesting', () => {

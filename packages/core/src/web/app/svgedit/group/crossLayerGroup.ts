@@ -78,6 +78,34 @@ export const getWholeGroupId = (elems: Element[]): null | string => {
 };
 
 /**
+ * Splits the elements into the objects the user sees: the members of one outermost cross-layer
+ * group together, every other element alone. In order of first appearance.
+ */
+export const splitIntoUnits = <T extends Element>(elems: T[]): T[][] => {
+  const unitById = new Map<string, T[]>();
+  const units: T[][] = [];
+
+  elems.forEach((elem) => {
+    const id = getOutermostGroupId(elem);
+    const unit = id ? unitById.get(id) : undefined;
+
+    if (unit) {
+      unit.push(elem);
+
+      return;
+    }
+
+    const newUnit = [elem];
+
+    if (id) unitById.set(id, newUnit);
+
+    units.push(newUnit);
+  });
+
+  return units;
+};
+
+/**
  * Gives the elements fresh group ids so that copies do not join the group they were copied from.
  * One old id maps to one new id within a call, which keeps nested structure intact.
  */

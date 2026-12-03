@@ -1,7 +1,6 @@
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import NS from '@core/app/constants/namespaces';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
-import updateElementColor from '@core/helpers/color/updateElementColor';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -12,6 +11,8 @@ import history from '../history/history';
 import layerManager from '../layer/layerManager';
 import selector from '../selector';
 import { getBBox } from '../utils/getBBox';
+
+import { rememberLayerPosition, returnToLayer } from './originalLayer';
 
 const { svgedit } = window;
 
@@ -208,23 +209,7 @@ export class SelectionManager {
 
         elem.remove();
       } else {
-        const originalLayer = LayerHelper.getObjectLayer(elem);
-
-        if (originalLayer && originalLayer.title) {
-          const title = originalLayer.title;
-
-          elem.setAttribute('data-original-layer', title);
-
-          if (elem.nextSibling) {
-            elem.setAttribute('data-next-sibling', (elem.nextSibling as Element).id);
-          }
-
-          // Only a cross-layer group brings in a member of a hidden layer. Outside its layer it
-          // would show, so it is hidden by itself. Not display="none": that zeroes its bbox,
-          // which pushGroupProperties needs when it applies a rotation.
-          if (originalLayer.elem.getAttribute('display') === 'none') elem.setAttribute('visibility', 'hidden');
-        }
-
+        rememberLayerPosition(elem);
         g.appendChild(elem);
       }
 
@@ -308,9 +293,6 @@ export class SelectionManager {
     }
 
     const originalLayerName = elem.getAttribute('data-original-layer')!;
-    const originalLayer = layerManager.getLayerElementByName(originalLayerName);
-    const currentLayer = layerManager.getCurrentLayerElement()!;
-    const targetLayer = originalLayer || currentLayer;
 
     // explicitly remove one element from the temp group layers
     const idx = this.selectedLayers.indexOf(originalLayerName);
@@ -326,26 +308,7 @@ export class SelectionManager {
       elem.nextSibling.remove();
     }
 
-    let nextSiblingId = elem.getAttribute('data-next-sibling');
-
-    if (nextSiblingId) {
-      nextSiblingId = nextSiblingId.replace('#', '\\#');
-
-      const nextSibling = targetLayer.querySelector(`#${nextSiblingId}`);
-
-      if (nextSibling) {
-        targetLayer.insertBefore(elem, nextSibling);
-      } else {
-        targetLayer.appendChild(elem);
-      }
-
-      elem.removeAttribute('data-next-sibling');
-    } else {
-      targetLayer.appendChild(elem);
-    }
-
-    elem.removeAttribute('visibility');
-    updateElementColor(elem);
+    returnToLayer(elem);
 
     if (this.tempGroup.childNodes.length > 1) {
       this.svgCanvas!.selectorManager.requestSelector(this.tempGroup)?.resize();
@@ -402,29 +365,7 @@ export class SelectionManager {
           continue;
         }
 
-        const originalLayer = layerManager.getLayerElementByName(child.getAttribute('data-original-layer')!);
-        const currentLayer = layerManager.getCurrentLayerElement()!;
-        const targetLayer = originalLayer || currentLayer;
-        let nextSiblingId = child.getAttribute('data-next-sibling');
-
-        if (nextSiblingId) {
-          nextSiblingId = nextSiblingId.replace('#', '\\#');
-
-          const nextSibling = targetLayer.querySelector(`#${nextSiblingId}`);
-
-          if (nextSibling) {
-            targetLayer.insertBefore(child, nextSibling);
-          } else {
-            targetLayer.appendChild(child);
-          }
-
-          child.removeAttribute('data-next-sibling');
-        } else {
-          targetLayer.appendChild(child);
-        }
-
-        child.removeAttribute('visibility');
-        updateElementColor(child as SVGElement);
+        returnToLayer(child);
 
         children.push(child as SVGElement);
       }
