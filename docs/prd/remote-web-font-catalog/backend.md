@@ -54,6 +54,7 @@ class WebFontFile(models.Model):
     weight = models.IntegerField()                           # filled from the file (OS/2 usWeightClass)
     italic = models.BooleanField()                           # filled from the file
     fontkit_error = models.BooleanField(default=False)       # set from the file (§4.4); staff may override
+    collection_index = models.PositiveSmallIntegerField(null=True, blank=True)  # face in a .ttc; added in #705
     created_at / updated_at
 ```
 
@@ -102,7 +103,7 @@ For each new or replaced file, open it with `fontTools.ttLib.TTFont` (lazy; an u
 Rejected, with a message listing what the file actually contains:
 
 1. fontTools cannot parse the file, or the extension is not `.ttf` / `.otf`.
-2. The file's family differs from the family already set on this `WebFontFamily` (all styles of a family must agree — the machine resolves by family).
+2. The file's family differs from the family already set on this `WebFontFamily` (all styles of a family must agree — saved files, the font menu and the `'1.0'` machine converter resolve by family).
 3. `postscript_name` already used by another `WebFontFile` (DB unique; caught in `clean` for a readable error).
 4. Upload: the S3 key `fonts/<name>` or `font-preview/<family>.svg` already exists and is not this row's own file (§3).
 5. The file name changes under `get_valid_filename`.
@@ -128,7 +129,7 @@ Runs after the files are saved, when `preview_is_manual` is false and the displa
 
 ### 4.4 `fontkit_error`
 
-Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`); web still lists it, because web text-to-path runs on the machine, not in fontkit.
+Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`); web still lists it, because when fontkit cannot draw a font (the default converter on both, `font-funcs.ts:842`), web text-to-path falls back to the machine converter, which desktop cannot use for web fonts (`convertTextToPathByGhost` needs an installed font's `path` there).
 
 **What actually fails.** The six bundled fonts flagged today are all Glow Sans (`GlowSans{TC,SC,J}-Normal-{Regular,Bold}.otf`). Checked 2026-11-30 against the fontkit version in `apps/app`: `create()`, `hasGlyphForCodePoint` and `layout()` succeed, but `glyph.path` throws `Cannot destructure property 'stream' of 'cff' as it is undefined` — fontkit cannot read the outlines, which is exactly what fontkit text-to-path and glyph rendering need. Glow Sans is a **CID-keyed** CFF font (top dict has `ROS` and an `FDArray`); 一粟 (`.otf`, name-keyed CFF) and every November `.ttf` draw outlines fine.
 
@@ -159,6 +160,7 @@ Beam Studio desktop hides every font flagged `fontkitError` (`webFonts.ts:1656`)
       "displayName": "大波浪圓體",
       "previewUrl": "https://…/font-preview/Pop Gothic CJK TC.svg", // omitted when no preview
       "fontkitError": false,
+      "collectionIdx": 1,                           // only when set: the face inside a .ttc (#705)
       "hidden": false                               // = not family.enabled
     }
   ]

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented — flux-id #701 (backend) and beam-studio #1073 (client); all decisions settled 2026-11-30. Tested on staging 2026-12-01: S1–S7 on web, convert to path on desktop (fontkit). Pending: review, production deploy of #701, first production publish |
+| **Status** | Implemented — flux-id #701 (backend) and beam-studio #1073 (client), both merged 2026-12-01; all decisions settled 2026-11-30. Tested on staging 2026-12-01: S1–S7 on web, convert to path on desktop (fontkit). Pending: production deploy of #701, first production publish. Bundled fonts imported into the production catalog 2026-12-02 (§14: flux-id #703, beam-studio #1078; 186 files, 128 families, verified field by field); M4, removing the bundled list, open |
 | **Author** | Product, with Claude Code |
 | **Created** | 2026-11-30 |
 | **Translation** | [remote-web-font-catalog.zh-tw.md](remote-web-font-catalog.zh-tw.md) — English is canonical |
@@ -35,8 +35,8 @@ All three build `https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/$
 | Site | Purpose |
 |---|---|
 | `webFonts.ts:1625` (`applyStyle`) | `@font-face` for on-canvas rendering |
-| `fontHelper.ts:252` (`getWebFontAndUpload`) | Web: download the file and push it to the machine's `fontDirectory` (`/usr/share/fonts/truetype/beam-studio/`) before text-to-path; the machine then resolves the font by **family name** |
-| `font-funcs.util.ts:102` (`loadWebFont`) | Desktop and web: fetch the file for fontkit (glyph checks, fontkit text-to-path). Honours `font.url` when set (`font-funcs.util.ts:95`) |
+| `fontHelper.ts:252` (`getWebFontAndUpload`) | Web: download the file and push it to the machine's `fontDirectory` (`/usr/share/fonts/truetype/beam-studio/`) before text-to-path; the machine then resolves the font by **family name**. Only used by the machine converter: fontkit is the default text-to-path converter on web and desktop (`font-convert` `'2.0'`, `beambox-preference.ts:44`, `font-funcs.ts:842`); the machine converter only runs with the older `'1.0'` setting or as the fallback when fontkit fails |
+| `font-funcs.util.ts:102` (`loadWebFont`) | Desktop and web: fetch the file for fontkit (glyph checks, and text-to-path — the default converter on both). Honours `font.url` when set (`font-funcs.util.ts:95`) |
 
 ### 2.3 Who reads the list synchronously
 
@@ -59,7 +59,7 @@ The list is consumed at import time or in sync code, before any network request 
 
 1. Upload 22 files with an AWS key (key shared in chat, then deactivated).
 2. Generate 14 path-only previews with fontTools (an `<img>` SVG cannot load an external font, and embedding the font would cost megabytes).
-3. Verify every `family` / `postscriptName` against the font's name table (ID16 or ID1, ID6) — the machine resolves fonts by family, so a typo breaks web text-to-path. One font (`ProperScript`) had a corrupt Windows name record.
+3. Verify every `family` / `postscriptName` against the font's name table (ID16 or ID1, ID6) — saved files, the font menu and the machine converter (`'1.0'`) find fonts by family, so a typo breaks them. One font (`ProperScript`) had a corrupt Windows name record.
 4. Parse every file with fontkit to decide `fontkitError`.
 5. Edit `webFonts.ts`, `fontPreviewSrc.ts`, `fontNameMap.ts`; ship a release.
 
@@ -86,9 +86,9 @@ Steps 2–4 are where the mistakes hide; step 5 is where the delay is.
 
 - **S1 Publish.** Someone adds a font family (files, display name, languages).
 - **S2 Online user.** A user on a supporting version opens the app and the new font is in the menu with its preview.
-- **S3 Cached offline.** The same user later starts offline; the font is still listed and usable if its file was cached by the browser / already pushed to the machine.
+- **S3 Cached offline.** The same user later starts offline; the font is still listed and usable if its file was cached by the browser (fontkit and `@font-face` fetch it from S3; only the `'1.0'` machine converter can reuse a file already pushed to the machine).
 - **S4 File first.** A user who has never seen the catalog opens a `.beam` that uses a catalog font (online, then offline).
-- **S5 Text-to-path.** Convert text in a catalog font: web (machine) and desktop (fontkit).
+- **S5 Text-to-path.** Convert text in a catalog font: web and desktop (fontkit by default; the machine with `'1.0'`).
 - **S6 Retire.** A catalog font is hidden later while saved files still use it.
 - **S7 Old app.** A version without this feature keeps working with its bundled list.
 
@@ -168,7 +168,7 @@ New `helpers/fonts/webFontCatalog.ts`:
 `webFonts.ts` gains a `mergeCatalog(entries)` that adds catalog entries to its `fonts` array and to `allFontNames`. Rules:
 
 - Key is `postscriptName`, and each key yields **one** entry, never two (the style dropdown lists every `findFonts` match for a family, `fontHelper.ts:170`, so a duplicate key would show as two identical styles; the family menu itself is already de-duplicated by the `Map` in `font-funcs.ts:121–131`).
-- When a catalog key is also bundled, the catalog may override only **presentation** fields — `displayName`, `previewUrl`, `supportLangs`, `hidden`. **Identity** fields — `family`, `fileName`, `style`, `weight`, `italic` — must equal the bundled entry; otherwise the catalog entry is dropped with a console warning and the bundled one is kept. Identity is what saved files and the machine resolve by, so a catalog mistake can never change how an existing file renders or converts. This is also what lets the existing fonts move into flux-id later without duplicates (§11 decision 4).
+- When a catalog key is also bundled, the catalog may override only **presentation** fields — `displayName`, `previewUrl`, `supportLangs`, `hidden`. **Identity** fields — `family`, `fileName`, `style`, `weight`, `italic` — must equal the bundled entry; otherwise the catalog entry is dropped with a console warning and the bundled one is kept. Identity is what saved files, the font menu and the `'1.0'` machine converter resolve by, so a catalog mistake can never change how an existing file renders or converts. This is also what lets the existing fonts move into flux-id later without duplicates (§11 decision 4).
 - Fonts installed on the user's OS (desktop) keep winning over both, as today: `findFont` / `findFonts` return `localFontHelper` results first (`fontHelper.ts:75–83, 170–175`).
 - `hidden: true` entries are added to `allFontNames` (so detection and old files still work, S6) but filtered out of `getAvailableFonts`.
 - Preview URLs and display names from the catalog are merged into the maps `fontHelper` reads (`previewSourceMap`, the `fontNameMap` lookup), the same way Monotype previews are merged at `fontHelper.ts:57`.
@@ -203,6 +203,7 @@ Each catalog entry carries the file's full `url` (§9), because staging flux-id 
       "displayName": "大波浪圓體",             // per family; first entry wins
       "previewUrl": "https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/font-preview/Pop Gothic CJK TC.svg",
       "fontkitError": false,
+      "collectionIdx": 1,                    // optional (flux-id #705): face inside a .ttc
       "hidden": false
     }
   ]
@@ -222,20 +223,22 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 1. ~~**S3 manifest or flux-id endpoint.**~~ **flux-id** (2026-11-30). See §7.
 2. ~~**New `WebFont` model or a `source` field on the Monotype `Font`.**~~ **New models, confirmed 2026-11-30** (backend.md B-decision 1). Reasoning: `Font.font_id` is required/unique and `DownloadFont` assumes Monotype; mixing them risks the FLUX+ gate and the Monotype list. Proposal in [backend.md](backend.md) §2: new `WebFontFamily` + `WebFontFile` models, reusing `Locale`.
 3. ~~**Wait on file open.**~~ **Confirmed 2026-11-30: 3 s, only when the cache is empty.** With a cache, `isWebFont` already knows the catalog families (§8.2), so file open does not wait at all.
-4. ~~**Existing fonts: bundled baseline, catalog fonts additional.**~~ **Confirmed 2026-11-30.** The fonts already in `webFonts.ts` stay bundled and are never migrated; the catalog only adds fonts, and new fonts go only to the catalog once this ships. Why: the bundled list is what offline first launch and old files rely on (§2.3), and the identity rule in §8.2 means a catalog mistake cannot break a shipped font. **Later migration stays open without duplicates:** an existing font can be added to flux-id under its bundled `postscriptName`; the client collapses the two into one entry, and from then on its display name, preview, languages and visibility are managed in the admin without a release. Its identity fields stay pinned to the bundled copy, which keeps serving offline first launch. Removing bundled entries would be a separate decision, only once every supported version reads the catalog.
+4. ~~**Existing fonts: bundled baseline, catalog fonts additional.**~~ **Confirmed 2026-11-30.** The fonts already in `webFonts.ts` stay bundled and are never removed; the catalog only adds fonts, and new fonts go only to the catalog once this ships. Why: the bundled list is what offline first launch and old files rely on (§2.3), and the identity rule in §8.2 means a catalog mistake cannot break a shipped font. **Later migration stays open without duplicates** (§14): an existing font can be added to flux-id under its bundled `postscriptName`; the client collapses the two into one entry, and from then on its display name, preview, languages and visibility are managed in the admin without a release. Its identity fields stay pinned to the bundled copy, which keeps serving offline first launch. Removing bundled entries would be a separate decision, only once every supported version reads the catalog.
 5. ~~**`fontkitError`.**~~ **Automatic, confirmed 2026-11-30** ([backend.md](backend.md) §4.4, B-decision 3): flux-id flags CID-keyed CFF files, the cause found in the bundled Glow Sans fonts; checkbox as override; no Node.
 6. ~~**Refresh cadence.**~~ **Confirmed 2026-11-30: once per startup.** A language switch needs no refetch: the endpoint returns every language and the client filters (§7, backend.md §5).
 
 ## 12. Risks & follow-ups
 
 - **A bad entry is live for everyone immediately.** Mitigation: validation on publish, staging first, `hidden` as the kill switch (S6).
-- **Family must match what the machine resolves.** Web text-to-path sends the family to the machine, which finds the pushed file by name; validation compares against the file's name table, but fonts with conflicting name records (e.g. `ProperScript`) still need a hardware check.
+- **Family must match what the machine resolves (`'1.0'` converter only).** With the older `'1.0'` setting, or when fontkit fails, web text-to-path sends the family to the machine, which finds the pushed file by name; validation compares against the file's name table, but fonts with conflicting name records (e.g. `ProperScript`) still need a hardware check.
 - **§8.3 narrows offline fallback.** An unknown non-Google family in an offline-opened file is no longer rewritten. That leaves it rendering in the browser fallback instead of a chosen Google fallback font — acceptable since the attribute is preserved and the font resolves once online.
 - **Cache poisoning / stale cache.** Only shape-validated responses are stored; a bad response never replaces a good cache.
 - **Follow-up:** the three hard-coded bucket URLs (§2.2) could become one constant; not required by this design.
 - **Follow-up (pre-existing, found while testing):** `webFonts.applyStyle` skips a family once one face is added (`appliedFontFamilies` is keyed by family), so only the first weight of a multi-weight family gets `@font-face` and the canvas synthesizes the others. Affects bundled and catalog families alike; key it on family + weight + italic.
 - **Follow-up (pre-existing):** some older flux-id uploads in `beam-studio-web` (e.g. `font-preview/monotype/Adorn-Banners.png`) are stored with a server-side encryption that fails even a credentialed `HeadObject`, so they cannot be downloaded. Current flux-id uploads are `AES256` and public (probe 2026-12-01).
 - **Offline files:** fonts and previews live only in the browser HTTP cache (S3 sends no `Cache-Control`; the web service worker precaches build assets only). On staging the font kept rendering offline while its preview broke, as bundled previews do. A Workbox runtime-caching rule for `beam-studio-web*` would make offline behaviour predictable for all web fonts — a separate change.
+- ~~**Follow-up (pre-existing, found while planning §14):** `webFonts.ts` gave `Carlito-Regular` the family `carlito` while its file and the other three Carlito styles say `Carlito`, so the menu listed two Carlito families.~~ **Fixed 2026-12-02** (`Carlito`, §14 M1). Known issue: texts saved as `carlito` are no longer recognized as a web font by the exact-name detection (`detection.ts` `isWebFont`) — online Beam Studio may also request it from Google Fonts, offline with a catalog cached the fallback may switch those texts to another font — and a default font saved as `carlito` shows no styles in Settings. Picking Carlito again fixes both; no alias was kept, by choice.
+- ~~**Follow-up (pre-existing, found while planning §14):** 20 bundled entries share 10 `.ttc` collection files, but only the two GenSenRounded Regular entries set `collectionIdx`.~~ **Fixed in the bundled list 2026-12-02 (#1078).** Every collection holds the TW face at index 0 and the JP face at 1 (read from all ten files); the JP face covers ~24.5k codepoints, all also in TW, which has 6.6–8.3k more, and ~145 kanji map to Japanese-specific glyphs (真 清 税 説 …). The two indexes that were set were swapped, and the rest defaulted to 0, so fontkit (text-to-path on web and desktop — the default converter — and the unsupported-character check) read the TW face for every JP family and the JP face for GenSenRounded TW Regular — wrong glyph forms, and thousands of characters misjudged as supported or not. All 20 now set TW = 0, JP = 1, pinned by a test. Not reachable from here: the browser's `@font-face` cannot select a face in a `.ttc`, so on-canvas rendering of JP families still shows face 0 — since this fix the canvas and the converted path visibly differ for them (真 with a 匕 top on canvas, 十 in the path; checked 2026-12-02). The planned fix is data-only, with M4: upload each JP face as its own single-face file and point the catalog rows at it (`fileName` is an identity field, so only once the bundled entries are gone); the `'1.0'` machine converter picks the face by family name and was already right. The catalog has a `collectionIdx` field since flux-id #705, filled for these 20 entries by its migration; the client still takes the bundled value (the bundled entry wins the merge, §8.2) and does not read the catalog's yet — the remaining M4 step.
 - **Staging:** flux-id's test deploy redeploys id-test on every PR event (Dependabot included), so check which branch is deployed before testing; `beam-studio-web-test` got the production CORS rule on 2026-12-01.
 
 ## 13. Test plan
@@ -250,3 +253,36 @@ Unknown `version` → ignore the response, keep the cache. Unknown fields → ig
 | S6 | Manual: hide a family, reopen an old file |
 | S7 | Manual: previous release against the published catalog |
 | S1 | flux-id admin tests for the rejection cases; uploading the November files on staging reproduces the 14 previews and the name report |
+
+## 14. Migrating the bundled fonts (follow-up, started 2026-12-01)
+
+**Goal.** Give every bundled web font a catalog entry, so its display name, preview, languages and visibility can be changed in the admin without a release — with **no visible change on the day of the import**. The bundled list stays as it is: it is still the offline baseline and what older versions use (§11 decision 4).
+
+**Current state** (`main` at b491254ab, checked 2026-12-01): 186 files in 129 families in `webFonts.ts`; all 186 font files and all 113 previews exist in `beam-studio-web` (anonymous `HEAD`); 81 families have a display name in `fontNameMap.ts`, the other 48 show their family; 6 files are `fontkitError` (Glow Sans); no two files share family + weight + italic; no two PostScript names collide. `beam-studio-web-test` holds none of these files.
+
+**Why not the admin.** The admin derives identity from the font file (backend.md §4.2), which is right for new fonts and wrong here: saved files and the client's identity rule (§8.2) use the bundled strings, and some are not names the file declares (`allura`, `carlito`, `passengers script`). The admin would reject them, and for 32 families it would generate a new preview over today's hand-made one (their preview key is not `<family>.svg`, e.g. `allura` → `Allura.svg`).
+
+**Import rules** — copy, never re-derive:
+
+| Field | Source |
+|---|---|
+| `family`, `postscript_name`, `style`, `weight`, `italic` | `webFonts.ts`, verbatim |
+| `font_file` | existing key `fonts/<fileName>`; nothing is uploaded |
+| `fontkit_error` | `webFonts.ts` |
+| `supported_lang` | `supportLangs` from `webFonts.ts` (all 186 have one); missing `Locale` rows are created. flux-id stores languages **per family** while `webFonts.ts` sets them per file, so the import takes the family's first file: files of one family must agree. One family did not — `irohamaru` Regular had `zh-tw`, its Bold `zh-tw, ja` — which left Bold out of the Japanese menu after the import; fixed 2026-12-02 by giving the family `ja, zh-tw` in the admin and adding `ja` to Regular in `webFonts.ts` (#1078). Check with a per-family comparison of every field that becomes per-family. |
+| `display_name` | `fontNameMap.ts`, else the family (what `getFontName` shows today) |
+| `preview_img` | the existing key from `fontPreviewSrc.ts`, with `preview_is_manual = true` so flux-id never regenerates it; families without a preview get none, also `preview_is_manual = true`, so they keep showing as text |
+| `enabled` | `true` |
+
+With these, the client merge (§8.2) finds equal identity and equal presentation for every entry, so the menu does not change. Only the preview URL's form changes (path-style, backend.md §5) — same object.
+
+**Tools.**
+1. A one-off export, kept outside the repo: it cuts the `bundledFonts` array out of `webFonts.ts` and evaluates it with `ts-node` together with `fontNameMap.ts` and `fontPreviewSrc.ts`, so the JSON reads exactly what the app reads (an earlier regex count missed 8 previews whose URL sits on the next line). The JSON is committed next to the flux-id command, which runs it on the server; a later flux-id PR deletes both after the production run.
+2. flux-id: `manage.py import_bundled_web_fonts <json> [--dry-run] [--only <family,…>]`. `--only` limits the run to the listed families (staging, where only a sample is in the bucket; or one family at a time). One transaction (one catalog version change), skips PostScript names it already imported (safe to re-run), checks every key with `HeadObject`, and prints a report: rows to create, keys missing, families skipped, and — for information only — files whose own name table does not declare the bundled family.
+3. Verification: compare the catalog response with the exported JSON, field by field, for every imported PostScript name. Equal fields mean the merge is a no-op by construction.
+
+**Open decisions (M).**
+1. ~~**`carlito` / `Carlito`.**~~ **Settled 2026-12-02, revised the same day: fix the typo and import `Carlito-Regular` as `Carlito`.** The files settle what it is: all four Carlito files declare `Carlito` (Mac and Windows records), so `carlito` was a typo in `webFonts.ts`, not a second family (Regular's own PostScript name is `Carlito`, while the bundled entry keeps `Carlito-Regular`). First proposed: skip it, since the client ignores a catalog entry whose family differs from the bundled one; with the typo fixed in the same release, the entry matches. The command still merges families that differ only by case under the spelling with the most files, and reports each moved file. Known issue for texts saved as `carlito`: §12.
+2. ~~**Staging.**~~ **Settled 2026-12-02.** id-test's bucket has none of the files: copy a sample (a multi-weight family, one with a mismatched preview key, one without a preview, a Glow Sans file, `Carlito`) into `beam-studio-web-test` and import with `--only` (the sampled families) there; production gets a `--dry-run` first, then the full run.
+3. ~~**Running it in production.**~~ **Settled 2026-12-02, done the same day:** `manage.py` on the production server after flux-id's deploy (`docker compose exec -T web uv run manage.py import_bundled_web_fonts …`). Dry run: 128 families, 186 files, nothing missing, skipped or renamed, 20 `.ttc` entries reported; the real run matched it. The live catalog was then compared with the export field by field: 185 of 186 equal, the remaining one is the `irohamaru` language difference above, fixed in the admin. Staging (id-test) was rehearsed first with a 7-family sample (`--only`).
+4. **Removing the bundled list (planned later; not in #1078, decided 2026-12-02).** Offline, the bundled list provides names, not usable fonts: the files were never bundled, and canvas rendering, previews and text-to-path (fontkit) all fetch them from S3, so offline only browser-cached fonts work, with or without the list (only the `'1.0'` machine converter can reuse a file already on the machine). Its remaining value is listing fonts and recognizing saved files on a first launch with no cached catalog — and the latter is covered by the §8.3 guard. The new risk removal adds is that a first launch then depends on flux-id answering once, even when S3 works. A local test against the production catalog with the list emptied (2026-12-02) showed the menu, rendering and conversion working from the catalog alone. Caching font files for offline use (Workbox, §12) is the real offline improvement, with or without the list. Once the catalog holds every bundled font, `webFonts.ts` could drop its list so fonts are managed only in flux-id. This reverses §11 decision 4, so it needs, before it ships: the client reading the catalog's `collectionIdx` for catalog-only fonts (the field itself exists since flux-id #705, §12); accepting that a first launch with no cached catalog — offline, or flux-id down — has no web fonts at all (saved files keep their attributes, §8.3, but render in a fallback). Older app versions keep their own bundled list and are unaffected.

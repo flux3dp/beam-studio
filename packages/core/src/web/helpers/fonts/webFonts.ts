@@ -17,7 +17,7 @@ const bundledFonts: WebFont[] = [
   },
   // Carlito
   {
-    family: 'carlito',
+    family: 'Carlito',
     fileName: 'Carlito-Regular.ttf',
     italic: false,
     postscriptName: 'Carlito-Regular',
@@ -553,6 +553,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenYoGothic TW
   {
+    collectionIdx: 0,
     family: 'GenYoGothic TW',
     fileName: 'GenYoGothic-R.ttc',
     italic: false,
@@ -562,6 +563,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenYoGothic TW',
     fileName: 'GenYoGothic-B.ttc',
     italic: false,
@@ -572,6 +574,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenYoGothic JP
   {
+    collectionIdx: 1,
     family: 'GenYoGothic JP',
     fileName: 'GenYoGothic-R.ttc',
     italic: false,
@@ -581,6 +584,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenYoGothic JP',
     fileName: 'GenYoGothic-B.ttc',
     italic: false,
@@ -591,6 +595,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenRyuMin TW
   {
+    collectionIdx: 0,
     family: 'GenRyuMin TW',
     fileName: 'GenRyuMin-R.ttc',
     italic: false,
@@ -600,6 +605,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenRyuMin TW',
     fileName: 'GenRyuMin-B.ttc',
     italic: false,
@@ -610,6 +616,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenRyuMin JP
   {
+    collectionIdx: 1,
     family: 'GenRyuMin JP',
     fileName: 'GenRyuMin-R.ttc',
     italic: false,
@@ -619,6 +626,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenRyuMin JP',
     fileName: 'GenRyuMin-B.ttc',
     italic: false,
@@ -629,6 +637,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenWanMin TW
   {
+    collectionIdx: 0,
     family: 'GenWanMin TW',
     fileName: 'GenWanMin-R.ttc',
     italic: false,
@@ -638,6 +647,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenWanMin TW',
     fileName: 'GenWanMin-SB.ttc',
     italic: false,
@@ -648,6 +658,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenWanMin JP
   {
+    collectionIdx: 1,
     family: 'GenWanMin JP',
     fileName: 'GenWanMin-R.ttc',
     italic: false,
@@ -657,6 +668,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenWanMin JP',
     fileName: 'GenWanMin-SB.ttc',
     italic: false,
@@ -667,6 +679,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenSekiGothic TW
   {
+    collectionIdx: 0,
     family: 'GenSekiGothic TW',
     fileName: 'GenSekiGothic-R.ttc',
     italic: false,
@@ -676,6 +689,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenSekiGothic TW',
     fileName: 'GenSekiGothic-B.ttc',
     italic: false,
@@ -686,6 +700,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenSekiGothic JP
   {
+    collectionIdx: 1,
     family: 'GenSekiGothic JP',
     fileName: 'GenSekiGothic-R.ttc',
     italic: false,
@@ -695,6 +710,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenSekiGothic JP',
     fileName: 'GenSekiGothic-B.ttc',
     italic: false,
@@ -705,7 +721,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenSenRounded TW
   {
-    collectionIdx: 1,
+    collectionIdx: 0,
     family: 'GenSenRounded TW',
     fileName: 'GenSenRounded-R.ttc',
     italic: false,
@@ -715,6 +731,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenSenRounded TW',
     fileName: 'GenSenRounded-B.ttc',
     italic: false,
@@ -725,7 +742,7 @@ const bundledFonts: WebFont[] = [
   },
   // GenSenRounded JP
   {
-    collectionIdx: 0,
+    collectionIdx: 1,
     family: 'GenSenRounded JP',
     fileName: 'GenSenRounded-R.ttc',
     italic: false,
@@ -735,6 +752,7 @@ const bundledFonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenSenRounded JP',
     fileName: 'GenSenRounded-B.ttc',
     italic: false,
@@ -1284,7 +1302,7 @@ const bundledFonts: WebFont[] = [
     italic: false,
     postscriptName: 'irohamaru',
     style: 'Regular',
-    supportLangs: ['zh-tw'],
+    supportLangs: ['zh-tw', 'ja'],
     weight: 400,
   },
   {

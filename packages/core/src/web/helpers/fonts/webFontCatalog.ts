@@ -6,6 +6,7 @@
  * list; the network refresh runs once per app start and never replaces a good cache with a bad response.
  */
 import { axiosFluxId } from '@core/helpers/api/flux-id';
+import type { ResponseWithError } from '@core/helpers/api/flux-id';
 import storage from '@core/implementations/storage';
 import type { WebFontCatalogEntry } from '@core/interfaces/IFont';
 
@@ -86,7 +87,14 @@ let refreshPromise: null | Promise<null | WebFontCatalogEntry[]> = null;
 export const refresh = (): Promise<null | WebFontCatalogEntry[]> => {
   refreshPromise ??= (async () => {
     try {
-      const { data } = await axiosFluxId.get(CATALOG_PATH);
+      // axiosFluxId resolves failed requests to `{ error }` instead of rejecting (flux-id/base.ts interceptor).
+      const { data, error } = (await axiosFluxId.get(CATALOG_PATH)) as ResponseWithError;
+
+      if (error) {
+        console.warn('Failed to fetch the web font catalog', error);
+
+        return null;
+      }
 
       if (!data || data.version !== CATALOG_VERSION || !Array.isArray(data.fonts)) {
         console.warn('Ignoring web font catalog with unexpected shape or version', data?.version);
