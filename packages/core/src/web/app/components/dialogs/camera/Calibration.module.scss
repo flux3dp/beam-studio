@@ -4,3 +4,19 @@
   color: variables.$primary-blue;
   cursor: pointer;
 }
+
+.tagFigure {
+  width: 100%;
+  min-height: 225px;
+  max-height: 400px;
+}
+
+// the size and frame of the shared PointIndicator it replaces
+.tagIndicator {
+  display: flex;
+  justify-content: center;
+  width: min(100%, 25vw);
+  aspect-ratio: 16 / 9;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+}

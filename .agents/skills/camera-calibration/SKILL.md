@@ -128,7 +128,7 @@ No dragging: after the engraving a `ProcessingDialog` step finds the marks and s
   the next command, and uploaded parameters are gone with the old connection. A dead backend rejects at once
   through `onFatal`. Specs that drive the real api must wait a tick after calling it.
 - The matcher uses `k`, `d` and the mark positions only, never the stored `rvec`/`tvec`, and assumes the
-  image is not rotated by 90 / 180 degrees against the bed (Promark's `rotate180` is why it is not wired).
+  image is not rotated by 90 / 180 degrees against the bed. Promark does not use it (ArUco tags, below).
 - Per machine: `fbm2` 16 marks, own rounds, backend residual limit, four quadrant solves
   (`common/autoSolvePnP.ts`, shared with the wide-angle camera; `EXPOSURE_ROUNDS` in `Beamo2Calibration.tsx`); laser head 8 marks, `EXPOSURE_ROUNDS` / `R_MAX_MM` at the top of
   the dialog file, `cameraIndex: 0`; `ado1` 8 marks, own rounds, one automatic step per height; wide-angle
@@ -193,12 +193,31 @@ AUTO_SOLVE_PNP_x + SOLVE_OTHER_PNP + CHECK_PNP → SOLVE_EXTRINSIC_REGRESSION �
 
 **PromarkCalibration** (V3, `fpm1`): params from localStorage (`promarkDataStore`), passed as `currentData`.
 Starts at PRE_CHESSBOARD with a **Skip** button (when `currentData`) → PUT_PAPER. CALIBRATION(`Calibration`)
-→ PUT_PAPER → SOLVE_PNP → CHECK_PNP → `promarkDataStore.set`. Has a `with/without_promark_safe_plus` toggle
-and supports an embedded `renderWrapper` (used by `InitializeMachine/Promark/InitCameraCalibration`).
-PUT_PAPER engraves `assets/fcode/promark-calibration-<width>.bvg` via `loadCameraCalibrationTask(model, width)`
-(`helpers/device/promark/calibration.ts`; widths 70/110/150/200/220, each with matching
-`promarkPnPPoints[width]` in `fisheyeCameraConstants.ts` for SolvePnP). A UV source engraves at its weakest
-output: `frequency = UV_FREQUENCY_LIMIT.max`, `power = UV_POWER_LIMIT.min` (`helpers/layer/uvPowerFrequency.ts`).
+→ PUT_PAPER → AUTO_SOLVE_PNP → CHECK_PNP → `promarkDataStore.set`. Has a `with/without_promark_safe_plus`
+toggle and supports an embedded `renderWrapper` (used by `InitializeMachine/Promark/InitCameraCalibration`;
+the automatic step's `ProcessingDialog` shows as a modal over it). PRD `docs/prd/auto-solve-pnp-promark.md`.
+- Marks are four inverted ArUco tags (`DICT_4X4_50`, ids 0 / 1 / 2 / 3 top-left / top-right / bottom-left /
+  bottom-right), 20 mm, engraved bright on black card: dots show at 2 to 3 px on this camera, too small.
+  `helpers/device/promark/calibration-tags.ts` holds the layout per field width (`TAG_LAYOUT`, 70/110/150/200/220),
+  the tag paths in cell units, `buildTagScene` (the Swiftray scene; dark fill, Swiftray skips near-white fills),
+  `getTagCorners`, `getTagOuterCorners` and `pairTags`. **Every layout stays symmetric about the field centre**:
+  the burn spread grows each tag by about 0.3 mm per side and only a symmetric layout cancels it out of the
+  pose (the spec checks it). PUT_PAPER engraves it via `loadCameraCalibrationTagTask(model, width)`
+  (`helpers/device/promark/calibration.ts`); `getTagLayerParams` sets power / speed per laser source at a 0.03 mm
+  fill interval (MOPA 100 W 60 % / 3000 mm/s measured; UV at its weakest output, `UV_FREQUENCY_LIMIT.max` /
+  `UV_POWER_LIMIT.min`). `doPromarkCalibration` returns when the engraving has finished.
+- AUTO_SOLVE_PNP: `webcamHelper.connectWebcam` → one `getPicture({ rotate180 })` → `end` →
+  `cameraCalibrationApi.autoPnPTags` (fluxghost `auto_pnp_tags`, every tag with corners clockwise from its own
+  top-left, undistorted) → `pairTags` → `solvePnPCalculate(0, 16 corners, nominal bed corners)` → CHECK_PNP.
+  No old-backend branch (Promark is desktop only, which ships its fluxghost); rms is logged, not gated (a tag
+  cannot be a stray, and the rms carries the burn spread and the `k` / `d` fit). The step is replaced in the
+  step history, not pushed (`leaveAutoStep`), so Back never runs it again. Missing tag → PUT_PAPER +
+  `showNotEnoughMarksAlert` (found of 4); repeated id → `auto_solve_pnp_duplicate_tags` (fresh sheet).
+- The manual SOLVE_PNP and CHECK_PNP use the four outer tag corners. After a missing tag, `pairTags` returns
+  `initialPoints` (found tags' outer corners as detected, a missing one from an affine fit to the found corners)
+  and SolvePnP starts from them without corner finding — never let the corner finding run on a tag sheet: it
+  snaps to screw holes, reflections and dark tag cells. `useCamera` hands `firstImageArgs` to the first picture
+  on both the device and the USB path. Spec: `PromarkCalibration.spec.tsx`, `calibration-tags.spec.ts`.
 
 **Calibration task files**: the PUT_PAPER tasks are pre-exported fcode in `assets/fcode/*.fc`, sent by
 `deviceMaster.doCalibration` (which adds `IGNORE_AIR_ASSIST_WARNING` to v2+ FILE metadata at send time).
@@ -264,9 +283,9 @@ on Save writes that sum and clears pnc.
 - `common/checkpointData.ts` — `getCheckpointData`, `applyCheckpointData`
 - `AdorCalibration/{index,AdorCalibration,CalibrateChessBoard,utils}.tsx` (`utils.ts`: `calibrateWithDevicePictures`, `calibrateFromDevicePictures`, `saveCheckPoint`, `getMaterialHeight`)
 - `common/autoLocateMarks.ts` (+ spec), `common/showHighResidualAlert.ts`
-- `beamo2Calibration/{index,Beamo2Calibration}.tsx`, `common/autoSolvePnP.ts` (+ spec), `WideAngleCamera/index.tsx` (+ spec), `PromarkCalibration.tsx`
+- `beamo2Calibration/{index,Beamo2Calibration}.tsx`, `common/autoSolvePnP.ts` (+ spec), `WideAngleCamera/index.tsx` (+ spec), `PromarkCalibration.tsx` (+ spec)
 - `ManualConfiguration/{ManualConfiguration,CameraTab,FisheyeOffsetBlock,RegionOffsetGrid,LegacyCameraBlock,ModulesTab,PrintAndCutTab}.tsx`, `store.ts`, `offsetParams.ts` — PRD `docs/prd/manual-calibration-config.md`
-- `interfaces/FisheyePreview.d.ts`, `helpers/api/camera-calibration.ts`, `helpers/device/jsonDataHelper.ts`, `helpers/device/promark/promark-data-store.ts`, `helpers/device/promark/camera-rotation.ts`, `helpers/webcam-helper.ts`
+- `interfaces/FisheyePreview.d.ts`, `helpers/api/camera-calibration.ts`, `helpers/device/jsonDataHelper.ts`, `helpers/device/promark/promark-data-store.ts`, `helpers/device/promark/camera-rotation.ts`, `helpers/device/promark/calibration-tags.ts` (+ spec), `helpers/device/promark/calibration.ts`, `helpers/webcam-helper.ts`
 
 ## Maintenance
 

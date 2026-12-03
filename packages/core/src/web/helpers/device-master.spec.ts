@@ -586,4 +586,12 @@ describe('deviceMaster.doCalibration', () => {
     await deviceMaster.doCalibration({ blob: new Blob(['task']), lens, onProgress: jest.fn() });
     expect(deviceMaster.go).toHaveBeenCalledWith(patched, undefined, undefined, lens);
   });
+
+  test('passes the task time on to the start, so that Swiftray can report the progress', async () => {
+    const patched = new Blob(['patched task']);
+
+    mockAddFcodeMetadata.mockResolvedValue(patched);
+    await deviceMaster.doCalibration({ blob: new Blob(['task']), onProgress: jest.fn(), taskTime: 95 });
+    expect(deviceMaster.go).toHaveBeenCalledWith(patched, undefined, 95, undefined);
+  });
 });

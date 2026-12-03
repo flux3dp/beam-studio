@@ -39,12 +39,16 @@ interface Props {
   initialPoints?: Array<[number, number]>;
   initInterestArea?: { height: number; width: number; x: number; y: number };
   initPoseWithDefaultPoints?: boolean;
+  /** the first line of the instruction beside the photo; `calibration.solve_pnp_step1` by default */
+  instruction?: string;
   label?: string;
   onBack: () => void;
   onClose: (complete: boolean) => void;
   onNext: (rvec: number[][], tvec: number[][], imgPoints: Array<[number, number]>) => void;
   params: FisheyeCaliParameters;
   refPoints?: Array<[number, number]>;
+  /** replaces the PointIndicator beside the photo; gets the point being dragged and how to pick another */
+  renderPointIndicator?: (props: { currentIndex: number; onSelect: (index: number) => void }) => React.ReactNode;
   renderWrapper?: RenderWrapper;
   steps?: string[];
   title?: string;
@@ -68,12 +72,14 @@ const SolvePnP = ({
   initialPoints,
   initInterestArea,
   initPoseWithDefaultPoints,
+  instruction,
   label,
   onBack,
   onClose,
   onNext,
   params,
   refPoints = adorPnPPoints,
+  renderPointIndicator,
   renderWrapper,
   steps,
   title,
@@ -379,7 +385,7 @@ const SolvePnP = ({
     <>
       <div>
         <ol className={styles.steps}>
-          <li>{lang.calibration.solve_pnp_step1}</li>
+          <li>{instruction ?? lang.calibration.solve_pnp_step1}</li>
           {doorChecker && <li>{lang.calibration.solve_pnp_keep_door_closed}</li>}
         </ol>
         {steps && <StepProgress currentStep={currentStep ?? 0} steps={steps} />}
@@ -458,12 +464,16 @@ const SolvePnP = ({
           </Col>
         </Row>
       </div>
-      <PointIndicator
-        currentIndex={selectedPointIdx}
-        label={label}
-        onSelect={setSelectedPointIdx}
-        points={refPoints.length as 4 | 8}
-      />
+      {renderPointIndicator ? (
+        renderPointIndicator({ currentIndex: selectedPointIdx, onSelect: setSelectedPointIdx })
+      ) : (
+        <PointIndicator
+          currentIndex={selectedPointIdx}
+          label={label}
+          onSelect={setSelectedPointIdx}
+          points={refPoints.length as 4 | 8}
+        />
+      )}
     </Flex>
   );
   const imageDisplayNode = (

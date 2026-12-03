@@ -5,16 +5,18 @@ import { Checkbox, Segmented } from 'antd';
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
-import { promarkPnPPoints } from '@core/app/constants/fisheyeCameraConstants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { cameraCalibrationApi } from '@core/helpers/api/camera-calibration';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
-import { loadCameraCalibrationTask } from '@core/helpers/device/promark/calibration';
+import { loadCameraCalibrationTagTask } from '@core/helpers/device/promark/calibration';
+import { getTagOuterCorners, pairTags } from '@core/helpers/device/promark/calibration-tags';
 import { getInitialCameraRotation, isCameraRotated } from '@core/helpers/device/promark/camera-rotation';
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import deviceMaster from '@core/helpers/device-master';
+import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import useI18n from '@core/helpers/useI18n';
+import webcamHelper from '@core/helpers/webcam-helper';
 import type { FisheyeCameraParametersV3Cali } from '@core/interfaces/FisheyePreview';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { PromarkCameraParameters } from '@core/interfaces/Promark';
@@ -24,9 +26,12 @@ import Calibration from './common/Calibration';
 import CheckPnP from './common/CheckPnP';
 import downloadCalibrationFile from './common/downloadCalibrationFile';
 import Instruction from './common/Instruction';
+import ProcessingDialog from './common/ProcessingDialog';
+import showNotEnoughMarksAlert from './common/showNotEnoughMarksAlert';
 import SolvePnP from './common/SolvePnP';
 import Title from './common/Title';
 import type { RenderWrapper } from './common/types';
+import PromarkTagFigure from './PromarkTagFigure';
 
 /* eslint-disable perfectionist/sort-enums */
 enum Steps {
@@ -36,6 +41,7 @@ enum Steps {
   SOLVE_PNP_INSTRUCTION = 4,
   SOLVE_PNP = 5,
   CHECK_PNP = 6,
+  AUTO_SOLVE_PNP = 7,
 }
 /* eslint-enable perfectionist/sort-enums */
 
@@ -69,6 +75,16 @@ const PromarkCalibration = ({
   }, []);
   const step = useMemo(() => steps[steps.length - 1], [steps]);
   const setStep = useCallback((newStep: Steps) => setSteps((prev) => [...prev, newStep]), []);
+  // the automatic step runs once on mount, so it never stays in the history: Back from what follows returns to
+  // the paper step instead of shooting again
+  const leaveAutoStep = useCallback(
+    (next?: Steps) => setSteps((prev) => [...prev.slice(0, -1), ...(next ? [next] : [])]),
+    [],
+  );
+  const isUnmounted = useIsUnmounted();
+  const outerCorners = useMemo(() => getTagOuterCorners(workareaWidth), [workareaWidth]);
+  // where the manual steps start, set when they are chosen after a tag was missing
+  const manualInitialPoints = useRef<Array<[number, number]> | undefined>(undefined);
   const handleStepBack = useCallback(() => {
     const newSteps = [...steps];
 
@@ -189,7 +205,8 @@ const PromarkCalibration = ({
             id: PROGRESS_ID,
             message: tCali.drawing_calibration_image,
           });
-          await loadCameraCalibrationTask(model, workareaWidth);
+
+          const taskTime = await loadCameraCalibrationTagTask(model, workareaWidth);
 
           // the image must be marked with the document's lens, whatever was sent to the machine last
           const device = deviceMaster.currentDevice!.info;
@@ -199,10 +216,10 @@ const PromarkCalibration = ({
           }
 
           // and again with the start, which Swiftray applies in the same request
-          await deviceMaster.doPromarkCalibration(getJobLens(device));
+          await deviceMaster.doPromarkCalibration(getJobLens(device), taskTime);
         }
 
-        setStep(Steps.SOLVE_PNP_INSTRUCTION);
+        setStep(Steps.AUTO_SOLVE_PNP);
       } catch (err) {
         console.error(err);
 
@@ -250,21 +267,117 @@ const PromarkCalibration = ({
     );
   }
 
+  if (step === Steps.AUTO_SOLVE_PNP) {
+    return (
+      <ProcessingDialog
+        onClose={onClose}
+        onNext={() => {}}
+        process={async () => {
+          try {
+            progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: tCali.auto_solve_pnp_locating });
+
+            let pose: Awaited<ReturnType<typeof cameraCalibrationApi.solvePnPCalculate>> | undefined;
+            let failure: undefined | { found: number; initialPoints?: Array<[number, number]>; reason: string };
+
+            try {
+              await cameraCalibrationApi.updateData(calibratingParam.current);
+
+              const webcam = await webcamHelper.connectWebcam();
+              let imgBlob: Blob | undefined;
+
+              try {
+                imgBlob = await webcam?.getPicture({ rotate180 });
+              } finally {
+                webcam?.end();
+              }
+
+              if (isUnmounted.current) return;
+
+              const detected = imgBlob ? await cameraCalibrationApi.autoPnPTags(imgBlob) : undefined;
+
+              if (isUnmounted.current) return;
+
+              if (!detected?.success) {
+                failure = { found: 0, reason: detected?.reason ?? 'NO_IMAGE' };
+              } else {
+                const paired = pairTags(detected.tags, workareaWidth);
+
+                console.log('[auto solve pnp] promark', {
+                  rejected: detected.rejected,
+                  tags: detected.tags.map(({ id }) => id),
+                });
+
+                if (paired.success) {
+                  pose = await cameraCalibrationApi.solvePnPCalculate(0, paired.imgPoints, paired.refPoints);
+                  console.log('[auto solve pnp] promark corner rms', pose.data?.rms);
+                } else {
+                  failure = paired;
+                }
+              }
+            } finally {
+              progressCaller.popById(PROGRESS_ID);
+            }
+
+            if (isUnmounted.current) return;
+
+            if (failure) {
+              // rest on the paper step before the alert opens (see showNotEnoughMarksAlert)
+              leaveAutoStep();
+
+              if (failure.reason === 'NOT_ENOUGH_MARKS') {
+                const { initialPoints } = failure;
+
+                showNotEnoughMarksAlert({
+                  found: failure.found,
+                  onManual: () => {
+                    if (isUnmounted.current) return;
+
+                    // from the found tags; without them the manual steps find the corners themselves
+                    manualInitialPoints.current = initialPoints;
+                    setStep(Steps.SOLVE_PNP_INSTRUCTION);
+                  },
+                  total: outerCorners.length,
+                });
+              } else if (failure.reason === 'DUPLICATE_TAG') {
+                alertCaller.popUpError({ message: tCali.auto_solve_pnp_duplicate_tags });
+              } else {
+                alertCaller.popUpError({ message: `${tCali.failed_to_calibrate_with_pictures} (${failure.reason})` });
+              }
+
+              return;
+            }
+
+            if (!pose?.success) throw new Error('solvePnPCalculate failed');
+
+            updateParam({ rvec: pose.data.rvec, tvec: pose.data.tvec });
+            leaveAutoStep(Steps.CHECK_PNP);
+          } catch (error) {
+            console.error('Auto solve pnp failed', error);
+
+            if (isUnmounted.current) return;
+
+            // never leave this step spinning: the paper step can start it again
+            alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
+            leaveAutoStep();
+          }
+        }}
+      />
+    );
+  }
+
   if (step === Steps.SOLVE_PNP_INSTRUCTION) {
     return (
       <Instruction
-        animationSrcs={[
-          { src: 'video/promark-calibration/3-align.webm', type: 'video/webm' },
-          { src: 'video/promark-calibration/3-align.mp4', type: 'video/mp4' },
-        ]}
         buttons={[
           { label: tCali.back, onClick: handleStepBack },
           { label: tCali.next, onClick: () => setStep(Steps.SOLVE_PNP), type: 'primary' },
         ]}
+        // stands in for the dot animation of the former flow until a tag one exists
+        contentAfterAnimation={<PromarkTagFigure width={workareaWidth} />}
         onClose={() => onClose(false)}
         renderWrapper={renderWrapper}
-        steps={[tCali.solve_pnp_step1, tCali.solve_pnp_step2]}
-        title={tCali.solve_pnp_title}
+        steps={[tCali.promark_align_corners_step, tCali.solve_pnp_step2]}
+        title={tCali.promark_align_corners_title}
       />
     );
   }
@@ -275,10 +388,14 @@ const PromarkCalibration = ({
         cameraSource={{ rotate180, source: 'usb' }}
         dh={0}
         hasNext
+        initialPoints={manualInitialPoints.current}
+        instruction={tCali.promark_align_corners_step}
         onBack={handleStepBack}
         onClose={onClose}
-        onNext={async (rvec, tvec) => {
+        onNext={async (rvec, tvec, imgPoints) => {
           progressCaller.openNonstopProgress({ id: PROGRESS_ID, message: lang.device.processing });
+          // Back from the check step returns to the points as corrected, not as first placed
+          manualInitialPoints.current = imgPoints;
           updateParam({ rvec, tvec });
           console.log('calibratingParam.current', calibratingParam.current);
           progressCaller.popById(PROGRESS_ID);
@@ -286,8 +403,12 @@ const PromarkCalibration = ({
           setStep(Steps.CHECK_PNP);
         }}
         params={calibratingParam.current}
-        refPoints={promarkPnPPoints[workareaWidth]}
+        refPoints={outerCorners}
+        renderPointIndicator={({ currentIndex, onSelect }) => (
+          <PromarkTagFigure onSelect={onSelect} selectedIndex={currentIndex} width={workareaWidth} />
+        )}
         renderWrapper={renderWrapper}
+        title={tCali.promark_align_corners_title}
         titleLink={tCali.promark_help_link}
       />
     );
@@ -316,7 +437,7 @@ const PromarkCalibration = ({
           onClose(true);
         }}
         params={params}
-        points={promarkPnPPoints[workareaWidth]}
+        points={outerCorners}
         renderWrapper={renderWrapper}
       />
     );

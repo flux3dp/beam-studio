@@ -125,6 +125,20 @@ describe('test useCamera', () => {
     expect(mockConnectCamera).not.toHaveBeenCalled();
   });
 
+  test('usb camera hands the first picture its arguments, as the device camera does', async () => {
+    mockGetPicture.mockResolvedValue('mock-blob');
+    mockConnectWebcam.mockResolvedValue({ end: jest.fn(), getPicture: mockGetPicture });
+    mockHandleImg.mockReturnValue(true);
+
+    render(
+      <MockComponent
+        handleImg={mockHandleImg}
+        options={{ firstImageArgs: { shouldFindCorners: false }, source: 'usb' }}
+      />,
+    );
+    await waitFor(() => expect(mockHandleImg).toHaveBeenCalledWith('mock-blob', { shouldFindCorners: false }));
+  });
+
   test('handleTakePicture', async () => {
     mockGetExposureSettings.mockResolvedValue({ max: 1000, min: 50, step: 1, value: 100 });
     mockTakeOnePicture.mockResolvedValue({ imgBlob: new Blob() });
@@ -185,6 +199,21 @@ describe('test useCamera', () => {
     expect(mockTakeOnePicture).toHaveBeenCalledTimes(3);
     expect(mockHandleImg).toHaveBeenCalledTimes(1);
     expect(mockPopUpError).not.toHaveBeenCalled();
+  });
+
+  test('a retry keeps the arguments of the picture it retries', async () => {
+    mockGetPicture.mockResolvedValueOnce(undefined).mockResolvedValue('mock-blob');
+    mockConnectWebcam.mockResolvedValue({ end: jest.fn(), getPicture: mockGetPicture });
+    mockHandleImg.mockReturnValue(true);
+
+    render(
+      <MockComponent
+        handleImg={mockHandleImg}
+        options={{ firstImageArgs: { shouldFindCorners: false }, source: 'usb' }}
+      />,
+    );
+    await waitFor(() => expect(mockHandleImg).toHaveBeenCalledWith('mock-blob', { shouldFindCorners: false }));
+    expect(mockGetPicture).toHaveBeenCalledTimes(2);
   });
 
   test('unstable handle image', async () => {

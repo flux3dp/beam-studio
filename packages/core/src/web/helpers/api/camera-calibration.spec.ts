@@ -94,6 +94,48 @@ describe('cameraCalibrationApi command queue', () => {
   });
 });
 
+describe('cameraCalibrationApi autoPnPTags', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  test('uploads the frame and returns the tags', async () => {
+    const promise = cameraCalibrationApi.autoPnPTags(img);
+
+    await flush();
+    expect(mockSend).toHaveBeenLastCalledWith(`auto_pnp_tags ${img.size}`);
+    socketOptions.onMessage({ status: 'continue' });
+    expect(mockSend).toHaveBeenLastCalledWith(img);
+
+    const tags = [
+      {
+        corners: [
+          [1, 2],
+          [3, 2],
+          [3, 4],
+          [1, 4],
+        ],
+        id: 8,
+      },
+    ];
+
+    socketOptions.onMessage({ rejected: 3, status: 'ok', tags });
+    expect(await promise).toEqual({ rejected: 3, success: true, tags });
+  });
+
+  test('passes NO_DATA on and rejects on an error reply', async () => {
+    const noData = cameraCalibrationApi.autoPnPTags(img);
+
+    await flush();
+    socketOptions.onMessage({ info: 'NO_DATA', reason: 'No calibration data found', status: 'fail' });
+    expect(await noData).toEqual({ reason: 'NO_DATA', success: false });
+
+    const error = cameraCalibrationApi.autoPnPTags(img);
+
+    await flush();
+    socketOptions.onMessage(unknownCommand);
+    await expect(error).rejects.toEqual(unknownCommand);
+  });
+});
+
 describe('cameraCalibrationApi remapImage', () => {
   beforeEach(() => jest.clearAllMocks());
 

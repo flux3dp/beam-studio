@@ -1063,6 +1063,7 @@ export interface ILang {
     at_lower_height: string;
     auto_solve_pnp_calibrate_manually: string;
     auto_solve_pnp_continue_anyway: string;
+    auto_solve_pnp_duplicate_tags: string;
     auto_solve_pnp_high_residual: string;
     auto_solve_pnp_high_residual_advanced: string;
     auto_solve_pnp_locating: string;
@@ -1155,6 +1156,8 @@ export interface ILang {
       hexa: string;
     };
     preparing_to_take_picture: string;
+    promark_align_corners_step: string;
+    promark_align_corners_title: string;
     promark_help_link: string;
     put_charuco: string;
     put_charuco_1: string;

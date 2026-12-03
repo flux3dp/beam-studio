@@ -406,6 +406,35 @@ class CameraCalibrationApi {
     });
 
   /**
+   * Promark: find the ArUco calibration tags in one frame (fluxghost 2.5.9). Every tag found comes back, a
+   * repeated id included, with its corners clockwise from the tag's own top-left, in the px space
+   * `solvePnPCalculate` takes. Promark runs only in the desktop app, whose fluxghost always has the command.
+   */
+  autoPnPTags = (
+    img: Blob,
+  ): Promise<
+    | { reason: string; success: false }
+    | { rejected: number; success: true; tags: Array<{ corners: Array<[number, number]>; id: number }> }
+  > =>
+    this.enqueue((resolve, reject) => {
+      this.events.onMessage = (response) => {
+        if (response.status === 'continue') {
+          this.ws.send(img);
+        } else if (response.status === 'ok') {
+          resolve({ rejected: response.rejected, success: true, tags: response.tags });
+        } else if (response.status === 'fail') {
+          resolve({ reason: response.info ?? response.reason, success: false });
+        } else {
+          reject(response);
+        }
+      };
+      this.events.onError = (response) => reject(response);
+      this.events.onFatal = (response) => reject(response);
+
+      this.ws.send(`auto_pnp_tags ${img.size}`);
+    });
+
+  /**
    * Tell which blob is which mark. `blobs` and `weak` are one `autoPnPDetect` result per exposure;
    * `points` comes back ordered like `refPoints` and feeds `solvePnPCalculate`. `filled` counts the
    * marks that were only found among the weak candidates, next to their predicted position.
