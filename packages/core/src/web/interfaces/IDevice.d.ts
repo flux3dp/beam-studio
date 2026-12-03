@@ -9,6 +9,8 @@ export type FirmwareType = 'firmware' | 'headboard' | 'mainboard';
 export interface IDeviceInfo {
   addr: string;
   alive: boolean;
+  /** How Swiftray reaches the machine. Only Swiftray devices report it; missing means Wi-Fi. */
+  connectionType?: 'USB' | 'Wifi';
   error_label: never;
   hashed_serial?: string;
   ipaddr: string;
