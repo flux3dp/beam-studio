@@ -83,3 +83,36 @@ describe('Control.galvoExec', () => {
     await expect(control.galvoExec({})).rejects.toThrow();
   });
 });
+
+describe('Control.addTask', () => {
+  test('an overflowing queue drops the tasks still waiting, not the one in flight', async () => {
+    const control = new Control('uuid');
+    let finishInFlight: (value: string) => void = () => {};
+    const inFlight = control.addTask(() => new Promise<string>((resolve) => (finishInFlight = resolve)));
+    const ran: number[] = [];
+    const waiting = Array.from({ length: 31 }, (_, i) =>
+      control.addTask(async () => {
+        ran.push(i);
+
+        return i;
+      }),
+    );
+    const late = control.addTask(async () => 'late');
+
+    // the 32nd addTask found 31 waiting and dropped them
+    await Promise.all(waiting.map((p) => expect(p).rejects.toThrow('TASK_QUEUE_OVERFLOW')));
+    // the task in flight was not reset: the late one waits for it instead of going out on top of it
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ran).toEqual([]);
+
+    let lateDone = false;
+
+    late.then(() => (lateDone = true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(lateDone).toBe(false);
+
+    finishInFlight('in flight');
+    await expect(inFlight).resolves.toBe('in flight');
+    await expect(late).resolves.toBe('late');
+  });
+});

@@ -104,10 +104,17 @@ class Control extends EventEmitter implements IControlSocket {
     if (this.invalidationReason) return Promise.reject(this.invalidationReason);
 
     if (this.taskQueue.length > MAX_TASK_QUEUE) {
-      console.error(`Control ${this.uuid} task queue exceeds max queue length. Clear queue and then send task`);
+      console.error(`Control ${this.uuid} task queue exceeds max queue length. Dropping the tasks still waiting`);
+
+      // Only those still waiting. The task in flight has a command out and has to get its answer
+      // before the next one goes: resetting it here let the next command go out on top of it, the
+      // two answers interleaved, and the device dropped the connection (a monitor asking for the
+      // file info of every file in a full folder at once). The dropped ones are told, so nothing
+      // waits forever on them.
+      const dropped = this.taskQueue;
+
       this.taskQueue = [];
-      this.currentTask = undefined;
-      this.isProcessingTask = false;
+      dropped.forEach(({ reject }) => reject(new Error('TASK_QUEUE_OVERFLOW')));
     }
 
     return new Promise<any>((resolve, reject) => {
@@ -1677,12 +1684,14 @@ class Control extends EventEmitter implements IControlSocket {
     return this.useRawLineCheckCommand(command);
   };
 
-  rawSetLaser = (args: { on: boolean; s?: number }) => {
+  rawSetLaser = (args: { dynamic?: boolean; on: boolean; s?: number }) => {
     if (this.mode !== 'raw') {
       throw new Error(ErrorConstants.CONTROL_SOCKET_MODE_ERROR);
     }
 
-    let command = args.on ? 'M3' : 'M5';
+    // M4 in laser mode ($32=1) scales the power with the current speed and drops it when the
+    // gantry stops; M3 keeps it at S even while stopped.
+    let command = args.on ? (args.dynamic ? 'M4' : 'M3') : 'M5';
 
     if (typeof args.s !== 'undefined') {
       command += `S${args.s}`;

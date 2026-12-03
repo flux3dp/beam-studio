@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 
@@ -216,5 +216,31 @@ describe('test MonitorFilelist', () => {
 
     await waitFor(() => expect(mockLs).toHaveBeenCalledWith('Recent'));
     expect(container.querySelectorAll('[class*="container"] > *')).toHaveLength(0);
+  });
+
+  test('a failed listing is tried again a moment later, as after a reconnect', async () => {
+    jest.useFakeTimers();
+    mockLs.mockRejectedValueOnce(new Error('reconnecting')).mockResolvedValueOnce({
+      directories: [],
+      files: ['fa', 'fb'],
+    });
+
+    const { queryByText } = render(
+      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+        <MonitorFilelist path="Recent" />
+      </MonitorContext>,
+    );
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+    expect(mockLs).toHaveBeenCalledTimes(1);
+    expect(queryByText('Recent/fa')).not.toBeInTheDocument();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2000);
+    });
+    expect(mockLs).toHaveBeenCalledTimes(2);
+    expect(queryByText('Recent/fa')).toBeInTheDocument();
+    jest.useRealTimers();
   });
 });

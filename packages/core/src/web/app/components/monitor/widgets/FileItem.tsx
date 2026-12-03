@@ -5,8 +5,8 @@ import classNames from 'classnames';
 
 import { ItemType } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
-import deviceMaster from '@core/helpers/device-master';
 
+import { loadFileInfo } from './fileInfoLoader';
 import styles from './FileItem.module.scss';
 
 const maxFileNameLength = 12;
@@ -30,8 +30,8 @@ const FileItem = ({ fileName, path }: Props): React.JSX.Element => {
   const [state, setState] = useState<State>({});
 
   useEffect(() => {
-    const getStates = async () => {
-      const res = await deviceMaster.fileInfo(path, fileName);
+    // One file at a time across the monitor (see fileInfoLoader); dropped if this item goes first.
+    const cancel = loadFileInfo(path, fileName, (res) => {
       let imgSrc: string;
 
       if (res && res[2] instanceof Blob) {
@@ -46,9 +46,9 @@ const FileItem = ({ fileName, path }: Props): React.JSX.Element => {
         fileInfo: res as [string, { [key: string]: number | string }, Blob, { [key: string]: number | string }],
         imgSrc,
       });
-    };
+    });
 
-    getStates();
+    return cancel;
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [path, fileName]);
 

@@ -15,6 +15,9 @@ interface Props {
   path: string;
 }
 
+const LS_RETRIES = 3;
+const LS_RETRY_DELAY_MS = 2000;
+
 const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
   const containerRef = useRef<HTMLDivElement>(null);
   const doUsbExist = useRef<boolean | undefined>(undefined);
@@ -47,15 +50,31 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     }
   };
 
-  const updateContents = async () => {
+  // The listing being retried, so a newer one (another folder, a refresh) can call it off.
+  const retryTimer = useRef<NodeJS.Timeout | null>(null);
+
+  const updateContents = async (attempt = 0) => {
+    if (retryTimer.current) {
+      clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    }
+
+    // A failed or foreign listing is usually the control socket reconnecting: try again a moment
+    // later rather than right after it comes back, a few times, then leave the list empty.
+    const retryLater = () => {
+      setContents({ directories: [], files: [], path });
+
+      if (attempt < LS_RETRIES) {
+        retryTimer.current = setTimeout(() => updateContents(attempt + 1), LS_RETRY_DELAY_MS);
+      }
+    };
     let res: { directories?: string[]; error?: string; files?: string[] };
 
     try {
       res = await DeviceMaster.ls(path);
     } catch (error) {
-      // e.g. the control socket is being reconnected; an empty list until the next update
       console.error('Failed to list', path, error);
-      setContents({ directories: [], files: [], path });
+      retryLater();
 
       return;
     }
@@ -68,8 +87,15 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     }
 
     // An "ok" that is not this listing (seen while the monitor reconnects) carries neither array.
-    const directories = Array.isArray(res?.directories) ? [...res.directories] : [];
-    const files = Array.isArray(res?.files) ? res.files : [];
+    if (!Array.isArray(res?.directories) || !Array.isArray(res?.files)) {
+      console.error('Not a listing of', path, res);
+      retryLater();
+
+      return;
+    }
+
+    const directories = [...res.directories];
+    const { files } = res;
 
     if (doUsbExist.current === undefined && path === '') {
       await checkUsbDirectoryExistance();
@@ -88,6 +114,10 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
 
   useEffect(() => {
     updateContents();
+
+    return () => {
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+    };
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [path]);
   useEffect(() => {
