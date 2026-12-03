@@ -28,6 +28,14 @@ const mockShowLoadingWindow = jest.fn();
 jest.mock('@core/app/actions/dialog-caller', () => ({ showLoadingWindow: () => mockShowLoadingWindow() }));
 jest.mock('@core/helpers/hashHelper', () => ({ getHomePage: () => '#/studio/beambox' }));
 
+const mockDownloadErrorLog = jest.fn();
+
+jest.mock('@core/helpers/output-error', () => ({ downloadErrorLog: () => mockDownloadErrorLog() }));
+
+const mockOpen = jest.fn();
+
+jest.mock('@core/implementations/browser', () => ({ open: (...args: unknown[]) => mockOpen(...args) }));
+
 const beamGo = { model: 'fbg1', name: 'BeamGo-1', uuid: 'beamgo', version: 'V2.0.79' } as IDeviceInfo;
 
 describe('ConnectBeamGo', () => {
@@ -71,11 +79,25 @@ describe('ConnectBeamGo', () => {
   ] as const)('%s failure shows its own message and never offers Finish', (failure, message) => {
     mockTest = { device: beamGo, failure, step: 'failed' };
 
-    const { getByText, queryByText } = render(<ConnectBeamGo />);
+    const { container, getByText, queryByText } = render(<ConnectBeamGo />);
 
     expect(getByText(message)).toBeTruthy();
     expect(queryByText('Start Creating!')).toBeNull();
     expect(getByText('Retry')).toBeTruthy();
+    // Only an unreachable Swiftray points to support; the others are fixed at the machine
+    expect(!!container.querySelector('#beamgo-export-report')).toBe(failure === 'swiftray');
+  });
+
+  test('A: a persistent Swiftray failure can export a bug report and contact support', () => {
+    mockTest = { failure: 'swiftray', step: 'failed' };
+
+    const { getByText } = render(<ConnectBeamGo />);
+
+    expect(getByText('If this keeps happening, export a bug report and send it to our support team.')).toBeTruthy();
+    fireEvent.click(getByText('Export Bug Report'));
+    expect(mockDownloadErrorLog).toHaveBeenCalledTimes(1);
+    fireEvent.click(getByText('Contact Support'));
+    expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/requests/new');
   });
 
   test('completed shows the firmware and finishes with the device', async () => {

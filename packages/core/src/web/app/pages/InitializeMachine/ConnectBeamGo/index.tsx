@@ -5,11 +5,14 @@ import classNames from 'classnames';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import testInfoStyles from '@core/app/components/settings/categories/Connection/TestInfo.module.scss';
 import { getHomePage } from '@core/helpers/hashHelper';
+import OutputError from '@core/helpers/output-error';
 import useI18n from '@core/helpers/useI18n';
+import browser from '@core/implementations/browser';
 
 import SetupPageLayout from '../Components/SetupPageLayout';
 import UsbConnectionImage from '../Components/UsbConnectionImage';
 import styles from '../ConnectionPage.module.scss';
+import hintStyles from '../ConnectMachineIp/components/Hint.module.scss';
 import { finishWithDevice } from '../ConnectMachineIp/utils/finishWithDevice';
 
 import type { BeamGoTest } from './useBeamGoConnectionTest';
@@ -39,7 +42,7 @@ const getStatuses = (test: BeamGoTest): [string, string, string] => {
 };
 
 const ConnectBeamGo = (): React.JSX.Element => {
-  const { beamgo, initialize: tInit } = useI18n();
+  const { beamgo, initialize: tInit, topbar } = useI18n();
   const t = beamgo.connection;
   const { start, test } = useBeamGoConnectionTest();
   const [serviceStatus, deviceStatus, connectStatus] = getStatuses(test);
@@ -96,7 +99,26 @@ const ConnectBeamGo = (): React.JSX.Element => {
         </div>
         {test.step === 'failed' && (
           <div className={styles.contents} id="beamgo-failure">
-            {test.failure === 'swiftray' && <div>{t.failed_service}</div>}
+            {test.failure === 'swiftray' && (
+              <>
+                <div>{t.failed_service}</div>
+                {/* Restarting cannot fix a Swiftray that never starts, so give a way out to support. */}
+                <div>{t.failed_service_persist}</div>
+                <div>
+                  <span className={hintStyles.link} id="beamgo-export-report" onClick={OutputError.downloadErrorLog}>
+                    {t.export_report}
+                  </span>
+                  {' · '}
+                  <span
+                    className={hintStyles.link}
+                    id="beamgo-contact-support"
+                    onClick={() => browser.open(topbar.menu.link.contact_us)}
+                  >
+                    {t.contact_support}
+                  </span>
+                </div>
+              </>
+            )}
             {test.failure === 'connect' && <div>{t.failed_connect}</div>}
             {test.failure === 'not-found' && (
               <>
