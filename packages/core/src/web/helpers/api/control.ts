@@ -1913,6 +1913,69 @@ class Control extends EventEmitter implements IControlSocket {
     });
   };
 
+  /**
+   * HEXA G: reads the SP100 distance sensor from its stream. With the stream on (`M136P309Q1`) the machine
+   * pushes `[SP100:n=3,x=361.352,y=94.750,z=114.488,d=1838,s=0,t=30]` about every 30 ms by itself, so nothing
+   * is sent here: the next `samples` good lines are taken. `d` is the distance in 0.1 mm, `x` / `y` / `z` the
+   * gantry position the reading was taken at. A line cut or merged in transit is passed over.
+   */
+  rawReadSp100 = (
+    samples: number,
+    timeout = 10000,
+  ): Promise<Array<{ distance: number; x: number; y: number; z: number }>> => {
+    if (this.mode !== 'raw') {
+      throw new Error(ErrorConstants.CONTROL_SOCKET_MODE_ERROR);
+    }
+
+    return new Promise((resolve, reject) => {
+      const timeoutTimer = this.setTimeoutTimer(reject, timeout);
+      const readings: Array<{ distance: number; x: number; y: number; z: number }> = [];
+      let buffer = '';
+
+      this.on(EVENT_COMMAND_MESSAGE, (response) => {
+        if (response?.status !== 'raw') return;
+
+        buffer += response.text.replaceAll('\0', '');
+
+        // no '[' inside: of two lines run together, the cut-off first one is dropped and the whole second one kept
+        const lines = [...buffer.matchAll(/\[SP100:([^[\]]*)\]/g)];
+
+        buffer = buffer.slice(buffer.lastIndexOf(']') + 1);
+        lines.forEach(([, body]) => {
+          const fields = Object.fromEntries(body.split(',').map((kv) => kv.split('=')));
+          const [d, x, y, z] = [Number(fields.d), Number(fields.x), Number(fields.y), Number(fields.z)];
+
+          // s is the sensor's own status, 0 = a good reading; d = 0 is a failed one
+          if (fields.s === '0' && d > 0 && [x, y, z].every(Number.isFinite)) {
+            readings.push({ distance: d / 10, x, y, z });
+          }
+        });
+
+        if (readings.length >= samples) {
+          clearTimeout(timeoutTimer);
+          this.removeCommandListeners();
+          resolve(readings.slice(0, samples));
+        }
+      });
+      this.setDefaultErrorResponse(reject, timeoutTimer);
+      this.setDefaultFatalResponse(reject, timeoutTimer);
+    });
+  };
+
+  /**
+   * The machine's cached sensor report, outside raw mode and also while a job runs: `z_pos` among others.
+   * Nothing is measured for it; `sample_distance` in it is the last value the sensor stream left behind.
+   */
+  getI2cSensorReport = async (): Promise<Record<string, number>> => {
+    const { response } = await this.useWaitOKResponse('play get get_i2c_sensor_report');
+    const value = String(response?.value ?? '');
+    const start = value.indexOf('{');
+
+    if (start < 0) throw new Error(`Unreadable sensor report: ${value}`);
+
+    return JSON.parse(value.slice(start)) as Record<string, number>;
+  };
+
   rawGetStatePos = (): Promise<{ a: number; x: number; y: number; z: number }> => {
     if (this.mode !== 'raw') {
       throw new Error(ErrorConstants.CONTROL_SOCKET_MODE_ERROR);

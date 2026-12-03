@@ -7,20 +7,32 @@ export const slotGrid = (widthMm: number, heightMm: number): { cols: number; row
   rows: Math.max(0, Math.floor((heightMm - 2 * BOARD_MARGIN_MM) / SLOT_SIZE_MM)),
 });
 
-export const makeBoard = (index: number, widthMm: number, heightMm: number): Board => {
+export const makeBoard = (
+  index: number,
+  widthMm: number,
+  heightMm: number,
+  origin: { x: number; y: number } = { x: 0, y: 0 },
+): Board => {
   const { cols, rows } = slotGrid(widthMm, heightMm);
   const slots: Slot[] = Array.from({ length: cols * rows }, (_, i) => ({ n: i + 1, state: 'free' }));
 
-  return { heightMm, index, slots, widthMm };
+  return { heightMm, index, origin, slots, widthMm };
 };
+
+/**
+ * Where to put a board for a head: far enough right and down that the head reaches all of it (file
+ * coordinates stay positive, with room for the gantry's approach) and the distance sensor can be brought
+ * over its top edge.
+ */
+export const defaultBoardOrigin = (toolheadShift: { x: number; y: number }): { x: number; y: number } => ({
+  x: Math.round((Math.max(0, toolheadShift.x) + 10) * 10) / 10,
+  y: Math.round((Math.max(0, toolheadShift.y) + 5) * 10) / 10,
+});
 
 /** The next slot a coupon goes to: the lowest free one, or null when the board is full. */
 export const nextFreeSlot = (board: Board): null | number => board.slots.find((s) => s.state === 'free')?.n ?? null;
 
-/**
- * Top left corner of a slot, in mm from the board's top left corner. The board sits at the bed's top left,
- * so adding where that corner is on the bed gives bed coordinates.
- */
+/** Top left corner of a slot, in mm from the board's top left corner; add `board.origin` for the bed. */
 export const slotOrigin = (board: Board, n: number): { x: number; y: number } => {
   const { cols } = slotGrid(board.widthMm, board.heightMm);
 

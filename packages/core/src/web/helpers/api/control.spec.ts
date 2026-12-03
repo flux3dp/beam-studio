@@ -116,3 +116,66 @@ describe('Control.addTask', () => {
     await expect(late).resolves.toBe('late');
   });
 });
+
+describe('Control.rawReadSp100', () => {
+  const makeControl = () => {
+    const control = new Control('uuid');
+    let listener: (response: any) => void = () => {};
+
+    (control as any).mode = 'raw';
+    jest.spyOn(control, 'on').mockImplementation(((event: string, cb: any) => {
+      if (event === 'command-message') listener = cb;
+
+      return control;
+    }) as any);
+    jest.spyOn(control, 'removeCommandListeners').mockImplementation(() => {});
+
+    return { control, push: (text: string) => listener({ status: 'raw', text }) };
+  };
+
+  test('takes the lines the machine pushes by itself, in 0.1 mm, with the gantry position', async () => {
+    const { control, push } = makeControl();
+    const reading = control.rawReadSp100(2);
+
+    push('[SP100:n=3,x=361.352,y=94.750,z=114.488,d=1838,s=0,t=30]\r\n');
+    push('[SP100:n=3,x=361.352,y=94.750,z=114.488,d=1837,s=0,t=30]\r\n[SP100:n=3,x=1,y=2,z=3,d=1,s=0,t=30]');
+    await expect(reading).resolves.toEqual([
+      { distance: 183.8, x: 361.352, y: 94.75, z: 114.488 },
+      { distance: 183.7, x: 361.352, y: 94.75, z: 114.488 },
+    ]);
+  });
+
+  test('passes over failed readings and lines cut or merged in transit', async () => {
+    const { control, push } = makeControl();
+    const reading = control.rawReadSp100(2);
+
+    push('[SP100:n=3,x=1,y=2,z=3,d=0,s=0,t=30]');
+    push('[SP100:n=3,x=1,y=2,z=3,d=1800,s=4,t=30]');
+    // two lines run together: the first lost its end, the second is whole
+    push('[SP100:n=3,x=1,y=2,z=3,d=18[SP100:n=3,x=1,y=2,z=3,d=1900,s=0,t=30]');
+    push('[SP100:n=3,x=1,y');
+    push('=2,z=3,d=2012,s=0,t=30]');
+    await expect(reading).resolves.toEqual([
+      { distance: 190, x: 1, y: 2, z: 3 },
+      { distance: 201.2, x: 1, y: 2, z: 3 },
+    ]);
+  });
+
+  test('is refused outside raw mode', () => {
+    const control = new Control('uuid');
+
+    expect(() => control.rawReadSp100(1)).toThrow();
+  });
+});
+
+describe('Control.getI2cSensorReport', () => {
+  test('reads the json out of the "ok {...}" value', async () => {
+    const control = new Control('uuid');
+
+    jest
+      .spyOn(control, 'useWaitOKResponse')
+      .mockResolvedValue({ data: [], response: { status: 'ok', value: 'ok {"z_pos": 97.98, "sample_distance": 1836}' } });
+    await expect(control.getI2cSensorReport()).resolves.toEqual({ sample_distance: 1836, z_pos: 97.98 });
+    expect(control.useWaitOKResponse).toHaveBeenCalledWith('play get get_i2c_sensor_report');
+  });
+});

@@ -1,0 +1,306 @@
+import deviceConstants from '@core/app/constants/device-constants';
+import type Control from '@core/helpers/api/control';
+import deviceMaster from '@core/helpers/device-master';
+import type { FisheyeCameraParameters, PerspectiveGrid } from '@core/interfaces/FisheyePreview';
+
+import type { Head } from './types';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface MachineSettings {
+  /** the head's focus distance as the machine has it stored */
+  moduleFocusMm: number;
+  /** nozzle coordinates = file coordinates + this */
+  toolheadShift: Point;
+}
+
+export type JobOutcome = { reason: string; state: 'failed' } | { state: 'completed' };
+
+export interface MachinePhoto {
+  blob: Blob;
+  /** pixels per mm of the top-down image */
+  dpmm: number;
+  /** bed position (nozzle coordinates) of the image's top left pixel */
+  origin: Point;
+}
+
+/**
+ * Everything the parameter test asks of the machine. Positions are nozzle coordinates in mm. The flow in
+ * runFlow.ts only talks to this, so it can be run against a stand-in.
+ */
+export interface MachineApi {
+  abortJob: () => Promise<void>;
+  /** Raw mode, homed, ready to move. */
+  beginMotion: () => Promise<void>;
+  /** Refuses with a ParameterTestError unless the machine is idle and carries the head. */
+  checkReady: (head: Head) => Promise<void>;
+  endMotion: () => Promise<void>;
+  /** Puts the distance sensor over a point, autofocuses there, and reads the distance afterwards. */
+  focusAt: (point: Point) => Promise<{ readingMm: number; z: number }>;
+  /** Reads the distance over each point, the platform staying where it is. */
+  measure: (points: Point[]) => Promise<number[]>;
+  /** Top-down photo of the area around a point with the head camera. */
+  photograph: (point: Point, exposure: number) => Promise<MachinePhoto>;
+  /** The platform's Z, readable while a job runs. */
+  readZ: () => Promise<number>;
+  readSettings: (head: Head) => Promise<MachineSettings>;
+  /** Uploads and starts a task. */
+  startJob: (task: Blob) => Promise<void>;
+  /** Resolves when the job ends, one way or the other; `onTick` is called about once a second. */
+  waitJob: (onTick: (status: { progress: number; running: boolean }) => Promise<'abort' | void> | void) => Promise<JobOutcome>;
+}
+
+export class ParameterTestError extends Error {
+  constructor(
+    public code: 'camera' | 'focus' | 'height' | 'job' | 'module' | 'motion' | 'not-idle' | 'sensor',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** sensor = head + this (set per machine at the factory; the same for every head) */
+const SENSOR_OFFSET: Point = { x: -75.1, y: 2.5 };
+/** The head camera looks at x -180..0, y 0..145 mm from the gantry position. */
+const CAMERA_GRID: PerspectiveGrid = { x: [-180, 0, 10], y: [0, 145, 10] };
+const CAMERA_DPMM = 10;
+const FEED = 6000;
+/** After a move has arrived: the gantry still rings (a reading taken at once wandered by 0.6 mm). */
+const SETTLE_MS = 1000;
+const SAMPLES = 5;
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const median = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const getControl = async (): Promise<Control> => (await deviceMaster.getControl()) as unknown as Control;
+/** Runs one control command through the socket's queue, so it never goes out on top of another. */
+const raw = async (command: string, timeout?: number): Promise<string> => {
+  const control = await getControl();
+
+  return control.addTask(control.useRawWaitOKResponse, command, timeout);
+};
+
+let position: Point = { x: 0, y: 0 };
+let fisheyeParams: FisheyeCameraParameters | undefined;
+
+/**
+ * A move's `ok` only says it was queued. So: the move's own time with margin, then the controller's position
+ * until it is the target, then the settle time.
+ */
+const moveTo = async (target: Point): Promise<void> => {
+  const distance = Math.hypot(target.x - position.x, target.y - position.y);
+
+  await deviceMaster.rawMove({ f: FEED, x: target.x, y: target.y });
+  await sleep((distance / FEED) * 60000 * 1.3 + 500);
+
+  const deadline = Date.now() + 15000;
+
+  for (;;) {
+    const { x, y } = await deviceMaster.rawGetStatePos();
+
+    if (Math.abs(x - target.x) < 0.01 && Math.abs(y - target.y) < 0.01) break;
+
+    if (Date.now() > deadline) {
+      throw new ParameterTestError('motion', `龍門沒有到達 (${target.x.toFixed(1)}, ${target.y.toFixed(1)})`);
+    }
+
+    await sleep(200);
+  }
+
+  position = target;
+  await sleep(SETTLE_MS);
+};
+
+const readDistance = async (gantry: Point): Promise<{ distance: number; z: number }> => {
+  const control = await getControl();
+  const readings = await control.addTask(control.rawReadSp100, SAMPLES);
+
+  if (readings.some((r) => Math.abs(r.x - gantry.x) > 0.01 || Math.abs(r.y - gantry.y) > 0.01)) {
+    throw new ParameterTestError('sensor', '量測時龍門位置變動');
+  }
+
+  return { distance: median(readings.map((r) => r.distance)), z: readings[0].z };
+};
+
+const sensorOver = (point: Point): Point => ({ x: point.x - SENSOR_OFFSET.x, y: point.y - SENSOR_OFFSET.y });
+
+/** Z settled: the autofocus answers `ok` at once and moves afterwards. */
+const waitZStill = async (): Promise<number> => {
+  const deadline = Date.now() + 90000;
+  let last = Number.NaN;
+  let since = Date.now();
+
+  for (;;) {
+    const { z } = await deviceMaster.rawGetStatePos();
+
+    if (z !== last) {
+      last = z;
+      since = Date.now();
+    } else if (Date.now() - since >= 1000) {
+      return z;
+    }
+
+    if (Date.now() > deadline) throw new ParameterTestError('focus', '對焦沒有在 90 秒內完成');
+
+    await sleep(300);
+  }
+};
+
+const parseSetting = (res: { status: string; value?: string }): any => {
+  try {
+    return JSON.parse(res.value ?? '');
+  } catch {
+    return null;
+  }
+};
+
+export const machineApi: MachineApi = {
+  abortJob: async () => {
+    await deviceMaster.stop();
+    await deviceMaster.quit();
+  },
+  beginMotion: async () => {
+    // the camera parameters come over the control connection, which raw mode then holds
+    fisheyeParams ??= await deviceMaster.fetchFisheyeParams();
+    await deviceMaster.enterRawMode();
+    // Always from a known origin: after a restart the controller's coordinates are wherever it woke up.
+    await deviceMaster.rawHome();
+    position = { x: 0, y: 0 };
+  },
+  checkReady: async (head) => {
+    const report = await deviceMaster.getReport();
+
+    if (report.st_id !== deviceConstants.status.IDLE) {
+      throw new ParameterTestError('not-idle', `機器不是閒置狀態（${report.st_label}）`);
+    }
+
+    // What the machine reports for a galvo head has not been checked on every firmware: only a head that is
+    // clearly the other one is refused.
+    const headType = String((await deviceMaster.getDeviceDetailInfo()).head_type ?? '').toUpperCase();
+    const other = head === 'GALVO_CO2' ? 'MOPA' : 'CO2';
+
+    if (headType.includes(other)) {
+      throw new ParameterTestError('module', `機器上裝的是 ${headType}，和這份記錄的振鏡頭不符`);
+    }
+  },
+  endMotion: async () => {
+    try {
+      await raw('M136P309Q0', 5000);
+      await raw('M136P305Q0', 5000);
+    } catch (error) {
+      console.warn('Failed to switch the distance sensor off', error);
+    }
+
+    await deviceMaster.endSubTask();
+  },
+  focusAt: async (point) => {
+    const gantry = sensorOver(point);
+
+    await moveTo(gantry);
+    // The stream has to be off around the autofocus: it turns the measuring light on by itself.
+    await raw('M136P309Q0', 5000).catch(() => {});
+    await raw('M137P179Q1', 20000);
+
+    const z = await waitZStill();
+
+    await raw('M136P305Q1');
+    await raw('M136P309Q1');
+
+    const { distance } = await readDistance(gantry);
+
+    return { readingMm: distance, z };
+  },
+  measure: async (points) => {
+    const result: number[] = [];
+
+    for (const point of points) {
+      const gantry = sensorOver(point);
+
+      await moveTo(gantry);
+      result.push((await readDistance(gantry)).distance);
+    }
+
+    return result;
+  },
+  photograph: async (point, exposure) => {
+    // the point in the middle of what the camera sees, the gantry kept on the bed
+    const gantry = { x: Math.max(0, point.x + 90), y: Math.max(0, point.y - 72) };
+
+    await moveTo(gantry);
+    await deviceMaster.connectCamera();
+
+    if (!fisheyeParams || !(await deviceMaster.setFisheyeParam(fisheyeParams))) {
+      throw new ParameterTestError('camera', '無法設定相機參數');
+    }
+
+    if (!(await deviceMaster.setFisheyePerspectiveGrid(CAMERA_GRID))) {
+      throw new ParameterTestError('camera', '無法設定相機範圍');
+    }
+
+    await deviceMaster.setCameraExposure(exposure);
+    await sleep(1500);
+    // the first frame after an exposure change still carries the old exposure
+    await deviceMaster.takeOnePicture({ dpmm: CAMERA_DPMM });
+
+    const picture = await deviceMaster.takeOnePicture({ dpmm: CAMERA_DPMM });
+
+    if (!picture?.imgBlob) throw new ParameterTestError('camera', '相機沒有回傳影像');
+
+    return {
+      blob: picture.imgBlob,
+      dpmm: CAMERA_DPMM,
+      origin: { x: gantry.x + CAMERA_GRID.x[0], y: gantry.y + CAMERA_GRID.y[0] },
+    };
+  },
+  readSettings: async (head) => {
+    const shift = parseSetting(await deviceMaster.getDeviceSetting('toolhead_shift'))?.[head];
+    const galvo = parseSetting(await deviceMaster.getDeviceSetting(head === 'GALVO_CO2' ? 'galvo_co2' : 'galvo_mopa'));
+
+    if (!Array.isArray(shift) || typeof galvo?.focusHeight !== 'number') {
+      throw new ParameterTestError('module', '讀不到機器上的模組偏移或對焦距離設定');
+    }
+
+    return { moduleFocusMm: galvo.focusHeight, toolheadShift: { x: Number(shift[0]), y: Number(shift[1]) } };
+  },
+  readZ: async () => {
+    const control = await getControl();
+    const report = await control.addTask(control.getI2cSensorReport);
+
+    if (typeof report.z_pos !== 'number') throw new ParameterTestError('height', '讀不到平台高度');
+
+    return report.z_pos;
+  },
+  startJob: async (task) => {
+    await deviceMaster.go(task);
+  },
+  waitJob: async (onTick) => {
+    const { status } = deviceConstants;
+
+    for (;;) {
+      await sleep(1000);
+
+      const report = await deviceMaster.getReport();
+      const id = report.st_id;
+
+      if (id === status.COMPLETED) {
+        await deviceMaster.quit();
+
+        return { state: 'completed' };
+      }
+
+      if (id === status.ABORTED || id === status.IDLE) return { reason: '工作被中止', state: 'failed' };
+
+      if (id >= status.PAUSED && id < status.COMPLETED) return { reason: `機器暫停（${report.st_label}）`, state: 'failed' };
+
+      if (id === status.ALARM || id === status.FATAL || report.error?.length) {
+        return { reason: `機器回報錯誤：${[report.st_label, ...(report.error ?? [])].join(' ')}`, state: 'failed' };
+      }
+
+      const verdict = await onTick({ progress: Number(report.prog ?? 0), running: id === status.RUNNING });
+
+      if (verdict === 'abort') return { reason: '', state: 'failed' };
+    }
+  },
+};

@@ -17,6 +17,11 @@ export interface Slot {
 
 export interface Board {
   heightMm: number;
+  /**
+   * Where the board's top left corner sits on the bed, in nozzle coordinates (mm). A galvo head only reaches
+   * the part of the bed its module offset leaves it, so the board cannot simply go into the bed's corner.
+   */
+  origin: { x: number; y: number };
   /** 1 for the first board of the record; a new board resets the slots */
   index: number;
   slots: Slot[];

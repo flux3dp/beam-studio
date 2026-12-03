@@ -1,4 +1,4 @@
-import { makeBoard, nextFreeSlot, skipSlot, slotGrid, slotOrigin, useSlot } from './slots';
+import { defaultBoardOrigin, makeBoard, nextFreeSlot, skipSlot, slotGrid, slotOrigin, useSlot } from './slots';
 
 describe('test parameter test slots', () => {
   test('a board is cut into 60 mm slots inside a 5 mm margin', () => {
@@ -28,6 +28,13 @@ describe('test parameter test slots', () => {
       { n: 2, state: 'skipped' },
       { n: 3, state: 'free' },
     ]);
+  });
+
+  test('a board goes where the head reaches all of it', () => {
+    // CO2: file x 0 is nozzle x 96.28; its y offset is negative, so the bed edge decides
+    expect(defaultBoardOrigin({ x: 96.28, y: -12.66 })).toEqual({ x: 106.3, y: 5 });
+    expect(defaultBoardOrigin({ x: 243, y: -1 })).toEqual({ x: 253, y: 5 });
+    expect(makeBoard(1, 200, 130, { x: 253, y: 5 }).origin).toEqual({ x: 253, y: 5 });
   });
 
   test('a full board offers nothing', () => {

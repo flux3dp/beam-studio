@@ -30,7 +30,11 @@ interface State {
 
 interface Actions {
   addMachinePhoto: (couponId: string, exposure: number, file: string) => void;
-  addRecord: (head: Head, material: TestRecord['material'], board: { heightMm: number; widthMm: number }) => string;
+  addRecord: (
+    head: Head,
+    material: TestRecord['material'],
+    board: { heightMm: number; origin: { x: number; y: number }; widthMm: number },
+  ) => string;
   /** Marks a coupon as not usable; its test goes back to "invalid" unless another coupon already answered it. */
   invalidateCoupon: (couponId: string, reason: string) => void;
   judgeCoupon: (couponId: string, judgement: Judgement) => void;
@@ -108,7 +112,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
     );
   const updateTest = (record: TestRecord, testId: string, patch: Partial<TestEntry>): TestRecord => ({
     ...record,
-    tests: { ...record.tests, [testId]: { coupons: [], state: 'todo', ...record.tests[testId], ...patch } },
+    tests: { ...record.tests, [testId]: { ...(record.tests[testId] ?? { coupons: [], state: 'todo' }), ...patch } },
   });
 
   return {
@@ -139,7 +143,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
 
       const createdAt = now();
       const record: TestRecord = {
-        board: makeBoard(1, board.widthMm, board.heightMm),
+        board: makeBoard(1, board.widthMm, board.heightMm, board.origin),
         coupons: {},
         createdAt,
         head,
@@ -187,7 +191,10 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
     },
     records: {},
     replaceBoard: (widthMm, heightMm) =>
-      update((record) => ({ ...record, board: makeBoard(record.board.index + 1, widthMm, heightMm) })),
+      update((record) => ({
+        ...record,
+        board: makeBoard(record.board.index + 1, widthMm, heightMm, record.board.origin),
+      })),
     setActive: (activeId) => set({ activeId }),
     setFocus: (couponId, focus) => updateCoupon(couponId, { focus }),
     setPhonePhoto: (couponId, file) => {

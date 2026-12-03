@@ -24,7 +24,7 @@ describe('test parameter test store', () => {
     mockLoadRecords.mockReturnValue([]);
     mockSaveRecord.mockResolvedValue(undefined);
     store().open(machine);
-    store().addRecord('GALVO_CO2', { name: '密集板', thicknessMm: 3 }, { heightMm: 130, widthMm: 200 });
+    store().addRecord('GALVO_CO2', { name: '密集板', thicknessMm: 3 }, { heightMm: 130, origin: { x: 106.3, y: 5 }, widthMm: 200 });
   });
 
   test('a new record belongs to the machine, starts with a free board, and is written to disk', () => {
@@ -37,7 +37,9 @@ describe('test parameter test store', () => {
     const first = store().activeId;
 
     store().setActive(null);
-    expect(store().addRecord('GALVO_CO2', { name: '密集板', thicknessMm: 3 }, { heightMm: 10, widthMm: 10 })).toBe(first);
+    expect(store().addRecord('GALVO_CO2', { name: '密集板', thicknessMm: 3 }, { heightMm: 10, origin: { x: 0, y: 0 }, widthMm: 10 })).toBe(
+      first,
+    );
     expect(Object.keys(store().records)).toHaveLength(1);
   });
 
@@ -61,6 +63,7 @@ describe('test parameter test store', () => {
     expect(store().startCoupon('1-1', plan, axes)).toBeNull();
     store().replaceBoard(200, 130);
     expect(record().board.index).toBe(2);
+    expect(record().board.origin).toEqual({ x: 106.3, y: 5 });
     expect(store().startCoupon('1-1', plan, axes)!.id).toBe('1-1-b2s1');
   });
 
