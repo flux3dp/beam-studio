@@ -1,0 +1,40 @@
+import { makeBoard, nextFreeSlot, skipSlot, slotGrid, slotOrigin, useSlot } from './slots';
+
+describe('test parameter test slots', () => {
+  test('a board is cut into 60 mm slots inside a 5 mm margin', () => {
+    expect(slotGrid(200, 130)).toEqual({ cols: 3, rows: 2 });
+    expect(slotGrid(69, 70)).toEqual({ cols: 0, rows: 1 });
+    expect(makeBoard(1, 200, 130).slots.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  test('slots are numbered row by row from the top left', () => {
+    const board = makeBoard(1, 200, 130);
+
+    expect(slotOrigin(board, 1)).toEqual({ x: 5, y: 5 });
+    expect(slotOrigin(board, 3)).toEqual({ x: 125, y: 5 });
+    expect(slotOrigin(board, 4)).toEqual({ x: 5, y: 65 });
+    expect(() => slotOrigin(board, 7)).toThrow('No slot 7');
+  });
+
+  test('coupons take the lowest free slot; used and skipped ones are not offered again', () => {
+    let board = makeBoard(1, 200, 130);
+
+    expect(nextFreeSlot(board)).toBe(1);
+    board = useSlot(board, 1, 'c1');
+    board = skipSlot(board, 2);
+    expect(nextFreeSlot(board)).toBe(3);
+    expect(board.slots.slice(0, 3)).toEqual([
+      { couponId: 'c1', n: 1, state: 'used' },
+      { n: 2, state: 'skipped' },
+      { n: 3, state: 'free' },
+    ]);
+  });
+
+  test('a full board offers nothing', () => {
+    let board = makeBoard(1, 70, 70);
+
+    board = useSlot(board, 1, 'c1');
+    expect(nextFreeSlot(board)).toBeNull();
+    expect(nextFreeSlot(makeBoard(1, 50, 50))).toBeNull();
+  });
+});

@@ -1,0 +1,76 @@
+import type { Cell, Judgement, ParameterValue } from '../types';
+
+/**
+ * Turns the cells a tester picked into parameter values. Nothing is filled in: a cell that was not picked is
+ * not acceptable, so the acceptable values of an axis are kept as separate stretches wherever a cell between
+ * two of them was left out, rather than joined into one range.
+ */
+export const judgementToParameters = (
+  cells: Cell[],
+  keys: string[],
+  judgement: Judgement,
+  source: string,
+): Record<string, ParameterValue> => {
+  if (judgement.unsure || !judgement.best) return {};
+
+  const best = cells.find((c) => c.id === judgement.best);
+
+  if (!best) return {};
+
+  const accepted = new Set([best.id, ...judgement.acceptable]);
+  const result: Record<string, ParameterValue> = {};
+
+  keys.forEach((key) => {
+    // An axis is read along the line through the best cell: the other axes held at the best cell's values.
+    const line = cells
+      .filter((c) => keys.every((k) => k === key || c.values[k] === best.values[k]))
+      .sort((a, b) => a.values[key] - b.values[key]);
+    const ranges: Array<[number, number]> = [];
+    let open: [number, number] | null = null;
+
+    line.forEach((c) => {
+      if (accepted.has(c.id)) {
+        if (open) open[1] = c.values[key];
+        else open = [c.values[key], c.values[key]];
+      } else if (open) {
+        ranges.push(open);
+        open = null;
+      }
+    });
+
+    if (open) ranges.push(open);
+
+    result[key] = { ranges, source, value: best.values[key] };
+  });
+
+  return result;
+};
+
+/**
+ * Axes on which an accepted cell sits at the edge of the coupon: the real limit may lie beyond what was
+ * engraved, so the coupon is worth extending that way. `limits` are the parameter's own bounds; an edge that
+ * is already at one cannot be extended.
+ */
+export const edgesReached = (
+  cells: Cell[],
+  keys: string[],
+  judgement: Judgement,
+  limits: Record<string, [number, number]> = {},
+): Array<{ direction: 'higher' | 'lower'; key: string }> => {
+  if (judgement.unsure || !judgement.best) return [];
+
+  const accepted = cells.filter((c) => c.id === judgement.best || judgement.acceptable.includes(c.id));
+  const edges: Array<{ direction: 'higher' | 'lower'; key: string }> = [];
+
+  keys.forEach((key) => {
+    const all = cells.map((c) => c.values[key]);
+    const [min, max] = [Math.min(...all), Math.max(...all)];
+    const [lo, hi] = limits[key] ?? [-Infinity, Infinity];
+
+    if (accepted.some((c) => c.values[key] === min) && min > lo) edges.push({ direction: 'lower', key });
+
+    if (accepted.some((c) => c.values[key] === max) && max < hi) edges.push({ direction: 'higher', key });
+  });
+
+  return edges;
+};

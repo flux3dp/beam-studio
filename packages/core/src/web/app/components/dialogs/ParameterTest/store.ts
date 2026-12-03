@@ -1,0 +1,243 @@
+import { create } from 'zustand';
+
+import { loadRecords, saveRecord } from './persistence';
+import type {
+  Board,
+  Coupon,
+  FocusRecord,
+  Head,
+  Judgement,
+  ParameterValue,
+  RunRecord,
+  TestEntry,
+  TestRecord,
+} from './types';
+import type { CouponPlan } from './utils/coupon';
+import { judgementToParameters } from './utils/judgement';
+import { makeBoard, nextFreeSlot, skipSlot, useSlot } from './utils/slots';
+
+interface Machine {
+  model: string;
+  name: string;
+  uuid: string;
+}
+
+interface State {
+  activeId: null | string;
+  machine: Machine | null;
+  records: Record<string, TestRecord>;
+}
+
+interface Actions {
+  addMachinePhoto: (couponId: string, exposure: number, file: string) => void;
+  addRecord: (head: Head, material: TestRecord['material'], board: { heightMm: number; widthMm: number }) => string;
+  /** Marks a coupon as not usable; its test goes back to "invalid" unless another coupon already answered it. */
+  invalidateCoupon: (couponId: string, reason: string) => void;
+  judgeCoupon: (couponId: string, judgement: Judgement) => void;
+  /** Loads the machine's records from disk. */
+  open: (machine: Machine) => void;
+  /** A fresh board: every slot free again. */
+  replaceBoard: (widthMm: number, heightMm: number) => void;
+  setActive: (id: null | string) => void;
+  setFocus: (couponId: string, focus: FocusRecord) => void;
+  setPhonePhoto: (couponId: string, file: string) => void;
+  setRun: (couponId: string, run: RunRecord) => void;
+  skipCurrentSlot: () => void;
+  skipTest: (testId: string, fixedValues: Record<string, number>) => void;
+  /** Takes the next free slot for a new coupon of a test; null when the board is full. */
+  startCoupon: (testId: string, plan: CouponPlan, axes: { colKey: string; rowKey: string }) => Coupon | null;
+  unskipTest: (testId: string) => void;
+}
+
+const now = (): string => new Date().toISOString();
+
+const persist = (record: TestRecord): void => {
+  saveRecord(record).catch((error) => console.error('Failed to save parameter test record', error));
+};
+
+/** The parameters a record ends up with: fixed values of skipped tests under the answers of judged coupons. */
+const collectParameters = (record: TestRecord): Record<string, ParameterValue> => {
+  const parameters: Record<string, ParameterValue> = {};
+
+  Object.values(record.tests).forEach((entry) => {
+    if (entry.state === 'skipped') {
+      Object.entries(entry.fixedValues ?? {}).forEach(([key, value]) => {
+        parameters[key] = { source: 'fixed', value };
+      });
+
+      return;
+    }
+
+    if (entry.state !== 'chosen') return;
+
+    // the latest judged coupon of the test speaks for it
+    const coupon = entry.coupons
+      .map((id) => record.coupons[id])
+      .findLast((c) => c?.judgement && !c.judgement.unsure && c.judgement.best && c.run?.state === 'done');
+
+    if (!coupon) return;
+
+    Object.assign(
+      parameters,
+      judgementToParameters(coupon.cells, [coupon.colKey, coupon.rowKey], coupon.judgement!, coupon.id),
+    );
+  });
+
+  return parameters;
+};
+
+export const useParameterTestStore = create<Actions & State>((set, get) => {
+  /** Applies a change to the active record, recomputes its parameters, and writes it to disk. */
+  const update = (change: (record: TestRecord) => TestRecord): void => {
+    const { activeId, records } = get();
+    const record = activeId ? records[activeId] : undefined;
+
+    if (!record) return;
+
+    const changed = change(record);
+    const next = { ...changed, parameters: collectParameters(changed) };
+
+    set({ records: { ...records, [next.id]: next } });
+    persist(next);
+  };
+  const updateCoupon = (couponId: string, patch: Partial<Coupon>): void =>
+    update((record) =>
+      record.coupons[couponId]
+        ? { ...record, coupons: { ...record.coupons, [couponId]: { ...record.coupons[couponId], ...patch } } }
+        : record,
+    );
+  const updateTest = (record: TestRecord, testId: string, patch: Partial<TestEntry>): TestRecord => ({
+    ...record,
+    tests: { ...record.tests, [testId]: { coupons: [], state: 'todo', ...record.tests[testId], ...patch } },
+  });
+
+  return {
+    activeId: null,
+    addMachinePhoto: (couponId, exposure, file) => {
+      const coupon = get().records[get().activeId ?? '']?.coupons[couponId];
+
+      if (!coupon) return;
+
+      updateCoupon(couponId, {
+        photos: { ...coupon.photos, machine: [...coupon.photos.machine.filter((p) => p.exposure !== exposure), { exposure, file }] },
+      });
+    },
+    addRecord: (head, material, board) => {
+      const { machine, records } = get();
+
+      if (!machine) throw new Error('No machine');
+
+      const existing = Object.values(records).find(
+        (r) => r.head === head && r.material.name === material.name && r.material.thicknessMm === material.thicknessMm,
+      );
+
+      if (existing) {
+        set({ activeId: existing.id });
+
+        return existing.id;
+      }
+
+      const createdAt = now();
+      const record: TestRecord = {
+        board: makeBoard(1, board.widthMm, board.heightMm),
+        coupons: {},
+        createdAt,
+        head,
+        id: `${head === 'GALVO_CO2' ? 'co2' : 'mopa'}-${createdAt.replace(/\D/g, '').slice(0, 14)}`,
+        machine,
+        material,
+        parameters: {},
+        tests: {},
+        version: 1,
+      };
+
+      set({ activeId: record.id, records: { ...records, [record.id]: record } });
+      persist(record);
+
+      return record.id;
+    },
+    invalidateCoupon: (couponId, reason) =>
+      update((record) => {
+        const coupon = record.coupons[couponId];
+
+        if (!coupon) return record;
+
+        const run: RunRecord = { expectedDropMm: 0, ...coupon.run, abortReason: reason, state: 'aborted' };
+        const next = { ...record, coupons: { ...record.coupons, [couponId]: { ...coupon, finishedAt: now(), run } } };
+        const entry = next.tests[coupon.testId];
+        const answered = entry?.state === 'chosen' || entry?.state === 'review';
+
+        return answered ? next : updateTest(next, coupon.testId, { state: 'invalid' });
+      }),
+    judgeCoupon: (couponId, judgement) =>
+      update((record) => {
+        const coupon = record.coupons[couponId];
+
+        if (!coupon) return record;
+
+        const next = { ...record, coupons: { ...record.coupons, [couponId]: { ...coupon, judgement } } };
+
+        return updateTest(next, coupon.testId, { state: judgement.unsure || !judgement.best ? 'review' : 'chosen' });
+      }),
+    machine: null,
+    open: (machine) => {
+      const records = Object.fromEntries(loadRecords(machine.uuid).map((r) => [r.id, r]));
+
+      set({ activeId: Object.keys(records)[0] ?? null, machine, records });
+    },
+    records: {},
+    replaceBoard: (widthMm, heightMm) =>
+      update((record) => ({ ...record, board: makeBoard(record.board.index + 1, widthMm, heightMm) })),
+    setActive: (activeId) => set({ activeId }),
+    setFocus: (couponId, focus) => updateCoupon(couponId, { focus }),
+    setPhonePhoto: (couponId, file) => {
+      const coupon = get().records[get().activeId ?? '']?.coupons[couponId];
+
+      if (coupon) updateCoupon(couponId, { photos: { ...coupon.photos, phone: file } });
+    },
+    setRun: (couponId, run) => updateCoupon(couponId, { finishedAt: now(), run }),
+    skipCurrentSlot: () =>
+      update((record) => {
+        const n = nextFreeSlot(record.board);
+
+        return n === null ? record : { ...record, board: skipSlot(record.board, n) };
+      }),
+    skipTest: (testId, fixedValues) => update((record) => updateTest(record, testId, { fixedValues, state: 'skipped' })),
+    startCoupon: (testId, plan, { colKey, rowKey }) => {
+      const record = get().records[get().activeId ?? ''];
+      const slot = record ? nextFreeSlot(record.board) : null;
+
+      if (!record || slot === null) return null;
+
+      const coupon: Coupon = {
+        cells: plan.cells.map(({ id, values }) => ({ id, values })),
+        colKey,
+        id: `${testId}-b${record.board.index}s${slot}`,
+        photos: { machine: [], phone: null },
+        rowKey,
+        slot,
+        startedAt: now(),
+        testId,
+      };
+
+      update((r) => {
+        const board: Board = useSlot(r.board, slot, coupon.id);
+        const next = { ...r, board, coupons: { ...r.coupons, [coupon.id]: coupon } };
+
+        return updateTest(next, testId, { coupons: [...(r.tests[testId]?.coupons ?? []), coupon.id] });
+      });
+
+      return coupon;
+    },
+    unskipTest: (testId) =>
+      update((record) => {
+        const entry = record.tests[testId];
+
+        if (entry?.state !== 'skipped') return record;
+
+        const { fixedValues: _, ...rest } = entry;
+
+        return { ...record, tests: { ...record.tests, [testId]: { ...rest, state: 'todo' } } };
+      }),
+  };
+});
