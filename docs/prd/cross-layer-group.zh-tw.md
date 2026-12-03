@@ -1,0 +1,217 @@
+# PRD：跨圖層群組
+
+> 本文為 `cross-layer-group.md` 的繁體中文翻譯；英文版為正本，有出入時以英文版為準。
+
+| | |
+|---|---|
+| **狀態** | 草案。設計於 2026-12-03 討論確定；尚未實作。 |
+| **作者** | 產品與軟體團隊 |
+| **建立日期** | 2026-12-03 |
+| **目標產品** | Beam Studio 桌面版（Electron）與網頁版。所有機型。僅限 2D 畫布。 |
+| **負責領域** | 畫布選取與群組 |
+| **相關程式碼** | 群組／解散：`packages/core/src/web/app/svgedit/svgcanvas.ts`（`groupSelectedElements`、`ungroupSelectedElement`）、`app/svgedit/group/ungroup.ts`；選取：`app/svgedit/selection/SelectionManager.ts`、`app/svgedit/interaction/mouse/index.ts`；面板狀態：`app/stores/selectedElementStore.ts`；剪貼簿：`app/svgedit/operations/clipboard/actions/paste.ts`；圖層查詢：`helpers/layer/layer-helper.ts`；載入白名單：`packages/core/public/js/lib/svgeditor/sanitize.js` |
+
+---
+
+## 1. 摘要
+
+目前把不同圖層的物件群組起來，會讓所有物件搬進同一個圖層，切割外框和雕刻填充因此用到同一組雷射參數。這個功能讓群組不必搬動任何物件：每個成員留在自己的圖層，只在 attribute 上帶一個共用的群組 id。選到任一成員時，透過既有的多選（暫時群組）流程選起全部成員，所以移動、縮放、旋轉、對齊、Array、Offset、To Image、Smart Nest、Auto Fit 都不需要新的幾何程式。
+
+這是小補丁。場景模型、圖層與群組的完整解耦仍是之後的專案，這裡不開始做。
+
+## 2. 背景與現況
+
+- **圖層就是 DOM parent。** 物件的圖層是它的 `g.layer` 祖先（`helpers/layer/layer-helper.ts:35`，`getObjectLayer`）。一個 `<g>` 群組只能活在一個圖層裡。
+- **群組會合併圖層。** `groupSelectedElements`（`app/svgedit/svgcanvas.ts:2611`）在最上層的選取圖層建立 `<g>`，把所有選取物件搬進去。它在每個子物件記下 `data-original-layer`，`ungroupElement`（`app/svgedit/group/ungroup.ts:53`）解散時會搬回原圖層，但群組存在期間成員共用同一層的參數。
+- **多選本來就是跨圖層群組。** `tempGroupSelectedElements`（`app/svgedit/selection/SelectionManager.ts:161`）把選取物件搬進 `svgcontent` 底下的暫時 `<g data-tempgroup>`，並在每個物件記下 `data-original-layer` 與 `data-next-sibling`。`ungroupTempGroup`（`SelectionManager.ts:349`）把群組的 transform 推給子物件，再把每個物件放回原圖層原位置。`getObjectLayer` 會退回讀 `data-original-layer`，所以顏色、鎖定判斷、圖層面板對暫時群組的成員都已經能運作。
+- **需求列的五個動作在多選下都已經有。** `app/components/beambox/RightPanel/ActionsPanel.tsx` 的 `renderMultiSelectActions` 提供 Offset、Array、Convert to Image、Smart Nest、Auto Fit。
+- **沒有「進入群組編輯」。** `dblClick`（`app/svgedit/interaction/mouse/index.ts:1464`）只處理文字與 text-on-path。對使用者來說，巢狀只有一個意義：解散一次剝一層。
+- **貼上本來就會還原圖層。** `Clipboard.ts:57` 複製時記下 `data-origin-layer`，貼上超過一個元素時 `paste.ts:136` 會把每個複本放回該圖層。
+
+2026-12-03 於 web 編輯器（Chrome 158）量測原生 `getBBox()`：
+
+| 情境 | 成員 bbox | 父層 `<g>` bbox |
+|---|---|---|
+| 成員在 `display="none"` 的圖層裡 | 真實幾何 | 不適用 |
+| 成員在可見的 `<g>` 裡，成員自己 `display="none"` | 全為零 | 不含該成員 |
+| 成員在可見的 `<g>` 裡，成員自己 `visibility="hidden"` | 真實幾何 | 包含該成員 |
+
+## 3. 目標與非目標
+
+### 目標
+
+- 群組不同圖層的物件時，不改變任何物件的圖層。
+- 跨圖層群組在選取、transform 與上述五個動作上表現得像一個物件。
+- 群組可以巢狀；解散只移除一層。
+- 檔案仍可被舊版開啟，舊版看到的是位於正確圖層、未群組的物件。
+
+### 非目標
+
+- 不改同圖層的 `<g>` 群組。
+- 不改工作輸出、`svg-laser-parser.ts` 或任何後端。
+- 不記住跨圖層群組的旋轉角度，也沒有旋轉後的外框。取消選取再選回來，外框是水平的 0°，和現在任何多選一樣。
+- 不改堆疊順序規則。成員在選取期間浮到最上層，和多選一樣。
+- 內雕（3D 畫布）不在範圍內；它不使用暫時群組。
+- 場景模型重寫。
+
+## 4. 情境
+
+- **S1 跨圖層群組。** 選取兩個以上圖層的物件後群組。每個物件留在原圖層。
+- **S2 選取群組。** 點選或框選任一成員，全部成員被選取。
+- **S3 解散。** 剛好選到一整個跨圖層群組時，解散移除最外層。
+- **S4 巢狀群組。** 把跨圖層群組和其他物件再群組；解散後內層群組保持完整。
+- **S5 鎖定與隱藏圖層。** 鎖定圖層的成員不動；隱藏圖層的成員不可見地跟著動。
+- **S6 複本。** 貼上、再製、Array 產生各自獨立的群組。
+- **S7 群組動作。** Offset、Array、Convert to Image、Smart Nest、Auto Fit。
+- **S8 存檔再開啟**，包含用舊版開啟。
+
+## 5. 驗收條件
+
+共同前置：圖層 A（切割參數）有一個矩形，圖層 B（雕刻參數）有一個橢圓和一段文字。
+
+**S1.** 選取矩形與橢圓，按群組（物件面板、右鍵選單，或 Cmd/Ctrl+G）。
+- 圖層面板仍顯示矩形在 A、橢圓在 B，各自為圖層顏色。
+- 輸出的工作中，矩形使用 A 的參數，橢圓使用 B 的參數。
+- 復原後是兩個無關的物件；重做後再次成群。
+- 邊界：選取物件全在同一圖層，且沒有任何一個已屬於跨圖層群組：照舊建立 `<g>`。
+- 邊界：選取全在同一圖層，但其中有跨圖層群組的成員：走 attribute 群組，不建 `<g>`。
+
+**S2.** 取消選取後點矩形。
+- 兩個物件一起被選取，只有一個外框；物件面板顯示合併後的 x/y/w/h。
+- 只框到橢圓也會選到兩個。
+- 對圖層 A 執行「選取圖層內全部」會選到矩形與橢圓。
+- 對已選取群組的成員 Shift+點擊，整個群組移出選取。
+- 對未選取的群組成員 Shift+點擊，整個群組加入選取。
+
+**S3.** 選取群組時，物件面板與右鍵選單提供「解散群組」。
+- 解散後兩個物件仍以一般多選的狀態被選取；之後點其中一個只選到那一個。
+- 選取內容是「一整個群組加上其他東西」時，提供的是群組而不是解散。
+
+**S4.** 群組 {矩形, 橢圓}，再把它和文字群組。
+- 點三者任一個都會選到三個。
+- 解散一次：點文字只選到文字；點矩形選到矩形與橢圓。
+- 作為跨圖層群組成員的 `<g>` 群組維持是 `<g>`。
+
+**S5.** 群組矩形與橢圓後鎖定圖層 B。
+- 點矩形只選到矩形；外框與 x/y/w/h 只涵蓋矩形。移動它時橢圓留在原地。
+- 解鎖 B：點任一個又會選到兩個，位置是新的相對位置。
+- B 鎖定期間執行群組或解散，橢圓的群組關係仍會更新。
+- 改成隱藏圖層 B：點矩形會選到兩個。橢圓保持不可見，外框與 x/y/w/h 包含它，並隨矩形移動、縮放、旋轉。顯示 B 後，橢圓出現在變換後的位置。
+
+**S6.** 複製貼上群組、再製（Alt+拖曳、Cmd/Ctrl+D），以及執行 2×2 的 Array。
+- 每個複本自成一個群組：點複本只選到該複本的成員，不會選到原本的。
+- 每個複製出來的成員和來源在同一個圖層。
+- 每個複本保留巢狀結構。
+
+**S7.** 選取群組時，Offset、Array、Convert to Image、Smart Nest、Auto Fit 都可用且能完成。會取代或複製成員的結果，成員留在來源圖層，每個結果複本仍然成群。
+
+**S8.** 存成 `.beam` 再開啟：群組行為和存檔前相同。用上一個釋出版本開啟：所有物件都在正確的圖層，未群組。
+
+## 6. 不得改變
+
+| 共用檔案／函式 | 呼叫者與必須維持的行為 |
+|---|---|
+| `svgcanvas.ts` `groupSelectedElements` | `ObjectPanel.tsx`、`Workarea.tsx` 右鍵選單、`menuActions.ts` GROUP：同圖層選取仍產生 `<g>` 並選取它。`postImportElement.ts:38`：匯入的元素仍包成 `<g>`。`convertGroupToImage.ts:71`（`isSubCmd = true`）：圖片在同一圖層時仍回傳 `{ command, group }`。回傳型別會多一種沒有 `group` 元素的情況，這個呼叫者必須處理。 |
+| `svgcanvas.ts` `ungroupSelectedElement` | `ObjectPanel.tsx`、`Workarea.tsx`、`menuActions.ts` UNGROUP：選到 `<g>` 或 `<use>` 時照舊解散或拆解。 |
+| `SelectionManager.multiSelect` | 36 個檔案約 80 個呼叫點。對沒有群組 id 的元素，選取結果就是傳入的清單。`autoFit/apply.ts:120` 與 `SvgNestButtons.tsx:209` 會重新選取它們的結果。 |
+| `SelectionManager.addToSelection`、`selectOnly` | 不改。程式內單選群組成員仍是單選。 |
+| `SelectionManager.tempGroupSelectedElements`、`ungroupTempGroup`、`removeFromTempGroup` | 沒有群組 id 且在可見圖層的成員，行為不變。內雕仍跳過暫時群組。 |
+| `mouse/index.ts` mouseDown 選取、框選 | 點選或框選未群組的物件，選到的就是那些物件。鎖定與隱藏圖層仍不可點。Alt+拖曳複製與觸控多選路徑不變。 |
+| `selectedElementStore.ts` `getDerivedData` | 所有暫時群組的 `nodeType` 仍是 `multi_select`，所以 `ActionsPanel`、`DimensionPanel`、`SelLayerBlock` 的顯示不變。`<g>` 的 `canUngroup` 仍為 true。 |
+| `paste.ts` `pasteElements` | 沒有群組 id 的元素貼上行為不變。`data-origin-layer` 的放置、3D 貼上、Array 使用的 `useCache` 路徑都不變。 |
+| `sanitize.js` | 只在 attribute 白名單新增項目。 |
+
+不會動到：`ungroup.ts`、`layer-helper.ts`、`layerManager.ts`、`moveToLayer.ts`、輸出與工作相關程式、`svg-laser-parser.ts`。
+
+## 7. 設計
+
+### 7.1 資料
+
+每個成員上一個 attribute：`data-group-ids`，以空白分隔的群組 id 清單，由最外層到最內層，例如 `data-group-ids="xg_7 xg_3"`。id 在文件內唯一。沒有其他儲存；DOM 是唯一來源，所以存檔、復原、複製都自然帶著這份關係。
+
+維持資料一致的規則：
+
+1. 這個 attribute 只出現在圖層的直接子物件上（或選取期間暫時群組的直接子物件上）。選取內容只要有任何元素帶這個 attribute，群組就一律走 attribute 路徑，即使全部在同一圖層，所以成員永遠不會被包進 `<g>`。
+2. 寫入群組關係時不看鎖定與可見性。群組與解散會寫到所有相關群組的每個成員。
+3. 持有者少於兩個的群組 id 視為不存在。刪除圖層或成員後不需要清理。
+
+### 7.2 Helper
+
+一個小模組 `app/svgedit/group/crossLayerGroup.ts`：
+
+- `getGroupIds(elem)`：id 清單。
+- `getGroupMembers(id)`：`svgcontent.querySelectorAll('[data-group-ids~="id"]')`。因為 id 唯一，`~=` 的 token 比對一次查詢就能找到外層群組的所有成員。
+- `expandToGroups(elems, { forTransform })`：加入每個元素最外層群組的全部成員。帶 `forTransform` 時，圖層被鎖定的成員不加入。
+- `remapGroupIds(elems)`：把傳入元素上的每個 id 換成新的，同一次呼叫內同一個舊 id 對應同一個新 id。
+
+### 7.3 群組與解散
+
+`groupSelectedElements`：如果選取元素跨超過一個圖層，或任一元素帶 `data-group-ids`，先展開成完整成員（規則 2），在每個成員的清單最前面加上新 id（同一個 batch 內的 `ChangeElementCommand`），再透過 `multiSelect` 重新選取。否則走既有的 `<g>` 路徑。
+
+`ungroupSelectedElement`：如果選取剛好是一個最外層的跨圖層群組，在同一個 batch 內移除每個成員的第一個 id，並把成員以一般多選重新選取。否則走既有路徑。
+
+`selectedElementStore.getDerivedData`：暫時群組的子物件剛好是一個最外層群組時，`canUngroup` 為 true、`canGroup` 為 false。`nodeType` 仍是 `multi_select`。
+
+### 7.4 選取
+
+展開只做在使用者操作的入口，不放進 `addToSelection`：
+
+- 在元素上 mouseDown（`mouse/index.ts:248`），
+- 框選結果（`mouse/index.ts:1107`），
+- `SelectionManager.multiSelect`（涵蓋全選、選取圖層內全部、各種操作的結果）。
+
+展開之後由既有程式建立暫時群組。對已選取暫時群組的成員 Shift+點擊時，透過 `removeFromTempGroup` 移除它最外層群組的全部成員。
+
+鎖定圖層的成員不加入展開，所以外框、x/y/w/h 與 transform 只涵蓋未鎖定的成員。這不需要額外的 bbox 程式，因為這些全都是從暫時群組算出來的。
+
+隱藏圖層的成員會加入。進入暫時群組時它們離開了隱藏圖層的 `<g>`，本來會變成可見，所以成員在暫時群組內會帶 `visibility="hidden"`，放回圖層時移除。不使用 `display="none"`：它會讓成員自己的 bbox 歸零（§2 的表），而 `pushGroupProperties` 套用旋轉時用的是子物件 bbox 的中心（`svgcanvas.ts:2772`）。
+
+### 7.5 複本
+
+`pasteElements` 對每次貼上的元素呼叫 `remapGroupIds`。Array 每一格貼上一次，所以每一格各自成為一個群組。
+
+### 7.6 儲存
+
+`sanitize.js` 中，所有可以是圖層直接子物件的 tag 的白名單都加入 `data-group-ids`（也就是目前列有 `data-original-layer` 的那些 tag）。沒有這個白名單項目的版本在載入時會濾掉 attribute，顯示為位於正確圖層的未群組物件。
+
+## 8. 資料契約
+
+| Attribute | 位置 | 值 | 是否儲存 |
+|---|---|---|---|
+| `data-group-ids` | `g.layer` 的直接子物件 | 空白分隔的 id，最外層在前 | 是，`.beam` 與 SVG block |
+| `visibility="hidden"` | 隱藏圖層的成員在暫時群組內時 | 固定值 | 否，取消選取時移除 |
+
+不會送任何東西到 fluxghost、Swiftray 或 fluxclient。
+
+## 9. 上線計畫（PR 規劃）
+
+1. PRD、`sanitize.js` 白名單、`crossLayerGroup.ts` helper 與 spec。
+2. 群組／解散與 `selectedElementStore`。
+3. 選取展開、Shift+點擊、鎖定與隱藏成員。
+4. 貼上的 id 重新對應；驗證並修正 Array、Offset、Convert to Image、Smart Nest、Auto Fit。
+
+## 10. 待決事項
+
+1. **跨圖層群組的旋轉。** 目前重新選取後一律 0°，和多選一樣。要保留角度需要另存角度並重建外框。等第一版試用後再決定。
+2. **外框包含隱藏成員。** 2026-12-03 同意先這樣試；使用後再檢討。要排除它們，外框與物件面板都需要另外的 bbox 程式。
+3. ~~巢狀。~~ 2026-12-03 決定：支援，以單一 attribute 內的 id 清單表示。
+4. ~~鎖定成員。~~ 2026-12-03 決定：不納入選取與 transform；相對位置可能跑掉。
+5. ~~對成員 Shift+點擊。~~ 2026-12-03 決定：整個群組移出選取。
+
+## 11. 風險與後續
+
+- **會取代元素的操作**（轉路徑、布林運算、圖片編輯、描圖、拆解）會建立新元素。它們是否複製 `data-group-ids` 尚未檢查；沒複製的話，結果會無聲地脫離群組。在 PR 4 稽核。
+- **Auto Fit 是逐個元素複製**（`autoFit/apply.ts:74`）。每次貼上就重新對應 id，會讓同一份複本的成員拿到不同 id 而散開。需要改成每個放置的複本對應一次。
+- **對群組執行 Convert to Image** 會透過 `groupSelectedElements(true)` 把圖片重新群組，並讀取 `groupResult.group`（`convertGroupToImage.ts:71`）。圖片在不同圖層時沒有 `<g>`；那裡的 transform 與角度處理需要一個跨圖層分支。
+- **Firefox 與 Safari** 對 `display="none"` 祖先底下的元素，`getBBox()` 的回答可能不同。目前只在 Chromium 量過。
+- **選取群組時存檔或輸出**，依賴既有的暫時群組拆除流程來移除 `visibility="hidden"`。要確認每條序列化路徑都會先解散。
+- 上述若不夠嚴密，**當機後的自動儲存資料可能殘留 `visibility`**。
+- 不用 `display="none"` 的旋轉中心論點來自讀程式，不是在 app 內實跑的結果。
+
+## 12. 測試計畫
+
+- 單元：`crossLayerGroup.ts`（id 清單解析、`~=` 成員查詢、有無鎖定圖層的展開、重新對應的一致性、少於兩個的規則）。
+- 單元：`getDerivedData` 對「剛好一個群組」、「一個群組加其他」、「一般多選」三種暫時群組。
+- 單元：`sanitize.js` 保留 `data-group-ids`。
+- 手動，對應 §5 的 S1–S8，桌面版與網頁版。S8 的舊版檢查使用最近一個釋出版本。
+- §6 的回歸：同圖層群組與解散、SVG 匯入的群組、一般多選、對未群組物件 Shift+點擊、未群組物件的複製貼上、單一物件的 Array。

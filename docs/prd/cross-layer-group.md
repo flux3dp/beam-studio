@@ -1,0 +1,294 @@
+# PRD: Cross-layer groups
+
+| | |
+|---|---|
+| **Status** | Draft. Design agreed in discussion 2026-12-03; not implemented. |
+| **Author** | Product with the software team |
+| **Created** | 2026-12-03 |
+| **Target product** | Beam Studio desktop (Electron) and web. All models. 2D canvas only. |
+| **Owner area** | Canvas selection and grouping |
+| **Related code** | Group / ungroup: `packages/core/src/web/app/svgedit/svgcanvas.ts` (`groupSelectedElements`, `ungroupSelectedElement`), `app/svgedit/group/ungroup.ts`; Selection: `app/svgedit/selection/SelectionManager.ts`, `app/svgedit/interaction/mouse/index.ts`; Panel state: `app/stores/selectedElementStore.ts`; Clipboard: `app/svgedit/operations/clipboard/actions/paste.ts`; Layer lookup: `helpers/layer/layer-helper.ts`; File load whitelist: `packages/core/public/js/lib/svgeditor/sanitize.js` |
+
+---
+
+## 1. Summary
+
+Grouping objects that sit in different layers currently moves all of them into one layer, so a cut
+outline and an engraved fill end up with the same laser parameters. This feature lets such a group
+exist without moving anything: every member stays in its own layer and carries a shared group id in
+an attribute. Selecting one member selects all of them through the existing multi-select
+(temporary group) path, so move, scale, rotate, align, Array, Offset, To Image, Smart Nest and
+Auto Fit work on the group with no new geometry code.
+
+This is the small patch. The full separation of scene model, layers and groups stays a later
+project and is not started here.
+
+## 2. Background & current state
+
+- **Layers are DOM parents.** An object's layer is its `g.layer` ancestor
+  (`helpers/layer/layer-helper.ts:35`, `getObjectLayer`). A `<g>` group can only live in one layer.
+- **Group merges layers.** `groupSelectedElements` (`app/svgedit/svgcanvas.ts:2611`) creates the
+  `<g>` in the topmost selected layer and moves every selected object into it. It records
+  `data-original-layer` on each child, and `ungroupElement` (`app/svgedit/group/ungroup.ts:53`)
+  sends children back to that layer, but while the group exists the members share one layer's
+  parameters.
+- **Multi-select is already a cross-layer group.** `tempGroupSelectedElements`
+  (`app/svgedit/selection/SelectionManager.ts:161`) moves the selected objects into a temporary
+  `<g data-tempgroup>` under `svgcontent`, recording `data-original-layer` and `data-next-sibling`
+  on each. `ungroupTempGroup` (`SelectionManager.ts:349`) pushes the group transform down to the
+  children and puts each back in its layer and position. `getObjectLayer` falls back to
+  `data-original-layer`, so colour, lock checks and the layer panel already work for members of a
+  temporary group.
+- **The five required actions already exist for multi-select.** `renderMultiSelectActions` in
+  `app/components/beambox/RightPanel/ActionsPanel.tsx` offers Offset, Array, Convert to Image,
+  Smart Nest and Auto Fit.
+- **There is no enter-group editing.** `dblClick` (`app/svgedit/interaction/mouse/index.ts:1464`)
+  only handles text and text-on-path. For the user, nesting means one thing: ungroup peels one
+  level.
+- **Paste already restores layers.** `Clipboard.ts:57` records `data-origin-layer` on copy and
+  `paste.ts:136` puts each copy back in that layer when more than one element is pasted.
+
+Measured 2026-12-03 in the web editor (Chrome 158), native `getBBox()`:
+
+| Case | Member bbox | Parent `<g>` bbox |
+|---|---|---|
+| Member inside a `display="none"` layer | real geometry | n/a |
+| Member in a visible `<g>`, member has `display="none"` | all zero | excludes member |
+| Member in a visible `<g>`, member has `visibility="hidden"` | real geometry | includes member |
+
+## 3. Goals & non-goals
+
+### Goals
+
+- Group objects from different layers without changing any object's layer.
+- A cross-layer group behaves as one object for selection, transform and the five actions above.
+- Groups can nest; ungroup removes one level.
+- Files stay loadable by older versions, which see the objects ungrouped in their correct layers.
+
+### Non-goals
+
+- No change to same-layer `<g>` groups.
+- No change to task export, `svg-laser-parser.ts`, or any backend.
+- No remembered rotation angle or rotated bounding box for a cross-layer group. After deselect and
+  reselect the frame is axis-aligned at 0°, as for any multi-selection today.
+- No change to stacking order rules. Members float to the top while selected, as multi-select does.
+- Inner engraving (3D canvas) is out of scope; it does not use temporary groups.
+- The scene-model rewrite.
+
+## 4. Scenarios
+
+- **S1 Group across layers.** Select objects in two or more layers, Group. Each stays in its layer.
+- **S2 Select a group.** Click or rubber-band any member; all members are selected.
+- **S3 Ungroup.** With exactly one cross-layer group selected, Ungroup removes the outer level.
+- **S4 Nested groups.** Group a cross-layer group with other objects; ungroup returns the inner
+  group intact.
+- **S5 Locked and hidden layers.** Members in a locked layer stay put; members in a hidden layer
+  move along invisibly.
+- **S6 Copies.** Paste, duplicate and Array produce independent groups.
+- **S7 Group actions.** Offset, Array, Convert to Image, Smart Nest, Auto Fit.
+- **S8 Save and reopen**, including in an older version.
+
+## 5. Acceptance criteria
+
+Setup for all: layer A (cut preset) with a rectangle, layer B (engrave preset) with an ellipse and
+a text.
+
+**S1.** Select the rectangle and the ellipse, press Group (Object panel, context menu, or
+Cmd/Ctrl+G).
+- The layer panel still shows the rectangle in A and the ellipse in B, each in its layer colour.
+- Exported task uses A's parameters for the rectangle and B's for the ellipse.
+- Undo restores two unrelated objects; redo groups them again.
+- Edge: all selected objects in one layer and none already in a cross-layer group: a `<g>` is
+  created as today.
+- Edge: selection in one layer but containing a cross-layer group member: attribute group, no `<g>`.
+
+**S2.** Deselect, then click the rectangle.
+- Both objects are selected with one frame; the Object panel shows the combined x/y/w/h.
+- Rubber-band over only the ellipse selects both.
+- Select All In Layer on A selects the rectangle and the ellipse.
+- Shift+click a member of the selected group removes the whole group from the selection.
+- Shift+click an unselected group member adds the whole group.
+
+**S3.** With the group selected the Object panel and context menu offer Ungroup.
+- After Ungroup both objects remain selected as a plain multi-selection; clicking one afterwards
+  selects only that one.
+- A selection of one whole group plus anything else offers Group, not Ungroup.
+
+**S4.** Group {rectangle, ellipse}, then group that with the text.
+- Clicking any of the three selects all three.
+- Ungroup once: clicking the text selects only the text; clicking the rectangle selects rectangle
+  and ellipse.
+- A `<g>` group as a member of a cross-layer group is kept as a `<g>`.
+
+**S5.** Group rectangle and ellipse, then lock layer B.
+- Clicking the rectangle selects only the rectangle; frame and x/y/w/h cover the rectangle only.
+  Moving it leaves the ellipse in place.
+- Unlock B: clicking either selects both again, at their new relative positions.
+- Ungroup or Group while B is locked still updates the ellipse's group membership.
+- Hide layer B instead: clicking the rectangle selects both. The ellipse stays invisible, the frame
+  and x/y/w/h include it, and it moves, scales and rotates with the rectangle. Showing B reveals it
+  at the transformed position.
+
+**S6.** Copy and paste the group, duplicate it (Alt+drag, Cmd/Ctrl+D), and run Array 2×2.
+- Each copy is its own group: clicking a copy selects that copy's members only, never the
+  original's.
+- Each copied member is in the same layer as its source.
+- Nested structure is preserved in each copy.
+
+**S7.** With the group selected, each of Offset, Array, Convert to Image, Smart Nest and Auto Fit
+is available and completes. Results that replace or clone members keep them in their source
+layers and keep each resulting copy grouped.
+
+**S8.** Save as `.beam`, reopen: groups behave as before saving. Open the file in the previous
+release: all objects are present in the correct layers and are not grouped.
+
+## 6. Must not change
+
+| Shared file / function | Callers and the behaviour that must stay |
+|---|---|
+| `svgcanvas.ts` `groupSelectedElements` | `ObjectPanel.tsx`, `Workarea.tsx` context menu, `menuActions.ts` GROUP: same-layer selections still produce a `<g>` and select it. `postImportElement.ts:38`: imported elements are still wrapped in a `<g>`. `convertGroupToImage.ts:71` (`isSubCmd = true`): still returns `{ command, group }` when the images share a layer. The return type gains a case without a `group` element; this caller must handle it. |
+| `svgcanvas.ts` `ungroupSelectedElement` | `ObjectPanel.tsx`, `Workarea.tsx`, `menuActions.ts` UNGROUP: a selected `<g>` or `<use>` ungroups or disassembles as today. |
+| `SelectionManager.multiSelect` | About 80 call sites in 36 files. For elements without a group id the selection is exactly the passed list. `autoFit/apply.ts:120` and `SvgNestButtons.tsx:209` reselect their results. |
+| `SelectionManager.addToSelection`, `selectOnly` | Not changed. Programmatic single selection of a group member stays a single selection. |
+| `SelectionManager.tempGroupSelectedElements`, `ungroupTempGroup`, `removeFromTempGroup` | Members without a group id and in visible layers go through unchanged. Inner engraving still skips the temporary group. |
+| `mouse/index.ts` mouseDown select, rubber-band select | Clicking or boxing ungrouped objects selects exactly those. Locked and hidden layers stay unclickable. Alt+drag clone and touch multi-select paths unchanged. |
+| `selectedElementStore.ts` `getDerivedData` | `nodeType` stays `multi_select` for every temporary group, so `ActionsPanel`, `DimensionPanel`, `SelLayerBlock` render as today. `canUngroup` stays true for `<g>`. |
+| `paste.ts` `pasteElements` | Elements without a group id paste unchanged. `data-origin-layer` placement, 3D paste, and the `useCache` path used by Array are unchanged. |
+| `sanitize.js` | Only additions to attribute whitelists. |
+
+Not touched: `ungroup.ts`, `layer-helper.ts`, `layerManager.ts`, `moveToLayer.ts`, export and
+task code, `svg-laser-parser.ts`.
+
+## 7. Design
+
+### 7.1 Data
+
+One attribute on each member: `data-group-ids`, a space-separated list of group ids from outermost
+to innermost, for example `data-group-ids="xg_7 xg_3"`. Ids are unique in the document. There is no
+other store; the DOM is the only source, so save, undo and copy carry the relation for free.
+
+Rules that keep the data consistent:
+
+1. The attribute only appears on direct children of a layer (or of the temporary group while
+   selected). If a selection contains any element with the attribute, Group always takes the
+   attribute path, even when everything is in one layer, so members are never wrapped in a `<g>`.
+2. Membership writes ignore lock and visibility. Group and Ungroup write to every member of every
+   group involved.
+3. A group id held by fewer than two elements is treated as absent. No cleanup pass is needed after
+   deleting a layer or a member.
+
+### 7.2 Helper
+
+A small module `app/svgedit/group/crossLayerGroup.ts`:
+
+- `getGroupIds(elem)`: the id list.
+- `getGroupMembers(id)`: `svgcontent.querySelectorAll('[data-group-ids~="id"]')`. The `~=` token
+  match finds every member of an outer group in one query because ids are unique.
+- `expandToGroups(elems, { forTransform })`: adds all members of each element's outermost group.
+  With `forTransform`, members whose layer is locked are left out.
+- `remapGroupIds(elems)`: replaces every id in the given elements with a fresh one, same old id to
+  same new id within one call.
+
+### 7.3 Group and ungroup
+
+`groupSelectedElements`: if the selected elements span more than one layer, or any carries
+`data-group-ids`, expand to full membership (rule 2), prepend a new id to each member's list as
+`ChangeElementCommand`s in one batch, and reselect through `multiSelect`. Otherwise the existing
+`<g>` path runs.
+
+`ungroupSelectedElement`: if the selection is exactly one outermost cross-layer group, remove the
+first id from every member in one batch and reselect the members as a plain multi-selection.
+Otherwise the existing path runs.
+
+`selectedElementStore.getDerivedData`: for a temporary group whose children are exactly one
+outermost group, `canUngroup` is true and `canGroup` is false. `nodeType` stays `multi_select`.
+
+### 7.4 Selection
+
+Expansion is applied at the user-driven entry points only, not inside `addToSelection`:
+
+- mouseDown on an element (`mouse/index.ts:248`),
+- rubber-band result (`mouse/index.ts:1107`),
+- `SelectionManager.multiSelect` (covers Select All, Select All In Layer, results of operations).
+
+After expansion the existing code builds the temporary group. Shift+click on a member of the
+selected temporary group removes all members of its outermost group via `removeFromTempGroup`.
+
+Members in a locked layer are left out of the expansion, so frame, x/y/w/h and transforms cover the
+unlocked members only. This needs no extra bbox code because all of those are computed from the
+temporary group.
+
+Members in a hidden layer are included. On entering the temporary group they would become visible
+because they leave the hidden layer's `<g>`, so the member gets `visibility="hidden"` while in the
+temporary group and loses it when returned to its layer. `display="none"` is not used: it zeroes
+the member's own bbox (table in §2), and `pushGroupProperties` uses the child bbox centre when it
+applies a rotation (`svgcanvas.ts:2772`).
+
+### 7.5 Copies
+
+`pasteElements` calls `remapGroupIds` on the elements of each paste call. Array pastes once per
+cell, so each cell becomes its own group.
+
+### 7.6 Persistence
+
+`data-group-ids` is added to the whitelist of every tag that can be a direct layer child in
+`sanitize.js` (the same tags that list `data-original-layer`). A version without the whitelist
+entry strips the attribute on load and shows ungrouped objects in their correct layers.
+
+## 8. Data contracts
+
+| Attribute | On | Value | Persisted |
+|---|---|---|---|
+| `data-group-ids` | direct children of `g.layer` | space-separated ids, outermost first | yes, `.beam` and SVG block |
+| `visibility="hidden"` | hidden-layer member while in the temporary group | fixed | no, removed on deselect |
+
+Nothing is sent to fluxghost, Swiftray or fluxclient.
+
+## 9. Rollout (PR plan)
+
+1. PRD, `sanitize.js` whitelist, `crossLayerGroup.ts` helper with specs.
+2. Group / ungroup and `selectedElementStore`.
+3. Selection expansion, shift+click, locked and hidden members.
+4. Paste remap; verify and fix Array, Offset, Convert to Image, Smart Nest, Auto Fit.
+
+## 10. Open decisions
+
+1. **Rotation of a cross-layer group.** Currently always 0° after reselect, like multi-select.
+   Keeping the angle needs a stored angle and a rebuilt frame. To be decided after trying the
+   first build.
+2. **Frame includes hidden members.** Accepted as a first try on 2026-12-03; revisit after use.
+   Excluding them needs separate bbox code for the frame and the Object panel.
+3. ~~Nesting.~~ Decided 2026-12-03: supported, as an id list in one attribute.
+4. ~~Locked members.~~ Decided 2026-12-03: left out of selection and transform; relative position
+   may drift.
+5. ~~Shift+click on a member.~~ Decided 2026-12-03: removes the whole group from the selection.
+
+## 11. Risks & follow-ups
+
+- **Operations that replace an element** (convert to path, boolean, image edit, trace, disassemble)
+  create new elements. Whether they copy `data-group-ids` has not been checked; without it the
+  result silently leaves its group. Audit in PR 4.
+- **Auto Fit clones element by element** (`autoFit/apply.ts:74`). A per-paste remap would give
+  each cloned member a different id and split the copy. It needs one remap per placed copy.
+- **Convert to Image on a group** regroups the images through `groupSelectedElements(true)` and
+  reads `groupResult.group` (`convertGroupToImage.ts:71`). With images in different layers there
+  is no `<g>`; transform and angle handling there needs a cross-layer branch.
+- **Firefox and Safari** may answer `getBBox()` differently for elements under a `display="none"`
+  ancestor. Measured on Chromium only.
+- **Saving or exporting while a group is selected** relies on the existing temporary-group
+  teardown to remove `visibility="hidden"`. Verify that every serialisation path ungroups first.
+- **Stale `visibility` after a crash** in autosave data, if the above is not airtight.
+- The rotation centre argument against `display="none"` comes from reading the code, not from a
+  run in the app.
+
+## 12. Test plan
+
+- Unit: `crossLayerGroup.ts` (id list parsing, `~=` membership, expansion with and without locked
+  layers, remap consistency, the fewer-than-two rule).
+- Unit: `getDerivedData` for a temporary group that is one group, one group plus extras, and a
+  plain multi-selection.
+- Unit: `sanitize.js` keeps `data-group-ids`.
+- Manual, mapped to S1–S8 in §5, on desktop and web. S8's older-version check uses the last
+  released build.
+- Regression from §6: same-layer group and ungroup, SVG import grouping, plain multi-select,
+  shift+click on ungrouped objects, copy and paste of ungrouped objects, Array of a single object.
