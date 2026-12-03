@@ -156,7 +156,7 @@ release: all objects are present in the correct layers and are not grouped.
 | `selectedElementStore.ts` `getDerivedData` | `nodeType` stays `multi_select` for every temporary group, so `ActionsPanel`, `DimensionPanel`, `SelLayerBlock` render as today. `canUngroup` stays true for `<g>`. |
 | `paste.ts` `pasteElements` | Elements without a group id paste unchanged. `data-origin-layer` placement, 3D paste, and the `useCache` path used by Array are unchanged. |
 | `sanitize.js` | Only additions to attribute whitelists. |
-| `svgcanvas.ts` `distHori` / `distVert` (now one `distribute`) and `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. |
+| `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. |
 | `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. |
 | `autoFit/apply.ts` | Clones of elements without a group id are unchanged. |
 | `helpers/layer/setLayerVisibility.ts` | Toggling the current layer still clears the selection. New: any multi-selection is cleared too, whichever layer is toggled. |
@@ -241,7 +241,7 @@ cell, so each cell becomes its own group.
 Operations that walk the selection element by element use `splitIntoUnits` (members of one
 outermost group together, everything else alone):
 
-- Align and distribute (`svgcanvas.ts`) take the union bbox of a unit and move its members by the
+- Align (`svgcanvas.ts`) and distribute (`operations/distribute.ts`) take the union bbox of a unit and move its members by the
   same amount.
 - Smart Nest moves and rotates elements by id from the nesting library, so
   `wrapGroupsAsUnits` (`app/svgedit/group/groupUnits.ts`) puts each group into a transient `<g>`

@@ -120,7 +120,7 @@
 | `selectedElementStore.ts` `getDerivedData` | 所有暫時群組的 `nodeType` 仍是 `multi_select`，所以 `ActionsPanel`、`DimensionPanel`、`SelLayerBlock` 的顯示不變。`<g>` 的 `canUngroup` 仍為 true。 |
 | `paste.ts` `pasteElements` | 沒有群組 id 的元素貼上行為不變。`data-origin-layer` 的放置、3D 貼上、Array 使用的 `useCache` 路徑都不變。 |
 | `sanitize.js` | 只在 attribute 白名單新增項目。 |
-| `svgcanvas.ts` `distHori`／`distVert`（現為同一個 `distribute`）與 `alignSelectedElements` | `ObjectPanel.tsx`、`svgeditor-function-wrapper.ts`、`readBitmapFile.ts`：沒有群組 id 的元素各自是一個物件，均分與對齊結果不變。 |
+| `distHori`／`distVert`（原為 `svgCanvas` 的方法；現為 `app/svgedit/operations/distribute.ts` 的 `distributeSelectedElements`）與 `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`、`svgeditor-function-wrapper.ts`、`readBitmapFile.ts`：沒有群組 id 的元素各自是一個物件，均分與對齊結果不變。 |
 | `SvgNestButtons.tsx` | 沒有群組 id 的元素照舊逐一排版；一次復原即可還原。 |
 | `autoFit/apply.ts` | 沒有群組 id 的元素，複本不變。 |
 | `helpers/layer/setLayerVisibility.ts` | 切換目前圖層仍會清除選取。新增：只要是多選，不論切換哪個圖層都會清除。 |
@@ -180,7 +180,7 @@
 
 逐一走訪選取內容的操作使用 `splitIntoUnits`（同一個最外層群組的成員在一起，其餘各自一個）：
 
-- 對齊與均分（`svgcanvas.ts`）取一個單位的聯集 bbox，成員移動相同的量。
+- 對齊（`svgcanvas.ts`）與均分（`operations/distribute.ts`）取一個單位的聯集 bbox，成員移動相同的量。
 - Smart Nest 的排版函式庫是依 id 移動與旋轉元素，所以 `wrapGroupsAsUnits`（`app/svgedit/group/groupUnits.ts`）在排版期間把每個群組放進暫時的 `<g>`，排版停止時、建立復原指令之前再拆開。
 - Auto Fit 本來就是把整個選取依輪廓做剛性擺放；只需要把每個輪廓上的複本重新成群（§7.5）。
 - Convert to Image 把選取合併成最上層圖層的一張圖，和任何多選一樣（`groupSelectedElements(true, { intoOneLayer: true })`）。

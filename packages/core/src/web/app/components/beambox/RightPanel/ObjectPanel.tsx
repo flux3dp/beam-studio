@@ -15,6 +15,7 @@ import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import { cloneSelectedElements } from '@core/app/svgedit/operations/clipboard';
+import { distributeSelectedElements } from '@core/app/svgedit/operations/distribute';
 import { isPhotoPlaneProjection } from '@core/app/svgedit/stl/getters';
 import { getExtrusionSourceTagName } from '@core/app/svgedit/stl/sourceType';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -166,8 +167,16 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
         />
         <ObjectPanelItem.ActionList
           actions={[
-            { icon: <ObjectPanelIcons.HDist />, label: tObjectPanel.hdist, onClick: svgCanvas?.distHori },
-            { icon: <ObjectPanelIcons.VDist />, label: tObjectPanel.vdist, onClick: svgCanvas?.distVert },
+            {
+              icon: <ObjectPanelIcons.HDist />,
+              label: tObjectPanel.hdist,
+              onClick: () => distributeSelectedElements('x'),
+            },
+            {
+              icon: <ObjectPanelIcons.VDist />,
+              label: tObjectPanel.vdist,
+              onClick: () => distributeSelectedElements('y'),
+            },
           ]}
           content={<ObjectPanelIcons.VDist />}
           disabled={!buttonAvailability.dist}
@@ -216,7 +225,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
                 tObjectPanel.hdist,
                 <ObjectPanelIcons.HDist />,
                 !buttonAvailability.dist,
-                () => svgCanvas.distHori(),
+                () => distributeSelectedElements('x'),
                 'hdist',
               )}
               {renderToolBtn(
@@ -246,7 +255,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
                 tObjectPanel.vdist,
                 <ObjectPanelIcons.VDist />,
                 !buttonAvailability.dist,
-                () => svgCanvas.distVert(),
+                () => distributeSelectedElements('y'),
                 'vdist',
               )}
               {renderToolBtn(

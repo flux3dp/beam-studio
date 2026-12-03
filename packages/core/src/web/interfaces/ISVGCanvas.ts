@@ -50,8 +50,6 @@ export default interface ISVGCanvas {
     addToHistory?: boolean,
     showProgress?: boolean,
   ) => Promise<BaseHistoryCommand>;
-  distHori: (isSubCmd?: boolean) => BaseHistoryCommand | void;
-  distVert: (isSubCmd?: boolean) => BaseHistoryCommand | void;
   drawing: ISVGDrawing;
   embedImage(url: string, callback?: (dataURI: string) => void): void;
   events: EventEmitter;
