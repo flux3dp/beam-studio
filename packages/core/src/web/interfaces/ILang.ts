@@ -996,9 +996,12 @@ export interface ILang {
     connection: {
       check_device: string;
       check_service: string;
+      contact_support: string;
+      export_report: string;
       failed_connect: string;
       failed_not_found: string;
       failed_service: string;
+      failed_service_persist: string;
       step_cable: string;
       step_power: string;
       tip_cable: string;

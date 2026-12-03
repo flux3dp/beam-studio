@@ -994,9 +994,12 @@ const lang: ILang = {
     connection: {
       check_device: 'Looking for BeamGo',
       check_service: 'Checking USB service',
+      contact_support: 'Contact Support',
+      export_report: 'Export Bug Report',
       failed_connect: 'BeamGo was found, but connecting to it failed. Unplug the USB cable, plug it back in, then click Retry.',
       failed_not_found: 'BeamGo was not found. Check the following, then click Retry:',
       failed_service: 'Beam Studio could not reach its USB service. Restart Beam Studio and try again.',
+      failed_service_persist: 'If this keeps happening, export a bug report and send it to our support team.',
       step_cable: 'Connect BeamGo directly to your computer with a USB data cable. The test starts automatically.',
       step_power: 'Turn on BeamGo.',
       tip_cable: 'The USB cable supports data transfer. Some cables can only charge.',

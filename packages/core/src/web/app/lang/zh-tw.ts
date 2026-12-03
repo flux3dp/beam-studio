@@ -994,9 +994,12 @@ const lang: ILang = {
     connection: {
       check_device: '尋找 BeamGo',
       check_service: '檢查 USB 服務',
+      contact_support: '聯絡客服',
+      export_report: '匯出錯誤報告',
       failed_connect: '已找到 BeamGo，但無法連線。請拔除 USB 線後重新插上，再點選「重試」。',
       failed_not_found: '找不到 BeamGo。請確認以下事項後點選「重試」：',
       failed_service: 'Beam Studio 無法連線到 USB 服務。請重新啟動 Beam Studio 後再試一次。',
+      failed_service_persist: '若問題持續發生，請匯出錯誤報告並傳送給客服人員。',
       step_cable: '使用可傳輸資料的 USB 線，將 BeamGo 直接連接到電腦，連線測試會自動開始。',
       step_power: '開啟 BeamGo 電源。',
       tip_cable: 'USB 線可以傳輸資料（部分 USB 線只能充電）。',
