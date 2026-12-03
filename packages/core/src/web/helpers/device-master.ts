@@ -70,6 +70,23 @@ const assertStarted = (result: unknown, lens: unknown): void => {
   throw Object.assign(new Error(`Unable to start the job: ${code}`), { error: [code] });
 };
 
+/**
+ * The ConnectionError code of a failed select: `{ error }` objects and strings from FLUXGhost, or
+ * an Error whose message is the code, as getDeviceClient throws for Swiftray (e.g. DISCONNECTED when
+ * a BeamGo is unplugged while connecting). Unrecognized values give '' (the #821 unknown error).
+ */
+export const getConnectionErrorCode = (e: unknown): string => {
+  let error: unknown = e;
+
+  if (error && typeof error === 'object' && 'error' in error) {
+    error = (error as { error: unknown }).error;
+  } else if (error instanceof Error) {
+    error = error.message;
+  }
+
+  return typeof error === 'string' ? error.replace(/^.*:\s+(\w+)$/g, '$1').toUpperCase() : '';
+};
+
 export type TakePictureOptions = { timeout?: number; useLowResolution?: boolean };
 
 class DeviceMaster {
@@ -431,20 +448,10 @@ class DeviceMaster {
         success: true,
       };
     } catch (e) {
-      let error = e as any;
-
       Progress.popById('select-device');
-      console.error(error);
+      console.error(e);
 
-      if ('error' in error) {
-        error = error.error;
-      }
-
-      let errorCode = '';
-
-      if (typeof error === 'string') {
-        errorCode = error.replace(/^.*:\s+(\w+)$/g, '$1').toUpperCase();
-      }
+      const errorCode = getConnectionErrorCode(e);
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {
@@ -556,20 +563,10 @@ class DeviceMaster {
 
       return { isDeviceChanged, success: true };
     } catch (e) {
-      let error = e as any;
-
       Progress.popById('select-device');
-      console.error(error);
+      console.error(e);
 
-      if ('error' in error) {
-        error = error.error;
-      }
-
-      let errorCode = '';
-
-      if (typeof error === 'string') {
-        errorCode = error.replace(/^.*:\s+(\w+)$/g, '$1').toUpperCase();
-      }
+      const errorCode = getConnectionErrorCode(e);
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {
