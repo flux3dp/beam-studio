@@ -188,6 +188,11 @@ function buildDeviceMenu(callback: (data: MenuData) => void, uuid: string, data:
           },
         isHexa2Galvo && {
           click: handleClick,
+          id: 'PARAMETER_TEST',
+          label: r.parameter_test,
+        },
+        isHexa2Galvo && {
+          click: handleClick,
           id: 'GALVO_CO2_SETTINGS',
           label: sprintf(r.galvo_settings, i18n.lang.layer_module.galvo_co2),
         },

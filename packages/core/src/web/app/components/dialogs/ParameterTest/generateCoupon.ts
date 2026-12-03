@@ -1,0 +1,134 @@
+import constant from '@core/app/actions/beambox/constant';
+import exportFuncs from '@core/app/actions/beambox/export-funcs';
+import { BLACK_PIXEL_PNG, BLACK_PIXEL_THRESHOLD } from '@core/app/components/dialogs/MaterialTestGeneratorPanel/constants';
+import { getTextSetting } from '@core/app/components/dialogs/MaterialTestGeneratorPanel/TextSetting';
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import history from '@core/app/svgedit/history/history';
+import layerManager from '@core/app/svgedit/layer/layerManager';
+import createNewText from '@core/app/svgedit/text/createNewText';
+import workareaManager from '@core/app/svgedit/workarea';
+import { applyModuleBaseConfig, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
+import { createLayer } from '@core/helpers/layer/layer-helper';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import type { ConfigKey } from '@core/interfaces/ILayerConfig';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import type { Point } from './machine';
+import type { Head } from './types';
+import { COUPON_LAYOUT } from './utils/coupon';
+import type { CouponPlan } from './utils/coupon';
+
+let svgCanvas: ISVGCanvas;
+
+getSVGAsync((globalSVG) => {
+  svgCanvas = globalSVG.Canvas;
+});
+
+const { dpmm } = constant;
+/** Parameter keys of a coupon axis that are layer settings, by the name the layer config uses. */
+const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'power' | 'speed'>> = {
+  dottingTime: 'dottingTime',
+  power: 'power',
+  speed: 'speed',
+};
+
+/**
+ * Engraves nothing: draws a grid coupon on the editor canvas the way the material test generator does (one
+ * layer per cell, a dithered image so the head dots it), converts the canvas through the product's own
+ * export, and takes everything off the canvas again. The canvas has to be empty beforehand -- whatever else
+ * is on it would be part of the task.
+ *
+ * Layers are engraved last-created first, so the warm-up block, which only exists to absorb a job's first
+ * list coming out without light, is created last. (Read from the exporter's layer loop, not yet seen on a
+ * machine.)
+ */
+export const generateCouponTask = async ({
+  fileOrigin,
+  head,
+  plan,
+  title,
+}: {
+  fileOrigin: Point;
+  head: Head;
+  plan: CouponPlan;
+  title: string;
+}): Promise<{ task: Blob; timeCostS: number }> => {
+  const module = head === 'GALVO_CO2' ? LayerModule.GALVO_CO2 : LayerModule.GALVO_MOPA;
+  const batchCmd = new history.BatchCommand('Parameter Test Coupon');
+  const px = (mm: number): number => mm * dpmm;
+  const newLayer = (name: string): Element => {
+    const { layer } = createLayer(name, { initConfig: true, parentCmd: batchCmd });
+
+    writeDataLayer(layer, 'module', module);
+    applyModuleBaseConfig(layer, module, { parentCmd: batchCmd });
+
+    return layer;
+  };
+  const addDots = (x: number, y: number, size: number): void => {
+    const image = svgCanvas.addSvgElementFromJson({
+      attr: {
+        'data-ratiofixed': true,
+        'data-shading': true,
+        'data-threshold': BLACK_PIXEL_THRESHOLD,
+        height: px(size),
+        id: svgCanvas.getNextId(),
+        origImage: BLACK_PIXEL_PNG,
+        preserveAspectRatio: 'none',
+        style: 'pointer-events:inherit',
+        width: px(size),
+        x: px(fileOrigin.x + x),
+        y: px(fileOrigin.y + y),
+      },
+      curStyles: false,
+      element: 'image',
+    });
+
+    svgCanvas.setHref(image, BLACK_PIXEL_PNG);
+  };
+
+  try {
+    plan.cells.forEach((cell) => {
+      const layer = newLayer(`${title} ${cell.id}`);
+
+      Object.entries(cell.values).forEach(([key, value]) => {
+        if (LAYER_KEYS[key]) writeDataLayer(layer, LAYER_KEYS[key], value);
+      });
+      addDots(cell.x, cell.y, COUPON_LAYOUT.cell);
+    });
+
+    const labelLayer = newLayer(`${title} labels`);
+    const textSetting = getTextSetting(workareaManager.model, module);
+
+    writeDataLayer(labelLayer, 'power', textSetting.power);
+    writeDataLayer(labelLayer, 'speed', textSetting.speed);
+    [...plan.colLabels, ...plan.rowLabels].forEach(({ text, x, y }) => {
+      // text is placed by its baseline's left end; a 30 px letter is about 2 mm wide and 2.2 mm tall
+      createNewText(px(fileOrigin.x + x - 1), px(fileOrigin.y + y + 1.1), {
+        addToHistory: false,
+        fill: '#000',
+        fontSize: 30,
+        isDefaultFont: true,
+        text,
+      });
+    });
+
+    // the middle cell's values: a block that marks like the cells do, without being one of them
+    const middle = plan.cells[Math.floor(plan.cells.length / 2)];
+    const warmupLayer = newLayer(`${title} warm-up`);
+
+    Object.entries(middle.values).forEach(([key, value]) => {
+      if (LAYER_KEYS[key]) writeDataLayer(warmupLayer, LAYER_KEYS[key], value);
+    });
+    addDots(plan.warmup.x, plan.warmup.y, plan.warmup.size);
+    layerManager.identifyLayers();
+
+    const { fcodeBlob, fileTimeCost } = await exportFuncs.getFcode();
+
+    if (!fcodeBlob) throw new Error('試片檔產生失敗');
+
+    return { task: fcodeBlob, timeCostS: fileTimeCost };
+  } finally {
+    batchCmd.unapply();
+    layerManager.identifyLayers();
+  }
+};

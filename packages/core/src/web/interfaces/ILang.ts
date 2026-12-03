@@ -3019,6 +3019,7 @@ export interface ILang {
       follow_us: string;
       forum: string;
       galvo_settings: string;
+      parameter_test: string;
       group: string;
       help: string;
       help_center: string;

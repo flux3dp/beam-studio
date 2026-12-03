@@ -3125,6 +3125,7 @@ const lang: ILang = {
       follow_us: 'Ikuti kami',
       forum: 'Forum Komuniti',
       galvo_settings: 'Galvo Settings (%s)',
+      parameter_test: 'Parameter Test',
       group: 'Kumpulkan',
       help: 'Bantuan',
       help_center: 'Pusat Bantuan',

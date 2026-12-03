@@ -3126,6 +3126,7 @@ const lang: ILang = {
       follow_us: '追蹤我們',
       forum: '社群論壇',
       galvo_settings: '振鏡設定（%s）',
+      parameter_test: '參數測試',
       group: '群組化',
       help: '說明',
       help_center: '說明中心',

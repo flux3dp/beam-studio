@@ -171,6 +171,10 @@ const useMenuData = (email?: string): MenuNode[] => {
             },
           ]
         : []),
+      // HEXA G only: measuring a head's parameters on a material, coupon by coupon
+      ...(model === 'fhx2galvo'
+        ? [{ device, id: 'PARAMETER_TEST', label: menuCms.parameter_test, type: 'item' as const }]
+        : []),
       ...(supportedModules?.includes(LayerModule.GALVO_CO2)
         ? [
             {

@@ -14,6 +14,7 @@ import { showDiodeCalibration } from '@core/app/components/dialogs/DiodeCalibrat
 import { showLaserDelaySettingPanel } from '@core/app/components/dialogs/LaserDelay';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
 import { showPrintAndCutCalibration } from '@core/app/components/dialogs/PrintAndCut/calibration';
+import { showParameterTest } from '@core/app/components/dialogs/ParameterTest';
 import { showGalvoSettings } from '@core/app/components/dialogs/promark/GalvoSettings';
 import { showPromarkSettings } from '@core/app/components/dialogs/promark/PromarkSettings';
 import { showZAxisAdjustment } from '@core/app/components/dialogs/promark/ZAxisAdjustment';
@@ -526,6 +527,9 @@ export default {
     if (!checkIsAtEditor()) return;
 
     showManualConfiguration(device);
+  },
+  PARAMETER_TEST: async (device: IDeviceInfo): Promise<void> => {
+    await showParameterTest(device);
   },
   PROMARK_SETTINGS: async (device: IDeviceInfo): Promise<void> => {
     showPromarkSettings(device);

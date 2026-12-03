@@ -3125,6 +3125,7 @@ const lang: ILang = {
       follow_us: 'Obserwuj nas',
       forum: 'Forum społecznościowe',
       galvo_settings: 'Galvo Settings (%s)',
+      parameter_test: 'Parameter Test',
       group: 'Grupuj',
       help: 'Pomoc',
       help_center: 'Centrum pomocy',
