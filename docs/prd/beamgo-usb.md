@@ -35,7 +35,8 @@ Goals: USB discovery/setup, vector/fill/image task conversion, framing power, Mo
 
 - 在「新增機器」的機型選擇畫面加入 **BeamGo** 選項。
 - 圖示採用交接包的 FLUX Go 向量參考，與既有機型圖示的粗細、比例、風格一致。
-- 選擇 BeamGo 後直接進入 USB 連線說明頁，不經過連線方式選擇（與 Promark 相同）。
+- 選擇 BeamGo 後直接進入 BeamGo 專用連線頁（`#/initialize/connect/beamgo`），不經過連線方式選擇，也不共用其他機型的 USB 說明頁與 IP 測試頁。進入即自動開始測試：確認 Swiftray → 等待 Swiftray 列出 BeamGo（30 秒）→ 連線。
+- 任一步失敗都停在失敗狀態，只提供「重試」，不能完成設定。失敗提示依原因顯示 BeamGo 專用說明（找不到裝置時列出電源、資料線、勿經 hub、重新插拔），不連結到其他機型的說明文章。
 - 連線測試通過後直接完成設定回到主畫面。**不進入任何校正頁面**，也不做相機測試。
 
 驗收條件：

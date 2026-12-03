@@ -201,7 +201,7 @@ export const useConnectionTest = (
       return;
     }
 
-    if (skipCameraTest || model === 'fbg1') {
+    if (skipCameraTest) {
       updateTestState({ testState: TestState.TEST_COMPLETED });
 
       return;
@@ -252,7 +252,7 @@ export const useConnectionTest = (
       return;
     }
 
-    if (skipCameraTest || model === 'fbg1') {
+    if (skipCameraTest) {
       updateTestState({ testState: TestState.TEST_COMPLETED });
 
       return;
