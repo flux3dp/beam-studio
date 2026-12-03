@@ -114,7 +114,12 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
         const statusText = status[device.st_id as keyof typeof status] || status.UNKNOWN;
         const statusColor =
           deviceConstants.statusColor[device.st_id as keyof typeof deviceConstants.statusColor] || 'grey';
-        const connectionType = ['10.55.0.1', '10.55.0.17'].includes(device.ipaddr) ? 'USB' : 'Wifi';
+        // Swiftray devices have no ipaddr and report their own connectionType; missing means Wi-Fi.
+        const isUsb =
+          device.source === 'swiftray'
+            ? device.connectionType === 'USB'
+            : ['10.55.0.1', '10.55.0.17'].includes(device.ipaddr);
+        const connectionType = isUsb ? 'USB' : 'Wifi';
         const Icon = ConnectionTypeIcons[connectionType];
         let progress = '';
 

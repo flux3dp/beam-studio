@@ -22,6 +22,11 @@ jest.mock('@core/helpers/file/export', () => ({
   toggleUnsavedChangedDialog: (...args) => mockToggleUnsavedChangedDialog(...args),
 }));
 
+jest.mock('@core/app/icons/connection-type/ConnectionTypeIcons', () => ({
+  USB: () => <span>USB</span>,
+  Wifi: () => <span>Wifi</span>,
+}));
+
 const mockRegister = jest.fn();
 const mockUnregister = jest.fn();
 
@@ -71,5 +76,30 @@ describe('should render correctly', () => {
 
     unmount();
     expect(mockUnregister).toHaveBeenCalledTimes(1);
+  });
+
+  test('connection type icon', () => {
+    const { getByTestId } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+    const [, discoverListener] = mockRegister.mock.calls[0];
+    const swiftray = { source: 'swiftray', st_id: 0 };
+
+    act(() => {
+      discoverListener([
+        { ipaddr: '10.55.0.1', name: 'usb', serial: 'usb', st_id: 0, uuid: 'usb' },
+        { ipaddr: '192.168.1.2', name: 'wifi', serial: 'wifi', st_id: 0, uuid: 'wifi' },
+        { ...swiftray, connectionType: 'USB', model: 'fbg1', name: 'BeamGo', serial: 'beamgo', uuid: 'beamgo' },
+        { ...swiftray, connectionType: 'Wifi', model: 'fbg1', name: 'BeamGo', serial: 'bg-wifi', uuid: 'bg-wifi' },
+        // An older Swiftray that does not report connectionType
+        { ...swiftray, model: 'fpm1', name: 'Promark', serial: 'promark', uuid: 'promark' },
+      ]);
+    });
+
+    const icon = (serial: string) => getByTestId(serial).querySelector('label:last-child')!.textContent;
+
+    expect(icon('usb')).toBe('USB');
+    expect(icon('wifi')).toBe('Wifi');
+    expect(icon('beamgo')).toBe('USB');
+    expect(icon('bg-wifi')).toBe('Wifi');
+    expect(icon('promark')).toBe('Wifi');
   });
 });

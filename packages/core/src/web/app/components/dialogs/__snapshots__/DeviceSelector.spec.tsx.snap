@@ -149,7 +149,9 @@ exports[`should render correctly no devices 2`] = `
                       <label
                         class="connection-type"
                       >
-                        <svgr-url />
+                        <span>
+                          Wifi
+                        </span>
                       </label>
                     </li>
                   </ul>
