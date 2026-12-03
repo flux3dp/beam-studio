@@ -3,6 +3,7 @@ import {
   getGroupIds,
   getGroupMembers,
   getOutermostGroupId,
+  getWholeGroupId,
   remapGroupIds,
   setGroupIds,
 } from './crossLayerGroup';
@@ -85,6 +86,17 @@ describe('crossLayerGroup', () => {
 
       expect(ids(expandToGroups([el('a1')], { forTransform: true }))).toEqual(['a1', 'b1', 'b2']);
     });
+  });
+
+  test('getWholeGroupId needs exactly the unlocked members of one outermost group', () => {
+    expect(getWholeGroupId([el('a1'), el('b1'), el('b2')])).toBe('outer');
+    expect(getWholeGroupId([el('a1'), el('b1')])).toBeNull();
+    expect(getWholeGroupId([el('a1'), el('b1'), el('b2'), el('a2')])).toBeNull();
+    expect(getWholeGroupId([el('a2'), el('c1')])).toBeNull();
+    expect(getWholeGroupId([])).toBeNull();
+
+    el('layerA').setAttribute('data-lock', 'true');
+    expect(getWholeGroupId([el('b1'), el('b2')])).toBe('outer');
   });
 
   test('remapGroupIds gives a copy its own ids and keeps the nesting', () => {

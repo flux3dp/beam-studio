@@ -123,6 +123,12 @@ const distHori = jest.fn();
 const distVert = jest.fn();
 const groupSelectedElements = jest.fn();
 const ungroupSelectedElement = jest.fn();
+
+jest.mock('@core/app/svgedit/group/group', () => ({
+  groupSelectedElements: (...args: any[]) => groupSelectedElements(...args),
+  ungroupSelectedElement: (...args: any[]) => ungroupSelectedElement(...args),
+}));
+
 const getLayerName = jest.fn();
 const deleteSelected = jest.fn();
 
@@ -133,8 +139,6 @@ getSVGAsync.mockImplementation((callback) => {
       distHori,
       distVert,
       getCurrentDrawing: () => ({ getLayerName }),
-      groupSelectedElements,
-      ungroupSelectedElement,
     },
     Editor: { deleteSelected },
   });

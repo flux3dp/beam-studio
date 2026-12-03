@@ -1,0 +1,215 @@
+const mockGetSelectedElements = jest.fn();
+const mockMultiSelect = jest.fn();
+const mockSelectOnly = jest.fn();
+
+jest.mock('../selection', () => ({
+  getSelectedElements: (...args: any[]) => mockGetSelectedElements(...args),
+  multiSelect: (...args: any[]) => mockMultiSelect(...args),
+  selectOnly: (...args: any[]) => mockSelectOnly(...args),
+}));
+
+class MockCommand {
+  subCommands: MockCommand[] = [];
+
+  constructor(...args: any[]) {
+    this.args = args;
+  }
+
+  args: any[];
+
+  addSubCommand = (cmd: MockCommand) => this.subCommands.push(cmd);
+
+  isEmpty = () => this.subCommands.length === 0;
+}
+
+jest.mock('../history/history', () => ({
+  BatchCommand: MockCommand,
+  ChangeElementCommand: MockCommand,
+  InsertElementCommand: MockCommand,
+  MoveElementCommand: MockCommand,
+}));
+
+const mockAddCommandToHistory = jest.fn();
+
+jest.mock('../history/undoManager', () => ({
+  addCommandToHistory: (...args: any[]) => mockAddCommandToHistory(...args),
+}));
+
+const mockSetCurrentLayer = jest.fn();
+
+jest.mock('../layer/layerManager', () => ({
+  setCurrentLayer: (...args: any[]) => mockSetCurrentLayer(...args),
+}));
+
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getObjectLayer: (elem: Element) => {
+    const layer = elem.closest('g.layer');
+
+    return layer ? { elem: layer, title: layer.id } : null;
+  },
+  sortLayerNamesByPosition: (names: string[]) => names,
+}));
+
+const mockDisassembleUse = jest.fn();
+
+jest.mock(
+  '../operations/disassembleUse',
+  () =>
+    (...args: any[]) =>
+      mockDisassembleUse(...args),
+);
+
+const mockUngroupElement = jest.fn();
+
+jest.mock('./ungroup', () => ({
+  ungroupElement: (...args: any[]) => mockUngroupElement(...args),
+}));
+
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
+const mockAddSvgElementFromJson = jest.fn();
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (cb: any) =>
+    cb({
+      Canvas: {
+        addSvgElementFromJson: (...args: any[]) => mockAddSvgElementFromJson(...args),
+        getNextId: () => 'new-g',
+      },
+    }),
+}));
+
+import { groupSelectedElements, ungroupSelectedElement } from './group';
+
+const el = (id: string) => document.getElementById(id) as unknown as SVGElement;
+const groupIds = (id: string) => el(id).getAttribute('data-group-ids');
+
+describe('group', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = `
+      <svg id="svgcontent">
+        <g class="layer" id="layerA"><rect id="a1" /><rect id="a2" /></g>
+        <g class="layer" id="layerB"><rect id="b1" /><rect id="b2" /></g>
+      </svg>`;
+    mockAddSvgElementFromJson.mockImplementation(() => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      el('layerA').appendChild(g);
+
+      return g;
+    });
+  });
+
+  describe('groupSelectedElements', () => {
+    test('same layer: wraps the elements in a <g>', () => {
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
+
+      const res = groupSelectedElements();
+
+      expect(res!.group.tagName).toBe('g');
+      expect(el('a1').parentNode).toBe(res!.group);
+      expect(el('a2').parentNode).toBe(res!.group);
+      expect(groupIds('a1')).toBeNull();
+      expect(mockSelectOnly).toHaveBeenCalledWith([res!.group], true);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('several layers: every element keeps its layer and gets the same id', () => {
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('b1')]);
+
+      groupSelectedElements();
+
+      expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
+      expect(el('a1').parentNode).toBe(el('layerA'));
+      expect(el('b1').parentNode).toBe(el('layerB'));
+      expect(groupIds('a1')).toMatch(/^xg_\w+$/);
+      expect(groupIds('b1')).toBe(groupIds('a1'));
+      expect(mockMultiSelect).toHaveBeenCalledWith([el('a1'), el('b1')]);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockAddCommandToHistory.mock.calls[0][0].subCommands).toHaveLength(2);
+    });
+
+    test('grouping a cross-layer group again nests it, also for members that are not selected', () => {
+      ['a1', 'b1'].forEach((id) => el(id).setAttribute('data-group-ids', 'inner'));
+      el('layerB').setAttribute('data-lock', 'true');
+      // b1 is in a locked layer, so only a1 and a2 are selected, both in layer A
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
+
+      groupSelectedElements();
+
+      expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
+
+      const outer = groupIds('a2')!;
+
+      expect(groupIds('a1')).toBe(`${outer} inner`);
+      expect(groupIds('b1')).toBe(`${outer} inner`);
+    });
+
+    test('as a sub command it does not touch the history', () => {
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('b1')]);
+
+      const res = groupSelectedElements(true);
+
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+      expect(res!.command).toBeInstanceOf(MockCommand);
+    });
+  });
+
+  describe('ungroupSelectedElement', () => {
+    test('a <g> goes through ungroupElement', () => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const batchCmd = new MockCommand();
+
+      batchCmd.addSubCommand(new MockCommand());
+      mockGetSelectedElements.mockReturnValue([g]);
+      mockUngroupElement.mockReturnValue({ batchCmd, children: [el('a1')] });
+
+      ungroupSelectedElement();
+
+      expect(mockUngroupElement).toHaveBeenCalledWith(g);
+      expect(mockMultiSelect).toHaveBeenCalledWith([el('a1')]);
+      expect(mockAddCommandToHistory).toHaveBeenCalledWith(batchCmd);
+    });
+
+    test('a <use> is disassembled', () => {
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+
+      mockGetSelectedElements.mockReturnValue([use]);
+      ungroupSelectedElement();
+
+      expect(mockDisassembleUse).toHaveBeenCalledWith([use]);
+      expect(mockUngroupElement).not.toHaveBeenCalled();
+    });
+
+    test('a cross-layer group loses its outer id only, locked members included', () => {
+      el('a1').setAttribute('data-group-ids', 'outer inner');
+      el('b1').setAttribute('data-group-ids', 'outer inner');
+      el('a2').setAttribute('data-group-ids', 'outer');
+      el('b2').setAttribute('data-group-ids', 'outer');
+      el('layerB').setAttribute('data-lock', 'true');
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
+
+      ungroupSelectedElement();
+
+      expect(mockUngroupElement).not.toHaveBeenCalled();
+      expect(groupIds('a1')).toBe('inner');
+      expect(groupIds('b1')).toBe('inner');
+      expect(groupIds('a2')).toBeNull();
+      expect(groupIds('b2')).toBeNull();
+      expect(mockMultiSelect).toHaveBeenCalledWith([el('a1'), el('a2')]);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('part of a cross-layer group is not ungrouped', () => {
+      ['a1', 'a2', 'b1'].forEach((id) => el(id).setAttribute('data-group-ids', 'outer'));
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
+      mockUngroupElement.mockReturnValue(null);
+
+      ungroupSelectedElement();
+
+      expect(groupIds('a1')).toBe('outer');
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+  });
+});

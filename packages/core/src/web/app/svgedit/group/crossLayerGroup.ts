@@ -27,8 +27,7 @@ export const getOutermostGroupId = (elem: Element): null | string =>
   getGroupIds(elem).find((id) => getGroupMembers(id).length > 1) ?? null;
 
 // A member that is already in the temporary group has no layer ancestor and counts as unlocked.
-const isInLockedLayer = (elem: Element): boolean =>
-  elem.closest('g.layer')?.getAttribute('data-lock') === 'true';
+const isInLockedLayer = (elem: Element): boolean => elem.closest('g.layer')?.getAttribute('data-lock') === 'true';
 
 /**
  * Adds all members of each element's outermost group to the list.
@@ -51,6 +50,20 @@ export const expandToGroups = (elems: Element[], { forTransform }: { forTransfor
   });
 
   return Array.from(result);
+};
+
+/**
+ * The id of the group when the elements are exactly one outermost group (its members outside
+ * locked layers), else null. This is the condition for offering Ungroup on a multi-selection.
+ */
+export const getWholeGroupId = (elems: Element[]): null | string => {
+  const id = elems[0] ? getOutermostGroupId(elems[0]) : null;
+
+  if (!id) return null;
+
+  const members = getGroupMembers(id).filter((member) => !isInLockedLayer(member));
+
+  return members.length === elems.length && members.every((member) => elems.includes(member)) ? id : null;
 };
 
 /**

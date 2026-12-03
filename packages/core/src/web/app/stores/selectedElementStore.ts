@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 
 import { useStlStore } from '@core/app/stores/stlStore';
+import { getWholeGroupId } from '@core/app/svgedit/group/crossLayerGroup';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { isFitText, isParamsLabel } from '@core/app/svgedit/text/textedit/getters';
 import type { ILang } from '@core/interfaces/ILang';
@@ -107,6 +108,17 @@ export const getDerivedData = (
 
   state.canGroup = !['g', 'pass_through_object', 'stl', 'stl_multi', 'text_path'].includes(nodeType);
   state.canUngroup = nodeType === 'g';
+
+  if (nodeType === 'multi_select') {
+    // a multi-selection that is exactly one cross-layer group is ungrouped, not grouped again
+    const members = Array.from(selectedElement.children).filter((child) => !child.hasAttribute('data-imageborder'));
+
+    if (getWholeGroupId(members)) {
+      state.canGroup = false;
+      state.canUngroup = true;
+    }
+  }
+
   state.canUngroupOrDisassemble = state.canUngroup || nodeCategory === 'use';
 
   return state;

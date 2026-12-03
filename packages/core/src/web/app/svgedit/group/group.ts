@@ -1,0 +1,166 @@
+import updateElementColor from '@core/helpers/color/updateElementColor';
+import * as LayerHelper from '@core/helpers/layer/layer-helper';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import history from '../history/history';
+import undoManager from '../history/undoManager';
+import layerManager from '../layer/layerManager';
+import disassembleUse from '../operations/disassembleUse';
+import selectionManager from '../selection';
+
+import {
+  expandToGroups,
+  getGroupIds,
+  getGroupMembers,
+  getWholeGroupId,
+  GROUP_IDS_ATTR,
+  newGroupId,
+  setGroupIds,
+} from './crossLayerGroup';
+import { ungroupElement } from './ungroup';
+
+let svgCanvas: ISVGCanvas;
+
+getSVGAsync((globalSVG) => {
+  svgCanvas = globalSVG.Canvas;
+});
+
+// An <a> holding a single element is grouped as a whole
+const unwrapLink = (elem: SVGElement): SVGElement => {
+  const parent = elem.parentNode as SVGElement;
+
+  return parent.tagName === 'a' && parent.childNodes.length === 1 ? parent : elem;
+};
+
+// Writes each member's new id list as one undoable step
+const changeGroupIds = (members: Element[], getNewIds: (ids: string[]) => string[], text: string): IBatchCommand => {
+  const batchCmd = new history.BatchCommand(text);
+
+  members.forEach((member) => {
+    const oldValue = member.getAttribute(GROUP_IDS_ATTR);
+
+    setGroupIds(member, getNewIds(getGroupIds(member)));
+    batchCmd.addSubCommand(new history.ChangeElementCommand(member, { [GROUP_IDS_ATTR]: oldValue }));
+  });
+
+  return batchCmd;
+};
+
+export const groupSelectedElements = (isSubCmd = false): undefined | { command: IBatchCommand; group: SVGGElement } => {
+  const selectedElements = selectionManager.getSelectedElements(true);
+
+  if (selectedElements.length < 1) return;
+
+  if (selectedElements.length === 1 && selectedElements[0].tagName === 'g') return;
+
+  // Elements from several layers stay where they are and share a group id instead of a <g>.
+  // An element that already carries ids takes the same path, so it is never wrapped in a <g>.
+  const layerTitles = new Set(selectedElements.map((elem) => LayerHelper.getObjectLayer(elem)?.title));
+
+  if (layerTitles.size > 1 || selectedElements.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR))) {
+    const groupId = newGroupId();
+    const command = changeGroupIds(
+      expandToGroups(selectedElements, { forTransform: false }),
+      (ids) => [groupId, ...ids],
+      'Group Elements',
+    );
+
+    if (!isSubCmd) undoManager.addCommandToHistory(command);
+
+    selectionManager.multiSelect(selectedElements);
+
+    // the temporary group stands in for the <g> that same-layer grouping returns
+    return { command, group: selectionManager.getSelectedElements()[0] as SVGGElement };
+  }
+
+  const batchCmd = new history.BatchCommand('Group Elements');
+  const elems = selectedElements.map(unwrapLink);
+  const layerNames: string[] = [];
+
+  elems.forEach((elem) => {
+    const layer = LayerHelper.getObjectLayer(elem);
+
+    if (layer) {
+      layerNames.push(layer.title);
+      elem.setAttribute('data-original-layer', layer.title);
+    }
+  });
+
+  if (layerNames.length > 0) {
+    const sortedLayerNames = LayerHelper.sortLayerNamesByPosition([...new Set(layerNames)]);
+
+    layerManager.setCurrentLayer(sortedLayerNames[sortedLayerNames.length - 1]);
+  }
+
+  // create and insert the group element
+  const group = svgCanvas.addSvgElementFromJson({
+    attr: { 'data-ratiofixed': true, id: svgCanvas.getNextId() },
+    element: 'g',
+  }) as SVGGElement;
+
+  batchCmd.addSubCommand(new history.InsertElementCommand(group));
+
+  elems.forEach((elem) => {
+    const { nextSibling, parentNode } = elem;
+
+    group.appendChild(elem);
+    batchCmd.addSubCommand(new history.MoveElementCommand(elem, nextSibling, parentNode!));
+  });
+
+  if (!batchCmd.isEmpty() && !isSubCmd) undoManager.addCommandToHistory(batchCmd);
+
+  updateElementColor(group);
+
+  // update selection
+  selectionManager.selectOnly([group], true);
+
+  return { command: batchCmd, group };
+};
+
+/**
+ * Unwraps the selected group (g). This requires significant recalculations to apply the group's
+ * transforms, etc to its children. A selected <use> is disassembled instead.
+ */
+export const ungroupSelectedElement = (
+  isSubCmd = false,
+): undefined | { batchCmd: IBatchCommand; children: Element[] } => {
+  const selectedElements = selectionManager.getSelectedElements(true);
+  const g = selectedElements[0];
+
+  if (!g) return;
+
+  const groupId = getWholeGroupId(selectedElements);
+
+  if (groupId) {
+    // a cross-layer group: drop its id from every member, those in locked layers included
+    const batchCmd = changeGroupIds(
+      getGroupMembers(groupId),
+      (ids) => ids.filter((id) => id !== groupId),
+      'Ungroup Elements',
+    );
+
+    if (!isSubCmd) undoManager.addCommandToHistory(batchCmd);
+
+    selectionManager.multiSelect(selectedElements);
+
+    return { batchCmd, children: selectedElements };
+  }
+
+  if (g.tagName === 'use') {
+    disassembleUse([g]);
+
+    return;
+  }
+
+  const res = ungroupElement(g);
+
+  if (!res) return;
+
+  selectionManager.multiSelect(res.children as SVGElement[]);
+
+  if (!res.batchCmd.isEmpty() && !isSubCmd) undoManager.addCommandToHistory(res.batchCmd);
+
+  return res;
+};

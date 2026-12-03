@@ -67,14 +67,11 @@ import type ISVGConfig from '@core/interfaces/ISVGConfig';
 import autoAlign from './autoAlign';
 import canvasBackground from './canvasBackground';
 import currentFileManager from './currentFileManager';
-import { ungroupElement } from './group/ungroup';
-import type { BaseHistoryCommand } from './history/history';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
-import disassembleUse from './operations/disassembleUse';
 import setSvgContent from './operations/import/setSvgContent';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
@@ -2608,70 +2605,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
   };
 
-  this.groupSelectedElements = (isSubCmd = false): void | { command: BaseHistoryCommand; group: SVGGElement } => {
-    const selectedElements = selectionManager.getSelectedElements(true);
-
-    if (selectedElements.length < 1) return;
-
-    if (selectedElements.length === 1 && selectedElements[0].tagName === 'g') return;
-
-    const cmd_str = 'Group Elements';
-    const batchCmd = new history.BatchCommand(cmd_str);
-
-    const layerNames = [];
-
-    for (let i = 0; i < selectedElements.length; i++) {
-      let elem = selectedElements[i] as any;
-
-      if (elem.parentNode.tagName === 'a' && elem.parentNode.childNodes.length === 1) {
-        elem = elem.parentNode;
-      }
-
-      const layer = LayerHelper.getObjectLayer(elem);
-
-      if (layer) {
-        const { title } = layer;
-
-        layerNames.push(title);
-        elem.setAttribute('data-original-layer', title);
-      }
-    }
-
-    if (layerNames.length > 0) {
-      const sortedLayerNames = LayerHelper.sortLayerNamesByPosition([...new Set(layerNames)]);
-      const topLayer = sortedLayerNames[sortedLayerNames.length - 1];
-
-      layerManager.setCurrentLayer(topLayer);
-    }
-
-    // create and insert the group element
-    const group = addSvgElementFromJson({ attr: { 'data-ratiofixed': true, id: getNextId() }, element: 'g' });
-
-    batchCmd.addSubCommand(new history.InsertElementCommand(group));
-
-    for (let i = 0; i < selectedElements.length; i++) {
-      let elem = selectedElements[i] as any;
-
-      if (elem.parentNode.tagName === 'a' && elem.parentNode.childNodes.length === 1) {
-        elem = elem.parentNode;
-      }
-
-      const { nextSibling, parentNode } = elem;
-
-      group.appendChild(elem);
-      batchCmd.addSubCommand(new history.MoveElementCommand(elem, nextSibling, parentNode));
-    }
-
-    if (!batchCmd.isEmpty() && !isSubCmd) addCommandToHistory(batchCmd);
-
-    updateElementColor(group);
-
-    // update selection
-    selectionManager.selectOnly([group], true);
-
-    return { command: batchCmd, group };
-  };
-
   // Function: pushGroupProperties
   // Pushes all appropriate parent group properties down to its children, then
   // removes them from the group
@@ -2859,35 +2792,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       return batchCmd;
     }
   });
-
-  // Function: ungroupSelectedElement
-  // Unwraps all the elements in a selected group (g) element. This requires
-  // significant recalculations to apply group's transforms, etc to its children
-  this.ungroupSelectedElement = (isSubCmd = false) => {
-    var g = selectionManager.getSelectedElements(true)[0];
-
-    if (!g) {
-      return;
-    }
-
-    if (g.tagName === 'use') {
-      disassembleUse([g]);
-
-      return;
-    }
-
-    const res = ungroupElement(g);
-
-    if (res) {
-      const { batchCmd, children } = res;
-
-      selectionManager.multiSelect(children as SVGElement[]);
-
-      if (!batchCmd.isEmpty() && !isSubCmd) addCommandToHistory(batchCmd);
-
-      return res;
-    }
-  };
 
   // Function: moveUpSelectedElement
   // Move selected element up in layer

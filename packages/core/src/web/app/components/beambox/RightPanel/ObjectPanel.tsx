@@ -13,6 +13,7 @@ import ObjectPanelIcons from '@core/app/icons/object-panel/ObjectPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import { cloneSelectedElements } from '@core/app/svgedit/operations/clipboard';
 import { isPhotoPlaneProjection } from '@core/app/svgedit/stl/getters';
 import { getExtrusionSourceTagName } from '@core/app/svgedit/stl/sourceType';
@@ -141,14 +142,14 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
           disabled={!groupAvailability.group}
           id="group"
           label={tObjectPanel.group}
-          onClick={() => svgCanvas.groupSelectedElements()}
+          onClick={() => groupSelectedElements()}
         />
         <ObjectPanelItem.Item
           content={<ObjectPanelIcons.Ungroup />}
           disabled={!groupAvailability.ungroup}
           id="ungroup"
           label={tObjectPanel.ungroup}
-          onClick={() => svgCanvas.ungroupSelectedElement()}
+          onClick={() => ungroupSelectedElement()}
         />
         <ObjectPanelItem.ActionList
           actions={[
@@ -277,14 +278,14 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
                 tObjectPanel.group,
                 <ObjectPanelIcons.Group />,
                 !groupAvailability.group,
-                () => svgCanvas.groupSelectedElements(),
+                () => groupSelectedElements(),
                 'group',
               )}
               {renderToolBtn(
                 tObjectPanel.ungroup,
                 <ObjectPanelIcons.Ungroup />,
                 !groupAvailability.ungroup,
-                () => svgCanvas.ungroupSelectedElement(),
+                () => ungroupSelectedElement(),
                 'ungroup',
               )}
             </div>
