@@ -60,7 +60,7 @@ export const convertGroupToImage = async (
   if (imageElements.length > 0) {
     selectionManager.selectOnly(imageElements);
 
-    const groupResult = groupSelectedElements(true);
+    const groupResult = groupSelectedElements(true, { intoOneLayer: true });
 
     if (groupResult) {
       parentCmd.addSubCommand(groupResult.command);

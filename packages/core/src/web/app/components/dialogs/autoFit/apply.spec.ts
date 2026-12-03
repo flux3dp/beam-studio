@@ -22,6 +22,14 @@ class MockBatchCommand {
   }
 }
 
+const mockCopyGroupIds = jest.fn();
+const mockRemapGroupIds = jest.fn();
+
+jest.mock('@core/app/svgedit/group/crossLayerGroup', () => ({
+  copyGroupIds: (...args: any[]) => mockCopyGroupIds(...args),
+  remapGroupIds: (...args: any[]) => mockRemapGroupIds(...args),
+}));
+
 jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: MockBatchCommand }));
 
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
@@ -149,6 +157,9 @@ describe('apply', () => {
 
     // both the original and the clone end up selected
     expect(mockMultiSelect).toHaveBeenCalledWith([element, { id: 'clone' }]);
+    // the clone starts from the source's group ids, then each contour's clones get ids of their own
+    expect(mockCopyGroupIds).toHaveBeenCalledWith(element, { id: 'clone' });
+    expect(mockRemapGroupIds.mock.calls.map(([clones]) => clones)).toEqual([[], [{ id: 'clone' }]]);
   });
 
   test('applies rotation delta from contour angle difference to cloned element', async () => {

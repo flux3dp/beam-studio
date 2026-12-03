@@ -1,6 +1,7 @@
 /**
  * Apply auto fit result
  */
+import { copyGroupIds, remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { cloneElements } from '@core/app/svgedit/operations/clipboard';
@@ -70,6 +71,8 @@ const apply = async (
 
   const elemsToClone = selectionManager.getSelectedElements(true);
   const newElements = [...elemsToClone];
+  // clones placed on the same contour, to keep a cross-layer group together as one new group
+  const clonesByContour: Element[][] = contours.map(() => []);
 
   for (let i = 0; i < elemsToClone.length; i += 1) {
     const elemToClone = elemsToClone[i];
@@ -103,6 +106,9 @@ const apply = async (
         const [newElem] = elems;
 
         newElements.push(...(elems as SVGElement[]));
+        // each clone was pasted alone and got ids of its own: start again from the source's ids
+        copyGroupIds(elemToClone, newElem);
+        clonesByContour[j].push(newElem);
 
         let newAngle = elemRotationAngle + dAngle * (180 / Math.PI);
 
@@ -117,6 +123,7 @@ const apply = async (
     }
   }
 
+  clonesByContour.forEach(remapGroupIds);
   selectionManager.multiSelect(newElements);
 
   if (!batchCmd.isEmpty()) {

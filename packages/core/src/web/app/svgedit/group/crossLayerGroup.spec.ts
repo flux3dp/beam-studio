@@ -45,6 +45,20 @@ describe('crossLayerGroup', () => {
     expect(ids(getGroupMembers('outer'))).toEqual(['a1', 'b1', 'b2']);
     expect(ids(getGroupMembers('inner'))).toEqual(['a1', 'b1']);
     expect(getGroupMembers('out')).toEqual([]);
+
+    // in the temporary group it is still a member, wrapped into another object it is not
+    const tempGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    tempGroup.setAttribute('data-tempgroup', 'true');
+    el('svgcontent').appendChild(tempGroup);
+    tempGroup.appendChild(el('a1'));
+    expect(ids(getGroupMembers('inner'))).toEqual(['a1', 'b1']);
+
+    const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    el('layerA').appendChild(wrapper);
+    wrapper.appendChild(el('a1'));
+    expect(ids(getGroupMembers('inner'))).toEqual(['b1']);
   });
 
   test('getOutermostGroupId ignores an id held by fewer than two elements', () => {

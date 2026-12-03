@@ -58,7 +58,13 @@ describe('SelectionManager with cross-layer groups', () => {
     manager.init(
       {
         addCommandToHistory: jest.fn(),
-        addSvgElementFromJson: () => document.createElementNS('http://www.w3.org/2000/svg', 'g'),
+        addSvgElementFromJson: ({ attr }: { attr: Record<string, unknown> }) => {
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+          Object.entries(attr).forEach(([key, value]) => g.setAttribute(key, String(value)));
+
+          return g;
+        },
         call: jest.fn(),
         getNextId: () => 'temp',
         pushGroupProperties: () => null,

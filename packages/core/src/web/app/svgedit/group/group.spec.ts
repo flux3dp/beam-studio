@@ -146,6 +146,16 @@ describe('group', () => {
       expect(groupIds('b1')).toBe(`${outer} inner`);
     });
 
+    test('intoOneLayer wraps elements of several layers in a <g>', () => {
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('b1')]);
+
+      const res = groupSelectedElements(true, { intoOneLayer: true });
+
+      expect(res!.group.tagName).toBe('g');
+      expect(el('b1').parentNode).toBe(res!.group);
+      expect(groupIds('a1')).toBeNull();
+    });
+
     test('as a sub command it does not touch the history', () => {
       mockGetSelectedElements.mockReturnValue([el('a1'), el('b1')]);
 

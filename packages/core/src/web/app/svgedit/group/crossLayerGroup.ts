@@ -15,9 +15,20 @@ export const setGroupIds = (elem: Element, ids: string[]): void => {
 // Random rather than counted: a file imported into an open document brings its own ids along.
 export const newGroupId = (): string => `xg_${Math.random().toString(36).slice(2, 10)}`;
 
-/** Every element holding the id, at any nesting level of its id list. */
-export const getGroupMembers = (id: string): Element[] =>
-  Array.from(document.getElementById('svgcontent')?.querySelectorAll(`[${GROUP_IDS_ATTR}~="${id}"]`) ?? []);
+/**
+ * Every element holding the id, at any nesting level of its id list. Only direct children of a
+ * layer or of the temporary group count: an element that was wrapped into another object
+ * afterwards (text on path, a <g>) is no longer a member.
+ */
+export const getGroupMembers = (id: string): Element[] => {
+  const holder = `[${GROUP_IDS_ATTR}~="${id}"]`;
+  const selector = `:scope > g.layer > ${holder}, :scope > g[data-tempgroup] > ${holder}`;
+
+  return Array.from(document.getElementById('svgcontent')?.querySelectorAll(selector) ?? []);
+};
+
+/** For an operation that replaces an element with a new one: the new one takes its place in the group. */
+export const copyGroupIds = (from: Element, to: Element): void => setGroupIds(to, getGroupIds(from));
 
 /**
  * The outermost group the element really belongs to. An id held by fewer than two elements is

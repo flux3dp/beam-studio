@@ -48,7 +48,14 @@ const changeGroupIds = (members: Element[], getNewIds: (ids: string[]) => string
   return batchCmd;
 };
 
-export const groupSelectedElements = (isSubCmd = false): undefined | { command: IBatchCommand; group: SVGGElement } => {
+/**
+ * @param intoOneLayer always wrap the elements in a <g> in the topmost of their layers. For callers
+ * that build one object out of the selection; grouping by the user keeps every element's layer.
+ */
+export const groupSelectedElements = (
+  isSubCmd = false,
+  { intoOneLayer = false }: { intoOneLayer?: boolean } = {},
+): undefined | { command: IBatchCommand; group: SVGGElement } => {
   const selectedElements = selectionManager.getSelectedElements(true);
 
   if (selectedElements.length < 1) return;
@@ -59,7 +66,7 @@ export const groupSelectedElements = (isSubCmd = false): undefined | { command: 
   // An element that already carries ids takes the same path, so it is never wrapped in a <g>.
   const layerTitles = new Set(selectedElements.map((elem) => LayerHelper.getObjectLayer(elem)?.title));
 
-  if (layerTitles.size > 1 || selectedElements.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR))) {
+  if (!intoOneLayer && (layerTitles.size > 1 || selectedElements.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR)))) {
     const groupId = newGroupId();
     const command = changeGroupIds(
       expandToGroups(selectedElements, { forTransform: false }),

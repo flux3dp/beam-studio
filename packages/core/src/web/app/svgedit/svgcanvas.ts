@@ -67,6 +67,7 @@ import type ISVGConfig from '@core/interfaces/ISVGConfig';
 import autoAlign from './autoAlign';
 import canvasBackground from './canvasBackground';
 import currentFileManager from './currentFileManager';
+import { copyGroupIds } from './group/crossLayerGroup';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
@@ -2320,6 +2321,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     );
 
     if (path) {
+      copyGroupIds(elem, path);
+
       if (selectionManager.getSelectedElements().includes(elem)) selectionManager.selectOnly([path]);
 
       if (cmd && !cmd.isEmpty() && !isSubCmd) {
