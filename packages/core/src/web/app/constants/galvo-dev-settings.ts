@@ -316,7 +316,7 @@ export const GALVO_DEV_SETTING_FIELDS: GalvoDevSettingField[] = [
     unit: 'mm',
   },
   {
-    default: 3000,
+    default: 6000,
     group: 'split',
     key: 'galvo_ts',
     kind: 'number',
