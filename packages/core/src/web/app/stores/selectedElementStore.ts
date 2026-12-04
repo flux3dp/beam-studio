@@ -29,6 +29,8 @@ export interface DerivedData {
   canGroup: boolean;
   canUngroup: boolean;
   canUngroupOrDisassemble: boolean;
+  /** The selection is exactly one cross-layer group: a multi_select that is titled as a group. */
+  isCrossLayerGroup: boolean;
   nodeCategory: CanvasNodeCategory;
   nodeType: CanvasNodeType;
 }
@@ -46,6 +48,7 @@ const defaultElementState: DerivedData = {
   canGroup: false,
   canUngroup: false,
   canUngroupOrDisassemble: false,
+  isCrossLayerGroup: false,
   nodeCategory: 'no_selection',
   nodeType: 'no_selection',
 };
@@ -116,6 +119,7 @@ export const getDerivedData = (
     if (getWholeGroupId(members)) {
       state.canGroup = false;
       state.canUngroup = true;
+      state.isCrossLayerGroup = true;
     }
   }
 

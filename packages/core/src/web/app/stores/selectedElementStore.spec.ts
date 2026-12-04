@@ -47,6 +47,7 @@ describe('selectedElementStore', () => {
         canGroup: false,
         canUngroup: false,
         canUngroupOrDisassemble: false,
+        isCrossLayerGroup: false,
         nodeCategory: 'no_selection',
         nodeType: 'no_selection',
       });
@@ -78,6 +79,7 @@ describe('selectedElementStore', () => {
       expect(data.canGroup).toBe(false);
       expect(data.canUngroup).toBe(true);
       expect(data.canUngroupOrDisassemble).toBe(true);
+      expect(data.isCrossLayerGroup).toBe(true);
 
       // one more selected object: this is a new group in the making
       tempGroup.appendChild(makeElem('rect'));
