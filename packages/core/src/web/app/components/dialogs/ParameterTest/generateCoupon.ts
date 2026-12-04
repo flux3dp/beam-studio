@@ -8,6 +8,7 @@ import { valueDpiMap } from '@core/app/constants/resolutions';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import createNewText from '@core/app/svgedit/text/createNewText';
+import { getStorage, setStorage } from '@core/app/stores/storageStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import { applyModuleBaseConfig, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { createLayer } from '@core/helpers/layer/layer-helper';
@@ -17,6 +18,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import type { Point } from './machine';
 import type { Head } from './types';
+import { TONE_DEFAULTS } from './constants';
 import { COUPON_LAYOUT, engraveOrder } from './utils/coupon';
 import type { CouponPlan } from './utils/coupon';
 
@@ -56,6 +58,7 @@ export const generateCouponTask = async ({
   head,
   plan,
   title,
+  tone = {},
 }: {
   cellKind: 'dots' | 'lines';
   fileOrigin: Point;
@@ -64,6 +67,8 @@ export const generateCouponTask = async ({
   head: Head;
   plan: CouponPlan;
   title: string;
+  /** tone settings the record has measured (test 3-1); the rest stay at TONE_DEFAULTS */
+  tone?: Partial<Record<keyof typeof TONE_DEFAULTS, number | string>>;
 }): Promise<{ task: Blob; timeCostS: number }> => {
   const module = head === 'GALVO_CO2' ? LayerModule.GALVO_CO2 : LayerModule.GALVO_MOPA;
   const batchCmd = new history.BatchCommand('Parameter Test Coupon');
@@ -147,11 +152,21 @@ export const generateCouponTask = async ({
     addDots(plan.warmup.x, plan.warmup.y, plan.warmup.size);
     layerManager.identifyLayers();
 
-    const { fcodeBlob, fileTimeCost } = await exportFuncs.getFcode();
+    // A coupon's black is meant to be every dot: the developer settings' tone curve (by default a table that
+    // puts black at 0.935) is set aside for this one export and put back afterwards.
+    const stored = getStorage('galvo-dev-settings');
 
-    if (!fcodeBlob) throw new Error('試片檔產生失敗');
+    try {
+      setStorage('galvo-dev-settings', { ...stored, ...TONE_DEFAULTS, ...tone } as typeof stored);
 
-    return { task: fcodeBlob, timeCostS: fileTimeCost };
+      const { fcodeBlob, fileTimeCost } = await exportFuncs.getFcode();
+
+      if (!fcodeBlob) throw new Error('試片檔產生失敗');
+
+      return { task: fcodeBlob, timeCostS: fileTimeCost };
+    } finally {
+      setStorage('galvo-dev-settings', stored);
+    }
   } finally {
     batchCmd.unapply();
     layerManager.identifyLayers();

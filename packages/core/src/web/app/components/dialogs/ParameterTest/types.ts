@@ -49,6 +49,10 @@ export interface FocusRecord {
 
 export interface RunRecord {
   abortReason?: string;
+  /** seconds the machine reported the job as running, as watched from here (one look a second) */
+  actualS?: number;
+  /** seconds the export said the job would take */
+  estimatedS?: number;
   /** how far the platform should have dropped for the head's focus: module focus - nozzle focus */
   expectedDropMm: number;
   readingAtWorkMm?: number;

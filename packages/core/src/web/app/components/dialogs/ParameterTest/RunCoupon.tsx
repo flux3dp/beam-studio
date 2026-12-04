@@ -13,7 +13,7 @@ import type { FocusAttempt, Placement } from './runFlow';
 import { focusOnce, placeCoupon, prepare, runJob, survey } from './runFlow';
 import { useParameterTestStore } from './store';
 import type { FocusRecord, RunRecord, TestRecord } from './types';
-import { engraveOrder, MAX_AXIS_VALUES, parseAxisValues, planGridCoupon } from './utils/coupon';
+import { engraveOrder, maxAxisValues, parseAxisValues, planGridCoupon } from './utils/coupon';
 import { describeError } from './utils/describeError';
 import { nextFreeSlot, slotGrid, slotOrigin } from './utils/slots';
 
@@ -74,7 +74,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const test = TESTS.find((t) => t.id === testId)!;
   // fixed when the screen opens: judging another coupon meanwhile must not move this one's grid
   const base = useRef(couponSpecFor(record, testId).spec!).current;
-  const { cellKind, fixed } = base;
+  const { cellKind, fixed, gapMm } = base;
+  const maxValues = maxAxisValues(gapMm);
   // the test's last coupon is where the next one starts from: its values and the cells it left out
   const last = useRef(
     (record.tests[testId]?.coupons ?? [])
@@ -86,9 +87,9 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const [colText, setColText] = useState(() => lastValues(base.col.key, base.col.values).join(', '));
   const [rowText, setRowText] = useState(() => lastValues(base.row.key, base.row.values).join(', '));
   const [skippedCells, setSkippedCells] = useState<string[]>(() => last?.cells.filter((c) => c.skipped).map((c) => c.id) ?? []);
-  const col = useMemo(() => ({ ...base.col, values: parseAxisValues(colText) }), [base, colText]);
-  const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText) }), [base, rowText]);
-  const plan = useMemo(() => planGridCoupon(col, row, skippedCells), [col, row, skippedCells]);
+  const col = useMemo(() => ({ ...base.col, values: parseAxisValues(colText, maxValues) }), [base, colText, maxValues]);
+  const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText, maxValues) }), [base, rowText, maxValues]);
+  const plan = useMemo(() => planGridCoupon(col, row, skippedCells, gapMm), [col, row, skippedCells, gapMm]);
   const order = useMemo(() => engraveOrder(plan.cells, [col.key, row.key]), [plan, col.key, row.key]);
   const [phase, setPhase] = useState<Phase>('checklist');
   /** which step the machine is busy for while `phase` is 'working' */
@@ -268,13 +269,17 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     try {
       setMessage('產生試片檔');
 
-      const { task } = await generateCouponTask({
+      const measured = activeRecord().parameters;
+      const { task, timeCostS } = await generateCouponTask({
         cellKind,
         fixed,
         fileOrigin: placement.current!.fileOrigin,
         head: record.head,
         plan,
         title: testId,
+        tone: Object.fromEntries(
+          (['galvo_tone_min', 'galvo_tone_max'] as const).filter((key) => measured[key]).map((key) => [key, measured[key].value]),
+        ),
       });
       const { nozzleOrigin } = placement.current!;
       const coupon = store.startCoupon(testId, plan, { colKey: col.key, rowKey: row.key }, n, {
@@ -294,6 +299,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       inMotion.current = false; // runJob leaves raw mode itself
 
       const result = await runJob(api, {
+        estimatedS: Math.round(timeCostS),
         moduleFocusMm: settings.current!.moduleFocusMm,
         onProgress: setProgress,
         task,
@@ -702,7 +708,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
               <span>{slot ?? '（已滿）'}</span>
             </div>
             <div className={styles.hint}>
-              數值可以直接改，用逗號或空白分開，每軸最多 {MAX_AXIS_VALUES} 個，會由小到大排列。點下面的格子可以取消不打（例如明知太強或太弱的組合）。從最弱的一格開始打
+              數值可以直接改，用逗號或空白分開，每軸最多 {maxValues} 個，會由小到大排列。點下面的格子可以取消不打（例如明知太強或太弱的組合）。從最弱的一格開始打
               {order.length > 0 && `（${order[0].id}），最後是 ${order.at(-1)!.id}`}。
             </div>
             {order.length === 0 && <div className={classNames(styles.card, styles.warn)}>兩軸都要有數值，而且至少留一格要打。</div>}

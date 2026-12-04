@@ -30,8 +30,13 @@ export interface CouponPlan {
 const columnLetter = (i: number): string => String.fromCharCode(65 + i);
 
 /** Lays a column axis x row axis grid out: one cell per pair, lettered by column and numbered by row. */
-export const planGridCoupon = (col: TestAxis, row: TestAxis, skipped: string[] = []): CouponPlan => {
-  const { cell, gap, labelBand, warmup } = COUPON_LAYOUT;
+export const planGridCoupon = (
+  col: TestAxis,
+  row: TestAxis,
+  skipped: string[] = [],
+  gap: number = COUPON_LAYOUT.gap,
+): CouponPlan => {
+  const { cell, labelBand, warmup } = COUPON_LAYOUT;
   const step = cell + gap;
   const cells: CouponCell[] = [];
 
@@ -59,14 +64,15 @@ export const planGridCoupon = (col: TestAxis, row: TestAxis, skipped: string[] =
   };
 };
 
-/** As many values as an axis may have: 7 cells are 55 mm, the most a 60 mm slot takes. */
-export const MAX_AXIS_VALUES = 7;
+/** As many values as an axis may have for the coupon to fit a 60 mm slot: 7 at the default gap, 6 at 4 mm. */
+export const maxAxisValues = (gap: number = COUPON_LAYOUT.gap): number =>
+  Math.floor((60 - COUPON_LAYOUT.labelBand + gap) / (COUPON_LAYOUT.cell + gap));
 
 /** An axis typed by hand ("20, 30 40、50"): numbers only, each once, ascending, no more than fit a slot. */
-export const parseAxisValues = (text: string): number[] =>
+export const parseAxisValues = (text: string, max: number = maxAxisValues()): number[] =>
   [...new Set(text.split(/[^\d.+-]+/).filter(Boolean).map(Number).filter(Number.isFinite))]
     .sort((a, b) => a - b)
-    .slice(0, MAX_AXIS_VALUES);
+    .slice(0, max);
 
 /** Parameters where the lower value is the stronger mark; everywhere else higher is stronger. */
 const STRONGER_WHEN_LOWER = new Set(['speed']);
@@ -92,4 +98,14 @@ export const engraveOrder = <T extends Cell>(cells: T[], keys: string[]): T[] =>
     .map((cell, index) => ({ cell, index, strength: strength(cell) }))
     .sort((a, b) => a.strength - b.strength || a.index - b.index)
     .map(({ cell }) => cell);
+};
+
+/**
+ * Whether a job took noticeably longer or shorter than the export said it would: by more than a tenth, and by
+ * no less than half a minute (a short job's start-up alone is a large share of it).
+ */
+export const timeMismatch = (estimatedS: number | undefined, actualS: number | undefined): boolean => {
+  if (estimatedS === undefined || actualS === undefined) return false;
+
+  return Math.abs(actualS - estimatedS) > Math.max(30, estimatedS * 0.1);
 };

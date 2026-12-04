@@ -105,14 +105,23 @@ const HEIGHT_CHECK_AFTER_TICKS = 8;
 export const runJob = async (
   api: MachineApi,
   {
+    estimatedS,
     moduleFocusMm,
+    now = Date.now,
     onProgress,
     task,
     zAtFocus,
-  }: { moduleFocusMm: number; onProgress?: (progress: number) => void; task: Blob; zAtFocus: number },
+  }: {
+    estimatedS?: number;
+    moduleFocusMm: number;
+    now?: () => number;
+    onProgress?: (progress: number) => void;
+    task: Blob;
+    zAtFocus: number;
+  },
 ): Promise<RunRecord> => {
   const expectedDropMm = Math.round((moduleFocusMm - NOZZLE_FOCUS_MM) * 1000) / 1000;
-  const record: RunRecord = { expectedDropMm, state: 'done' };
+  const record: RunRecord = { expectedDropMm, state: 'done', ...(estimatedS === undefined ? {} : { estimatedS }) };
   const heightError = (z: number): null | string => {
     const drop = zAtFocus - z;
 
@@ -124,12 +133,15 @@ export const runJob = async (
   let lastZ: null | number = null;
   let checked = false;
   let abortReason: null | string = null;
+  let runningSince: null | number = null;
 
   await api.endMotion();
   await api.startJob(task);
 
   const outcome = await api.waitJob(async ({ progress, running }) => {
     onProgress?.(progress);
+
+    if (running) runningSince ??= now();
 
     if (!running || checked) return;
 
@@ -155,6 +167,8 @@ export const runJob = async (
       return 'abort';
     }
   });
+
+  if (runningSince !== null) record.actualS = Math.round((now() - runningSince) / 1000);
 
   if (abortReason) return { ...record, abortReason, state: 'aborted' };
 

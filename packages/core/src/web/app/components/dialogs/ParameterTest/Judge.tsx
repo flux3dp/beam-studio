@@ -8,6 +8,7 @@ import styles from './index.module.scss';
 import { useParameterTestStore } from './store';
 import type { Coupon, Judgement, TestRecord } from './types';
 import useRecordFile from './useRecordFile';
+import { timeMismatch } from './utils/coupon';
 import { edgesReached, judgementToParameters } from './utils/judgement';
 
 /** Shown around the coupon when a machine photo is cropped to it, mm. */
@@ -142,6 +143,8 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
       setAcceptable((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
     }
   };
+  const duration = (seconds?: number) =>
+    seconds === undefined ? '—' : seconds >= 60 ? `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒` : `${seconds} 秒`;
   const time = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '—');
 
   return (
@@ -240,6 +243,12 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
               <span>
                 {time(coupon.startedAt)} ～ {time(coupon.finishedAt)}
               </span>
+              <span className={styles.k}>工作時間</span>
+              <span>
+                {coupon.run?.estimatedS !== undefined || coupon.run?.actualS !== undefined
+                  ? `預估 ${duration(coupon.run.estimatedS)}；實際 ${duration(coupon.run.actualS)}`
+                  : '—'}
+              </span>
               <span className={styles.k}>對焦距離</span>
               <span>
                 {coupon.focus
@@ -253,6 +262,11 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
                   : '—'}
               </span>
             </div>
+            {timeMismatch(coupon.run?.estimatedS, coupon.run?.actualS) && (
+              <div className={classNames(styles.card, styles.warn)}>
+                預估時間不符：預估 {duration(coupon.run?.estimatedS)}，實際 {duration(coupon.run?.actualS)}（差超過 10 % 且超過 30 秒）
+              </div>
+            )}
             {edges.length > 0 && (
               <div className={classNames(styles.card, styles.warn)}>
                 選到試片邊緣的格子（{edges.map((e) => `${label(e.key)}${e.direction === 'higher' ? '往上' : '往下'}`).join('、')}），真正的界限可能在試片之外

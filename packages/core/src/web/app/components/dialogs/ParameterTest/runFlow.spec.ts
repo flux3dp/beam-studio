@@ -113,7 +113,7 @@ describe('test parameter test run flow', () => {
     const run = await runJob(api, { moduleFocusMm: 201.2, onProgress: (p) => progress.push(p), task: new Blob(), zAtFocus: 114.5 });
 
     expect(calls).toEqual(['end', 'start']);
-    expect(run).toEqual({ expectedDropMm: 17.6, state: 'done', zAtWork: 96.9 });
+    expect(run).toMatchObject({ expectedDropMm: 17.6, state: 'done', zAtWork: 96.9 });
     expect(progress).toHaveLength(12);
     // looked at only after the set-up seconds, and only until Z read the same twice
     expect(api.readZ).toHaveBeenCalledTimes(2);
@@ -143,7 +143,7 @@ describe('test parameter test run flow', () => {
   test('a job too short to be checked while running is checked when it ends', async () => {
     const good = makeApi({}, running(3));
 
-    expect(await runJob(good.api, { moduleFocusMm: 183.6, task: new Blob(), zAtFocus: 114.5 })).toEqual({
+    expect(await runJob(good.api, { moduleFocusMm: 183.6, task: new Blob(), zAtFocus: 114.5 })).toMatchObject({
       expectedDropMm: 0,
       state: 'done',
       zAtWork: 114.5,
@@ -157,11 +157,33 @@ describe('test parameter test run flow', () => {
     });
   });
 
+  test('a job is recorded with the time the export gave and the time it was seen running', async () => {
+    let clock = 1000;
+    const ticks = [{ progress: 0, running: false }, ...running(3)];
+    const { api } = makeApi({}, ticks);
+
+    (api.waitJob as jest.Mock).mockImplementation(async (onTick) => {
+      for (const tick of ticks) {
+        clock += 20000;
+        await onTick(tick);
+      }
+
+      clock += 20000;
+
+      return { state: 'completed' };
+    });
+
+    const run = await runJob(api, { estimatedS: 55, moduleFocusMm: 183.6, now: () => clock, task: new Blob(), zAtFocus: 114.5 });
+
+    // running from the second look to the end: three looks 20 s apart, counted from the first of them
+    expect(run).toMatchObject({ actualS: 60, estimatedS: 55, state: 'done' });
+  });
+
   test('a job the machine stops is recorded with its reason and not checked further', async () => {
     const { api } = makeApi({}, running(2), { reason: '機器回報錯誤：ALARM', state: 'failed' });
     const run = await runJob(api, { moduleFocusMm: 183.6, task: new Blob(), zAtFocus: 114.5 });
 
-    expect(run).toEqual({ abortReason: '機器回報錯誤：ALARM', expectedDropMm: 0, state: 'aborted' });
+    expect(run).toMatchObject({ abortReason: '機器回報錯誤：ALARM', expectedDropMm: 0, state: 'aborted' });
     expect(api.readZ).not.toHaveBeenCalled();
   });
 });

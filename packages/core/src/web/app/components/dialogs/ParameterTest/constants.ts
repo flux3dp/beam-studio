@@ -50,18 +50,25 @@ export const TESTS: TestDefinition[] = [
   { available: true, heads: ['GALVO_MOPA'], id: '1-2', name: '頻率 × 脈寬', outputs: ['frequency', 'pulseWidth'], stage: 1 },
   { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', optional: true, outputs: ['linePower', 'speed'], stage: 1 },
   { available: true, heads: BOTH, id: '1-4', name: '解析度 × 打點時間', outputs: ['dpi', 'dottingTime'], stage: 1 },
+  // job-wide and applied once at job start: no layer override can vary it, so it needs one job per candidate
+  { available: false, heads: BOTH, id: '2-0', name: '跳躍延遲（每個候選一份工作）', outputs: ['galvo_jump_delay_min'], stage: 2 },
   { available: true, heads: BOTH, id: '2-1', name: '關光 × 開光延遲（拖尾）', outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償', outputs: ['galvo_start_comp_idle', 'galvo_start_comp_gain', 'galvo_start_comp_max'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-3', name: '結尾處理', outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'], stage: 2 },
-  { available: false, heads: BOTH, id: '3-1', name: '灰階階梯', outputs: ['galvo_tone_min', 'galvo_tone_max'], stage: 3 },
+  // tuning rather than a prerequisite: without it the tone stays 0 / 1 / linear (TONE_DEFAULTS)
+  { available: false, heads: BOTH, id: '3-1', name: '灰階階梯與色階曲線', optional: true, outputs: ['galvo_tone_min', 'galvo_tone_max'], stage: 3 },
   { available: false, heads: BOTH, id: '4-1', name: '接縫候選比較', outputs: [], stage: 4 },
   { available: false, heads: BOTH, id: '5-1', name: '驗收', outputs: [], stage: 5 },
 ];
+
+/** The tone settings every coupon is exported with until test 3-1 says otherwise: the picture's tone, untouched. */
+export const TONE_DEFAULTS = { galvo_tone_curve: 'linear', galvo_tone_max: 1, galvo_tone_min: 0 } as const;
 
 export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> = {
   dottingTime: { label: '打點時間', unit: 'µs' },
   dpi: { label: '解析度', unit: 'DPI' },
   frequency: { label: '頻率', unit: 'kHz' },
+  galvo_jump_delay_min: { label: '跳躍延遲（最短）', unit: 'µs' },
   galvo_laser_off_delay: { label: '關光延遲', unit: 'µs' },
   galvo_laser_on_delay: { label: '開光延遲', unit: 'µs' },
   linePower: { label: '功率（線）', unit: '%' },
@@ -76,6 +83,8 @@ export interface CouponSpec {
   col: TestAxis;
   /** values taken from the parameter sheet and given to every cell: the test cannot start without them */
   fixed?: Record<string, number>;
+  /** space between cells, mm, where the default is too little (a trail has to end before the next cell) */
+  gapMm?: number;
   row: TestAxis;
 }
 
@@ -175,19 +184,28 @@ export const couponSpecFor = (
     };
   }
 
-  // laser off x on delay on line runs at the power and speed 1-3 chose. These are job settings, so each cell
-  // carries its pair as a layer override (swiftray galvo-layer-overrides.h).
+  // Laser off x on delay on dotted blocks, at the power and dotting time 1-1 chose: every dot pays the off
+  // delay, and too short a one leaves a trail on the side the beam leaves a row by (test63: about 3 mm, gone
+  // at 400). The cells stand 4 mm apart so that a trail ends before the next one. These are job settings, so
+  // each cell carries its pair as a layer override (swiftray galvo-layer-overrides.h).
   if (testId === '2-1') {
-    const missing = need(['linePower', 'speed']);
+    const missing = need(['power', 'dottingTime']);
 
     if (missing.length) return { missing };
+
+    const fixed: Record<string, number> = { dottingTime: value('dottingTime')!, power: value('power')! };
+
+    ['frequency', 'pulseWidth'].forEach((key) => {
+      if (value(key) !== undefined) fixed[key] = value(key)!;
+    });
 
     return {
       missing,
       spec: {
-        cellKind: 'lines',
-        col: { key: 'galvo_laser_off_delay', label: '關光延遲', unit: 'µs', values: [50, 100, 150, 200, 300, 400] },
-        fixed: { linePower: value('linePower')!, speed: value('speed')! },
+        cellKind: 'dots',
+        col: { key: 'galvo_laser_off_delay', label: '關光延遲', unit: 'µs', values: [50, 100, 200, 300, 400] },
+        fixed,
+        gapMm: 4,
         row: { key: 'galvo_laser_on_delay', label: '開光延遲', unit: 'µs', values: [-680, -500, -300, -100] },
       },
     };

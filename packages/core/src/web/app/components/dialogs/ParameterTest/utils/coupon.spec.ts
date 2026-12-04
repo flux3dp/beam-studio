@@ -1,4 +1,4 @@
-import { engraveOrder, parseAxisValues, planGridCoupon } from './coupon';
+import { engraveOrder, maxAxisValues, parseAxisValues, planGridCoupon, timeMismatch } from './coupon';
 
 const col = { key: 'power', label: '功率', unit: '%', values: [20, 30, 40, 50, 60, 70] };
 const row = { key: 'dottingTime', label: '打點時間', unit: 'µs', values: [40, 60, 80, 100, 120] };
@@ -60,5 +60,24 @@ describe('test parameter test coupon plan', () => {
     expect(parseAxisValues('-680,-100')).toEqual([-680, -100]);
     expect(parseAxisValues('')).toEqual([]);
     expect(parseAxisValues('1 2 3 4 5 6 7 8 9')).toHaveLength(7);
+  });
+
+  test('a wider gap moves the cells apart and leaves room for fewer of them', () => {
+    const plan = planGridCoupon({ ...col, values: [1, 2, 3, 4, 5] }, { ...row, values: [1, 2, 3, 4] }, [], 4);
+
+    expect(plan.cells[1].x - plan.cells[0].x).toBe(10);
+    expect(plan.widthMm).toBe(50);
+    expect(plan.heightMm).toBe(40);
+    expect(maxAxisValues()).toBe(7);
+    expect(maxAxisValues(4)).toBe(6);
+  });
+
+  test('a job time is off when it differs by more than a tenth and by more than 30 s', () => {
+    expect(timeMismatch(100, 125)).toBe(false); // 25 %, but under 30 s
+    expect(timeMismatch(100, 131)).toBe(true);
+    expect(timeMismatch(600, 650)).toBe(false); // over 30 s, but under 10 %
+    expect(timeMismatch(600, 661)).toBe(true);
+    expect(timeMismatch(600, 530)).toBe(true);
+    expect(timeMismatch(undefined, 500)).toBe(false);
   });
 });
