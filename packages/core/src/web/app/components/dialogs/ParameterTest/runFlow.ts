@@ -47,15 +47,11 @@ export const placeCoupon = (
   };
 };
 
-/** Idle, right head, settings read, homed: after this the machine is in raw mode until `api.endMotion()`. */
+/** Idle, right head, settings read. Nothing moves yet: `api.beginMotion()` is the caller's, when it needs to. */
 export const prepare = async (api: MachineApi, head: Head): Promise<MachineSettings> => {
   await api.checkReady(head);
 
-  const settings = await api.readSettings(head);
-
-  await api.beginMotion();
-
-  return settings;
+  return api.readSettings(head);
 };
 
 export interface FocusAttempt {

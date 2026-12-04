@@ -47,10 +47,13 @@ interface Actions {
   setFocus: (couponId: string, focus: FocusRecord) => void;
   setPhonePhoto: (couponId: string, file: string) => void;
   setRun: (couponId: string, run: RunRecord) => void;
-  skipCurrentSlot: () => void;
+  /** The board was put somewhere else, or the drawn outline was moved to where it is. */
+  setBoardOrigin: (origin: { x: number; y: number }) => void;
+  /** Passes a slot over; with no number, the next free one. */
+  skipSlot: (n?: number) => void;
   skipTest: (testId: string, fixedValues: Record<string, number>) => void;
-  /** Takes the next free slot for a new coupon of a test; null when the board is full. */
-  startCoupon: (testId: string, plan: CouponPlan, axes: { colKey: string; rowKey: string }) => Coupon | null;
+  /** Takes a slot (the next free one unless told which) for a new coupon of a test; null when there is none. */
+  startCoupon: (testId: string, plan: CouponPlan, axes: { colKey: string; rowKey: string }, slot?: number) => Coupon | null;
   unskipTest: (testId: string) => void;
 }
 
@@ -232,18 +235,24 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
       if (coupon) updateCoupon(couponId, { photos: { ...coupon.photos, phone: file } });
     },
     setRun: (couponId, run) => updateCoupon(couponId, { finishedAt: now(), run }),
-    skipCurrentSlot: () =>
+    setBoardOrigin: (origin) => update((record) => ({ ...record, board: { ...record.board, origin } })),
+    skipSlot: (n) =>
       update((record) => {
-        const n = nextFreeSlot(record.board);
+        const target = n ?? nextFreeSlot(record.board);
+        const slot = record.board.slots.find((s) => s.n === target);
 
-        return n === null ? record : { ...record, board: skipSlot(record.board, n) };
+        // a slot that carries a coupon stays that coupon's
+        return !slot || slot.state === 'used' ? record : { ...record, board: skipSlot(record.board, slot.n) };
       }),
     skipTest: (testId, fixedValues) => update((record) => updateTest(record, testId, { fixedValues, state: 'skipped' })),
-    startCoupon: (testId, plan, { colKey, rowKey }) => {
+    startCoupon: (testId, plan, { colKey, rowKey }, wanted) => {
       const record = get().records[get().activeId ?? ''];
-      const slot = record ? nextFreeSlot(record.board) : null;
+      const slot = record ? (wanted ?? nextFreeSlot(record.board)) : null;
 
-      if (!record || slot === null) return null;
+      // any slot that carries no coupon can be asked for, a skipped one included
+      if (!record || slot === null || record.board.slots.find((s) => s.n === slot)?.state === 'used') return null;
+
+      if (!record.board.slots.some((s) => s.n === slot)) return null;
 
       const coupon: Coupon = {
         cells: plan.cells.map(({ id, values }) => ({ id, values })),

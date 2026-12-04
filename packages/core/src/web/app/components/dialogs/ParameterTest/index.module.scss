@@ -347,3 +347,78 @@
     color: #4b5563;
   }
 }
+
+// step 2: the bed around the board, slots drawn over the lid camera's photo
+.bed {
+  position: relative;
+  width: 100%;
+  background: #e5e7eb;
+  border: 1px solid #c2c8d0;
+  border-radius: 6px;
+  overflow: hidden;
+
+  img {
+    position: absolute;
+    max-width: none;
+  }
+
+  .empty {
+    padding: 8px 12px;
+    color: #4b5563;
+    font-size: 12px;
+  }
+
+  .board {
+    position: absolute;
+    border: 2px solid #1f5fbf;
+    pointer-events: none;
+  }
+
+  .cell {
+    position: absolute;
+    padding: 0;
+    border: 1px dashed #1f5fbf;
+    background: none;
+    color: #174a96;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(31, 95, 191, 0.12);
+    }
+
+    &.used {
+      border: 1px solid #6b7280;
+      background: rgba(107, 114, 128, 0.45);
+      color: #ffffff;
+      cursor: not-allowed;
+    }
+
+    &.skipped {
+      border-color: #8a4b00;
+      background: repeating-linear-gradient(45deg, rgba(224, 181, 106, 0.45) 0 6px, transparent 6px 12px);
+      color: #8a4b00;
+    }
+
+    &.now {
+      border: 2px solid #1f5fbf;
+      background: rgba(31, 95, 191, 0.3);
+      color: #ffffff;
+    }
+  }
+
+  .coupon {
+    position: absolute;
+    border: 1px solid #ffffff;
+    pointer-events: none;
+  }
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

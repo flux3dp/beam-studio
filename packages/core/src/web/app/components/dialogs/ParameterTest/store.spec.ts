@@ -44,7 +44,7 @@ describe('test parameter test store', () => {
   });
 
   test('a coupon takes the next free slot; a skipped slot is passed over', () => {
-    store().skipCurrentSlot();
+    store().skipSlot();
 
     const coupon = store().startCoupon('1-1', plan, axes)!;
 
@@ -57,8 +57,33 @@ describe('test parameter test store', () => {
     expect(coupon.cells[0]).toEqual({ id: 'A1', values: { dottingTime: 40, power: 20 } });
   });
 
+  test('a coupon can be put on a chosen slot, a skipped one included, but never on a used one', () => {
+    store().skipSlot(4);
+    expect(record().board.slots[3].state).toBe('skipped');
+
+    const coupon = store().startCoupon('1-1', plan, axes, 4)!;
+
+    expect(coupon.id).toBe('1-1-b1s4');
+    expect(record().board.slots[3]).toEqual({ couponId: coupon.id, n: 4, state: 'used' });
+    expect(store().startCoupon('1-1', plan, axes, 4)).toBeNull();
+    expect(store().startCoupon('1-1', plan, axes, 99)).toBeNull();
+    // skipping never takes a slot away from its coupon
+    store().skipSlot(4);
+    expect(record().board.slots[3].state).toBe('used');
+    // the slots before it are still there for the next coupon
+    expect(store().startCoupon('1-1', plan, axes)!.slot).toBe(1);
+  });
+
+  test('moving the board keeps its slots', () => {
+    const coupon = store().startCoupon('1-1', plan, axes)!;
+
+    store().setBoardOrigin({ x: 120, y: -3 });
+    expect(record().board.origin).toEqual({ x: 120, y: -3 });
+    expect(record().board.slots[0]).toEqual({ couponId: coupon.id, n: 1, state: 'used' });
+  });
+
   test('a full board gives no coupon; a new board frees every slot', () => {
-    for (let i = 0; i < 6; i++) store().skipCurrentSlot();
+    for (let i = 0; i < 6; i++) store().skipSlot();
 
     expect(store().startCoupon('1-1', plan, axes)).toBeNull();
     store().replaceBoard(200, 130);

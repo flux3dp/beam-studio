@@ -15,8 +15,11 @@ const makeApi = (over: Partial<MachineApi> = {}, ticks: Array<{ progress: number
     checkReady: jest.fn(async () => void calls.push('check')),
     endMotion: jest.fn(async () => void calls.push('end')),
     focusAt: jest.fn(async () => ({ readingMm: 183.6, z: 114.5 })),
+    isLidOpen: jest.fn(async () => false),
     measure: jest.fn(async () => [183.5, 183.6, 183.7, 183.8]),
+    moveGantry: jest.fn(),
     photograph: jest.fn(),
+    photographBed: jest.fn(),
     readSettings: jest.fn(async () => ({ moduleFocusMm: 183.6, toolheadShift: shift })),
     readZ: jest.fn(async () => 114.5),
     startJob: jest.fn(async () => void calls.push('start')),
@@ -53,11 +56,13 @@ describe('test parameter test run flow', () => {
     ]);
   });
 
-  test('prepare checks the machine before it reads or moves anything', async () => {
+  test('prepare checks the machine before it reads anything, and moves nothing', async () => {
     const { api, calls } = makeApi();
 
     await expect(prepare(api, 'GALVO_CO2')).resolves.toEqual({ moduleFocusMm: 183.6, toolheadShift: shift });
-    expect(calls).toEqual(['check', 'begin']);
+    // nothing moves yet: homing is the caller's, when a step needs the gantry
+    expect(calls).toEqual(['check']);
+    expect(api.beginMotion).not.toHaveBeenCalled();
 
     const refused = makeApi({ checkReady: jest.fn().mockRejectedValue(new Error('not idle')) });
 

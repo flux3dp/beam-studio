@@ -17,6 +17,7 @@ import { toggleUnsavedChangedDialog } from '@core/helpers/file/export/utils/comm
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import styles from './index.module.scss';
+import { describeError } from './utils/describeError';
 import Judge from './Judge';
 import { machineApi } from './machine';
 import Overview from './Overview';
@@ -75,7 +76,7 @@ const ParameterTest = ({ device, onClose }: Props): React.JSX.Element => {
       setAdding(false);
       setView({ type: 'overview' });
     } catch (error) {
-      setAddError(error instanceof Error ? error.message : String(error));
+      setAddError(describeError(error));
     } finally {
       setBusy(false);
     }

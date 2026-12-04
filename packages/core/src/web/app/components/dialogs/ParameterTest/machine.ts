@@ -1,7 +1,8 @@
 import deviceConstants from '@core/app/constants/device-constants';
 import type Control from '@core/helpers/api/control';
+import { loadJson } from '@core/helpers/device/jsonDataHelper';
 import deviceMaster from '@core/helpers/device-master';
-import type { FisheyeCameraParameters, PerspectiveGrid } from '@core/interfaces/FisheyePreview';
+import type { FisheyeCameraParameters, FisheyeCameraParametersV4, PerspectiveGrid } from '@core/interfaces/FisheyePreview';
 
 import type { Head } from './types';
 
@@ -42,8 +43,14 @@ export interface MachineApi {
   focusAt: (point: Point) => Promise<{ readingMm: number; z: number }>;
   /** Reads the distance over each point, the platform staying where it is. */
   measure: (points: Point[]) => Promise<number[]>;
+  /** True when the machine says its lid is open; null when it cannot tell. Not available in raw mode. */
+  isLidOpen: () => Promise<boolean | null>;
+  /** Moves the gantry (raw mode). */
+  moveGantry: (target: Point) => Promise<void>;
   /** Top-down photo of the area around a point with the head camera. */
   photograph: (point: Point, exposure: number) => Promise<MachinePhoto>;
+  /** Top-down photo of the whole bed with the lid camera: the lid has to be open, the gantry out of the way. */
+  photographBed: (surfaceHeightMm: number) => Promise<MachinePhoto & { heightMm: number; widthMm: number }>;
   /** The platform's Z, readable while a job runs. */
   readZ: () => Promise<number>;
   readSettings: (head: Head) => Promise<MachineSettings>;
@@ -67,6 +74,9 @@ const SENSOR_OFFSET: Point = { x: -75.1, y: 2.5 };
 /** The head camera looks at x -180..0, y 0..145 mm from the gantry position. */
 const CAMERA_GRID: PerspectiveGrid = { x: [-180, 0, 10], y: [0, 145, 10] };
 const CAMERA_DPMM = 10;
+/** The lid camera's top-down image: the whole bed (the grid the full-area preview uses), 5 px/mm. */
+const BED_GRID: PerspectiveGrid = { x: [0, 920, 20], y: [0, 520, 20] };
+const BED_DPMM = 5;
 const FEED = 6000;
 /** After a move has arrived: the gantry still rings (a reading taken at once wandered by 0.6 mm). */
 const SETTLE_MS = 1000;
@@ -84,6 +94,8 @@ const raw = async (command: string, timeout?: number): Promise<string> => {
 
 let position: Point = { x: 0, y: 0 };
 let fisheyeParams: FisheyeCameraParameters | undefined;
+/** null: looked for, and the machine has none */
+let bedCameraParams: FisheyeCameraParametersV4 | null | undefined;
 
 /**
  * A move's `ok` only says it was queued. So: the move's own time with margin, then the controller's position
@@ -164,6 +176,14 @@ export const machineApi: MachineApi = {
   beginMotion: async () => {
     // the camera parameters come over the control connection, which raw mode then holds
     fisheyeParams ??= await deviceMaster.fetchFisheyeParams();
+
+    if (bedCameraParams === undefined) {
+      bedCameraParams = await loadJson('fisheye', 'wide-angle.json').then(
+        (data) => data as FisheyeCameraParametersV4,
+        () => null,
+      );
+    }
+
     await deviceMaster.enterRawMode();
     // Always from a known origin: after a restart the controller's coordinates are wherever it woke up.
     await deviceMaster.rawHome();
@@ -212,6 +232,15 @@ export const machineApi: MachineApi = {
 
     return { readingMm: distance, z };
   },
+  isLidOpen: async () => {
+    try {
+      return (await deviceMaster.getDoorOpen()).value !== '0';
+    } catch (error) {
+      console.warn('Failed to read the lid state', error);
+
+      return null;
+    }
+  },
   measure: async (points) => {
     const result: number[] = [];
 
@@ -224,12 +253,15 @@ export const machineApi: MachineApi = {
 
     return result;
   },
+  moveGantry: moveTo,
   photograph: async (point, exposure) => {
     // the point in the middle of what the camera sees, the gantry kept on the bed
     const gantry = { x: Math.max(0, point.x + 90), y: Math.max(0, point.y - 72) };
 
     await moveTo(gantry);
     await deviceMaster.connectCamera();
+    // the lid camera may have been the last one used
+    await deviceMaster.setCamera(0);
 
     if (!fisheyeParams || !(await deviceMaster.setFisheyeParam(fisheyeParams))) {
       throw new ParameterTestError('camera', '無法設定相機參數');
@@ -253,6 +285,38 @@ export const machineApi: MachineApi = {
       dpmm: CAMERA_DPMM,
       origin: { x: gantry.x + CAMERA_GRID.x[0], y: gantry.y + CAMERA_GRID.y[0] },
     };
+  },
+  photographBed: async (surfaceHeightMm) => {
+    if (!bedCameraParams) throw new ParameterTestError('camera', '機器上沒有門蓋相機的校正資料');
+
+    await deviceMaster.connectCamera();
+
+    try {
+      if (!(await deviceMaster.setCamera(1))) throw new ParameterTestError('camera', '無法切換到門蓋相機');
+
+      // the whole-bed image uses the per-region offsets, as the full-area preview does
+      if (!(await deviceMaster.setFisheyeParam({ ...bedCameraParams, grids: BED_GRID, offset: undefined }))) {
+        throw new ParameterTestError('camera', '無法設定門蓋相機參數');
+      }
+
+      await deviceMaster.setFisheyeObjectHeight(surfaceHeightMm);
+
+      const picture = await deviceMaster.takeOnePicture({ dpmm: BED_DPMM });
+
+      if (!picture?.imgBlob) throw new ParameterTestError('camera', '門蓋相機沒有回傳影像');
+
+      return {
+        blob: picture.imgBlob,
+        dpmm: BED_DPMM,
+        heightMm: BED_GRID.y[1] - BED_GRID.y[0],
+        origin: { x: BED_GRID.x[0], y: BED_GRID.y[0] },
+        widthMm: BED_GRID.x[1] - BED_GRID.x[0],
+      };
+    } finally {
+      // back to the head camera, and a fresh connection so its settings are not the lid camera's
+      await Promise.resolve(deviceMaster.setCamera(0)).catch(() => {});
+      deviceMaster.disconnectCamera();
+    }
   },
   readSettings: async (head) => {
     const shift = parseSetting(await deviceMaster.getDeviceSetting('toolhead_shift'))?.[head];
