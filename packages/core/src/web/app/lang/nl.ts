@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Luchtondersteuning',
         am_density: 'Rasterpuntdichtheid',
         backlash: 'Speling',
+        backlash_recommended: 'Aanbevolen: %s mm',
         bi_directional: 'Tweerichtingsverkeer',
         by: 'Met',
         ce_z_high_speed: 'Hogesnelheids-Z-as',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Module',
         more: 'Beheren',
         multi_layer: 'Meerdere lagen',
+        one_way_engraving: 'Graveren in één richting',
         para_in_use: 'Deze parameter wordt gebruikt.',
         parameters: 'Parameters',
         preset_management: {

@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Hỗ trợ khí',
         am_density: 'Mật độ điểm lưới',
         backlash: 'Độ rơ',
+        backlash_recommended: 'Khuyến nghị: %s mm',
         bi_directional: 'Hai Chiều',
         by: 'Bởi',
         ce_z_high_speed: 'Trục Z tốc độ cao',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Mô-đun',
         more: 'Quản lý',
         multi_layer: 'Nhiều lớp',
+        one_way_engraving: 'Khắc một chiều',
         para_in_use: 'Thông số này đang được sử dụng.',
         parameters: 'Thông số',
         preset_management: {

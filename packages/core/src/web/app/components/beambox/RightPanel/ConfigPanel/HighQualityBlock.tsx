@@ -10,16 +10,19 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { writeData } from '@core/helpers/layer/layer-config-helper';
+import useWorkarea from '@core/helpers/hooks/useWorkarea';
+import { getLayerByName } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
 import initState from './initState';
+import { applyHighQuality } from './sideEffects';
 
 const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beambox.right_panel.laser_panel;
   const { change, highQuality } = useConfigPanelStore();
+  const workarea = useWorkarea();
 
   const handleToggle = () => {
     const newVal = !highQuality.value;
@@ -33,10 +36,12 @@ const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | '
     const batchCmd = new history.BatchCommand('Toggle high quality');
 
     layerManager.getSelectedLayers().forEach((layerName) => {
-      writeData(layerName, 'highQuality', newVal, { batchCmd });
+      applyHighQuality(getLayerByName(layerName)!, newVal, workarea, batchCmd);
     });
     batchCmd.onAfter = initState;
     undoManager.addCommandToHistory(batchCmd);
+    // applyHighQuality may also rewrite backlash and one-way engraving
+    initState();
   };
 
   return type === 'panel-item' ? (

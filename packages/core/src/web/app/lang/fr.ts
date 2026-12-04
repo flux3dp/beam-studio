@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: "Assistance d'air",
         am_density: 'Densité de trame',
         backlash: 'Jeu',
+        backlash_recommended: 'Recommandé : %s mm',
         bi_directional: 'Bidirectionnel',
         by: 'de',
         ce_z_high_speed: 'Axe Z haute vitesse',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Module',
         more: 'Plus',
         multi_layer: 'Couches multiples',
+        one_way_engraving: 'Gravure unidirectionnelle',
         para_in_use: 'Ce paramètre est utilisé.',
         parameters: 'Paramètres',
         preset_management: {

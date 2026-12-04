@@ -35,11 +35,17 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
   createEventEmitter: () => ({ emit: mockEmit }),
 }));
 
-const mockWriteData = jest.fn();
+const mockApplyHighQuality = jest.fn();
 
-jest.mock('@core/helpers/layer/layer-config-helper', () => ({
-  writeData: mockWriteData,
+jest.mock('./sideEffects', () => ({
+  applyHighQuality: (...args: unknown[]) => mockApplyHighQuality(...args),
 }));
+
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getLayerByName: (name: string) => `${name}-elem`,
+}));
+
+jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fbm2');
 
 const mockInitState = jest.fn();
 
@@ -73,12 +79,13 @@ describe('test HighQualityBlock', () => {
     expect(mockEmit).toHaveBeenLastCalledWith('SET_ESTIMATED_TIME', null);
     expect(mockBatchCommand).toHaveBeenCalledTimes(1);
     expect(mockBatchCommand).toHaveBeenLastCalledWith('Toggle high quality');
-    expect(mockWriteData).toHaveBeenCalledTimes(2);
-    expect(mockWriteData).toHaveBeenNthCalledWith(1, 'layer1', 'highQuality', true, { batchCmd });
-    expect(mockWriteData).toHaveBeenNthCalledWith(2, 'layer2', 'highQuality', true, { batchCmd });
+    expect(mockApplyHighQuality).toHaveBeenCalledTimes(2);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(1, 'layer1-elem', true, 'fbm2', batchCmd);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(2, 'layer2-elem', true, 'fbm2', batchCmd);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenNthCalledWith(1, batchCmd);
     expect(batchCmd.onAfter).toBe(mockInitState);
+    expect(mockInitState).toHaveBeenCalledTimes(1);
   });
 
   it('should render correctly with multi-value', () => {
@@ -95,12 +102,13 @@ describe('test HighQualityBlock', () => {
     expect(mockEmit).toHaveBeenLastCalledWith('SET_ESTIMATED_TIME', null);
     expect(mockBatchCommand).toHaveBeenCalledTimes(1);
     expect(mockBatchCommand).toHaveBeenLastCalledWith('Toggle high quality');
-    expect(mockWriteData).toHaveBeenCalledTimes(2);
-    expect(mockWriteData).toHaveBeenNthCalledWith(1, 'layer1', 'highQuality', false, { batchCmd });
-    expect(mockWriteData).toHaveBeenNthCalledWith(2, 'layer2', 'highQuality', false, { batchCmd });
+    expect(mockApplyHighQuality).toHaveBeenCalledTimes(2);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(1, 'layer1-elem', false, 'fbm2', batchCmd);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(2, 'layer2-elem', false, 'fbm2', batchCmd);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenNthCalledWith(1, batchCmd);
     expect(batchCmd.onAfter).toBe(mockInitState);
+    expect(mockInitState).toHaveBeenCalledTimes(1);
   });
 
   it('should render correctly when type is panel-item', () => {
@@ -115,12 +123,13 @@ describe('test HighQualityBlock', () => {
     expect(mockEmit).toHaveBeenLastCalledWith('SET_ESTIMATED_TIME', null);
     expect(mockBatchCommand).toHaveBeenCalledTimes(1);
     expect(mockBatchCommand).toHaveBeenLastCalledWith('Toggle high quality');
-    expect(mockWriteData).toHaveBeenCalledTimes(2);
-    expect(mockWriteData).toHaveBeenNthCalledWith(1, 'layer1', 'highQuality', true, { batchCmd });
-    expect(mockWriteData).toHaveBeenNthCalledWith(2, 'layer2', 'highQuality', true, { batchCmd });
+    expect(mockApplyHighQuality).toHaveBeenCalledTimes(2);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(1, 'layer1-elem', true, 'fbm2', batchCmd);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(2, 'layer2-elem', true, 'fbm2', batchCmd);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenNthCalledWith(1, batchCmd);
     expect(batchCmd.onAfter).toBe(mockInitState);
+    expect(mockInitState).toHaveBeenCalledTimes(1);
   });
 
   it('should render correctly when type is modal', () => {
@@ -133,7 +142,7 @@ describe('test HighQualityBlock', () => {
     expect(mockChange).toHaveBeenNthCalledWith(1, { highQuality: true });
     expect(mockEmit).not.toHaveBeenCalled();
     expect(mockBatchCommand).not.toHaveBeenCalled();
-    expect(mockWriteData).not.toHaveBeenCalled();
+    expect(mockApplyHighQuality).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 });

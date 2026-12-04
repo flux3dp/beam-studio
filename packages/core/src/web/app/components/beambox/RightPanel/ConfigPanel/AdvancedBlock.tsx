@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
-import { LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
@@ -16,16 +16,18 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './AdvancedBlock.module.scss';
 import AmDensityBlock from './AmDensityBlock';
 import AutoFocus from './AutoFocus';
+import Backlash from './Backlash';
 import CurveEngravingZHighSpeed from './CurveEngravingZHighSpeed';
 import Diode from './Diode';
 import FocusBlock from './FocusBlock';
+import OneWayEngraving from './LaserDevOptions/OneWayEngraving';
 import LaserFrequencyBlock from './LaserFrequencyBlock';
 import RefreshIntervalBlock from './RefreshIntervalBlock';
 import SingleColorBlock from './SingleColorBlock';
 import TextureBlock from './TextureBlock';
 
 const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.ReactNode => {
-  const { module } = useConfigPanelStore();
+  const { highQuality, module } = useConfigPanelStore();
   const lang = useI18n().beambox.right_panel.laser_panel;
   const workarea = useWorkarea();
   const hasCurveEngraving = useCurveEngravingStore((state) => state.hasData);
@@ -65,6 +67,14 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
 
     if (workarea !== 'fuv1') {
       contents.push(<TextureBlock key="texture-block" type={type} />);
+    }
+
+    // the backends use a high quality layer's own backlash on fbm2, and do not force one-way there
+    if (workarea === 'fbm2' && highQuality.value && laserModules.has(module.value)) {
+      contents.push(
+        <Backlash key="backlash" showRecommended type={type} />,
+        <OneWayEngraving key="one-way-engraving" showReverse={false} />,
+      );
     }
 
     if (workareaObject.defaultLaserFrequency && module.value === LayerModule.LASER_UNIVERSAL) {

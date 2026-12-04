@@ -8,11 +8,18 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { writeData } from '@core/helpers/layer/layer-config-helper';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from '../Block.module.scss';
 import { initState } from '../initState';
 
-const OneWayEngraving = () => {
+interface Props {
+  /** the reverse switch stays a dev option */
+  showReverse?: boolean;
+}
+
+const OneWayEngraving = ({ showReverse = true }: Props) => {
+  const t = useI18n().beambox.right_panel.laser_panel;
   const { change, oneWayEngraving, oneWayEngravingReverse } = useConfigPanelStore();
 
   const handleToggle = useCallback(
@@ -34,7 +41,7 @@ const OneWayEngraving = () => {
     <>
       <div className={classNames(styles.panel, styles.switch)}>
         <label className={styles.title} htmlFor="one-way-engraving">
-          One Way Engraving
+          {t.one_way_engraving}
         </label>
         <Switch
           checked={oneWayEngraving.value}
@@ -44,7 +51,7 @@ const OneWayEngraving = () => {
           size="small"
         />
       </div>
-      {oneWayEngraving.value && (
+      {showReverse && oneWayEngraving.value && (
         <div className={classNames(styles.panel, styles.switch)}>
           <label className={styles.title} htmlFor="one-way-engraving-reverse">
             Reverse Direction

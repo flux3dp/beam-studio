@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'ช่วยพ่นลม',
         am_density: 'ความหนาแน่นของจุดราสเตอร์',
         backlash: 'การย้อนกลับ',
+        backlash_recommended: 'ค่าแนะนำ: %s mm',
         bi_directional: 'สองทิศทาง',
         by: 'ตามค่า',
         ce_z_high_speed: 'แกน Z ความเร็วสูง',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'โหมด',
         more: 'จัดการ',
         multi_layer: 'หลายเลเยอร์',
+        one_way_engraving: 'แกะสลักทางเดียว',
         para_in_use: 'กําลังใช้พารามิเตอร์นี้อยู่',
         parameters: 'พารามิเตอร์',
         preset_management: {

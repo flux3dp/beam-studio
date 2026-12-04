@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Luftassistans',
         am_density: 'Rasterpunkttäthet',
         backlash: 'Backlash',
+        backlash_recommended: 'Rekommenderat: %s mm',
         bi_directional: 'Dubbelriktad',
         by: 'Med',
         ce_z_high_speed: 'Höghastighets Z-axel',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Modul',
         more: 'Hantera',
         multi_layer: 'Flera lager',
+        one_way_engraving: 'Enkelriktad gravering',
         para_in_use: 'Den här parametern används.',
         parameters: 'Parametrar',
         preset_management: {

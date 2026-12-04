@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Air Assist',
         am_density: 'AM density',
         backlash: 'Backlash',
+        backlash_recommended: 'Recommended: %s mm',
         bi_directional: 'Bi-directional',
         by: 'By',
         ce_z_high_speed: 'High-Speed Z Axis',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Module',
         more: 'Manage',
         multi_layer: 'Multiple Layers',
+        one_way_engraving: 'One-Way Engraving',
         para_in_use: 'This parameter is being used.',
         parameters: 'Parameters',
         preset_management: {

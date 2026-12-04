@@ -1,6 +1,7 @@
 import React from 'react';
 
 interface Props {
+  children?: React.ReactNode;
   configKey: string;
   /** not detect inch or mm, always use props unit */
   forceUsePropsUnit?: boolean;
@@ -22,6 +23,7 @@ interface Props {
 }
 
 const MockNumberBlock = ({
+  children,
   configKey,
   forceUsePropsUnit,
   hasSlider,
@@ -58,6 +60,7 @@ const MockNumberBlock = ({
       {tooltip && <p>tooltip: {tooltip}</p>}
       {type && <p>type: {type}</p>}
       {unit && <p>unit: {unit}</p>}
+      {children}
     </div>
   );
 };

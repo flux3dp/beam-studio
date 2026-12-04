@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Ilma-avustus',
         am_density: 'Rasteripistetihyys',
         backlash: 'Takaisinkytkentä',
+        backlash_recommended: 'Suositus: %s mm',
         bi_directional: 'Kaksisuuntainen',
         by: 'Määrällä',
         ce_z_high_speed: 'Nopeanopeuksinen Z-akseli',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Moduuli',
         more: 'Hallitse',
         multi_layer: 'Useita tasoja',
+        one_way_engraving: 'Yksisuuntainen kaiverrus',
         para_in_use: 'Tätä parametriä käytetään.',
         parameters: 'Parametrit',
         preset_management: {

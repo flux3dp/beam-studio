@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'エアアシスト',
         am_density: '網点密度',
         backlash: 'バックラッシュ',
+        backlash_recommended: '推奨値：%s mm',
         bi_directional: '双方向',
         by: '', // keep empty on purpose
         ce_z_high_speed: '高速 Z 軸',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'モジュール',
         more: '管理する',
         multi_layer: '複数のレイヤ',
+        one_way_engraving: '一方向彫刻',
         para_in_use: 'このパラメーターは使用中です。',
         parameters: 'パラメーター',
         preset_management: {

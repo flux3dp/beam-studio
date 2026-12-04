@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Luftassistance',
         am_density: 'Rasterpunkttæthed',
         backlash: 'Tilbageløb',
+        backlash_recommended: 'Anbefalet: %s mm',
         bi_directional: 'Tovejskommunikation',
         by: 'Med',
         ce_z_high_speed: 'Højhastigheds Z-akse',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Modul',
         more: 'Administrer',
         multi_layer: 'Flere lag',
+        one_way_engraving: 'Envejsgravering',
         para_in_use: 'Denne parameter anvendes.',
         parameters: 'Parametre',
         preset_management: {
