@@ -106,7 +106,7 @@ interface Props {
 
 const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
   const { invalidateCoupon, judgeCoupon } = useParameterTestStore();
-  const { hint, judge } = TESTS.find((t) => t.id === coupon.testId) ?? {};
+  const { hint, judge, passLabels } = TESTS.find((t) => t.id === coupon.testId) ?? {};
   // a ladder is answered from its light end: the first step that shows, then the last that still differs
   const [mode, setMode] = useState<'acceptable' | 'best'>(judge === 'ladder' ? 'acceptable' : 'best');
   const [best, setBest] = useState<null | string>(coupon.judgement?.best ?? null);
@@ -195,15 +195,15 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
         <div className={styles.narrow}>
           <div className={styles.card}>
             <div className={styles['card-title']}>
-              {judge === 'pass' ? '這張圖可以交付嗎？' : '點格子作答（和試片上的編號一致）'}
+              {judge === 'pass' ? (passLabels ? '這張試片通過嗎？' : '這張圖可以交付嗎？') : '點格子作答（和試片上的編號一致）'}
               {hint && <div className={styles.hint}>{hint}</div>}
             </div>
             {judge === 'pass' ? (
               <Radio.Group
                 onChange={(e) => setBest(e.target.value)}
                 options={[
-                  { label: '可以交付', value: 'A1' },
-                  { label: '不行（勾選原因；會交給負責人覆核）', value: '' },
+                  { label: passLabels?.[0] ?? '可以交付', value: 'A1' },
+                  { label: passLabels?.[1] ?? '不行（勾選原因；會交給負責人覆核）', value: '' },
                 ]}
                 value={best ?? ''}
               />

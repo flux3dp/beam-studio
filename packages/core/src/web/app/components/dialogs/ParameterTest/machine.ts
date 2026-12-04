@@ -13,6 +13,8 @@ export interface Point {
 }
 
 export interface MachineSettings {
+  /** the head's field lens, mm (110 unless the machine says otherwise) */
+  fieldMm: number;
   /** the head's focus distance as the machine has it stored */
   moduleFocusMm: number;
   /** nozzle coordinates = file coordinates + this */
@@ -386,7 +388,7 @@ export const machineApi: MachineApi = {
 
     travel = limits.length ? { x: Math.min(...limits.map((r) => r.x)), y: Math.min(...limits.map((r) => r.y)) } : null;
 
-    return { moduleFocusMm: galvo.focusHeight, toolheadShift: { x: Number(shift[0]), y: Number(shift[1]) }, travel };
+    return { fieldMm: typeof galvo.workarea === 'number' ? galvo.workarea : 110, moduleFocusMm: galvo.focusHeight, toolheadShift: { x: Number(shift[0]), y: Number(shift[1]) }, travel };
   },
   quitPlayer: async () => {
     const { status } = deviceConstants;

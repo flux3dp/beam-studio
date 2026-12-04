@@ -42,6 +42,8 @@ export interface TestDefinition {
    */
   judge?: 'ladder' | 'pass' | 'row';
   name: string;
+  /** how the two answers of a pass / fail test read, where it is not "can be delivered" */
+  passLabels?: [string, string];
   /** not a goal of its own: holds no later stage back; a test that needs its values still waits for them */
   optional?: boolean;
   /** what the test writes into the parameter sheet */
@@ -54,8 +56,22 @@ export const STAGE_NAMES = ['前置', '圖層', '進階', '色階', '拼接', '�
 const BOTH: Head[] = ['GALVO_CO2', 'GALVO_MOPA'];
 
 export const TESTS: TestDefinition[] = [
-  { available: false, heads: BOTH, id: '0-1', name: '畸變檢查片', outputs: [], stage: 0 },
-  { available: false, heads: BOTH, id: '0-2', name: '場鏡均勻性', outputs: [], stage: 0 },
+  // four frames of one tile each, side by side, each engraved from a park of its own: where two of them share
+  // an edge, the edge is drawn twice. The field uniformity check that used to be 0-2 is part of it: a block in
+  // every corner of every frame, so that four different corners of the lens meet where the frames do.
+  {
+    available: true,
+    heads: BOTH,
+    hint: '四個方框各由一次停靠打出，相鄰的邊由兩次停靠各打一次。看共用的邊：是一條線＝對位正確；變粗、變成雙線、一端合一端開（歪斜或梯形）、中間合兩端開（桶形）＝不通過，請在備註寫是哪一條邊、怎麼開。再看四個方框交會處的四個小方塊（各來自場鏡的一個角落）和方框外側角落的方塊：深淺明顯不同也算不通過，備註寫是哪一塊。',
+    id: '0-1',
+    judge: 'pass',
+    name: '畸變與場鏡均勻性檢查片',
+    // holds nothing back: a record that is already under way goes on; the seam tests are what need it
+    optional: true,
+    outputs: [],
+    passLabels: ['通過', '不通過（勾選原因、寫備註；會交給負責人覆核）'],
+    stage: 0,
+  },
   { available: true, heads: BOTH, id: '1-1', name: '點陣：功率 × 打點時間', outputs: ['power', 'dottingTime'], stage: 1 },
   { available: true, heads: ['GALVO_MOPA'], id: '1-2', name: '頻率 × 脈寬', outputs: ['frequency', 'pulseWidth'], stage: 1 },
   { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', optional: true, outputs: ['linePower', 'speed'], stage: 1 },
@@ -165,9 +181,11 @@ export interface CouponSpec {
    * its speed; strip: bars of 40 % gray with blanks of 1, 2, 4 and 8 mm between them and a line of small text
    * below (the layout of test63 / test115: what a trail, a weak run start and a run end show on); gray: a
    * block of one gray (column + row value, %); picture: the tester's own image; fence: thin dotted vertical
-   * lines a column value (mm) apart, every dot of which is reached by a jump of that length.
+   * lines a column value (mm) apart, every dot of which is reached by a jump of that length; frames: four
+   * tile-sized outlines side by side with a block in each corner, the coupon as large as two tiles (its size
+   * follows the lens, so `cellMm` is set when the machine's settings are known).
    */
-  cellKind: 'dots' | 'fence' | 'gray' | 'lines' | 'picture' | 'strip';
+  cellKind: 'dots' | 'fence' | 'frames' | 'gray' | 'lines' | 'picture' | 'strip';
   /** height of a cell, mm, where it is not as high as wide */
   cellHeightMm?: number;
   /** side of a cell, mm, where it is not the usual 6 */
@@ -220,6 +238,9 @@ export const COUPON_SPECS: Record<string, Record<Head, CouponSpec>> = {
   },
 };
 
+/** The gantry's step between two parks for a field lens, mm: what the exporter tiles with (swiftray get_galvo_block_size). */
+export const tileForField = (fieldMm: number): number => ({ 70: 60, 90: 80, 110: 100 })[fieldMm] ?? Math.max(10, fieldMm - 10);
+
 const round = (value: number): number => (value >= 10 ? Math.round(value) : Math.round(value * 10) / 10);
 
 /**
@@ -234,6 +255,20 @@ export const couponSpecFor = (
   const need = (keys: string[]): string[] => keys.filter((key) => value(key) === undefined);
 
   if (COUPON_SPECS[testId]) return { missing: [], spec: COUPON_SPECS[testId][record.head] };
+
+  // The alignment check comes before any line setting has been measured: the tester gives the power and the
+  // speed the frames are drawn with (one value each), starting from what the labels use.
+  if (testId === '0-1') {
+    return {
+      missing: [],
+      spec: {
+        cellKind: 'frames',
+        cellMm: 2 * tileForField(110),
+        col: { key: 'linePower', label: '功率（線）', unit: '%', values: [15] },
+        row: { key: 'speed', label: '速度', unit: 'mm/s', values: [1000] },
+      },
+    };
+  }
 
   // frequency x pulse width at the power and dotting time 1-1 chose (Mopa only; a provisional spread
   // around the layer defaults of 25 kHz and 350 ns)

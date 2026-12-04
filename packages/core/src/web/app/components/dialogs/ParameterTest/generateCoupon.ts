@@ -159,6 +159,7 @@ export const generateCouponTask = async ({
   picture,
   plan,
   rows,
+  tileMm,
   title,
 }: {
   cellKind: CouponSpec['cellKind'];
@@ -177,6 +178,8 @@ export const generateCouponTask = async ({
   plan: CouponPlan;
   /** engrave only these rows (1-based); the others belong to other jobs of the same coupon */
   rows?: number[];
+  /** side of one frame of a 'frames' coupon, mm */
+  tileMm?: number;
   title: string;
 }): Promise<{ task: Blob; timeCostS: number }> => {
   const module = head === 'GALVO_CO2' ? LayerModule.GALVO_CO2 : LayerModule.GALVO_MOPA;
@@ -232,7 +235,7 @@ export const generateCouponTask = async ({
 
     svgCanvas.setHref(image, href);
   };
-  const addBlock = (x: number, y: number, size: number): void => addImage(BLACK_PIXEL_PNG, x, y, size, size, cellKind !== 'lines');
+  const addBlock = (x: number, y: number, size: number): void => addImage(BLACK_PIXEL_PNG, x, y, size, size, cellKind !== 'lines' && cellKind !== 'frames');
   const strip = cellKind === 'strip' ? stripImage(plan.cellMm, plan.cellHeightMm) : '';
   const pictureSize = cellKind === 'picture' ? await imageSize(picture ?? '') : null;
   const addCell = (cell: CouponPlan['cells'][number]): void => {
@@ -261,7 +264,48 @@ export const generateCouponTask = async ({
 
     if (!order.length) throw new Error('試片上沒有要打的格子');
 
-    [...order].reverse().forEach((cell) => {
+    // Four outlines of one tile each, side by side, a layer apiece: an object that fits a field is engraved
+    // from one park, so each frame is drawn from its own centre and a shared edge is drawn twice. In each
+    // corner of each frame a block run as lines, 3 mm in: where the four frames meet, four corners of the lens.
+    if (cellKind === 'frames') {
+      const tile = tileMm ?? plan.cellMm / 2;
+      const [cell] = order;
+      const block = 4;
+      const inset = 3;
+
+      // last created is engraved first: top left, top right, bottom left, bottom right
+      [
+        [1, 1],
+        [0, 1],
+        [1, 0],
+        [0, 0],
+      ].forEach(([i, j]) => {
+        const layer = newLayer(`${title} frame ${i}${j}`);
+        const [x, y] = [cell.x + i * tile, cell.y + j * tile];
+
+        writeValues(layer, { ...fixed, ...cell.values });
+        svgCanvas.addSvgElementFromJson({
+          attr: {
+            fill: 'none',
+            'fill-opacity': 0,
+            height: px(tile),
+            id: svgCanvas.getNextId(),
+            opacity: 1,
+            stroke: '#000',
+            width: px(tile),
+            x: px(fileOrigin.x + x),
+            y: px(fileOrigin.y + y),
+          },
+          curStyles: false,
+          element: 'rect',
+        });
+        [inset, tile - inset - block].forEach((dx) => {
+          [inset, tile - inset - block].forEach((dy) => addBlock(x + dx, y + dy, block));
+        });
+      });
+    }
+
+    (cellKind === 'frames' ? [] : [...order].reverse()).forEach((cell) => {
       const layer = newLayer(`${title} ${cell.id}`);
 
       writeValues(layer, { ...fixed, ...cellValues(cell.values) });
@@ -282,7 +326,7 @@ export const generateCouponTask = async ({
     const rowLabels = plan.rowLabels.filter((_, r) => !rows || rows.includes(r + 1));
 
     // one picture needs no lettering
-    (cellKind === 'picture' ? [] : [...(colLabels ? plan.colLabels : []), ...rowLabels]).forEach(({ text, x, y }) => {
+    (cellKind === 'picture' || cellKind === 'frames' ? [] : [...(colLabels ? plan.colLabels : []), ...rowLabels]).forEach(({ text, x, y }) => {
       // text is placed by its baseline's left end; a 30 px letter is about 2 mm wide and 2.2 mm tall
       createNewText(px(fileOrigin.x + x - 1), px(fileOrigin.y + y + 1.1), {
         addToHistory: false,

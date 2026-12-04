@@ -16,7 +16,7 @@ import type {
 } from './types';
 import type { CouponPlan } from './utils/coupon';
 import { judgementToParameters, ladderToParameters, rowRepresentatives } from './utils/judgement';
-import { makeBoard, nextFreeSlot, skipSlot, useSlot } from './utils/slots';
+import { makeBoard, nextFreeSlot, skipSlot, useSlot, slotsCovered } from './utils/slots';
 
 interface Machine {
   model: string;
@@ -63,6 +63,8 @@ interface Actions {
     axes: { colKey: string; rowKey: string },
     slot?: number,
     area?: Coupon['area'],
+    /** slots the coupon covers each way, from `slot` at its top left; 1 unless it is larger than a slot */
+    span?: number,
   ) => Coupon | null;
   unskipTest: (testId: string) => void;
 }
@@ -270,7 +272,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
         return !slot || slot.state === 'used' ? record : { ...record, board: skipSlot(record.board, slot.n) };
       }),
     skipTest: (testId, fixedValues) => update((record) => updateTest(record, testId, { fixedValues, state: 'skipped' })),
-    startCoupon: (testId, plan, { colKey, rowKey }, wanted, area) => {
+    startCoupon: (testId, plan, { colKey, rowKey }, wanted, area, span = 1) => {
       const record = get().records[get().activeId ?? ''];
       const slot = record ? (wanted ?? nextFreeSlot(record.board)) : null;
 
@@ -278,6 +280,11 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
       if (!record || slot === null || record.board.slots.find((s) => s.n === slot)?.state === 'used') return null;
 
       if (!record.board.slots.some((s) => s.n === slot)) return null;
+
+      // a coupon larger than a slot needs every slot it covers
+      const covered = slotsCovered(record.board, slot, span);
+
+      if (!covered || covered.some((n) => record.board.slots.find((s) => s.n === n)?.state === 'used')) return null;
 
       const coupon: Coupon = {
         ...(area ? { area } : {}),
@@ -292,7 +299,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
       };
 
       update((r) => {
-        const board: Board = useSlot(r.board, slot, coupon.id);
+        const board: Board = covered.reduce((b, n) => useSlot(b, n, coupon.id), r.board);
         const next = { ...r, board, coupons: { ...r.coupons, [coupon.id]: coupon } };
 
         return updateTest(next, testId, { coupons: [...(r.tests[testId]?.coupons ?? []), coupon.id] });

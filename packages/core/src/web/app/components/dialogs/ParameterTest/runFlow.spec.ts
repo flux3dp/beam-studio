@@ -20,7 +20,7 @@ const makeApi = (over: Partial<MachineApi> = {}, ticks: Array<{ progress: number
     isLidOpen: jest.fn(async () => false),
     measure: jest.fn(async () => [183.5, 183.6, 183.7, 183.8]),
     photograph: jest.fn(),
-    readSettings: jest.fn(async () => ({ moduleFocusMm: 183.6, toolheadShift: shift, travel: null })),
+    readSettings: jest.fn(async () => ({ fieldMm: 110, moduleFocusMm: 183.6, toolheadShift: shift, travel: null })),
     quitPlayer: jest.fn(async () => void calls.push('quit')),
     readZ: jest.fn(async () => 114.5),
     startBedCamera: jest.fn(),
@@ -41,6 +41,15 @@ const makeApi = (over: Partial<MachineApi> = {}, ticks: Array<{ progress: number
 const running = (n: number) => Array.from({ length: n }, (_, i) => ({ progress: i / n, running: true }));
 
 describe('test parameter test run flow', () => {
+  test('a coupon of several slots sits in the middle of the square of slots it takes', () => {
+    const place = placeCoupon(board, 1, { heightMm: 100, widthMm: 100 }, shift, 2);
+
+    // two slots each way from slot 1: 120 mm, the coupon 10 mm in from its corner
+    expect(place.nozzleOrigin.x - place.slotNozzleOrigin.x).toBeCloseTo(10);
+    expect(place.center.x - place.slotNozzleOrigin.x).toBeCloseTo(60);
+    expect(place.corners[3].x - place.slotNozzleOrigin.x).toBeCloseTo(115);
+  });
+
   test('a coupon sits in the middle of its slot, in nozzle and in file coordinates', () => {
     const place = placeCoupon(board, 2, size, shift);
 
@@ -64,7 +73,7 @@ describe('test parameter test run flow', () => {
   test('prepare checks the machine before it reads anything, and moves nothing', async () => {
     const { api, calls } = makeApi();
 
-    await expect(prepare(api, 'GALVO_CO2')).resolves.toEqual({ moduleFocusMm: 183.6, toolheadShift: shift, travel: null });
+    await expect(prepare(api, 'GALVO_CO2')).resolves.toEqual({ fieldMm: 110, moduleFocusMm: 183.6, toolheadShift: shift, travel: null });
     // nothing moves yet: homing is the caller's, when a step needs the gantry
     expect(calls).toEqual(['check']);
     expect(api.beginMotion).not.toHaveBeenCalled();

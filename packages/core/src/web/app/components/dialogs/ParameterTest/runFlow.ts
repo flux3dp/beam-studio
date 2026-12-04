@@ -20,26 +20,31 @@ export interface Placement {
   taskOrigin: Point;
 }
 
-/** A coupon sits in the middle of its slot; the distance is read at the slot's centre and corners. */
+/**
+ * A coupon sits in the middle of its slot -- or of the square of `span` x `span` slots it starts in the top left
+ * of; the distance is read at that area's centre and corners.
+ */
 export const placeCoupon = (
   board: Board,
   slot: number,
   size: { heightMm: number; widthMm: number },
   toolheadShift: Point,
+  span = 1,
 ): Placement => {
+  const side = SLOT_SIZE_MM * span;
   const local = slotOrigin(board, slot);
   const slotNozzleOrigin = { x: board.origin.x + local.x, y: board.origin.y + local.y };
   const nozzleOrigin = {
-    x: slotNozzleOrigin.x + (SLOT_SIZE_MM - size.widthMm) / 2,
-    y: slotNozzleOrigin.y + (SLOT_SIZE_MM - size.heightMm) / 2,
+    x: slotNozzleOrigin.x + (side - size.widthMm) / 2,
+    y: slotNozzleOrigin.y + (side - size.heightMm) / 2,
   };
   // the corners are read a little inside the slot, clear of the neighbouring coupons
   const inset = 5;
-  const [x0, x1] = [slotNozzleOrigin.x + inset, slotNozzleOrigin.x + SLOT_SIZE_MM - inset];
-  const [y0, y1] = [slotNozzleOrigin.y + inset, slotNozzleOrigin.y + SLOT_SIZE_MM - inset];
+  const [x0, x1] = [slotNozzleOrigin.x + inset, slotNozzleOrigin.x + side - inset];
+  const [y0, y1] = [slotNozzleOrigin.y + inset, slotNozzleOrigin.y + side - inset];
 
   return {
-    center: { x: slotNozzleOrigin.x + SLOT_SIZE_MM / 2, y: slotNozzleOrigin.y + SLOT_SIZE_MM / 2 },
+    center: { x: slotNozzleOrigin.x + side / 2, y: slotNozzleOrigin.y + side / 2 },
     corners: [
       { x: x0, y: y0 },
       { x: x1, y: y0 },

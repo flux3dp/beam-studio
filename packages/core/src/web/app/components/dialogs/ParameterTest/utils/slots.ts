@@ -79,3 +79,21 @@ export const unreachableSlots = (
     })
     .map((s) => s.n);
 };
+
+/**
+ * The slots a coupon covers that is `span` slots wide and high and has its top left in slot `n`; null when it
+ * would run off the board's grid. A coupon of one slot covers that slot.
+ */
+export const slotsCovered = (board: Board, n: number, span = 1): null | number[] => {
+  const { cols, rows } = slotGrid(board.widthMm, board.heightMm);
+  const col = (n - 1) % cols;
+  const row = Math.floor((n - 1) / cols);
+
+  if (n < 1 || cols === 0 || col + span > cols || row + span > rows) return null;
+
+  const covered: number[] = [];
+
+  for (let r = row; r < row + span; r += 1) for (let c = col; c < col + span; c += 1) covered.push(r * cols + c + 1);
+
+  return covered;
+};

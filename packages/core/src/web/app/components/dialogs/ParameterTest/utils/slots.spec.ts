@@ -1,4 +1,4 @@
-import { defaultBoardOrigin, makeBoard, nextFreeSlot, skipSlot, slotGrid, slotOrigin, unreachableSlots, useSlot } from './slots';
+import { defaultBoardOrigin, makeBoard, nextFreeSlot, skipSlot, slotGrid, slotOrigin, slotsCovered, unreachableSlots, useSlot } from './slots';
 
 describe('test parameter test slots', () => {
   test('a board is cut into 60 mm slots inside a 5 mm margin', () => {
@@ -54,5 +54,17 @@ describe('test parameter test slots', () => {
     expect(unreachableSlots(board, { x: 580, y: 505 }, offset)).toEqual([4, 8, 12, 16]);
     expect(unreachableSlots(board, { x: 780, y: 200 }, offset)).toEqual([13, 14, 15, 16]);
     expect(unreachableSlots(board, null, offset)).toEqual([]);
+  });
+
+  test('a coupon larger than a slot covers a square of slots from its top left one, or does not fit', () => {
+    const board = makeBoard(1, 300, 300); // 4 x 4
+
+    expect(slotsCovered(board, 6)).toEqual([6]);
+    expect(slotsCovered(board, 1, 3)).toEqual([1, 2, 3, 5, 6, 7, 9, 10, 11]);
+    expect(slotsCovered(board, 6, 3)).toEqual([6, 7, 8, 10, 11, 12, 14, 15, 16]);
+    // off the right edge, off the bottom
+    expect(slotsCovered(board, 3, 3)).toBeNull();
+    expect(slotsCovered(board, 9, 3)).toBeNull();
+    expect(slotsCovered(board, 1, 4)).toHaveLength(16);
   });
 });
