@@ -37,27 +37,21 @@ describe('test parameter test coupon plan', () => {
 
     expect(plan.cells).toHaveLength(30);
     expect(plan.cells.filter((c) => c.skipped).map((c) => c.id)).toEqual(['A1', 'F5']);
-    expect(engraveOrder(plan.cells, ['power', 'dottingTime']).map((c) => c.id)).not.toEqual(expect.arrayContaining(['A1', 'F5']));
+    expect(engraveOrder(plan.cells).map((c) => c.id)).not.toEqual(expect.arrayContaining(['A1', 'F5']));
   });
 
-  test('the weakest cell is engraved first and the strongest last; a higher speed is the weaker one', () => {
-    const dots = engraveOrder(planGridCoupon(col, row).cells, ['power', 'dottingTime']);
+  test('cells are engraved as the grid reads: row by row, left to right', () => {
+    const order = engraveOrder(planGridCoupon(col, row, ['B1']).cells).map((c) => c.id);
 
-    expect(dots[0].values).toEqual({ dottingTime: 40, power: 20 });
-    expect(dots.at(-1)!.values).toEqual({ dottingTime: 120, power: 70 });
-
-    const lines = engraveOrder(
-      planGridCoupon({ ...col, key: 'linePower' }, { key: 'speed', label: '', unit: '', values: [250, 1000, 4000] }).cells,
-      ['linePower', 'speed'],
-    );
-
-    expect(lines[0].values).toEqual({ linePower: 20, speed: 4000 });
-    expect(lines.at(-1)!.values).toEqual({ linePower: 70, speed: 250 });
+    expect(order.slice(0, 6)).toEqual(['A1', 'C1', 'D1', 'E1', 'F1', 'A2']);
+    expect(order.at(-1)).toBe('F5');
   });
 
-  test('typed axis values: numbers only, each once, ascending, at most seven', () => {
+  test('typed axis values: numbers only, each once, weakest first, at most seven', () => {
     expect(parseAxisValues('80, 20、20  40.5 x')).toEqual([20, 40.5, 80]);
     expect(parseAxisValues('-680,-100')).toEqual([-680, -100]);
+    // a higher speed is the weaker mark
+    expect(parseAxisValues('250 4000 1000', 7, 'speed')).toEqual([4000, 1000, 250]);
     expect(parseAxisValues('')).toEqual([]);
     expect(parseAxisValues('1 2 3 4 5 6 7 8 9')).toHaveLength(7);
   });

@@ -91,13 +91,13 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   ).current;
   const lastValues = (key: string, fallback: number[]): number[] =>
     last ? [...new Set(last.cells.map((c) => c.values[key]))].sort((a, b) => a - b) : fallback;
-  const [colText, setColText] = useState(() => lastValues(base.col.key, base.col.values).join(', '));
-  const [rowText, setRowText] = useState(() => lastValues(base.row.key, base.row.values).join(', '));
+  const [colText, setColText] = useState(() => parseAxisValues(lastValues(base.col.key, base.col.values).join(','), maxValues, base.col.key).join(', '));
+  const [rowText, setRowText] = useState(() => parseAxisValues(lastValues(base.row.key, base.row.values).join(','), maxValues, base.row.key).join(', '));
   const [skippedCells, setSkippedCells] = useState<string[]>(() => last?.cells.filter((c) => c.skipped).map((c) => c.id) ?? []);
-  const col = useMemo(() => ({ ...base.col, values: parseAxisValues(colText, maxValues) }), [base, colText, maxValues]);
-  const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText, maxValues) }), [base, rowText, maxValues]);
+  const col = useMemo(() => ({ ...base.col, values: parseAxisValues(colText, maxValues, base.col.key) }), [base, colText, maxValues]);
+  const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText, maxValues, base.row.key) }), [base, rowText, maxValues]);
   const plan = useMemo(() => planGridCoupon(col, row, skippedCells, gapMm, cellMm), [col, row, skippedCells, gapMm, cellMm]);
-  const order = useMemo(() => engraveOrder(plan.cells, [col.key, row.key]), [plan, col.key, row.key]);
+  const order = useMemo(() => engraveOrder(plan.cells), [plan]);
   const ready = order.length > 0 && (cellKind !== 'picture' || Boolean(picture));
   const [phase, setPhase] = useState<Phase>('checklist');
   /** which step the machine is busy for while `phase` is 'working' */
@@ -854,7 +854,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
               <span>{slot ?? '（已滿）'}</span>
             </div>
             <div className={styles.hint}>
-              數值可以直接改，用逗號或空白分開，每軸最多 {maxValues} 個，會由小到大排列。點下面的格子可以取消不打（例如明知太強或太弱的組合）。從最弱的一格開始打
+              數值可以直接改，用逗號或空白分開，每軸最多 {maxValues} 個，會由弱到強排列（速度由快到慢，其餘由小到大），所以左上角最弱、右下角最強。點下面的格子可以取消不打（例如明知太強或太弱的組合）。打的順序是第一排由左到右、再第二排由左到右
               {order.length > 0 && `（${order[0].id}），最後是 ${order.at(-1)!.id}`}。
               {rowPerJob && '這項測試的縱軸是整份工作的設定：每一列是一份工作，會依序自動執行，每份都核對平台高度。'}
             </div>

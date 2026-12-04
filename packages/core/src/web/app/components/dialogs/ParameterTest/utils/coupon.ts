@@ -75,37 +75,25 @@ export const maxAxisValues = (gap: number = COUPON_LAYOUT.gap, cell: number = CO
 /** The row a cell is in, 1-based: the number its id ends with. */
 export const rowOf = (cell: Cell): number => Number(/\d+$/.exec(cell.id)?.[0] ?? 0);
 
-/** An axis typed by hand ("20, 30 40、50"): numbers only, each once, ascending, no more than fit a slot. */
-export const parseAxisValues = (text: string, max: number = maxAxisValues()): number[] =>
-  [...new Set(text.split(/[^\d.+-]+/).filter(Boolean).map(Number).filter(Number.isFinite))]
-    .sort((a, b) => a - b)
-    .slice(0, max);
-
 /** Parameters where the lower value is the stronger mark; everywhere else higher is stronger. */
 const STRONGER_WHEN_LOWER = new Set(['speed']);
 
 /**
- * The cells that are engraved, weakest first: should a material turn out not to stand the strong end of a
- * grid, the job can be stopped before it gets there. Strength is the sum of a cell's ranks on its axes.
+ * An axis typed by hand ("20, 30 40、50"): numbers only, each once, no more than fit a slot, weakest first --
+ * ascending, except for a parameter where the lower value marks harder (`key`). With both axes laid out so,
+ * a grid's weakest cell is its top left one and its strongest its bottom right one.
  */
-export const engraveOrder = <T extends Cell>(cells: T[], keys: string[]): T[] => {
-  const ranks = Object.fromEntries(
-    keys.map((key) => {
-      const values = [...new Set(cells.map((c) => c.values[key]))].sort((a, b) => a - b);
+export const parseAxisValues = (text: string, max: number = maxAxisValues(), key = ''): number[] =>
+  [...new Set(text.split(/[^\d.+-]+/).filter(Boolean).map(Number).filter(Number.isFinite))]
+    .sort((a, b) => (STRONGER_WHEN_LOWER.has(key) ? b - a : a - b))
+    .slice(0, max);
 
-      if (STRONGER_WHEN_LOWER.has(key)) values.reverse();
-
-      return [key, new Map(values.map((v, i) => [v, i]))];
-    }),
-  );
-  const strength = (cell: T): number => keys.reduce((sum, key) => sum + (ranks[key].get(cell.values[key]) ?? 0), 0);
-
-  return cells
-    .filter((c) => !c.skipped)
-    .map((cell, index) => ({ cell, index, strength: strength(cell) }))
-    .sort((a, b) => a.strength - b.strength || a.index - b.index)
-    .map(({ cell }) => cell);
-};
+/**
+ * The cells that are engraved, in the order they are: as the grid reads, the first row left to right, then the
+ * second. The axes run weakest first (parseAxisValues), so a job starts at the weak corner and reaches the
+ * strong one last.
+ */
+export const engraveOrder = <T extends Cell>(cells: T[]): T[] => cells.filter((c) => !c.skipped);
 
 /**
  * Whether a job took noticeably longer or shorter than the export said it would: by more than a tenth, and by

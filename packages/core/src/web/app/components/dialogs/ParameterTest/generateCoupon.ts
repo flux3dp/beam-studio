@@ -102,8 +102,9 @@ const imageSize = (href: string): Promise<{ height: number; width: number }> =>
  * export, and takes everything off the canvas again. The canvas has to be empty beforehand -- whatever else
  * is on it would be part of the task.
  *
- * Layers are engraved last-created first. So the cells are created strongest first -- the job then works its
- * way up from the weakest cell, and can be stopped before it reaches a setting the material does not stand --
+ * Layers are engraved last-created first. So the cells are created in reverse -- the job then goes through
+ * the grid as it reads, row by row from the top left, where the axes put the weakest cell, and can be stopped
+ * before it reaches a setting the material does not stand --
  * and the warm-up block, which only exists to absorb a job's first list coming out without light, is created
  * last. (Read from the exporter's layer loop, not yet seen on a machine.) Cells marked `skipped` are left out.
  */
@@ -209,8 +210,8 @@ export const generateCouponTask = async ({
 
   try {
     const mine = plan.cells.filter((c) => !rows || rows.includes(rowOf(c)));
-    // a gray ladder goes light to dark; everything else weakest to strongest
-    const order = engraveOrder(mine, cellKind === 'picture' ? [] : Object.keys(mine[0]?.values ?? {}));
+    // as the grid reads; the axes run weakest first, a gray ladder light to dark
+    const order = engraveOrder(mine);
 
     if (!order.length) throw new Error('試片上沒有要打的格子');
 
@@ -240,7 +241,7 @@ export const generateCouponTask = async ({
       });
     });
 
-    // the weakest cell's values: nothing in the job is stronger than what follows it
+    // the first cell's values: the weak corner of the grid
     const warmupLayer = newLayer(`${title} warm-up`);
 
     writeValues(warmupLayer, { ...fixed, ...cellValues(order[0].values) });
