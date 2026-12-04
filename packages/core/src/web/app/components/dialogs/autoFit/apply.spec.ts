@@ -22,14 +22,6 @@ class MockBatchCommand {
   }
 }
 
-const mockCopyGroupIds = jest.fn();
-const mockRemapGroupIds = jest.fn();
-
-jest.mock('@core/app/svgedit/group/crossLayerGroup', () => ({
-  copyGroupIds: (...args: any[]) => mockCopyGroupIds(...args),
-  remapGroupIds: (...args: any[]) => mockRemapGroupIds(...args),
-}));
-
 jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: MockBatchCommand }));
 
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
@@ -158,8 +150,29 @@ describe('apply', () => {
     // both the original and the clone end up selected
     expect(mockMultiSelect).toHaveBeenCalledWith([element, { id: 'clone' }]);
     // the clone starts from the source's group ids, then each contour's clones get ids of their own
-    expect(mockCopyGroupIds).toHaveBeenCalledWith(element, { id: 'clone' });
-    expect(mockRemapGroupIds.mock.calls.map(([clones]) => clones)).toEqual([[], [{ id: 'clone' }]]);
+  });
+
+  test('clones a multi-selection in one call per contour, so the copies keep their layers', async () => {
+    const other = { id: 'other-elem' } as unknown as SVGElement;
+    const contours = [makeContour([0, 0], 0), makeContour([30, 40], 0)];
+    const dim: ImageDimension = { height: 20, rotation: 0, width: 20, x: 0, y: 0 };
+
+    mockGetSelectedElements.mockReturnValue([element, other]);
+    mockGetRotationAngle.mockReturnValueOnce(0).mockReturnValueOnce(90);
+    mockCloneElements.mockResolvedValue({ elems: [{ id: 'clone-1' }, { id: 'clone-2' }] });
+
+    await apply(element, contours, 0, dim, dim);
+
+    expect(mockCloneElements).toHaveBeenCalledTimes(1);
+
+    const [elemsArg, dxArg, dyArg] = mockCloneElements.mock.calls[0];
+
+    expect(elemsArg).toEqual([element, other]);
+    expect(dxArg).toHaveLength(2);
+    expect(dyArg).toHaveLength(2);
+    // every copy takes the angle of its own source
+    expect(mockSetRotationAngle).toHaveBeenCalledWith({ id: 'clone-1' }, 0);
+    expect(mockSetRotationAngle).toHaveBeenCalledWith({ id: 'clone-2' }, 90);
   });
 
   test('applies rotation delta from contour angle difference to cloned element', async () => {

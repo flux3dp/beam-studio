@@ -158,7 +158,7 @@ release: all objects are present in the correct layers and are not grouped.
 | `sanitize.js` | Only additions to attribute whitelists. |
 | `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. |
 | `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. |
-| `autoFit/apply.ts` | Clones of elements without a group id are unchanged. |
+| `autoFit/apply.ts` | A single element, or a selection within one layer, is cloned to the current layer at the same positions and angles as before. Changed: a multi-selection across layers now keeps each clone in its source layer (they all went to the current layer). |
 | `helpers/layer/setLayerVisibility.ts` | Toggling the current layer still clears the selection. New: any multi-selection is cleared too, whichever layer is toggled. |
 | `svgcanvas.ts` `convertToPath`, `helpers/path/convertToPath.ts` `convertTextToPath`, `disassembleUse.ts` | The new element only gains a copy of `data-group-ids`; nothing else changes. |
 | `SelectionManager.ts` enter / leave temporary group | The code moved to `selection/originalLayer.ts` (`rememberLayerPosition`, `returnToLayer`) without a change in behaviour for visible layers. |
@@ -246,8 +246,9 @@ outermost group together, everything else alone):
 - Smart Nest moves and rotates elements by id from the nesting library, so
   `wrapGroupsAsUnits` (`app/svgedit/group/groupUnits.ts`) puts each group into a transient `<g>`
   for the run and unwraps it when nesting stops, before the undo commands are built.
-- Auto Fit already places the whole selection rigidly per contour; it only regroups the clones of
-  each contour (§7.5).
+- Auto Fit places the whole selection rigidly per contour. It clones the selection in one call per
+  contour (it used to clone element by element), so paste keeps each copy in its source layer and
+  gives the copies of a contour one new group (§7.5).
 - Convert to Image merges the selection into one image in the topmost layer, as it does for any
   multi-selection (`groupSelectedElements(true, { intoOneLayer: true })`).
 
