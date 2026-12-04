@@ -214,7 +214,9 @@ export const generateCouponTask = async ({
         'data-ratiofixed': true,
         // dithered -> one dot per dark pixel at the layer's dotting time; binarised -> line runs at its speed
         'data-shading': shading,
-        'data-threshold': BLACK_PIXEL_THRESHOLD,
+        // A shaded image keeps only what is darker than its threshold (helpers/grayscale.ts): 254, the value the
+        // editor gives a gradient image, keeps every gray; 128 would turn everything lighter than mid gray white.
+        'data-threshold': shading ? 254 : BLACK_PIXEL_THRESHOLD,
         height: px(height),
         id: svgCanvas.getNextId(),
         origImage: href,
