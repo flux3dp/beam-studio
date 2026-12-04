@@ -76,7 +76,7 @@ export const TESTS: TestDefinition[] = [
     available: true,
     heads: BOTH,
     hint: '每一格都是龍門停靠一次後才打的；一整列當成一個選項。看每格最先打的那幾排（格子上緣）：等待不夠時，龍門還沒停穩，上緣的線會歪、變粗或和下面的排錯開。以最下面一列（等待最長）為基準，往上找上緣看起來還一樣的最上面一列。',
-    id: '2-0b',
+    id: '2-1',
     judge: 'row',
     name: '停靠後等待',
     outputs: ['galvo_block_start_delay'],
@@ -86,7 +86,7 @@ export const TESTS: TestDefinition[] = [
     available: true,
     heads: BOTH,
     hint: '每格是 5 條直條，中間的空白由窄到寬，下方一行小字。看寬的空白：單向掃時，拖尾出現在光束離開直條的那一側（左到右是直條右邊，右到左是左邊）；選空白乾淨、直條顏色又沒有變淡的格子。來回掃時空白兩側都會有。',
-    id: '2-1',
+    id: '2-2',
     name: '關光 × 開光延遲（拖尾）',
     outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'],
     stage: 2,
@@ -95,7 +95,7 @@ export const TESTS: TestDefinition[] = [
     available: true,
     heads: ['GALVO_CO2'],
     hint: '看每個字的第一筆和直條被光束抵達的那一側（左到右時是左邊，右到左時是右邊）：補償不夠時字的開頭缺、直條那一側是淡的緩坡；補過頭時開頭過黑。選字完整、直條抵達側整齊又不過黑的格子。',
-    id: '2-2',
+    id: '2-3',
     name: '起點補償：補償量 × 欠量上限',
     outputs: ['galvo_start_comp_gain_scale', 'galvo_start_comp_max'],
     stage: 2,
@@ -104,7 +104,7 @@ export const TESTS: TestDefinition[] = [
     available: true,
     heads: ['GALVO_CO2'],
     hint: '看直條被光束離開的那一側（左到右時是右邊，右到左時是左邊）和字的筆畫：處理不夠時那一側有一道深溝或往外的淡痕；處理過頭時直條變窄、字的筆畫變細或消失。選離開側整齊、字仍完整的格子。',
-    id: '2-3',
+    id: '2-4',
     name: '結尾處理：長段略過 × 短段停留',
     outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'],
     stage: 2,
@@ -311,18 +311,18 @@ export const couponSpecFor = (
     }),
     // The wait after a park, on 2-0's fences: every cell is a park of its own, so each row shows what the first
     // rows of dots look like that long after the gantry stopped. The wait is a block's, which a layer can set.
-    '2-0b': () => ({
+    '2-1': () => ({
       cellKind: 'fence',
       col: { key: 'lineGap', label: '線距（圖樣，不是參數）', unit: 'mm', values: [0.2, 0.5, 1, 2, 4] },
       row: { key: 'galvo_block_start_delay', label: '停靠後等待', unit: 'ms', values: [0, 50, 150, 500, 2000] },
     }),
-    // The three tests below share one cell: test63's bars and blanks with test115's line of small text under
+    // The three tests below (2-2 to 2-4) share one cell: test63's bars and blanks with test115's line of small text under
     // them, 25 x 7 mm. Swept one way (the layer's One Way Engraving, with Reverse Direction for right to left),
     // an effect shows on one side only:
     // a trail after the bar the beam leaves, a weak start where it arrives.
     // Laser off x on delay (test63): too short an off delay leaves a trail in the blanks, on the side the beam
     // leaves a bar by (about 3 mm at 200, gone at 400 on dense board); the on delay showed no effect there.
-    '2-1': () => ({
+    '2-2': () => ({
       cellHeightMm: 7,
       cellKind: 'strip',
       cellMm: 25,
@@ -332,7 +332,7 @@ export const couponSpecFor = (
     }),
     // Start compensation (test112 / 114 / 115): how much of the table's debt is made up (0 = none) x the most a
     // run can owe. A weak start eats the first letter of each word and the side of a bar the beam arrives at.
-    '2-2': () => ({
+    '2-3': () => ({
       cellHeightMm: 7,
       cellKind: 'strip',
       cellMm: 25,
@@ -343,7 +343,7 @@ export const couponSpecFor = (
     }),
     // Run ends (test113 / 114 / 118): dots a long run only visits at its end x how long a short run waits on
     // its last dot. Too little leaves a groove or a trail where the beam leaves a bar; too much thins the text.
-    '2-3': () => ({
+    '2-4': () => ({
       cellHeightMm: 7,
       cellKind: 'strip',
       cellMm: 25,
@@ -368,7 +368,7 @@ export const couponSpecFor = (
 
   if (dotTests[testId]) {
     // the wait after a park is read at the jump delay 2-0 chose
-    const missing = need(testId === '2-0b' ? ['power', 'dottingTime', 'galvo_jump_delay_min'] : ['power', 'dottingTime']);
+    const missing = need(testId === '2-1' ? ['power', 'dottingTime', 'galvo_jump_delay_min'] : ['power', 'dottingTime']);
 
     if (missing.length) return { missing };
 

@@ -11,12 +11,12 @@ describe('test parameter test status', () => {
     const mopa = testsOf(makeRecord('GALVO_MOPA')).map((t) => t.id);
 
     expect(co2).not.toContain('1-2');
-    expect(co2).toEqual(expect.arrayContaining(['2-0', '2-1', '2-2', '2-3']));
+    expect(co2).toEqual(expect.arrayContaining(['2-0', '2-1', '2-2', '2-3', '2-4']));
     expect(mopa).toContain('1-2');
-    expect(mopa).toContain('2-1');
-    expect(mopa).not.toContain('2-2');
+    expect(mopa).toEqual(expect.arrayContaining(['2-1', '2-2']));
     expect(mopa).not.toContain('2-3');
-    expect(() => testStatus(makeRecord('GALVO_MOPA'), '2-2')).toThrow('does not apply');
+    expect(mopa).not.toContain('2-4');
+    expect(() => testStatus(makeRecord('GALVO_MOPA'), '2-3')).toThrow('does not apply');
   });
 
   test('a test without a coupon yet is unavailable, unless it was skipped', () => {

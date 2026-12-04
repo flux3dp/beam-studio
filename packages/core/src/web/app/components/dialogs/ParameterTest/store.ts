@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { PATTERN_KEYS, TESTS } from './constants';
 import { loadRecords, saveRecord } from './persistence';
+import { migrateNumbering } from './utils/migrate';
 import type {
   Board,
   Coupon,
@@ -180,6 +181,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
         id: `${head === 'GALVO_CO2' ? 'co2' : 'mopa'}-${createdAt.replace(/\D/g, '').slice(0, 14)}`,
         machine,
         material,
+        numbering: 2,
         parameters: {},
         tests: {},
         version: 1,
@@ -239,7 +241,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
 
         return closed;
       };
-      const records = Object.fromEntries(loadRecords(machine.uuid).map((r) => [r.id, closeUnfinished(r)]));
+      const records = Object.fromEntries(loadRecords(machine.uuid).map((r) => [r.id, closeUnfinished(migrateNumbering(r))]));
 
       set({ activeId: Object.keys(records)[0] ?? null, machine, records });
     },

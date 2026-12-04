@@ -127,6 +127,8 @@ export interface TestRecord {
   id: string;
   machine: { model: string; name: string; uuid: string };
   material: { name: string; thicknessMm: number };
+  /** which numbering of the tests the record's ids follow; absent = the one before 2026-12-04 (utils/migrate.ts) */
+  numbering?: 2;
   parameters: Record<string, ParameterValue>;
   tests: Record<string, TestEntry>;
   version: 1;
