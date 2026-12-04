@@ -179,11 +179,20 @@ export const runJob = async (
   if (outcome.state === 'failed') return { ...record, abortReason: outcome.reason, state: 'aborted' };
 
   if (!checked) {
-    record.zAtWork = await api.readZ();
+    // The job is over: a height that cannot be read any more is left out of the record, not held against it.
+    const z = await api.readZ().catch((error) => {
+      console.warn('Failed to read the platform height after the job', error);
 
-    const error = heightError(record.zAtWork);
+      return null;
+    });
 
-    if (error) return { ...record, abortReason: error, state: 'aborted' };
+    if (z !== null) {
+      record.zAtWork = z;
+
+      const error = heightError(z);
+
+      if (error) return { ...record, abortReason: error, state: 'aborted' };
+    }
   }
 
   return record;

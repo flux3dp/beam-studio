@@ -395,14 +395,31 @@ export const machineApi: MachineApi = {
   waitJob: async (onTick) => {
     const { status } = deviceConstants;
 
+    let misses = 0;
+
     for (;;) {
       await sleep(1000);
 
-      const report = await deviceMaster.getReport();
+      let report: Awaited<ReturnType<typeof deviceMaster.getReport>>;
+
+      // One look that gets no answer says nothing about the job, which runs on the machine regardless.
+      try {
+        report = await deviceMaster.getReport();
+        misses = 0;
+      } catch (error) {
+        misses += 1;
+        console.warn('Failed to read the job state', error);
+
+        if (misses >= 3) throw error;
+
+        continue;
+      }
+
       const id = report.st_id;
 
       if (id === status.COMPLETED) {
-        await deviceMaster.quit();
+        // the job is done whether or not the machine takes the quit
+        await deviceMaster.quit().catch((error) => console.warn('Failed to quit the finished job', error));
 
         return { state: 'completed' };
       }

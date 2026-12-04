@@ -157,6 +157,14 @@ describe('test parameter test run flow', () => {
     });
   });
 
+  test('a finished job whose height can no longer be read is done all the same, the height left out', async () => {
+    const { api } = makeApi({ readZ: jest.fn(async () => Promise.reject(new Error('TIMEOUT'))) }, running(3));
+    const run = await runJob(api, { moduleFocusMm: 183.6, task: new Blob(), zAtFocus: 114.5 });
+
+    expect(run.state).toBe('done');
+    expect(run.zAtWork).toBeUndefined();
+  });
+
   test('a job is recorded with the time the export gave and the time it was seen running', async () => {
     let clock = 1000;
     const ticks = [{ progress: 0, running: false }, ...running(3)];
