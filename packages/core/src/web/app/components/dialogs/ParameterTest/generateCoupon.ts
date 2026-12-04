@@ -343,8 +343,15 @@ export const generateCouponTask = async ({
     writeValues(warmupLayer, { ...fixed, ...cellValues(order[0].values) });
 
     // top left of the coupon; a later job of the same coupon has its own, under its row number
-    if (!rows || rows.includes(1)) addBlock(plan.warmup.x, plan.warmup.y, plan.warmup.size);
-    else addBlock(0, Math.min(...mine.map((c) => c.y)) + plan.cellHeightMm - 1.5, 1.5);
+    // On the CO2 head a solid block of dots comes out stronger than anything a picture has (pictures are
+    // engraved in several passes, the rows further apart in time), so its warm-up block is dotted at 40 %.
+    // A coupon run as lines keeps the solid block: a gray would be binarised away.
+    const lines = cellKind === 'lines' || cellKind === 'frames';
+    const addWarmup = (x: number, y: number, size: number): void =>
+      head === 'GALVO_CO2' && !lines ? addImage(grayImage(40), x, y, size, size, true) : addBlock(x, y, size);
+
+    if (!rows || rows.includes(1)) addWarmup(plan.warmup.x, plan.warmup.y, plan.warmup.size);
+    else addWarmup(0, Math.min(...mine.map((c) => c.y)) + plan.cellHeightMm - 1.5, 1.5);
     layerManager.identifyLayers();
 
     // The coupon's own job settings stand in for the stored developer settings for this one export.
