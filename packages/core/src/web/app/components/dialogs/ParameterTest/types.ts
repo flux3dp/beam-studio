@@ -86,6 +86,12 @@ export interface Coupon {
   };
   rowKey: string;
   run?: RunRecord;
+  /**
+   * What the coupon was exported with. `dev` is every job setting in force (the exporter's defaults as this
+   * build knows them, under what was sent); `sent` names the keys that were actually sent; `layer` is what
+   * every cell's layer shared.
+   */
+  settings?: { dev: Record<string, unknown>; layer: Record<string, number>; sent: string[] };
   slot: number;
   startedAt: string;
   testId: string;
@@ -110,6 +116,11 @@ export interface TestRecord {
   board: Board;
   coupons: Record<string, Coupon>;
   createdAt: string;
+  /**
+   * The developer settings of this computer the record took over when it was made; `{}` when it took none.
+   * Absent on a record from before the choice existed: such a record goes on reading the stored settings.
+   */
+  devBase?: Record<string, unknown>;
   head: Head;
   id: string;
   machine: { model: string; name: string; uuid: string };

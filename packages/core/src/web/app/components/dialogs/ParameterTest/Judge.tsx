@@ -302,6 +302,24 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
                   : '—'}
               </span>
             </div>
+            {coupon.settings && (
+              <details>
+                <summary>這張試片使用的設定（{Object.keys(coupon.settings.dev).length} 項開發設定）</summary>
+                <div className={styles.hint}>
+                  圖層共用：
+                  {Object.entries(coupon.settings.layer)
+                    .map(([key, v]) => `${label(key)} ${v} ${unit(key)}`)
+                    .join('、') || '無'}
+                  <br />
+                  開發設定（＊＝實際送出，其餘為匯出程式預設；試片兩軸變動的項目以各格的值為準）：
+                  <br />
+                  {Object.entries(coupon.settings.dev)
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([key, v]) => `${coupon.settings!.sent.includes(key) ? '＊' : ''}${key} = ${JSON.stringify(v)}`)
+                    .join('；')}
+                </div>
+              </details>
+            )}
             {timeMismatch(coupon.run?.estimatedS, coupon.run?.actualS) && (
               <div className={classNames(styles.card, styles.warn)}>
                 預估時間不符：預估 {duration(coupon.run?.estimatedS)}，實際 {duration(coupon.run?.actualS)}（差超過 10 % 且超過 30 秒）

@@ -19,7 +19,6 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { Point } from './machine';
 import type { Head } from './types';
 import type { CouponSpec } from './constants';
-import { TONE_DEFAULTS } from './constants';
 import { engraveOrder, rowOf } from './utils/coupon';
 import type { CouponPlan } from './utils/coupon';
 
@@ -123,7 +122,7 @@ export const generateCouponTask = async ({
   cellKind: CouponSpec['cellKind'];
   /** whether this job engraves the column letters (a coupon run as several jobs gets them once) */
   colLabels?: boolean;
-  /** job settings this export runs with, over the stored developer settings: what the record measured, a row's own */
+  /** every job setting this export runs with (exportPresets couponDevSettings); the stored developer settings are set aside */
   devSettings?: Record<string, unknown>;
   fileOrigin: Point;
   /** values every cell shares: what earlier tests chose */
@@ -251,12 +250,11 @@ export const generateCouponTask = async ({
     else addBlock(0, Math.min(...mine.map((c) => c.y)) + plan.cellMm - 1.5, 1.5);
     layerManager.identifyLayers();
 
-    // A coupon's black is meant to be every dot: the developer settings' tone curve (by default a table that
-    // puts black at 0.935) is set aside for this one export and put back afterwards.
+    // The coupon's own job settings stand in for the stored developer settings for this one export.
     const stored = getStorage('galvo-dev-settings');
 
     try {
-      setStorage('galvo-dev-settings', { ...stored, ...TONE_DEFAULTS, ...devSettings } as typeof stored);
+      setStorage('galvo-dev-settings', devSettings as typeof stored);
 
       const { fcodeBlob, fileTimeCost } = await exportFuncs.getFcode();
 

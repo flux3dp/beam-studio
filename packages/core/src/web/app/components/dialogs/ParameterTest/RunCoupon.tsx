@@ -3,8 +3,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, Input, InputNumber, Modal, Progress, Spin, Tag } from 'antd';
 import classNames from 'classnames';
 
+import type { GalvoDevOverrides } from '@core/app/constants/galvo-dev-settings';
+import { galvoDevDefaults, getActiveGalvoDevOverrides } from '@core/app/constants/galvo-dev-settings';
+import { getStorage } from '@core/app/stores/storageStore';
+
 import { couponSpecFor, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, PARAMETER_LABELS, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
-import { normaliseDevSettings, recordDevSettings } from './exportPresets';
+import { couponDevSettings } from './exportPresets';
 import { generateCouponTask } from './generateCoupon';
 import styles from './index.module.scss';
 import type { MachineSettings } from './machine';
@@ -290,6 +294,15 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         : [undefined];
       let result: RunRecord | undefined;
 
+      const storedDev = getStorage('galvo-dev-settings');
+      const sent = couponDevSettings(activeRecord(), testId, storedDev);
+
+      store.setSettings(id, {
+        dev: { ...galvoDevDefaults, ...getActiveGalvoDevOverrides(sent as GalvoDevOverrides) },
+        layer: fixed ?? {},
+        sent: Object.keys(sent),
+      });
+
       for (const [index, rows] of jobs.entries()) {
         const part = jobs.length > 1 ? `（第 ${index + 1}／${jobs.length} 份）` : '';
 
@@ -298,11 +311,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         const { task, timeCostS } = await generateCouponTask({
           cellKind,
           colLabels: index === 0,
-          // what the record has measured so far, and under it this row's own setting
-          devSettings: normaliseDevSettings({
-            ...recordDevSettings(activeRecord()),
-            ...(rows ? { [row.key]: row.values[rows[0] - 1] } : {}),
-          }),
+          // the record's settings as they stand, and over them this row's own
+          devSettings: couponDevSettings(activeRecord(), testId, storedDev, rows ? { [row.key]: row.values[rows[0] - 1] } : {}),
           fileOrigin: placement.current!.fileOrigin,
           fixed,
           head: record.head,

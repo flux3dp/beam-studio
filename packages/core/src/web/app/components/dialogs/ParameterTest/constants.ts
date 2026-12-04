@@ -63,8 +63,22 @@ export const TESTS: TestDefinition[] = [
   { available: true, heads: BOTH, id: '5-1', judge: 'pass', name: '驗收：實際圖片', outputs: [], stage: 5 },
 ];
 
-/** The tone settings every coupon is exported with until test 3-1 says otherwise: the picture's tone, untouched. */
-export const TONE_DEFAULTS = { galvo_tone_curve: 'linear', galvo_tone_max: 1, galvo_tone_min: 0 } as const;
+/**
+ * What every coupon is exported with unless the record says otherwise. The exporter's own defaults for these
+ * are results of one test (dense board, CO2, 80 us): a tone curve, and the handling of a run's start and end.
+ * A parameter test starts from the picture's tone untouched and from runs engraved as they are.
+ */
+export const TEST_DEFAULTS = {
+  galvo_end_skip_dots: 0,
+  galvo_short_run_off_factor: 0,
+  galvo_start_comp: false,
+  galvo_tone_curve: 'linear',
+  galvo_tone_max: 1,
+  galvo_tone_min: 0,
+} as const;
+
+/** Job settings a test measures that only the finished picture is engraved with: a coupon's black stays every dot. */
+export const PICTURE_ONLY_KEYS = ['galvo_tone_max', 'galvo_tone_min'];
 
 export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> = {
   dottingTime: { label: '打點時間', unit: 'µs' },
@@ -166,7 +180,7 @@ export const couponSpecFor = (
       spec: {
         cellKind: 'dots',
         col: { key: 'frequency', label: '頻率', unit: 'kHz', values: [20, 25, 40, 60, 80, 100] },
-        fixed: { dottingTime: value('dottingTime')!, power: value('power')! },
+        fixed: { dottingTime: value('dottingTime')!, power: value('power')!, ...(value('dpi') !== undefined ? { dpi: value('dpi')! } : {}) },
         row: { key: 'pulseWidth', label: '脈寬', unit: 'ns', values: [100, 200, 350, 500] },
       },
     };
@@ -212,7 +226,7 @@ export const couponSpecFor = (
 
     const fixed: Record<string, number> = { dottingTime: value('dottingTime')!, power: value('power')! };
 
-    ['frequency', 'pulseWidth'].forEach((key) => {
+    ['frequency', 'pulseWidth', 'dpi'].forEach((key) => {
       if (value(key) !== undefined) fixed[key] = value(key)!;
     });
 
@@ -228,11 +242,12 @@ export const couponSpecFor = (
     };
   }
 
-  // every later test engraves dots at what 1-1 chose (a Mopa head also at what 1-2 chose, when it has)
+  // every later test engraves dots at what 1-1 chose (a Mopa head also at what 1-2 chose, when it has), on the
+  // lattice 1-4 chose -- its dotting time belongs to that resolution
   const dotBase = (): Record<string, number> => {
     const fixed: Record<string, number> = { dottingTime: value('dottingTime')!, power: value('power')! };
 
-    ['frequency', 'pulseWidth'].forEach((key) => {
+    ['frequency', 'pulseWidth', 'dpi'].forEach((key) => {
       if (value(key) !== undefined) fixed[key] = value(key)!;
     });
 

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 
-import { Button, Input, InputNumber, Modal, Select } from 'antd';
+import { Button, Checkbox, Input, InputNumber, Modal, Select } from 'antd';
 import classNames from 'classnames';
 
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import BackButton from '@core/app/widgets/FullWindowPanel/BackButton';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
@@ -45,6 +46,9 @@ const ParameterTest = ({ device, onClose }: Props): React.JSX.Element => {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ head: 'GALVO_CO2' as Head, heightMm: 200, name: '', thicknessMm: 3, widthMm: 300 });
   const [addError, setAddError] = useState('');
+  const [inherit, setInherit] = useState(false);
+  const storedDev = (useStorageStore((state) => state['galvo-dev-settings']) ?? {}) as Record<string, unknown>;
+  const storedKeys = Object.keys(storedDev);
   const record = activeId ? records[activeId] : undefined;
 
   useEffect(() => {
@@ -72,6 +76,7 @@ const ParameterTest = ({ device, onClose }: Props): React.JSX.Element => {
         form.head,
         { name: form.name.trim(), thicknessMm: form.thicknessMm },
         { heightMm: form.heightMm, origin: defaultBoardOrigin(toolheadShift), widthMm: form.widthMm },
+        inherit ? { ...storedDev } : {},
       );
       setAdding(false);
       setView({ type: 'overview' });
@@ -199,6 +204,17 @@ const ParameterTest = ({ device, onClose }: Props): React.JSX.Element => {
                 板子高
               </label>
               <InputNumber addonAfter="mm" id="pt-height" min={70} onChange={(v) => setForm((f) => ({ ...f, heightMm: v ?? 0 }))} value={form.heightMm} />
+            </div>
+            <Checkbox checked={inherit && storedKeys.length > 0} disabled={!storedKeys.length} onChange={(e) => setInherit(e.target.checked)}>
+              沿用這台電腦的開發設定（{storedKeys.length ? `${storedKeys.length} 項` : '目前沒有填任何值'}）
+            </Checkbox>
+            {storedKeys.length > 0 && (
+              <div className={styles.hint}>
+                {storedKeys.map((key) => `${key} = ${JSON.stringify(storedDev[key])}`).join('；')}
+              </div>
+            )}
+            <div className={styles.hint}>
+              不沿用時，試片只用測試預設（色階 linear、密度 0～1、起點補償與結尾處理關閉）和匯出程式自己的預設值。沿用的值在新增當下複製進記錄，之後改開發設定不會影響這份記錄。
             </div>
             {addError && <div className={classNames(styles.card, styles.stop)}>{addError}</div>}
           </Modal>

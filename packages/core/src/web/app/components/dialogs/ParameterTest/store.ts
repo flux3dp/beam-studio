@@ -35,6 +35,8 @@ interface Actions {
     head: Head,
     material: TestRecord['material'],
     board: { heightMm: number; origin: { x: number; y: number }; widthMm: number },
+    /** developer settings the record takes over; none by default */
+    devBase?: Record<string, unknown>,
   ) => string;
   /** Marks a coupon as not usable; its test goes back to "invalid" unless another coupon already answered it. */
   invalidateCoupon: (couponId: string, reason: string) => void;
@@ -47,6 +49,7 @@ interface Actions {
   setFocus: (couponId: string, focus: FocusRecord) => void;
   setPhonePhoto: (couponId: string, file: string) => void;
   setRun: (couponId: string, run: RunRecord) => void;
+  setSettings: (couponId: string, settings: NonNullable<Coupon['settings']>) => void;
   /** The board was put somewhere else, or the drawn outline was moved to where it is. */
   setBoardOrigin: (origin: { x: number; y: number }) => void;
   /** Passes a slot over; with no number, the next free one. */
@@ -147,7 +150,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
         photos: { ...coupon.photos, machine: [...coupon.photos.machine.filter((p) => p.exposure !== exposure), { exposure, file, ...place }] },
       });
     },
-    addRecord: (head, material, board) => {
+    addRecord: (head, material, board, devBase = {}) => {
       const { machine, records } = get();
 
       if (!machine) throw new Error('No machine');
@@ -167,6 +170,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
         board: makeBoard(1, board.widthMm, board.heightMm, board.origin),
         coupons: {},
         createdAt,
+        devBase,
         head,
         id: `${head === 'GALVO_CO2' ? 'co2' : 'mopa'}-${createdAt.replace(/\D/g, '').slice(0, 14)}`,
         machine,
@@ -248,6 +252,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
       if (coupon) updateCoupon(couponId, { photos: { ...coupon.photos, phone: file } });
     },
     setRun: (couponId, run) => updateCoupon(couponId, { finishedAt: now(), run }),
+    setSettings: (couponId, settings) => updateCoupon(couponId, { settings }),
     setBoardOrigin: (origin) => update((record) => ({ ...record, board: { ...record.board, origin } })),
     skipSlot: (n) =>
       update((record) => {

@@ -7,6 +7,7 @@ import { getStorage, setStorage } from '@core/app/stores/storageStore';
 import { getAllPresets, savePresetList } from '@core/helpers/presets/preset-helper';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 
+import { PICTURE_ONLY_KEYS, TEST_DEFAULTS } from './constants';
 import type { TestRecord } from './types';
 
 /**
@@ -101,4 +102,29 @@ export const applyRecordDevSettings = (record: TestRecord): string[] => {
   setStorage('galvo-dev-settings', { ...stored, ...settings } as GalvoDevOverrides);
 
   return Object.keys(settings);
+};
+
+/** The developer settings a record builds on: what it took over when it was made (an older record: what is stored now). */
+export const recordDevBase = (record: TestRecord, stored: GalvoDevOverrides | null | undefined): Record<string, unknown> =>
+  record.devBase ?? { ...stored };
+
+/**
+ * Every job setting a coupon of a test is exported with, lowest first: the test defaults, what the record took
+ * over from the developer settings, what the record has measured, `extra` (a row's own setting). Whatever is
+ * not named falls to the exporter's default. The tone range 3-1 measures goes to the finished picture only.
+ */
+export const couponDevSettings = (
+  record: TestRecord,
+  testId: string,
+  stored: GalvoDevOverrides | null | undefined,
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> => {
+  const base = recordDevBase(record, stored);
+  const measured = Object.fromEntries(
+    Object.entries(record.parameters)
+      .filter(([key]) => key.startsWith('galvo_') && (testId === '5-1' || !PICTURE_ONLY_KEYS.includes(key)))
+      .map(([key, { value }]) => [key, value]),
+  );
+
+  return { ...TEST_DEFAULTS, ...base, ...normaliseDevSettings({ ...measured, ...extra }, base as GalvoDevOverrides) };
 };
