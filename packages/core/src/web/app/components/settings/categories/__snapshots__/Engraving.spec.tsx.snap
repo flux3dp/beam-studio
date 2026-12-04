@@ -70,7 +70,7 @@ exports[`should render correctly 1`] = `
     mock-form-item id:
     set-hardware-acceleration
     label:
-    Padding Accel
+    Padding Accel (0 = off)
     url:
     options:
     <div>
@@ -87,7 +87,7 @@ exports[`should render correctly 1`] = `
       <input
         id="hardware-acceleration"
         max="40000"
-        min="1"
+        min="0"
         value="4000"
       />
     </div>
@@ -96,7 +96,7 @@ exports[`should render correctly 1`] = `
     mock-form-item id:
     set-hardware-acceleration-diode
     label:
-    Padding Accel HL
+    Padding Accel HL (0 = off)
     url:
     options:
     <div>
@@ -113,7 +113,7 @@ exports[`should render correctly 1`] = `
       <input
         id="hardware-acceleration-diode"
         max="12000"
-        min="1"
+        min="0"
         value="4000"
       />
     </div>

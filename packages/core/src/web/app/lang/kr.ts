@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: '에어 어시스트',
         am_density: '망점 밀도',
         backlash: '백래시',
+        backlash_recommended: '권장값: %s mm',
         bi_directional: '양방향',
         by: '', // keep empty on purpose
         ce_z_high_speed: '고속 Z 축',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: '모듈',
         more: '관리',
         multi_layer: '다중 레이어',
+        one_way_engraving: '일방향 조각',
         para_in_use: '이 매개 변수가 사용 중입니다.',
         parameters: '파라미터',
         preset_management: {

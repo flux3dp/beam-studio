@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Air Assist',
         am_density: 'Hustota rastrových bodů',
         backlash: 'Odpor',
+        backlash_recommended: 'Doporučeno: %s mm',
         bi_directional: 'Obousměrný',
         by: 'Podle',
         ce_z_high_speed: 'Vysokorychlostní osa Z',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Modul',
         more: 'Spravovat',
         multi_layer: 'Několik vrstev',
+        one_way_engraving: 'Jednosměrné gravírování',
         para_in_use: 'Tento parametr je již používán.',
         parameters: 'Parametry',
         preset_management: {

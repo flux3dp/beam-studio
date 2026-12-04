@@ -8,6 +8,11 @@
 
 .panel {
   @include mixins.panel;
+
+  // a caption inside the control's block sits closer than the gap between blocks
+  > .caption {
+    padding-top: 8px;
+  }
 }
 
 .hint-overlay {

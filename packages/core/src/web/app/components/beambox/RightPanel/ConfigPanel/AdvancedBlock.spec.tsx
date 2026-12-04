@@ -27,6 +27,12 @@ jest.mock('@core/app/stores/curveEngravingStore', () => ({
 
 jest.mock('./AmDensityBlock', () => () => <div>Mock AmDensityBlock</div>);
 jest.mock('./AutoFocus', () => () => <div>Mock AutoFocus</div>);
+jest.mock('./Backlash', () => ({ showRecommended }: { showRecommended?: boolean }) => (
+  <div>Mock Backlash: {String(showRecommended)}</div>
+));
+jest.mock('./LaserDevOptions/OneWayEngraving', () => ({ showReverse }: { showReverse?: boolean }) => (
+  <div>Mock OneWayEngraving: {String(showReverse)}</div>
+));
 jest.mock('./CurveEngravingZHighSpeed', () => () => <div>Mock CurveEngravingZHighSpeed</div>);
 jest.mock('./Diode', () => () => <div>Mock Diode</div>);
 jest.mock('./LaserFrequencyBlock', () => () => <div>Mock LaserFrequencyBlock</div>);
@@ -47,7 +53,31 @@ describe('test AdvancedBlock', () => {
     mockGetAddOnInfo.mockReturnValue({ autoFocus: false, hybridLaser: false, lowerFocus: false });
     mockCurveEngravingState.hasData = false;
     mockUseWorkarea.mockReturnValue('fbb1');
-    mockUseConfigPanelStore.mockReturnValue({ module: { value: LayerModule.LASER_UNIVERSAL } });
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { value: false },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
+  });
+
+  it('shows backlash and one-way engraving for a high quality fbm2 laser layer only', () => {
+    mockUseWorkarea.mockReturnValue('fbm2');
+
+    const { container, rerender } = render(<AdvancedBlock />);
+
+    expect(container.textContent).not.toContain('Mock Backlash');
+
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { value: true },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
+    rerender(<AdvancedBlock type="modal" />);
+    fireEvent.click(container.querySelector('.ant-collapse-header')!);
+    expect(container.textContent).toContain('Mock Backlash: true');
+    expect(container.textContent).toContain('Mock OneWayEngraving: false');
+
+    mockUseWorkarea.mockReturnValue('fhx2rf');
+    rerender(<AdvancedBlock />);
+    expect(container.textContent).not.toContain('Mock Backlash');
   });
 
   it('should render correctly for non-printer, no addon', () => {
@@ -128,7 +158,7 @@ describe('test AdvancedBlock', () => {
   ])('should render laser frequency for %s module %s: %s', (workarea, module, expected) => {
     mockGetAddOnInfo.mockReturnValue({ autoFocus: false, hybridLaser: false, lowerFocus: false });
     mockUseWorkarea.mockReturnValue(workarea);
-    mockUseConfigPanelStore.mockReturnValue({ module: { value: module } });
+    mockUseConfigPanelStore.mockReturnValue({ highQuality: { value: false }, module: { value: module } });
 
     const { container } = render(<AdvancedBlock />);
 

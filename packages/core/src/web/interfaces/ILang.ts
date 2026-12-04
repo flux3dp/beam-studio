@@ -587,6 +587,7 @@ export interface ILang {
         air_assist: string;
         am_density: string;
         backlash: string;
+        backlash_recommended: string;
         bi_directional: string;
         by: string;
         ce_z_high_speed: string;
@@ -702,6 +703,7 @@ export interface ILang {
         module: string;
         more: string;
         multi_layer: string;
+        one_way_engraving: string;
         para_in_use: string;
         parameters: string;
         preset_management: {

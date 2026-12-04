@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: '吹气辅助',
         am_density: '网点密度',
         backlash: '背隙调整',
+        backlash_recommended: '建议值：%s mm',
         bi_directional: '双向',
         by: '',
         ce_z_high_speed: '高速 Z 轴',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: '模块',
         more: '管理',
         multi_layer: '多个图层',
+        one_way_engraving: '单向雕刻',
         para_in_use: '此参数已在使用中。',
         parameters: '選擇參數',
         preset_management: {

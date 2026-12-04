@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Bantuan Udara',
         am_density: 'Ketumpatan titik raster',
         backlash: 'Ricih',
+        backlash_recommended: 'Disyorkan: %s mm',
         bi_directional: 'Dua Arah',
         by: 'Dengan',
         ce_z_high_speed: 'Paksi Z berkelajuan tinggi',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Modul',
         more: 'Urus',
         multi_layer: 'Lapisan Pelbagai',
+        one_way_engraving: 'Ukiran sehala',
         para_in_use: 'Parameter ini sedang digunakan.',
         parameters: 'Parameter',
         preset_management: {

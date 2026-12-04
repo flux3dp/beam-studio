@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: "Assistència d'aire",
         am_density: 'Densitat AM',
         backlash: 'Joc',
+        backlash_recommended: 'Recomanat: %s mm',
         bi_directional: 'Bidireccional',
         by: 'Per',
         ce_z_high_speed: "Eix Z d'alta velocitat",
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Mòdul',
         more: 'Gestionar',
         multi_layer: 'Múltiples capes',
+        one_way_engraving: 'Gravat unidireccional',
         para_in_use: "Aquest paràmetre s'està utilitzant.",
         parameters: 'Paràmetres',
         preset_management: {

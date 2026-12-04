@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Bantuan udara',
         am_density: 'Kepadatan titik raster',
         backlash: 'Backlash',
+        backlash_recommended: 'Disarankan: %s mm',
         bi_directional: 'Dua Arah',
         by: 'Sebesar',
         ce_z_high_speed: 'Sumbu Z kecepatan tinggi',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Modul',
         more: 'Kelola',
         multi_layer: 'Beberapa Lapisan',
+        one_way_engraving: 'Ukiran satu arah',
         para_in_use: 'Parameter ini sedang digunakan.',
         parameters: 'Parameter',
         preset_management: {

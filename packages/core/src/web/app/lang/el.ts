@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Υποβοήθηση αέρα',
         am_density: 'Πυκνότητα κουκκίδων ράστερ',
         backlash: 'Οπίσθια κίνηση',
+        backlash_recommended: 'Προτεινόμενο: %s mm',
         bi_directional: 'Διπλής Κατεύθυνσης',
         by: 'Κατά',
         ce_z_high_speed: 'Άξονας Z υψηλής ταχύτητας',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Μονάδα',
         more: 'Διαχείριση',
         multi_layer: 'Πολλαπλά στρώματα',
+        one_way_engraving: 'Χάραξη μίας κατεύθυνσης',
         para_in_use: 'Αυτή η παράμετρος χρησιμοποιείται.',
         parameters: 'Παράμετροι',
         preset_management: {

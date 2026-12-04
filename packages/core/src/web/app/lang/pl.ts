@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Wspomaganie powietrzem',
         am_density: 'Gęstość punktów rastra',
         backlash: 'Reakcja',
+        backlash_recommended: 'Zalecane: %s mm',
         bi_directional: 'Dwukierunkowy',
         by: 'O',
         ce_z_high_speed: 'Szybkoobrotowa oś Z',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Moduł',
         more: 'Zarządzaj',
         multi_layer: 'Wiele warstw',
+        one_way_engraving: 'Grawerowanie jednokierunkowe',
         para_in_use: 'Ten parametr jest używany.',
         parameters: 'Parametry',
         preset_management: {

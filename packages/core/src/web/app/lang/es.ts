@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Asistencia neumática',
         am_density: 'Densidad AM',
         backlash: 'Holgura',
+        backlash_recommended: 'Recomendado: %s mm',
         bi_directional: 'Bidireccional',
         by: 'Por',
         ce_z_high_speed: 'Eje Z de alta velocidad',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Módulo',
         more: 'Gestionar',
         multi_layer: 'Capas múltiples',
+        one_way_engraving: 'Grabado unidireccional',
         para_in_use: 'Este parámetro se está utilizando.',
         parameters: 'Parámetros',
         preset_management: {

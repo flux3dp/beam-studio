@@ -585,6 +585,7 @@ const lang: ILang = {
         air_assist: 'Assistência de ar',
         am_density: 'Densidade de pontos de retícula',
         backlash: 'Folga',
+        backlash_recommended: 'Recomendado: %s mm',
         bi_directional: 'Bidirecional',
         by: 'Em',
         ce_z_high_speed: 'Eixo Z de alta velocidade',
@@ -700,6 +701,7 @@ const lang: ILang = {
         module: 'Módulo',
         more: 'Gerenciar',
         multi_layer: 'Várias Camadas',
+        one_way_engraving: 'Gravação unidirecional',
         para_in_use: 'Este parâmetro está em uso.',
         parameters: 'Parâmetros',
         preset_management: {
