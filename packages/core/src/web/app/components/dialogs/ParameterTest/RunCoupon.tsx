@@ -876,6 +876,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         <div className={styles.narrow}>
           <div className={styles.card}>
             <div className={styles['card-title']}>這張試片（工具產生，不用填）</div>
+            {test.hint && <div className={styles.hint}>{test.hint}</div>}
             <div className={styles.kv}>
               {cellKind === 'picture' && (
                 <>
@@ -987,7 +988,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                         onClick={() => setSkippedCells((prev) => (off ? prev.filter((x) => x !== id) : [...prev, id]))}
                         type="button"
                       >
-                        {off ? '不打' : id}
+                        {off ? '不打' : col.key === 'tone' ? `${id} ${col.values[c] + rv}%` : id}
                       </button>
                     );
                   })}

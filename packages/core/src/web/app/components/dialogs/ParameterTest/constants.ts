@@ -126,7 +126,17 @@ export const TESTS: TestDefinition[] = [
     stage: 2,
   },
   // tuning rather than a prerequisite: without it the tone stays 0 / 1 / linear (TONE_DEFAULTS)
-  { available: true, heads: BOTH, id: '3-1', judge: 'ladder', name: '灰階階梯與色階曲線', optional: true, outputs: ['galvo_tone_min', 'galvo_tone_max'], stage: 3 },
+  {
+    available: true,
+    heads: BOTH,
+    hint: '12 格由淺到深，每一格的灰度寫在格子上。它是兩列排成的一條階梯：格子的灰度＝橫軸的值＋那一列「再加深」的值，所以第 1 列是 5～50 %，第 2 列接著是 55～100 %。',
+    id: '3-1',
+    judge: 'ladder',
+    name: '灰階階梯與色階曲線',
+    optional: true,
+    outputs: ['galvo_tone_min', 'galvo_tone_max'],
+    stage: 3,
+  },
   { available: false, heads: BOTH, id: '4-1', name: '接縫候選比較', outputs: [], stage: 4 },
   { available: true, heads: BOTH, id: '5-1', judge: 'pass', name: '驗收：實際圖片', outputs: [], stage: 5 },
 ];
@@ -390,7 +400,7 @@ export const couponSpecFor = (
     '3-1': () => ({
       cellKind: 'gray',
       col: { key: 'tone', label: '灰度', unit: '%', values: [5, 10, 20, 30, 40, 50] },
-      row: { key: 'toneBase', label: '加上', unit: '%', values: [0, 50] },
+      row: { key: 'toneBase', label: '這一列再加深', unit: '%', values: [0, 50] },
     }),
     // Acceptance: one picture of the tester's, with everything the record chose.
     '5-1': () => ({

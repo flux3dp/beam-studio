@@ -263,6 +263,13 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
                         type="button"
                       >
                         {skipped.has(id) ? '沒打' : id}
+                        {/* a gray ladder's cell is its column value plus its row's: say what that comes to */}
+                        {coupon.colKey === 'tone' && !skipped.has(id) && (
+                          <>
+                            <br />
+                            {colValues[c] + rv} %
+                          </>
+                        )}
                       </button>
                     );
                   })}
