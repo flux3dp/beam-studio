@@ -376,7 +376,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       let result: RunRecord | undefined;
 
       const storedDev = getStorage('galvo-dev-settings');
-      const sent = couponDevSettings(activeRecord(), testId, storedDev);
+      const sent = couponDevSettings(activeRecord(), testId, storedDev, base.devSettings);
 
       store.setSettings(id, {
         dev: { ...galvoDevDefaults, ...getActiveGalvoDevOverrides(sent as GalvoDevOverrides) },
@@ -396,7 +396,10 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
           cellKind,
           colLabels: index === 0,
           // the record's settings as they stand, and over them this row's own
-          devSettings: couponDevSettings(activeRecord(), testId, storedDev, rows ? { [row.key]: row.values[rows[0] - 1] } : {}),
+          devSettings: couponDevSettings(activeRecord(), testId, storedDev, {
+            ...base.devSettings,
+            ...(rows ? { [row.key]: row.values[rows[0] - 1] } : {}),
+          }),
           fileOrigin: placement.current!.fileOrigin,
           fixed,
           head: record.head,
@@ -886,6 +889,16 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                   <span>
                     {Object.entries(fixed)
                       .map(([key, v]) => `${PARAMETER_LABELS[key]?.label ?? key} ${v} ${PARAMETER_LABELS[key]?.unit ?? ''}`)
+                      .join('、')}
+                  </span>
+                </>
+              )}
+              {base.devSettings && (
+                <>
+                  <span className={styles.k}>這項測試專用</span>
+                  <span>
+                    {Object.entries(base.devSettings)
+                      .map(([key, v]) => (key === 'galvo_block_start_delay' ? `龍門停靠後等待 ${v} ms 才出光` : `${key} = ${String(v)}`))
                       .join('、')}
                   </span>
                 </>

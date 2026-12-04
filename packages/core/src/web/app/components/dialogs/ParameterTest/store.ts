@@ -14,7 +14,7 @@ import type {
   TestRecord,
 } from './types';
 import type { CouponPlan } from './utils/coupon';
-import { judgementToParameters, ladderToParameters } from './utils/judgement';
+import { judgementToParameters, ladderToParameters, rowRepresentatives } from './utils/judgement';
 import { makeBoard, nextFreeSlot, skipSlot, useSlot } from './utils/slots';
 
 interface Machine {
@@ -108,8 +108,8 @@ const collectParameters = (record: TestRecord): Record<string, ParameterValue> =
       judge === 'ladder'
         ? ladderToParameters(coupon.cells, coupon.judgement!, coupon.id)
         : judgementToParameters(
-            coupon.cells,
-            [coupon.colKey, coupon.rowKey].filter((key) => !PATTERN_KEYS.includes(key)),
+            judge === 'row' ? rowRepresentatives(coupon.cells) : coupon.cells,
+            judge === 'row' ? [coupon.rowKey] : [coupon.colKey, coupon.rowKey].filter((key) => !PATTERN_KEYS.includes(key)),
             coupon.judgement!,
             coupon.id,
           ),

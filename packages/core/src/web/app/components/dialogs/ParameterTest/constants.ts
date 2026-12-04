@@ -36,8 +36,11 @@ export interface TestDefinition {
   /** what to look for on its coupon, where "the best cell" needs saying */
   hint?: string;
   id: string;
-  /** how its coupon is answered when not by "best cell + acceptable cells": two ends of a ladder, or pass / fail */
-  judge?: 'ladder' | 'pass';
+  /**
+   * how its coupon is answered when not by "best cell + acceptable cells": two ends of a ladder, pass / fail, or
+   * a whole row at a time (the columns only vary the pattern)
+   */
+  judge?: 'ladder' | 'pass' | 'row';
   name: string;
   /** not a goal of its own: holds no later stage back; a test that needs its values still waits for them */
   optional?: boolean;
@@ -61,8 +64,9 @@ export const TESTS: TestDefinition[] = [
   {
     available: true,
     heads: BOTH,
-    hint: '每格是一排細線，各欄的線距不同。延遲不夠時線會變淡、變模糊。先看最下面一列（延遲最長）當基準，往上找「每一欄的線都還和基準一樣深、一樣清楚」的最上面一列，選那一列的任一格當最好；延遲越短工作越快，各列工時列在下方。',
+    hint: '每格是一排細直線，各欄的線距不同；一整列當成一個選項。延遲不夠時，相鄰兩排的點會往相反方向偏，線變成鋸齒、變寬變糊，也會變淡。以最下面一列（延遲最長）為基準，往上找「每一欄的線都還一樣細、一樣直」的最上面一列。窄線距的幾欄最容易看出差別，可以用放大鏡或手機微距。',
     id: '2-0',
+    judge: 'row',
     name: '跳躍延遲（每一列一份工作）',
     outputs: ['galvo_jump_delay_min'],
     stage: 2,
@@ -128,6 +132,8 @@ export interface CouponSpec {
   /** side of a cell, mm, where it is not the usual 6 */
   cellMm?: number;
   col: TestAxis;
+  /** job settings this test is always exported with, whatever the record holds (a wait that takes another effect out of the picture) */
+  devSettings?: Record<string, unknown>;
   /** values taken from the parameter sheet and given to every cell: the test cannot start without them */
   fixed?: Record<string, number>;
   /** space between cells, mm, where the default is too little (a trail has to end before the next cell) */
@@ -280,6 +286,9 @@ export const couponSpecFor = (
     // job; the longest delay and the limit, job settings as well, stay as they are.
     '2-0': () => ({
       cellKind: 'fence',
+      // 5 s after the gantry parks before the first dot, so that nothing the gantry still does is read as the
+      // mirror's (the default is 150 ms)
+      devSettings: { galvo_block_start_delay: 5000 },
       col: { key: 'lineGap', label: '線距（圖樣，不是參數）', unit: 'mm', values: [0.2, 0.5, 1, 2, 4] },
       row: { key: 'galvo_jump_delay_min', label: '跳躍延遲（最短）', unit: 'µs', values: [20, 50, 100, 200] },
       rowPerJob: true,

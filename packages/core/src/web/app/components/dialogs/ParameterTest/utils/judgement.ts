@@ -100,3 +100,21 @@ export const ladderToParameters = (cells: Cell[], judgement: Judgement, source: 
     galvo_tone_min: { source, value: Math.round(first) / 100 },
   };
 };
+
+/**
+ * One cell for each row of a coupon: its first engraved one. A coupon that is answered row by row (the
+ * columns only vary the pattern) keeps its judgement on these, and reads its parameters from them alone.
+ */
+export const rowRepresentatives = (cells: Cell[]): Cell[] => {
+  const seen = new Set<string>();
+
+  return cells.filter((c) => {
+    const row = /\d+$/.exec(c.id)?.[0] ?? '';
+
+    if (c.skipped || seen.has(row)) return false;
+
+    seen.add(row);
+
+    return true;
+  });
+};

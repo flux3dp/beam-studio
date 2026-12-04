@@ -9,7 +9,7 @@ import { useParameterTestStore } from './store';
 import type { Coupon, Judgement, TestRecord } from './types';
 import useRecordFile from './useRecordFile';
 import { timeMismatch } from './utils/coupon';
-import { edgesReached, judgementToParameters, ladderToParameters } from './utils/judgement';
+import { edgesReached, judgementToParameters, ladderToParameters, rowRepresentatives } from './utils/judgement';
 
 /** Shown around the coupon when a machine photo is cropped to it, mm. */
 const CROP_PADDING_MM = 8;
@@ -130,7 +130,11 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
   };
   const canCrop = Boolean(coupon.area) && coupon.photos.machine.some((p) => p.origin && p.dpmm);
   // an axis that only describes the pattern (a line spacing) is not a parameter
-  const keys = [coupon.colKey, coupon.rowKey].filter((key) => !PATTERN_KEYS.includes(key));
+  const byRow = judge === 'row';
+  const keys = byRow ? [coupon.rowKey] : [coupon.colKey, coupon.rowKey].filter((key) => !PATTERN_KEYS.includes(key));
+  // answered a row at a time: the answer is kept on the row's first engraved cell
+  const judged = byRow ? rowRepresentatives(coupon.cells) : coupon.cells;
+  const answerOf = (id: string): string => (byRow ? (judged.find((c) => /\d+$/.exec(c.id)?.[0] === /\d+$/.exec(id)?.[0])?.id ?? id) : id);
   const colValues = [...new Set(coupon.cells.map((c) => c.values[coupon.colKey]))];
   const rowValues = [...new Set(coupon.cells.map((c) => c.values[coupon.rowKey]))];
   const judgement: Judgement = { acceptable, best, note: note || undefined, reasons, unsure: false };
@@ -139,14 +143,16 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
       ? ladderToParameters(coupon.cells, judgement, coupon.id)
       : judge === 'pass'
         ? {}
-        : judgementToParameters(coupon.cells, keys, judgement, coupon.id);
-  const edges = judge ? [] : edgesReached(coupon.cells, keys, judgement);
+        : judgementToParameters(judged, keys, judgement, coupon.id);
+  const edges = judge && !byRow ? [] : edgesReached(judged, keys, judgement);
   // pass / fail: either answer can be sent ("不行" leaves `best` empty, which the record keeps as "to review")
   const answered = judge === 'ladder' ? Object.keys(preview).length > 0 : judge === 'pass' ? best !== null : Boolean(best);
   const shownKeys = judge === 'ladder' ? ['galvo_tone_min', 'galvo_tone_max'] : judge === 'pass' ? [] : keys;
   const unit = (key: string) => PARAMETER_LABELS[key]?.unit ?? '';
   const label = (key: string) => PARAMETER_LABELS[key]?.label ?? key;
-  const onCell = (id: string) => {
+  const onCell = (cellId: string) => {
+    const id = answerOf(cellId);
+
     if (judge === 'ladder') {
       // one cell each: the first that shows, the last that still differs
       if (mode === 'best') setBest(id === best ? null : id);
@@ -210,10 +216,15 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
                         { label: '1　第一個看得出顏色的格子', value: 'acceptable' },
                         { label: '2　最後一個還分得出比前一格深的格子', value: 'best' },
                       ]
-                    : [
-                        { label: '1　選最好的一格', value: 'best' },
-                        { label: '2　選還可以接受的格子', value: 'acceptable' },
-                      ]
+                    : byRow
+                      ? [
+                          { label: '1　選最好的一列（點那一列的任一格）', value: 'best' },
+                          { label: '2　選還可以接受的列', value: 'acceptable' },
+                        ]
+                      : [
+                          { label: '1　選最好的一格', value: 'best' },
+                          { label: '2　選還可以接受的格子', value: 'acceptable' },
+                        ]
                 }
                 value={mode}
               />
@@ -242,8 +253,8 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
                     return (
                       <button
                         className={classNames(styles.cell, {
-                          [styles.acceptable]: acceptable.includes(id),
-                          [styles.best]: best === id,
+                          [styles.acceptable]: acceptable.includes(answerOf(id)),
+                          [styles.best]: best === answerOf(id),
                           [styles.off]: skipped.has(id),
                         })}
                         disabled={skipped.has(id)}
