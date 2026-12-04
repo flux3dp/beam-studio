@@ -22,7 +22,7 @@ import { engraveOrder, maxAxisValues, parseAxisValues, planGridCoupon, rowOf } f
 import { describeError } from './utils/describeError';
 import { nextFreeSlot, slotGrid, slotOrigin } from './utils/slots';
 
-type Phase = 'after' | 'checklist' | 'focus-failed' | 'position' | 'running' | 'stopped' | 'surface-warn' | 'working';
+type Phase = 'after' | 'checklist' | 'focus-failed' | 'photo-failed' | 'position' | 'running' | 'stopped' | 'surface-warn' | 'working';
 
 /** The first item is only needed for the lid camera: reusing the last view of the bed does not ask for it. */
 const CHECKLIST = [
@@ -42,6 +42,7 @@ const PHASE_STEP: Record<Exclude<Phase, 'working'>, number> = {
   after: 4,
   checklist: 0,
   'focus-failed': 2,
+  'photo-failed': 4,
   position: 1,
   running: 3,
   stopped: -1,
@@ -267,6 +268,35 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     setFrozen(true);
     setPhase('position');
   };
+  /**
+   * The machine photos of a finished coupon. The job is done by now, so a failure here costs the coupon
+   * nothing: the tester takes them again or goes on without them (the phone photo is the one judged from).
+   */
+  const shoot = async (id: string) => {
+    setPhase('running');
+    setMessage('拍攝結果');
+
+    try {
+      await api.beginMotion();
+      inMotion.current = true;
+
+      for (const exposure of MACHINE_PHOTO_EXPOSURES) {
+        const photo = await api.photograph(placement.current!.center, exposure);
+
+        store.addMachinePhoto(id, exposure, await saveRecordFile(activeRecord(), `${id}-machine-${exposure}.jpg`, photo.blob), {
+          dpmm: photo.dpmm,
+          origin: photo.origin,
+        });
+      }
+
+      await leaveMotion();
+      setPhase('after');
+    } catch (error) {
+      await leaveMotion();
+      setStopReason(failure(error));
+      setPhase('photo-failed');
+    }
+  };
   const start = async (focusRecord: FocusRecord, n: number) => {
     let id: string | undefined;
 
@@ -361,21 +391,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         return;
       }
 
-      setMessage('拍攝結果');
-      await api.beginMotion();
-      inMotion.current = true;
-
-      for (const exposure of MACHINE_PHOTO_EXPOSURES) {
-        const photo = await api.photograph(placement.current!.center, exposure);
-
-        store.addMachinePhoto(id, exposure, await saveRecordFile(activeRecord(), `${id}-machine-${exposure}.jpg`, photo.blob), {
-          dpmm: photo.dpmm,
-          origin: photo.origin,
-        });
-      }
-
-      await leaveMotion();
-      setPhase('after');
+      await shoot(id);
     } catch (error) {
       await stop(failure(error), id);
     }
@@ -702,7 +718,10 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
           {phase === 'after' && (
             <>
               <div className={styles['card-title']}>試片完成。請用手機拍一張照片並上傳</div>
-              <div>從正上方拍，整張試片入鏡，避開反光。機器相機的兩張照片已自動存檔。</div>
+              <div>
+                從正上方拍，整張試片入鏡，避開反光。
+                {activeRecord().coupons[couponId!]?.photos.machine.length ? '機器相機的照片已自動存檔。' : '這張試片沒有機器相機的照片。'}
+              </div>
               <input accept="image/*" aria-label="手機照片" onChange={(e) => onPhonePhoto(e.target.files?.[0])} type="file" />
               {phonePhoto && <Tag color="green">已上傳 {phonePhoto}</Tag>}
               <div className={styles.buttons}>
@@ -712,6 +731,19 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                 <Button onClick={() => onDone()}>稍後判讀，回到總覽</Button>
               </div>
             </>
+          )}
+          {phase === 'photo-failed' && (
+            <div className={classNames(styles.card, styles.warn)}>
+              <div className={styles['card-title']}>試片已完成，但機器相機沒有拍成</div>
+              <div>{stopReason}</div>
+              <div>試片本身有效。重試會先歸零再移到試片上方拍照；跳過的話，判讀時只有手機照片。</div>
+              <div className={styles.buttons}>
+                <Button onClick={() => shoot(couponId!)} type="primary">
+                  重試拍照
+                </Button>
+                <Button onClick={() => setPhase('after')}>跳過拍照</Button>
+              </div>
+            </div>
           )}
           {phase === 'stopped' && (
             <div className={classNames(styles.card, styles.stop)}>
