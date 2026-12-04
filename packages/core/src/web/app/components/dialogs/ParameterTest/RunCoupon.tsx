@@ -697,17 +697,19 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                   選定格位 {slot}。確認板子已對齊、格子裡是乾淨的之後，<b>關上蓋、開啟抽氣</b>，再按開始。對焦通過後會直接開始打。
                 </div>
               )}
+              {!frozen && (
+                <div className={styles.buttons}>
+                  <Button disabled={!bedPhoto} onClick={saveBedView}>
+                    保存版面
+                  </Button>
+                  {viewSaved && <Tag color="green">{viewSaved}</Tag>}
+                </div>
+              )}
               <div className={styles.buttons}>
                 <Button disabled={slot === null || !ready} onClick={() => locate()} type="primary">
                   已對齊、格子乾淨，開始對焦與執行
                 </Button>
                 {frozen && <Button onClick={shootBed}>重新拍攝</Button>}
-                {!frozen && (
-                  <Button disabled={!bedPhoto} onClick={saveBedView}>
-                    保存版面
-                  </Button>
-                )}
-                {viewSaved && !frozen && <Tag color="green">{viewSaved}</Tag>}
                 {bedError && !frozen && <Button onClick={() => setBedRetry((n) => n + 1)}>重新連接相機</Button>}
                 <Button disabled={slot === null} onClick={() => slot !== null && store.skipSlot(slot)}>
                   這一格不使用
