@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Checkbox, Image, Input, Radio, Switch } from 'antd';
 import classNames from 'classnames';
 
-import { PARAMETER_LABELS, REJECT_REASONS, TESTS } from './constants';
+import { PARAMETER_LABELS, PATTERN_KEYS, REJECT_REASONS, TESTS } from './constants';
 import styles from './index.module.scss';
 import { useParameterTestStore } from './store';
 import type { Coupon, Judgement, TestRecord } from './types';
@@ -106,7 +106,7 @@ interface Props {
 
 const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
   const { invalidateCoupon, judgeCoupon } = useParameterTestStore();
-  const { judge } = TESTS.find((t) => t.id === coupon.testId) ?? {};
+  const { hint, judge } = TESTS.find((t) => t.id === coupon.testId) ?? {};
   // a ladder is answered from its light end: the first step that shows, then the last that still differs
   const [mode, setMode] = useState<'acceptable' | 'best'>(judge === 'ladder' ? 'acceptable' : 'best');
   const [best, setBest] = useState<null | string>(coupon.judgement?.best ?? null);
@@ -129,7 +129,8 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
     };
   };
   const canCrop = Boolean(coupon.area) && coupon.photos.machine.some((p) => p.origin && p.dpmm);
-  const keys = [coupon.colKey, coupon.rowKey];
+  // an axis that only describes the pattern (a line spacing) is not a parameter
+  const keys = [coupon.colKey, coupon.rowKey].filter((key) => !PATTERN_KEYS.includes(key));
   const colValues = [...new Set(coupon.cells.map((c) => c.values[coupon.colKey]))];
   const rowValues = [...new Set(coupon.cells.map((c) => c.values[coupon.rowKey]))];
   const judgement: Judgement = { acceptable, best, note: note || undefined, reasons, unsure: false };
@@ -189,6 +190,7 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
           <div className={styles.card}>
             <div className={styles['card-title']}>
               {judge === 'pass' ? '這張圖可以交付嗎？' : '點格子作答（和試片上的編號一致）'}
+              {hint && <div className={styles.hint}>{hint}</div>}
             </div>
             {judge === 'pass' ? (
               <Radio.Group
@@ -289,6 +291,16 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
                   ? `預估 ${duration(coupon.run.estimatedS)}；實際 ${duration(coupon.run.actualS)}`
                   : '—'}
               </span>
+              {coupon.run?.jobs && (
+                <>
+                  <span className={styles.k}>各列工時</span>
+                  <span>
+                    {coupon.run.jobs
+                      .map((job) => `第 ${job.row} 列（${label(coupon.rowKey)} ${rowValues[job.row - 1]} ${unit(coupon.rowKey)}）實際 ${duration(job.actualS)}`)
+                      .join('；')}
+                  </span>
+                </>
+              )}
               <span className={styles.k}>對焦距離</span>
               <span>
                 {coupon.focus

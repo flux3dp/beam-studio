@@ -87,6 +87,23 @@ const combImage = (sizeMm: number): string => {
   return canvas.toDataURL('image/png');
 };
 
+/**
+ * Thin vertical lines `gapMm` apart on white, 20 px to the mm, each 0.1 mm wide: at any resolution a line is
+ * a column of single dots, and every one of them is reached by a jump of about the spacing.
+ */
+const fenceImage = (sizeMm: number, gapMm: number): string => {
+  const scale = 20;
+  const size = Math.round(sizeMm * scale);
+  const { canvas, ctx } = canvasOf(size, size);
+  const step = Math.max(4, Math.round(gapMm * scale));
+
+  ctx.fillStyle = '#000';
+
+  for (let x = 0; x + 2 <= size; x += step) ctx.fillRect(x, 0, 2, size);
+
+  return canvas.toDataURL('image/png');
+};
+
 const imageSize = (href: string): Promise<{ height: number; width: number }> =>
   new Promise((resolve, reject) => {
     const image = new Image();
@@ -194,6 +211,7 @@ export const generateCouponTask = async ({
     const size = plan.cellMm;
 
     if (cellKind === 'comb') addImage(comb, cell.x, cell.y, size, size, true);
+    else if (cellKind === 'fence') addImage(fenceImage(size, cell.values.lineGap ?? 1), cell.x, cell.y, size, size, true);
     else if (cellKind === 'gray') {
       addImage(grayImage(Object.values(cell.values).reduce((sum, v) => sum + v, 0)), cell.x, cell.y, size, size, true);
     } else if (cellKind === 'picture' && pictureSize) {

@@ -55,6 +55,8 @@ export interface RunRecord {
   estimatedS?: number;
   /** how far the platform should have dropped for the head's focus: module focus - nozzle focus */
   expectedDropMm: number;
+  /** a coupon run as several jobs (one per row): each job's times, in the order run */
+  jobs?: Array<{ actualS?: number; estimatedS?: number; row: number }>;
   readingAtWorkMm?: number;
   state: 'aborted' | 'done';
   zAtWork?: number;

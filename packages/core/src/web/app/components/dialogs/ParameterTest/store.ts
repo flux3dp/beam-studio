@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { TESTS } from './constants';
+import { PATTERN_KEYS, TESTS } from './constants';
 import { loadRecords, saveRecord } from './persistence';
 import type {
   Board,
@@ -107,7 +107,12 @@ const collectParameters = (record: TestRecord): Record<string, ParameterValue> =
       parameters,
       judge === 'ladder'
         ? ladderToParameters(coupon.cells, coupon.judgement!, coupon.id)
-        : judgementToParameters(coupon.cells, [coupon.colKey, coupon.rowKey], coupon.judgement!, coupon.id),
+        : judgementToParameters(
+            coupon.cells,
+            [coupon.colKey, coupon.rowKey].filter((key) => !PATTERN_KEYS.includes(key)),
+            coupon.judgement!,
+            coupon.id,
+          ),
     );
   });
 

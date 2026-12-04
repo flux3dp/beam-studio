@@ -33,6 +33,8 @@ export interface TestDefinition {
   /** false until the coupon for it exists; listed all the same, so the whole sequence shows */
   available: boolean;
   heads: Head[];
+  /** what to look for on its coupon, where "the best cell" needs saying */
+  hint?: string;
   id: string;
   /** how its coupon is answered when not by "best cell + acceptable cells": two ends of a ladder, or pass / fail */
   judge?: 'ladder' | 'pass';
@@ -56,7 +58,15 @@ export const TESTS: TestDefinition[] = [
   { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', optional: true, outputs: ['linePower', 'speed'], stage: 1 },
   { available: true, heads: BOTH, id: '1-4', name: '解析度 × 打點時間', outputs: ['dpi', 'dottingTime'], stage: 1 },
   // job-wide and applied once at job start: no layer override can vary it, so it needs one job per candidate
-  { available: true, heads: BOTH, id: '2-0', name: '跳躍延遲（每一列一份工作）', outputs: ['galvo_jump_delay_min'], stage: 2 },
+  {
+    available: true,
+    heads: BOTH,
+    hint: '每格是一排細線，各欄的線距不同。延遲不夠時線會變淡、變模糊。先看最下面一列（延遲最長）當基準，往上找「每一欄的線都還和基準一樣深、一樣清楚」的最上面一列，選那一列的任一格當最好；延遲越短工作越快，各列工時列在下方。',
+    id: '2-0',
+    name: '跳躍延遲（每一列一份工作）',
+    outputs: ['galvo_jump_delay_min'],
+    stage: 2,
+  },
   { available: true, heads: BOTH, id: '2-1', name: '關光 × 開光延遲（拖尾）', outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'], stage: 2 },
   { available: true, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償：補償量 × 欠量上限', outputs: ['galvo_start_comp_gain_scale', 'galvo_start_comp_max'], stage: 2 },
   { available: true, heads: ['GALVO_CO2'], id: '2-3', name: '結尾處理：長段略過 × 短段停留', outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'], stage: 2 },
@@ -83,6 +93,9 @@ export const TEST_DEFAULTS = {
 /** Job settings a test measures that only the finished picture is engraved with: a coupon's black stays every dot. */
 export const PICTURE_ONLY_KEYS = ['galvo_tone_max', 'galvo_tone_min'];
 
+/** Axis keys that describe a coupon's pattern, not a setting: shown on the coupon, never written to the sheet. */
+export const PATTERN_KEYS = ['lineGap'];
+
 export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> = {
   dottingTime: { label: '打點時間', unit: 'µs' },
   dpi: { label: '解析度', unit: 'DPI' },
@@ -97,6 +110,7 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
   galvo_start_comp_max: { label: '欠量上限', unit: 'µs' },
   galvo_tone_max: { label: '點陣密度上限', unit: '' },
   galvo_tone_min: { label: '點陣密度下限', unit: '' },
+  lineGap: { label: '線距', unit: 'mm' },
   linePower: { label: '功率（線）', unit: '%' },
   power: { label: '功率（點陣）', unit: '%' },
   pulseWidth: { label: '脈寬', unit: 'ns' },
@@ -107,9 +121,10 @@ export interface CouponSpec {
   /**
    * dots: a dithered black block, dotted at the layer's dotting time; lines: a binarised one, run as lines at
    * its speed; comb: long, medium and short dotted runs with gaps between them (run starts and ends); gray: a
-   * block of one gray (column + row value, %); picture: the tester's own image.
+   * block of one gray (column + row value, %); picture: the tester's own image; fence: thin dotted vertical
+   * lines a column value (mm) apart, every dot of which is reached by a jump of that length.
    */
-  cellKind: 'comb' | 'dots' | 'gray' | 'lines' | 'picture';
+  cellKind: 'comb' | 'dots' | 'fence' | 'gray' | 'lines' | 'picture';
   /** side of a cell, mm, where it is not the usual 6 */
   cellMm?: number;
   col: TestAxis;
@@ -257,13 +272,16 @@ export const couponSpecFor = (
     return fixed;
   };
   const dotTests: Record<string, () => Omit<CouponSpec, 'fixed'> & { fixed?: Record<string, number> }> = {
-    // Jump delay: every dot waits it out. It is written once per job (firmware), so each row is a job. The
-    // columns spread the laser off delay, the other time every dot pays, to see the two together.
+    // Jump delay: what the card waits after a jump before it fires. Too short and the mirror is still moving
+    // when the dot is fired, which smears it: a thin line of dots comes out lighter and less sharp (test102),
+    // while a solid block hardly changes. So each cell is a fence of thin lines, the columns differing in how
+    // far apart the lines stand -- the delay grows with the jump, from the shortest (the row axis) at no
+    // distance to the longest at the limit. The delay is written once per job (firmware), so each row is a
+    // job; the longest delay and the limit, job settings as well, stay as they are.
     '2-0': () => ({
-      cellKind: 'dots',
-      col: { key: 'galvo_laser_off_delay', label: '關光延遲', unit: 'µs', values: [50, 100, 200, 400] },
-      gapMm: 4,
-      row: { key: 'galvo_jump_delay_min', label: '跳躍延遲（最短）', unit: 'µs', values: [50, 100, 150, 200] },
+      cellKind: 'fence',
+      col: { key: 'lineGap', label: '線距（圖樣，不是參數）', unit: 'mm', values: [0.2, 0.5, 1, 2, 4] },
+      row: { key: 'galvo_jump_delay_min', label: '跳躍延遲（最短）', unit: 'µs', values: [20, 50, 100, 200] },
       rowPerJob: true,
     }),
     // Start compensation: how much of the table's debt is made up (0 = none) x the most a run can owe.

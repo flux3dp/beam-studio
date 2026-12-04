@@ -441,6 +441,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
               zAtWork: result.zAtWork ?? run.zAtWork,
             }
           : run;
+
+        if (rows) {
+          result = { ...result, jobs: [...(result.jobs ?? []), { actualS: run.actualS, estimatedS: run.estimatedS, row: rows[0] }] };
+        }
+
         setRun(result);
 
         if (run.state === 'aborted') break;
