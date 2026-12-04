@@ -106,6 +106,7 @@ export const runJob = async (
   api: MachineApi,
   {
     estimatedS,
+    inMotion = true,
     moduleFocusMm,
     now = Date.now,
     onProgress,
@@ -113,6 +114,8 @@ export const runJob = async (
     zAtFocus,
   }: {
     estimatedS?: number;
+    /** the machine is in raw mode (after a focus); false for the later jobs of a coupon run as several */
+    inMotion?: boolean;
     moduleFocusMm: number;
     now?: () => number;
     onProgress?: (progress: number) => void;
@@ -135,7 +138,8 @@ export const runJob = async (
   let abortReason: null | string = null;
   let runningSince: null | number = null;
 
-  await api.endMotion();
+  if (inMotion) await api.endMotion();
+
   await api.startJob(task);
 
   const outcome = await api.waitJob(async ({ progress, running }) => {

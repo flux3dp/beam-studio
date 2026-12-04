@@ -4,6 +4,7 @@ import { Button, Checkbox, Input, InputNumber, Modal, Progress, Spin, Tag } from
 import classNames from 'classnames';
 
 import { couponSpecFor, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, PARAMETER_LABELS, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
+import { normaliseDevSettings, recordDevSettings } from './exportPresets';
 import { generateCouponTask } from './generateCoupon';
 import styles from './index.module.scss';
 import type { MachineSettings } from './machine';
@@ -13,7 +14,7 @@ import type { FocusAttempt, Placement } from './runFlow';
 import { focusOnce, placeCoupon, prepare, runJob, survey } from './runFlow';
 import { useParameterTestStore } from './store';
 import type { FocusRecord, RunRecord, TestRecord } from './types';
-import { engraveOrder, maxAxisValues, parseAxisValues, planGridCoupon } from './utils/coupon';
+import { engraveOrder, maxAxisValues, parseAxisValues, planGridCoupon, rowOf } from './utils/coupon';
 import { describeError } from './utils/describeError';
 import { nextFreeSlot, slotGrid, slotOrigin } from './utils/slots';
 
@@ -74,8 +75,9 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const test = TESTS.find((t) => t.id === testId)!;
   // fixed when the screen opens: judging another coupon meanwhile must not move this one's grid
   const base = useRef(couponSpecFor(record, testId).spec!).current;
-  const { cellKind, fixed, gapMm } = base;
-  const maxValues = maxAxisValues(gapMm);
+  const { cellKind, cellMm, fixed, gapMm, rowPerJob } = base;
+  const maxValues = maxAxisValues(gapMm, cellMm);
+  const [picture, setPicture] = useState<null | string>(null);
   // the test's last coupon is where the next one starts from: its values and the cells it left out
   const last = useRef(
     (record.tests[testId]?.coupons ?? [])
@@ -89,8 +91,9 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const [skippedCells, setSkippedCells] = useState<string[]>(() => last?.cells.filter((c) => c.skipped).map((c) => c.id) ?? []);
   const col = useMemo(() => ({ ...base.col, values: parseAxisValues(colText, maxValues) }), [base, colText, maxValues]);
   const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText, maxValues) }), [base, rowText, maxValues]);
-  const plan = useMemo(() => planGridCoupon(col, row, skippedCells, gapMm), [col, row, skippedCells, gapMm]);
+  const plan = useMemo(() => planGridCoupon(col, row, skippedCells, gapMm, cellMm), [col, row, skippedCells, gapMm, cellMm]);
   const order = useMemo(() => engraveOrder(plan.cells, [col.key, row.key]), [plan, col.key, row.key]);
+  const ready = order.length > 0 && (cellKind !== 'picture' || Boolean(picture));
   const [phase, setPhase] = useState<Phase>('checklist');
   /** which step the machine is busy for while `phase` is 'working' */
   const [workStep, setWorkStep] = useState(1);
@@ -267,20 +270,6 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     setProgress(0);
 
     try {
-      setMessage('產生試片檔');
-
-      const measured = activeRecord().parameters;
-      const { task, timeCostS } = await generateCouponTask({
-        cellKind,
-        fixed,
-        fileOrigin: placement.current!.fileOrigin,
-        head: record.head,
-        plan,
-        title: testId,
-        tone: Object.fromEntries(
-          (['galvo_tone_min', 'galvo_tone_max'] as const).filter((key) => measured[key]).map((key) => [key, measured[key].value]),
-        ),
-      });
       const { nozzleOrigin } = placement.current!;
       const coupon = store.startCoupon(testId, plan, { colKey: col.key, rowKey: row.key }, n, {
         heightMm: plan.heightMm,
@@ -294,23 +283,70 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       id = coupon.id;
       setCouponId(id);
       store.setFocus(id, focusRecord);
-      await saveRecordFile(activeRecord(), `${id}.fc`, task);
-      setMessage('上傳並執行');
-      inMotion.current = false; // runJob leaves raw mode itself
 
-      const result = await runJob(api, {
-        estimatedS: Math.round(timeCostS),
-        moduleFocusMm: settings.current!.moduleFocusMm,
-        onProgress: setProgress,
-        task,
-        zAtFocus: focusRecord.zAtFocus,
-      });
+      // one job, or one per row where the row axis is a setting of the whole job
+      const jobs: Array<number[] | undefined> = rowPerJob
+        ? [...new Set(order.map(rowOf))].sort((a, b) => a - b).map((r) => [r])
+        : [undefined];
+      let result: RunRecord | undefined;
 
-      setRun(result);
-      store.setRun(id, result);
+      for (const [index, rows] of jobs.entries()) {
+        const part = jobs.length > 1 ? `（第 ${index + 1}／${jobs.length} 份）` : '';
 
-      if (result.state === 'aborted') {
-        await stop(result.abortReason || '工作沒有完成', id);
+        setMessage(`產生試片檔${part}`);
+
+        const { task, timeCostS } = await generateCouponTask({
+          cellKind,
+          colLabels: index === 0,
+          // what the record has measured so far, and under it this row's own setting
+          devSettings: normaliseDevSettings({
+            ...recordDevSettings(activeRecord()),
+            ...(rows ? { [row.key]: row.values[rows[0] - 1] } : {}),
+          }),
+          fileOrigin: placement.current!.fileOrigin,
+          fixed,
+          head: record.head,
+          picture: picture ?? undefined,
+          plan,
+          rows,
+          title: testId,
+        });
+
+        await saveRecordFile(activeRecord(), jobs.length > 1 ? `${id}-${index + 1}.fc` : `${id}.fc`, task);
+        setMessage(`上傳並執行${part}`);
+
+        const wasInMotion = inMotion.current;
+
+        inMotion.current = false; // runJob leaves raw mode itself
+
+        const run = await runJob(api, {
+          estimatedS: Math.round(timeCostS),
+          inMotion: wasInMotion,
+          moduleFocusMm: settings.current!.moduleFocusMm,
+          onProgress: (p) => setProgress((index + p) / jobs.length),
+          task,
+          zAtFocus: focusRecord.zAtFocus,
+        });
+
+        // the coupon's times are those of all its jobs; the height is the first job's, each one being checked
+        result = result
+          ? {
+              ...result,
+              ...run,
+              actualS: (result.actualS ?? 0) + (run.actualS ?? 0),
+              estimatedS: (result.estimatedS ?? 0) + (run.estimatedS ?? 0),
+              zAtWork: result.zAtWork ?? run.zAtWork,
+            }
+          : run;
+        setRun(result);
+
+        if (run.state === 'aborted') break;
+      }
+
+      store.setRun(id, result!);
+
+      if (result!.state === 'aborted') {
+        await stop(result!.abortReason || '工作沒有完成', id);
 
         return;
       }
@@ -355,7 +391,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const locate = async (previous: FocusAttempt[] = []) => {
     const n = slot;
 
-    if (n === null || !order.length) return;
+    if (n === null || !ready) return;
 
     setPhase('working');
     setWorkStep(2);
@@ -497,11 +533,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                 </Checkbox>
               ))}
               <div className={styles.buttons}>
-                <Button disabled={!checked.every(Boolean) || !order.length} onClick={shootBed} type="primary">
+                <Button disabled={!checked.every(Boolean) || !ready} onClick={shootBed} type="primary">
                   拍攝床面，確認位置
                 </Button>
                 {bedViews.has(bedKey) && (
-                  <Button disabled={!checked.slice(1).every(Boolean) || !order.length} onClick={reuseBedView}>
+                  <Button disabled={!checked.slice(1).every(Boolean) || !ready} onClick={reuseBedView}>
                     板子未移動，跳過拍照
                   </Button>
                 )}
@@ -602,7 +638,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                 </div>
               )}
               <div className={styles.buttons}>
-                <Button disabled={slot === null || !order.length} onClick={() => locate()} type="primary">
+                <Button disabled={slot === null || !ready} onClick={() => locate()} type="primary">
                   已對齊、格子乾淨，開始對焦與執行
                 </Button>
                 {frozen && <Button onClick={shootBed}>重新拍攝</Button>}
@@ -682,14 +718,40 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
           <div className={styles.card}>
             <div className={styles['card-title']}>這張試片（工具產生，不用填）</div>
             <div className={styles.kv}>
+              {cellKind === 'picture' && (
+                <>
+                  <label className={styles.k} htmlFor="pt-picture">
+                    圖片
+                  </label>
+                  <span>
+                    <input
+                      accept="image/*"
+                      disabled={!editable}
+                      id="pt-picture"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+
+                        if (!file) return;
+
+                        const reader = new FileReader();
+
+                        reader.onload = () => setPicture(String(reader.result));
+                        reader.readAsDataURL(file);
+                      }}
+                      type="file"
+                    />
+                    {picture ? '　已選' : '　選一張實際會打的圖，會縮放到 50 mm 內'}
+                  </span>
+                </>
+              )}
               <label className={styles.k} htmlFor="pt-col-values">
                 橫軸　{col.label}（{col.unit}）
               </label>
-              <Input disabled={!editable} id="pt-col-values" onChange={(e) => setColText(e.target.value)} value={colText} />
+              <Input disabled={!editable || cellKind === 'picture'} id="pt-col-values" onChange={(e) => setColText(e.target.value)} value={colText} />
               <label className={styles.k} htmlFor="pt-row-values">
                 縱軸　{row.label}（{row.unit}）
               </label>
-              <Input disabled={!editable} id="pt-row-values" onChange={(e) => setRowText(e.target.value)} value={rowText} />
+              <Input disabled={!editable || cellKind === 'picture'} id="pt-row-values" onChange={(e) => setRowText(e.target.value)} value={rowText} />
               {fixed && (
                 <>
                   <span className={styles.k}>固定</span>
@@ -710,6 +772,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
             <div className={styles.hint}>
               數值可以直接改，用逗號或空白分開，每軸最多 {maxValues} 個，會由小到大排列。點下面的格子可以取消不打（例如明知太強或太弱的組合）。從最弱的一格開始打
               {order.length > 0 && `（${order[0].id}），最後是 ${order.at(-1)!.id}`}。
+              {rowPerJob && '這項測試的縱軸是整份工作的設定：每一列是一份工作，會依序自動執行，每份都核對平台高度。'}
             </div>
             {order.length === 0 && <div className={classNames(styles.card, styles.warn)}>兩軸都要有數值，而且至少留一格要打。</div>}
             <div className={styles.grid} style={{ gridTemplateColumns: `44px repeat(${Math.max(col.values.length, 1)}, minmax(0, 1fr))` }}>

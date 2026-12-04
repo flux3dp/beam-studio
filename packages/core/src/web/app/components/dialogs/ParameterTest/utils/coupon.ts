@@ -18,6 +18,8 @@ export interface CouponCell extends Cell {
 }
 
 export interface CouponPlan {
+  /** side of a cell, mm */
+  cellMm: number;
   cells: CouponCell[];
   colLabels: Array<{ text: string; x: number; y: number }>;
   heightMm: number;
@@ -35,8 +37,9 @@ export const planGridCoupon = (
   row: TestAxis,
   skipped: string[] = [],
   gap: number = COUPON_LAYOUT.gap,
+  cell: number = COUPON_LAYOUT.cell,
 ): CouponPlan => {
-  const { cell, labelBand, warmup } = COUPON_LAYOUT;
+  const { labelBand, warmup } = COUPON_LAYOUT;
   const step = cell + gap;
   const cells: CouponCell[] = [];
 
@@ -55,6 +58,7 @@ export const planGridCoupon = (
   });
 
   return {
+    cellMm: cell,
     cells,
     colLabels: col.values.map((_, c) => ({ text: columnLetter(c), x: labelBand + c * step + cell / 2, y: labelBand / 2 })),
     heightMm: labelBand + row.values.length * step - gap,
@@ -65,8 +69,11 @@ export const planGridCoupon = (
 };
 
 /** As many values as an axis may have for the coupon to fit a 60 mm slot: 7 at the default gap, 6 at 4 mm. */
-export const maxAxisValues = (gap: number = COUPON_LAYOUT.gap): number =>
-  Math.floor((60 - COUPON_LAYOUT.labelBand + gap) / (COUPON_LAYOUT.cell + gap));
+export const maxAxisValues = (gap: number = COUPON_LAYOUT.gap, cell: number = COUPON_LAYOUT.cell): number =>
+  Math.max(1, Math.floor((60 - COUPON_LAYOUT.labelBand + gap) / (cell + gap)));
+
+/** The row a cell is in, 1-based: the number its id ends with. */
+export const rowOf = (cell: Cell): number => Number(/\d+$/.exec(cell.id)?.[0] ?? 0);
 
 /** An axis typed by hand ("20, 30 40、50"): numbers only, each once, ascending, no more than fit a slot. */
 export const parseAxisValues = (text: string, max: number = maxAxisValues()): number[] =>

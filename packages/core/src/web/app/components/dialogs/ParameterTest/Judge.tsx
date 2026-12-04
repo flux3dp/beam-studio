@@ -3,13 +3,13 @@ import React, { useEffect, useState } from 'react';
 import { Button, Checkbox, Image, Input, Radio, Switch } from 'antd';
 import classNames from 'classnames';
 
-import { PARAMETER_LABELS, REJECT_REASONS } from './constants';
+import { PARAMETER_LABELS, REJECT_REASONS, TESTS } from './constants';
 import styles from './index.module.scss';
 import { useParameterTestStore } from './store';
 import type { Coupon, Judgement, TestRecord } from './types';
 import useRecordFile from './useRecordFile';
 import { timeMismatch } from './utils/coupon';
-import { edgesReached, judgementToParameters } from './utils/judgement';
+import { edgesReached, judgementToParameters, ladderToParameters } from './utils/judgement';
 
 /** Shown around the coupon when a machine photo is cropped to it, mm. */
 const CROP_PADDING_MM = 8;
@@ -106,7 +106,9 @@ interface Props {
 
 const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
   const { invalidateCoupon, judgeCoupon } = useParameterTestStore();
-  const [mode, setMode] = useState<'acceptable' | 'best'>('best');
+  const { judge } = TESTS.find((t) => t.id === coupon.testId) ?? {};
+  // a ladder is answered from its light end: the first step that shows, then the last that still differs
+  const [mode, setMode] = useState<'acceptable' | 'best'>(judge === 'ladder' ? 'acceptable' : 'best');
   const [best, setBest] = useState<null | string>(coupon.judgement?.best ?? null);
   const [acceptable, setAcceptable] = useState<string[]>(coupon.judgement?.acceptable ?? []);
   const [reasons, setReasons] = useState<string[]>(coupon.judgement?.reasons ?? []);
@@ -131,12 +133,24 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
   const colValues = [...new Set(coupon.cells.map((c) => c.values[coupon.colKey]))];
   const rowValues = [...new Set(coupon.cells.map((c) => c.values[coupon.rowKey]))];
   const judgement: Judgement = { acceptable, best, note: note || undefined, reasons, unsure: false };
-  const preview = judgementToParameters(coupon.cells, keys, judgement, coupon.id);
-  const edges = edgesReached(coupon.cells, keys, judgement);
+  const preview =
+    judge === 'ladder'
+      ? ladderToParameters(coupon.cells, judgement, coupon.id)
+      : judge === 'pass'
+        ? {}
+        : judgementToParameters(coupon.cells, keys, judgement, coupon.id);
+  const edges = judge ? [] : edgesReached(coupon.cells, keys, judgement);
+  // pass / fail: either answer can be sent ("不行" leaves `best` empty, which the record keeps as "to review")
+  const answered = judge === 'ladder' ? Object.keys(preview).length > 0 : judge === 'pass' ? best !== null : Boolean(best);
+  const shownKeys = judge === 'ladder' ? ['galvo_tone_min', 'galvo_tone_max'] : judge === 'pass' ? [] : keys;
   const unit = (key: string) => PARAMETER_LABELS[key]?.unit ?? '';
   const label = (key: string) => PARAMETER_LABELS[key]?.label ?? key;
   const onCell = (id: string) => {
-    if (mode === 'best') {
+    if (judge === 'ladder') {
+      // one cell each: the first that shows, the last that still differs
+      if (mode === 'best') setBest(id === best ? null : id);
+      else setAcceptable((prev) => (prev[0] === id ? [] : [id]));
+    } else if (mode === 'best') {
       setBest(id === best ? null : id);
       setAcceptable((prev) => prev.filter((c) => c !== id));
     } else if (id !== best) {
@@ -173,16 +187,36 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
         </div>
         <div className={styles.narrow}>
           <div className={styles.card}>
-            <div className={styles['card-title']}>點格子作答（和試片上的編號一致）</div>
-            <Radio.Group
-              onChange={(e) => setMode(e.target.value)}
-              options={[
-                { label: '1　選最好的一格', value: 'best' },
-                { label: '2　選還可以接受的格子', value: 'acceptable' },
-              ]}
-              value={mode}
-            />
-            <div className={styles.grid} style={{ gridTemplateColumns: `60px repeat(${colValues.length}, minmax(0, 1fr))` }}>
+            <div className={styles['card-title']}>
+              {judge === 'pass' ? '這張圖可以交付嗎？' : '點格子作答（和試片上的編號一致）'}
+            </div>
+            {judge === 'pass' ? (
+              <Radio.Group
+                onChange={(e) => setBest(e.target.value)}
+                options={[
+                  { label: '可以交付', value: 'A1' },
+                  { label: '不行（勾選原因；會交給負責人覆核）', value: '' },
+                ]}
+                value={best ?? ''}
+              />
+            ) : (
+              <Radio.Group
+                onChange={(e) => setMode(e.target.value)}
+                options={
+                  judge === 'ladder'
+                    ? [
+                        { label: '1　第一個看得出顏色的格子', value: 'acceptable' },
+                        { label: '2　最後一個還分得出比前一格深的格子', value: 'best' },
+                      ]
+                    : [
+                        { label: '1　選最好的一格', value: 'best' },
+                        { label: '2　選還可以接受的格子', value: 'acceptable' },
+                      ]
+                }
+                value={mode}
+              />
+            )}
+            <div className={styles.grid} hidden={judge === 'pass'} style={{ gridTemplateColumns: `60px repeat(${colValues.length}, minmax(0, 1fr))` }}>
               <span className={styles.axis}>
                 {label(coupon.rowKey)}＼{label(coupon.colKey)}
               </span>
@@ -222,20 +256,26 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
                 </React.Fragment>
               ))}
             </div>
-            <div>3　其他格子不行的原因（勾選看到的）</div>
+            <div>{judge === 'pass' ? '不行的原因（勾選看到的）' : judge === 'ladder' ? '其他觀察（選填）' : '3　其他格子不行的原因（勾選看到的）'}</div>
             <Checkbox.Group onChange={(v) => setReasons(v as string[])} options={[...REJECT_REASONS]} value={reasons} />
             <Input onChange={(e) => setNote(e.target.value)} placeholder="備註（選填）" value={note} />
           </div>
           <div className={styles.card}>
             <div className={styles['card-title']}>換算結果與記錄</div>
             <div className={styles.kv}>
-              {keys.map((key) => (
+              {shownKeys.map((key) => (
                 <React.Fragment key={key}>
                   <span className={styles.k}>{label(key)}</span>
                   <span>
                     {preview[key]
-                      ? `${preview[key].value} ${unit(key)}；可接受 ${preview[key].ranges!.map(([lo, hi]) => (lo === hi ? lo : `${lo}～${hi}`)).join('、')} ${unit(key)}`
-                      : '尚未選最好的一格'}
+                      ? `${preview[key].value} ${unit(key)}${
+                          preview[key].ranges
+                            ? `；可接受 ${preview[key].ranges.map(([lo, hi]) => (lo === hi ? lo : `${lo}～${hi}`)).join('、')} ${unit(key)}`
+                            : ''
+                        }`
+                      : judge === 'ladder'
+                        ? '兩格都選了才有（第一格要比第二格淺）'
+                        : '尚未選最好的一格'}
                   </span>
                 </React.Fragment>
               ))}
@@ -275,7 +315,7 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
           </div>
           <div className={styles.buttons}>
             <Button
-              disabled={!best}
+              disabled={!answered}
               onClick={() => {
                 judgeCoupon(coupon.id, judgement);
                 onDone();

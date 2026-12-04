@@ -76,3 +76,27 @@ export const edgesReached = (
 
   return edges;
 };
+
+/**
+ * A gray ladder is answered with its two ends: the first step that shows at all (`acceptable[0]`) and the
+ * last one that still differs from the step before it (`best`). A cell's gray is the sum of its values, in %.
+ * Below the first the dots do not mark and above the last they no longer add anything, so those two grays
+ * are where the density range should start and end.
+ */
+export const ladderToParameters = (cells: Cell[], judgement: Judgement, source: string): Record<string, ParameterValue> => {
+  if (judgement.unsure) return {};
+
+  const gray = (id: null | string | undefined): number | undefined => {
+    const cell = cells.find((c) => c.id === id && !c.skipped);
+
+    return cell ? Object.values(cell.values).reduce((sum, v) => sum + v, 0) : undefined;
+  };
+  const [first, last] = [gray(judgement.acceptable[0]), gray(judgement.best)];
+
+  if (first === undefined || last === undefined || first >= last) return {};
+
+  return {
+    galvo_tone_max: { source, value: Math.round(last) / 100 },
+    galvo_tone_min: { source, value: Math.round(first) / 100 },
+  };
+};

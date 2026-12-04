@@ -1,5 +1,5 @@
 import { planGridCoupon } from './coupon';
-import { edgesReached, judgementToParameters } from './judgement';
+import { edgesReached, judgementToParameters, ladderToParameters } from './judgement';
 
 const col = { key: 'power', label: '功率', unit: '%', values: [20, 30, 40, 50, 60, 70] };
 const row = { key: 'dottingTime', label: '打點時間', unit: 'µs', values: [40, 60, 80, 100, 120] };
@@ -48,5 +48,27 @@ describe('test parameter test judgement', () => {
       { direction: 'lower', key: 'power' },
     ]);
     expect(edgesReached(cells, keys, judge('A1', [], true))).toEqual([]);
+  });
+});
+
+describe('test parameter test gray ladder', () => {
+  const ladder = planGridCoupon(
+    { key: 'tone', label: '', unit: '%', values: [5, 10, 20, 30, 40, 50] },
+    { key: 'toneBase', label: '', unit: '%', values: [0, 50] },
+  ).cells;
+  const answer = (first: string, last: string) => ({ acceptable: [first], best: last, reasons: [], unsure: false });
+
+  test('the first step that shows and the last that still differs become the density range', () => {
+    // B1 = 10 %, D2 = 50 + 30 = 80 %
+    expect(ladderToParameters(ladder, answer('B1', 'D2'), 'c1')).toEqual({
+      galvo_tone_max: { source: 'c1', value: 0.8 },
+      galvo_tone_min: { source: 'c1', value: 0.1 },
+    });
+  });
+
+  test('half an answer, a reversed one or "cannot tell" gives nothing', () => {
+    expect(ladderToParameters(ladder, { acceptable: [], best: 'D2', reasons: [], unsure: false }, 'c1')).toEqual({});
+    expect(ladderToParameters(ladder, answer('D2', 'B1'), 'c1')).toEqual({});
+    expect(ladderToParameters(ladder, { ...answer('B1', 'D2'), unsure: true }, 'c1')).toEqual({});
   });
 });

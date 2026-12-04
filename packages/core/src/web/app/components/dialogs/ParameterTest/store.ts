@@ -14,7 +14,7 @@ import type {
   TestRecord,
 } from './types';
 import type { CouponPlan } from './utils/coupon';
-import { judgementToParameters } from './utils/judgement';
+import { judgementToParameters, ladderToParameters } from './utils/judgement';
 import { makeBoard, nextFreeSlot, skipSlot, useSlot } from './utils/slots';
 
 interface Machine {
@@ -95,9 +95,16 @@ const collectParameters = (record: TestRecord): Record<string, ParameterValue> =
 
     if (!coupon) return;
 
+    const { judge } = TESTS.find((t) => t.id === coupon.testId) ?? {};
+
+    // pass / fail writes nothing: it accepts what the sheet already holds
+    if (judge === 'pass') return;
+
     Object.assign(
       parameters,
-      judgementToParameters(coupon.cells, [coupon.colKey, coupon.rowKey], coupon.judgement!, coupon.id),
+      judge === 'ladder'
+        ? ladderToParameters(coupon.cells, coupon.judgement!, coupon.id)
+        : judgementToParameters(coupon.cells, [coupon.colKey, coupon.rowKey], coupon.judgement!, coupon.id),
     );
   });
 

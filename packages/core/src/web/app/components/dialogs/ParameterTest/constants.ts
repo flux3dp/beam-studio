@@ -31,6 +31,8 @@ export interface TestDefinition {
   available: boolean;
   heads: Head[];
   id: string;
+  /** how its coupon is answered when not by "best cell + acceptable cells": two ends of a ladder, or pass / fail */
+  judge?: 'ladder' | 'pass';
   name: string;
   /** not a goal of its own: holds no later stage back; a test that needs its values still waits for them */
   optional?: boolean;
@@ -51,14 +53,14 @@ export const TESTS: TestDefinition[] = [
   { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', optional: true, outputs: ['linePower', 'speed'], stage: 1 },
   { available: true, heads: BOTH, id: '1-4', name: '解析度 × 打點時間', outputs: ['dpi', 'dottingTime'], stage: 1 },
   // job-wide and applied once at job start: no layer override can vary it, so it needs one job per candidate
-  { available: false, heads: BOTH, id: '2-0', name: '跳躍延遲（每個候選一份工作）', outputs: ['galvo_jump_delay_min'], stage: 2 },
+  { available: true, heads: BOTH, id: '2-0', name: '跳躍延遲（每一列一份工作）', outputs: ['galvo_jump_delay_min'], stage: 2 },
   { available: true, heads: BOTH, id: '2-1', name: '關光 × 開光延遲（拖尾）', outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'], stage: 2 },
-  { available: false, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償', outputs: ['galvo_start_comp_idle', 'galvo_start_comp_gain', 'galvo_start_comp_max'], stage: 2 },
-  { available: false, heads: ['GALVO_CO2'], id: '2-3', name: '結尾處理', outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'], stage: 2 },
+  { available: true, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償：補償量 × 欠量上限', outputs: ['galvo_start_comp_gain_scale', 'galvo_start_comp_max'], stage: 2 },
+  { available: true, heads: ['GALVO_CO2'], id: '2-3', name: '結尾處理：長段略過 × 短段停留', outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'], stage: 2 },
   // tuning rather than a prerequisite: without it the tone stays 0 / 1 / linear (TONE_DEFAULTS)
-  { available: false, heads: BOTH, id: '3-1', name: '灰階階梯與色階曲線', optional: true, outputs: ['galvo_tone_min', 'galvo_tone_max'], stage: 3 },
+  { available: true, heads: BOTH, id: '3-1', judge: 'ladder', name: '灰階階梯與色階曲線', optional: true, outputs: ['galvo_tone_min', 'galvo_tone_max'], stage: 3 },
   { available: false, heads: BOTH, id: '4-1', name: '接縫候選比較', outputs: [], stage: 4 },
-  { available: false, heads: BOTH, id: '5-1', name: '驗收', outputs: [], stage: 5 },
+  { available: true, heads: BOTH, id: '5-1', judge: 'pass', name: '驗收：實際圖片', outputs: [], stage: 5 },
 ];
 
 /** The tone settings every coupon is exported with until test 3-1 says otherwise: the picture's tone, untouched. */
@@ -69,8 +71,15 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
   dpi: { label: '解析度', unit: 'DPI' },
   frequency: { label: '頻率', unit: 'kHz' },
   galvo_jump_delay_min: { label: '跳躍延遲（最短）', unit: 'µs' },
+  galvo_end_skip_dots: { label: '長段結尾略過', unit: '顆' },
   galvo_laser_off_delay: { label: '關光延遲', unit: 'µs' },
   galvo_laser_on_delay: { label: '開光延遲', unit: 'µs' },
+  galvo_short_run_off_factor: { label: '短段關光等待倍數', unit: '倍' },
+  galvo_start_comp: { label: '起點補償（1＝開）', unit: '' },
+  galvo_start_comp_gain_scale: { label: '起點補償量', unit: '倍' },
+  galvo_start_comp_max: { label: '欠量上限', unit: 'µs' },
+  galvo_tone_max: { label: '點陣密度上限', unit: '' },
+  galvo_tone_min: { label: '點陣密度下限', unit: '' },
   linePower: { label: '功率（線）', unit: '%' },
   power: { label: '功率（點陣）', unit: '%' },
   pulseWidth: { label: '脈寬', unit: 'ns' },
@@ -78,14 +87,22 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
 };
 
 export interface CouponSpec {
-  /** dots: a dithered image, dotted at the layer's dotting time; lines: a binarised one, run as lines at its speed */
-  cellKind: 'dots' | 'lines';
+  /**
+   * dots: a dithered black block, dotted at the layer's dotting time; lines: a binarised one, run as lines at
+   * its speed; comb: long, medium and short dotted runs with gaps between them (run starts and ends); gray: a
+   * block of one gray (column + row value, %); picture: the tester's own image.
+   */
+  cellKind: 'comb' | 'dots' | 'gray' | 'lines' | 'picture';
+  /** side of a cell, mm, where it is not the usual 6 */
+  cellMm?: number;
   col: TestAxis;
   /** values taken from the parameter sheet and given to every cell: the test cannot start without them */
   fixed?: Record<string, number>;
   /** space between cells, mm, where the default is too little (a trail has to end before the next cell) */
   gapMm?: number;
   row: TestAxis;
+  /** the row axis is a job-wide setting no layer can carry: each row is exported and run as a job of its own */
+  rowPerJob?: boolean;
 }
 
 const powerAxis = (key: string, values: number[]): TestAxis => ({ key, label: '功率', unit: '%', values });
@@ -209,6 +226,64 @@ export const couponSpecFor = (
         row: { key: 'galvo_laser_on_delay', label: '開光延遲', unit: 'µs', values: [-680, -500, -300, -100] },
       },
     };
+  }
+
+  // every later test engraves dots at what 1-1 chose (a Mopa head also at what 1-2 chose, when it has)
+  const dotBase = (): Record<string, number> => {
+    const fixed: Record<string, number> = { dottingTime: value('dottingTime')!, power: value('power')! };
+
+    ['frequency', 'pulseWidth'].forEach((key) => {
+      if (value(key) !== undefined) fixed[key] = value(key)!;
+    });
+
+    return fixed;
+  };
+  const dotTests: Record<string, () => Omit<CouponSpec, 'fixed'> & { fixed?: Record<string, number> }> = {
+    // Jump delay: every dot waits it out. It is written once per job (firmware), so each row is a job. The
+    // columns spread the laser off delay, the other time every dot pays, to see the two together.
+    '2-0': () => ({
+      cellKind: 'dots',
+      col: { key: 'galvo_laser_off_delay', label: '關光延遲', unit: 'µs', values: [50, 100, 200, 400] },
+      gapMm: 4,
+      row: { key: 'galvo_jump_delay_min', label: '跳躍延遲（最短）', unit: 'µs', values: [50, 100, 150, 200] },
+      rowPerJob: true,
+    }),
+    // Start compensation: how much of the table's debt is made up (0 = none) x the most a run can owe.
+    '2-2': () => ({
+      cellKind: 'comb',
+      col: { key: 'galvo_start_comp_gain_scale', label: '起點補償量', unit: '倍', values: [0, 0.5, 1, 1.5, 2] },
+      fixed: { galvo_start_comp: 1 },
+      row: { key: 'galvo_start_comp_max', label: '欠量上限', unit: 'µs', values: [300, 400, 480, 600] },
+    }),
+    // Run ends: dots a long run only visits at its end x how long a short run waits on its last dot.
+    '2-3': () => ({
+      cellKind: 'comb',
+      col: { key: 'galvo_end_skip_dots', label: '長段結尾略過', unit: '顆', values: [0, 1, 2, 3, 4, 6] },
+      row: { key: 'galvo_short_run_off_factor', label: '短段關光等待倍數', unit: '倍', values: [0, 2.5, 5, 7.5] },
+    }),
+    // Gray ladder: a cell's gray is its column value + its row value, 5 % to 100 %.
+    '3-1': () => ({
+      cellKind: 'gray',
+      col: { key: 'tone', label: '灰度', unit: '%', values: [5, 10, 20, 30, 40, 50] },
+      row: { key: 'toneBase', label: '加上', unit: '%', values: [0, 50] },
+    }),
+    // Acceptance: one picture of the tester's, with everything the record chose.
+    '5-1': () => ({
+      cellKind: 'picture',
+      cellMm: 50,
+      col: { key: 'picture', label: '圖片', unit: '', values: [1] },
+      row: { key: 'pictureRow', label: '圖片', unit: '', values: [1] },
+    }),
+  };
+
+  if (dotTests[testId]) {
+    const missing = need(['power', 'dottingTime']);
+
+    if (missing.length) return { missing };
+
+    const spec = dotTests[testId]();
+
+    return { missing, spec: { ...spec, fixed: { ...dotBase(), ...spec.fixed } } };
   }
 
   return { missing: [] };

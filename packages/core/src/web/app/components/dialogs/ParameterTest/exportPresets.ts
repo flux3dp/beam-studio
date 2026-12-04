@@ -1,4 +1,5 @@
 import type { GalvoDevOverrides } from '@core/app/constants/galvo-dev-settings';
+import { galvoDevDefaults } from '@core/app/constants/galvo-dev-settings';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { EngraveDpiValue } from '@core/app/constants/resolutions';
 import { valueDpiMap } from '@core/app/constants/resolutions';
@@ -46,6 +47,44 @@ export const saveRecordPresets = (record: TestRecord): string[] => {
 };
 
 /**
+ * A set of job settings made consistent: the longest jump delay is never under the shortest, and the scale a
+ * coupon varied the start compensation by (a layer-only key) becomes the table it stands for -- the default
+ * table with every debt multiplied.
+ */
+export const normaliseDevSettings = (settings: Record<string, unknown>, stored: GalvoDevOverrides = {}): GalvoDevOverrides => {
+  const { galvo_start_comp_gain_scale: scale, ...rest } = settings;
+  const result = { ...rest } as Record<string, unknown>;
+
+  if (typeof scale === 'number') {
+    result.galvo_start_comp = scale > 0;
+    result.galvo_start_comp_idle = galvoDevDefaults.galvo_start_comp_idle;
+    result.galvo_start_comp_gain = galvoDevDefaults.galvo_start_comp_gain
+      .split(',')
+      .map((v) => Math.round(Number(v) * scale))
+      .join(',');
+  }
+
+  if (typeof result.galvo_jump_delay_min === 'number') {
+    const max = Number(result.galvo_jump_delay_max ?? stored.galvo_jump_delay_max ?? galvoDevDefaults.galvo_jump_delay_max);
+
+    result.galvo_jump_delay_max = Math.max(max, result.galvo_jump_delay_min);
+  }
+
+  return result as GalvoDevOverrides;
+};
+
+/** The job settings a record has measured so far (its `galvo_*` parameters), as developer settings. */
+export const recordDevSettings = (record: TestRecord, stored: GalvoDevOverrides = {}): GalvoDevOverrides =>
+  normaliseDevSettings(
+    Object.fromEntries(
+      Object.entries(record.parameters)
+        .filter(([key]) => key.startsWith('galvo_'))
+        .map(([key, { value }]) => [key, value]),
+    ),
+    stored,
+  );
+
+/**
  * Writes the job settings a record has measured (the `galvo_*` parameters) into this computer's developer
  * settings, which every later export picks up. Fields the record has nothing for are left as they are.
  * Returns the keys written.
@@ -57,10 +96,9 @@ export const applyRecordDevSettings = (record: TestRecord): string[] => {
 
   const stored = (getStorage('galvo-dev-settings') ?? {}) as GalvoDevOverrides;
 
-  setStorage('galvo-dev-settings', {
-    ...stored,
-    ...Object.fromEntries(measured.map(([key, { value }]) => [key, value])),
-  } as GalvoDevOverrides);
+  const settings = recordDevSettings(record, stored);
 
-  return measured.map(([key]) => key);
+  setStorage('galvo-dev-settings', { ...stored, ...settings } as GalvoDevOverrides);
+
+  return Object.keys(settings);
 };

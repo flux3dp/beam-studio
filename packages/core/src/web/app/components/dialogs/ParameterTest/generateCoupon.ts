@@ -18,8 +18,9 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import type { Point } from './machine';
 import type { Head } from './types';
+import type { CouponSpec } from './constants';
 import { TONE_DEFAULTS } from './constants';
-import { COUPON_LAYOUT, engraveOrder } from './utils/coupon';
+import { engraveOrder, rowOf } from './utils/coupon';
 import type { CouponPlan } from './utils/coupon';
 
 let svgCanvas: ISVGCanvas;
@@ -40,6 +41,62 @@ const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'frequency' 
   speed: 'speed',
 };
 
+const canvasOf = (width: number, height: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } => {
+  const canvas = document.createElement('canvas');
+
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, width, height);
+
+  return { canvas, ctx };
+};
+
+/** One gray all over; `percent` 100 is black. */
+const grayImage = (percent: number): string => {
+  const { canvas, ctx } = canvasOf(8, 8);
+  const level = Math.round(255 * (1 - Math.min(100, Math.max(0, percent)) / 100));
+
+  ctx.fillStyle = `rgb(${level},${level},${level})`;
+  ctx.fillRect(0, 0, 8, 8);
+
+  return canvas.toDataURL('image/png');
+};
+
+/**
+ * What shows a run's start and its end: three bands of black runs on white, 20 px to the mm. Top, runs as long
+ * as the cell; middle, 1 mm runs 1 mm apart; bottom, 0.3 mm runs 0.3 mm apart. Every run starts after a gap
+ * and ends into one, and the three lengths fall on both sides of what the exporter counts as a short run.
+ */
+const combImage = (sizeMm: number): string => {
+  const scale = 20;
+  const size = Math.round(sizeMm * scale);
+  const { canvas, ctx } = canvasOf(size, size);
+  const band = Math.floor(size / 3);
+  const bar = Math.round(band * 0.8);
+
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, size, bar);
+
+  for (let x = 0; x + scale <= size; x += 2 * scale) ctx.fillRect(x, band, scale, bar);
+
+  for (let x = 0; x + 6 <= size; x += 12) ctx.fillRect(x, 2 * band, 6, bar);
+
+  return canvas.toDataURL('image/png');
+};
+
+const imageSize = (href: string): Promise<{ height: number; width: number }> =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+
+    image.onload = () => resolve({ height: image.naturalHeight, width: image.naturalWidth });
+    image.onerror = () => reject(new Error('圖片讀不出來'));
+    image.src = href;
+  });
+
 /**
  * Engraves nothing: draws a grid coupon on the editor canvas the way the material test generator does (one
  * layer per cell, an image the head dots or runs as lines), converts the canvas through the product's own
@@ -53,22 +110,31 @@ const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'frequency' 
  */
 export const generateCouponTask = async ({
   cellKind,
+  colLabels = true,
+  devSettings = {},
   fileOrigin,
   fixed = {},
   head,
+  picture,
   plan,
+  rows,
   title,
-  tone = {},
 }: {
-  cellKind: 'dots' | 'lines';
+  cellKind: CouponSpec['cellKind'];
+  /** whether this job engraves the column letters (a coupon run as several jobs gets them once) */
+  colLabels?: boolean;
+  /** job settings this export runs with, over the stored developer settings: what the record measured, a row's own */
+  devSettings?: Record<string, unknown>;
   fileOrigin: Point;
   /** values every cell shares: what earlier tests chose */
   fixed?: Record<string, number>;
   head: Head;
+  /** the tester's image for a 'picture' coupon, as a data URL */
+  picture?: string;
   plan: CouponPlan;
+  /** engrave only these rows (1-based); the others belong to other jobs of the same coupon */
+  rows?: number[];
   title: string;
-  /** tone settings the record has measured (test 3-1); the rest stay at TONE_DEFAULTS */
-  tone?: Partial<Record<keyof typeof TONE_DEFAULTS, number | string>>;
 }): Promise<{ task: Blob; timeCostS: number }> => {
   const module = head === 'GALVO_CO2' ? LayerModule.GALVO_CO2 : LayerModule.GALVO_MOPA;
   const batchCmd = new history.BatchCommand('Parameter Test Coupon');
@@ -90,23 +156,28 @@ export const generateCouponTask = async ({
 
     // Job settings a cell varies go on its layer as overrides, which the exporter applies on top of the job's
     // (swiftray galvo-layer-overrides.h). The attribute lives only as long as the coupon is on the canvas.
-    const overrides = Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith('galvo_')));
+    const overrides = Object.fromEntries(
+      Object.entries(values)
+        .filter(([key]) => key.startsWith('galvo_'))
+        // the exporter reads a switch only from a JSON boolean
+        .map(([key, value]) => [key, key === 'galvo_start_comp' ? Boolean(value) : value]),
+    );
 
     if (Object.keys(overrides).length) layer.setAttribute('data-galvoOverrides', JSON.stringify(overrides));
   };
-  const addDots = (x: number, y: number, size: number): void => {
+  const addImage = (href: string, x: number, y: number, width: number, height: number, shading: boolean): void => {
     const image = svgCanvas.addSvgElementFromJson({
       attr: {
         'data-ratiofixed': true,
         // dithered -> one dot per dark pixel at the layer's dotting time; binarised -> line runs at its speed
-        'data-shading': cellKind === 'dots',
+        'data-shading': shading,
         'data-threshold': BLACK_PIXEL_THRESHOLD,
-        height: px(size),
+        height: px(height),
         id: svgCanvas.getNextId(),
-        origImage: BLACK_PIXEL_PNG,
+        origImage: href,
         preserveAspectRatio: 'none',
         style: 'pointer-events:inherit',
-        width: px(size),
+        width: px(width),
         x: px(fileOrigin.x + x),
         y: px(fileOrigin.y + y),
       },
@@ -114,19 +185,41 @@ export const generateCouponTask = async ({
       element: 'image',
     });
 
-    svgCanvas.setHref(image, BLACK_PIXEL_PNG);
+    svgCanvas.setHref(image, href);
   };
+  const addBlock = (x: number, y: number, size: number): void => addImage(BLACK_PIXEL_PNG, x, y, size, size, cellKind !== 'lines');
+  const comb = cellKind === 'comb' ? combImage(plan.cellMm) : '';
+  const pictureSize = cellKind === 'picture' ? await imageSize(picture ?? '') : null;
+  const addCell = (cell: CouponPlan['cells'][number]): void => {
+    const size = plan.cellMm;
+
+    if (cellKind === 'comb') addImage(comb, cell.x, cell.y, size, size, true);
+    else if (cellKind === 'gray') {
+      addImage(grayImage(Object.values(cell.values).reduce((sum, v) => sum + v, 0)), cell.x, cell.y, size, size, true);
+    } else if (cellKind === 'picture' && pictureSize) {
+      // as large as the cell takes it, its proportions kept, in the middle
+      const k = size / Math.max(pictureSize.width, pictureSize.height);
+      const [w, h] = [pictureSize.width * k, pictureSize.height * k];
+
+      addImage(picture!, cell.x + (size - w) / 2, cell.y + (size - h) / 2, w, h, true);
+    } else addBlock(cell.x, cell.y, size);
+  };
+  // the coupon's own axes say nothing to a layer where they are not settings (a gray, a picture)
+  const cellValues = (values: Record<string, number>): Record<string, number> =>
+    cellKind === 'gray' || cellKind === 'picture' ? {} : values;
 
   try {
-    const order = engraveOrder(plan.cells, Object.keys(plan.cells[0]?.values ?? {}));
+    const mine = plan.cells.filter((c) => !rows || rows.includes(rowOf(c)));
+    // a gray ladder goes light to dark; everything else weakest to strongest
+    const order = engraveOrder(mine, cellKind === 'picture' ? [] : Object.keys(mine[0]?.values ?? {}));
 
     if (!order.length) throw new Error('試片上沒有要打的格子');
 
     [...order].reverse().forEach((cell) => {
       const layer = newLayer(`${title} ${cell.id}`);
 
-      writeValues(layer, { ...fixed, ...cell.values });
-      addDots(cell.x, cell.y, COUPON_LAYOUT.cell);
+      writeValues(layer, { ...fixed, ...cellValues(cell.values) });
+      addCell(cell);
     });
 
     const labelLayer = newLayer(`${title} labels`);
@@ -134,7 +227,10 @@ export const generateCouponTask = async ({
 
     writeDataLayer(labelLayer, 'power', textSetting.power);
     writeDataLayer(labelLayer, 'speed', textSetting.speed);
-    [...plan.colLabels, ...plan.rowLabels].forEach(({ text, x, y }) => {
+    const rowLabels = plan.rowLabels.filter((_, r) => !rows || rows.includes(r + 1));
+
+    // one picture needs no lettering
+    (cellKind === 'picture' ? [] : [...(colLabels ? plan.colLabels : []), ...rowLabels]).forEach(({ text, x, y }) => {
       // text is placed by its baseline's left end; a 30 px letter is about 2 mm wide and 2.2 mm tall
       createNewText(px(fileOrigin.x + x - 1), px(fileOrigin.y + y + 1.1), {
         addToHistory: false,
@@ -148,8 +244,11 @@ export const generateCouponTask = async ({
     // the weakest cell's values: nothing in the job is stronger than what follows it
     const warmupLayer = newLayer(`${title} warm-up`);
 
-    writeValues(warmupLayer, { ...fixed, ...order[0].values });
-    addDots(plan.warmup.x, plan.warmup.y, plan.warmup.size);
+    writeValues(warmupLayer, { ...fixed, ...cellValues(order[0].values) });
+
+    // top left of the coupon; a later job of the same coupon has its own, under its row number
+    if (!rows || rows.includes(1)) addBlock(plan.warmup.x, plan.warmup.y, plan.warmup.size);
+    else addBlock(0, Math.min(...mine.map((c) => c.y)) + plan.cellMm - 1.5, 1.5);
     layerManager.identifyLayers();
 
     // A coupon's black is meant to be every dot: the developer settings' tone curve (by default a table that
@@ -157,7 +256,7 @@ export const generateCouponTask = async ({
     const stored = getStorage('galvo-dev-settings');
 
     try {
-      setStorage('galvo-dev-settings', { ...stored, ...TONE_DEFAULTS, ...tone } as typeof stored);
+      setStorage('galvo-dev-settings', { ...stored, ...TONE_DEFAULTS, ...devSettings } as typeof stored);
 
       const { fcodeBlob, fileTimeCost } = await exportFuncs.getFcode();
 
