@@ -285,8 +285,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       await stop(failure(error), id);
     }
   };
-  /** The surface around the coupon; when it is flat enough (or the tester accepts it), the job starts. */
-  const surveyAndRun = async (list: FocusAttempt[], n: number, acceptSpread = false) => {
+  /** The surface around the coupon, read once; when it is flat enough the job starts, else the tester decides. */
+  const surveyAndRun = async (list: FocusAttempt[], n: number) => {
     setMessage(`量測格位 ${n} 四角的距離`);
 
     const res = await survey(api, record.head, placement.current!, list);
@@ -294,7 +294,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     setFocus(res.focus);
     setSpread(res.spreadMm);
 
-    if (!res.spreadOk && !acceptSpread) {
+    if (!res.spreadOk) {
       setPhase('surface-warn');
 
       return;
@@ -574,7 +574,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                   換一個格子
                 </Button>
                 <Button onClick={() => locate()}>已墊平，重新對焦</Button>
-                <Button onClick={guarded(() => surveyAndRun(attempts, slot!, true))}>仍要繼續（會記錄）</Button>
+                <Button onClick={guarded(() => start(focus!, slot!))}>仍要繼續（會記錄）</Button>
                 <Button onClick={() => stop('板面高低差過大')}>停止並回報</Button>
               </div>
             </div>

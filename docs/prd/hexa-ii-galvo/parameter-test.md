@@ -101,7 +101,7 @@
 | `TopBar/useMenuData.ts`、`apps/app/src/node/menu-manager.ts` | 所有機型的機器選單 — 既有項目的順序、顯示條件不變；新項目只在 `fhx2galvo` 出現 |
 | `menuDeviceActions.tsx` | 既有動作不變；只新增 `PARAMETER_TEST` |
 | `interfaces/ILang.ts`、`app/lang/*.ts` | 所有語系 — 只多一個鍵 `topbar.menu.parameter_test`（非中文語系暫填英文） |
-| `helpers/api/control.ts`（新增 `rawReadSp100`、`getI2cSensorReport`） | 既有 raw 指令（`rawAutoFocus`、`rawMove`、`rawMeasureHeight` 等）的呼叫者 — 行為與逾時不變。`device-master.ts` 沒有修改：面板經 `getControl()` 取得連線後以 `addTask` 排入這兩個函式 |
+| `helpers/api/control.ts`（新增 `rawReadSp100`、`getI2cSensorReport`、`rawIsQuiet`） | 既有 raw 指令（`rawAutoFocus`、`rawMove`、`rawMeasureHeight` 等）的呼叫者 — 行為與逾時不變。`device-master.ts` 沒有修改：面板經 `getControl()` 取得連線後以 `addTask` 排入這些函式 |
 | `MaterialTestGeneratorPanel/`（`constants.ts`、`TextSetting.ts`） | 材質測試產生器對話框 — 沒有修改；本功能只引用它的黑色像素圖與標籤的功率／速度設定，畫格子的程式是自己的一份（`generateCoupon.ts`） |
 | swiftray `Layer`、SVG 解析（新增 `data-galvoOverrides`） | 所有工作 — 沒有這個屬性的圖層行為不變。Beam Studio 的 `layer-config-helper.ts`、`sanitize.js` 沒有修改 |
 | `stores/storageStore` 的 `galvo-dev-settings`（「套用到開發設定」會寫入） | 開發設定面板與所有 HEXA G 匯出 — 只在使用者按下按鈕時寫入量到的鍵，其他欄位不動 |
@@ -124,7 +124,7 @@
 |---|---|---|---|---|
 | 1 檢查清單 | 人 | 上蓋已打開、板子放在左上角附近、光源與水冷、床面淨空 | 全部打勾 | 不能繼續 |
 | 2 確認位置 | 人＋工具 | 工具：確認閒置與模組 → 讀模組偏移與對焦距離 → 歸零 → 龍門移到板子下方（Y = 板子下緣 + 150，上限 450）→ 門蓋相機畫面每秒更新。人：把板子對齊外框、點選乾淨的格子、關上蓋並開抽氣 | 按「已對齊、格子乾淨」；機器回報上蓋已關 | 改選格子／這一格不使用／換新板子／重新連接相機。沒有床面畫面時依座標放板子 |
-| 3 對焦與量測 | 工具 | 歸零（從第 2 步回來時已在 raw mode 就不再歸零）→ 移到格位中心對焦 → 讀四角距離（離格位邊緣 5 mm）→ 通過後直接進第 4 步 | 對焦後讀值與目標差 ≤ 0.15 mm；四角高低差 ≤ 0.5 mm（CO₂）／0.3 mm（MOPA） | 對焦失敗：重試、換一個格子或停止。高低差超過：換一個格子或墊平，可選「仍要繼續」並記錄 |
+| 3 對焦與量測 | 工具 | 歸零（從第 2 步回來時已在 raw mode 就不再歸零）→ 移到格位中心對焦 → 讀四角距離（離格位邊緣 5 mm，只量一次；選「仍要繼續」沿用同一組讀值）→ 通過後直接進第 4 步。距離感測器的串流只在讀值時開啟：對焦後的讀值、四角量測各自結束時關閉，並確認線上不再有讀值才算關掉（關閉指令曾在串流中回 `error:2`；最多重送 5 次，仍關不掉就停止）。第 4 步的高度核對讀的是工作中的 `get_i2c_sensor_report`（`z_pos`），不使用這個串流 | 對焦後讀值與目標差 ≤ 0.15 mm；四角高低差 ≤ 0.5 mm（CO₂）／0.3 mm（MOPA） | 對焦失敗：重試、換一個格子或停止。高低差超過：換一個格子或墊平，可選「仍要繼續」並記錄 |
 | 4 執行 | 工具 | 上傳、開始、監看；開始後讀 Z 與距離核對高度；結束後等排煙 | 高度差 ≤ 0.2 mm；工作正常結束 | 中止、標記無效 |
 | 5 拍照 | 工具＋人 | 機器相機曝光 1500、300 各一張（可手動調重拍）；人上傳手機照片一張 | 三張都有 | 可稍後補手機照片 |
 
@@ -267,7 +267,7 @@ MOPA 交付前要先解決或繞過的機器問題：場鏡內顏色不均（0-2
 | A2 | 手動開面板確認清空畫布與未存檔詢問 | 未做 |
 | A3、A4、A14、A15 | `store.spec.ts`（新增與重複、格位、判讀寫入參數、無效與重打、跳過與改回、照片與對焦記錄、從磁碟載入）、`utils/status.spec.ts`（適用規則、尚未提供、狀態） | 已有，通過 |
 | A6、A7、A9、A10 | `runFlow.spec.ts`，機器以假的 `MachineApi` 取代：先檢查再移動、對焦門檻且不自動重試、四角量測與各頭上限、高度相符／不符中止／Z 還在動不判定／工作太短在結束時檢查／機器自行停止 | 已有，通過 |
-| A6（讀值） | `helpers/api/control.spec.ts`：`rawReadSp100`（正常、失敗讀值、切斷或黏在一起的行、非 raw 模式）、`getI2cSensorReport` | 已有，通過 |
+| A6（讀值） | `helpers/api/control.spec.ts`：`rawReadSp100`（正常、失敗讀值、切斷或黏在一起的行、非 raw 模式）、`getI2cSensorReport`、`rawIsQuiet`（安靜、仍有串流、非 raw 模式） | 已有，通過 |
 | A8、7.5 | `utils/slots.spec.ts`（切格位、編號、依序使用與跳過、板子位置）、`runFlow.spec.ts` 的試片位置換算 | 已有，通過；大圖佔多格未做 |
 | A12、A13 | `utils/judgement.spec.ts`（單一範圍、不在同列同欄的格子不擴大範圍、分段、分不出來、邊緣）、`utils/coupon.spec.ts`（格子編號與版面） | 已有，通過 |
 | A17 | 重開後停在執行中的試片標記無效 | 未做 |

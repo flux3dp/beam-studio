@@ -140,6 +140,40 @@ const readDistance = async (gantry: Point): Promise<{ distance: number; z: numbe
   return { distance: median(readings.map((r) => r.distance)), z: readings[0].z };
 };
 
+let sensorOn = false;
+
+/** Measuring light and the stream of readings on. */
+const startSensor = async (): Promise<void> => {
+  sensorOn = true;
+  await raw('M136P305Q1');
+  await raw('M136P309Q1');
+};
+
+/**
+ * Stream and measuring light off, and checked: the switch-off command has been seen answering `error:2` in
+ * the middle of the stream, and a stream left running floods every later command (leaving raw mode and
+ * starting the job then time out). So it is sent again until the line has gone quiet.
+ */
+const stopSensor = async (): Promise<void> => {
+  if (!sensorOn) return;
+
+  const control = await getControl();
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await raw('M136P309Q0', 5000).catch((error) => console.warn('Switching the distance stream off answered', error));
+    await sleep(200);
+
+    if (await control.addTask(control.rawIsQuiet, /SP100/, 400)) {
+      sensorOn = false;
+      await raw('M136P305Q0', 5000).catch((error) => console.warn('Failed to switch the measuring light off', error));
+
+      return;
+    }
+  }
+
+  throw new ParameterTestError('sensor', '距離感測器的串流關不掉');
+};
+
 const sensorOver = (point: Point): Point => ({ x: point.x - SENSOR_OFFSET.x, y: point.y - SENSOR_OFFSET.y });
 
 /** Z settled: the autofocus answers `ok` at once and moves afterwards. */
@@ -224,30 +258,31 @@ export const machineApi: MachineApi = {
   },
   endMotion: async () => {
     try {
-      await raw('M136P309Q0', 5000);
-      await raw('M136P305Q0', 5000);
-    } catch (error) {
-      console.warn('Failed to switch the distance sensor off', error);
+      await stopSensor();
+    } finally {
+      await deviceMaster.endSubTask();
     }
-
-    await deviceMaster.endSubTask();
   },
   focusAt: async (point) => {
     const gantry = sensorOver(point);
 
     await moveTo(gantry);
     // The stream has to be off around the autofocus: it turns the measuring light on by itself.
-    await raw('M136P309Q0', 5000).catch(() => {});
+    await stopSensor();
     await raw('M137P179Q1', 20000);
 
     const z = await waitZStill();
 
-    await raw('M136P305Q1');
-    await raw('M136P309Q1');
+    try {
+      await startSensor();
 
-    const { distance } = await readDistance(gantry);
+      const { distance } = await readDistance(gantry);
 
-    return { readingMm: distance, z };
+      return { readingMm: distance, z };
+    } finally {
+      // never left running: the tester may take minutes over the next button
+      await stopSensor();
+    }
   },
   isLidOpen: async () => {
     try {
@@ -261,11 +296,17 @@ export const machineApi: MachineApi = {
   measure: async (points) => {
     const result: number[] = [];
 
-    for (const point of points) {
-      const gantry = sensorOver(point);
+    try {
+      await startSensor();
 
-      await moveTo(gantry);
-      result.push((await readDistance(gantry)).distance);
+      for (const point of points) {
+        const gantry = sensorOver(point);
+
+        await moveTo(gantry);
+        result.push((await readDistance(gantry)).distance);
+      }
+    } finally {
+      await stopSensor();
     }
 
     return result;

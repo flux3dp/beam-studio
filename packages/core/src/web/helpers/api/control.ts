@@ -1963,6 +1963,33 @@ class Control extends EventEmitter implements IControlSocket {
   };
 
   /**
+   * Raw mode: listens for `ms` and tells whether nothing matching `pattern` came in. A stream the machine pushes
+   * by itself has no reply to wait for when it is switched off; this is how to know it really stopped.
+   */
+  rawIsQuiet = (pattern: RegExp, ms = 400): Promise<boolean> => {
+    if (this.mode !== 'raw') {
+      throw new Error(ErrorConstants.CONTROL_SOCKET_MODE_ERROR);
+    }
+
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.removeCommandListeners();
+        resolve(true);
+      }, ms);
+
+      this.on(EVENT_COMMAND_MESSAGE, (response) => {
+        if (response?.status !== 'raw' || !pattern.test(String(response.text))) return;
+
+        clearTimeout(timer);
+        this.removeCommandListeners();
+        resolve(false);
+      });
+      this.setDefaultErrorResponse(reject, timer);
+      this.setDefaultFatalResponse(reject, timer);
+    });
+  };
+
+  /**
    * The machine's cached sensor report, outside raw mode and also while a job runs: `z_pos` among others.
    * Nothing is measured for it; `sample_distance` in it is the last value the sensor stream left behind.
    */

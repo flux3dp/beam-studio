@@ -168,6 +168,48 @@ describe('Control.rawReadSp100', () => {
   });
 });
 
+describe('Control.rawIsQuiet', () => {
+  const makeControl = () => {
+    const control = new Control('uuid');
+    let listener: (response: any) => void = () => {};
+
+    (control as any).mode = 'raw';
+    jest.spyOn(control, 'on').mockImplementation(((event: string, cb: any) => {
+      if (event === 'command-message') listener = cb;
+
+      return control;
+    }) as any);
+    jest.spyOn(control, 'removeCommandListeners').mockImplementation(() => {});
+
+    return { control, push: (text: string) => listener({ status: 'raw', text }) };
+  };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test('is quiet when nothing matching arrives in the time given', async () => {
+    const { control, push } = makeControl();
+    const quiet = control.rawIsQuiet(/SP100/, 400);
+
+    push('ok\r\n');
+    jest.advanceTimersByTime(400);
+    await expect(quiet).resolves.toBe(true);
+    expect(control.removeCommandListeners).toHaveBeenCalledTimes(1);
+  });
+
+  test('is not quiet as soon as a matching line arrives', async () => {
+    const { control, push } = makeControl();
+    const quiet = control.rawIsQuiet(/SP100/, 400);
+
+    push('[SP100:n=3,x=1,y=2,z=3,d=1838,s=0,t=30]\r\n');
+    await expect(quiet).resolves.toBe(false);
+  });
+
+  test('is refused outside raw mode', () => {
+    expect(() => new Control('uuid').rawIsQuiet(/SP100/)).toThrow();
+  });
+});
+
 describe('Control.getI2cSensorReport', () => {
   test('reads the json out of the "ok {...}" value', async () => {
     const control = new Control('uuid');
