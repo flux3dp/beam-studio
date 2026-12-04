@@ -48,6 +48,13 @@ const ParameterTest = ({ device, onClose }: Props): React.JSX.Element => {
 
   useEffect(() => {
     open({ model: device.model, name: device.name, uuid: device.uuid });
+    // the head on the machine is the likely one to test; what the machine calls it is matched loosely
+    deviceMaster
+      .getDeviceDetailInfo()
+      .then((info) => {
+        if (String(info.head_type ?? '').toUpperCase().includes('MOPA')) setForm((f) => ({ ...f, head: 'GALVO_MOPA' }));
+      })
+      .catch((error) => console.warn('Failed to read the installed head', error));
     // once, for the machine the panel was opened for
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);

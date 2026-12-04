@@ -46,7 +46,7 @@ export const TESTS: TestDefinition[] = [
   { available: false, heads: BOTH, id: '0-2', name: '場鏡均勻性', outputs: [], stage: 0 },
   { available: true, heads: BOTH, id: '1-1', name: '點陣：功率 × 打點時間', outputs: ['power', 'dottingTime'], stage: 1 },
   { available: false, heads: ['GALVO_MOPA'], id: '1-2', name: '頻率 × 脈寬', outputs: ['frequency', 'pulseWidth'], stage: 1 },
-  { available: false, heads: BOTH, id: '1-3', name: '線與填滿：功率 × 速度', outputs: ['linePower', 'speed'], stage: 1 },
+  { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', outputs: ['linePower', 'speed'], stage: 1 },
   { available: false, heads: BOTH, id: '1-4', name: '解析度', outputs: ['dpi'], stage: 1 },
   { available: false, heads: BOTH, id: '2-1', name: '關光延遲（拖尾）', outputs: ['galvo_laser_off_delay'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償', outputs: ['galvo_start_comp_idle', 'galvo_start_comp_gain', 'galvo_start_comp_max'], stage: 2 },
@@ -60,24 +60,57 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
   dottingTime: { label: '打點時間', unit: 'µs' },
   dpi: { label: '解析度', unit: 'DPI' },
   frequency: { label: '頻率', unit: 'kHz' },
+  linePower: { label: '功率（線）', unit: '%' },
   power: { label: '功率（點陣）', unit: '%' },
   pulseWidth: { label: '脈寬', unit: 'ns' },
   speed: { label: '速度', unit: 'mm/s' },
 };
 
+export interface CouponSpec {
+  /** dots: a dithered image, dotted at the layer's dotting time; lines: a binarised one, run as lines at its speed */
+  cellKind: 'dots' | 'lines';
+  col: TestAxis;
+  row: TestAxis;
+}
+
+const powerAxis = (key: string, values: number[]): TestAxis => ({ key, label: '功率', unit: '%', values });
+
 /**
- * Starting grid of test 1-1 per head. Provisional values: the CO2 ones bracket what the dense-board tests
- * used (80 us), the Mopa ones what the stainless tests used (30-80 %, 100 us).
+ * The grid each test starts from, per head. Provisional values: the CO2 dot grid brackets what the
+ * dense-board tests used (80 us), the Mopa one what the stainless tests used (30-80 %, 100 us); the line
+ * grids are spread around the galvo layer's default speed of 1000 mm/s.
  */
+export const COUPON_SPECS: Record<string, Record<Head, CouponSpec>> = {
+  '1-1': {
+    GALVO_CO2: {
+      cellKind: 'dots',
+      col: powerAxis('power', [20, 30, 40, 50, 60, 70]),
+      row: { key: 'dottingTime', label: '打點時間', unit: 'µs', values: [40, 60, 80, 100, 120] },
+    },
+    GALVO_MOPA: {
+      cellKind: 'dots',
+      col: powerAxis('power', [20, 30, 40, 50, 60, 80]),
+      row: { key: 'dottingTime', label: '打點時間', unit: 'µs', values: [20, 50, 100, 150, 200] },
+    },
+  },
+  '1-3': {
+    GALVO_CO2: {
+      cellKind: 'lines',
+      col: powerAxis('linePower', [10, 20, 30, 40, 60, 80]),
+      row: { key: 'speed', label: '速度', unit: 'mm/s', values: [250, 500, 1000, 2000, 4000] },
+    },
+    GALVO_MOPA: {
+      cellKind: 'lines',
+      col: powerAxis('linePower', [20, 30, 40, 50, 60, 80]),
+      row: { key: 'speed', label: '速度', unit: 'mm/s', values: [250, 500, 1000, 2000, 4000] },
+    },
+  },
+};
+
+/** @deprecated the dot grid of test 1-1; kept for the specs written against it */
 export const DOT_GRID_AXES: Record<Head, { col: TestAxis; row: TestAxis }> = {
-  GALVO_CO2: {
-    col: { key: 'power', label: '功率', unit: '%', values: [20, 30, 40, 50, 60, 70] },
-    row: { key: 'dottingTime', label: '打點時間', unit: 'µs', values: [40, 60, 80, 100, 120] },
-  },
-  GALVO_MOPA: {
-    col: { key: 'power', label: '功率', unit: '%', values: [20, 30, 40, 50, 60, 80] },
-    row: { key: 'dottingTime', label: '打點時間', unit: 'µs', values: [20, 50, 100, 150, 200] },
-  },
+  GALVO_CO2: COUPON_SPECS['1-1'].GALVO_CO2,
+  GALVO_MOPA: COUPON_SPECS['1-1'].GALVO_MOPA,
 };
 
 export const REJECT_REASONS = ['太淡', '太焦', '不均', '有拖尾', '其他'] as const;

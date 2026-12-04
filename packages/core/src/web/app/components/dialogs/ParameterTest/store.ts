@@ -185,7 +185,31 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
       }),
     machine: null,
     open: (machine) => {
-      const records = Object.fromEntries(loadRecords(machine.uuid).map((r) => [r.id, r]));
+      // A coupon is recorded when its job starts and gets its result when the job ends. One without a result
+      // was cut short (the app closed, the computer slept): its slot is spent and it can never be judged.
+      const closeUnfinished = (record: TestRecord): TestRecord => {
+        const unfinished = Object.values(record.coupons).filter((c) => !c.run);
+
+        if (!unfinished.length) return record;
+
+        const coupons = { ...record.coupons };
+        const tests = { ...record.tests };
+
+        unfinished.forEach((c) => {
+          coupons[c.id] = { ...c, run: { abortReason: '上次沒有完成', expectedDropMm: 0, state: 'aborted' } };
+
+          const entry = tests[c.testId];
+
+          if (entry && entry.state !== 'chosen' && entry.state !== 'review') tests[c.testId] = { ...entry, state: 'invalid' };
+        });
+
+        const closed = { ...record, coupons, tests };
+
+        persist(closed);
+
+        return closed;
+      };
+      const records = Object.fromEntries(loadRecords(machine.uuid).map((r) => [r.id, closeUnfinished(r)]));
 
       set({ activeId: Object.keys(records)[0] ?? null, machine, records });
     },

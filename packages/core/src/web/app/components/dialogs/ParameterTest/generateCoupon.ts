@@ -28,13 +28,15 @@ const { dpmm } = constant;
 /** Parameter keys of a coupon axis that are layer settings, by the name the layer config uses. */
 const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'power' | 'speed'>> = {
   dottingTime: 'dottingTime',
+  // a layer has one power: the dot tests and the line tests each write theirs to it
+  linePower: 'power',
   power: 'power',
   speed: 'speed',
 };
 
 /**
  * Engraves nothing: draws a grid coupon on the editor canvas the way the material test generator does (one
- * layer per cell, a dithered image so the head dots it), converts the canvas through the product's own
+ * layer per cell, an image the head dots or runs as lines), converts the canvas through the product's own
  * export, and takes everything off the canvas again. The canvas has to be empty beforehand -- whatever else
  * is on it would be part of the task.
  *
@@ -43,11 +45,13 @@ const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'power' | 's
  * machine.)
  */
 export const generateCouponTask = async ({
+  cellKind,
   fileOrigin,
   head,
   plan,
   title,
 }: {
+  cellKind: 'dots' | 'lines';
   fileOrigin: Point;
   head: Head;
   plan: CouponPlan;
@@ -68,7 +72,8 @@ export const generateCouponTask = async ({
     const image = svgCanvas.addSvgElementFromJson({
       attr: {
         'data-ratiofixed': true,
-        'data-shading': true,
+        // dithered -> one dot per dark pixel at the layer's dotting time; binarised -> line runs at its speed
+        'data-shading': cellKind === 'dots',
         'data-threshold': BLACK_PIXEL_THRESHOLD,
         height: px(size),
         id: svgCanvas.getNextId(),

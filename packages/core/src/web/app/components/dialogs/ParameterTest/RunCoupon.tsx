@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, InputNumber, Modal, Progress, Spin, Tag } from 'antd';
 import classNames from 'classnames';
 
-import { DOT_GRID_AXES, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
+import { COUPON_SPECS, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
 import { generateCouponTask } from './generateCoupon';
 import styles from './index.module.scss';
 import type { MachinePhoto, MachineSettings } from './machine';
@@ -60,7 +60,7 @@ interface Props {
 const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const store = useParameterTestStore();
   const test = TESTS.find((t) => t.id === testId)!;
-  const { col, row } = DOT_GRID_AXES[record.head];
+  const { cellKind, col, row } = COUPON_SPECS[testId][record.head];
   const plan = useRef(planGridCoupon(col, row)).current;
   const [phase, setPhase] = useState<Phase>('checklist');
   const [checked, setChecked] = useState<boolean[]>(CHECKLIST.map(() => false));
@@ -194,6 +194,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       setMessage('產生試片檔');
 
       const { task } = await generateCouponTask({
+        cellKind,
         fileOrigin: placement.current!.fileOrigin,
         head: record.head,
         plan,
