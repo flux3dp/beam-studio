@@ -74,7 +74,7 @@ export const TESTS: TestDefinition[] = [
   {
     available: true,
     heads: BOTH,
-    hint: '每格是 5 條直條，中間的空白由窄到寬，下方一行小字。看寬的空白：單向掃時，拖尾出現在光束離開直條的那一側（直條右邊）；選空白乾淨、直條顏色又沒有變淡的格子。來回掃時空白兩側都會有。',
+    hint: '每格是 5 條直條，中間的空白由窄到寬，下方一行小字。看寬的空白：單向掃時，拖尾出現在光束離開直條的那一側（左到右是直條右邊，右到左是左邊）；選空白乾淨、直條顏色又沒有變淡的格子。來回掃時空白兩側都會有。',
     id: '2-1',
     name: '關光 × 開光延遲（拖尾）',
     outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'],
@@ -83,7 +83,7 @@ export const TESTS: TestDefinition[] = [
   {
     available: true,
     heads: ['GALVO_CO2'],
-    hint: '看每個字的第一筆和直條被光束抵達的那一側（單向掃時是左邊）：補償不夠時字的開頭缺、直條那一側是淡的緩坡；補過頭時開頭過黑。選字完整、直條左緣整齊又不過黑的格子。',
+    hint: '看每個字的第一筆和直條被光束抵達的那一側（左到右時是左邊，右到左時是右邊）：補償不夠時字的開頭缺、直條那一側是淡的緩坡；補過頭時開頭過黑。選字完整、直條抵達側整齊又不過黑的格子。',
     id: '2-2',
     name: '起點補償：補償量 × 欠量上限',
     outputs: ['galvo_start_comp_gain_scale', 'galvo_start_comp_max'],
@@ -92,7 +92,7 @@ export const TESTS: TestDefinition[] = [
   {
     available: true,
     heads: ['GALVO_CO2'],
-    hint: '看直條被光束離開的那一側（單向掃時是右邊）和字的筆畫：處理不夠時直條右緣有一道深溝或往外的淡痕；處理過頭時直條變窄、字的筆畫變細或消失。選右緣整齊、字仍完整的格子。',
+    hint: '看直條被光束離開的那一側（左到右時是右邊，右到左時是左邊）和字的筆畫：處理不夠時那一側有一道深溝或往外的淡痕；處理過頭時直條變窄、字的筆畫變細或消失。選離開側整齊、字仍完整的格子。',
     id: '2-3',
     name: '結尾處理：長段略過 × 短段停留',
     outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'],
@@ -110,7 +110,6 @@ export const TESTS: TestDefinition[] = [
  * A parameter test starts from the picture's tone untouched and from runs engraved as they are.
  */
 export const TEST_DEFAULTS = {
-  biDirectional: { label: '來回掃（1＝來回、0＝單向）', unit: '' },
   galvo_end_skip_dots: 0,
   galvo_short_run_off_factor: 0,
   galvo_start_comp: false,
@@ -141,6 +140,8 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
   galvo_tone_min: { label: '點陣密度下限', unit: '' },
   lineGap: { label: '線距', unit: 'mm' },
   linePower: { label: '功率（線）', unit: '%' },
+  oneWayEngraving: { label: '單向雕刻（1＝單向）', unit: '' },
+  oneWayEngravingReverse: { label: '反向（1＝右到左）', unit: '' },
   power: { label: '功率（點陣）', unit: '%' },
   pulseWidth: { label: '脈寬', unit: 'ns' },
   speed: { label: '速度', unit: 'mm/s' },
@@ -297,7 +298,8 @@ export const couponSpecFor = (
       rowPerJob: true,
     }),
     // The three tests below share one cell: test63's bars and blanks with test115's line of small text under
-    // them, 25 x 7 mm. Swept one way (the layer's bi-directional switch off), an effect shows on one side only:
+    // them, 25 x 7 mm. Swept one way (the layer's One Way Engraving, with Reverse Direction for right to left),
+    // an effect shows on one side only:
     // a trail after the bar the beam leaves, a weak start where it arrives.
     // Laser off x on delay (test63): too short an off delay leaves a trail in the blanks, on the side the beam
     // leaves a bar by (about 3 mm at 200, gone at 400 on dense board); the on delay showed no effect there.

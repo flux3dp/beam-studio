@@ -85,7 +85,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const maxValues = maxAxisValues(gapMm, cellMm);
   const maxRows = maxAxisValues(gapMm, cellHeightMm ?? cellMm);
   // one way shows which side of a bar an effect is on; alternately is how pictures are engraved
-  const [oneWay, setOneWay] = useState(true);
+  const [direction, setDirection] = useState<'both' | 'lr' | 'rl'>('lr');
   const [picture, setPicture] = useState<null | string>(null);
   // the test's last coupon is where the next one starts from: its values and the cells it left out
   const last = useRef(
@@ -383,7 +383,10 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
 
       store.setSettings(id, {
         dev: { ...galvoDevDefaults, ...getActiveGalvoDevOverrides(sent as GalvoDevOverrides) },
-        layer: { ...fixed, ...(base.direction ? { biDirectional: oneWay ? 0 : 1 } : {}) },
+        layer: {
+          ...fixed,
+          ...(base.direction ? { oneWayEngraving: direction === 'both' ? 0 : 1, oneWayEngravingReverse: direction === 'rl' ? 1 : 0 } : {}),
+        },
         sent: Object.keys(sent),
       });
 
@@ -405,8 +408,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
           }),
           fileOrigin: placement.current!.fileOrigin,
           fixed,
+          direction: base.direction ? direction : undefined,
           head: record.head,
-          oneWay: base.direction ? oneWay : undefined,
           picture: picture ?? undefined,
           plan,
           rows,
@@ -902,12 +905,13 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                   <span className={styles.k}>掃描方向</span>
                   <Radio.Group
                     disabled={!editable}
-                    onChange={(e) => setOneWay(e.target.value)}
+                    onChange={(e) => setDirection(e.target.value)}
                     options={[
-                      { label: '單向（由左到右；看得出問題在直條的哪一側）', value: true },
-                      { label: '來回（實際打圖的方式）', value: false },
+                      { label: '單向，左到右', value: 'lr' },
+                      { label: '單向，右到左', value: 'rl' },
+                      { label: '來回（實際打圖的方式）', value: 'both' },
                     ]}
-                    value={oneWay}
+                    value={direction}
                   />
                 </>
               )}

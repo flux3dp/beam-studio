@@ -154,8 +154,8 @@ export const generateCouponTask = async ({
   devSettings = {},
   fileOrigin,
   fixed = {},
+  direction,
   head,
-  oneWay,
   picture,
   plan,
   rows,
@@ -169,9 +169,9 @@ export const generateCouponTask = async ({
   fileOrigin: Point;
   /** values every cell shares: what earlier tests chose */
   fixed?: Record<string, number>;
+  /** how rows are swept: one way left to right, one way right to left, or alternately; the layer's default when not given */
+  direction?: 'both' | 'lr' | 'rl';
   head: Head;
-  /** rows swept one way (true) or alternately (false); left to the layer's default when not given */
-  oneWay?: boolean;
   /** the tester's image for a 'picture' coupon, as a data URL */
   picture?: string;
   plan: CouponPlan;
@@ -264,8 +264,11 @@ export const generateCouponTask = async ({
 
       writeValues(layer, { ...fixed, ...cellValues(cell.values) });
 
-      // the exporter sweeps a galvo raster one way when the layer's bi-directional switch is off
-      if (oneWay !== undefined) writeDataLayer(layer, 'biDirectional', !oneWay);
+      // the layer's One Way Engraving and Reverse Direction, which the exporter follows for a galvo raster too
+      if (direction) {
+        writeDataLayer(layer, 'oneWayEngraving', direction !== 'both');
+        writeDataLayer(layer, 'oneWayEngravingReverse', direction === 'rl');
+      }
       addCell(cell);
     });
 
