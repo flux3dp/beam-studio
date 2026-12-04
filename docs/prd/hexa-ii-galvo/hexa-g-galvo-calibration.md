@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented (unverified on hardware)，2026-10-28。PR A（BeamOS `paths` + `mb_exec`）、PR B/D（Beam Studio）、PR C（fluxghost）已寫完並通過單元測試；整條閉環尚未上機，目的是一口氣在實機驗證「用雷射頭相機取代平台掃描機」是否可行。**2026-11-20 審查拍照／拼接與 L 框出光方式，改動規劃在 §7.12，尚未實作** |
+| **Status** | Implemented (unverified on hardware)，2026-10-28。PR A（BeamOS `paths` + `mb_exec`）、PR B/D（Beam Studio）、PR C（fluxghost）已寫完並通過單元測試；整條閉環尚未上機，目的是一口氣在實機驗證「用雷射頭相機取代平台掃描機」是否可行。**2026-11-20 審查拍照／拼接與 L 框出光方式，改動規劃在 §7.12，尚未實作。2026-11-27 本輪畸變校正的測試條件見 §7.13。** |
 | **Author** | EstherFu |
 | **Created** | 2026-10-28 |
 | **Target product** | Beam Studio（desktop + web），機型 `fhx2galvo`（HEXA G） |
@@ -72,7 +72,7 @@ coupon 含 roll 後跨 ±53.39 mm，超過 `galvo_block` 預設 100×100，會�
 1. A：一鍵打出工廠流程的振鏡 coupon 與 8 個 L，筆畫方向、roll、順序與文件一致；coupon 套用畫面上的參數，不需先存檔。
 2. B：一鍵用雷射頭相機拍完 coupon 與 L 框區域，拼成床座標影像，使用者看得到拼接結果。
 3. C：fluxghost 解算出 scale_x、scale_y、skew、仿射殘差、原始誤差、validation 誤差、L 框比例尺與自我檢查、振鏡場心在 L 框中的位置。
-4. D：結果顯示在對話框內；一鍵套用建議的 scaleX / scaleY 到畫面參數；輪次歷史留在對話框內供下一輪用割線法修正斜率。
+4. D：結果顯示在對話框內；一鍵套用建議的 scaleX / scaleY 到畫面參數；輪次歷史留在對話框內供比對（建議值每輪只用當輪量測，按比例換算，§7.9）。
 5. E：一鍵打三個 100 mm 方框配龍門移動，給最終目標一個直接檢查。
 6. 每顆按鈕自理串聯／解聯與相機模式，使用者不需要記順序。
 7. 龍門往負方向移動的 backlash 補償，用旗標 gate 住。
@@ -207,7 +207,7 @@ coupon 含 roll 後跨 ±53.39 mm，超過 `galvo_block` 預設 100×100，會�
 沒有改、要留意的地方：
 
 - 修正表（`grid_field`）仍涵蓋整個場，但 node 只到 ±22（70）或 ±33（90），外插比例比 110 大：70 場鏡有 37 % 的半徑靠三次式外插（110 是 20 %）。邊緣的修正值要用方框與拼接測試實際量過才能信。
-- `SCALE_X_SLOPE`（0.007753）是在 CO2 頭 110 場鏡上量的，其他場鏡的斜率未知；「Apply suggestion」的第一輪建議值在 70／90 上可能偏，第二輪起 Y 會改用自己的割線，X 不會。
+- 建議 scale 按比例換算（§7.9），不依賴場鏡或頭別的斜率常數，70／90 同樣適用。
 
 ### 7.3 A-1「打 coupon」序列
 
@@ -224,11 +224,12 @@ coupon 含 roll 後跨 ±53.39 mm，超過 `galvo_block` 預設 100×100，會�
 ### 7.4 A-2「打 L 框」序列
 
 1. `ensureGalvoHeadDisconnected(model, { onSlow })`，沿用「解聯中」進度提示。
-2. `enterRawMode` → `rawHome` → `rawStartLineCheckMode` → 依序 `rawGcode` 送 `M136P173`、`M136P259Q15`、`M136P310Q0`、`M136P311Q1`（CO2 工作出光的四條，與 player 開 CO2 工作相同順序，韌體確認；見 §11 決策 17）→ `rawSetAirPump(true)` → `rawSetLaser({ on: true, s: 0 })`（`M3S0`；工廠腳本用 `M4`，差別只在加減速期間的功率是否隨速度變，L 臂 8 mm 在 F1200 下可忽略，先用既有 API。**2026-11-20 審查：這個判斷要改，見 §7.12.1**）。
+2. `enterRawMode` → `rawHome` → `rawStartLineCheckMode` → 依序 `rawGcode` 送 `M136P173`、`M136P259Q15`、`M136P310Q0`、`M136P311Q1`（CO2 工作出光的四條，與 player 開 CO2 工作相同順序，韌體確認；見 §11 決策 17）→ `rawGcode('M136P312Q1')`（吹氣只給噴嘴；coupon 收尾會把閥留在兩路都開的 `Q3`，2026-11-30 補）→ `rawSetAirPump(true)` → `rawSetLaser({ dynamic: true, on: true, s: 0 })`（`M4S0`，2026-11-30 起，見 §7.12.1；原為 `M3S0`：工廠腳本用 `M4`，差別只在加減速期間的功率是否隨速度變，L 臂 8 mm 在 F1200 下可忽略，先用既有 API。**2026-11-20 審查：這個判斷要改，見 §7.12.1**）。
 3. 以場心落點 C 為中心，8 個頂點 V = C + {(±70, ±70), (0, ±70), (±70, 0)}，臂長 8。每個 L：`rawMove({ f: 6000, s: 0, ...X 臂末端 })` → `rawMove({ f: 1200, s: S, ...V })` → `rawMove({ f: 1200, s: S, ...Y 臂末端 })`。S = power% × 1000（決策 2）。角上的 L 兩臂朝中心；邊中點的 L 在自己所在軸上那一臂一律朝 +，另一臂朝中心，例如 (0, +70) 是 X 臂 +8、Y 臂 −8。這個不對稱是刻意的，不要改。S0 的定位移動在 `fixBacklash` 開啟時依 §7.11 過衝。
 4. 每個 L 一筆：從第一臂末端外側 4 mm 的引入點開始出光，經臂端、頂點、另一臂端，到該臂末端外側 4 mm 的引出點才關光。控制器改雷射功率時會把龍門停下來，光束停在紙上就燒出 3–4 mm 的團；引入／引出把這兩團移到臂外，解算器只取臂上離頂點 2–6.5 mm 的那段，不受影響。雕刻速度由對話框「Feed」指定，預設 3000 mm/min：實機 0.1 % 功率在 1200 mm/min 仍切穿並留下焦痕暈，切穿本身無妨（縫就是尺），焦痕越少越好。
-5. 每趟前 `rawHome`，共 `passes` 趟；預設 1 趟。實機第二趟落在第一趟旁邊 1 到 3 mm，只多出每個 L 的鬼影。
-6. `rawSetLaser({ on: false })` → `M136P311Q0`、`M136P174` → `rawSetAirPump(false)` → `rawEndLineCheckMode` → `rawLooseMotor` → `endSubTask`。任何失敗都在 finally 做這段，每步各自 catch。8 個 L 的三個點有任何一個超出行程就在解聯前拒絕。
+5. 第一趟的第一個 L 在切之前先暖機：在自己的引入線上，於引入點與臂端外 1 mm 之間來回 `warmUpRounds` 次（對話框「Warm-up」，10 次約 60 mm；2026-11-30 改預設 0，見決策 40），結束在引入點，再照常切這個 L。暖機只燒引入線本來就會燒的那 3 mm，不在環內新增痕跡（決策 40）。
+6. 每趟前 `rawHome`，共 `passes` 趟；預設 1 趟。實機第二趟落在第一趟旁邊 1 到 3 mm，只多出每個 L 的鬼影。
+7. `rawSetLaser({ on: false })` → `M136P311Q0`、`M136P174` → `rawSetAirPump(false)` → `M136P312Q3` → `rawEndLineCheckMode` → `rawLooseMotor` → `endSubTask`。任何失敗都在 finally 做這段，每步各自 catch。8 個 L 的三個點有任何一個超出行程就在解聯前拒絕。
 
 ### 7.5 機器端：`galvo_exec.py` 新增 `op: "paths"`
 
@@ -350,8 +351,8 @@ Beam Studio 端：`camera.ts` 的 `oneShot(useLowResolution, dpmm)` 送 `require
 
 **建議值**：
 
-- scaleX_new = scaleX_old − (scale_x − 1) / 0.007753（工廠文件在 CO2 頭、fWorkSize 110 下三點實測，線性）。MOPA 頭的場鏡沒有量過：第一輪借這個斜率，從第二輪起同 scaleY 用割線；輪次歷史依對話框模組各自一份。
-- scaleY：卡上編碼未知（文件預測 94.98 卻收斂在 79.3）。第一輪借 scaleX 的斜率；從第二輪起用輪次歷史最近兩輪的割線斜率 Δscale_y / ΔscaleY。
+- 兩軸都按比例：scaleX_new = scaleX_old ÷ scale_x，scaleY_new = scaleY_old ÷ scale_y（2026-11-30 起，決策 41）。假設打出的尺寸與卡上 scale 成正比；本地有留量測的每一輪都吻合到該步修正量的約 10 %（CO2 110：+1.17 % 的改動量到 +1.06 %、+2.56 % 量到 +2.66 %；MOPA 90：77.01 → 80.53 預測 0.9998、實測 1.0038），所以每輪剩下前一輪誤差的約十分之一。
+- 原本的做法（2026-10-28 至 11-30）：X 用工廠文件的固定斜率 0.007753，Y 第一輪借用、之後用最近兩輪的割線。不再採用，理由見決策 41。
 - 其他六項不自動建議，顯示 skew 與殘差讓人判斷；旋轉放 `field.angle`，paralleX/Y 只修剪切（文件：資料決定不了兩者各自是多少，只有差是物理量）。
 
 「Apply suggestion」把 x.scale、y.scale 寫到對話框 `config` state（不是機器）；輪次歷史在 Solve 時多一列，`sent` 記的是按「Mark coupon」當下畫面上的 scale（不是 Solve 當下的）。使用者按儲存才寫機器。建議值的純函式是 `galvoCalibration/solve.ts` 的 `suggestScales`，割線斜率只在 0.001–0.1 之間才採用，否則退回借用。
@@ -397,9 +398,9 @@ Beam Studio 端：`camera.ts` 的 `oneShot(useLowResolution, dpmm)` 送 `require
 
 **改法**
 
-1. 出光改 `M4`：`rawSetLaser` 加一個模式參數（預設仍是 `M3`，其他呼叫者不變），L 框傳動態模式。即使指令延遲，龍門停下時也不出光。這一項很小，先做。
+1. 出光改 `M4`：`rawSetLaser` 加一個模式參數（預設仍是 `M3`，其他呼叫者不變），L 框傳動態模式。即使指令延遲，龍門停下時也不出光。**2026-11-30 已做**（`rawSetLaser({ dynamic })`）。
 2. 每個 L 的五筆（引入點 → 臂端 → 頂點 → 臂端 → 引出點）連續送出，最後才等確認。行號照編，只是不逐筆等。定位移動（S0）與 backlash 進場維持逐筆。
-3. 引出點那一筆之後補一筆 `S0`，不依賴下一個 L 的定位移動來關光。
+3. 引出點那一筆之後補一筆 `S0`，不依賴下一個 L 的定位移動來關光。**2026-11-30 已做**（`rawGcode('S0')`）。
 
 **要先確認**：fluxghost 的 raw 通道與韌體能不能連續收多行（一次寫入多行，或連續多次寫入而不等回覆）；行號錯位時（`ERL`）整個 L 要如何重送而不重複出光。若韌體不接受，退路是只做第 1、3 項。
 
@@ -464,6 +465,21 @@ Beam Studio 端：`camera.ts` 的 `oneShot(useLowResolution, dpmm)` 送 `require
 4. **亮度不一致的主因是逐張的曝光不同，不是固定的亮度場。** 「逐像素取中位數再除掉」在 11/04 那組沒有消掉格與格之間的亮度差，還把 node 圖樣印進了背景（圖樣在畫面上佔的比例不夠低，中位數去不掉）。黑紙那組畫面上有一條固定的反光帶，亮度場對它有效，但那一帶已經過曝、除了也救不回來。所以 7.12.3 的做法改成：**固定曝光是必要條件**（7.12.2 第 1 項）；亮度場改用一張「同曝光、空白紙」的參考照片取得，而不是從這 25 張估計；沒有參考照片時只做「每張依重疊區背景亮度配一個增益」。
 5. **整張畫面加權平均**在對位好的那組得到最均勻、沒有疊影的結果，在對位差的那組則全糊。它和 7.12.4 的特徵層合併是同一個方向；對位修好之後，像素層的平均可以當作人看的底圖。
 
+### 7.13 本輪畸變校正測試（2026-11-27）
+
+- **範圍**：用 coupon 與噴嘴 L 框量測振鏡對噴嘴座標系的畸變。場內殘差供診斷，不套用振鏡 `fieldCorrection`，也不驗證加工用的 tile 拼接策略。
+- **模組**：開發測試沒有指定模組時，使用 CO₂ 振鏡。L 框一律由噴嘴打標。
+- **試片預設**：coupon 功率 **30%**、速度 **1000 mm/s**；L 框功率 **0.1%**、進給 **3000 mm/min**，一趟。這是本輪測試條件。後續修改校正 UI 時統一速度顯示單位，依各控制介面換算（L 框 3000 mm/min = 50 mm/s）。
+- **實機基線**：首次打標前，從同一台測試機讀回雷射頭相機的 `fisheye_params.json`、測試頭的完整振鏡設定（CO₂ 為 `galvo_co2`，含場鏡、軸向、角度、場內位移與畸變係數），以及 `toolhead_shift` 裡該模組的 X/Y 位移。保留機器識別與讀取時間。既有的 `cam/fetch_params.py` 與 `cam/get_config.py` 可讀回原始值；缺值或讀取失敗要標記，避免把 UI 的回退預設或舊量測當成這輪起始值。
+
+#### 候選流程的離線驗證
+
+- `tools/galvo_calibration/replay.py` 讀 `Capture` 已經留下的 `capture.json`、各張完整的 remap 影像及 `stitched.png`。每張照片先獨立量測環中心與 L 頂點，由拍照站位和透視格換成床座標，再按畫面位置與辨識品質合併重複觀測。輸出現行拼接圖解算、候選方法的尺度／角度／場心／殘差、各點的觀測數和分散度。可另給同一張試片的平板掃描作比較。這階段沿用 Capture 的重映射，測試移除像素硬貼帶來的影響；原始 JPEG 投影和相機殘差模型留到有同輪相機參數時驗證。
+- **半張 A4 候選版面**：紙上放 coupon 與右中、右下、下中三個 L，固定木板保留其餘五個。位置都以同一個場心為基準。110 場鏡的 coupon 含引入／引出約到 ±53.39 mm，紙上 L 的最大 X/Y 為 +70 mm。木板 L 的筆畫最近到 x 或 y = −58 mm（含 4 mm 引入／引出）。紙張上緣與左緣可從約 −56.5 mm 開始試擺，先確認實機包絡、裝夾重現性，以及紙面與木板標記是否近乎同高。
+- **驗證**：先用已留底的八點試片比較全 8 點與「左上 5 點擬合、右下 3 點保留驗證」；同紙資料只能驗證取點幾何。混材上機後用同樣的留出測試，比較斜向拍攝造成的平面高度偏差及重裝後的座標重現性。三個紙上點剛好能解出仿射，沒有擬合殘差可做自我檢查。缺少足夠觀測時回報缺點，保留先前設定。
+- **離線結果**（2026-11-27）：`20261029-150837` 的現行法回 `GRID_INVALID`；逐張法取得 81 個 node 與 8 個 L，但全八點尺規 RMS 0.64 mm，五點擬合的右下三點盲測 RMS 1.41 mm、最大 1.99 mm。這組仍不通過初篩；要驗證半張 A4 加木板的精度，還需新試片與同輪實機基線。
+- **改動範圍**：新增獨立離線腳本，讀既有留底格式，直接重用 fluxghost 解算函式。Beam Studio 與 fluxghost 的既有呼叫者及產出格式照舊。
+
 ## 8. Data contracts
 
 - **Beam Studio → 機器（control_task）**：`galvo_exec <json>`，新 op `paths`（§7.5）；`mb_exec <gcode>` 立即回 `ok` / `error busy running` / `fail BAD_ARGS`，完成走 `get_result`，回 `ok[ <lines>]` 或 `fail <line>`（§7.5b）；`get_result` 語意不變。
@@ -488,7 +504,7 @@ Beam Studio 端：`camera.ts` 的 `oneShot(useLowResolution, dpmm)` 送 `require
 4. **PR D（beam-studio，B + C + D）**：✅ 同上。
 5. 實機驗證順序：PR A+B 打一張紙 → 送掃描機跑工廠腳本（S3 的基準）→ PR C+D 拍照解算 → 比對 → 決定相機路徑是否成立（決策 8）→ 迭代到收斂 → 拼接驗證。
 6. 體驗後決定決策 6，再決定正式版 UI 的 PRD 要擴寫本份還是另開。
-7. **PR E（beam-studio，§7.12.1）**：L 框改 `M4`、每個 L 一次送完。未實作。先確認 raw 通道能否連續收多行。
+7. **PR E（beam-studio，§7.12.1）**：L 框改 `M4`、每個 L 一次送完。`M4` 與補 `S0` 已實作（2026-11-30，未上機）；一次送完未實作，先確認 raw 通道能否連續收多行。
 8. **PR F（beam-studio，§7.12.2～7.12.3）**：拍照固定曝光、backlash 進場、確認停穩、亮度場校正、羽化。未實作。不動 fluxghost 的解算器。
 9. **PR G（fluxghost + beam-studio，§7.12.4）**：多張照片的特徵層合併與相機殘差表。先離線驗證，再決定做不做（決策 38）。
 
@@ -502,10 +518,10 @@ Beam Studio 端：`camera.ts` 的 `oneShot(useLowResolution, dpmm)` 送 `require
 6. 正式版 UI：開發期放振鏡設定；正式版傾向沿用相機校正、模組校正的獨立分步驟彈窗。體驗 dev 版後決定。
 7. backlash 過衝量 5 mm 與旗標是否進正式版：待機構確認。
 8. 拍照路徑：先做「高 DPMM 重映射 + 中央 patch 拼接」（§7.6）；L 框自我檢查過不了時，改成「原始影像找特徵、逐點經相機模型映射到床座標」（§12）。由 S3 的比對結果決定。
-9. scaleY 斜率：第一輪借 scaleX 的 0.007753，之後用割線。若兩輪後仍不收斂，改成一次只動 scaleY 做特性化。
+9. ~~scaleY 斜率：第一輪借 scaleX 的 0.007753，之後用割線~~（2026-11-30 由決策 41 取代：兩軸都按比例）。
 10. 相機門檻值：工廠的綠色通道 > 150 與 L 框門檻序列是掃描機的；相機的白平衡與曝光不同，`thresholds` 先開成參數，實機拍一張後定預設值。曝光是否要固定（`v4l2` exposure）一併看。
 11. 拼接驗證的量測：目視／尺量先行；若要相機量，拍兩條共用邊各一張 20 px/mm 近拍，量邊的偏移即可，用 §7.8 的直線擬合就能做。
-12. MOPA 頭的三個未知數：氣閥 `M136P312Q2` 是否也供 MOPA 頭、打紙的建議功率與速度、scaleX 斜率是否與 CO2 的 0.007753 相近。流程不因此分支，實測後只改常數與說明文字。預設模組偏移 `moduleOffsets.ts:40-42` 兩顆頭都還是佔位，§7.8 第 6 步量到的 `field_center_mm` 可回填。
+12. MOPA 頭的三個未知數：氣閥 `M136P312Q2` 是否也供 MOPA 頭、打紙的建議功率與速度、scaleX 斜率是否與 CO2 的 0.007753 相近（2026-11-30：不相近，兩輪量到 X 1.35 %、Y 1.46 %／單位，接近比例；見決策 41）。流程不因此分支，實測後只改常數與說明文字。預設模組偏移 `moduleOffsets.ts:40-42` 兩顆頭都還是佔位，§7.8 第 6 步量到的 `field_center_mm` 可回填。
 13. `M136P311` 無 Q 的回報字串：文件寫 `Open laser: …, Enclosed laser: …`，值的寫法未知；目前接受 on / 1 / en… / true / high 開頭，實機看一次後收緊。
 14. `invert` 先驗的語意（§7.8）與 20 px/mm 全幅重映射的記憶體：第一張實機 coupon 確認；identity 小環找得到時先驗不會用到。
 15. ~~相機 EXIF 方向旗標~~（2026-10-29 決定）：HEXA II Galvo 頭的相機倒裝，機器端只在 JPEG 加 EXIF Orientation=3 不轉像素（`fluxmonitor/hal/camera/orientation.py`）。fluxghost 原本只有預覽路徑套 `exif_transpose`，`camera-calibration` / `camera-transform` / `opencv` 都解到倒轉的像素，相機校正算出的 k/d/rvec/tvec 與預覽不相容。改為所有讀相機像素的端點都走 `utils/camera/general.py` 的 `open_frame`（fluxghost `e26a188`）。在此之前在這顆頭上做的相機校正參數要重做（主點鏡像）。
@@ -570,23 +586,25 @@ Beam Studio 端：`camera.ts` 的 `oneShot(useLowResolution, dpmm)` 送 `require
     - **最終參數**：scale **87.14 / 79.00**、桶形 **0.93648 / 1.02886**、平行四邊形 **1.00413 / 1**、梯形 **1.001 / 1.005**、angle **−0.14**、區域偏移 (−3, 0)、Invert X/Y 開、field 110、模組偏移 **(96.28, −12.66)**。都在已量過的範圍內插，預測殘差：旋轉 < 0.01°、兩個梯形項 ≤ 0.02 mm、±50 邊 ≤ 0.02 mm、場心 ±0.2 mm（龍門重現性）。
     - 八項修不到的：f-theta 三次項 X³ / Y³ 0.46 / 0.48 mm@44（六張一致），±50 邊對準時場中段 ±29 mm 處短約 0.3 mm；要再進一步得寫 9×9 網格表。node 量到的 skew 0.06–0.20°，但方框四角的直角誤差只有 0.02–0.06°，平行四邊形不動。
 
-35. L 框出光改 `M4`（§7.12.1）：要韌體確認 `M4` 在這台機器的 raw 模式下確實是隨速度調功率、停下時為 0。2026-11-20 提出，待確認。
+35. ~~L 框出光改 `M4`~~（§7.12.1，2026-11-30 決定：改）：要韌體確認 `M4` 在這台機器的 raw 模式下確實是隨速度調功率、停下時為 0。2026-11-20 提出，待確認。2026-11-30 查主機板原始碼（`Ador_STM32F4_grblHAL` `galvo-merge-bb2` `0dd986a`，grbl 子模組 `9424e87`）：HX2 的編譯設定 `DEFAULT_LASER_MODE=1`（`platformio.ini:308`），CO2 的 PWM spindle `cap.laser = On`（`Src/driver.c:3945`）；雷射模式下 `M4` 設 `is_rpm_rate_adjusted`，功率隨當下速度變（`grbl/gcode.c:3002`），每段移動結束時把 PWM 關掉（`grbl/stepper.c:459`）。`M3` 沒有這段，停下時維持 S。剩下要在機器上確認 `$32` 沒被改成非雷射模式。機器讀回 `$32=1`（使用者 2026-11-30），確認是雷射模式。
 36. 每個 L 一次送完（§7.12.1）：fluxghost raw 通道與韌體能否連續收多行、`ERL` 時如何重送。不行的話只做 `M4` 與補 `S0`。
 37. 拍照用的曝光值（§7.12.2）：沿用相機目前的值，還是訂一個校正專用的固定值？紙的顏色（牛皮紙／白紙，決策 29）會影響最佳值。
 38. 多張照片的特徵層合併（§7.12.4）要不要做進流程：等離線驗證和掃描機基準的比較結果。
 39. 瞄準點（`CAPTURE_AIM_INSET_MM` = 60、上下置中）是否改到使用者觀察到的「右上偏中間」：等 §7.12.4 的殘差表，用實測決定，不先改常數。
+40. ~~L 框前幾個 L 的殘影~~（2026-11-30 決定）：黑紙、0.1 % 時前四個 L 有明顯殘影，與決策 22 的前三個糊痕相同（玻璃管頭幾筆不穩），決策 28 拿掉暖機後復發。改在第一個 L 的引入線上暖機（§7.4 步驟 5），不在環外打東西；同時把吹氣切到噴嘴（`M136P312Q1`）。2026-11-30 上機：殘影仍在但輕很多，L 從切穿變成白線；推測主要來自吹氣，暖機預設改 0（欄位保留）。
+41. ~~scale 建議值的換算~~（2026-11-30 決定：每輪都按比例）。工廠斜率 0.007753 的出處是 `correction.html`「scaleX 的換算」：「在 fWorkSize 110 下量了三個點（不修正、87.0、89.0）」。三點之一「不修正」是 identity grid 模式，不是某個 scaleX 值，放不上同一條線；各點的量測值也沒有留下，無法重算；同文件的「歸零值約 86.5」若照比例應是 1/86.5 ≈ 0.0116。本地有量測的資料：CO2 兩輪割線 X 1.03 %、Y 1.31 %／單位（決策 30），CO2 方框約 1.25 %（決策 32→33），MOPA 90 兩輪 X 1.35 %、Y 1.46 %（2026-11-30 手機照片經 AprilTag 拉正），全部在比例（1/scale）的 ±10 % 內，沒有一組接近 0.78 %。割線也不用：收斂後每輪只改 0.1–0.2 單位，分子分母都是雜訊等級的差，斜率可能差數倍。
 
 ## 12. Risks & follow-ups
 
 **待修（2026-10-30 記錄，下週處理）**
 
-- 按 Solve 後區塊整個崩掉：`TypeError: value.toFixed is not a function`（`GalvoCalibrationBlock.tsx` 驗證環那一列）。`solve.ts` 的 `SolveResult` 把 `validation_affine` / `validation_bilinear` 寫成 `number`，fluxghost 實際回傳 `{rms, max, count}`（`galvo_coupon.py` 的結果組裝）。改型別並在表格取 `.rms` / `.max`，加一個用真實回傳形狀的 spec。
+- ~~按 Solve 後區塊整個崩掉：`TypeError: value.toFixed is not a function`（`GalvoCalibrationBlock.tsx` 驗證環那一列）。`solve.ts` 的 `SolveResult` 把 `validation_affine` / `validation_bilinear` 寫成 `number`，fluxghost 實際回傳 `{rms, max, count}`（`galvo_coupon.py` 的結果組裝）。改型別並在表格取 `.rms` / `.max`，加一個用真實回傳形狀的 spec。~~ 2026-11-30 已修：型別改為 `SolveValidation`，表格用 `formatValidation`；數字一律經 `formatSolverNumber`，非數字顯示「—」而不是丟例外。`solve.spec.ts` 用真實回傳形狀測。
 - 100 mm 方框的上邊壓到 identity 小環，identity 找不到。正放掃描仍可解（invert 推方向），但轉過的掃描會失去方向依據。修法二選一：方框改打 98 mm，或解算時先把方框的四條長直線從振鏡遮罩裡扣掉。
 
 **本 PRD 的風險**
 
 - **拼接圖的亮度與錯位（2026-11-20）**：實機上 25 張照片的曝光與陰影不一致、邊緣模糊且偏移，原因與對策在 §7.12.2～7.12.4；拍照的移動沒有做 backlash 進場也是錯位來源之一。
-- **L 框出光時龍門停下（2026-11-20，安全）**：實機出現過「出光並停留」，原因與對策在 §7.12.1。改好之前打 L 框時要有人在旁邊。
+- **L 框出光時龍門停下（2026-11-20，安全）**：實機出現過「出光並停留」，原因與對策在 §7.12.1。改好之前打 L 框時要有人在旁邊。2026-11-30 改為 `M4` 並在每個 L 後補 `S0`，停下時不出光；每個 L 仍逐筆等確認（決策 36），上機確認前仍維持有人在旁。
 - **相機精度不夠**（最大）：原生 5 到 7 px/mm，加上魚眼與透視校正的殘差。拼接影像的誤差有兩種來源：每格內的局部殘差（patch 只取 50 mm 中央以壓低）與格與格之間的相對位置誤差（由龍門定位精度決定，與最終目標「振鏡對齊龍門 mm」反而是同一個參考）。L 框自我檢查是判準。備案：在原始影像上找特徵，用 fluxghost 既有的 `calculate_regional_perspective_points` 逐點映射，不做影像重採樣；代價是解算要重寫成點集版本。
 - **修正值無法一次到位**：八項只有 scaleX 有公式；工廠紀錄三輪才收斂。流程設計成迭代，但每輪要換紙、重打、重拍，約 10 分鐘。
 - **scale 的中性值**：工廠文件實測 scaleX 歸零值約 86.5，Beam Studio 預設 100 會放大約 10%；第一輪的 coupon 會比較大，仍在卡的指令範圍內，但靠近 110 場鏡的可用邊緣。
@@ -616,7 +634,7 @@ Beam Studio 端：`camera.ts` 的 `oneShot(useLowResolution, dpmm)` 送 `require
 - `camera.spec.ts`：`getPhotoFromMachine()` 送 `require_frame`，`{ dpmm: 20 }` 送 `require_frame d20`。
 - 拍照拼接的純函式 spec：25 個拍照點的座標與順序；patch 貼圖的床座標 → canvas px 換算；超出行程 5 mm 的判定。
 - `open-cv.spec.ts`：`solveGalvoCoupon` 的指令字串與 `fail` 轉成錯誤。
-- 建議值的純函式 spec：scaleX 公式；scaleY 第一輪借斜率、第二輪割線；歷史不足兩輪時退回借斜率。
+- 建議值的純函式 spec：兩軸各自 送出值 ÷ 實測值；量測為 null 時不給建議；以 2026-11-30 MOPA 第二輪的實測重現 80.23 / 73.45。
 - `GalvoSettings` spec：旗標決定區塊顯示，CO2 與 MOPA 兩個 `module` 都顯示；站位超出行程時按鈕停用；Solve / Apply 的啟用條件；以 `GALVO_MOPA` 開啟時 `connectGalvoHead`、`galvoPaths`、`galvoFrame` 收到的 `module` 都是 MOPA，站位用 MOPA 的偏移算。
 - BeamOS：`galvo_exec` 的 `paths` 展開、lead 方向、preview 分支不含 `ENABLE_LASER`。
 - fluxghost：合成 coupon 影像的解算回到已知仿射（§7.8）；`RULER_INVALID` 路徑；`require_frame d20` 輸出尺寸；`ws_smoke` 全綠。

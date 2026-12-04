@@ -1376,7 +1376,7 @@ class DeviceMaster {
     return controlSocket.addTask(controlSocket.rawLooseMotor, fcodeVersion);
   }
 
-  async rawSetLaser(args: { on: boolean; s?: number }) {
+  async rawSetLaser(args: { dynamic?: boolean; on: boolean; s?: number }) {
     const controlSocket = await this.getControl();
 
     return controlSocket.addTask(controlSocket.rawSetLaser, args);

@@ -234,6 +234,29 @@ export const L_FRAME_MARK_FEEDRATE = 3000;
 const L_FRAME_LEAD_MM = 4;
 
 /**
+ * The CO2 glass tube does not lase steadily for its first few strokes: on the machine the first
+ * three or four L marks came out as wide faint smears with no line in them, and a warm-up stroke
+ * before the first L cured it (10fdaadc6). That warm-up ran outside the ruler's ring and was taken
+ * out on request, so this one stays on the first L's own lead-in, which the stroke burns anyway:
+ * back and forth between the lead-in point and 1 mm short of the arm tip, `rounds` times.
+ *
+ * Ten rounds of that 3 mm span is the 60 mm the earlier 30 mm back-and-forth fired for. Off by
+ * default: on black paper the first run with it (2026-11-30) still showed the smears, and routing
+ * the air to the nozzle looked like the change that mattered.
+ */
+export const L_FRAME_WARM_UP_ROUNDS = 0;
+
+const L_FRAME_WARM_UP_SHORT_OF_TIP_MM = 1;
+
+/**
+ * Route the air to the nozzle before running the pump. The coupon leaves the valve with both
+ * routes open (M136P312Q3), which splits the flow between the nozzle and the galvo head; the
+ * player routes it to the nozzle (M136P312Q1) for every CO2 job and this does the same.
+ */
+const L_FRAME_AIR_TO_NOZZLE = 'M136P312Q1';
+const AIR_ROUTE_BOTH = 'M136P312Q3';
+
+/**
  * The S word at 100% power. It is the controller's $30, which Beam Studio has no way to read;
  * 1000 is assumed until measured (PRD §11 decision 2).
  */
@@ -262,12 +285,15 @@ export const markLFrame = async ({
   onStep,
   passes,
   power,
+  warmUpRounds = L_FRAME_WARM_UP_ROUNDS,
 }: Omit<MarkSite, 'offsets'> & {
   /** Marking feed rate, mm/min. */
   feedrate?: number;
   onStep?: OnStep;
   passes: number;
   power: number;
+  /** Back-and-forth rounds on the first L's lead-in before it is cut; 0 for none. */
+  warmUpRounds?: number;
 }): Promise<void> => {
   const { minX, minY } = getGantryTravelRange(model);
   const marks = buildLFrameMarks(center).map((mark) => ({
@@ -287,6 +313,7 @@ export const markLFrame = async ({
   let lineCheck = false;
   let laserMode = false;
   let pump = false;
+  let airRouted = false;
 
   try {
     await deviceMaster.enterRawMode();
@@ -294,9 +321,16 @@ export const markLFrame = async ({
     lineCheck = true;
     laserMode = true;
     await enableCo2(() => deviceMaster.rawHome(), onStep);
+    await deviceMaster.rawGcode(L_FRAME_AIR_TO_NOZZLE);
+    airRouted = true;
     await deviceMaster.rawSetAirPump(true);
     pump = true;
-    await deviceMaster.rawSetLaser({ on: true, s: 0 });
+    // M4, not M3: every stroke is sent a line at a time and waits for the board's line-check
+    // reply before the next, so the gantry can come to a stop mid-L while the next line is on its
+    // way. Under M3 the beam stays on over the stopped gantry (that is the "fires and sits there"
+    // the machine has shown); under M4 the power follows the speed and is 0 when stopped. Needs
+    // the controller in laser mode, $32=1, which the HX2 build defaults to (PRD §11 decision 35).
+    await deviceMaster.rawSetLaser({ dynamic: true, on: true, s: 0 });
 
     for (let pass = 0; pass < passes; pass += 1) {
       onStep?.(`Cutting the L frame, pass ${pass + 1}/${passes}`);
@@ -305,15 +339,39 @@ export const markLFrame = async ({
 
       let from: GalvoPoint = { x: 0, y: 0 };
 
-      for (const { end, leadIn, leadOut, start, vertex } of marks) {
+      for (const [index, { end, leadIn, leadOut, start, vertex }] of marks.entries()) {
         for (const point of approachPoints(leadIn, { fix: fixBacklash, from, min: { x: minX, y: minY } })) {
           await deviceMaster.rawMove({ f: L_FRAME_TRAVEL_FEEDRATE, s: 0, x: point.x, y: point.y });
+        }
+
+        if (pass === 0 && index === 0 && warmUpRounds > 0) {
+          onStep?.('Warming the CO2 laser up on the first lead-in');
+
+          // turns 1 mm short of the arm tip and ends on the lead-in point, where the stroke starts
+          const turn = beyond(vertex, start, L_FRAME_WARM_UP_SHORT_OF_TIP_MM);
+
+          for (let round = 0; round < warmUpRounds; round += 1) {
+            await deviceMaster.rawMove({ f: feedrate, s, x: turn.x, y: turn.y });
+            await deviceMaster.rawMove({ f: feedrate, s, x: leadIn.x, y: leadIn.y });
+          }
+
+          // Back on the lead-in having come from the arm side. Re-approach if that is the wrong
+          // side for the backlash fix, so the first L lands where it would have without the warm-up.
+          for (const point of approachPoints(leadIn, { fix: fixBacklash, from: turn, min: { x: minX, y: minY } })) {
+            if (point.x === leadIn.x && point.y === leadIn.y) continue;
+
+            await deviceMaster.rawMove({ f: L_FRAME_TRAVEL_FEEDRATE, s: 0, x: point.x, y: point.y });
+            await deviceMaster.rawMove({ f: L_FRAME_TRAVEL_FEEDRATE, s: 0, x: leadIn.x, y: leadIn.y });
+          }
         }
 
         // one stroke, lead-in to lead-out: the beam comes on and goes off beyond the arms
         for (const point of [start, vertex, end, leadOut]) {
           await deviceMaster.rawMove({ f: feedrate, s, x: point.x, y: point.y });
         }
+
+        // the beam off here, rather than with the next L's travel line whenever that arrives
+        await deviceMaster.rawGcode('S0');
 
         from = leadOut;
       }
@@ -333,6 +391,9 @@ export const markLFrame = async ({
       if (laserMode) for (const line of CO2_WORK_OFF) await tidy(() => deviceMaster.rawGcode(line));
 
       if (pump) await tidy(() => deviceMaster.rawSetAirPump(false));
+
+      // back to both routes open, which is how the coupon leaves the valve
+      if (airRouted) await tidy(() => deviceMaster.rawGcode(AIR_ROUTE_BOTH));
 
       if (lineCheck) await tidy(() => deviceMaster.rawEndLineCheckMode());
 

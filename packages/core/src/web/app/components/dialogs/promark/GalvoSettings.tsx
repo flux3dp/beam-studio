@@ -307,7 +307,6 @@ export const GalvoSettings = ({ device, initData, initOffsets, module, onClose }
             offsets={offsets}
             onApplyGrid={applyGrid}
             onApplyScales={applyScales}
-            parameters={parameters}
             pending={isPreviewing ? 'preview' : pending}
             run={run}
           />

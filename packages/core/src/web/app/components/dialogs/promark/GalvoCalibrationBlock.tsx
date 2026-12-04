@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button, Checkbox, Flex, InputNumber } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import UnitInput from '@core/app/widgets/UnitInput';
 import getOpenCV from '@core/helpers/api/open-cv';
@@ -12,6 +14,7 @@ import type { CapturedCoupon } from '@core/helpers/device/galvoCalibration/captu
 import { CAPTURE_AIM_INSET_MM } from '@core/helpers/device/galvoCalibration/captureGrid';
 import {
   L_FRAME_MARK_FEEDRATE,
+  L_FRAME_WARM_UP_ROUNDS,
   markCoupon,
   markLFrame,
   markSquare,
@@ -24,15 +27,19 @@ import type { CalibrationRound, ScaleSuggestion, SolveResult } from '@core/helpe
 import {
   buildSolveParams,
   composeFieldCorrection,
+  formatSolverNumber,
+  formatValidation,
   gridMaxShift,
   suggestScales,
 } from '@core/helpers/device/galvoCalibration/solve';
 import type { GalvoConfig, GalvoFieldCorrection, GalvoModule } from '@core/helpers/device/galvoConfig';
 import { COUPON_GRID_BY_FIELD, galvoBlockMm } from '@core/helpers/device/galvoCoupon';
 import type { GalvoPoint } from '@core/helpers/device/galvoExec';
+import i18n from '@core/helpers/i18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import blockStyles from './Block.module.scss';
+import { getGalvoCalibrationStrings } from './galvoCalibrationStrings';
 import type { GalvoAction } from './GalvoManualBlock';
 import type { MarkParameters } from './ParametersBlock';
 
@@ -46,15 +53,25 @@ interface Props {
   onApplyGrid: (correction: GalvoFieldCorrection | null) => void;
   /** Apply the suggested scales to the settings on screen (not to the machine). */
   onApplyScales: (scales: { scaleX: number; scaleY: number }) => void;
-  parameters: MarkParameters;
   pending: GalvoAction | null;
   run: (action: GalvoAction, label: string, body: () => Promise<void>) => Promise<void>;
 }
 
 const DEFAULT_CENTER: GalvoPoint = { x: 100, y: 100 };
 
-const fmt = (value: null | number | undefined, digits = 4): string =>
-  value === null || value === undefined ? '—' : value.toFixed(digits);
+const fmt = formatSolverNumber;
+
+/**
+ * What the galvo marks (coupon, square, stitch test) start with on each head; the operator can
+ * change them here without touching the mark parameters of the dialog above.
+ */
+const GALVO_MARK_DEFAULTS: Record<GalvoModule, MarkParameters> = {
+  [LayerModule.GALVO_CO2]: { power: 30, speed: 500 },
+  [LayerModule.GALVO_MOPA]: { power: 20, speed: 100 },
+};
+
+/** The nozzle's L frame: power %, speed mm/s (the gantry is driven in mm/min, so ×60). */
+const L_FRAME_DEFAULTS = { passes: 1, power: 0.1, speedMmS: L_FRAME_MARK_FEEDRATE / 60 };
 
 /**
  * The field-lens calibration loop (PRD docs/prd/hexa-ii-galvo/hexa-g-galvo-calibration.md): mark
@@ -72,13 +89,14 @@ const GalvoCalibrationBlock = ({
   offsets,
   onApplyGrid,
   onApplyScales,
-  parameters,
   pending,
   run,
 }: Props): React.JSX.Element => {
   const model = device.model as WorkAreaModel;
+  const ts = useMemo(() => getGalvoCalibrationStrings(i18n.getActiveLang()), []);
   const [center, setCenter] = useState<GalvoPoint>(DEFAULT_CENTER);
-  const [lFrame, setLFrame] = useState({ feedrate: L_FRAME_MARK_FEEDRATE, passes: 1, power: 3 });
+  const [galvoMark, setGalvoMark] = useState<MarkParameters>(GALVO_MARK_DEFAULTS[module]);
+  const [lFrame, setLFrame] = useState({ ...L_FRAME_DEFAULTS, warmUpRounds: L_FRAME_WARM_UP_ROUNDS });
   /** The result on screen is a photograph loaded from a file, not a capture: solved as one. */
   const [isPhotograph, setIsPhotograph] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -116,6 +134,9 @@ const GalvoCalibrationBlock = ({
     [center, model, offsets, squareMm],
   );
 
+  // a different head starts from its own defaults
+  useEffect(() => setGalvoMark(GALVO_MARK_DEFAULTS[module]), [module]);
+
   // Object URLs are only released here; the results they show outlive the actions that made them.
   useEffect(
     () => () => {
@@ -152,10 +173,10 @@ const GalvoCalibrationBlock = ({
   };
 
   const site = { center, fixBacklash, model, offsets };
-  const { power, speed } = parameters;
+  const { power, speed } = galvoMark;
 
   const handleCoupon = () =>
-    run('coupon', 'Mark coupon', () =>
+    run('coupon', ts.markCoupon, () =>
       withStep(async () => {
         await markCoupon({ ...site, config, module, onStep: setStep, power, speed });
         markedWith.current = {
@@ -167,25 +188,26 @@ const GalvoCalibrationBlock = ({
     );
 
   const handleSquare = () =>
-    run('square', 'Mark square', () =>
+    run('square', ts.markSquareAction, () =>
       withStep(() => markSquare({ ...site, config, module, onStep: setStep, power, speed })),
     );
 
   const handleLFrame = () =>
-    run('lframe', 'Mark L frame', () =>
+    run('lframe', ts.markLFrame, () =>
       withStep(() =>
         markLFrame({
           ...site,
-          feedrate: lFrame.feedrate,
+          feedrate: Math.round(lFrame.speedMmS * 60),
           onStep: setStep,
           passes: lFrame.passes,
           power: lFrame.power,
+          warmUpRounds: lFrame.warmUpRounds,
         }),
       ),
     );
 
   const handleCapture = () =>
-    run('capture', 'Capture', () =>
+    run('capture', ts.capture, () =>
       withStep(async () => {
         cancelRequested.current = false;
 
@@ -196,7 +218,7 @@ const GalvoCalibrationBlock = ({
           center,
           isCancelled: () => cancelRequested.current,
           model,
-          onProgress: (done, total) => setStep(`Capturing ${done}/${total} (Esc to stop)`),
+          onProgress: (done, total) => setStep(sprintf(ts.capturing, done, total)),
           onStep: setStep,
           onWarning: (message) => setCaptureWarnings((warnings) => [...warnings, message]),
         });
@@ -223,7 +245,7 @@ const GalvoCalibrationBlock = ({
       const img = new Image();
 
       img.onload = () => resolve({ height: img.naturalHeight, width: img.naturalWidth });
-      img.onerror = () => reject(new Error('Not an image'));
+      img.onerror = () => reject(new Error(ts.notAnImage));
       img.src = url;
     });
     const pxPerMm = Math.max(width, height) / 250;
@@ -243,11 +265,11 @@ const GalvoCalibrationBlock = ({
   };
 
   const handleSolve = () =>
-    run('solve', 'Solve', () =>
+    run('solve', ts.solve, () =>
       withStep(async () => {
         if (!captured) return;
 
-        setStep('Solving');
+        setStep(ts.solving);
 
         const params = buildSolveParams(captured, config, { center, photograph: isPhotograph });
         let answer: { annotated: Blob | null; result: SolveResult };
@@ -276,7 +298,7 @@ const GalvoCalibrationBlock = ({
           sent,
         };
 
-        setSolved({ result, suggestion: suggestScales(round, rounds) });
+        setSolved({ result, suggestion: suggestScales(round) });
         setRounds((cur) => [...cur, round]);
         setAnnotatedUrl(annotated ? URL.createObjectURL(annotated) : null);
       }),
@@ -306,7 +328,7 @@ const GalvoCalibrationBlock = ({
   };
 
   const handleStitch = () =>
-    run('stitch', 'Stitch test', () =>
+    run('stitch', ts.stitchTest, () =>
       withStep(() => stitchTest({ ...site, config, module, onStep: setStep, power, speed })),
     );
 
@@ -318,11 +340,17 @@ const GalvoCalibrationBlock = ({
   const result = solved?.result;
   const suggestion = solved?.suggestion;
 
+  const moduleName = module === LayerModule.GALVO_MOPA ? ts.mopaGalvo : ts.co2Galvo;
+  const galvoDefaults = GALVO_MARK_DEFAULTS[module];
+  const grid = config.fieldCorrection;
+
   return (
     <Flex className={classNames(blockStyles.block, blockStyles['full-row'])} gap={8} vertical>
-      <div className={blockStyles.title}>Calibration (dev)</div>
+      <div className={blockStyles.title}>{ts.title}</div>
+
+      <div className={blockStyles.subtitle}>{ts.position}</div>
       <Flex align="center" gap={16} wrap>
-        <span>Field centre on bed</span>
+        <span>{ts.fieldCenterOnBed}</span>
         {(['x', 'y'] as const).map((axis) => (
           <Flex align="center" className={blockStyles.row} gap={8} key={axis}>
             <span className={blockStyles.label}>{axis.toUpperCase()}</span>
@@ -341,7 +369,48 @@ const GalvoCalibrationBlock = ({
           </Flex>
         ))}
         <span data-testid="calibration-station" style={problem ? { color: '#d4380d' } : undefined}>
-          Gantry station: ({station.x}, {station.y}){problem ? ` — ${problem}` : ''}
+          {sprintf(ts.gantryStation, station.x, station.y)}
+          {problem ? ` — ${problem}` : ''}
+        </span>
+      </Flex>
+      <Flex align="center" gap={8} wrap>
+        <Checkbox checked={fixBacklash} data-testid="fix-backlash" onChange={(e) => toggleFix(e.target.checked)}>
+          {ts.fixBacklash}
+        </Checkbox>
+        <span className={blockStyles.hint}>{ts.fixBacklashHint}</span>
+      </Flex>
+
+      <div className={blockStyles.subtitle}>{ts.galvo}</div>
+      <Flex align="center" gap={16} wrap>
+        <Flex align="center" className={blockStyles.row} gap={8}>
+          <span className={blockStyles.label}>{ts.power}</span>
+          <InputNumber
+            addonAfter="%"
+            className={blockStyles.input}
+            data-testid="galvo-mark-power"
+            max={100}
+            min={0}
+            onChange={(value) => setGalvoMark({ ...galvoMark, power: value ?? galvoDefaults.power })}
+            size="small"
+            value={galvoMark.power}
+          />
+        </Flex>
+        <Flex align="center" className={blockStyles.row} gap={8}>
+          <span className={blockStyles.label}>{ts.speed}</span>
+          <InputNumber
+            addonAfter="mm/s"
+            className={blockStyles.input}
+            data-testid="galvo-mark-speed"
+            max={10000}
+            min={1}
+            onChange={(value) => setGalvoMark({ ...galvoMark, speed: value ?? galvoDefaults.speed })}
+            precision={0}
+            size="small"
+            value={galvoMark.speed}
+          />
+        </Flex>
+        <span className={blockStyles.hint}>
+          {sprintf(ts.moduleDefault, moduleName, galvoDefaults.power, galvoDefaults.speed)}
         </span>
       </Flex>
       <Flex align="center" gap={8} wrap>
@@ -352,7 +421,7 @@ const GalvoCalibrationBlock = ({
           onClick={handleCoupon}
           size="small"
         >
-          Mark coupon
+          {ts.markCoupon}
         </Button>
         <Button
           data-testid="mark-square"
@@ -361,47 +430,53 @@ const GalvoCalibrationBlock = ({
           onClick={handleSquare}
           size="small"
         >
-          Mark {squareMm} mm square
+          {sprintf(ts.markSquare, squareMm)}
         </Button>
-        <span>(mark parameters above; factory used 25% / 500 mm/s)</span>
         <Button
-          data-testid="mark-lframe"
-          disabled={busy}
-          loading={pending === 'lframe'}
-          onClick={handleLFrame}
+          data-testid="stitch-test"
+          disabled={busy || Boolean(stitchProblem)}
+          loading={pending === 'stitch'}
+          onClick={handleStitch}
           size="small"
+          title={stitchProblem ?? undefined}
         >
-          Mark L frame
+          {ts.stitchTest}
         </Button>
+      </Flex>
+
+      <div className={blockStyles.subtitle}>{ts.nozzle}</div>
+      <Flex align="center" gap={16} wrap>
         <Flex align="center" className={blockStyles.row} gap={8}>
-          <span className={blockStyles.label}>Power</span>
+          <span className={blockStyles.label}>{ts.power}</span>
           <InputNumber
             addonAfter="%"
-            className={classNames(blockStyles.input, blockStyles.short)}
+            className={blockStyles.input}
             data-testid="lframe-power"
             max={100}
             min={0}
             onChange={(value) => setLFrame({ ...lFrame, power: value ?? 0 })}
+            precision={1}
             size="small"
+            step={0.1}
             value={lFrame.power}
           />
         </Flex>
         <Flex align="center" className={blockStyles.row} gap={8}>
-          <span className={blockStyles.label}>Feed</span>
+          <span className={blockStyles.label}>{ts.speed}</span>
           <InputNumber
-            addonAfter="mm/min"
-            className={classNames(blockStyles.input, blockStyles.short)}
-            data-testid="lframe-feedrate"
-            max={6000}
-            min={100}
-            onChange={(value) => setLFrame({ ...lFrame, feedrate: value ?? L_FRAME_MARK_FEEDRATE })}
+            addonAfter="mm/s"
+            className={blockStyles.input}
+            data-testid="lframe-speed"
+            max={100}
+            min={2}
+            onChange={(value) => setLFrame({ ...lFrame, speedMmS: value ?? L_FRAME_DEFAULTS.speedMmS })}
             precision={0}
             size="small"
-            value={lFrame.feedrate}
+            value={lFrame.speedMmS}
           />
         </Flex>
         <Flex align="center" className={blockStyles.row} gap={8}>
-          <span className={blockStyles.label}>Passes</span>
+          <span className={blockStyles.label}>{ts.passes}</span>
           <InputNumber
             className={classNames(blockStyles.input, blockStyles.short)}
             data-testid="lframe-passes"
@@ -413,27 +488,38 @@ const GalvoCalibrationBlock = ({
             value={lFrame.passes}
           />
         </Flex>
-      </Flex>
-      <Flex align="center" gap={8} wrap>
+        <Flex align="center" className={blockStyles.row} gap={8}>
+          <span className={blockStyles.label}>{ts.warmUp}</span>
+          <InputNumber
+            addonAfter={ts.rounds}
+            className={blockStyles.input}
+            data-testid="lframe-warm-up"
+            max={50}
+            min={0}
+            onChange={(value) => setLFrame({ ...lFrame, warmUpRounds: value ?? 0 })}
+            precision={0}
+            size="small"
+            value={lFrame.warmUpRounds}
+          />
+        </Flex>
         <Button
-          data-testid="capture"
+          data-testid="mark-lframe"
           disabled={busy}
-          loading={pending === 'capture'}
-          onClick={handleCapture}
+          loading={pending === 'lframe'}
+          onClick={handleLFrame}
           size="small"
         >
-          Capture
+          {ts.markLFrame}
         </Button>
+      </Flex>
+
+      <div className={blockStyles.subtitle}>{ts.captureAndSolve}</div>
+      <Flex align="center" gap={8} wrap>
         <Flex align="center" className={blockStyles.row} gap={8}>
-          <span
-            className={blockStyles.label}
-            title="Where in the frame each tile is aimed: mm in from the edge nearest the head"
-          >
-            Aim inset
-          </span>
+          <span className={blockStyles.label}>{ts.aimInset}</span>
           <InputNumber
             addonAfter="mm"
-            className={classNames(blockStyles.input, blockStyles.short)}
+            className={blockStyles.input}
             data-testid="capture-aim-inset"
             max={200}
             min={25}
@@ -442,8 +528,17 @@ const GalvoCalibrationBlock = ({
             value={aimInset}
           />
         </Flex>
+        <Button
+          data-testid="capture"
+          disabled={busy}
+          loading={pending === 'capture'}
+          onClick={handleCapture}
+          size="small"
+        >
+          {ts.capture}
+        </Button>
         <Button data-testid="load-photograph" disabled={busy} onClick={() => photoInput.current?.click()} size="small">
-          Load photograph
+          {ts.loadPhotograph}
         </Button>
         <input
           accept="image/*"
@@ -456,6 +551,9 @@ const GalvoCalibrationBlock = ({
           ref={photoInput}
           type="file"
         />
+      </Flex>
+      <div className={blockStyles.hint}>{ts.aimInsetHint}</div>
+      <Flex align="center" gap={8} wrap>
         <Button
           data-testid="solve"
           disabled={busy || !captured}
@@ -463,50 +561,11 @@ const GalvoCalibrationBlock = ({
           onClick={handleSolve}
           size="small"
         >
-          Solve
+          {ts.solve}
         </Button>
         <Button data-testid="apply-suggestion" disabled={busy || !solved} onClick={handleApply} size="small">
-          Apply suggestion
+          {ts.applySuggestion}
         </Button>
-        <Button
-          data-testid="apply-grid"
-          disabled={busy || !solved?.result.grid}
-          onClick={handleApplyGrid}
-          size="small"
-          title="Scale is in the correction too: apply this or the scale suggestion from one solve, not both"
-        >
-          Apply field correction
-        </Button>
-        <Button
-          data-testid="stitch-test"
-          disabled={busy || Boolean(stitchProblem)}
-          loading={pending === 'stitch'}
-          onClick={handleStitch}
-          size="small"
-          title={stitchProblem ?? undefined}
-        >
-          Stitch test
-        </Button>
-        <Checkbox checked={fixBacklash} data-testid="fix-backlash" onChange={(e) => toggleFix(e.target.checked)}>
-          Fix backlash
-        </Checkbox>
-      </Flex>
-      <Flex align="center" gap={8} wrap>
-        <span data-testid="grid-status">
-          Field correction:{' '}
-          {config.fieldCorrection
-            ? `${config.fieldCorrection.size}×${config.fieldCorrection.size} over ${config.fieldCorrection.field} mm, largest shift ${fmt(gridMaxShift(config.fieldCorrection), 3)} mm${config.fieldCorrection.fitRmsMm === undefined ? '' : `, fit RMS ${fmt(config.fieldCorrection.fitRmsMm, 3)} mm`}${config.fieldCorrection.createdAt ? `, ${config.fieldCorrection.createdAt.slice(0, 16).replace('T', ' ')}` : ''}`
-            : 'none'}
-        </span>
-        <Button
-          data-testid="clear-grid"
-          disabled={busy || !config.fieldCorrection}
-          onClick={() => onApplyGrid(null)}
-          size="small"
-        >
-          Clear field correction
-        </Button>
-        <span>(coupons marked here use it at once; jobs after Save)</span>
       </Flex>
       {step && <div data-testid="calibration-step">{step}</div>}
       {captureWarnings.length > 0 && (
@@ -519,23 +578,29 @@ const GalvoCalibrationBlock = ({
       {captured && (
         <Flex align="flex-start" gap={16}>
           <a href={captured.url} rel="noreferrer" target="_blank">
-            <img alt="captured coupon" src={captured.url} style={{ border: '1px solid #ccc', width: 180 }} />
+            <img alt={ts.imageCaptured} src={captured.url} style={{ border: '1px solid #ccc', width: 180 }} />
           </a>
           {annotatedUrl && (
             <a href={annotatedUrl} rel="noreferrer" target="_blank">
-              <img alt="solver annotation" src={annotatedUrl} style={{ border: '1px solid #ccc', width: 180 }} />
+              <img alt={ts.imageAnnotated} src={annotatedUrl} style={{ border: '1px solid #ccc', width: 180 }} />
             </a>
           )}
           <span>
-            {captured.widthPx}×{captured.heightPx} px, {captured.pxPerMm} px/mm, origin ({captured.originMm.x},{' '}
-            {captured.originMm.y}){' '}
+            {sprintf(
+              ts.capturedInfo,
+              captured.widthPx,
+              captured.heightPx,
+              captured.pxPerMm,
+              captured.originMm.x,
+              captured.originMm.y,
+            )}{' '}
             <a data-testid="save-stitched" download="galvo-coupon-stitched.png" href={captured.url}>
-              Save PNG
+              {ts.savePng}
             </a>
             {captured.savedTo && (
               <>
                 <br />
-                Frames, patches and this image kept in {captured.savedTo}
+                {sprintf(ts.keptIn, captured.savedTo)}
               </>
             )}
           </span>
@@ -545,17 +610,22 @@ const GalvoCalibrationBlock = ({
         <table data-testid="solve-result">
           <tbody>
             <tr>
-              <td>Ruler</td>
+              <td>{ts.ruler}</td>
               <td>
-                {fmt(result.ruler.px_per_mm_x, 3)} / {fmt(result.ruler.px_per_mm_y, 3)} px/mm,{' '}
-                {result.ruler.vertices_used} vertices, RMS {fmt(result.ruler.rms_mm, 3)} mm
+                {sprintf(
+                  ts.rulerDetail,
+                  fmt(result.ruler.px_per_mm_x, 3),
+                  fmt(result.ruler.px_per_mm_y, 3),
+                  result.ruler.vertices_used,
+                  fmt(result.ruler.rms_mm, 3),
+                )}
                 {result.ruler.model ? ` (${result.ruler.model})` : ''}
-                {result.located ? `, coupon located at ${fmt(result.located.px_per_mm, 2)} px/mm` : ''}
-                {result.rotated_deg ? `, image turned ${result.rotated_deg}°` : ''}
+                {result.located ? sprintf(ts.rulerLocated, fmt(result.located.px_per_mm, 2)) : ''}
+                {result.rotated_deg ? sprintf(ts.rulerRotated, result.rotated_deg) : ''}
               </td>
             </tr>
             <tr>
-              <td>Nodes found</td>
+              <td>{ts.nodesFound}</td>
               <td style={result.nodes_found < nodeCount * 0.86 ? { color: '#d4380d' } : undefined}>
                 {result.nodes_found} / {nodeCount}
               </td>
@@ -567,51 +637,60 @@ const GalvoCalibrationBlock = ({
               </td>
             </tr>
             <tr>
-              <td>skew / rotation</td>
+              <td>{ts.skewRotation}</td>
               <td>
-                {fmt(result.skew_deg, 3)}° / {fmt(result.rotation_deg, 3)}°{result.mirrored ? ' (mirrored)' : ''}
-                {result.orientation ? ` — orientation from ${result.orientation.source}` : ''}
+                {fmt(result.skew_deg, 3)}° / {fmt(result.rotation_deg, 3)}°{result.mirrored ? ts.mirrored : ''}
+                {result.orientation ? sprintf(ts.orientationFrom, result.orientation.source) : ''}
               </td>
             </tr>
             <tr>
-              <td>Affine residual RMS / max</td>
+              <td>{ts.affineResidual}</td>
               <td>
                 {fmt(result.affine_rms, 3)} / {fmt(result.affine_max, 3)} mm
               </td>
             </tr>
             <tr>
-              <td>Raw error RMS / max</td>
+              <td>{ts.rawError}</td>
               <td>
                 {fmt(result.raw_rms, 3)} / {fmt(result.raw_max, 3)} mm
               </td>
             </tr>
             <tr>
-              <td>Validation affine / bilinear</td>
-              <td>
-                {fmt(result.validation_affine, 3)} / {fmt(result.validation_bilinear, 3)} mm
-              </td>
+              <td>{ts.validationAffine}</td>
+              <td>{formatValidation(result.validation_affine)}</td>
             </tr>
             <tr>
-              <td>Field centre in L frame</td>
+              <td>{ts.validationBilinear}</td>
+              <td>{formatValidation(result.validation_bilinear)}</td>
+            </tr>
+            <tr>
+              <td>{ts.fieldCenterInLFrame}</td>
               <td>
                 {result.field_center_mm
-                  ? `(${fmt(result.field_center_mm[0], 3)}, ${fmt(result.field_center_mm[1], 3)}) mm from the designed centre`
+                  ? sprintf(ts.fieldCenterValue, fmt(result.field_center_mm[0], 3), fmt(result.field_center_mm[1], 3))
                   : '—'}
               </td>
             </tr>
             <tr>
-              <td>Field correction</td>
+              <td>{ts.fieldCorrection}</td>
               <td data-testid="grid-result">
                 {result.grid
-                  ? `${result.grid.size}×${result.grid.size}, largest shift ${fmt(gridMaxShift(result.grid), 3)} mm, cubic fit RMS / max ${fmt(result.grid.fit_rms_mm, 3)} / ${fmt(result.grid.fit_max_mm, 3)} mm, ${result.grid.extrapolated} points extrapolated`
-                  : '— (solver too old, or too few nodes)'}
+                  ? sprintf(
+                      ts.gridResultValue,
+                      result.grid.size,
+                      result.grid.size,
+                      fmt(gridMaxShift(result.grid), 3),
+                      fmt(result.grid.fit_rms_mm, 3),
+                      fmt(result.grid.fit_max_mm, 3),
+                      result.grid.extrapolated,
+                    )
+                  : ts.gridResultNone}
               </td>
             </tr>
             <tr>
-              <td>Suggested scaleX / scaleY</td>
+              <td>{ts.suggestedScale}</td>
               <td data-testid="suggestion">
-                {fmt(suggestion.scaleX, 2)} / {fmt(suggestion.scaleY, 2)} (Y slope {suggestion.slopeY.toFixed(6)},{' '}
-                {suggestion.slopeYSource})
+                {fmt(suggestion.scaleX, 2)} / {fmt(suggestion.scaleY, 2)}
               </td>
             </tr>
           </tbody>
@@ -621,11 +700,11 @@ const GalvoCalibrationBlock = ({
         <table data-testid="rounds">
           <thead>
             <tr>
-              <th>Round</th>
-              <th>Sent scaleX / scaleY</th>
+              <th>{ts.round}</th>
+              <th>{ts.sentScale}</th>
               <th>scale_x / scale_y</th>
-              <th>skew</th>
-              <th>Affine RMS</th>
+              <th>{ts.skew}</th>
+              <th>{ts.affineResidual}</th>
             </tr>
           </thead>
           <tbody>
@@ -645,6 +724,36 @@ const GalvoCalibrationBlock = ({
           </tbody>
         </table>
       )}
+
+      <div className={blockStyles.subtitle}>{ts.fieldCorrection}</div>
+      <div className={blockStyles.hint} data-testid="grid-warning" style={{ color: '#d4380d' }}>
+        {ts.gridWarning}
+      </div>
+      <span data-testid="grid-status">
+        {sprintf(
+          ts.current,
+          grid
+            ? sprintf(ts.gridStatus, grid.size, grid.size, grid.field, fmt(gridMaxShift(grid), 3)) +
+                (grid.fitRmsMm === undefined ? '' : sprintf(ts.fitRms, fmt(grid.fitRmsMm, 3))) +
+                (grid.createdAt ? `, ${grid.createdAt.slice(0, 16).replace('T', ' ')}` : '')
+            : ts.none,
+        )}
+      </span>
+      <Flex align="center" gap={8} wrap>
+        <Button
+          data-testid="apply-grid"
+          disabled={busy || !solved?.result.grid}
+          onClick={handleApplyGrid}
+          size="small"
+          title={ts.applyGridTitle}
+        >
+          {ts.applyGrid}
+        </Button>
+        <Button data-testid="clear-grid" disabled={busy || !grid} onClick={() => onApplyGrid(null)} size="small">
+          {ts.clearGrid}
+        </Button>
+      </Flex>
+      <div className={blockStyles.hint}>{ts.gridHint}</div>
     </Flex>
   );
 };

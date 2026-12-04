@@ -89,7 +89,8 @@ interface IControlSocket extends EventEmitter {
   rawSet24V(on: boolean): Promise<unknown>;
   rawSetAirPump(on: boolean, fcodeVersion?: number): Promise<unknown>;
   rawSetFan(on: boolean, fcodeVersion?: number): Promise<unknown>;
-  rawSetLaser(args: { on: boolean; s?: number }): Promise<unknown>;
+  /** `dynamic` sends M4 (laser mode: power follows speed, off when stopped) instead of M3. */
+  rawSetLaser(args: { dynamic?: boolean; on: boolean; s?: number }): Promise<unknown>;
   rawSetOrigin: (fcodeVersion?: number) => Promise<string>;
   rawSetRedLight(on: boolean): Promise<unknown>;
   rawSetRotary(on: boolean, fcodeVersion?: number): Promise<unknown>;

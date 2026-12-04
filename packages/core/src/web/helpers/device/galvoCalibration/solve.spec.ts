@@ -2,7 +2,14 @@ import type { GalvoConfig, GalvoFieldCorrection } from '@core/helpers/device/gal
 
 import type { CapturedCoupon } from './captureGrid';
 import type { CalibrationRound, SolveGrid } from './solve';
-import { buildSolveParams, composeFieldCorrection, gridMaxShift, SCALE_X_SLOPE, suggestScales } from './solve';
+import {
+  buildSolveParams,
+  composeFieldCorrection,
+  formatSolverNumber,
+  formatValidation,
+  gridMaxShift,
+  suggestScales,
+} from './solve';
 
 const captured: CapturedCoupon = {
   blob: new Blob(),
@@ -81,39 +88,49 @@ describe('galvoCalibration solve', () => {
   });
 
   describe('suggestScales', () => {
-    it('moves scaleX by the factory slope and borrows it for scaleY on the first round', () => {
-      const suggestion = suggestScales(round({ scaleX: 100, scaleY: 100 }, 1.1, 0.95), []);
+    it('divides the scale sent by the scale measured, on both axes', () => {
+      const suggestion = suggestScales(round({ scaleX: 100, scaleY: 80 }, 1.1, 0.95));
 
-      expect(suggestion.scaleX).toBeCloseTo(100 - 0.1 / SCALE_X_SLOPE, 2);
-      expect(suggestion.scaleY).toBeCloseTo(100 + 0.05 / SCALE_X_SLOPE, 2);
-      expect(suggestion.slopeYSource).toBe('borrowed');
+      expect(suggestion.scaleX).toBeCloseTo(100 / 1.1, 2);
+      expect(suggestion.scaleY).toBeCloseTo(80 / 0.95, 2);
     });
 
-    it('uses the secant of the last two rounds for scaleY once there are two', () => {
-      const first = round({ scaleX: 100, scaleY: 100 }, 1.1, 1.1);
-      const second = round({ scaleX: 87, scaleY: 90 }, 1.0, 1.05);
-      const suggestion = suggestScales(second, [first]);
-
-      // 0.05 of scale over 10 of scaleY
-      expect(suggestion.slopeY).toBeCloseTo(0.005, 6);
-      expect(suggestion.slopeYSource).toBe('secant');
-      expect(suggestion.scaleY).toBeCloseTo(90 - 0.05 / 0.005, 2);
-      expect(suggestion.scaleX).toBe(87);
+    it('gives the MOPA 90 lens round of 2026-11-30 what its measurements call for', () => {
+      // sent 80.53 / 73.59, measured 1.00377 / 1.00190 from the phone photograph
+      expect(suggestScales(round({ scaleX: 80.53, scaleY: 73.59 }, 1.00377, 1.0019))).toEqual({
+        scaleX: 80.23,
+        scaleY: 73.45,
+      });
     });
 
-    it('falls back to the borrowed slope when the history gives no usable secant', () => {
-      const same = round({ scaleX: 100, scaleY: 100 }, 1.0, 1.1);
-      const noisy = round({ scaleX: 100, scaleY: 100.001 }, 1.0, 1.05);
-
-      expect(suggestScales(noisy, [same]).slopeYSource).toBe('borrowed');
-      expect(suggestScales(round({ scaleX: 100, scaleY: 100 }, 1.0, 1.0), []).slopeYSource).toBe('borrowed');
+    it('leaves a scale that measured right where it is', () => {
+      expect(suggestScales(round({ scaleX: 87.14, scaleY: 79 }, 1, 1))).toEqual({ scaleX: 87.14, scaleY: 79 });
     });
 
     it('suggests nothing for a scale the solver could not measure', () => {
-      const suggestion = suggestScales(round({ scaleX: 100, scaleY: 100 }, null, null), []);
+      const suggestion = suggestScales(round({ scaleX: 100, scaleY: 100 }, null, null));
 
       expect(suggestion.scaleX).toBeNull();
       expect(suggestion.scaleY).toBeNull();
+    });
+  });
+
+  describe('formatting the answer', () => {
+    // the shape fluxghost's solve_galvo_coupon returns (galvo_coupon.py, result assembly)
+    const validation = { count: 8, max: 0.2346, rms: 0.1234 };
+
+    it('shows a validation result from its fields', () => {
+      expect(formatValidation(validation)).toBe('0.123 / 0.235 mm (8 rings)');
+      expect(formatValidation(null)).toBe('—');
+    });
+
+    it('shows a dash rather than throwing for anything that is not a number', () => {
+      expect(formatSolverNumber(1.23456, 2)).toBe('1.23');
+      expect(formatSolverNumber(validation)).toBe('—');
+      expect(formatSolverNumber('1.2')).toBe('—');
+      expect(formatSolverNumber(null)).toBe('—');
+      expect(formatSolverNumber(undefined)).toBe('—');
+      expect(formatSolverNumber(Number.NaN)).toBe('—');
     });
   });
 

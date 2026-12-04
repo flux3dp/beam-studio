@@ -126,8 +126,16 @@ export interface SolveResult {
   scale_x: null | number;
   scale_y: null | number;
   skew_deg: null | number;
-  validation_affine: null | number;
-  validation_bilinear: null | number;
+  /** The validation rings against the affine / bilinear fit; null when none was found. */
+  validation_affine: null | SolveValidation;
+  validation_bilinear: null | SolveValidation;
+}
+
+/** Residuals at the validation rings, mm, and how many rings went into them. */
+export interface SolveValidation {
+  count: number;
+  max: number;
+  rms: number;
 }
 
 export interface SolveGrid {
@@ -186,48 +194,42 @@ export interface CalibrationRound {
   sent: { scaleX: number; scaleY: number };
 }
 
-/**
- * How much the measured X scale moves per unit of the card's scaleX, measured by the factory on
- * the CO2 head's 110 lens over three points and found linear. The Y encoding on the card is not
- * known (the factory's prediction of 94.98 converged at 79.3), so Y borrows this for the first
- * round and uses the secant of its own history after that.
- */
-export const SCALE_X_SLOPE = 0.007753;
-
-/** A secant slope outside this range is noise, not a slope. */
-const SLOPE_RANGE: [number, number] = [0.001, 0.1];
-
 export interface ScaleSuggestion {
   scaleX: null | number;
   scaleY: null | number;
-  slopeY: number;
-  slopeYSource: 'borrowed' | 'secant';
 }
 
 const roundScale = (value: number): number => Math.round(value * 100) / 100;
 
 /**
- * The next scaleX / scaleY to mark with, from this round's measurement and the rounds before it.
+ * The next scaleX / scaleY to mark with: the scale sent, divided by the scale measured. That
+ * takes the size marked to be proportional to the card's scale, which is what every round with
+ * its measurements kept shows to within about a tenth of the step (CO2 110 lens 2026-10-29,
+ * MOPA 90 lens 2026-11-30), so each round leaves about a tenth of the error before it.
+ *
+ * Not the factory document's fixed slope of 0.007753 per unit (correction.html, "scaleX 的換算"):
+ * it is about two thirds of every slope measured here, one of its three points was the identity
+ * grid mode rather than a scaleX value, and the points themselves were not kept. Nor a secant
+ * through the last two rounds: near convergence that divides one small, noisy difference by
+ * another. PRD §7.9.
+ *
  * A scale the solver could not measure gets no suggestion.
  */
-export const suggestScales = (round: CalibrationRound, history: CalibrationRound[]): ScaleSuggestion => {
-  const { measured, sent } = round;
-  const scaleX = measured.scale_x === null ? null : roundScale(sent.scaleX - (measured.scale_x - 1) / SCALE_X_SLOPE);
+export const suggestScales = ({ measured, sent }: CalibrationRound): ScaleSuggestion => {
+  const next = (scale: number, measuredScale: null | number): null | number =>
+    measuredScale === null || !(measuredScale > 0) ? null : roundScale(scale / measuredScale);
 
-  let slopeY = SCALE_X_SLOPE;
-  let slopeYSource: ScaleSuggestion['slopeYSource'] = 'borrowed';
-  const previous = [...history].reverse().find((r) => r.sent.scaleY !== sent.scaleY && r.measured.scale_y !== null);
-
-  if (previous && measured.scale_y !== null) {
-    const slope = (measured.scale_y - previous.measured.scale_y!) / (sent.scaleY - previous.sent.scaleY);
-
-    if (Number.isFinite(slope) && slope >= SLOPE_RANGE[0] && slope <= SLOPE_RANGE[1]) {
-      slopeY = slope;
-      slopeYSource = 'secant';
-    }
-  }
-
-  const scaleY = measured.scale_y === null ? null : roundScale(sent.scaleY - (measured.scale_y - 1) / slopeY);
-
-  return { scaleX, scaleY, slopeY, slopeYSource };
+  return { scaleX: next(sent.scaleX, measured.scale_x), scaleY: next(sent.scaleY, measured.scale_y) };
 };
+
+/**
+ * A number from the solver for display, or a dash for anything that is not one. The answer is
+ * JSON from another process: a field it could not measure is null, and a field whose shape is
+ * not what this side expects (validation_* are objects) used to reach `toFixed` and throw.
+ */
+export const formatSolverNumber = (value: unknown, digits = 4): string =>
+  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—';
+
+/** A validation result as "rms / max mm (n rings)", or a dash when there was none. */
+export const formatValidation = (value: null | SolveValidation | undefined): string =>
+  value ? `${formatSolverNumber(value.rms, 3)} / ${formatSolverNumber(value.max, 3)} mm (${value.count} rings)` : '—';
