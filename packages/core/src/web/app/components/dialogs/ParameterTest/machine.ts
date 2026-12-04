@@ -56,6 +56,11 @@ export interface MachineApi {
   /** Back to the head camera. */
   stopBedCamera: () => Promise<void>;
   /** The platform's Z, readable while a job runs. */
+  /**
+   * Leaves the job player behind: a finished (or aborted) job stays loaded until it is quit, and raw mode
+   * cannot be entered meanwhile. Resolves once the machine reports idle.
+   */
+  quitPlayer: () => Promise<void>;
   readZ: () => Promise<number>;
   readSettings: (head: Head) => Promise<MachineSettings>;
   /** Uploads and starts a task. */
@@ -357,6 +362,23 @@ export const machineApi: MachineApi = {
 
     return { moduleFocusMm: galvo.focusHeight, toolheadShift: { x: Number(shift[0]), y: Number(shift[1]) } };
   },
+  quitPlayer: async () => {
+    const { status } = deviceConstants;
+
+    for (let i = 0; i < 15; i += 1) {
+      const id = (await deviceMaster.getReport()).st_id;
+
+      if (id === status.IDLE) return;
+
+      if (id === status.COMPLETED || id === status.ABORTED) {
+        await deviceMaster.quit().catch((error) => console.warn('Failed to quit the player', error));
+      }
+
+      await sleep(1000);
+    }
+
+    throw new ParameterTestError('not-idle', '工作結束後機器沒有回到閒置狀態（player 沒有退出）');
+  },
   readZ: async () => {
     const control = await getControl();
     const report = await control.addTask(control.getI2cSensorReport);
@@ -417,12 +439,8 @@ export const machineApi: MachineApi = {
 
       const id = report.st_id;
 
-      if (id === status.COMPLETED) {
-        // the job is done whether or not the machine takes the quit
-        await deviceMaster.quit().catch((error) => console.warn('Failed to quit the finished job', error));
-
-        return { state: 'completed' };
-      }
+      // the player is left loaded: the caller may still read the platform height from it, and quits it after
+      if (id === status.COMPLETED) return { state: 'completed' };
 
       if (id === status.ABORTED || id === status.IDLE) return { reason: '工作被中止', state: 'failed' };
 

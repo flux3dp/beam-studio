@@ -21,6 +21,7 @@ const makeApi = (over: Partial<MachineApi> = {}, ticks: Array<{ progress: number
     measure: jest.fn(async () => [183.5, 183.6, 183.7, 183.8]),
     photograph: jest.fn(),
     readSettings: jest.fn(async () => ({ moduleFocusMm: 183.6, toolheadShift: shift })),
+    quitPlayer: jest.fn(async () => void calls.push('quit')),
     readZ: jest.fn(async () => 114.5),
     startBedCamera: jest.fn(),
     startJob: jest.fn(async () => void calls.push('start')),
@@ -112,7 +113,7 @@ describe('test parameter test run flow', () => {
     const progress: number[] = [];
     const run = await runJob(api, { moduleFocusMm: 201.2, onProgress: (p) => progress.push(p), task: new Blob(), zAtFocus: 114.5 });
 
-    expect(calls).toEqual(['end', 'start']);
+    expect(calls).toEqual(['end', 'start', 'quit']);
     expect(run).toMatchObject({ expectedDropMm: 17.6, state: 'done', zAtWork: 96.9 });
     expect(progress).toHaveLength(12);
     // looked at only after the set-up seconds, and only until Z read the same twice
@@ -127,7 +128,7 @@ describe('test parameter test run flow', () => {
     expect(run.state).toBe('aborted');
     expect(run.abortReason).toBe('平台高度不符：應下降 11.40 mm，實際 17.60 mm');
     expect(run.zAtWork).toBe(96.9);
-    expect(calls).toEqual(['end', 'start', 'abort']);
+    expect(calls).toEqual(['end', 'start', 'abort', 'quit']);
   });
 
   test('Z still moving is not judged', async () => {
@@ -163,6 +164,15 @@ describe('test parameter test run flow', () => {
 
     expect(run.state).toBe('done');
     expect(run.zAtWork).toBeUndefined();
+  });
+
+  test('the player is quit when the job is over, after the height was read from it', async () => {
+    const order: string[] = [];
+    const { api } = makeApi({ readZ: jest.fn(async () => (order.push('z'), 114.5)) }, running(3));
+
+    (api.quitPlayer as jest.Mock).mockImplementation(async () => void order.push('quit'));
+    await runJob(api, { moduleFocusMm: 183.6, task: new Blob(), zAtFocus: 114.5 });
+    expect(order).toEqual(['z', 'quit']);
   });
 
   test('a job is recorded with the time the export gave and the time it was seen running', async () => {

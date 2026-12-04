@@ -172,11 +172,18 @@ export const runJob = async (
     }
   });
 
+  // The player stays loaded until it is quit, whatever way the job ended; the height is read from it first.
+  const finish = async (result: RunRecord): Promise<RunRecord> => {
+    await api.quitPlayer().catch((error) => console.warn('Failed to quit the player', error));
+
+    return result;
+  };
+
   if (runningSince !== null) record.actualS = Math.round((now() - runningSince) / 1000);
 
-  if (abortReason) return { ...record, abortReason, state: 'aborted' };
+  if (abortReason) return finish({ ...record, abortReason, state: 'aborted' });
 
-  if (outcome.state === 'failed') return { ...record, abortReason: outcome.reason, state: 'aborted' };
+  if (outcome.state === 'failed') return finish({ ...record, abortReason: outcome.reason, state: 'aborted' });
 
   if (!checked) {
     // The job is over: a height that cannot be read any more is left out of the record, not held against it.
@@ -191,9 +198,9 @@ export const runJob = async (
 
       const error = heightError(z);
 
-      if (error) return { ...record, abortReason: error, state: 'aborted' };
+      if (error) return finish({ ...record, abortReason: error, state: 'aborted' });
     }
   }
 
-  return record;
+  return finish(record);
 };

@@ -311,6 +311,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     setMessage('拍攝結果');
 
     try {
+      // the finished job has to be quit before the machine takes raw mode again
+      await api.quitPlayer();
       await api.beginMotion();
       inMotion.current = true;
 
