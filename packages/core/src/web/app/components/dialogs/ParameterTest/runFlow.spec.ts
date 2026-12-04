@@ -11,6 +11,7 @@ const makeApi = (over: Partial<MachineApi> = {}, ticks: Array<{ progress: number
   const calls: string[] = [];
   const api: MachineApi = {
     abortJob: jest.fn(async () => void calls.push('abort')),
+    bedFrame: jest.fn(),
     beginMotion: jest.fn(async () => void calls.push('begin')),
     checkReady: jest.fn(async () => void calls.push('check')),
     endMotion: jest.fn(async () => void calls.push('end')),
@@ -19,10 +20,11 @@ const makeApi = (over: Partial<MachineApi> = {}, ticks: Array<{ progress: number
     measure: jest.fn(async () => [183.5, 183.6, 183.7, 183.8]),
     moveGantry: jest.fn(),
     photograph: jest.fn(),
-    photographBed: jest.fn(),
     readSettings: jest.fn(async () => ({ moduleFocusMm: 183.6, toolheadShift: shift })),
     readZ: jest.fn(async () => 114.5),
+    startBedCamera: jest.fn(),
     startJob: jest.fn(async () => void calls.push('start')),
+    stopBedCamera: jest.fn(),
     waitJob: jest.fn(async (onTick) => {
       for (const tick of ticks) {
         if ((await onTick(tick)) === 'abort') return { reason: '', state: 'failed' as const };

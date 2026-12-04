@@ -48,6 +48,9 @@ const GANTRY_PARK_MAX_Y = 450;
 const VIEW_MARGIN_MM = { x: 40, y: 30 };
 /** The lid camera's top-down image covers the whole bed. */
 const BED_MM = { height: 520, width: 920 };
+/** Pause between two frames of the lid camera's view, and how many may fail in a row before it gives up. */
+const BED_FRAME_INTERVAL_MS = 1000;
+const BED_FRAME_MISSES = 3;
 /** A coupon starts at least this far inside the board, so the board may start this far before the head's reach. */
 const BOARD_REACH_MARGIN_MM = 5;
 /** The distance sensor sits 2.5 mm below the gantry line and reads 10 mm inside the board: no higher than this. */
@@ -83,6 +86,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const [spread, setSpread] = useState<null | number>(null);
   const [bedPhoto, setBedPhoto] = useState<null | string>(null);
   const [bedError, setBedError] = useState('');
+  const [bedRetry, setBedRetry] = useState(0);
   const [progress, setProgress] = useState(0);
   const [run, setRun] = useState<null | RunRecord>(null);
   const [couponId, setCouponId] = useState<string>();
@@ -122,10 +126,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     [],
   );
 
-  /**
-   * Step 2: a photo of the bed from the lid camera, the gantry moved out of its view first. Without the photo
-   * (no calibration, camera trouble) the step still works from the drawn outline and the coordinates.
-   */
+  /** Step 2 opens with the gantry moved out of the lid camera's view; the picture itself is the effect below. */
   const shootBed = async () => {
     setPhase('working');
     setWorkStep(1);
@@ -158,24 +159,72 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       return;
     }
 
-    try {
-      setMessage('用門蓋相機拍攝床面');
-
-      const photo = await api.photographBed(record.material.thicknessMm);
-
-      setBedPhoto((prev) => {
-        if (prev) URL.revokeObjectURL(prev);
-
-        return URL.createObjectURL(photo.blob);
-      });
-      setBedError('');
-    } catch (error) {
-      console.error('Failed to photograph the bed', error);
-      setBedError(failure(error));
-    }
-
     setPhase('position');
   };
+  /**
+   * While step 2 is open the lid camera's view of the bed is refreshed about once a second, so the board can
+   * be nudged against the outline without asking for a new photo. Without the camera (no calibration, trouble
+   * on the way) the step still works from the drawn outline and the coordinates.
+   */
+  useEffect(() => {
+    if (phase !== 'position') return undefined;
+
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let wake: (() => void) | undefined;
+    const pause = (ms: number) =>
+      new Promise<void>((resolve) => {
+        wake = resolve;
+        timer = setTimeout(resolve, ms);
+      });
+
+    (async () => {
+      try {
+        await api.startBedCamera(record.material.thicknessMm);
+        setBedError('');
+
+        let misses = 0;
+
+        while (!cancelled) {
+          try {
+            const { blob } = await api.bedFrame();
+
+            misses = 0;
+
+            if (cancelled) break;
+
+            setBedPhoto((prev) => {
+              if (prev) URL.revokeObjectURL(prev);
+
+              return URL.createObjectURL(blob);
+            });
+          } catch (error) {
+            misses += 1;
+
+            if (misses >= BED_FRAME_MISSES) throw error;
+          }
+
+          await pause(BED_FRAME_INTERVAL_MS);
+        }
+      } catch (error) {
+        console.error('Lid camera view stopped', error);
+
+        if (!cancelled) setBedError(failure(error));
+      } finally {
+        // the loop closes the camera itself, after its last frame: never under a frame on its way
+        await api.stopBedCamera();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      wake?.();
+    };
+    // restarted by leaving and re-entering the step, or by the retry button
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, [phase, bedRetry]);
+
   const start = async (focusRecord: FocusRecord, n: number) => {
     let id: string | undefined;
 
@@ -409,13 +458,14 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
             <>
               <div className={styles['card-title']}>把板子對齊實線外框，再點選一個乾淨的格子</div>
               <div>
-                實線＝板子應該在的位置；虛線＝可用的格子；填滿的藍色＝這張試片要打的格子（裡面的小框是試片本身）。移動板子後按「重拍」。
+                實線＝板子應該在的位置；虛線＝可用的格子；填滿的藍色＝這張試片要打的格子（裡面的小框是試片本身）。畫面約每秒更新一次，可以邊看邊移動板子。
               </div>
               <div className={styles.bed} style={{ aspectRatio: `${view.width} / ${view.height}`, maxWidth: `calc(60vh * ${(view.width / view.height).toFixed(3)})` }}>
-                {bedPhoto ? (
-                  <img alt="門蓋相機拍的床面" src={bedPhoto} style={inView(0, 0, BED_MM.width, BED_MM.height)} />
+                {bedPhoto && <img alt="門蓋相機拍的床面" src={bedPhoto} style={inView(0, 0, BED_MM.width, BED_MM.height)} />}
+                {bedError ? (
+                  <div className={styles.empty}>相機畫面已停止：{bedError}。可以按「重新連接相機」，或依下方的床面座標放板子。</div>
                 ) : (
-                  <div className={styles.empty}>沒有床面照片{bedError && `：${bedError}`}。請依下方的床面座標放板子。</div>
+                  !bedPhoto && <div className={styles.empty}>等待門蓋相機的畫面</div>
                 )}
                 <div className={styles.board} style={inView(board.origin.x, board.origin.y, board.widthMm, board.heightMm)} />
                 {board.slots.map((s) => {
@@ -489,7 +539,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                 <Button disabled={slot === null} onClick={() => locate()} type="primary">
                   已對齊、格子乾淨，開始對焦與執行
                 </Button>
-                <Button onClick={shootBed}>重拍</Button>
+                {bedError && <Button onClick={() => setBedRetry((n) => n + 1)}>重新連接相機</Button>}
                 <Button disabled={slot === null} onClick={() => slot !== null && store.skipSlot(slot)}>
                   這一格不使用
                 </Button>

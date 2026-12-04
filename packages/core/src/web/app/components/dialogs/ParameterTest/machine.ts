@@ -49,8 +49,12 @@ export interface MachineApi {
   moveGantry: (target: Point) => Promise<void>;
   /** Top-down photo of the area around a point with the head camera. */
   photograph: (point: Point, exposure: number) => Promise<MachinePhoto>;
-  /** Top-down photo of the whole bed with the lid camera: the lid has to be open, the gantry out of the way. */
-  photographBed: (surfaceHeightMm: number) => Promise<MachinePhoto & { heightMm: number; widthMm: number }>;
+  /** One top-down frame of the whole bed from the lid camera, between `startBedCamera` and `stopBedCamera`. */
+  bedFrame: () => Promise<MachinePhoto & { heightMm: number; widthMm: number }>;
+  /** Switches to the lid camera, set up for the whole bed: the lid has to be open, the gantry out of the way. */
+  startBedCamera: (surfaceHeightMm: number) => Promise<void>;
+  /** Back to the head camera. */
+  stopBedCamera: () => Promise<void>;
   /** The platform's Z, readable while a job runs. */
   readZ: () => Promise<number>;
   readSettings: (head: Head) => Promise<MachineSettings>;
@@ -173,6 +177,19 @@ export const machineApi: MachineApi = {
     await deviceMaster.stop();
     await deviceMaster.quit();
   },
+  bedFrame: async () => {
+    const picture = await deviceMaster.takeOnePicture({ dpmm: BED_DPMM, timeout: 10 });
+
+    if (!picture?.imgBlob) throw new ParameterTestError('camera', '門蓋相機沒有回傳影像');
+
+    return {
+      blob: picture.imgBlob,
+      dpmm: BED_DPMM,
+      heightMm: BED_GRID.y[1] - BED_GRID.y[0],
+      origin: { x: BED_GRID.x[0], y: BED_GRID.y[0] },
+      widthMm: BED_GRID.x[1] - BED_GRID.x[0],
+    };
+  },
   beginMotion: async () => {
     // the camera parameters come over the control connection, which raw mode then holds
     fisheyeParams ??= await deviceMaster.fetchFisheyeParams();
@@ -286,38 +303,6 @@ export const machineApi: MachineApi = {
       origin: { x: gantry.x + CAMERA_GRID.x[0], y: gantry.y + CAMERA_GRID.y[0] },
     };
   },
-  photographBed: async (surfaceHeightMm) => {
-    if (!bedCameraParams) throw new ParameterTestError('camera', '機器上沒有門蓋相機的校正資料');
-
-    await deviceMaster.connectCamera();
-
-    try {
-      if (!(await deviceMaster.setCamera(1))) throw new ParameterTestError('camera', '無法切換到門蓋相機');
-
-      // the whole-bed image uses the per-region offsets, as the full-area preview does
-      if (!(await deviceMaster.setFisheyeParam({ ...bedCameraParams, grids: BED_GRID, offset: undefined }))) {
-        throw new ParameterTestError('camera', '無法設定門蓋相機參數');
-      }
-
-      await deviceMaster.setFisheyeObjectHeight(surfaceHeightMm);
-
-      const picture = await deviceMaster.takeOnePicture({ dpmm: BED_DPMM });
-
-      if (!picture?.imgBlob) throw new ParameterTestError('camera', '門蓋相機沒有回傳影像');
-
-      return {
-        blob: picture.imgBlob,
-        dpmm: BED_DPMM,
-        heightMm: BED_GRID.y[1] - BED_GRID.y[0],
-        origin: { x: BED_GRID.x[0], y: BED_GRID.y[0] },
-        widthMm: BED_GRID.x[1] - BED_GRID.x[0],
-      };
-    } finally {
-      // back to the head camera, and a fresh connection so its settings are not the lid camera's
-      await Promise.resolve(deviceMaster.setCamera(0)).catch(() => {});
-      deviceMaster.disconnectCamera();
-    }
-  },
   readSettings: async (head) => {
     const shift = parseSetting(await deviceMaster.getDeviceSetting('toolhead_shift'))?.[head];
     const galvo = parseSetting(await deviceMaster.getDeviceSetting(head === 'GALVO_CO2' ? 'galvo_co2' : 'galvo_mopa'));
@@ -336,8 +321,32 @@ export const machineApi: MachineApi = {
 
     return report.z_pos;
   },
+  startBedCamera: async (surfaceHeightMm) => {
+    if (!bedCameraParams) throw new ParameterTestError('camera', '機器上沒有門蓋相機的校正資料');
+
+    await deviceMaster.connectCamera();
+
+    if (!(await deviceMaster.setCamera(1))) throw new ParameterTestError('camera', '無法切換到門蓋相機');
+
+    // the whole-bed image uses the per-region offsets, as the full-area preview does
+    if (!(await deviceMaster.setFisheyeParam({ ...bedCameraParams, grids: BED_GRID, offset: undefined }))) {
+      throw new ParameterTestError('camera', '無法設定門蓋相機參數');
+    }
+
+    await deviceMaster.setFisheyeObjectHeight(surfaceHeightMm);
+  },
   startJob: async (task) => {
     await deviceMaster.go(task);
+  },
+  stopBedCamera: async () => {
+    try {
+      await deviceMaster.setCamera(0);
+    } catch (error) {
+      console.warn('Failed to switch back to the head camera', error);
+    }
+
+    // a fresh connection next time, so the head camera's settings are not the lid camera's
+    deviceMaster.disconnectCamera();
   },
   waitJob: async (onTick) => {
     const { status } = deviceConstants;
