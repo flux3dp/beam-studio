@@ -71,6 +71,17 @@ export const TESTS: TestDefinition[] = [
     outputs: ['galvo_jump_delay_min'],
     stage: 2,
   },
+  // how long the gantry needs after it parks before the first dot: on 2-0's pattern, at the jump delay 2-0 chose
+  {
+    available: true,
+    heads: BOTH,
+    hint: '每一格都是龍門停靠一次後才打的；一整列當成一個選項。看每格最先打的那幾排（格子上緣）：等待不夠時，龍門還沒停穩，上緣的線會歪、變粗或和下面的排錯開。以最下面一列（等待最長）為基準，往上找上緣看起來還一樣的最上面一列。',
+    id: '2-0b',
+    judge: 'row',
+    name: '停靠後等待',
+    outputs: ['galvo_block_start_delay'],
+    stage: 2,
+  },
   {
     available: true,
     heads: BOTH,
@@ -129,6 +140,7 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
   dpi: { label: '解析度', unit: 'DPI' },
   frequency: { label: '頻率', unit: 'kHz' },
   galvo_jump_delay_min: { label: '跳躍延遲（最短）', unit: 'µs' },
+  galvo_block_start_delay: { label: '停靠後等待', unit: 'ms' },
   galvo_end_skip_dots: { label: '長段結尾略過', unit: '顆' },
   galvo_laser_off_delay: { label: '關光延遲', unit: 'µs' },
   galvo_laser_on_delay: { label: '開光延遲', unit: 'µs' },
@@ -297,6 +309,13 @@ export const couponSpecFor = (
       row: { key: 'galvo_jump_delay_min', label: '跳躍延遲（最短）', unit: 'µs', values: [20, 50, 100, 200] },
       rowPerJob: true,
     }),
+    // The wait after a park, on 2-0's fences: every cell is a park of its own, so each row shows what the first
+    // rows of dots look like that long after the gantry stopped. The wait is a block's, which a layer can set.
+    '2-0b': () => ({
+      cellKind: 'fence',
+      col: { key: 'lineGap', label: '線距（圖樣，不是參數）', unit: 'mm', values: [0.2, 0.5, 1, 2, 4] },
+      row: { key: 'galvo_block_start_delay', label: '停靠後等待', unit: 'ms', values: [0, 50, 150, 500, 2000] },
+    }),
     // The three tests below share one cell: test63's bars and blanks with test115's line of small text under
     // them, 25 x 7 mm. Swept one way (the layer's One Way Engraving, with Reverse Direction for right to left),
     // an effect shows on one side only:
@@ -348,7 +367,8 @@ export const couponSpecFor = (
   };
 
   if (dotTests[testId]) {
-    const missing = need(['power', 'dottingTime']);
+    // the wait after a park is read at the jump delay 2-0 chose
+    const missing = need(testId === '2-0b' ? ['power', 'dottingTime', 'galvo_jump_delay_min'] : ['power', 'dottingTime']);
 
     if (missing.length) return { missing };
 
