@@ -49,8 +49,10 @@ describe('test parameter test run flow', () => {
     expect(place.center).toEqual({ x: 201.3, y: 40 });
     expect(place.nozzleOrigin.x).toBeCloseTo(177.55);
     expect(place.nozzleOrigin.y).toBeCloseTo(20);
-    expect(place.fileOrigin.x).toBeCloseTo(81.27);
-    expect(place.fileOrigin.y).toBeCloseTo(32.66);
+    // the canvas is in nozzle coordinates; the task file has the head's offset taken off
+    expect(place.fileOrigin).toEqual(place.nozzleOrigin);
+    expect(place.taskOrigin.x).toBeCloseTo(81.27);
+    expect(place.taskOrigin.y).toBeCloseTo(32.66);
     expect(place.corners).toEqual([
       { x: 176.3, y: 15 },
       { x: 226.3, y: 15 },

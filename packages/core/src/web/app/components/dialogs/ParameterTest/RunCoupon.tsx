@@ -20,6 +20,7 @@ import { useParameterTestStore } from './store';
 import type { FocusRecord, RunRecord, TestRecord } from './types';
 import { engraveOrder, maxAxisValues, parseAxisValues, planGridCoupon, rowOf } from './utils/coupon';
 import { describeError } from './utils/describeError';
+import { readTaskBounds, taskIsInPlace } from './utils/taskBounds';
 import { slotGrid, slotOrigin, unreachableSlots } from './utils/slots';
 
 type Phase = 'after' | 'checklist' | 'focus-failed' | 'photo-failed' | 'position' | 'running' | 'stopped' | 'surface-warn' | 'working';
@@ -387,6 +388,9 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         const part = jobs.length > 1 ? `（第 ${index + 1}／${jobs.length} 份）` : '';
 
         setMessage(`產生試片檔${part}`);
+        // The export reads the head's offset from the machine, which only answers outside raw mode. Read in
+        // raw mode it fell back to no offset, and the coupon landed a head's offset away (2026-12-04, 243 mm).
+        await leaveMotion();
 
         const { task, timeCostS } = await generateCouponTask({
           cellKind,
@@ -403,15 +407,24 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         });
 
         await saveRecordFile(activeRecord(), jobs.length > 1 ? `${id}-${index + 1}.fc` : `${id}.fc`, task);
+
+        // nothing is sent that would engrave somewhere else than the slot
+        const bounds = await readTaskBounds(task);
+        const { taskOrigin } = placement.current!;
+
+        if (!bounds || !taskIsInPlace(bounds, taskOrigin, plan)) {
+          throw new Error(
+            `試片檔的位置和預期不符，沒有送出。預期 X ${taskOrigin.x.toFixed(1)}～${(taskOrigin.x + plan.widthMm).toFixed(1)}、` +
+              `Y ${taskOrigin.y.toFixed(1)}～${(taskOrigin.y + plan.heightMm).toFixed(1)}；檔案是 ` +
+              (bounds ? `X ${bounds.minX}～${bounds.maxX}、Y ${bounds.minY}～${bounds.maxY}` : '讀不出範圍'),
+          );
+        }
+
         setMessage(`上傳並執行${part}`);
-
-        const wasInMotion = inMotion.current;
-
-        inMotion.current = false; // runJob leaves raw mode itself
 
         const run = await runJob(api, {
           estimatedS: Math.round(timeCostS),
-          inMotion: wasInMotion,
+          inMotion: false,
           moduleFocusMm: settings.current!.moduleFocusMm,
           onProgress: (p) => setProgress((index + p) / jobs.length),
           task,

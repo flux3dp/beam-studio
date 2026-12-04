@@ -8,11 +8,16 @@ export interface Placement {
   /** slot centre and corners (top left, top right, bottom left, bottom right), nozzle coordinates */
   center: Point;
   corners: Point[];
-  /** top left of the coupon in file coordinates: what the task is generated at */
+  /**
+   * Top left of the coupon on the editor canvas, which is in nozzle coordinates: the export takes the head's
+   * offset (toolhead_shift) off itself, reading it from the machine -- which it can only do outside raw mode.
+   */
   fileOrigin: Point;
   /** top left of the coupon, nozzle coordinates */
   nozzleOrigin: Point;
   slotNozzleOrigin: Point;
+  /** top left of the coupon as the task file has it: nozzle coordinates less the head's offset */
+  taskOrigin: Point;
 }
 
 /** A coupon sits in the middle of its slot; the distance is read at the slot's centre and corners. */
@@ -41,9 +46,10 @@ export const placeCoupon = (
       { x: x0, y: y1 },
       { x: x1, y: y1 },
     ],
-    fileOrigin: { x: nozzleOrigin.x - toolheadShift.x, y: nozzleOrigin.y - toolheadShift.y },
+    fileOrigin: nozzleOrigin,
     nozzleOrigin,
     slotNozzleOrigin,
+    taskOrigin: { x: nozzleOrigin.x - toolheadShift.x, y: nozzleOrigin.y - toolheadShift.y },
   };
 };
 
