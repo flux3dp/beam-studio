@@ -1,4 +1,3 @@
-import updateElementColor from '@core/helpers/color/updateElementColor';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
 
 import layerManager from '../layer/layerManager';
@@ -24,7 +23,10 @@ export const rememberLayerPosition = (elem: Element): void => {
   if (originalLayer.elem.getAttribute('display') === 'none') elem.setAttribute('visibility', 'hidden');
 };
 
-/** Puts the element back where `rememberLayerPosition` found it, or on top of the current layer. */
+/**
+ * Puts the element back where `rememberLayerPosition` found it, or on top of the current layer.
+ * The caller updates the element's colour when the layer may have changed.
+ */
 export const returnToLayer = (elem: Element): void => {
   const originalLayer = layerManager.getLayerElementByName(elem.getAttribute('data-original-layer')!);
   const targetLayer = originalLayer || layerManager.getCurrentLayerElement()!;
@@ -36,5 +38,4 @@ export const returnToLayer = (elem: Element): void => {
 
   elem.removeAttribute('data-next-sibling');
   elem.removeAttribute('visibility');
-  updateElementColor(elem as SVGElement);
 };
