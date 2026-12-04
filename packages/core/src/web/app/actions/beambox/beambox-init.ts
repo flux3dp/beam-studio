@@ -48,7 +48,8 @@ class BeamboxInit {
       const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
       const isEn = navigator.language.slice(0, 2).toLocaleLowerCase() === 'en';
 
-      if (timeZone.startsWith('America') && isEn) {
+      // timeZone can be undefined (e.g. unrecognized OS time zone), which crashed startup
+      if (timeZone?.startsWith('America') && isEn) {
         setStorage('default-units', 'inches');
       }
     }
