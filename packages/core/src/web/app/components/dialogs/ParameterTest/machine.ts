@@ -364,14 +364,31 @@ export const machineApi: MachineApi = {
   },
   quitPlayer: async () => {
     const { status } = deviceConstants;
+    let seen = 0;
 
-    for (let i = 0; i < 15; i += 1) {
+    for (let i = 0; i < 40; i += 1) {
       const id = (await deviceMaster.getReport()).st_id;
 
       if (id === status.IDLE) return;
 
       if (id === status.COMPLETED || id === status.ABORTED) {
-        await deviceMaster.quit().catch((error) => console.warn('Failed to quit the player', error));
+        seen += 1;
+
+        // The machine answers `play report` from the player itself, but takes `play quit` only once its own
+        // status record says the job is over -- and that follows the player by a moment. A quit sent in
+        // between is dropped without an answer, and nothing sent after it on this connection is answered
+        // either (2026-12-04: quit 5 ms after the first COMPLETED report; the player stayed loaded). So the
+        // quit waits until the end has been reported for 3 s, and a quit that got no answer is followed by a
+        // fresh connection.
+        if (seen > 3) {
+          try {
+            await deviceMaster.quit();
+          } catch (error) {
+            console.warn('Failed to quit the player, reconnecting', error);
+            await deviceMaster.reconnect().catch((e) => console.warn('Failed to reconnect', e));
+            seen = 0;
+          }
+        }
       }
 
       await sleep(1000);
