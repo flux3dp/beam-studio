@@ -102,6 +102,12 @@ const raw = async (command: string, timeout?: number): Promise<string> => {
 };
 
 let position: Point = { x: 0, y: 0 };
+/**
+ * How far the gantry may go, machine mm: the machine's `galvo_work_range`, read with the settings. The Mopa
+ * head parked on the machine narrows the travel whether or not it is the head under test, and nothing says
+ * from here whether it is fitted, so the smaller of the two ranges is taken. Unknown until the settings are read.
+ */
+let travel: null | Point = null;
 let fisheyeParams: FisheyeCameraParameters | undefined;
 /** null: looked for, and the machine has none */
 let bedCameraParams: FisheyeCameraParametersV4 | null | undefined;
@@ -111,6 +117,17 @@ let bedCameraParams: FisheyeCameraParametersV4 | null | undefined;
  * until it is the target, then the settle time.
  */
 const moveTo = async (target: Point): Promise<void> => {
+  // The distance sensor sits 75 mm left of the nozzle, so reading a point near the board's right edge takes
+  // the gantry that much further right than the point itself.
+  if (target.x < 0 || target.y < 0 || (travel && (target.x > travel.x || target.y > travel.y))) {
+    throw new ParameterTestError(
+      'motion',
+      `要移動到 (${target.x.toFixed(1)}, ${target.y.toFixed(1)})，超出龍門可以移動的範圍` +
+        (travel ? `（X 0～${travel.x}、Y 0～${travel.y}）` : '') +
+        '。請換靠左或靠上的格位，或把板子往左上移。',
+    );
+  }
+
   const distance = Math.hypot(target.x - position.x, target.y - position.y);
 
   await deviceMaster.rawMove({ f: FEED, x: target.x, y: target.y });
@@ -359,6 +376,12 @@ export const machineApi: MachineApi = {
     if (!Array.isArray(shift) || typeof galvo?.focusHeight !== 'number') {
       throw new ParameterTestError('module', '讀不到機器上的模組偏移或對焦距離設定');
     }
+
+    // without the setting the machine falls back on its own default, which is not known here: no limit then
+    const range = parseSetting(await deviceMaster.getDeviceSetting('galvo_work_range').catch(() => ({ status: 'error', value: '' })));
+    const limits = [range?.galvo, range?.mopa].filter((r) => typeof r?.x === 'number' && typeof r?.y === 'number');
+
+    travel = limits.length ? { x: Math.min(...limits.map((r) => r.x)), y: Math.min(...limits.map((r) => r.y)) } : null;
 
     return { moduleFocusMm: galvo.focusHeight, toolheadShift: { x: Number(shift[0]), y: Number(shift[1]) } };
   },
