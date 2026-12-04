@@ -65,24 +65,47 @@ const grayImage = (percent: number): string => {
   return canvas.toDataURL('image/png');
 };
 
+/** 5 x 7 dot letters, for the line of text under a strip's bars: just the ones "The Quick hold dull" needs. */
+const GLYPHS: Record<string, string[]> = {
+  ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+  c: ['00000', '00000', '01110', '10000', '10000', '10001', '01110'],
+  d: ['00001', '00001', '01101', '10011', '10001', '10001', '01111'],
+  e: ['00000', '00000', '01110', '10001', '11111', '10000', '01110'],
+  h: ['10000', '10000', '10110', '11001', '10001', '10001', '10001'],
+  i: ['00100', '00000', '01100', '00100', '00100', '00100', '01110'],
+  k: ['10000', '10000', '10010', '10100', '11000', '10100', '10010'],
+  l: ['01100', '00100', '00100', '00100', '00100', '00100', '01110'],
+  o: ['00000', '00000', '01110', '10001', '10001', '10001', '01110'],
+  Q: ['01110', '10001', '10001', '10001', '10101', '10010', '01101'],
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  u: ['00000', '00000', '10001', '10001', '10001', '10011', '01101'],
+};
+const STRIP_TEXT = 'The Quick hold dull';
+
 /**
- * What shows a run's start and its end: three bands of black runs on white, 20 px to the mm. Top, runs as long
- * as the cell; middle, 1 mm runs 1 mm apart; bottom, 0.3 mm runs 0.3 mm apart. Every run starts after a gap
- * and ends into one, and the three lengths fall on both sides of what the exporter counts as a short run.
+ * The layout of test63 with test115's line of text, 20 px to the mm. Top 5 mm: five 2 mm bars of 40 % gray,
+ * the blanks between them 1, 2, 4 and 8 mm -- a trail has room to show and to end in the wide ones. Below, the
+ * text in black, a letter 5 x 7 pixels of 0.2 mm: short runs, each letter starting after a gap, which is where
+ * a weak run start and an overdone run end show first.
  */
-const combImage = (sizeMm: number): string => {
+const stripImage = (widthMm: number, heightMm: number): string => {
   const scale = 20;
-  const size = Math.round(sizeMm * scale);
-  const { canvas, ctx } = canvasOf(size, size);
-  const band = Math.floor(size / 3);
-  const bar = Math.round(band * 0.8);
+  const { canvas, ctx } = canvasOf(Math.round(widthMm * scale), Math.round(heightMm * scale));
 
+  ctx.fillStyle = 'rgb(153,153,153)';
+  [0, 3, 7, 13, 23].forEach((x) => ctx.fillRect(x * scale, 0, 2 * scale, 5 * scale));
   ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, size, bar);
 
-  for (let x = 0; x + scale <= size; x += 2 * scale) ctx.fillRect(x, band, scale, bar);
+  const pixel = 4; // 0.2 mm
+  const top = Math.round(5.6 * scale);
 
-  for (let x = 0; x + 6 <= size; x += 12) ctx.fillRect(x, 2 * band, 6, bar);
+  [...STRIP_TEXT].forEach((char, n) => {
+    (GLYPHS[char] ?? GLYPHS[' ']).forEach((line, r) => {
+      [...line].forEach((bit, c) => {
+        if (bit === '1') ctx.fillRect((n * 6 + c) * pixel, top + r * pixel, pixel, pixel);
+      });
+    });
+  });
 
   return canvas.toDataURL('image/png');
 };
@@ -132,6 +155,7 @@ export const generateCouponTask = async ({
   fileOrigin,
   fixed = {},
   head,
+  oneWay,
   picture,
   plan,
   rows,
@@ -146,6 +170,8 @@ export const generateCouponTask = async ({
   /** values every cell shares: what earlier tests chose */
   fixed?: Record<string, number>;
   head: Head;
+  /** rows swept one way (true) or alternately (false); left to the layer's default when not given */
+  oneWay?: boolean;
   /** the tester's image for a 'picture' coupon, as a data URL */
   picture?: string;
   plan: CouponPlan;
@@ -205,12 +231,12 @@ export const generateCouponTask = async ({
     svgCanvas.setHref(image, href);
   };
   const addBlock = (x: number, y: number, size: number): void => addImage(BLACK_PIXEL_PNG, x, y, size, size, cellKind !== 'lines');
-  const comb = cellKind === 'comb' ? combImage(plan.cellMm) : '';
+  const strip = cellKind === 'strip' ? stripImage(plan.cellMm, plan.cellHeightMm) : '';
   const pictureSize = cellKind === 'picture' ? await imageSize(picture ?? '') : null;
   const addCell = (cell: CouponPlan['cells'][number]): void => {
     const size = plan.cellMm;
 
-    if (cellKind === 'comb') addImage(comb, cell.x, cell.y, size, size, true);
+    if (cellKind === 'strip') addImage(strip, cell.x, cell.y, size, plan.cellHeightMm, true);
     else if (cellKind === 'fence') addImage(fenceImage(size, cell.values.lineGap ?? 1), cell.x, cell.y, size, size, true);
     else if (cellKind === 'gray') {
       addImage(grayImage(Object.values(cell.values).reduce((sum, v) => sum + v, 0)), cell.x, cell.y, size, size, true);
@@ -237,6 +263,9 @@ export const generateCouponTask = async ({
       const layer = newLayer(`${title} ${cell.id}`);
 
       writeValues(layer, { ...fixed, ...cellValues(cell.values) });
+
+      // the exporter sweeps a galvo raster one way when the layer's bi-directional switch is off
+      if (oneWay !== undefined) writeDataLayer(layer, 'biDirectional', !oneWay);
       addCell(cell);
     });
 
@@ -266,7 +295,7 @@ export const generateCouponTask = async ({
 
     // top left of the coupon; a later job of the same coupon has its own, under its row number
     if (!rows || rows.includes(1)) addBlock(plan.warmup.x, plan.warmup.y, plan.warmup.size);
-    else addBlock(0, Math.min(...mine.map((c) => c.y)) + plan.cellMm - 1.5, 1.5);
+    else addBlock(0, Math.min(...mine.map((c) => c.y)) + plan.cellHeightMm - 1.5, 1.5);
     layerManager.identifyLayers();
 
     // The coupon's own job settings stand in for the stored developer settings for this one export.

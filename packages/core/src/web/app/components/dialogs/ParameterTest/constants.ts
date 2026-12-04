@@ -64,16 +64,40 @@ export const TESTS: TestDefinition[] = [
   {
     available: true,
     heads: BOTH,
-    hint: '每格是一排細直線，各欄的線距不同；一整列當成一個選項。延遲不夠時，相鄰兩排的點會往相反方向偏，線變成鋸齒、變寬變糊，也會變淡。以最下面一列（延遲最長）為基準，往上找「每一欄的線都還一樣細、一樣直」的最上面一列。窄線距的幾欄最容易看出差別，可以用放大鏡或手機微距。',
+    hint: '每格是一排細直線，各欄的線距不同；一整列當成一個選項。以最下面一列（延遲最長）為基準，往上找「每一欄的線看起來都還和基準一樣」的最上面一列。延遲太短時線會怎麼變，目前只有 CO₂ 的記錄（test102：線變淡），而且當時的原因不是鏡片沒停穩（test103）；MOPA 沒有測過，看到什麼請寫在備註。',
     id: '2-0',
     judge: 'row',
     name: '跳躍延遲（每一列一份工作）',
     outputs: ['galvo_jump_delay_min'],
     stage: 2,
   },
-  { available: true, heads: BOTH, id: '2-1', name: '關光 × 開光延遲（拖尾）', outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'], stage: 2 },
-  { available: true, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償：補償量 × 欠量上限', outputs: ['galvo_start_comp_gain_scale', 'galvo_start_comp_max'], stage: 2 },
-  { available: true, heads: ['GALVO_CO2'], id: '2-3', name: '結尾處理：長段略過 × 短段停留', outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'], stage: 2 },
+  {
+    available: true,
+    heads: BOTH,
+    hint: '每格是 5 條直條，中間的空白由窄到寬，下方一行小字。看寬的空白：單向掃時，拖尾出現在光束離開直條的那一側（直條右邊）；選空白乾淨、直條顏色又沒有變淡的格子。來回掃時空白兩側都會有。',
+    id: '2-1',
+    name: '關光 × 開光延遲（拖尾）',
+    outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'],
+    stage: 2,
+  },
+  {
+    available: true,
+    heads: ['GALVO_CO2'],
+    hint: '看每個字的第一筆和直條被光束抵達的那一側（單向掃時是左邊）：補償不夠時字的開頭缺、直條那一側是淡的緩坡；補過頭時開頭過黑。選字完整、直條左緣整齊又不過黑的格子。',
+    id: '2-2',
+    name: '起點補償：補償量 × 欠量上限',
+    outputs: ['galvo_start_comp_gain_scale', 'galvo_start_comp_max'],
+    stage: 2,
+  },
+  {
+    available: true,
+    heads: ['GALVO_CO2'],
+    hint: '看直條被光束離開的那一側（單向掃時是右邊）和字的筆畫：處理不夠時直條右緣有一道深溝或往外的淡痕；處理過頭時直條變窄、字的筆畫變細或消失。選右緣整齊、字仍完整的格子。',
+    id: '2-3',
+    name: '結尾處理：長段略過 × 短段停留',
+    outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'],
+    stage: 2,
+  },
   // tuning rather than a prerequisite: without it the tone stays 0 / 1 / linear (TONE_DEFAULTS)
   { available: true, heads: BOTH, id: '3-1', judge: 'ladder', name: '灰階階梯與色階曲線', optional: true, outputs: ['galvo_tone_min', 'galvo_tone_max'], stage: 3 },
   { available: false, heads: BOTH, id: '4-1', name: '接縫候選比較', outputs: [], stage: 4 },
@@ -86,6 +110,7 @@ export const TESTS: TestDefinition[] = [
  * A parameter test starts from the picture's tone untouched and from runs engraved as they are.
  */
 export const TEST_DEFAULTS = {
+  biDirectional: { label: '來回掃（1＝來回、0＝單向）', unit: '' },
   galvo_end_skip_dots: 0,
   galvo_short_run_off_factor: 0,
   galvo_start_comp: false,
@@ -124,14 +149,19 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
 export interface CouponSpec {
   /**
    * dots: a dithered black block, dotted at the layer's dotting time; lines: a binarised one, run as lines at
-   * its speed; comb: long, medium and short dotted runs with gaps between them (run starts and ends); gray: a
+   * its speed; strip: bars of 40 % gray with blanks of 1, 2, 4 and 8 mm between them and a line of small text
+   * below (the layout of test63 / test115: what a trail, a weak run start and a run end show on); gray: a
    * block of one gray (column + row value, %); picture: the tester's own image; fence: thin dotted vertical
    * lines a column value (mm) apart, every dot of which is reached by a jump of that length.
    */
-  cellKind: 'comb' | 'dots' | 'fence' | 'gray' | 'lines' | 'picture';
+  cellKind: 'dots' | 'fence' | 'gray' | 'lines' | 'picture' | 'strip';
+  /** height of a cell, mm, where it is not as high as wide */
+  cellHeightMm?: number;
   /** side of a cell, mm, where it is not the usual 6 */
   cellMm?: number;
   col: TestAxis;
+  /** the tester picks whether rows are swept one way or alternately (one way shows which side an effect is on) */
+  direction?: boolean;
   /** job settings this test is always exported with, whatever the record holds (a wait that takes another effect out of the picture) */
   devSettings?: Record<string, unknown>;
   /** values taken from the parameter sheet and given to every cell: the test cannot start without them */
@@ -239,33 +269,6 @@ export const couponSpecFor = (
     };
   }
 
-  // Laser off x on delay on dotted blocks, at the power and dotting time 1-1 chose: every dot pays the off
-  // delay, and too short a one leaves a trail on the side the beam leaves a row by (test63: about 3 mm, gone
-  // at 400). The cells stand 4 mm apart so that a trail ends before the next one. These are job settings, so
-  // each cell carries its pair as a layer override (swiftray galvo-layer-overrides.h).
-  if (testId === '2-1') {
-    const missing = need(['power', 'dottingTime']);
-
-    if (missing.length) return { missing };
-
-    const fixed: Record<string, number> = { dottingTime: value('dottingTime')!, power: value('power')! };
-
-    ['frequency', 'pulseWidth', 'dpi'].forEach((key) => {
-      if (value(key) !== undefined) fixed[key] = value(key)!;
-    });
-
-    return {
-      missing,
-      spec: {
-        cellKind: 'dots',
-        col: { key: 'galvo_laser_off_delay', label: '關光延遲', unit: 'µs', values: [50, 100, 200, 300, 400] },
-        fixed,
-        gapMm: 4,
-        row: { key: 'galvo_laser_on_delay', label: '開光延遲', unit: 'µs', values: [-680, -500, -300, -100] },
-      },
-    };
-  }
-
   // every later test engraves dots at what 1-1 chose (a Mopa head also at what 1-2 chose, when it has), on the
   // lattice 1-4 chose -- its dotting time belongs to that resolution
   const dotBase = (): Record<string, number> => {
@@ -293,18 +296,39 @@ export const couponSpecFor = (
       row: { key: 'galvo_jump_delay_min', label: '跳躍延遲（最短）', unit: 'µs', values: [20, 50, 100, 200] },
       rowPerJob: true,
     }),
-    // Start compensation: how much of the table's debt is made up (0 = none) x the most a run can owe.
-    '2-2': () => ({
-      cellKind: 'comb',
-      col: { key: 'galvo_start_comp_gain_scale', label: '起點補償量', unit: '倍', values: [0, 0.5, 1, 1.5, 2] },
-      fixed: { galvo_start_comp: 1 },
-      row: { key: 'galvo_start_comp_max', label: '欠量上限', unit: 'µs', values: [300, 400, 480, 600] },
+    // The three tests below share one cell: test63's bars and blanks with test115's line of small text under
+    // them, 25 x 7 mm. Swept one way (the layer's bi-directional switch off), an effect shows on one side only:
+    // a trail after the bar the beam leaves, a weak start where it arrives.
+    // Laser off x on delay (test63): too short an off delay leaves a trail in the blanks, on the side the beam
+    // leaves a bar by (about 3 mm at 200, gone at 400 on dense board); the on delay showed no effect there.
+    '2-1': () => ({
+      cellHeightMm: 7,
+      cellKind: 'strip',
+      cellMm: 25,
+      col: { key: 'galvo_laser_on_delay', label: '開光延遲', unit: 'µs', values: [-680, 0] },
+      direction: true,
+      row: { key: 'galvo_laser_off_delay', label: '關光延遲', unit: 'µs', values: [100, 200, 300, 400] },
     }),
-    // Run ends: dots a long run only visits at its end x how long a short run waits on its last dot.
+    // Start compensation (test112 / 114 / 115): how much of the table's debt is made up (0 = none) x the most a
+    // run can owe. A weak start eats the first letter of each word and the side of a bar the beam arrives at.
+    '2-2': () => ({
+      cellHeightMm: 7,
+      cellKind: 'strip',
+      cellMm: 25,
+      col: { key: 'galvo_start_comp_max', label: '欠量上限', unit: 'µs', values: [480, 600] },
+      direction: true,
+      fixed: { galvo_start_comp: 1 },
+      row: { key: 'galvo_start_comp_gain_scale', label: '起點補償量', unit: '倍', values: [0, 0.5, 1, 1.5, 2] },
+    }),
+    // Run ends (test113 / 114 / 118): dots a long run only visits at its end x how long a short run waits on
+    // its last dot. Too little leaves a groove or a trail where the beam leaves a bar; too much thins the text.
     '2-3': () => ({
-      cellKind: 'comb',
-      col: { key: 'galvo_end_skip_dots', label: '長段結尾略過', unit: '顆', values: [0, 1, 2, 3, 4, 6] },
-      row: { key: 'galvo_short_run_off_factor', label: '短段關光等待倍數', unit: '倍', values: [0, 2.5, 5, 7.5] },
+      cellHeightMm: 7,
+      cellKind: 'strip',
+      cellMm: 25,
+      col: { key: 'galvo_short_run_off_factor', label: '短段關光等待倍數', unit: '倍', values: [0, 5] },
+      direction: true,
+      row: { key: 'galvo_end_skip_dots', label: '長段結尾略過', unit: '顆', values: [0, 2, 3, 4, 6] },
     }),
     // Gray ladder: a cell's gray is its column value + its row value, 5 % to 100 %.
     '3-1': () => ({

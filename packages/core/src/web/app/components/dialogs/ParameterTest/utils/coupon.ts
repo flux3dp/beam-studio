@@ -18,7 +18,9 @@ export interface CouponCell extends Cell {
 }
 
 export interface CouponPlan {
-  /** side of a cell, mm */
+  /** height of a cell, mm */
+  cellHeightMm: number;
+  /** width of a cell, mm (its side, where it is square) */
   cellMm: number;
   cells: CouponCell[];
   colLabels: Array<{ text: string; x: number; y: number }>;
@@ -38,9 +40,11 @@ export const planGridCoupon = (
   skipped: string[] = [],
   gap: number = COUPON_LAYOUT.gap,
   cell: number = COUPON_LAYOUT.cell,
+  cellHeight: number = cell,
 ): CouponPlan => {
   const { labelBand, warmup } = COUPON_LAYOUT;
   const step = cell + gap;
+  const stepY = cellHeight + gap;
   const cells: CouponCell[] = [];
 
   row.values.forEach((rowValue, r) => {
@@ -52,17 +56,18 @@ export const planGridCoupon = (
         ...(skipped.includes(id) ? { skipped: true } : {}),
         values: { [col.key]: colValue, [row.key]: rowValue },
         x: labelBand + c * step,
-        y: labelBand + r * step,
+        y: labelBand + r * stepY,
       });
     });
   });
 
   return {
+    cellHeightMm: cellHeight,
     cellMm: cell,
     cells,
     colLabels: col.values.map((_, c) => ({ text: columnLetter(c), x: labelBand + c * step + cell / 2, y: labelBand / 2 })),
-    heightMm: labelBand + row.values.length * step - gap,
-    rowLabels: row.values.map((_, r) => ({ text: String(r + 1), x: labelBand / 2, y: labelBand + r * step + cell / 2 })),
+    heightMm: labelBand + row.values.length * stepY - gap,
+    rowLabels: row.values.map((_, r) => ({ text: String(r + 1), x: labelBand / 2, y: labelBand + r * stepY + cellHeight / 2 })),
     warmup: { size: warmup, x: 0, y: 0 },
     widthMm: labelBand + col.values.length * step - gap,
   };

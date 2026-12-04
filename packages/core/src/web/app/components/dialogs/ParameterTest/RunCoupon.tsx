@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, Checkbox, Input, InputNumber, Modal, Progress, Spin, Tag } from 'antd';
+import { Button, Checkbox, Input, InputNumber, Modal, Progress, Radio, Spin, Tag } from 'antd';
 import classNames from 'classnames';
 
 import type { GalvoDevOverrides } from '@core/app/constants/galvo-dev-settings';
@@ -81,8 +81,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const test = TESTS.find((t) => t.id === testId)!;
   // fixed when the screen opens: judging another coupon meanwhile must not move this one's grid
   const base = useRef(couponSpecFor(record, testId).spec!).current;
-  const { cellKind, cellMm, fixed, gapMm, rowPerJob } = base;
+  const { cellHeightMm, cellKind, cellMm, fixed, gapMm, rowPerJob } = base;
   const maxValues = maxAxisValues(gapMm, cellMm);
+  const maxRows = maxAxisValues(gapMm, cellHeightMm ?? cellMm);
+  // one way shows which side of a bar an effect is on; alternately is how pictures are engraved
+  const [oneWay, setOneWay] = useState(true);
   const [picture, setPicture] = useState<null | string>(null);
   // the test's last coupon is where the next one starts from: its values and the cells it left out
   const last = useRef(
@@ -93,11 +96,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const lastValues = (key: string, fallback: number[]): number[] =>
     last ? [...new Set(last.cells.map((c) => c.values[key]))].sort((a, b) => a - b) : fallback;
   const [colText, setColText] = useState(() => parseAxisValues(lastValues(base.col.key, base.col.values).join(','), maxValues, base.col.key).join(', '));
-  const [rowText, setRowText] = useState(() => parseAxisValues(lastValues(base.row.key, base.row.values).join(','), maxValues, base.row.key).join(', '));
+  const [rowText, setRowText] = useState(() => parseAxisValues(lastValues(base.row.key, base.row.values).join(','), maxRows, base.row.key).join(', '));
   const [skippedCells, setSkippedCells] = useState<string[]>(() => last?.cells.filter((c) => c.skipped).map((c) => c.id) ?? []);
   const col = useMemo(() => ({ ...base.col, values: parseAxisValues(colText, maxValues, base.col.key) }), [base, colText, maxValues]);
-  const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText, maxValues, base.row.key) }), [base, rowText, maxValues]);
-  const plan = useMemo(() => planGridCoupon(col, row, skippedCells, gapMm, cellMm), [col, row, skippedCells, gapMm, cellMm]);
+  const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText, maxRows, base.row.key) }), [base, rowText, maxRows]);
+  const plan = useMemo(() => planGridCoupon(col, row, skippedCells, gapMm, cellMm, cellHeightMm), [col, row, skippedCells, gapMm, cellMm, cellHeightMm]);
   const order = useMemo(() => engraveOrder(plan.cells), [plan]);
   const ready = order.length > 0 && (cellKind !== 'picture' || Boolean(picture));
   const [phase, setPhase] = useState<Phase>('checklist');
@@ -380,7 +383,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
 
       store.setSettings(id, {
         dev: { ...galvoDevDefaults, ...getActiveGalvoDevOverrides(sent as GalvoDevOverrides) },
-        layer: fixed ?? {},
+        layer: { ...fixed, ...(base.direction ? { biDirectional: oneWay ? 0 : 1 } : {}) },
         sent: Object.keys(sent),
       });
 
@@ -403,6 +406,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
           fileOrigin: placement.current!.fileOrigin,
           fixed,
           head: record.head,
+          oneWay: base.direction ? oneWay : undefined,
           picture: picture ?? undefined,
           plan,
           rows,
@@ -893,6 +897,20 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                   </span>
                 </>
               )}
+              {base.direction && (
+                <>
+                  <span className={styles.k}>掃描方向</span>
+                  <Radio.Group
+                    disabled={!editable}
+                    onChange={(e) => setOneWay(e.target.value)}
+                    options={[
+                      { label: '單向（由左到右；看得出問題在直條的哪一側）', value: true },
+                      { label: '來回（實際打圖的方式）', value: false },
+                    ]}
+                    value={oneWay}
+                  />
+                </>
+              )}
               {base.devSettings && (
                 <>
                   <span className={styles.k}>這項測試專用</span>
@@ -911,7 +929,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
               <span>{slot ?? '（已滿）'}</span>
             </div>
             <div className={styles.hint}>
-              數值可以直接改，用逗號或空白分開，每軸最多 {maxValues} 個，會由弱到強排列（速度由快到慢，其餘由小到大），所以左上角最弱、右下角最強。點下面的格子可以取消不打（例如明知太強或太弱的組合）。打的順序是第一排由左到右、再第二排由左到右
+              數值可以直接改，用逗號或空白分開，{maxValues === maxRows ? `每軸最多 ${maxValues} 個` : `橫軸最多 ${maxValues} 個、縱軸最多 ${maxRows} 個`}，會由弱到強排列（速度由快到慢，其餘由小到大），所以左上角最弱、右下角最強。點下面的格子可以取消不打（例如明知太強或太弱的組合）。打的順序是第一排由左到右、再第二排由左到右
               {order.length > 0 && `（${order[0].id}），最後是 ${order.at(-1)!.id}`}。
               {rowPerJob && '這項測試的縱軸是整份工作的設定：每一列是一份工作，會依序自動執行，每份都核對平台高度。'}
             </div>
