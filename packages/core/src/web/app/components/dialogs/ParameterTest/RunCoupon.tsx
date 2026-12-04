@@ -7,7 +7,7 @@ import type { GalvoDevOverrides } from '@core/app/constants/galvo-dev-settings';
 import { galvoDevDefaults, getActiveGalvoDevOverrides } from '@core/app/constants/galvo-dev-settings';
 import { getStorage } from '@core/app/stores/storageStore';
 
-import { couponSpecFor, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, PARAMETER_LABELS, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
+import { couponSpecFor, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, PARAMETER_LABELS, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS, SENSOR_OFFSET_MM } from './constants';
 import { couponDevSettings } from './exportPresets';
 import { generateCouponTask } from './generateCoupon';
 import styles from './index.module.scss';
@@ -20,7 +20,7 @@ import { useParameterTestStore } from './store';
 import type { FocusRecord, RunRecord, TestRecord } from './types';
 import { engraveOrder, maxAxisValues, parseAxisValues, planGridCoupon, rowOf } from './utils/coupon';
 import { describeError } from './utils/describeError';
-import { nextFreeSlot, slotGrid, slotOrigin } from './utils/slots';
+import { slotGrid, slotOrigin, unreachableSlots } from './utils/slots';
 
 type Phase = 'after' | 'checklist' | 'focus-failed' | 'photo-failed' | 'position' | 'running' | 'stopped' | 'surface-warn' | 'working';
 
@@ -127,7 +127,15 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const editable = phase === 'checklist' || phase === 'position';
   const { cols } = slotGrid(board.widthMm, board.heightMm);
   // the tester's pick while it is still open, else the next free one
-  const slot = board.slots.find((s) => s.n === chosenSlot && s.state !== 'used')?.n ?? nextFreeSlot(board);
+  /** how far the gantry may go, once the machine's settings have been read */
+  const [travel, setTravel] = useState<null | { x: number; y: number }>(null);
+  // slots the distance sensor cannot be brought over (it sits 75 mm left of the nozzle): never offered
+  const blocked = useMemo(() => unreachableSlots(board, travel, SENSOR_OFFSET_MM), [board, travel]);
+  const usable = (s: { n: number; state: string }, state = 'free') => s.state === state && !blocked.includes(s.n);
+  const slot =
+    board.slots.find((s) => s.n === chosenSlot && s.state !== 'used' && !blocked.includes(s.n))?.n ??
+    board.slots.find((s) => usable(s))?.n ??
+    null;
 
   const leaveMotion = async () => {
     if (!inMotion.current) return;
@@ -200,6 +208,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       if (!settings.current) {
         setMessage('確認機器狀態');
         settings.current = await prepare(api, record.head);
+        setTravel(settings.current.travel);
       }
 
       setMessage('歸零');
@@ -301,6 +310,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     setNotice('');
     setFrozen(true);
     setPhase('position');
+    // nothing moves on this path, but which slots can be reached still has to be known
+    api
+      .readSettings(record.head)
+      .then((read) => setTravel(read.travel))
+      .catch((error) => console.warn('Failed to read the travel range', error));
   };
   /**
    * The machine photos of a finished coupon. The job is done by now, so a failure here costs the coupon
@@ -463,6 +477,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       if (!settings.current) {
         setMessage('確認機器狀態');
         settings.current = await prepare(api, record.head);
+        setTravel(settings.current.travel);
       }
 
       if (!inMotion.current) {
@@ -641,8 +656,12 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                     <button
                       aria-label={`格位 ${s.n}`}
                       aria-pressed={s.n === slot}
-                      className={classNames(styles.cell, styles[s.state], { [styles.now]: s.n === slot })}
-                      disabled={s.state === 'used'}
+                      className={classNames(styles.cell, styles[s.state], {
+                        [styles.blocked]: blocked.includes(s.n),
+                        [styles.now]: s.n === slot,
+                      })}
+                      disabled={s.state === 'used' || blocked.includes(s.n)}
+                      title={blocked.includes(s.n) ? '距離感測器量不到這一格：龍門要走到可移動範圍之外' : undefined}
                       key={s.n}
                       onClick={() => setChosenSlot(s.n)}
                       style={inView(x, y, SLOT_SIZE_MM, SLOT_SIZE_MM)}
@@ -697,6 +716,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
               ) : (
                 <div>
                   選定格位 {slot}。確認板子已對齊、格子裡是乾淨的之後，<b>關上蓋、開啟抽氣</b>，再按開始。對焦通過後會直接開始打。
+                </div>
+              )}
+              {blocked.length > 0 && travel && (
+                <div className={classNames(styles.card, styles.warn)}>
+                  格位 {blocked.join('、')} 不能使用（標成紅色斜線）：距離感測器在噴嘴左邊 {-SENSOR_OFFSET_MM.x} mm，量這些格子時龍門要走到可移動範圍（X 0～{travel.x}、Y 0～{travel.y}）之外。把板子往左上移可以救回一部分。
                 </div>
               )}
               {!frozen && (
@@ -898,7 +922,10 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
             </div>
             <div className={styles.slots} style={{ gridTemplateColumns: `repeat(${Math.max(cols, 1)}, 36px)` }}>
               {board.slots.map((s) => (
-                <div className={classNames(styles.slot, styles[s.state], { [styles.now]: s.n === slot })} key={s.n}>
+                <div
+                  className={classNames(styles.slot, styles[s.state], { [styles.blocked]: blocked.includes(s.n), [styles.now]: s.n === slot })}
+                  key={s.n}
+                >
                   {s.n}
                 </div>
               ))}

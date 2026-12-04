@@ -54,3 +54,28 @@ export const useSlot = (board: Board, n: number, couponId: string): Board =>
 
 /** A slot that already carries something: passed over, and never offered again on this board. */
 export const skipSlot = (board: Board, n: number): Board => withSlot(board, n, { state: 'skipped' });
+
+/**
+ * The slots the distance sensor cannot be brought over: the sensor sits beside the nozzle (`sensorOffset`), so
+ * reading a slot's centre and its corners (5 mm inside it) takes the gantry to those points minus the offset,
+ * and that has to stay within 0 .. `travel`. With no travel known, none is out of reach.
+ */
+export const unreachableSlots = (
+  board: Board,
+  travel: null | { x: number; y: number },
+  sensorOffset: { x: number; y: number },
+): number[] => {
+  if (!travel) return [];
+
+  const inset = 5;
+
+  return board.slots
+    .filter((s) => {
+      const local = slotOrigin(board, s.n);
+      const xs = [inset, SLOT_SIZE_MM - inset].map((d) => board.origin.x + local.x + d - sensorOffset.x);
+      const ys = [inset, SLOT_SIZE_MM - inset].map((d) => board.origin.y + local.y + d - sensorOffset.y);
+
+      return Math.min(...xs) < 0 || Math.min(...ys) < 0 || Math.max(...xs) > travel.x || Math.max(...ys) > travel.y;
+    })
+    .map((s) => s.n);
+};

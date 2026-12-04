@@ -1,4 +1,4 @@
-import { defaultBoardOrigin, makeBoard, nextFreeSlot, skipSlot, slotGrid, slotOrigin, useSlot } from './slots';
+import { defaultBoardOrigin, makeBoard, nextFreeSlot, skipSlot, slotGrid, slotOrigin, unreachableSlots, useSlot } from './slots';
 
 describe('test parameter test slots', () => {
   test('a board is cut into 60 mm slots inside a 5 mm margin', () => {
@@ -43,5 +43,16 @@ describe('test parameter test slots', () => {
     board = useSlot(board, 1, 'c1');
     expect(nextFreeSlot(board)).toBeNull();
     expect(nextFreeSlot(makeBoard(1, 50, 50))).toBeNull();
+  });
+
+  test('slots whose corners take the gantry beyond its travel cannot be read by the distance sensor', () => {
+    // 4 x 4 slots from X 274: the sensor is 75.1 mm left of the nozzle, so column 4 needs the gantry at X 584.1
+    const board = makeBoard(1, 300, 300, { x: 269, y: 14 });
+    const offset = { x: -75.1, y: 2.5 };
+
+    expect(unreachableSlots(board, { x: 780, y: 505 }, offset)).toEqual([]);
+    expect(unreachableSlots(board, { x: 580, y: 505 }, offset)).toEqual([4, 8, 12, 16]);
+    expect(unreachableSlots(board, { x: 780, y: 200 }, offset)).toEqual([13, 14, 15, 16]);
+    expect(unreachableSlots(board, null, offset)).toEqual([]);
   });
 });

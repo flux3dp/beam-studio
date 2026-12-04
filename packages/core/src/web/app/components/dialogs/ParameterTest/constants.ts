@@ -16,6 +16,9 @@ export const SURFACE_SPREAD_LIMIT_MM: Record<Head, number> = { GALVO_CO2: 0.5, G
 /** The nozzle's focus distance: what the autofocus drives the distance sensor to. */
 export const NOZZLE_FOCUS_MM = 183.6;
 
+/** Where the distance sensor sits relative to the nozzle, mm: reading a point takes the gantry to point - this. */
+export const SENSOR_OFFSET_MM = { x: -75.1, y: 2.5 } as const;
+
 /** Exposures of the two machine photos; 300 is what a bright metal sheet needed, 1500 the usual. */
 export const MACHINE_PHOTO_EXPOSURES = [1500, 300] as const;
 

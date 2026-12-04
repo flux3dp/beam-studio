@@ -285,6 +285,12 @@
       color: #8a4b00;
     }
 
+    &.blocked {
+      background: repeating-linear-gradient(45deg, #fdecea 0 4px, #ffffff 4px 8px);
+      border-color: #e5a29b;
+      color: #a3261b;
+    }
+
     &.now {
       background: #1f5fbf;
       border-color: #1f5fbf;
@@ -423,6 +429,13 @@
       border-color: #8a4b00;
       background: repeating-linear-gradient(45deg, rgba(224, 181, 106, 0.45) 0 6px, transparent 6px 12px);
       color: #8a4b00;
+    }
+
+    &.blocked {
+      border-color: #a3261b;
+      background: repeating-linear-gradient(45deg, rgba(163, 38, 27, 0.45) 0 6px, transparent 6px 12px);
+      color: #ffffff;
+      cursor: not-allowed;
     }
 
     &.now {

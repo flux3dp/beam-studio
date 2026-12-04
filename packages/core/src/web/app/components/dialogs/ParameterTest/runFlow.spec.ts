@@ -20,7 +20,7 @@ const makeApi = (over: Partial<MachineApi> = {}, ticks: Array<{ progress: number
     isLidOpen: jest.fn(async () => false),
     measure: jest.fn(async () => [183.5, 183.6, 183.7, 183.8]),
     photograph: jest.fn(),
-    readSettings: jest.fn(async () => ({ moduleFocusMm: 183.6, toolheadShift: shift })),
+    readSettings: jest.fn(async () => ({ moduleFocusMm: 183.6, toolheadShift: shift, travel: null })),
     quitPlayer: jest.fn(async () => void calls.push('quit')),
     readZ: jest.fn(async () => 114.5),
     startBedCamera: jest.fn(),
@@ -62,7 +62,7 @@ describe('test parameter test run flow', () => {
   test('prepare checks the machine before it reads anything, and moves nothing', async () => {
     const { api, calls } = makeApi();
 
-    await expect(prepare(api, 'GALVO_CO2')).resolves.toEqual({ moduleFocusMm: 183.6, toolheadShift: shift });
+    await expect(prepare(api, 'GALVO_CO2')).resolves.toEqual({ moduleFocusMm: 183.6, toolheadShift: shift, travel: null });
     // nothing moves yet: homing is the caller's, when a step needs the gantry
     expect(calls).toEqual(['check']);
     expect(api.beginMotion).not.toHaveBeenCalled();

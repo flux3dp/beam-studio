@@ -4,6 +4,7 @@ import { loadJson } from '@core/helpers/device/jsonDataHelper';
 import deviceMaster from '@core/helpers/device-master';
 import type { FisheyeCameraParameters, FisheyeCameraParametersV4, PerspectiveGrid } from '@core/interfaces/FisheyePreview';
 
+import { SENSOR_OFFSET_MM } from './constants';
 import type { Head } from './types';
 
 export interface Point {
@@ -16,6 +17,8 @@ export interface MachineSettings {
   moduleFocusMm: number;
   /** nozzle coordinates = file coordinates + this */
   toolheadShift: Point;
+  /** how far the gantry may go (machine mm), or null when the machine does not say */
+  travel: null | Point;
 }
 
 export type JobOutcome = { reason: string; state: 'failed' } | { state: 'completed' };
@@ -79,7 +82,7 @@ export class ParameterTestError extends Error {
 }
 
 /** sensor = head + this (set per machine at the factory; the same for every head) */
-const SENSOR_OFFSET: Point = { x: -75.1, y: 2.5 };
+const SENSOR_OFFSET: Point = SENSOR_OFFSET_MM;
 /** The head camera looks at x -180..0, y 0..145 mm from the gantry position. */
 const CAMERA_GRID: PerspectiveGrid = { x: [-180, 0, 10], y: [0, 145, 10] };
 const CAMERA_DPMM = 10;
@@ -383,7 +386,7 @@ export const machineApi: MachineApi = {
 
     travel = limits.length ? { x: Math.min(...limits.map((r) => r.x)), y: Math.min(...limits.map((r) => r.y)) } : null;
 
-    return { moduleFocusMm: galvo.focusHeight, toolheadShift: { x: Number(shift[0]), y: Number(shift[1]) } };
+    return { moduleFocusMm: galvo.focusHeight, toolheadShift: { x: Number(shift[0]), y: Number(shift[1]) }, travel };
   },
   quitPlayer: async () => {
     const { status } = deviceConstants;
