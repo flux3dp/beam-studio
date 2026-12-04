@@ -374,7 +374,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       )}
       {/* only paths are filled, and an inner engraving layer holds none */}
       {isPromark && !isInnerEngraving && <FillIntervalBlock type={UIType} />}
-      {workarea === 'fhx2rf' && <HighQualityBlock type={UIType} />}
+      {isLaser && (workarea === 'fhx2rf' || workarea === 'fbm2') && <HighQualityBlock type={UIType} />}
       {(isPrinting || isUV) && <MultipassBlock type={UIType} />}
       {addOnInfo.airAssist && isLaser && <AirAssistBlock type={UIType} />}
       {isPromark && !isPromarkUV && <PulseWidthBlock type={UIType} />}
