@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Button, Tag } from 'antd';
 
 import { PARAMETER_LABELS } from './constants';
-import { saveRecordPresets } from './exportPresets';
+import { applyRecordDevSettings, saveRecordPresets } from './exportPresets';
 import styles from './index.module.scss';
 import type { TestRecord } from './types';
 import { testsOf, testStatus } from './utils/status';
@@ -18,6 +18,7 @@ const ParamSheet = ({ onBack, onOpenCoupon, record }: Props): React.JSX.Element 
   const rows = testsOf(record).flatMap((test) => test.outputs.map((key) => ({ key, status: testStatus(record, test.id), test })));
   const counts = { invalid: 0, review: 0 };
   const [saved, setSaved] = useState<null | string[]>(null);
+  const [applied, setApplied] = useState<null | string[]>(null);
 
   testsOf(record).forEach((test) => {
     const status = testStatus(record, test.id);
@@ -40,6 +41,12 @@ const ParamSheet = ({ onBack, onOpenCoupon, record }: Props): React.JSX.Element 
         {saved && (
           <Tag color={saved.length ? 'green' : 'default'}>
             {saved.length ? `已存成：${saved.join('、')}` : '還沒有可以存的參數'}
+          </Tag>
+        )}
+        <Button onClick={() => setApplied(applyRecordDevSettings(record))}>套用到開發設定</Button>
+        {applied && (
+          <Tag color={applied.length ? 'green' : 'default'}>
+            {applied.length ? `已寫入開發設定：${applied.join('、')}` : '還沒有進階參數可以套用'}
           </Tag>
         )}
       </div>
@@ -83,7 +90,7 @@ const ParamSheet = ({ onBack, onOpenCoupon, record }: Props): React.JSX.Element 
         })}
       </div>
       <div className={styles.hint}>
-        點來源可以回到那張試片的照片、選擇、測試時間與對焦距離。「沿用」表示這項還沒測；「跳過」表示指定了固定值、不測。「存成圖層參數預設」會把點陣與線的參數各存成一個預設，可以在圖層面板套用；同名的舊預設會被取代，有待覆核的項目時請先確認。開發設定檔的匯出在進階參數的測試完成後提供；整份記錄已經存在電腦上的資料夾裡。
+        點來源可以回到那張試片的照片、選擇、測試時間與對焦距離。「沿用」表示這項還沒測；「跳過」表示指定了固定值、不測。「存成圖層參數預設」會把點陣與線的參數各存成一個預設，可以在圖層面板套用；同名的舊預設會被取代，有待覆核的項目時請先確認。「套用到開發設定」會把量到的進階參數寫進這台電腦的 HEXA II 開發設定（之後的匯出都會用到，其他欄位不動）。整份記錄已經存在電腦上的資料夾裡。
       </div>
     </>
   );

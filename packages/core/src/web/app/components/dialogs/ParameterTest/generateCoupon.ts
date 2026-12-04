@@ -81,6 +81,12 @@ export const generateCouponTask = async ({
       if (key === 'dpi' && valueDpiMap[value as EngraveDpiValue]) writeDataLayer(layer, 'dpi', valueDpiMap[value as EngraveDpiValue]);
       else if (LAYER_KEYS[key]) writeDataLayer(layer, LAYER_KEYS[key], value);
     });
+
+    // Job settings a cell varies go on its layer as overrides, which the exporter applies on top of the job's
+    // (swiftray galvo-layer-overrides.h). The attribute lives only as long as the coupon is on the canvas.
+    const overrides = Object.fromEntries(Object.entries(values).filter(([key]) => key.startsWith('galvo_')));
+
+    if (Object.keys(overrides).length) layer.setAttribute('data-galvoOverrides', JSON.stringify(overrides));
   };
   const addDots = (x: number, y: number, size: number): void => {
     const image = svgCanvas.addSvgElementFromJson({

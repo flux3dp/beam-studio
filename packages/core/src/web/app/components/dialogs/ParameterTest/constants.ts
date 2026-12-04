@@ -48,7 +48,7 @@ export const TESTS: TestDefinition[] = [
   { available: true, heads: ['GALVO_MOPA'], id: '1-2', name: '頻率 × 脈寬', outputs: ['frequency', 'pulseWidth'], stage: 1 },
   { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', outputs: ['linePower', 'speed'], stage: 1 },
   { available: true, heads: BOTH, id: '1-4', name: '解析度 × 打點時間', outputs: ['dpi', 'dottingTime'], stage: 1 },
-  { available: false, heads: BOTH, id: '2-1', name: '關光延遲（拖尾）', outputs: ['galvo_laser_off_delay'], stage: 2 },
+  { available: true, heads: BOTH, id: '2-1', name: '關光 × 開光延遲（拖尾）', outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償', outputs: ['galvo_start_comp_idle', 'galvo_start_comp_gain', 'galvo_start_comp_max'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-3', name: '結尾處理', outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'], stage: 2 },
   { available: false, heads: BOTH, id: '3-1', name: '灰階階梯', outputs: ['galvo_tone_min', 'galvo_tone_max'], stage: 3 },
@@ -60,6 +60,8 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
   dottingTime: { label: '打點時間', unit: 'µs' },
   dpi: { label: '解析度', unit: 'DPI' },
   frequency: { label: '頻率', unit: 'kHz' },
+  galvo_laser_off_delay: { label: '關光延遲', unit: 'µs' },
+  galvo_laser_on_delay: { label: '開光延遲', unit: 'µs' },
   linePower: { label: '功率（線）', unit: '%' },
   power: { label: '功率（點陣）', unit: '%' },
   pulseWidth: { label: '脈寬', unit: 'ns' },
@@ -167,6 +169,24 @@ export const couponSpecFor = (
           unit: 'µs',
           values: [0.5, 0.75, 1, 1.5, 2].map((k) => round(value('dottingTime')! * k)),
         },
+      },
+    };
+  }
+
+  // laser off x on delay on line runs at the power and speed 1-3 chose. These are job settings, so each cell
+  // carries its pair as a layer override (swiftray galvo-layer-overrides.h).
+  if (testId === '2-1') {
+    const missing = need(['linePower', 'speed']);
+
+    if (missing.length) return { missing };
+
+    return {
+      missing,
+      spec: {
+        cellKind: 'lines',
+        col: { key: 'galvo_laser_off_delay', label: '關光延遲', unit: 'µs', values: [50, 100, 150, 200, 300, 400] },
+        fixed: { linePower: value('linePower')!, speed: value('speed')! },
+        row: { key: 'galvo_laser_on_delay', label: '開光延遲', unit: 'µs', values: [-680, -500, -300, -100] },
       },
     };
   }

@@ -88,7 +88,7 @@
 | A13 | 最好或可接受的格子在試片邊緣 | 提示哪個參數往哪個方向可能超出試片 | M1 只提示；一鍵加打延伸試片、參數上下限的判斷未接上 |
 | A14 | 任一項按「跳過並使用固定值」 | 要求填值；狀態為「跳過」，後續測試以該值為固定值 | 可改回「測試」 |
 | A15 | 參數表 | 每個參數列出值、可接受範圍、來源試片、狀態；點來源可看到照片、選擇、時間、對焦距離 | 未測的顯示「沿用」與參考起始值 |
-| A16 | 匯出 | 圖層參數預設可在 Beam Studio 圖層面板套用；開發設定檔可在開發設定面板匯入；整份記錄是一個可搬移的資料夾 | 有待覆核或無效的項目時，匯出前提示。（M1：只有記錄資料夾，兩種匯出未做） |
+| A16 | 匯出 | 「存成圖層參數預設」：點陣與線各存一個預設，可在圖層面板套用；「套用到開發設定」：把量到的 `galvo_` 參數寫進這台電腦的開發設定；整份記錄是一個可搬移的資料夾 | 同名的舊預設被取代。沒有可存的參數時顯示提示。（有待覆核或無效項目時的匯出前提示未做；開發設定改成直接套用，不另外產生檔案） |
 | A17 | 關掉面板或 Beam Studio 後重開 | 記錄、照片、格位記帳都還在，可從中斷的那一項繼續；打完還沒判讀的試片在總覽顯示「判讀」 | 上一張試片停在執行中：應標記為無效（M1 未做，該試片會留著沒有結果） |
 | A18 | 階段 2 的試片（逐圖層覆寫） | 一份工作裡每一格用不同的進階參數值；用路徑預覽或解碼 fcode 可看到每格的值不同 | 圖層沒有覆寫值時，輸出與改動前逐位元相同 |
 
@@ -103,7 +103,8 @@
 | `interfaces/ILang.ts`、`app/lang/*.ts` | 所有語系 — 只多一個鍵 `topbar.menu.parameter_test`（非中文語系暫填英文） |
 | `helpers/api/control.ts`（新增 `rawReadSp100`、`getI2cSensorReport`） | 既有 raw 指令（`rawAutoFocus`、`rawMove`、`rawMeasureHeight` 等）的呼叫者 — 行為與逾時不變。`device-master.ts` 沒有修改：面板經 `getControl()` 取得連線後以 `addTask` 排入這兩個函式 |
 | `MaterialTestGeneratorPanel/`（`constants.ts`、`TextSetting.ts`） | 材質測試產生器對話框 — 沒有修改；本功能只引用它的黑色像素圖與標籤的功率／速度設定，畫格子的程式是自己的一份（`generateCoupon.ts`） |
-| `layer-config-helper.ts`、`sanitize.js`（M3 新增圖層屬性） | 所有讀寫圖層設定的地方 — 既有屬性不變；新屬性未設定時不寫入 SVG |
+| swiftray `Layer`、SVG 解析（新增 `data-galvoOverrides`） | 所有工作 — 沒有這個屬性的圖層行為不變。Beam Studio 的 `layer-config-helper.ts`、`sanitize.js` 沒有修改 |
+| `stores/storageStore` 的 `galvo-dev-settings`（「套用到開發設定」會寫入） | 開發設定面板與所有 HEXA G 匯出 — 只在使用者按下按鈕時寫入量到的鍵，其他欄位不動 |
 | `galvo-dev-settings.ts` | 開發設定面板 — 欄位、預設與送出不變；本功能只讀欄位定義與目前的值，匯入檔沿用面板既有的格式 |
 | swiftray `applyGalvoLayerParams()`、`parseParam()` | 所有振鏡工作 — 圖層沒有覆寫值時輸出逐位元相同；MOPA 圖層關閉起點／結尾處理的行為不變（覆寫也不能打開） |
 | swiftray SVG 解析（`my_qsvg_handler_qt6.cpp`） | 所有工作 — 不認得的新屬性被忽略時不影響舊檔 |
@@ -164,9 +165,13 @@
 
 ### 7.4 階段 2 的逐圖層覆寫
 
-- 圖層新增一個屬性（暫名 `data-galvoOverrides`，JSON 物件，鍵沿用開發設定的鍵），加入 `layer-config-helper.ts` 與 `sanitize.js` 白名單。只有本功能的試片產生器會寫入，圖層面板不顯示。
-- swiftray：SVG 解析讀入 `Layer`；`applyGalvoLayerParams()` 在複製 `config_.galvo_params` 之後、套用 MOPA 的關閉規則之前，套用圖層的覆寫值。解析沿用 `parseParam()` 處理同一批鍵的程式（抽成共用函式）。
-- 可覆寫的範圍限於 `GalvoParams` 內的欄位（關光／開光延遲、起點補償、結尾略過、短段停留、list 結尾等待）。跳躍延遲只在工作開始時套用一次，不能逐圖層；接縫與分塊相關的設定不在範圍內。
+2026-12-04 已實作（swiftray `4a1e178`；Beam Studio 面板端同日），未匯出驗證。
+
+- swiftray：圖層的 `data-galvoOverrides`（JSON 物件，鍵沿用工作參數的鍵）由 SVG 解析讀入 `Layer`（`my_qsvg_handler_qt6.cpp`、`layer.{h,cpp}` 的 `galvoOverrides()`）。`applyGalvoLayerParams()` 在複製 `config_.galvo_params` 之後、MOPA 的關閉規則之前呼叫 `applyGalvoLayerOverrides()`（新檔 `generators/galvo-layer-overrides.{h,cpp}`）。它只讀物件裡有的鍵，夾值方式和 `parseParam()` 相同；`parseParam()` 本身沒有改動。
+- 可覆寫的鍵：`galvo_laser_on_delay`、`galvo_laser_off_delay`、`galvo_start_comp`、`galvo_start_comp_idle`／`_gain`（成對，不合就整組不套用）、`galvo_start_comp_max`、`galvo_end_skip_dots`、`galvo_end_skip_min_run`、`galvo_end_skip_visit`、`galvo_short_run_off_factor`、`galvo_list_end_wait`。其他鍵（跳躍延遲、接縫、分塊、色調等）不讀，記在 log。
+- 沒有這個屬性的圖層不會呼叫覆寫函式，輸出與之前相同。
+- Beam Studio：試片產生器（`generateCoupon.ts`）把每格 `galvo_` 開頭的值直接寫成該格圖層的 `data-galvoOverrides`。這個屬性只存在於試片畫在畫布上的那段時間，所以沒有加進 `layer-config-helper.ts`，也沒有加進 `sanitize.js` 白名單（不會存檔）。
+- 2-1 用這個機制：線段，橫軸關光延遲、縱軸開光延遲，沿用 1-3 選出的功率與速度。2-2、2-3 還沒有試片：起點與結尾的效果要用有長短段落的圖樣才看得出來，圖樣需要上機試過再定。
 - 階段 4 不用覆寫：每個候選各出一份工作，由工具依序排在相鄰格位。
 
 ### 7.5 板面位置與格位
@@ -219,7 +224,7 @@ Beam Studio → swiftray（SVG 圖層屬性）
 |---|---|---|
 | M1 流程確認版 | 入口、面板、記錄與格位、五步流程（含 SP100 讀值、高度核對、拍照）、判讀、參數表；測試只有 1-1。**已實作，未在 App 與機器上執行** | 負責人確認流程 |
 | M2 | CO₂ 其餘項目：0-1、0-2、1-3、1-4、3-1、4-1、5-1；跳過；匯出。**2026-12-04 已實作（未執行）**：1-3（線：功率 × 速度）、1-4（解析度 × 打點時間，沿用 1-1 選出的功率）、MOPA 的 1-2（頻率 × 脈寬）、跳過、存成圖層參數預設、重開後未完成的試片標記無效、新增記錄時預設機器上裝的頭。**未做**：0-1、0-2、3-1、4-1、5-1、開發設定檔匯出 | CO₂ 完整 |
-| M3 | 逐圖層覆寫（swiftray＋Beam Studio），2-1～2-3 | 進階參數 |
+| M3 | 逐圖層覆寫（swiftray＋Beam Studio），2-1～2-3。**2026-12-04 已實作（未匯出驗證）**：swiftray 的覆寫與回歸測試、2-1、把量到的進階參數套用到開發設定。**未做**：2-2、2-3 的試片 | 進階參數 |
 | M4 交付版 | MOPA：1-2、適用規則、金屬材料的拍照規則；參考起始值 | 交給測試人員 |
 
 MOPA 交付前要先解決或繞過的機器問題：場鏡內顏色不均（0-2 會擋下 4-1）、對焦距離設定不同步（第 4 步的高度核對會擋下）、第一個 list 不出光（犧牲格）。
@@ -267,7 +272,8 @@ MOPA 交付前要先解決或繞過的機器問題：場鏡內顏色不均（0-2
 | A12、A13 | `utils/judgement.spec.ts`（單一範圍、不在同列同欄的格子不擴大範圍、分段、分不出來、邊緣）、`utils/coupon.spec.ts`（格子編號與版面） | 已有，通過 |
 | A17 | 重開後停在執行中的試片標記無效 | 未做 |
 | A16 | 匯出檔可被圖層預設與開發設定面板匯入（單元測試＋手動） | M2 |
-| A18 | swiftray：沒有覆寫時輸出逐位元相同；有覆寫時解碼 fcode，每個圖層的前置指令與點列符合該格的值；MOPA 圖層覆寫起點補償仍為關閉 | M3 |
+| A18 | swiftray `tests/test_galvo_layer_overrides.h`（回歸）：空物件不改任何值、只改有給的鍵、每個可覆寫的鍵、夾值、起點表成對、工作層級的鍵被忽略並回報。離線建置執行（`~/dev/hx2-galvo-tests/sw/run_gtest_layer_overrides.cpp`），改到的四個原始檔以實際的編譯參數做過語法檢查 | 已有，通過 |
+| A18（整體） | 實際匯出後解碼 fcode，確認每格的前置指令符合該格的值、MOPA 圖層覆寫起點補償仍為關閉、沒有覆寫的工作逐位元相同 | 未做（需要建置 swiftray） |
 | `machine.ts`、`generateCoupon.ts`、畫面元件 | 直接操作機器與畫布，沒有單元測試；靠下面的手動與上機測試 | 未做 |
 | 手動（App） | 開面板 → 新增記錄 → 產生 1-1 試片並在路徑預覽確認：30 格各自的功率與打點時間、標籤位置、暖機方塊最先打 | 未做 |
 | 上機 | M1：CO₂＋密集板走完 1-1，故意製造對焦失敗、跳過格位、中途中止各一次；M4：MOPA＋黑紙走完全部項目 | 未做 |

@@ -1,6 +1,8 @@
+import type { GalvoDevOverrides } from '@core/app/constants/galvo-dev-settings';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { EngraveDpiValue } from '@core/app/constants/resolutions';
 import { valueDpiMap } from '@core/app/constants/resolutions';
+import { getStorage, setStorage } from '@core/app/stores/storageStore';
 import { getAllPresets, savePresetList } from '@core/helpers/presets/preset-helper';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 
@@ -41,4 +43,24 @@ export const saveRecordPresets = (record: TestRecord): string[] => {
   savePresetList([...getAllPresets().filter((p) => p.isDefault || !names.has(p.name)), ...presets]);
 
   return presets.map((p) => p.name!);
+};
+
+/**
+ * Writes the job settings a record has measured (the `galvo_*` parameters) into this computer's developer
+ * settings, which every later export picks up. Fields the record has nothing for are left as they are.
+ * Returns the keys written.
+ */
+export const applyRecordDevSettings = (record: TestRecord): string[] => {
+  const measured = Object.entries(record.parameters).filter(([key]) => key.startsWith('galvo_'));
+
+  if (!measured.length) return [];
+
+  const stored = (getStorage('galvo-dev-settings') ?? {}) as GalvoDevOverrides;
+
+  setStorage('galvo-dev-settings', {
+    ...stored,
+    ...Object.fromEntries(measured.map(([key, { value }]) => [key, value])),
+  } as GalvoDevOverrides);
+
+  return measured.map(([key]) => key);
 };
