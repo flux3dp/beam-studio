@@ -54,3 +54,16 @@ export const saveRecordFile = async (record: TestRecord, name: string, data: Blo
 };
 
 export const recordFilePath = (record: TestRecord, name: string): string => fs.join(recordDir(record), name);
+
+/** A file kept beside the record, or null when there is none (or it cannot be read). */
+export const readRecordFile = (record: TestRecord, name: string): Blob | null => {
+  try {
+    const file = recordFilePath(record, name);
+
+    return fs.exists(file) ? new Blob([new Uint8Array(fs.readFile(file) as Buffer)]) : null;
+  } catch (error) {
+    console.error('Failed to read', name, error);
+
+    return null;
+  }
+};

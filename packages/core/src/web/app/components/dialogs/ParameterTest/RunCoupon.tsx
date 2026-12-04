@@ -13,7 +13,7 @@ import { generateCouponTask } from './generateCoupon';
 import styles from './index.module.scss';
 import type { MachineSettings } from './machine';
 import { machineApi as api } from './machine';
-import { saveRecordFile } from './persistence';
+import { readRecordFile, saveRecordFile } from './persistence';
 import type { FocusAttempt, Placement } from './runFlow';
 import { focusOnce, placeCoupon, prepare, runJob, survey } from './runFlow';
 import { useParameterTestStore } from './store';
@@ -145,6 +145,40 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     setPhase('stopped');
   };
   const failure = describeError;
+  /** the file a saved view of this board is kept in, beside the record */
+  const bedFile = `bed-b${board.index}.jpg`;
+  /** the camera's latest frame: what "save the view" keeps */
+  const lastFrame = useRef<Blob | null>(null);
+  const [savedView, setSavedView] = useState(() => {
+    // from this session, or from the record's folder (a view saved before the app was restarted)
+    if (!bedViews.has(bedKey)) {
+      const blob = readRecordFile(record, bedFile);
+
+      if (blob) bedViews.set(bedKey, blob);
+    }
+
+    return bedViews.has(bedKey);
+  });
+  const [viewSaved, setViewSaved] = useState('');
+  /**
+   * Keeps the frame on screen as this board's view, for "the board was not moved" on later coupons. Saved on
+   * request, not from the stream: the stream's last frame is usually one of the closed lid.
+   */
+  const saveBedView = async () => {
+    const blob = lastFrame.current;
+
+    if (!blob) return;
+
+    bedViews.set(bedKey, blob);
+    setSavedView(true);
+
+    try {
+      await saveRecordFile(activeRecord(), bedFile, blob);
+      setViewSaved('已保存');
+    } catch (error) {
+      setViewSaved(`只保存到這次開啟期間（寫檔失敗：${failure(error)}）`);
+    }
+  };
 
   useEffect(
     () => () => {
@@ -219,7 +253,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
 
             if (cancelled) break;
 
-            bedViews.set(bedKey, blob);
+            lastFrame.current = blob;
             setBedPhoto((prev) => {
               if (prev) URL.revokeObjectURL(prev);
 
@@ -562,9 +596,9 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                 <Button disabled={!checked.every(Boolean) || !ready} onClick={shootBed} type="primary">
                   拍攝床面，確認位置
                 </Button>
-                {bedViews.has(bedKey) && (
+                {savedView && (
                   <Button disabled={!checked.slice(1).every(Boolean) || !ready} onClick={reuseBedView}>
-                    板子未移動，跳過拍照
+                    板子未移動，使用保存的版面
                   </Button>
                 )}
               </div>
@@ -668,6 +702,12 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                   已對齊、格子乾淨，開始對焦與執行
                 </Button>
                 {frozen && <Button onClick={shootBed}>重新拍攝</Button>}
+                {!frozen && (
+                  <Button disabled={!bedPhoto} onClick={saveBedView}>
+                    保存版面
+                  </Button>
+                )}
+                {viewSaved && !frozen && <Tag color="green">{viewSaved}</Tag>}
                 {bedError && !frozen && <Button onClick={() => setBedRetry((n) => n + 1)}>重新連接相機</Button>}
                 <Button disabled={slot === null} onClick={() => slot !== null && store.skipSlot(slot)}>
                   這一格不使用
