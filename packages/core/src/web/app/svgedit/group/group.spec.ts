@@ -132,8 +132,7 @@ describe('group', () => {
 
     test('grouping a cross-layer group again nests it, also for members that are not selected', () => {
       ['a1', 'b1'].forEach((id) => el(id).setAttribute('data-group-ids', 'inner'));
-      el('layerB').setAttribute('data-lock', 'true');
-      // b1 is in a locked layer, so only a1 and a2 are selected, both in layer A
+      // b1 is not in the selection, but it is a member of a selected group
       mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
 
       groupSelectedElements();
@@ -192,13 +191,12 @@ describe('group', () => {
       expect(mockUngroupElement).not.toHaveBeenCalled();
     });
 
-    test('a cross-layer group loses its outer id only, locked members included', () => {
+    test('a cross-layer group loses its outer id only', () => {
       el('a1').setAttribute('data-group-ids', 'outer inner');
       el('b1').setAttribute('data-group-ids', 'outer inner');
       el('a2').setAttribute('data-group-ids', 'outer');
       el('b2').setAttribute('data-group-ids', 'outer');
-      el('layerB').setAttribute('data-lock', 'true');
-      mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
+      mockGetSelectedElements.mockReturnValue([el('a1'), el('a2'), el('b1'), el('b2')]);
 
       ungroupSelectedElement();
 
@@ -207,7 +205,7 @@ describe('group', () => {
       expect(groupIds('b1')).toBe('inner');
       expect(groupIds('a2')).toBeNull();
       expect(groupIds('b2')).toBeNull();
-      expect(mockMultiSelect).toHaveBeenCalledWith([el('a1'), el('a2')]);
+      expect(mockMultiSelect).toHaveBeenCalledWith([el('a1'), el('a2'), el('b1'), el('b2')]);
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     });
 

@@ -125,7 +125,7 @@ export class SelectionManager {
 
   multiSelect = (elems: SVGElement[]): void => {
     // a member of a cross-layer group brings the rest of its group along
-    elems = expandToGroups(elems, { forTransform: true }) as SVGElement[];
+    elems = expandToGroups(elems) as SVGElement[];
     this.clearSelection(true);
     this.addToSelection(elems, true);
 
@@ -281,7 +281,7 @@ export class SelectionManager {
     }
 
     const tempGroup = this.tempGroup;
-    const members = expandToGroups([elem], { forTransform: true }).filter((member) => tempGroup.contains(member));
+    const members = expandToGroups([elem]).filter((member) => tempGroup.contains(member));
     const selectedCount = Array.from(tempGroup.children).filter((c) => !c.hasAttribute('data-imageborder')).length;
 
     if (members.length === selectedCount) this.clearSelection();

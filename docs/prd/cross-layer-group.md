@@ -83,8 +83,8 @@ Measured 2026-12-03 in the web editor (Chrome 158), native `getBBox()`:
 - **S3 Ungroup.** With exactly one cross-layer group selected, Ungroup removes the outer level.
 - **S4 Nested groups.** Group a cross-layer group with other objects; ungroup returns the inner
   group intact.
-- **S5 Locked and hidden layers.** Members in a locked layer stay put; members in a hidden layer
-  move along invisibly.
+- **S5 Locked and hidden layers.** Members in a locked or hidden layer come along with the group;
+  those layers only keep their objects from being picked directly.
 - **S6 Copies.** Paste, duplicate and Array produce independent groups.
 - **S7 Group actions.** Offset, Array, Convert to Image, Smart Nest, Auto Fit.
 - **S8 Save and reopen**, including in an older version.
@@ -122,10 +122,10 @@ Cmd/Ctrl+G).
 - A `<g>` group as a member of a cross-layer group is kept as a `<g>`.
 
 **S5.** Group rectangle and ellipse, then lock layer B.
-- Clicking the rectangle selects only the rectangle; frame and x/y/w/h cover the rectangle only.
-  Moving it leaves the ellipse in place.
-- Unlock B: clicking either selects both again, at their new relative positions.
-- Ungroup or Group while B is locked still updates the ellipse's group membership.
+- Clicking the ellipse still selects nothing: a locked layer cannot be picked.
+- Clicking the rectangle selects both; frame and x/y/w/h cover both, and the ellipse moves, scales
+  and rotates with the rectangle.
+- Ungroup or Group while B is locked updates the ellipse's group membership too.
 - Hide layer B instead: clicking the rectangle selects both. The ellipse stays invisible, the frame
   and x/y/w/h include it, and it moves, scales and rotates with the rectangle. Showing B reveals it
   at the transformed position.
@@ -191,8 +191,8 @@ A small module `app/svgedit/group/crossLayerGroup.ts`:
 - `getGroupIds(elem)`: the id list.
 - `getGroupMembers(id)`: `svgcontent.querySelectorAll('[data-group-ids~="id"]')`. The `~=` token
   match finds every member of an outer group in one query because ids are unique.
-- `expandToGroups(elems, { forTransform })`: adds all members of each element's outermost group.
-  With `forTransform`, members whose layer is locked are left out.
+- `expandToGroups(elems)`: adds all members of each element's outermost group, those in locked or
+  hidden layers included.
 - `remapGroupIds(elems)`: replaces every id in the given elements with a fresh one, same old id to
   same new id within one call.
 
@@ -221,9 +221,9 @@ Expansion is applied at the user-driven entry points only, not inside `addToSele
 After expansion the existing code builds the temporary group. Shift+click on a member of the
 selected temporary group removes all members of its outermost group via `removeFromTempGroup`.
 
-Members in a locked layer are left out of the expansion, so frame, x/y/w/h and transforms cover the
-unlocked members only. This needs no extra bbox code because all of those are computed from the
-temporary group.
+Members in a locked layer are included like any other member. A locked layer only means its
+objects cannot be picked directly (`mouse/index.ts` skips them on click and rubber-band, Select All
+skips the layer); once a member is selected through its group it is transformed with the rest.
 
 Members in a hidden layer are included. On entering the temporary group they would become visible
 because they leave the hidden layer's `<g>`, so the member gets `visibility="hidden"` while in the
@@ -287,15 +287,15 @@ The remembered rotation angle is not in this PR (§10.1).
 
 1. **Rotation of a cross-layer group.** Wanted, but out of this PR and to be discussed again
    (2026-12-03). Agreed so far, if it is built: the
-   stored angle means "the rotation all members went through together". A rotation applied while
-   some members are left out (locked layer) clears it to 0°; move and scale do not. Still open: where the angle is stored (next to each id, one per nesting level) and how the
+   stored angle means "the rotation all members went through together". Still open: where the angle is stored (next to each id, one per nesting level) and how the
    rotated frame is rebuilt on select. `setRotationAngle` pushes the angle down to the children
    of a temporary group at once (`app/svgedit/transform/rotation.ts:78`), which this has to bypass.
 2. **Frame includes hidden members.** Accepted as a first try on 2026-12-03; revisit after use.
    Excluding them needs separate bbox code for the frame and the Object panel.
 3. ~~Nesting.~~ Decided 2026-12-03: supported, as an id list in one attribute.
-4. ~~Locked members.~~ Decided 2026-12-03: left out of selection and transform; relative position
-   may drift.
+4. ~~Locked members.~~ Decided 2026-12-03: left out of selection and transform. Reversed
+   2026-12-04 after a team discussion: a locked layer only blocks direct picking, so locked
+   members are selected and transformed with their group, like hidden ones.
 5. ~~Shift+click on a member.~~ Decided 2026-12-03: removes the whole group from the selection.
 6. ~~Use attribute groups for same-layer groups too.~~ Decided 2026-12-03: no, same-layer groups
    stay `<g>`. Going all-attribute means digesting every `<g>` created by import and disassemble,
@@ -319,7 +319,7 @@ The remembered rotation angle is not in this PR (§10.1).
 
 ## 12. Test plan
 
-- Unit: `crossLayerGroup.ts` (id list parsing, `~=` membership, expansion with and without locked
+- Unit: `crossLayerGroup.ts` (id list parsing, `~=` membership, expansion into locked and hidden
   layers, remap consistency, the fewer-than-two rule).
 - Unit: `getDerivedData` for a temporary group that is one group, one group plus extras, and a
   plain multi-selection.

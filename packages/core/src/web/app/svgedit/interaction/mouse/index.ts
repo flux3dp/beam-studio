@@ -247,7 +247,7 @@ const mouseDown = async (evt: MouseEvent) => {
             setRubberBoxStart(startMouseX, startMouseY);
           } else {
             // a member of a cross-layer group brings the rest of its group along
-            selectionManager.addToSelection(expandToGroups([mouseTarget], { forTransform: true }) as SVGElement[]);
+            selectionManager.addToSelection(expandToGroups([mouseTarget]) as SVGElement[]);
             selectedElements = selectionManager.getSelectedElements();
 
             if (selectedElements.length > 1) {
@@ -1100,7 +1100,7 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
           selectedElements = intersectedElements;
         }
 
-        selectedElements = expandToGroups(selectedElements, { forTransform: true }) as SVGElement[];
+        selectedElements = expandToGroups(selectedElements) as SVGElement[];
 
         if (selectedElements.length) {
           // if there are intersected elements, select one of them as current layer

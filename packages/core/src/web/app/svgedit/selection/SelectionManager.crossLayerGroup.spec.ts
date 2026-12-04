@@ -85,12 +85,14 @@ describe('SelectionManager with cross-layer groups', () => {
     expect(el('b1').parentElement!.id).toBe('layerB');
   });
 
-  test('a member of a locked layer stays out', () => {
+  test('a member of a locked layer comes along', () => {
     el('layerB').setAttribute('data-lock', 'true');
     manager.multiSelect([el('a1')]);
 
-    expect(manager.isMultiSelecting).toBe(false);
-    expect(selectedIds(manager)).toEqual(['a1']);
+    expect(manager.isMultiSelecting).toBe(true);
+    expect(selectedIds(manager)).toEqual(['a1', 'b1']);
+
+    manager.clearSelection();
     expect(el('b1').parentElement!.id).toBe('layerB');
   });
 

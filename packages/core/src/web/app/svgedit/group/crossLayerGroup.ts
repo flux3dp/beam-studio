@@ -37,15 +37,11 @@ export const copyGroupIds = (from: Element, to: Element): void => setGroupIds(to
 export const getOutermostGroupId = (elem: Element): null | string =>
   getGroupIds(elem).find((id) => getGroupMembers(id).length > 1) ?? null;
 
-// A member that is already in the temporary group has no layer ancestor and counts as unlocked.
-const isInLockedLayer = (elem: Element): boolean => elem.closest('g.layer')?.getAttribute('data-lock') === 'true';
-
 /**
- * Adds all members of each element's outermost group to the list.
- * @param forTransform leave out members whose layer is locked (selection and transform);
- * membership writes (group / ungroup) pass false and get every member.
+ * Adds all members of each element's outermost group to the list, those in locked or hidden layers
+ * included: such a layer only keeps its objects from being picked directly.
  */
-export const expandToGroups = (elems: Element[], { forTransform }: { forTransform: boolean }): Element[] => {
+export const expandToGroups = (elems: Element[]): Element[] => {
   const result = new Set<Element>(elems);
 
   elems.forEach((elem) => {
@@ -53,26 +49,22 @@ export const expandToGroups = (elems: Element[], { forTransform }: { forTransfor
 
     if (!outermostId) return;
 
-    getGroupMembers(outermostId).forEach((member) => {
-      if (forTransform && isInLockedLayer(member)) return;
-
-      result.add(member);
-    });
+    getGroupMembers(outermostId).forEach((member) => result.add(member));
   });
 
   return Array.from(result);
 };
 
 /**
- * The id of the group when the elements are exactly one outermost group (its members outside
- * locked layers), else null. This is the condition for offering Ungroup on a multi-selection.
+ * The id of the group when the elements are exactly one outermost group, else null. This is the
+ * condition for offering Ungroup on a multi-selection.
  */
 export const getWholeGroupId = (elems: Element[]): null | string => {
   const id = elems[0] ? getOutermostGroupId(elems[0]) : null;
 
   if (!id) return null;
 
-  const members = getGroupMembers(id).filter((member) => !isInLockedLayer(member));
+  const members = getGroupMembers(id);
 
   return members.length === elems.length && members.every((member) => elems.includes(member)) ? id : null;
 };

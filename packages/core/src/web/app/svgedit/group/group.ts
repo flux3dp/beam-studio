@@ -68,11 +68,7 @@ export const groupSelectedElements = (
 
   if (!intoOneLayer && (layerTitles.size > 1 || selectedElements.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR)))) {
     const groupId = newGroupId();
-    const command = changeGroupIds(
-      expandToGroups(selectedElements, { forTransform: false }),
-      (ids) => [groupId, ...ids],
-      'Group Elements',
-    );
+    const command = changeGroupIds(expandToGroups(selectedElements), (ids) => [groupId, ...ids], 'Group Elements');
 
     if (!isSubCmd) undoManager.addCommandToHistory(command);
 
@@ -141,7 +137,7 @@ export const ungroupSelectedElement = (
   const groupId = getWholeGroupId(selectedElements);
 
   if (groupId) {
-    // a cross-layer group: drop its id from every member, those in locked layers included
+    // a cross-layer group: drop its id from every member
     const batchCmd = changeGroupIds(
       getGroupMembers(groupId),
       (ids) => ids.filter((id) => id !== groupId),

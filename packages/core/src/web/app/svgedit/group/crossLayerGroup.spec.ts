@@ -75,35 +75,25 @@ describe('crossLayerGroup', () => {
 
   describe('expandToGroups', () => {
     test('adds the members of the outermost group', () => {
-      expect(ids(expandToGroups([el('a1')], { forTransform: true }))).toEqual(['a1', 'b1', 'b2']);
-      expect(ids(expandToGroups([el('b2')], { forTransform: true }))).toEqual(['a1', 'b1', 'b2']);
+      expect(ids(expandToGroups([el('a1')]))).toEqual(['a1', 'b1', 'b2']);
+      expect(ids(expandToGroups([el('b2')]))).toEqual(['a1', 'b1', 'b2']);
     });
 
     test('keeps ungrouped elements and does not duplicate', () => {
-      expect(ids(expandToGroups([el('a2'), el('c1')], { forTransform: true }))).toEqual(['a2', 'c1']);
-      expect(ids(expandToGroups([el('a1'), el('a2'), el('b1')], { forTransform: true }))).toEqual([
-        'a1',
-        'a2',
-        'b1',
-        'b2',
-      ]);
+      expect(ids(expandToGroups([el('a2'), el('c1')]))).toEqual(['a2', 'c1']);
+      expect(ids(expandToGroups([el('a1'), el('a2'), el('b1')]))).toEqual(['a1', 'a2', 'b1', 'b2']);
     });
 
-    test('leaves out members of a locked layer only for a transform', () => {
+    test('includes members of a locked or hidden layer', () => {
       el('layerB').setAttribute('data-lock', 'true');
+      el('layerC').setAttribute('display', 'none');
+      el('c1').setAttribute('data-group-ids', 'outer');
 
-      expect(ids(expandToGroups([el('a1')], { forTransform: true }))).toEqual(['a1']);
-      expect(ids(expandToGroups([el('a1')], { forTransform: false }))).toEqual(['a1', 'b1', 'b2']);
-    });
-
-    test('includes members of a hidden layer', () => {
-      el('layerB').setAttribute('display', 'none');
-
-      expect(ids(expandToGroups([el('a1')], { forTransform: true }))).toEqual(['a1', 'b1', 'b2']);
+      expect(ids(expandToGroups([el('a1')]))).toEqual(['a1', 'b1', 'b2', 'c1']);
     });
   });
 
-  test('getWholeGroupId needs exactly the unlocked members of one outermost group', () => {
+  test('getWholeGroupId needs exactly the members of one outermost group', () => {
     expect(getWholeGroupId([el('a1'), el('b1'), el('b2')])).toBe('outer');
     expect(getWholeGroupId([el('a1'), el('b1')])).toBeNull();
     expect(getWholeGroupId([el('a1'), el('b1'), el('b2'), el('a2')])).toBeNull();
@@ -111,7 +101,8 @@ describe('crossLayerGroup', () => {
     expect(getWholeGroupId([])).toBeNull();
 
     el('layerA').setAttribute('data-lock', 'true');
-    expect(getWholeGroupId([el('b1'), el('b2')])).toBe('outer');
+    expect(getWholeGroupId([el('b1'), el('b2')])).toBeNull();
+    expect(getWholeGroupId([el('a1'), el('b1'), el('b2')])).toBe('outer');
   });
 
   test('splitIntoUnits keeps a group together and everything else apart', () => {
