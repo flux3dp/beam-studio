@@ -41,9 +41,6 @@ const PHASE_STEP: Record<Exclude<Phase, 'working'>, number> = {
   stopped: -1,
   'surface-warn': 2,
 };
-/** For the lid camera's photo the gantry waits this far below the board (kept inside the bed). */
-const GANTRY_CLEARANCE_MM = 150;
-const GANTRY_PARK_MAX_Y = 450;
 /** How much of the bed is shown around the board. */
 const VIEW_MARGIN_MM = { x: 40, y: 30 };
 /** The lid camera's top-down image covers the whole bed. */
@@ -126,7 +123,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     [],
   );
 
-  /** Step 2 opens with the gantry moved out of the lid camera's view; the picture itself is the effect below. */
+  /** Step 2 opens with the gantry at home, where it is out of the lid camera's way; the picture is the effect below. */
   const shootBed = async () => {
     setPhase('working');
     setWorkStep(1);
@@ -138,21 +135,17 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         settings.current = await prepare(api, record.head);
       }
 
-      const entered = !inMotion.current;
+      setMessage('歸零');
 
-      if (entered) {
-        setMessage('歸零');
+      if (inMotion.current) {
+        // back from a focus: already in raw mode, which stays for the next one
+        await api.home();
+      } else {
         await api.beginMotion();
         inMotion.current = true;
+        // aligning the board takes a while: the machine is not held in raw mode for it
+        await leaveMotion();
       }
-
-      const { heightMm, origin } = activeRecord().board;
-
-      setMessage('把龍門移到板子下方');
-      await api.moveGantry({ x: 0, y: Math.min(GANTRY_PARK_MAX_Y, Math.max(0, origin.y) + heightMm + GANTRY_CLEARANCE_MM) });
-
-      // aligning the board takes a while: the machine is not held in raw mode for it
-      if (entered) await leaveMotion();
     } catch (error) {
       await stop(failure(error));
 

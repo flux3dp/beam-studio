@@ -45,8 +45,8 @@ export interface MachineApi {
   measure: (points: Point[]) => Promise<number[]>;
   /** True when the machine says its lid is open; null when it cannot tell. Not available in raw mode. */
   isLidOpen: () => Promise<boolean | null>;
-  /** Moves the gantry (raw mode). */
-  moveGantry: (target: Point) => Promise<void>;
+  /** Homes again (raw mode). */
+  home: () => Promise<void>;
   /** Top-down photo of the area around a point with the head camera. */
   photograph: (point: Point, exposure: number) => Promise<MachinePhoto>;
   /** One top-down frame of the whole bed from the lid camera, between `startBedCamera` and `stopBedCamera`. */
@@ -284,6 +284,10 @@ export const machineApi: MachineApi = {
       await stopSensor();
     }
   },
+  home: async () => {
+    await deviceMaster.rawHome();
+    position = { x: 0, y: 0 };
+  },
   isLidOpen: async () => {
     try {
       return (await deviceMaster.getDoorOpen()).value !== '0';
@@ -311,7 +315,6 @@ export const machineApi: MachineApi = {
 
     return result;
   },
-  moveGantry: moveTo,
   photograph: async (point, exposure) => {
     // the point in the middle of what the camera sees, the gantry kept on the bed
     const gantry = { x: Math.max(0, point.x + 90), y: Math.max(0, point.y - 72) };
