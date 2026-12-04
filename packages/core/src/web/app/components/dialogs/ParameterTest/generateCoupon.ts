@@ -17,7 +17,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import type { Point } from './machine';
 import type { Head } from './types';
-import { COUPON_LAYOUT } from './utils/coupon';
+import { COUPON_LAYOUT, engraveOrder } from './utils/coupon';
 import type { CouponPlan } from './utils/coupon';
 
 let svgCanvas: ISVGCanvas;
@@ -44,9 +44,10 @@ const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'frequency' 
  * export, and takes everything off the canvas again. The canvas has to be empty beforehand -- whatever else
  * is on it would be part of the task.
  *
- * Layers are engraved last-created first, so the warm-up block, which only exists to absorb a job's first
- * list coming out without light, is created last. (Read from the exporter's layer loop, not yet seen on a
- * machine.)
+ * Layers are engraved last-created first. So the cells are created strongest first -- the job then works its
+ * way up from the weakest cell, and can be stopped before it reaches a setting the material does not stand --
+ * and the warm-up block, which only exists to absorb a job's first list coming out without light, is created
+ * last. (Read from the exporter's layer loop, not yet seen on a machine.) Cells marked `skipped` are left out.
  */
 export const generateCouponTask = async ({
   cellKind,
@@ -112,7 +113,11 @@ export const generateCouponTask = async ({
   };
 
   try {
-    plan.cells.forEach((cell) => {
+    const order = engraveOrder(plan.cells, Object.keys(plan.cells[0]?.values ?? {}));
+
+    if (!order.length) throw new Error('試片上沒有要打的格子');
+
+    [...order].reverse().forEach((cell) => {
       const layer = newLayer(`${title} ${cell.id}`);
 
       writeValues(layer, { ...fixed, ...cell.values });
@@ -135,11 +140,10 @@ export const generateCouponTask = async ({
       });
     });
 
-    // the middle cell's values: a block that marks like the cells do, without being one of them
-    const middle = plan.cells[Math.floor(plan.cells.length / 2)];
+    // the weakest cell's values: nothing in the job is stronger than what follows it
     const warmupLayer = newLayer(`${title} warm-up`);
 
-    writeValues(warmupLayer, { ...fixed, ...middle.values });
+    writeValues(warmupLayer, { ...fixed, ...order[0].values });
     addDots(plan.warmup.x, plan.warmup.y, plan.warmup.size);
     layerManager.identifyLayers();
 

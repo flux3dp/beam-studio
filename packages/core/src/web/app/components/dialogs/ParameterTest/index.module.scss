@@ -52,6 +52,11 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+
+  // a column that scrolls: its children keep their height (a clipped table would otherwise be squeezed to fit)
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 .title-row {
@@ -319,6 +324,22 @@
       background: #1f5fbf;
       border-color: #1f5fbf;
       color: #ffffff;
+    }
+
+    &.small {
+      height: 30px;
+      padding: 0;
+    }
+
+    &.off {
+      background: #e5e7eb;
+      border-style: dashed;
+      color: #6b7280;
+      font-weight: 400;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
     }
   }
 }

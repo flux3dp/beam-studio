@@ -30,15 +30,18 @@ export interface CouponPlan {
 const columnLetter = (i: number): string => String.fromCharCode(65 + i);
 
 /** Lays a column axis x row axis grid out: one cell per pair, lettered by column and numbered by row. */
-export const planGridCoupon = (col: TestAxis, row: TestAxis): CouponPlan => {
+export const planGridCoupon = (col: TestAxis, row: TestAxis, skipped: string[] = []): CouponPlan => {
   const { cell, gap, labelBand, warmup } = COUPON_LAYOUT;
   const step = cell + gap;
   const cells: CouponCell[] = [];
 
   row.values.forEach((rowValue, r) => {
     col.values.forEach((colValue, c) => {
+      const id = `${columnLetter(c)}${r + 1}`;
+
       cells.push({
-        id: `${columnLetter(c)}${r + 1}`,
+        id,
+        ...(skipped.includes(id) ? { skipped: true } : {}),
         values: { [col.key]: colValue, [row.key]: rowValue },
         x: labelBand + c * step,
         y: labelBand + r * step,
@@ -54,4 +57,39 @@ export const planGridCoupon = (col: TestAxis, row: TestAxis): CouponPlan => {
     warmup: { size: warmup, x: 0, y: 0 },
     widthMm: labelBand + col.values.length * step - gap,
   };
+};
+
+/** As many values as an axis may have: 7 cells are 55 mm, the most a 60 mm slot takes. */
+export const MAX_AXIS_VALUES = 7;
+
+/** An axis typed by hand ("20, 30 40、50"): numbers only, each once, ascending, no more than fit a slot. */
+export const parseAxisValues = (text: string): number[] =>
+  [...new Set(text.split(/[^\d.+-]+/).filter(Boolean).map(Number).filter(Number.isFinite))]
+    .sort((a, b) => a - b)
+    .slice(0, MAX_AXIS_VALUES);
+
+/** Parameters where the lower value is the stronger mark; everywhere else higher is stronger. */
+const STRONGER_WHEN_LOWER = new Set(['speed']);
+
+/**
+ * The cells that are engraved, weakest first: should a material turn out not to stand the strong end of a
+ * grid, the job can be stopped before it gets there. Strength is the sum of a cell's ranks on its axes.
+ */
+export const engraveOrder = <T extends Cell>(cells: T[], keys: string[]): T[] => {
+  const ranks = Object.fromEntries(
+    keys.map((key) => {
+      const values = [...new Set(cells.map((c) => c.values[key]))].sort((a, b) => a - b);
+
+      if (STRONGER_WHEN_LOWER.has(key)) values.reverse();
+
+      return [key, new Map(values.map((v, i) => [v, i]))];
+    }),
+  );
+  const strength = (cell: T): number => keys.reduce((sum, key) => sum + (ranks[key].get(cell.values[key]) ?? 0), 0);
+
+  return cells
+    .filter((c) => !c.skipped)
+    .map((cell, index) => ({ cell, index, strength: strength(cell) }))
+    .sort((a, b) => a.strength - b.strength || a.index - b.index)
+    .map(({ cell }) => cell);
 };

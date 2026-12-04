@@ -13,7 +13,8 @@ const isSettled = (state: TestState | undefined): boolean => state === 'chosen' 
 
 /**
  * What a test's row shows. A stage unlocks when every test of the stages before it is settled; tests whose
- * coupon does not exist yet hold nothing back, or nothing after them could ever be reached.
+ * coupon does not exist yet hold nothing back, or nothing after them could ever be reached, and neither do
+ * optional ones.
  */
 export const testStatus = (record: TestRecord, testId: string): TestStatus => {
   const tests = testsOf(record);
@@ -27,7 +28,7 @@ export const testStatus = (record: TestRecord, testId: string): TestStatus => {
 
   if (!test.available) return 'unavailable';
 
-  const locked = tests.some((t) => t.stage < test.stage && t.available && !isSettled(record.tests[t.id]?.state));
+  const locked = tests.some((t) => t.stage < test.stage && t.available && !t.optional && !isSettled(record.tests[t.id]?.state));
 
   return locked ? 'locked' : state;
 };

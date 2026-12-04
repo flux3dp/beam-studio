@@ -31,6 +31,8 @@ export interface Board {
 export interface Cell {
   /** column letter + row number, as printed on the coupon: 'C3' */
   id: string;
+  /** left out of the coupon on purpose (known to be too strong or too weak): never engraved, never judged */
+  skipped?: boolean;
   /** parameter key -> value this cell was engraved with */
   values: Record<string, number>;
 }
@@ -64,6 +66,8 @@ export interface Judgement {
 }
 
 export interface Coupon {
+  /** where the coupon sits on the bed, nozzle coordinates (mm): what the machine photos are cropped to */
+  area?: { heightMm: number; widthMm: number; x: number; y: number };
   cells: Cell[];
   /** parameter keys on the column and row axes */
   colKey: string;
@@ -71,7 +75,11 @@ export interface Coupon {
   focus?: FocusRecord;
   id: string;
   judgement?: Judgement;
-  photos: { machine: Array<{ exposure: number; file: string }>; phone: null | string };
+  photos: {
+    /** `origin` (bed position of the top left pixel, nozzle coordinates) and `dpmm` place the image on the bed */
+    machine: Array<{ dpmm?: number; exposure: number; file: string; origin?: { x: number; y: number } }>;
+    phone: null | string;
+  };
   rowKey: string;
   run?: RunRecord;
   slot: number;

@@ -32,6 +32,8 @@ export interface TestDefinition {
   heads: Head[];
   id: string;
   name: string;
+  /** not a goal of its own: holds no later stage back; a test that needs its values still waits for them */
+  optional?: boolean;
   /** what the test writes into the parameter sheet */
   outputs: string[];
   stage: 0 | 1 | 2 | 3 | 4 | 5;
@@ -46,7 +48,7 @@ export const TESTS: TestDefinition[] = [
   { available: false, heads: BOTH, id: '0-2', name: '場鏡均勻性', outputs: [], stage: 0 },
   { available: true, heads: BOTH, id: '1-1', name: '點陣：功率 × 打點時間', outputs: ['power', 'dottingTime'], stage: 1 },
   { available: true, heads: ['GALVO_MOPA'], id: '1-2', name: '頻率 × 脈寬', outputs: ['frequency', 'pulseWidth'], stage: 1 },
-  { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', outputs: ['linePower', 'speed'], stage: 1 },
+  { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', optional: true, outputs: ['linePower', 'speed'], stage: 1 },
   { available: true, heads: BOTH, id: '1-4', name: '解析度 × 打點時間', outputs: ['dpi', 'dottingTime'], stage: 1 },
   { available: true, heads: BOTH, id: '2-1', name: '關光 × 開光延遲（拖尾）', outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償', outputs: ['galvo_start_comp_idle', 'galvo_start_comp_gain', 'galvo_start_comp_max'], stage: 2 },

@@ -121,6 +121,7 @@ const Overview = ({ onJudge, onShowSheet, onStart, record }: Props): React.JSX.E
               </span>
               <span>
                 {test.id}　{test.name}
+                {test.optional && '（可選）'}
               </span>
               <span>
                 <Tag color={STATUS_TAG[status].color}>{STATUS_TAG[status].text}</Tag>
@@ -170,7 +171,7 @@ const Overview = ({ onJudge, onShowSheet, onStart, record }: Props): React.JSX.E
         })}
       </div>
       <div className={styles.hint}>
-        由上往下做。前一階段的測試都有結果（已選、待覆核或跳過）之後，下一階段才解鎖。「尚未提供」的項目這一版還沒有試片，不會擋住後面的測試。
+        由上往下做。前一階段的測試都有結果（已選、待覆核或跳過）之後，下一階段才解鎖。「尚未提供」的項目這一版還沒有試片，不會擋住後面的測試；標成「可選」的項目也不會，但需要它的結果的測試仍要等它。
       </div>
       <Modal
         cancelText="取消"

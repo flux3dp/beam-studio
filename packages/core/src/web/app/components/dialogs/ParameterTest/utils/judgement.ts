@@ -13,11 +13,13 @@ export const judgementToParameters = (
 ): Record<string, ParameterValue> => {
   if (judgement.unsure || !judgement.best) return {};
 
-  const best = cells.find((c) => c.id === judgement.best);
+  // cells left out of the coupon were never engraved: they cannot be an answer, and they end a stretch
+  const engraved = cells.filter((c) => !c.skipped);
+  const best = engraved.find((c) => c.id === judgement.best);
 
   if (!best) return {};
 
-  const accepted = new Set([best.id, ...judgement.acceptable]);
+  const accepted = new Set([best.id, ...judgement.acceptable].filter((id) => engraved.some((c) => c.id === id)));
   const result: Record<string, ParameterValue> = {};
 
   keys.forEach((key) => {

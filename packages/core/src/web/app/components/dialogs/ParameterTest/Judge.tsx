@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-import { Button, Checkbox, Input, Radio, Tag } from 'antd';
+import { Button, Checkbox, Image, Input, Radio, Switch } from 'antd';
 import classNames from 'classnames';
 
 import { PARAMETER_LABELS, REJECT_REASONS } from './constants';
@@ -10,13 +10,89 @@ import type { Coupon, Judgement, TestRecord } from './types';
 import useRecordFile from './useRecordFile';
 import { edgesReached, judgementToParameters } from './utils/judgement';
 
-const Photo = ({ caption, name, record, wide }: { caption: string; name?: null | string; record: TestRecord; wide?: boolean }) => {
+/** Shown around the coupon when a machine photo is cropped to it, mm. */
+const CROP_PADDING_MM = 8;
+
+interface Crop {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
+/** A part of an image as an image of its own (pixels), so that it can be enlarged like any other. */
+const useCropped = (url: string | undefined, crop: Crop | null): string | undefined => {
+  const [cropped, setCropped] = useState<string>();
+
+  useEffect(() => {
+    setCropped(undefined);
+
+    if (!url || !crop) return undefined;
+
+    let objectUrl: string | undefined;
+    let cancelled = false;
+    const image = new window.Image();
+
+    image.onload = () => {
+      const x = Math.max(0, Math.round(crop.x));
+      const y = Math.max(0, Math.round(crop.y));
+      const width = Math.min(image.naturalWidth - x, Math.round(crop.width + Math.min(0, crop.x)));
+      const height = Math.min(image.naturalHeight - y, Math.round(crop.height + Math.min(0, crop.y)));
+
+      // the coupon is not on this photo at all: the whole photo is shown instead
+      if (cancelled || width < 20 || height < 20) return;
+
+      const canvas = document.createElement('canvas');
+
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d')?.drawImage(image, x, y, width, height, 0, 0, width, height);
+      canvas.toBlob((blob) => {
+        if (!blob || cancelled) return;
+
+        objectUrl = URL.createObjectURL(blob);
+        setCropped(objectUrl);
+      }, 'image/png');
+    };
+    image.src = url;
+
+    return () => {
+      cancelled = true;
+
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url, crop?.x, crop?.y, crop?.width, crop?.height]); // eslint-disable-line hooks/exhaustive-deps
+
+  return cropped;
+};
+
+/** A photo of the record; clicking it opens it enlarged (zoom and drag there). `crop` is in the photo's pixels. */
+const Photo = ({
+  caption,
+  crop = null,
+  name,
+  record,
+  wide,
+}: {
+  caption: string;
+  crop?: Crop | null;
+  name?: null | string;
+  record: TestRecord;
+  wide?: boolean;
+}) => {
   const url = useRecordFile(record, name);
+  const cropped = useCropped(url, crop);
+  const shown = (crop && cropped) || url;
 
   return (
     <div className={classNames({ [styles.wide]: wide })}>
-      <div className={styles.photo}>{url ? <img alt={caption} src={url} /> : <div className={styles.empty}>沒有照片</div>}</div>
-      <div className={styles.caption}>{caption}</div>
+      <div className={styles.photo}>
+        {shown ? <Image alt={caption} src={shown} width="100%" /> : <div className={styles.empty}>沒有照片</div>}
+      </div>
+      <div className={styles.caption}>
+        {caption}
+        {shown && '（點照片放大）'}
+      </div>
     </div>
   );
 };
@@ -34,6 +110,22 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
   const [acceptable, setAcceptable] = useState<string[]>(coupon.judgement?.acceptable ?? []);
   const [reasons, setReasons] = useState<string[]>(coupon.judgement?.reasons ?? []);
   const [note, setNote] = useState(coupon.judgement?.note ?? '');
+  const [cropPhotos, setCropPhotos] = useState(true);
+  const skipped = new Set(coupon.cells.filter((c) => c.skipped).map((c) => c.id));
+  /** the coupon with its padding, in a machine photo's pixels; null when the photo's place on the bed is not known */
+  const cropOf = (photo: Coupon['photos']['machine'][number]): Crop | null => {
+    const { area } = coupon;
+
+    if (!cropPhotos || !area || !photo.origin || !photo.dpmm) return null;
+
+    return {
+      height: (area.heightMm + 2 * CROP_PADDING_MM) * photo.dpmm,
+      width: (area.widthMm + 2 * CROP_PADDING_MM) * photo.dpmm,
+      x: (area.x - CROP_PADDING_MM - photo.origin.x) * photo.dpmm,
+      y: (area.y - CROP_PADDING_MM - photo.origin.y) * photo.dpmm,
+    };
+  };
+  const canCrop = Boolean(coupon.area) && coupon.photos.machine.some((p) => p.origin && p.dpmm);
   const keys = [coupon.colKey, coupon.rowKey];
   const colValues = [...new Set(coupon.cells.map((c) => c.values[coupon.colKey]))];
   const rowValues = [...new Set(coupon.cells.map((c) => c.values[coupon.rowKey]))];
@@ -60,10 +152,18 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
       </div>
       <div className={styles.columns}>
         <div className={classNames(styles.wide, styles.card)}>
-          <div className={styles['card-title']}>照片</div>
+          <div className={styles['title-row']}>
+            <div className={styles['card-title']}>照片</div>
+            {canCrop && (
+              <label className={styles.inline}>
+                <Switch checked={cropPhotos} onChange={setCropPhotos} size="small" />
+                機器照片只顯示試片範圍
+              </label>
+            )}
+          </div>
           <div className={styles.photos}>
             {coupon.photos.machine.map((p) => (
-              <Photo caption={`機器相機・曝光 ${p.exposure}`} key={p.exposure} name={p.file} record={record} />
+              <Photo caption={`機器相機・曝光 ${p.exposure}`} crop={cropOf(p)} key={p.exposure} name={p.file} record={record} />
             ))}
             <Photo caption="手機照片（金屬材料以這張判讀）" name={coupon.photos.phone} record={record} wide />
           </div>
@@ -102,12 +202,17 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
 
                     return (
                       <button
-                        className={classNames(styles.cell, { [styles.acceptable]: acceptable.includes(id), [styles.best]: best === id })}
+                        className={classNames(styles.cell, {
+                          [styles.acceptable]: acceptable.includes(id),
+                          [styles.best]: best === id,
+                          [styles.off]: skipped.has(id),
+                        })}
+                        disabled={skipped.has(id)}
                         key={id}
                         onClick={() => onCell(id)}
                         type="button"
                       >
-                        {id}
+                        {skipped.has(id) ? '沒打' : id}
                       </button>
                     );
                   })}
@@ -149,9 +254,9 @@ const Judge = ({ coupon, onDone, record }: Props): React.JSX.Element => {
               </span>
             </div>
             {edges.length > 0 && (
-              <Tag color="orange">
+              <div className={classNames(styles.card, styles.warn)}>
                 選到試片邊緣的格子（{edges.map((e) => `${label(e.key)}${e.direction === 'higher' ? '往上' : '往下'}`).join('、')}），真正的界限可能在試片之外
-              </Tag>
+              </div>
             )}
           </div>
           <div className={styles.buttons}>

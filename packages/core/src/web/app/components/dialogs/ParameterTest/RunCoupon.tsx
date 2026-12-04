@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, Checkbox, InputNumber, Modal, Progress, Spin, Tag } from 'antd';
+import { Button, Checkbox, Input, InputNumber, Modal, Progress, Spin, Tag } from 'antd';
 import classNames from 'classnames';
 
 import { couponSpecFor, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, PARAMETER_LABELS, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
@@ -13,12 +13,13 @@ import type { FocusAttempt, Placement } from './runFlow';
 import { focusOnce, placeCoupon, prepare, runJob, survey } from './runFlow';
 import { useParameterTestStore } from './store';
 import type { FocusRecord, RunRecord, TestRecord } from './types';
-import { planGridCoupon } from './utils/coupon';
+import { engraveOrder, MAX_AXIS_VALUES, parseAxisValues, planGridCoupon } from './utils/coupon';
 import { describeError } from './utils/describeError';
 import { nextFreeSlot, slotGrid, slotOrigin } from './utils/slots';
 
 type Phase = 'after' | 'checklist' | 'focus-failed' | 'position' | 'running' | 'stopped' | 'surface-warn' | 'working';
 
+/** The first item is only needed for the lid camera: reusing the last view of the bed does not ask for it. */
 const CHECKLIST = [
   '上蓋已打開（下一步用門蓋相機拍床面，上蓋關著拍不到）',
   '板子放在床面左上角附近，邊緣大致和床面平行（下一步再對齊）',
@@ -53,6 +54,9 @@ const BOARD_REACH_MARGIN_MM = 5;
 /** The distance sensor sits 2.5 mm below the gantry line and reads 10 mm inside the board: no higher than this. */
 const SENSOR_MIN_BOARD_Y_MM = -7.5;
 
+/** The last view of the bed per record and board, for as long as the app runs: a board that was not moved need not be shot again. */
+const bedViews = new Map<string, Blob>();
+
 const activeRecord = (): TestRecord => {
   const { activeId, records } = useParameterTestStore.getState();
 
@@ -69,8 +73,23 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const store = useParameterTestStore();
   const test = TESTS.find((t) => t.id === testId)!;
   // fixed when the screen opens: judging another coupon meanwhile must not move this one's grid
-  const { cellKind, col, fixed, row } = useRef(couponSpecFor(record, testId).spec!).current;
-  const plan = useRef(planGridCoupon(col, row)).current;
+  const base = useRef(couponSpecFor(record, testId).spec!).current;
+  const { cellKind, fixed } = base;
+  // the test's last coupon is where the next one starts from: its values and the cells it left out
+  const last = useRef(
+    (record.tests[testId]?.coupons ?? [])
+      .map((id) => record.coupons[id])
+      .findLast((c) => c && c.colKey === base.col.key && c.rowKey === base.row.key),
+  ).current;
+  const lastValues = (key: string, fallback: number[]): number[] =>
+    last ? [...new Set(last.cells.map((c) => c.values[key]))].sort((a, b) => a - b) : fallback;
+  const [colText, setColText] = useState(() => lastValues(base.col.key, base.col.values).join(', '));
+  const [rowText, setRowText] = useState(() => lastValues(base.row.key, base.row.values).join(', '));
+  const [skippedCells, setSkippedCells] = useState<string[]>(() => last?.cells.filter((c) => c.skipped).map((c) => c.id) ?? []);
+  const col = useMemo(() => ({ ...base.col, values: parseAxisValues(colText) }), [base, colText]);
+  const row = useMemo(() => ({ ...base.row, values: parseAxisValues(rowText) }), [base, rowText]);
+  const plan = useMemo(() => planGridCoupon(col, row, skippedCells), [col, row, skippedCells]);
+  const order = useMemo(() => engraveOrder(plan.cells, [col.key, row.key]), [plan, col.key, row.key]);
   const [phase, setPhase] = useState<Phase>('checklist');
   /** which step the machine is busy for while `phase` is 'working' */
   const [workStep, setWorkStep] = useState(1);
@@ -84,6 +103,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const [bedPhoto, setBedPhoto] = useState<null | string>(null);
   const [bedError, setBedError] = useState('');
   const [bedRetry, setBedRetry] = useState(0);
+  /** showing the last view of the bed instead of the camera's */
+  const [frozen, setFrozen] = useState(false);
   const [progress, setProgress] = useState(0);
   const [run, setRun] = useState<null | RunRecord>(null);
   const [couponId, setCouponId] = useState<string>();
@@ -93,6 +114,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const placement = useRef<null | Placement>(null);
   const inMotion = useRef(false);
   const { board } = record;
+  const bedKey = `${record.id}#${board.index}`;
+  const editable = phase === 'checklist' || phase === 'position';
   const { cols } = slotGrid(board.widthMm, board.heightMm);
   // the tester's pick while it is still open, else the next free one
   const slot = board.slots.find((s) => s.n === chosenSlot && s.state !== 'used')?.n ?? nextFreeSlot(board);
@@ -125,6 +148,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
 
   /** Step 2 opens with the gantry at home, where it is out of the lid camera's way; the picture is the effect below. */
   const shootBed = async () => {
+    setFrozen(false);
     setPhase('working');
     setWorkStep(1);
     setNotice('');
@@ -160,7 +184,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
    * on the way) the step still works from the drawn outline and the coordinates.
    */
   useEffect(() => {
-    if (phase !== 'position') return undefined;
+    if (phase !== 'position' || frozen) return undefined;
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -186,6 +210,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
 
             if (cancelled) break;
 
+            bedViews.set(bedKey, blob);
             setBedPhoto((prev) => {
               if (prev) URL.revokeObjectURL(prev);
 
@@ -216,8 +241,24 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     };
     // restarted by leaving and re-entering the step, or by the retry button
     // eslint-disable-next-line hooks/exhaustive-deps
-  }, [phase, bedRetry]);
+  }, [phase, frozen, bedRetry]);
 
+  /** Step 2 without the camera: the board was not moved since its last view, which is shown as it was. */
+  const reuseBedView = () => {
+    const blob = bedViews.get(bedKey);
+
+    if (!blob) return;
+
+    setBedPhoto((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+
+      return URL.createObjectURL(blob);
+    });
+    setBedError('');
+    setNotice('');
+    setFrozen(true);
+    setPhase('position');
+  };
   const start = async (focusRecord: FocusRecord, n: number) => {
     let id: string | undefined;
 
@@ -235,7 +276,13 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
         plan,
         title: testId,
       });
-      const coupon = store.startCoupon(testId, plan, { colKey: col.key, rowKey: row.key }, n);
+      const { nozzleOrigin } = placement.current!;
+      const coupon = store.startCoupon(testId, plan, { colKey: col.key, rowKey: row.key }, n, {
+        heightMm: plan.heightMm,
+        widthMm: plan.widthMm,
+        x: nozzleOrigin.x,
+        y: nozzleOrigin.y,
+      });
 
       if (!coupon) throw new Error(`格位 ${n} 無法使用`);
 
@@ -269,7 +316,10 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
       for (const exposure of MACHINE_PHOTO_EXPOSURES) {
         const photo = await api.photograph(placement.current!.center, exposure);
 
-        store.addMachinePhoto(id, exposure, await saveRecordFile(activeRecord(), `${id}-machine-${exposure}.jpg`, photo.blob));
+        store.addMachinePhoto(id, exposure, await saveRecordFile(activeRecord(), `${id}-machine-${exposure}.jpg`, photo.blob), {
+          dpmm: photo.dpmm,
+          origin: photo.origin,
+        });
       }
 
       await leaveMotion();
@@ -299,13 +349,18 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const locate = async (previous: FocusAttempt[] = []) => {
     const n = slot;
 
-    if (n === null || !settings.current) return;
+    if (n === null || !order.length) return;
 
     setPhase('working');
     setWorkStep(2);
     setNotice('');
 
     try {
+      if (!settings.current) {
+        setMessage('確認機器狀態');
+        settings.current = await prepare(api, record.head);
+      }
+
       if (!inMotion.current) {
         setMessage('確認上蓋已關');
 
@@ -346,6 +401,8 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
     setFocus(null);
     setSpread(null);
     setNotice('');
+    // the lid is closed now: the lid camera has nothing to show, the last view stays
+    setFrozen(true);
     setPhase('position');
   };
   const guarded = (fn: () => Promise<void>) => async () => {
@@ -434,9 +491,14 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                 </Checkbox>
               ))}
               <div className={styles.buttons}>
-                <Button disabled={!checked.every(Boolean)} onClick={shootBed} type="primary">
+                <Button disabled={!checked.every(Boolean) || !order.length} onClick={shootBed} type="primary">
                   拍攝床面，確認位置
                 </Button>
+                {bedViews.has(bedKey) && (
+                  <Button disabled={!checked.slice(1).every(Boolean) || !order.length} onClick={reuseBedView}>
+                    板子未移動，跳過拍照
+                  </Button>
+                )}
               </div>
             </>
           )}
@@ -450,6 +512,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
           {phase === 'position' && (
             <>
               <div className={styles['card-title']}>把板子對齊實線外框，再點選一個乾淨的格子</div>
+              {frozen && (
+                <div className={classNames(styles.card, styles.warn)}>
+                  這是上次拍的畫面，不會更新。板子動過的話請按「重新拍攝」（需要先打開上蓋，龍門會歸零）。
+                </div>
+              )}
               <div>
                 實線＝板子應該在的位置；虛線＝可用的格子；填滿的藍色＝這張試片要打的格子（裡面的小框是試片本身）。畫面約每秒更新一次，可以邊看邊移動板子。
               </div>
@@ -529,10 +596,11 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
                 </div>
               )}
               <div className={styles.buttons}>
-                <Button disabled={slot === null} onClick={() => locate()} type="primary">
+                <Button disabled={slot === null || !order.length} onClick={() => locate()} type="primary">
                   已對齊、格子乾淨，開始對焦與執行
                 </Button>
-                {bedError && <Button onClick={() => setBedRetry((n) => n + 1)}>重新連接相機</Button>}
+                {frozen && <Button onClick={shootBed}>重新拍攝</Button>}
+                {bedError && !frozen && <Button onClick={() => setBedRetry((n) => n + 1)}>重新連接相機</Button>}
                 <Button disabled={slot === null} onClick={() => slot !== null && store.skipSlot(slot)}>
                   這一格不使用
                 </Button>
@@ -608,14 +676,14 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
           <div className={styles.card}>
             <div className={styles['card-title']}>這張試片（工具產生，不用填）</div>
             <div className={styles.kv}>
-              <span className={styles.k}>橫軸</span>
-              <span>
-                {col.label} {col.values.join('、')} {col.unit}
-              </span>
-              <span className={styles.k}>縱軸</span>
-              <span>
-                {row.label} {row.values.join('、')} {row.unit}
-              </span>
+              <label className={styles.k} htmlFor="pt-col-values">
+                橫軸　{col.label}（{col.unit}）
+              </label>
+              <Input disabled={!editable} id="pt-col-values" onChange={(e) => setColText(e.target.value)} value={colText} />
+              <label className={styles.k} htmlFor="pt-row-values">
+                縱軸　{row.label}（{row.unit}）
+              </label>
+              <Input disabled={!editable} id="pt-row-values" onChange={(e) => setRowText(e.target.value)} value={rowText} />
               {fixed && (
                 <>
                   <span className={styles.k}>固定</span>
@@ -632,6 +700,46 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
               </span>
               <span className={styles.k}>格位</span>
               <span>{slot ?? '（已滿）'}</span>
+            </div>
+            <div className={styles.hint}>
+              數值可以直接改，用逗號或空白分開，每軸最多 {MAX_AXIS_VALUES} 個，會由小到大排列。點下面的格子可以取消不打（例如明知太強或太弱的組合）。從最弱的一格開始打
+              {order.length > 0 && `（${order[0].id}），最後是 ${order.at(-1)!.id}`}。
+            </div>
+            {order.length === 0 && <div className={classNames(styles.card, styles.warn)}>兩軸都要有數值，而且至少留一格要打。</div>}
+            <div className={styles.grid} style={{ gridTemplateColumns: `44px repeat(${Math.max(col.values.length, 1)}, minmax(0, 1fr))` }}>
+              <span />
+              {col.values.map((v, c) => (
+                <span className={styles.axis} key={v}>
+                  {String.fromCharCode(65 + c)}
+                  <br />
+                  {v}
+                </span>
+              ))}
+              {row.values.map((rv, r) => (
+                <React.Fragment key={rv}>
+                  <span className={styles.axis}>
+                    {r + 1}　{rv}
+                  </span>
+                  {col.values.map((_, c) => {
+                    const id = `${String.fromCharCode(65 + c)}${r + 1}`;
+                    const off = skippedCells.includes(id);
+
+                    return (
+                      <button
+                        aria-label={`${id} ${off ? '不打' : '要打'}`}
+                        aria-pressed={!off}
+                        className={classNames(styles.cell, styles.small, { [styles.off]: off })}
+                        disabled={!editable}
+                        key={id}
+                        onClick={() => setSkippedCells((prev) => (off ? prev.filter((x) => x !== id) : [...prev, id]))}
+                        type="button"
+                      >
+                        {off ? '不打' : id}
+                      </button>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
             </div>
             <div className={styles.slots} style={{ gridTemplateColumns: `repeat(${Math.max(cols, 1)}, 36px)` }}>
               {board.slots.map((s) => (

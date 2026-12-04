@@ -29,4 +29,12 @@ describe('test parameter test status', () => {
     expect(testStatus(makeRecord('GALVO_CO2', { '1-1': { coupons: [], state: 'review' } }), '1-1')).toBe('review');
     expect(testStatus(makeRecord('GALVO_CO2', { '1-1': { coupons: [], state: 'invalid' } }), '1-1')).toBe('invalid');
   });
+
+  test('an optional test (1-3) does not hold the next stage back; a required one does', () => {
+    const settled = { coupons: [], state: 'chosen' } as const;
+
+    expect(testStatus(makeRecord('GALVO_CO2', { '1-1': settled }), '2-1')).toBe('locked');
+    expect(testStatus(makeRecord('GALVO_CO2', { '1-1': settled, '1-4': settled }), '2-1')).toBe('todo');
+    expect(testStatus(makeRecord('GALVO_CO2', { '1-3': settled, '1-4': settled }), '2-1')).toBe('locked');
+  });
 });

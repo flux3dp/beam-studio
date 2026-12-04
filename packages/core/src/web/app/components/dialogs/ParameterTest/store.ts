@@ -30,7 +30,7 @@ interface State {
 }
 
 interface Actions {
-  addMachinePhoto: (couponId: string, exposure: number, file: string) => void;
+  addMachinePhoto: (couponId: string, exposure: number, file: string, place?: { dpmm: number; origin: { x: number; y: number } }) => void;
   addRecord: (
     head: Head,
     material: TestRecord['material'],
@@ -53,7 +53,13 @@ interface Actions {
   skipSlot: (n?: number) => void;
   skipTest: (testId: string, fixedValues: Record<string, number>) => void;
   /** Takes a slot (the next free one unless told which) for a new coupon of a test; null when there is none. */
-  startCoupon: (testId: string, plan: CouponPlan, axes: { colKey: string; rowKey: string }, slot?: number) => Coupon | null;
+  startCoupon: (
+    testId: string,
+    plan: CouponPlan,
+    axes: { colKey: string; rowKey: string },
+    slot?: number,
+    area?: Coupon['area'],
+  ) => Coupon | null;
   unskipTest: (testId: string) => void;
 }
 
@@ -125,13 +131,13 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
 
   return {
     activeId: null,
-    addMachinePhoto: (couponId, exposure, file) => {
+    addMachinePhoto: (couponId, exposure, file, place) => {
       const coupon = get().records[get().activeId ?? '']?.coupons[couponId];
 
       if (!coupon) return;
 
       updateCoupon(couponId, {
-        photos: { ...coupon.photos, machine: [...coupon.photos.machine.filter((p) => p.exposure !== exposure), { exposure, file }] },
+        photos: { ...coupon.photos, machine: [...coupon.photos.machine.filter((p) => p.exposure !== exposure), { exposure, file, ...place }] },
       });
     },
     addRecord: (head, material, board) => {
@@ -245,7 +251,7 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
         return !slot || slot.state === 'used' ? record : { ...record, board: skipSlot(record.board, slot.n) };
       }),
     skipTest: (testId, fixedValues) => update((record) => updateTest(record, testId, { fixedValues, state: 'skipped' })),
-    startCoupon: (testId, plan, { colKey, rowKey }, wanted) => {
+    startCoupon: (testId, plan, { colKey, rowKey }, wanted, area) => {
       const record = get().records[get().activeId ?? ''];
       const slot = record ? (wanted ?? nextFreeSlot(record.board)) : null;
 
@@ -255,7 +261,8 @@ export const useParameterTestStore = create<Actions & State>((set, get) => {
       if (!record.board.slots.some((s) => s.n === slot)) return null;
 
       const coupon: Coupon = {
-        cells: plan.cells.map(({ id, values }) => ({ id, values })),
+        ...(area ? { area } : {}),
+        cells: plan.cells.map(({ id, skipped, values }) => ({ id, ...(skipped ? { skipped } : {}), values })),
         colKey,
         id: `${testId}-b${record.board.index}s${slot}`,
         photos: { machine: [], phone: null },

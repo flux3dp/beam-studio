@@ -94,7 +94,7 @@ const ParameterTest = ({ device, onClose }: Props): React.JSX.Element => {
             <Header title={`參數測試｜${device.name}`} />
             <div className={styles.records}>
               {Object.values(records).map((r) => {
-                const tests = testsOf(r).filter((t) => t.available);
+                const tests = testsOf(r).filter((t) => t.available && !t.optional);
                 const done = tests.filter((t) => ['chosen', 'review', 'skipped'].includes(testStatus(r, t.id))).length;
 
                 return (
