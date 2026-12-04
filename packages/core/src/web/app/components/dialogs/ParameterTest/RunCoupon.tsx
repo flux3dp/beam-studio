@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, InputNumber, Modal, Progress, Spin, Tag } from 'antd';
 import classNames from 'classnames';
 
-import { COUPON_SPECS, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
+import { couponSpecFor, FOCUS_TOLERANCE_MM, MACHINE_PHOTO_EXPOSURES, NOZZLE_FOCUS_MM, PARAMETER_LABELS, SLOT_SIZE_MM, SURFACE_SPREAD_LIMIT_MM, TESTS } from './constants';
 import { generateCouponTask } from './generateCoupon';
 import styles from './index.module.scss';
 import type { MachinePhoto, MachineSettings } from './machine';
@@ -60,7 +60,8 @@ interface Props {
 const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
   const store = useParameterTestStore();
   const test = TESTS.find((t) => t.id === testId)!;
-  const { cellKind, col, row } = COUPON_SPECS[testId][record.head];
+  // fixed when the screen opens: judging another coupon meanwhile must not move this one's grid
+  const { cellKind, col, fixed, row } = useRef(couponSpecFor(record, testId).spec!).current;
   const plan = useRef(planGridCoupon(col, row)).current;
   const [phase, setPhase] = useState<Phase>('checklist');
   const [checked, setChecked] = useState<boolean[]>(CHECKLIST.map(() => false));
@@ -195,6 +196,7 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
 
       const { task } = await generateCouponTask({
         cellKind,
+        fixed,
         fileOrigin: placement.current!.fileOrigin,
         head: record.head,
         plan,
@@ -447,6 +449,16 @@ const RunCoupon = ({ onDone, record, testId }: Props): React.JSX.Element => {
               <span>
                 {row.label} {row.values.join('、')} {row.unit}
               </span>
+              {fixed && (
+                <>
+                  <span className={styles.k}>固定</span>
+                  <span>
+                    {Object.entries(fixed)
+                      .map(([key, v]) => `${PARAMETER_LABELS[key]?.label ?? key} ${v} ${PARAMETER_LABELS[key]?.unit ?? ''}`)
+                      .join('、')}
+                  </span>
+                </>
+              )}
               <span className={styles.k}>大小</span>
               <span>
                 {plan.widthMm} × {plan.heightMm} mm；左上角的小方塊是暖機用，不判讀

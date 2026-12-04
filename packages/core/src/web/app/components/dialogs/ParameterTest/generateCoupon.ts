@@ -3,6 +3,8 @@ import exportFuncs from '@core/app/actions/beambox/export-funcs';
 import { BLACK_PIXEL_PNG, BLACK_PIXEL_THRESHOLD } from '@core/app/components/dialogs/MaterialTestGeneratorPanel/constants';
 import { getTextSetting } from '@core/app/components/dialogs/MaterialTestGeneratorPanel/TextSetting';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import type { EngraveDpiValue } from '@core/app/constants/resolutions';
+import { valueDpiMap } from '@core/app/constants/resolutions';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import createNewText from '@core/app/svgedit/text/createNewText';
@@ -26,11 +28,13 @@ getSVGAsync((globalSVG) => {
 
 const { dpmm } = constant;
 /** Parameter keys of a coupon axis that are layer settings, by the name the layer config uses. */
-const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'power' | 'speed'>> = {
+const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'frequency' | 'power' | 'pulseWidth' | 'speed'>> = {
   dottingTime: 'dottingTime',
+  frequency: 'frequency',
   // a layer has one power: the dot tests and the line tests each write theirs to it
   linePower: 'power',
   power: 'power',
+  pulseWidth: 'pulseWidth',
   speed: 'speed',
 };
 
@@ -47,12 +51,15 @@ const LAYER_KEYS: Record<string, Extract<ConfigKey, 'dottingTime' | 'power' | 's
 export const generateCouponTask = async ({
   cellKind,
   fileOrigin,
+  fixed = {},
   head,
   plan,
   title,
 }: {
   cellKind: 'dots' | 'lines';
   fileOrigin: Point;
+  /** values every cell shares: what earlier tests chose */
+  fixed?: Record<string, number>;
   head: Head;
   plan: CouponPlan;
   title: string;
@@ -67,6 +74,13 @@ export const generateCouponTask = async ({
     applyModuleBaseConfig(layer, module, { parentCmd: batchCmd });
 
     return layer;
+  };
+  const writeValues = (layer: Element, values: Record<string, number>): void => {
+    Object.entries(values).forEach(([key, value]) => {
+      // the layer keeps its resolution as a named step; a value that is not one of them is left alone
+      if (key === 'dpi' && valueDpiMap[value as EngraveDpiValue]) writeDataLayer(layer, 'dpi', valueDpiMap[value as EngraveDpiValue]);
+      else if (LAYER_KEYS[key]) writeDataLayer(layer, LAYER_KEYS[key], value);
+    });
   };
   const addDots = (x: number, y: number, size: number): void => {
     const image = svgCanvas.addSvgElementFromJson({
@@ -95,9 +109,7 @@ export const generateCouponTask = async ({
     plan.cells.forEach((cell) => {
       const layer = newLayer(`${title} ${cell.id}`);
 
-      Object.entries(cell.values).forEach(([key, value]) => {
-        if (LAYER_KEYS[key]) writeDataLayer(layer, LAYER_KEYS[key], value);
-      });
+      writeValues(layer, { ...fixed, ...cell.values });
       addDots(cell.x, cell.y, COUPON_LAYOUT.cell);
     });
 
@@ -121,9 +133,7 @@ export const generateCouponTask = async ({
     const middle = plan.cells[Math.floor(plan.cells.length / 2)];
     const warmupLayer = newLayer(`${title} warm-up`);
 
-    Object.entries(middle.values).forEach(([key, value]) => {
-      if (LAYER_KEYS[key]) writeDataLayer(warmupLayer, LAYER_KEYS[key], value);
-    });
+    writeValues(warmupLayer, { ...fixed, ...middle.values });
     addDots(plan.warmup.x, plan.warmup.y, plan.warmup.size);
     layerManager.identifyLayers();
 

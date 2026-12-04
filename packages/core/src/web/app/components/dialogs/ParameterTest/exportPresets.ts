@@ -1,4 +1,6 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import type { EngraveDpiValue } from '@core/app/constants/resolutions';
+import { valueDpiMap } from '@core/app/constants/resolutions';
 import { getAllPresets, savePresetList } from '@core/helpers/presets/preset-helper';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 
@@ -14,7 +16,8 @@ export const saveRecordPresets = (record: TestRecord): string[] => {
   const head = record.head === 'GALVO_CO2' ? 'CO2' : 'MOPA';
   const base = `${record.material.name} ${record.material.thicknessMm}mm ${head}`;
   const value = (key: string): number | undefined => record.parameters[key]?.value;
-  const shared: Partial<Preset> = { frequency: value('frequency'), pulseWidth: value('pulseWidth') };
+  const dpi = valueDpiMap[value('dpi') as EngraveDpiValue];
+  const shared: Partial<Preset> = { dpi, frequency: value('frequency'), pulseWidth: value('pulseWidth') };
   const candidates: Array<{ name: string; values: Partial<Preset> }> = [
     { name: `${base} 點陣`, values: { dottingTime: value('dottingTime'), power: value('power') } },
     { name: `${base} 線`, values: { power: value('linePower'), speed: value('speed') } },

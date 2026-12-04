@@ -20,8 +20,8 @@ describe('test parameter test status', () => {
   });
 
   test('a test without a coupon yet is unavailable, unless it was skipped', () => {
-    expect(testStatus(makeRecord('GALVO_CO2'), '1-4')).toBe('unavailable');
-    expect(testStatus(makeRecord('GALVO_CO2', { '1-4': { coupons: [], state: 'skipped' } }), '1-4')).toBe('skipped');
+    expect(testStatus(makeRecord('GALVO_CO2'), '0-1')).toBe('unavailable');
+    expect(testStatus(makeRecord('GALVO_CO2', { '0-1': { coupons: [], state: 'skipped' } }), '0-1')).toBe('skipped');
   });
 
   test('an available test shows its own state; tests not built yet hold nothing back', () => {

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 import { Button, InputNumber, Modal, Tag } from 'antd';
 
-import { PARAMETER_LABELS, STAGE_NAMES } from './constants';
+import { couponSpecFor, PARAMETER_LABELS, STAGE_NAMES } from './constants';
 import type { TestDefinition } from './constants';
 import styles from './index.module.scss';
 import { useParameterTestStore } from './store';
@@ -110,6 +110,9 @@ const Overview = ({ onJudge, onShowSheet, onStart, record }: Props): React.JSX.E
         {testsOf(record).map((test) => {
           const status = testStatus(record, test.id);
           const pending = pendingCoupon(test.id);
+          // parameters an earlier test of the same stage has to supply first
+          const missing = couponSpecFor(record, test.id).missing;
+          const waiting = missing.length > 0 && ['invalid', 'todo'].includes(status);
 
           return (
             <div className={styles.row} key={test.id}>
@@ -122,7 +125,11 @@ const Overview = ({ onJudge, onShowSheet, onStart, record }: Props): React.JSX.E
               <span>
                 <Tag color={STATUS_TAG[status].color}>{STATUS_TAG[status].text}</Tag>
               </span>
-              <span>{resultText(record, test, status)}</span>
+              <span>
+                {waiting
+                  ? `需要先有：${missing.map((key) => PARAMETER_LABELS[key]?.label ?? key).join('、')}`
+                  : resultText(record, test, status)}
+              </span>
               <span className={styles.actions}>
                 {pending && (
                   <Button onClick={() => onJudge(pending)} size="small" type="primary">
@@ -130,12 +137,12 @@ const Overview = ({ onJudge, onShowSheet, onStart, record }: Props): React.JSX.E
                   </Button>
                 )}
                 {!pending && ['invalid', 'todo'].includes(status) && (
-                  <Button onClick={() => onStart(test.id)} size="small" type="primary">
+                  <Button disabled={waiting} onClick={() => onStart(test.id)} size="small" type="primary">
                     {status === 'invalid' ? '重打' : '開始'}
                   </Button>
                 )}
                 {!pending && ['chosen', 'review'].includes(status) && (
-                  <Button onClick={() => onStart(test.id)} size="small">
+                  <Button disabled={missing.length > 0} onClick={() => onStart(test.id)} size="small">
                     再打一張
                   </Button>
                 )}

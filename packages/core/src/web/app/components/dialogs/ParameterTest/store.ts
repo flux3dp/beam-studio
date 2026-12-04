@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { TESTS } from './constants';
 import { loadRecords, saveRecord } from './persistence';
 import type {
   Board,
@@ -63,7 +64,11 @@ const persist = (record: TestRecord): void => {
 const collectParameters = (record: TestRecord): Record<string, ParameterValue> => {
   const parameters: Record<string, ParameterValue> = {};
 
-  Object.values(record.tests).forEach((entry) => {
+  // in test order, whatever order they were run in: where two tests write one parameter (1-1 and 1-4 both
+  // end in a dotting time), the later test's answer is the one that stands
+  const ordered = TESTS.map((t) => record.tests[t.id]).filter((entry): entry is TestEntry => Boolean(entry));
+
+  ordered.forEach((entry) => {
     if (entry.state === 'skipped') {
       Object.entries(entry.fixedValues ?? {}).forEach(([key, value]) => {
         parameters[key] = { source: 'fixed', value };

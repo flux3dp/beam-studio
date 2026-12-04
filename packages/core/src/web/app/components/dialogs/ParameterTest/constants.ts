@@ -45,9 +45,9 @@ export const TESTS: TestDefinition[] = [
   { available: false, heads: BOTH, id: '0-1', name: '畸變檢查片', outputs: [], stage: 0 },
   { available: false, heads: BOTH, id: '0-2', name: '場鏡均勻性', outputs: [], stage: 0 },
   { available: true, heads: BOTH, id: '1-1', name: '點陣：功率 × 打點時間', outputs: ['power', 'dottingTime'], stage: 1 },
-  { available: false, heads: ['GALVO_MOPA'], id: '1-2', name: '頻率 × 脈寬', outputs: ['frequency', 'pulseWidth'], stage: 1 },
+  { available: true, heads: ['GALVO_MOPA'], id: '1-2', name: '頻率 × 脈寬', outputs: ['frequency', 'pulseWidth'], stage: 1 },
   { available: true, heads: BOTH, id: '1-3', name: '線：功率 × 速度', outputs: ['linePower', 'speed'], stage: 1 },
-  { available: false, heads: BOTH, id: '1-4', name: '解析度', outputs: ['dpi'], stage: 1 },
+  { available: true, heads: BOTH, id: '1-4', name: '解析度 × 打點時間', outputs: ['dpi', 'dottingTime'], stage: 1 },
   { available: false, heads: BOTH, id: '2-1', name: '關光延遲（拖尾）', outputs: ['galvo_laser_off_delay'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-2', name: '起點補償', outputs: ['galvo_start_comp_idle', 'galvo_start_comp_gain', 'galvo_start_comp_max'], stage: 2 },
   { available: false, heads: ['GALVO_CO2'], id: '2-3', name: '結尾處理', outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'], stage: 2 },
@@ -70,6 +70,8 @@ export interface CouponSpec {
   /** dots: a dithered image, dotted at the layer's dotting time; lines: a binarised one, run as lines at its speed */
   cellKind: 'dots' | 'lines';
   col: TestAxis;
+  /** values taken from the parameter sheet and given to every cell: the test cannot start without them */
+  fixed?: Record<string, number>;
   row: TestAxis;
 }
 
@@ -105,6 +107,71 @@ export const COUPON_SPECS: Record<string, Record<Head, CouponSpec>> = {
       row: { key: 'speed', label: '速度', unit: 'mm/s', values: [250, 500, 1000, 2000, 4000] },
     },
   },
+};
+
+const round = (value: number): number => (value >= 10 ? Math.round(value) : Math.round(value * 10) / 10);
+
+/**
+ * The coupon of a test for a record: its starting grid, with whatever it takes over from tests already
+ * answered. `missing` lists the parameters it still waits for.
+ */
+export const couponSpecFor = (
+  record: { head: Head; parameters: Record<string, { value: number }> },
+  testId: string,
+): { missing: string[]; spec?: CouponSpec } => {
+  const value = (key: string): number | undefined => record.parameters[key]?.value;
+  const need = (keys: string[]): string[] => keys.filter((key) => value(key) === undefined);
+
+  if (COUPON_SPECS[testId]) return { missing: [], spec: COUPON_SPECS[testId][record.head] };
+
+  // frequency x pulse width at the power and dotting time 1-1 chose (Mopa only; a provisional spread
+  // around the layer defaults of 25 kHz and 350 ns)
+  if (testId === '1-2') {
+    const missing = need(['power', 'dottingTime']);
+
+    if (missing.length) return { missing };
+
+    return {
+      missing,
+      spec: {
+        cellKind: 'dots',
+        col: { key: 'frequency', label: '頻率', unit: 'kHz', values: [20, 25, 40, 60, 80, 100] },
+        fixed: { dottingTime: value('dottingTime')!, power: value('power')! },
+        row: { key: 'pulseWidth', label: '脈寬', unit: 'ns', values: [100, 200, 350, 500] },
+      },
+    };
+  }
+
+  // resolution: a finer lattice puts more dots on the same area, so the dotting time is spread around the
+  // chosen one rather than held
+  if (testId === '1-4') {
+    const missing = need(['power', 'dottingTime']);
+
+    if (missing.length) return { missing };
+
+    const fixed: Record<string, number> = { power: value('power')! };
+
+    ['frequency', 'pulseWidth'].forEach((key) => {
+      if (value(key) !== undefined) fixed[key] = value(key)!;
+    });
+
+    return {
+      missing,
+      spec: {
+        cellKind: 'dots',
+        col: { key: 'dpi', label: '解析度', unit: 'DPI', values: [250, 500, 1000] },
+        fixed,
+        row: {
+          key: 'dottingTime',
+          label: '打點時間',
+          unit: 'µs',
+          values: [0.5, 0.75, 1, 1.5, 2].map((k) => round(value('dottingTime')! * k)),
+        },
+      },
+    };
+  }
+
+  return { missing: [] };
 };
 
 /** @deprecated the dot grid of test 1-1; kept for the specs written against it */
