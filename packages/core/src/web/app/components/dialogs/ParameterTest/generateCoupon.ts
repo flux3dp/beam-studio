@@ -83,17 +83,31 @@ const GLYPHS: Record<string, string[]> = {
 const STRIP_TEXT = 'The Quick hold dull';
 
 /**
- * The layout of test63 with test115's line of text, 20 px to the mm. Top 5 mm: five 2 mm bars of 40 % gray,
- * the blanks between them 1, 2, 4 and 8 mm -- a trail has room to show and to end in the wide ones. Below, the
- * text in black, a letter 5 x 7 pixels of 0.2 mm: short runs, each letter starting after a gap, which is where
- * a weak run start and an overdone run end show first.
+ * Bars of a strip, mm from its left edge: [start, width]. Two wide ones and two narrow ones, because the
+ * exporter treats a row of dots by its length: 20 dots or more is a long run (its last dots are only visited),
+ * fewer a short one (it waits on its last dot). At 40 % and 500 DPI a row of a 4 mm bar has about 31 dots and
+ * one of a 1 mm bar about 8, so each kind is plainly one or the other (a 2 mm bar, about 16, was all short; a
+ * 3 mm one, about 24, would be now this, now that). Blanks of 4 and 8 mm follow the wide bars, where a trail
+ * has room to show and to end; 2 mm separates the narrow ones.
+ */
+export const STRIP_BARS: Array<[number, number]> = [
+  [0, 4],
+  [8, 4],
+  [20, 1],
+  [23, 1],
+];
+
+/**
+ * The layout of test63 with test115's line of text, 20 px to the mm. Top 5 mm: bars of 40 % gray (STRIP_BARS).
+ * Below, the text in black, a letter 5 x 7 pixels of 0.2 mm: short runs, each letter starting after a gap,
+ * which is where a weak run start and an overdone run end show first.
  */
 const stripImage = (widthMm: number, heightMm: number): string => {
   const scale = 20;
   const { canvas, ctx } = canvasOf(Math.round(widthMm * scale), Math.round(heightMm * scale));
 
   ctx.fillStyle = 'rgb(153,153,153)';
-  [0, 3, 7, 13, 23].forEach((x) => ctx.fillRect(x * scale, 0, 2 * scale, 5 * scale));
+  STRIP_BARS.forEach(([x, width]) => ctx.fillRect(x * scale, 0, width * scale, 5 * scale));
   ctx.fillStyle = '#000';
 
   const pixel = 4; // 0.2 mm

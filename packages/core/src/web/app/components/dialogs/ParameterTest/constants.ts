@@ -101,7 +101,7 @@ export const TESTS: TestDefinition[] = [
   {
     available: true,
     heads: BOTH,
-    hint: '每格是 5 條直條，中間的空白由窄到寬，下方一行小字。看寬的空白：單向掃時，拖尾出現在光束離開直條的那一側（左到右是直條右邊，右到左是左邊）；選空白乾淨、直條顏色又沒有變淡的格子。來回掃時空白兩側都會有。',
+    hint: '每格上方是兩條寬直條（4 mm，後面各有 4、8 mm 的空白）和兩條窄直條（1 mm），下方一行小字。看寬直條後面的空白：單向掃時，拖尾出現在光束離開直條的那一側（左到右是直條右邊，右到左是左邊）；選空白乾淨、直條顏色又沒有變淡的格子。來回掃時空白兩側都會有。',
     id: '2-2',
     name: '關光 × 開光延遲（拖尾）',
     outputs: ['galvo_laser_off_delay', 'galvo_laser_on_delay'],
@@ -119,7 +119,7 @@ export const TESTS: TestDefinition[] = [
   {
     available: true,
     heads: ['GALVO_CO2'],
-    hint: '看直條被光束離開的那一側（左到右時是右邊，右到左時是左邊）和字的筆畫：處理不夠時那一側有一道深溝或往外的淡痕；處理過頭時直條變窄、字的筆畫變細或消失。選離開側整齊、字仍完整的格子。',
+    hint: '「長段結尾略過」只作用在寬直條（一排 20 顆點以上），「短段關光等待」只作用在窄直條和字。各列之間比寬直條被光束離開的那一側（左到右時是右邊）：處理不夠時有一道深溝或往外的淡痕，處理過頭時直條變窄。兩欄之間比窄直條和字：等待不夠時有淡痕，過頭時筆畫變細或消失。解析度低於 500 DPI 時寬直條一排不到 20 顆，這張就分不出長段。',
     id: '2-4',
     name: '結尾處理：長段略過 × 短段停留',
     outputs: ['galvo_end_skip_dots', 'galvo_short_run_off_factor'],
@@ -188,7 +188,7 @@ export const PARAMETER_LABELS: Record<string, { label: string; unit: string }> =
 export interface CouponSpec {
   /**
    * dots: a dithered black block, dotted at the layer's dotting time; lines: a binarised one, run as lines at
-   * its speed; strip: bars of 40 % gray with blanks of 1, 2, 4 and 8 mm between them and a line of small text
+   * its speed; strip: two wide and two narrow bars of 40 % gray with blanks between them and a line of small text
    * below (the layout of test63 / test115: what a trail, a weak run start and a run end show on); gray: a
    * block of one gray (column + row value, %); picture: the tester's own image; fence: thin dotted vertical
    * lines a column value (mm) apart, every dot of which is reached by a jump of that length; frames: four
