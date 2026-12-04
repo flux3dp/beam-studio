@@ -221,3 +221,36 @@ describe('Control.getI2cSensorReport', () => {
     expect(control.useWaitOKResponse).toHaveBeenCalledWith('play get get_i2c_sensor_report');
   });
 });
+
+describe('Control device settings', () => {
+  const makeControl = (mode: string) => {
+    const control = new Control('uuid');
+
+    (control as any).mode = mode;
+    jest.spyOn(control, 'useWaitAnyResponse').mockResolvedValue({ status: 'ok', value: '1' } as any);
+
+    return control;
+  };
+
+  test('are sent as before outside raw mode', async () => {
+    const control = makeControl('');
+
+    await expect(control.getDeviceSetting('toolhead_shift')).resolves.toEqual({ status: 'ok', value: '1' });
+    await control.setDeviceSetting('toolhead_shift', '{}');
+    await control.deleteDeviceSetting('toolhead_shift');
+    expect((control.useWaitAnyResponse as jest.Mock).mock.calls).toEqual([
+      ['config get toolhead_shift'],
+      ['config set toolhead_shift {}'],
+      ['config del toolhead_shift'],
+    ]);
+  });
+
+  test('are refused in raw mode without anything going to the machine', async () => {
+    const control = makeControl('raw');
+
+    await expect(control.getDeviceSetting('toolhead_shift')).rejects.toThrow('raw mode');
+    await expect(control.setDeviceSetting('toolhead_shift', '{}')).rejects.toThrow('raw mode');
+    await expect(control.deleteDeviceSetting('toolhead_shift')).rejects.toThrow('raw mode');
+    expect(control.useWaitAnyResponse).not.toHaveBeenCalled();
+  });
+});

@@ -995,11 +995,32 @@ class Control extends EventEmitter implements IControlSocket {
     return (await this.useWaitOKResponse('play get_door_open')).response;
   };
 
-  getDeviceSetting = (name: string) => this.useWaitAnyResponse(`config get ${name}`);
+  /**
+   * `config` is a command of the machine's idle state. In raw mode the line would go to the motion controller
+   * instead, so it is refused here, when the task runs: a caller that checked the mode before queueing may
+   * find raw mode entered by a task queued ahead of it (the settings prefetch after a reconnect did).
+   */
+  private refuseConfigInRaw = (command: string): void => {
+    if (this.mode === 'raw') throw new Error(`${command} is not available in raw mode`);
+  };
 
-  setDeviceSetting = (name: string, value: string) => this.useWaitAnyResponse(`config set ${name} ${value}`);
+  getDeviceSetting = async (name: string) => {
+    this.refuseConfigInRaw(`config get ${name}`);
 
-  deleteDeviceSetting = (name: string) => this.useWaitAnyResponse(`config del ${name}`);
+    return this.useWaitAnyResponse(`config get ${name}`);
+  };
+
+  setDeviceSetting = async (name: string, value: string) => {
+    this.refuseConfigInRaw(`config set ${name}`);
+
+    return this.useWaitAnyResponse(`config set ${name} ${value}`);
+  };
+
+  deleteDeviceSetting = async (name: string) => {
+    this.refuseConfigInRaw(`config del ${name}`);
+
+    return this.useWaitAnyResponse(`config del ${name}`);
+  };
 
   enterSubTask = async (mode: Mode, timeout = 0) => {
     const res = await this.useWaitAnyResponse(`task ${mode}`);

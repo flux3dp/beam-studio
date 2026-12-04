@@ -106,6 +106,7 @@
 | swiftray `Layer`、SVG 解析（新增 `data-galvoOverrides`） | 所有工作 — 沒有這個屬性的圖層行為不變。Beam Studio 的 `layer-config-helper.ts`、`sanitize.js` 沒有修改 |
 | `stores/storageStore` 的 `galvo-dev-settings`（「套用到開發設定」會寫入） | 開發設定面板與所有 HEXA G 匯出 — 只在使用者按下按鈕時寫入量到的鍵，其他欄位不動 |
 | `galvo-dev-settings.ts` | 開發設定面板 — 欄位、預設與送出不變；本功能只讀欄位定義與目前的值，匯入檔沿用面板既有的格式 |
+| `helpers/api/control.ts` 的 `getDeviceSetting`／`setDeviceSetting`／`deleteDeviceSetting`（2026-12-04：raw mode 下改成直接拒絕，不送出） | 所有讀寫機器設定的地方 — raw mode 以外送出的指令與回傳不變（`control.spec.ts`）；raw mode 下原本會把 `config …` 送給運動控制器，現在丟出錯誤 |
 | swiftray `applyGalvoLayerParams()`、`parseParam()` | 所有振鏡工作 — 圖層沒有覆寫值時輸出逐位元相同；MOPA 圖層關閉起點／結尾處理的行為不變（覆寫也不能打開） |
 | swiftray SVG 解析（`my_qsvg_handler_qt6.cpp`） | 所有工作 — 不認得的新屬性被忽略時不影響舊檔 |
 
