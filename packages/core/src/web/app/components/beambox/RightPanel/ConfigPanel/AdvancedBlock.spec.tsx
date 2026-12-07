@@ -75,6 +75,19 @@ describe('test AdvancedBlock', () => {
     expect(container.textContent).toContain('Mock Backlash: true');
     expect(container.textContent).toContain('Mock OneWayEngraving: false');
 
+    // a selection mixing high quality and normal layers merges to true with hasMultiValue
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { hasMultiValue: true, value: true },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
+    rerender(<AdvancedBlock />);
+    expect(container.textContent).not.toContain('Mock Backlash');
+    expect(container.textContent).not.toContain('Mock OneWayEngraving');
+
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { value: true },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
     mockUseWorkarea.mockReturnValue('fhx2rf');
     rerender(<AdvancedBlock />);
     expect(container.textContent).not.toContain('Mock Backlash');

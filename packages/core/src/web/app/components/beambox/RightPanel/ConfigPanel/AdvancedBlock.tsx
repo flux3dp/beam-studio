@@ -69,8 +69,10 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
       contents.push(<TextureBlock key="texture-block" type={type} />);
     }
 
-    // the backends use a high quality layer's own backlash on fbm2, and do not force one-way there
-    if (workarea === 'fbm2' && highQuality.value && laserModules.has(module.value)) {
+    // the backends use a high quality layer's own backlash on fbm2, and do not force one-way there.
+    // Hidden for a selection that mixes high quality and normal layers (the merged value is true
+    // then): these blocks write to every selected layer, and a normal layer reads one-way too
+    if (workarea === 'fbm2' && highQuality.value && !highQuality.hasMultiValue && laserModules.has(module.value)) {
       contents.push(
         <Backlash key="backlash" showRecommended type={type} />,
         <OneWayEngraving key="one-way-engraving" showReverse={false} />,
