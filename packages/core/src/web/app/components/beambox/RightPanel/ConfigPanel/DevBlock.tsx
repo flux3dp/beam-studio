@@ -49,7 +49,7 @@ const DevBlock = ({ type = 'default' }: Props): React.ReactNode => {
 
   if (isCustomBacklashEnabled) contents.push(<Backlash key="backlash" type={type} />);
 
-  if (isLaser) contents.push(<LaserDevOptions key="laser-dev-options" />);
+  if (isLaser) contents.push(<LaserDevOptions key="laser-dev-options" type={type} />);
 
   // Q pulse width: UV fixes it at 1; QPulseWidthBlock renders only for a UV source (getPromarkLimit
   // has no qPulseWidth limit otherwise)

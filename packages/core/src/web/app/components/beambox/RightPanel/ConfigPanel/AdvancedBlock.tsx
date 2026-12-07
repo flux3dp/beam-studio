@@ -75,7 +75,7 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
     if (workarea === 'fbm2' && highQuality.value && !highQuality.hasMultiValue && laserModules.has(module.value)) {
       contents.push(
         <Backlash key="backlash" showRecommended type={type} />,
-        <OneWayEngraving key="one-way-engraving" showReverse={false} />,
+        <OneWayEngraving key="one-way-engraving" showReverse={false} type={type} />,
       );
     }
 
