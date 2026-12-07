@@ -43,16 +43,28 @@ const DraggableModal = (props: Props): React.JSX.Element => {
   const currentPosition = useRef<ControlPosition>(defaultPosition);
   const isDragDisabled = Boolean(disableMobileDrag && isMobile);
 
-  // eslint-disable-next-line hooks/exhaustive-deps
-  useEffect(() => {
-    if (draggableRef.current && draggableHeight !== draggableRef.current.clientHeight) {
-      setDraggableHeight(draggableRef.current.clientHeight);
-    }
+  // Measure on every size change, not on re-render: content that loads later (e.g. the Monitor
+  // task image) resizes the modal without re-rendering it, leaving the centering offset stale.
+  const setDraggableNode = useCallback((node: HTMLDivElement | null) => {
+    draggableRef.current = node;
 
-    if (draggableRef.current && draggableWidth !== draggableRef.current.clientWidth) {
-      setDraggableWidth(draggableRef.current.clientWidth);
-    }
-  });
+    if (!node) return undefined;
+
+    const measure = () => {
+      setDraggableHeight(node.clientHeight);
+      setDraggableWidth(node.clientWidth);
+    };
+
+    measure();
+
+    if (typeof ResizeObserver === 'undefined') return undefined;
+
+    const observer = new ResizeObserver(measure);
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
 
   const setBoundsAccordingToPosition = useCallback((data: ControlPosition) => {
     const { clientHeight, clientWidth } = window.document.documentElement;
@@ -130,7 +142,7 @@ const DraggableModal = (props: Props): React.JSX.Element => {
               [styles.mobileScrollable]: isDragDisabled,
               [styles.scrollable]: scrollableContent,
             })}
-            ref={draggableRef}
+            ref={setDraggableNode}
             style={{ minWidth: `min(${typeof width === 'string' ? width : `${width}px`}, 95vw)` }}
           >
             {modalRender(modal)}
