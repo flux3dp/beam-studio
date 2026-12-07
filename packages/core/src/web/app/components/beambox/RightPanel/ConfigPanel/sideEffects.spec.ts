@@ -52,13 +52,21 @@ describe('test applyHighQuality', () => {
   });
 
   it('clears backlash and one-way engraving when turned off', () => {
-    mockLayer({ module: LayerModule.LASER_UNIVERSAL, speed: 150 });
+    mockLayer({ highQuality: true, module: LayerModule.LASER_UNIVERSAL, speed: 150 });
     applyHighQuality(layer, false, 'fbm2', batchCmd);
     expect(mockWriteDataLayer.mock.calls).toEqual([
       [layer, 'highQuality', false, { batchCmd }],
       [layer, 'backlash', 0, { batchCmd }],
       [layer, 'oneWayEngraving', false, { batchCmd }],
     ]);
+  });
+
+  it('leaves a layer already in the requested state untouched', () => {
+    mockLayer({ module: LayerModule.LASER_UNIVERSAL, speed: 150 });
+    applyHighQuality(layer, false, 'fbm2', batchCmd);
+    mockLayer({ highQuality: true, module: LayerModule.LASER_UNIVERSAL, speed: 150 });
+    applyHighQuality(layer, true, 'fbm2', batchCmd);
+    expect(mockWriteDataLayer).not.toHaveBeenCalled();
   });
 
   it('only writes highQuality on other models and on non-laser layers', () => {

@@ -107,6 +107,8 @@ export const getHighQualityBacklash = (
  * Where a recommended backlash exists, a high quality layer carries its own backlash and one-way
  * setting, both only shown in the advanced block while high quality is on. Fill the recommended
  * backlash when turning it on; clear both when turning it off, so no hidden value keeps applying.
+ * A layer already in the requested state is left alone: in a mixed selection the switch turns
+ * every layer off, and a normal layer's own backlash and one-way setting (dev options) must stay.
  */
 export const applyHighQuality = (
   layer: Element,
@@ -114,6 +116,8 @@ export const applyHighQuality = (
   workarea: WorkAreaModel,
   batchCmd?: IBatchCommand,
 ): void => {
+  if (Boolean(getData(layer, 'highQuality')) === highQuality) return;
+
   writeDataLayer(layer, 'highQuality', highQuality, { batchCmd });
 
   const module = getData(layer, 'module');
