@@ -212,7 +212,7 @@ const textureKeys: ConfigKey[] = [
  * Keys of the blocks AdvancedBlock renders, it is skipped entirely on Promark: those settings live
  * in AdvancedSettingModal and its keys are already part of promarkConfigKeys.
  */
-const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel): ConfigKey[] => {
+const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel, highQuality: boolean): ConfigKey[] => {
   if (promarkModels.has(workarea)) return [];
 
   if (printingModules.has(module)) {
@@ -233,6 +233,9 @@ const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel):
   if (useCurveEngravingStore.getState().hasData && getWorkarea(workarea).curveSpeedLimit?.zRegular) {
     keys.push('ceZHighSpeed');
   }
+
+  // Backlash and OneWayEngraving of a high quality layer
+  if (workarea === 'fbm2' && highQuality && laserModules.has(module)) keys.push('backlash', 'oneWayEngraving');
 
   return keys;
 };
@@ -296,7 +299,7 @@ export const getRecommendedConfigKeys = (elem: SVGTextElement): ParamsLabelKey[]
       .otherwise(() => []),
   );
 
-  keys.push(...getAdvancedBlockKeys(module, workarea));
+  keys.push(...getAdvancedBlockKeys(module, workarea, Boolean(getData(layer, 'highQuality'))));
   keys.push(...getDevBlockKeys(module, workarea, Boolean(getData(layer, 'fullcolor'))));
 
   // UV modules are not printing modules, so getConfigKeys falls back to the laser keys, but
