@@ -9,6 +9,8 @@ jest.mock('@core/app/stores/configPanel', () => ({
   useConfigPanelStore: () => ({
     change: mockChange,
     highQuality: mockData,
+    module: { value: 15 },
+    speed: { value: 150 },
   }),
 }));
 
@@ -36,9 +38,11 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
 }));
 
 const mockApplyHighQuality = jest.fn();
+const mockGetHighQualityBacklash = jest.fn();
 
 jest.mock('./sideEffects', () => ({
   applyHighQuality: (...args: unknown[]) => mockApplyHighQuality(...args),
+  getHighQualityBacklash: (...args: unknown[]) => mockGetHighQualityBacklash(...args),
 }));
 
 jest.mock('@core/helpers/layer/layer-helper', () => ({
@@ -65,6 +69,7 @@ describe('test HighQualityBlock', () => {
     batchCmd = { count: 0, onAfter: undefined };
     mockData = { hasMultiValue: false, value: false };
     mockGetSelectedLayers.mockReturnValue(['layer1', 'layer2']);
+    mockGetHighQualityBacklash.mockReturnValue(null);
   });
 
   it('should render correctly', () => {
@@ -144,5 +149,22 @@ describe('test HighQualityBlock', () => {
     expect(mockBatchCommand).not.toHaveBeenCalled();
     expect(mockApplyHighQuality).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  it('stages the backlash and one-way side effects in the modal', () => {
+    mockGetHighQualityBacklash.mockReturnValue(0.16);
+
+    const { container, unmount } = render(<HighQualityBlock type="modal" />);
+
+    fireEvent.click(container.querySelector('#high_quality'));
+    expect(mockGetHighQualityBacklash).toHaveBeenLastCalledWith('fbm2', 150, 15);
+    expect(mockChange).toHaveBeenLastCalledWith({ backlash: 0.16, highQuality: true });
+
+    // the block is memoized, so mount again to pick up the new store value
+    unmount();
+    mockData = { hasMultiValue: false, value: true };
+    fireEvent.click(render(<HighQualityBlock type="modal" />).container.querySelector('#high_quality'));
+    expect(mockChange).toHaveBeenLastCalledWith({ backlash: 0, highQuality: false, oneWayEngraving: false });
+    expect(mockApplyHighQuality).not.toHaveBeenCalled();
   });
 });

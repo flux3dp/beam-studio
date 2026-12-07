@@ -16,20 +16,32 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
 import initState from './initState';
-import { applyHighQuality } from './sideEffects';
+import { applyHighQuality, getHighQualityBacklash } from './sideEffects';
 
 const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beambox.right_panel.laser_panel;
-  const { change, highQuality } = useConfigPanelStore();
+  const { change, highQuality, module, speed } = useConfigPanelStore();
   const workarea = useWorkarea();
 
   const handleToggle = () => {
     const newVal = !highQuality.value;
 
-    change({ highQuality: newVal });
+    if (type === 'modal') {
+      // the modal writes the layer on save (ConfigPanel onSave, every key that differs from the
+      // layer), so applyHighQuality's writes are staged in the panel state instead
+      const recommended = getHighQualityBacklash(workarea, speed.value, module.value);
 
-    if (type === 'modal') return;
+      change({
+        highQuality: newVal,
+        ...(recommended !== null && { backlash: newVal ? recommended : 0 }),
+        ...(recommended !== null && !newVal && { oneWayEngraving: false }),
+      });
+
+      return;
+    }
+
+    change({ highQuality: newVal });
 
     eventEmitterFactory.createEventEmitter('time-estimation-button').emit('SET_ESTIMATED_TIME', null);
 
