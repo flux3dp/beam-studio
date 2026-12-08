@@ -143,6 +143,7 @@ export default async function (device: IDeviceInfo, allowPause?: boolean, forceA
         // device busy
         console.log('Device Busy ', device.st_id);
         alertCaller.popUp({ caption: t.device_busy.caption, message: t.device_busy.message });
+        resolve(false);
         break;
     }
   });
