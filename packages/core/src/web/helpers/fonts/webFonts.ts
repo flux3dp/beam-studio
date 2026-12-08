@@ -1,8 +1,10 @@
 import { useStorageStore } from '@core/app/stores/storageStore';
 import isWeb from '@core/helpers/is-web';
-import type { WebFont } from '@core/interfaces/IFont';
+import type { WebFont, WebFontCatalogEntry } from '@core/interfaces/IFont';
 
-const fonts: WebFont[] = [
+import { getCached } from './webFontCatalog';
+
+const bundledFonts: WebFont[] = [
   // Passengers Script
   {
     family: 'passengers script',
@@ -15,7 +17,7 @@ const fonts: WebFont[] = [
   },
   // Carlito
   {
-    family: 'carlito',
+    family: 'Carlito',
     fileName: 'Carlito-Regular.ttf',
     italic: false,
     postscriptName: 'Carlito-Regular',
@@ -551,6 +553,7 @@ const fonts: WebFont[] = [
   },
   // GenYoGothic TW
   {
+    collectionIdx: 0,
     family: 'GenYoGothic TW',
     fileName: 'GenYoGothic-R.ttc',
     italic: false,
@@ -560,6 +563,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenYoGothic TW',
     fileName: 'GenYoGothic-B.ttc',
     italic: false,
@@ -570,6 +574,7 @@ const fonts: WebFont[] = [
   },
   // GenYoGothic JP
   {
+    collectionIdx: 1,
     family: 'GenYoGothic JP',
     fileName: 'GenYoGothic-R.ttc',
     italic: false,
@@ -579,6 +584,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenYoGothic JP',
     fileName: 'GenYoGothic-B.ttc',
     italic: false,
@@ -589,6 +595,7 @@ const fonts: WebFont[] = [
   },
   // GenRyuMin TW
   {
+    collectionIdx: 0,
     family: 'GenRyuMin TW',
     fileName: 'GenRyuMin-R.ttc',
     italic: false,
@@ -598,6 +605,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenRyuMin TW',
     fileName: 'GenRyuMin-B.ttc',
     italic: false,
@@ -608,6 +616,7 @@ const fonts: WebFont[] = [
   },
   // GenRyuMin JP
   {
+    collectionIdx: 1,
     family: 'GenRyuMin JP',
     fileName: 'GenRyuMin-R.ttc',
     italic: false,
@@ -617,6 +626,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenRyuMin JP',
     fileName: 'GenRyuMin-B.ttc',
     italic: false,
@@ -627,6 +637,7 @@ const fonts: WebFont[] = [
   },
   // GenWanMin TW
   {
+    collectionIdx: 0,
     family: 'GenWanMin TW',
     fileName: 'GenWanMin-R.ttc',
     italic: false,
@@ -636,6 +647,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenWanMin TW',
     fileName: 'GenWanMin-SB.ttc',
     italic: false,
@@ -646,6 +658,7 @@ const fonts: WebFont[] = [
   },
   // GenWanMin JP
   {
+    collectionIdx: 1,
     family: 'GenWanMin JP',
     fileName: 'GenWanMin-R.ttc',
     italic: false,
@@ -655,6 +668,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenWanMin JP',
     fileName: 'GenWanMin-SB.ttc',
     italic: false,
@@ -665,6 +679,7 @@ const fonts: WebFont[] = [
   },
   // GenSekiGothic TW
   {
+    collectionIdx: 0,
     family: 'GenSekiGothic TW',
     fileName: 'GenSekiGothic-R.ttc',
     italic: false,
@@ -674,6 +689,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenSekiGothic TW',
     fileName: 'GenSekiGothic-B.ttc',
     italic: false,
@@ -684,6 +700,7 @@ const fonts: WebFont[] = [
   },
   // GenSekiGothic JP
   {
+    collectionIdx: 1,
     family: 'GenSekiGothic JP',
     fileName: 'GenSekiGothic-R.ttc',
     italic: false,
@@ -693,6 +710,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenSekiGothic JP',
     fileName: 'GenSekiGothic-B.ttc',
     italic: false,
@@ -703,7 +721,7 @@ const fonts: WebFont[] = [
   },
   // GenSenRounded TW
   {
-    collectionIdx: 1,
+    collectionIdx: 0,
     family: 'GenSenRounded TW',
     fileName: 'GenSenRounded-R.ttc',
     italic: false,
@@ -713,6 +731,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 0,
     family: 'GenSenRounded TW',
     fileName: 'GenSenRounded-B.ttc',
     italic: false,
@@ -723,7 +742,7 @@ const fonts: WebFont[] = [
   },
   // GenSenRounded JP
   {
-    collectionIdx: 0,
+    collectionIdx: 1,
     family: 'GenSenRounded JP',
     fileName: 'GenSenRounded-R.ttc',
     italic: false,
@@ -733,6 +752,7 @@ const fonts: WebFont[] = [
     weight: 400,
   },
   {
+    collectionIdx: 1,
     family: 'GenSenRounded JP',
     fileName: 'GenSenRounded-B.ttc',
     italic: false,
@@ -1282,7 +1302,7 @@ const fonts: WebFont[] = [
     italic: false,
     postscriptName: 'irohamaru',
     style: 'Regular',
-    supportLangs: ['zh-tw'],
+    supportLangs: ['zh-tw', 'ja'],
     weight: 400,
   },
   {
@@ -1600,10 +1620,280 @@ const fonts: WebFont[] = [
     supportLangs: ['zh-tw', 'ja'],
     weight: 400,
   },
+  // KaitouYokokuGothic 怪盜預告黑體
+  {
+    family: 'KaitouYokokuGothic',
+    fileName: 'KaitouYokokuGothic.ttf',
+    italic: false,
+    postscriptName: 'KaitouYokokuGothic',
+    style: 'Heavy',
+    supportLangs: ['zh-tw', 'ja'],
+    weight: 900,
+  },
+  // ChenYuluoyan 辰宇落雁體
+  {
+    family: 'ChenYuluoyan 2.0',
+    fileName: 'ChenYuluoyan-2.0-Thin.ttf',
+    italic: false,
+    postscriptName: 'ChenYuluoyan-2.0-Thin',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  // ProperScript 中規中矩體
+  {
+    family: 'ProperScript',
+    fileName: 'ProperScript-Regular.ttf',
+    italic: false,
+    postscriptName: 'ProperScript-Regular',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  // Kahikfont 佮逸體
+  {
+    family: 'Kahikfontproportional',
+    fileName: 'Kahikfontproportional.ttf',
+    italic: false,
+    postscriptName: 'Kahikfontproportional',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 500,
+  },
+  {
+    family: 'Kahikfontmonospaced',
+    fileName: 'Kahikfontmonospaced.ttf',
+    italic: false,
+    postscriptName: 'Kahikfontmonospaced',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 500,
+  },
+  // BoutiqueBitmap9x9 精品點陣體9x9
+  {
+    family: 'BoutiqueBitmap9x9 1.93',
+    fileName: 'BoutiqueBitmap9x9_1.93.ttf',
+    italic: false,
+    postscriptName: 'BoutiqueBitmap9x9_1.93_R',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  {
+    family: 'BoutiqueBitmap9x9 1.93',
+    fileName: 'BoutiqueBitmap9x9_Bold_1.93.ttf',
+    italic: false,
+    postscriptName: 'BoutiqueBitmap9x9_1.93_B',
+    style: 'Bold',
+    supportLangs: ['zh-tw'],
+    weight: 700,
+  },
+  // MaokenAssortedSans-TC 貓啃什錦黑
+  {
+    family: 'MaokenAssortedSans-TC',
+    fileName: 'MaokenAssortedSans-TC.ttf',
+    italic: false,
+    postscriptName: 'MaokenAssortedSans-TC',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 500,
+  },
+  // Pop Gothic CJK TC 大波浪圓體
+  {
+    family: 'Pop Gothic CJK TC',
+    fileName: 'PopGothicCjkTc-ExtraLight.ttf',
+    italic: false,
+    postscriptName: 'PopGothicCjkTc-ExtraLight',
+    style: 'ExtraLight',
+    supportLangs: ['zh-tw'],
+    weight: 200,
+  },
+  {
+    family: 'Pop Gothic CJK TC',
+    fileName: 'PopGothicCjkTc-Light.ttf',
+    italic: false,
+    postscriptName: 'PopGothicCjkTc-Light',
+    style: 'Light',
+    supportLangs: ['zh-tw'],
+    weight: 300,
+  },
+  {
+    family: 'Pop Gothic CJK TC',
+    fileName: 'PopGothicCjkTc-Regular.ttf',
+    italic: false,
+    postscriptName: 'PopGothicCjkTc-Regular',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  {
+    family: 'Pop Gothic CJK TC',
+    fileName: 'PopGothicCjkTc-SemiBold.ttf',
+    italic: false,
+    postscriptName: 'PopGothicCjkTc-SemiBold',
+    style: 'SemiBold',
+    supportLangs: ['zh-tw'],
+    weight: 600,
+  },
+  {
+    family: 'Pop Gothic CJK TC',
+    fileName: 'PopGothicCjkTc-Bold.ttf',
+    italic: false,
+    postscriptName: 'PopGothicCjkTc-Bold',
+    style: 'Bold',
+    supportLangs: ['zh-tw'],
+    weight: 700,
+  },
+  // Cubic 11 俐方體11號
+  {
+    family: 'Cubic 11',
+    fileName: 'Cubic_11.ttf',
+    italic: false,
+    postscriptName: 'Cubic_11',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  // tkFangSong 剔骨仿宋體 (Han characters only)
+  {
+    family: 'tkFangSong',
+    fileName: 'tkFangSong.ttf',
+    italic: false,
+    postscriptName: 'tkFangSong',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  // FashionBitmap16 流行點陣體
+  {
+    family: 'FashionBitmap16',
+    fileName: 'FashionBitmap16_0.092.ttf',
+    italic: false,
+    postscriptName: 'FashionBitmap16',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  // Yisu Yinni 一粟印泥
+  {
+    family: 'Yisu Yinni',
+    fileName: 'YisuYinni-Regular.otf',
+    italic: false,
+    postscriptName: 'YisuYinni-Regular',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  {
+    family: 'Yisu Yinni',
+    fileName: 'YisuYinni-Bold.otf',
+    italic: false,
+    postscriptName: 'YisuYinni-Bold',
+    style: 'Bold',
+    supportLangs: ['zh-tw'],
+    weight: 700,
+  },
+  // Yisu Huasha 一粟畫沙
+  {
+    family: 'Yisu Huasha',
+    fileName: 'YisuHuasha-Regular.otf',
+    italic: false,
+    postscriptName: 'YisuHuasha-Regular',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  {
+    family: 'Yisu Huasha',
+    fileName: 'YisuHuasha-Bold.otf',
+    italic: false,
+    postscriptName: 'YisuHuasha-Bold',
+    style: 'Bold',
+    supportLangs: ['zh-tw'],
+    weight: 700,
+  },
+  // Yisu Louhen 一粟漏痕
+  {
+    family: 'Yisu Louhen',
+    fileName: 'YisuLouhen-Regular.otf',
+    italic: false,
+    postscriptName: 'YisuLouhen-Regular',
+    style: 'Regular',
+    supportLangs: ['zh-tw'],
+    weight: 400,
+  },
+  {
+    family: 'Yisu Louhen',
+    fileName: 'YisuLouhen-Bold.otf',
+    italic: false,
+    postscriptName: 'YisuLouhen-Bold',
+    style: 'Bold',
+    supportLangs: ['zh-tw'],
+    weight: 700,
+  },
 ];
 
-const allFontNames = new Set(fonts.map((font) => font.family));
+const S3_FONTS_URL = 'https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/';
+
+/** What saved files and the machine resolve a font by; the catalog may not change these for a bundled font. */
+const IDENTITY_KEYS = ['family', 'fileName', 'style', 'weight', 'italic'] as const;
+const bundledByPostscriptName = new Map(bundledFonts.map((font) => [font.postscriptName, font]));
+
+/** Bundled fonts (with catalog presentation overrides) followed by catalog-only fonts; set by mergeCatalog. */
+let fonts: WebFont[] = bundledFonts;
+/** Every family that resolves, hidden catalog fonts included, so saved files keep finding them. */
+const allFontNames = new Set<string>();
+const hiddenPostscriptNames = new Set<string>();
+const catalogDisplayNames = new Map<string, string>();
+const catalogPreviewUrls = new Map<string, string>();
 const appliedFontFamilies: Set<string> = new Set();
+
+/**
+ * Merge the flux-id catalog over the bundled list (remote-web-font-catalog PRD §8.2): one entry per PostScript name;
+ * for a bundled font the catalog may only change presentation (languages, hidden, display name, preview).
+ */
+const mergeCatalog = (entries: WebFontCatalogEntry[]): void => {
+  const overrides = new Map<string, WebFont>();
+  const added: WebFont[] = [];
+  const seen = new Set<string>();
+
+  hiddenPostscriptNames.clear();
+  catalogDisplayNames.clear();
+  catalogPreviewUrls.clear();
+
+  for (const entry of entries) {
+    if (seen.has(entry.postscriptName)) continue;
+
+    seen.add(entry.postscriptName);
+
+    const bundled = bundledByPostscriptName.get(entry.postscriptName);
+
+    if (bundled && IDENTITY_KEYS.some((key) => bundled[key] !== entry[key])) {
+      console.warn(`Web font catalog entry ${entry.postscriptName} differs from the bundled font; ignored`);
+      continue;
+    }
+
+    if (entry.hidden) hiddenPostscriptNames.add(entry.postscriptName);
+
+    if (!catalogDisplayNames.has(entry.family)) catalogDisplayNames.set(entry.family, entry.displayName);
+
+    if (entry.previewUrl && !catalogPreviewUrls.has(entry.family)) {
+      catalogPreviewUrls.set(entry.family, entry.previewUrl);
+    }
+
+    if (bundled) {
+      overrides.set(entry.postscriptName, { ...bundled, supportLangs: entry.supportLangs });
+    } else {
+      const { family, fileName, fontkitError, italic, postscriptName, style, supportLangs, url, weight } = entry;
+
+      added.push({ family, fileName, fontkitError, italic, postscriptName, style, supportLangs, url, weight });
+    }
+  }
+
+  fonts = [...bundledFonts.map((font) => overrides.get(font.postscriptName) ?? font), ...added];
+  allFontNames.clear();
+  fonts.forEach((font) => allFontNames.add(font.family));
+};
 
 const applyStyle = (fontsInUse: WebFont[]): void => {
   const style = document.createElement('style');
@@ -1622,7 +1912,7 @@ const applyStyle = (fontsInUse: WebFont[]): void => {
       font-style: ${font.italic ? 'italic' : 'normal'};
       font-weight: ${font.weight};
       font-display: swap;
-      src : url('https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/fonts/${font.fileName}');
+      src : url('${font.url ?? `${S3_FONTS_URL}${font.fileName}`}');
     }`;
     appliedFontFamilies.add(font.family);
   }
@@ -1639,8 +1929,9 @@ const applyByFontNames = (fontNames: string[]): void => {
   applyStyle(fontsInUse);
 };
 
-const getAvailableFonts = (lang?: string): WebFont[] => {
-  let availableFonts = fonts;
+/** Fonts for the menu. `includeHidden` is for lookups (fontHelper's allFonts), never for the menu. */
+const getAvailableFonts = (lang?: string, { includeHidden = false } = {}): WebFont[] => {
+  let availableFonts = includeHidden ? fonts : fonts.filter((font) => !hiddenPostscriptNames.has(font.postscriptName));
 
   if (lang) {
     availableFonts = availableFonts.filter((font) => {
@@ -1659,10 +1950,15 @@ const getAvailableFonts = (lang?: string): WebFont[] => {
   return availableFonts;
 };
 
+// Before anything reads the list: the last good catalog, so startup sees fonts published after this build.
+mergeCatalog(getCached());
 applyByFontNames(useStorageStore.getState()['font-history']);
 
 export default {
   allFontNames,
   applyStyle,
   getAvailableFonts,
+  getCatalogDisplayName: (family: string): string | undefined => catalogDisplayNames.get(family),
+  getCatalogPreviewUrl: (family: string): string | undefined => catalogPreviewUrls.get(family),
+  mergeCatalog,
 };

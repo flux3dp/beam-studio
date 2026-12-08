@@ -477,6 +477,7 @@ export interface ILang {
       bug_report: string;
       change_workarea_before_preview: string;
       convert_to_path_fail: string;
+      cut_layer_contains_fill: string;
       disassemble_use: {
         clip_path_warning: string;
         execute_time_warning: string;
@@ -509,6 +510,12 @@ export interface ILang {
         advice_message_2: string;
         confirmation_message: string;
         element_count_warning: string;
+        export_guide: string;
+        export_guide_urls: {
+          affinity: string;
+          illustrator: string;
+          inkscape: string;
+        };
         file_size_warning: string;
         intro_message: string;
         path_d_command_count_warning: string;
@@ -850,6 +857,7 @@ export interface ILang {
           disabled_by_infilled: string;
           disabled_by_infilled_and_variable_text: string;
           disabled_by_noun_project: string;
+          disabled_by_single_line_font: string;
           disabled_by_variable_text: string;
           disassemble_use: string;
           disassembling: string;
@@ -907,6 +915,7 @@ export interface ILang {
           rounded_corner: string;
           shading: string;
           sides: string;
+          single_line_font: string;
           start_offset: string;
           stroke: string;
           stroke_color: string;
@@ -1068,6 +1077,13 @@ export interface ILang {
     ask_for_skip_printing_task: string;
     at_focus_height: string;
     at_lower_height: string;
+    auto_solve_pnp_calibrate_manually: string;
+    auto_solve_pnp_continue_anyway: string;
+    auto_solve_pnp_duplicate_tags: string;
+    auto_solve_pnp_high_residual: string;
+    auto_solve_pnp_high_residual_advanced: string;
+    auto_solve_pnp_locating: string;
+    auto_solve_pnp_not_enough_marks: string;
     back: string;
     beamo2_autofocus_material: string;
     calculating_camera_matrix: string;
@@ -1159,6 +1175,8 @@ export interface ILang {
       hexa: string;
     };
     preparing_to_take_picture: string;
+    promark_align_corners_step: string;
+    promark_align_corners_title: string;
     promark_help_link: string;
     put_charuco: string;
     put_charuco_1: string;
@@ -2271,6 +2289,7 @@ export interface ILang {
     turningOffAirPump: string;
     turningOffFan: string;
     unable_to_find_machine: string;
+    unable_to_get_task_status: string;
     unable_to_start: string;
     unavailableWorkarea: string;
     unknown_device: string;
@@ -2297,6 +2316,7 @@ export interface ILang {
     forceStop: string;
     go: string;
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: string;
+    HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: string;
     HARDWARE_ERROR_BOTTOM_OPENED: string;
     HARDWARE_ERROR_CARTRIDGE_OVERHEAT: string;
     HARDWARE_ERROR_CARTRIDGE_POWERON_FAILED: string;
@@ -2304,6 +2324,7 @@ export interface ILang {
     HARDWARE_ERROR_COVER_NOT_OPENED: string;
     HARDWARE_ERROR_DOOR_OPENED: string;
     HARDWARE_ERROR_DRAWER_OPENED: string;
+    HARDWARE_ERROR_FILTER_EXPIRED: string;
     HARDWARE_ERROR_FIRE_DETECTED: string;
     HARDWARE_ERROR_HEADTYPE_MISMATCH: string;
     HARDWARE_ERROR_HEADTYPE_NONE: string;
@@ -2531,6 +2552,29 @@ export interface ILang {
     cached_task_lens_mismatch: string;
     cloud_lens_differs: string;
     connect: string;
+    dev_control: {
+      a_axis: string;
+      apply: string;
+      card_no: string;
+      fire: string;
+      focus_distance: string;
+      focus_distance_invalid: string;
+      generate_test_card: string;
+      generate_test_card_failed: string;
+      measured_height: string;
+      measured_width: string;
+      move: string;
+      move_hint: string;
+      power: string;
+      pulse: string;
+      scale_change: string;
+      scale_hint: string;
+      stop: string;
+      time: string;
+      title: string;
+      xy_scale: string;
+      z_axis: string;
+    };
     engraving_mode: string;
     field: string;
     flat: string;

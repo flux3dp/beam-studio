@@ -2,6 +2,7 @@ import React, { act } from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import isDev from '@core/helpers/is-dev';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import PromarkSettings from './PromarkSettings';
@@ -45,6 +46,28 @@ jest.mock(
 jest.mock('./RedDotBlock', () => () => <div>Mock RedDotBlock</div>);
 jest.mock('./LensBlock', () => () => <div>Mock LensBlock</div>);
 jest.mock('./ParametersBlock', () => () => <div>Mock ParametersBlock</div>);
+
+const mockDevProps: { applyParameters?: (shouldApplyRedDot: boolean) => Promise<boolean> } = {};
+
+jest.mock('./DevControlBlock', () => ({ applyParameters, serial, width }) => {
+  mockDevProps.applyParameters = applyParameters;
+
+  return (
+    <div>
+      Mock DevControlBlock {serial} {width}
+    </div>
+  );
+});
+
+// some modules read the flag at import time, before a `const mockIsDev` would be initialized
+jest.mock('@core/helpers/is-dev', () => ({
+  __esModule: true,
+  default: jest.fn(() => false),
+  isParamsLabelDev: () => false,
+  isUvDev: () => true,
+}));
+
+const mockIsDev = isDev as jest.Mock;
 
 const mockCheckDeviceStatus = jest.fn();
 
@@ -155,6 +178,19 @@ describe('test PromarkSettings', () => {
     mockPromarkGet.mockReturnValue({});
     mockReadLensCloudData.mockResolvedValue(null);
     mockPopUp.mockReset();
+    mockIsDev.mockReturnValue(false);
+  });
+
+  it('should show the machine control block only in dev mode', () => {
+    const { queryByText, rerender } = render(
+      <PromarkSettings device={mockDevice} initData={{}} onClose={mockOnClose} />,
+    );
+
+    expect(queryByText(/Mock DevControlBlock/)).not.toBeInTheDocument();
+
+    mockIsDev.mockReturnValue(true);
+    rerender(<PromarkSettings device={mockDevice} initData={{}} onClose={mockOnClose} />);
+    expect(queryByText(`Mock DevControlBlock ${mockDevice.serial} 150`)).toBeInTheDocument();
   });
 
   it('should render correctly', () => {
@@ -178,7 +214,8 @@ describe('test PromarkSettings', () => {
     });
 
     await act(async () => fireEvent.click(previewBtn));
-    expect(mockApplyRedDot).toHaveBeenCalledTimes(1);
+    // once for the lens request, once for the lens that goes along with the start
+    expect(mockApplyRedDot).toHaveBeenCalledTimes(2);
     expect(mockApplyRedDot).toHaveBeenCalledWith(
       {
         offsetX: 0,
@@ -207,6 +244,11 @@ describe('test PromarkSettings', () => {
     expect(mockLoadTaskToSwiftray).toHaveBeenCalledTimes(1);
     expect(mockLoadTaskToSwiftray).toHaveBeenCalledWith('task', 'fpm1', 150);
     expect(mockStartFraming).toHaveBeenCalledTimes(1);
+    expect(mockStartFraming).toHaveBeenCalledWith(undefined, {
+      field: 'mock-field',
+      galvoParameters: 'mock-galvoParameters',
+      worksize: 150,
+    });
     expect(mockStopFraming).not.toHaveBeenCalled();
     await act(async () => fireEvent.click(previewBtn));
     expect(mockStopFraming).toHaveBeenCalledTimes(1);
@@ -231,6 +273,16 @@ describe('test PromarkSettings', () => {
     expect(mockLoadTaskToSwiftray).toHaveBeenCalledTimes(1);
     expect(mockLoadTaskToSwiftray).toHaveBeenCalledWith('task', 'fpm1', 150);
     expect(mockDoPromarkCalibration).toHaveBeenCalledTimes(1);
+    // the edited lens, without the red dot correction, goes along with the start
+    expect(mockDoPromarkCalibration).toHaveBeenCalledWith({
+      field: { angle: 0, offsetX: 0, offsetY: 0 },
+      galvoParameters: {
+        x: { bulge: 1, scale: 100, skew: 1, trapezoid: 1 },
+        y: { bulge: 1, scale: 100, skew: 1, trapezoid: 1 },
+      },
+      worksize: 150,
+    });
+    expect(mockApplyRedDot).not.toHaveBeenCalled();
     expect(mockStartFraming).not.toHaveBeenCalled();
   });
 
@@ -241,6 +293,53 @@ describe('test PromarkSettings', () => {
     expect(mockOnClose).not.toHaveBeenCalled();
     fireEvent.click(cancelBtn);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('lens writes against closing the dialog', () => {
+    beforeEach(() => mockIsDev.mockReturnValue(true));
+    afterEach(() => mockIsDev.mockReturnValue(false));
+
+    test('the restore of Cancel waits for a write in flight and lands last', async () => {
+      let finishField: () => void = () => {};
+
+      mockSetField.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finishField = resolve;
+        }),
+      );
+
+      const { findByText } = render(<PromarkSettings device={mockDevice} initData={{}} onClose={mockOnClose} />);
+      const cancelBtn = await findByText('Cancel');
+      let applied: Promise<boolean>;
+
+      // started: waiting on its field
+      await act(async () => {
+        applied = mockDevProps.applyParameters!(true);
+      });
+      fireEvent.click(cancelBtn);
+      // the restore has not overtaken the write still waiting on its field
+      expect(mockSetField).toHaveBeenCalledTimes(1);
+
+      await act(async () => finishField());
+      await expect(applied!).resolves.toBe(true);
+      expect(mockSetField).toHaveBeenCalledTimes(2);
+      expect(mockSetGalvoParameters).toHaveBeenCalledTimes(2);
+      // the edited galvo went out before the restored field
+      expect(mockSetGalvoParameters.mock.invocationCallOrder[0]).toBeLessThan(mockSetField.mock.invocationCallOrder[1]);
+    });
+
+    test('a write asked for after Cancel sends nothing', async () => {
+      const { findByText } = render(<PromarkSettings device={mockDevice} initData={{}} onClose={mockOnClose} />);
+      const applyParameters = mockDevProps.applyParameters!;
+
+      fireEvent.click(await findByText('Cancel'));
+      await act(async () => {
+        await expect(applyParameters(true)).resolves.toBe(false);
+      });
+      // only the restore
+      expect(mockSetField).toHaveBeenCalledTimes(1);
+      expect(mockSetGalvoParameters).toHaveBeenCalledTimes(1);
+    });
   });
 
   test('Save button', async () => {

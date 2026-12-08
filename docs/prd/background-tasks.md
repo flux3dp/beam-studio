@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in 2.7.3 (manager, Promark migration, foreground yield, reselect). Pending: Promark hardware check of B1, B2, B6; B4/B5 get verified once auto full-area preview, the first task that can be busy, lands. |
+| **Status** | Implemented in 2.7.3 (manager, Promark migration, foreground yield, reselect). Hardware: Promark B1, B2 and B6 passed 2026-11-06 (frame-before-start press, hold to the run threshold, plain press; stop and resume on mode, machine, workarea, setting and tab focus; silent reselect after another machine's monitor). Pending: B4/B5 get verified once auto full-area preview, the first task that can be busy, lands. |
 | **Author** | Product with the software team |
 | **Created** | 2026-10-30 |
 | **Target product** | Beam Studio desktop (Electron) and web. All models. |
@@ -109,7 +109,6 @@ Foreground pollers start and stop with a user action and are already serialised 
 | B4 | With a busy task (auto preview capturing), trigger each `checkDeviceStatus` entry point on the same machine: Go, Framing, a machine-menu action, a calibration dialog. | Yes/No prompt with the task's text. Yes → task aborted, action proceeds. No → action cancelled, task continues. | Busy on another machine → no prompt, task aborted, action proceeds. |
 | B5 | No task busy; same entry points as B4. | No new prompt; existing `device_is_used` / kick / abort prompts unchanged. | Manual preview active → existing preview prompt first, as today. |
 | B6 | Task running on A; open the monitor of B (select B), close it. | Within ~5 s of the last modal closing, the manager reselects A and the task resumes. | While the monitor is open, the task skips its ticks (no command reaches B). |
-| B7 | Devtools: `backgroundTasks.list()`. | Rows `{ id, priority, running, device, busy }` for every registered task, highest priority first. | — |
 
 ---
 
@@ -128,10 +127,16 @@ Foreground pollers start and stop with a user action and are already serialised 
 - `helpers/check-device-status.ts` (one block after the manual-preview block, delegating to the manager)
   - All 21 callers — with no busy task, identical behaviour, including `device_is_used`, kick, abort, quit and `device_busy`.
   - `preview-mode-controller.ts:85` — manual preview start now also stops a busy task on the same machine (after a prompt); intended.
+- `helpers/device/get-device.ts` (`backgroundTasks.yieldTo(device)` before it ends a sub-task or reads the report; No → `{ device: null }`, which every caller already treats as "stop here")
+  - Export (`handleExportClick.ts`), framing, manual preview (`previewMode.ts`), path preview, curve engraving, tutorials, first-calibration dialog, Print and Cut exposure, select-machine button — no busy task: unchanged; busy task on the selected machine: one Yes/No prompt before anything touches the machine, and `checkDeviceStatus` afterwards finds nothing busy, so no second prompt.
 - `app/contexts/DialogContext.tsx`, `app/contexts/AlertProgressContext.tsx`, `app/actions/dialog-caller.tsx` (new any-open query)
   - `dialogCaller.isIdExist`, `alertCaller.checkIdExist`, `progressCaller.checkIdExist` — unchanged.
 - `helpers/device-master.ts` (`select(device, { silent })`, default `false`; silent skips the "connecting" progress, the connection-error alert and the password dialog)
   - Every foreground caller (`checkDeviceStatus`, `getControl` → `reconnect`, `get-device`, framing, calibration, firmware update, …) — no option passed, same progress, alerts and password dialog.
+- `helpers/api/swiftray-client.ts` (`action()` takes an optional `timeout`; only `connectDevice` passes it, 30 s)
+  - Every other `action()` caller (list, start, pause, convert, upload, …) — no timeout passed, unchanged.
+  - Foreground Promark select (`selectDeviceWithSwiftray` → `SwiftrayControl.connect` → `getDeviceClient`) — a connect Swiftray never answers now fails after 30 s with the connection-error alert instead of hanging behind a progress that closes itself at 30 s; intended.
+  - Known, deferred (review 2026-11-17): `connectDevice` sets `this.port` before the result, so a failed or timed-out connect to A leaves the shared client's later `/devices/${port}` calls pointing at A while `currentDevice` stays B; `getDeviceClient` also ignores a `{ success: false }` connect. Pre-existing, and only observable when one Swiftray serves more than one machine, which it does not today (one Promark). Fix when that changes: set `port` only on success and make `getDeviceClient` throw on failure.
 - `app/actions/tabController.ts` — **not modified**; the manager reads `isFocused` and subscribes to `onFocused` / `onBlurred` like the Promark listener does today. Web visibility is handled inside the manager (§7.5), so `beambox-global-interaction`, `Tabs`, `TabRecentFiles`, `ai-extension`, dockable layout saving and `fileImportHelper` see no change.
 
 ---
@@ -165,7 +170,7 @@ interface BackgroundTask {
   stop: () => void;                               // stop polling; if busy, abort without waiting
   isBusy: () => boolean;                          // doing something a foreground action must not overlap
   abort: () => Promise<void>;                     // stop busy work and leave the machine clean
-  busyMessage?: () => string;                     // prompt text; required when isBusy can be true
+  busyMessage?: () => null | string;              // prompt text; required when isBusy can be true; null = abort without asking
 }
 ```
 
@@ -192,7 +197,7 @@ Values are spaced by 10 so a new task can slot between two existing ones without
 backgroundTasks.register(task): void
 backgroundTasks.refresh(): void               // a task's own setting changed
 backgroundTasks.yieldTo(device): Promise<boolean>  // called by getDevice, then checkDeviceStatus
-backgroundTasks.isCurrent(task): boolean      // current device is the task's device
+backgroundTasks.isCurrent(task): boolean      // current device is the task's device and has a control socket
 backgroundTasks.list(): Array<{ id; priority; running; device; busy }>  // highest priority first
 ```
 
@@ -212,7 +217,7 @@ for task in priority order (highest first):
 
 **Two meanings of "selected".** The *target* machine of every task is the one the user selected in the top bar (`ctx.device`, from `SET_SELECTED_DEVICE`). `deviceMaster.select()` only decides which machine the shared control connection currently talks to; foreground flows call it for other machines (the monitor of B opened from the menu) without changing the top bar. Tasks follow the top bar, never `deviceMaster`'s current device.
 
-**Device ownership**: only the manager calls `deviceMaster.select` for a task. Before each tick a task calls `backgroundTasks.isCurrent(this)` and skips the tick when false. When a running task's device is not current, or is current but has no control socket (`currentControlMode === null`: never connected after a reload, dropped, or kicked), the manager selects it once every `RESELECT_MS = 5000` as long as no modal is open, manual preview is off, the other machine is not in a sub-task (`!deviceMaster.currentControlMode`) — that is, when no foreground action can be using it — and the top-bar machine is in `deviceMaster.getAvailableDevices()`. Every manager select (this one and `startTask`'s) passes `{ silent: true }`: the user did not ask for it, so a failure must not show the "connecting" progress, #891/#892 or the password dialog — without it an unreachable machine popped an alert every 5 s. The online check skips pointless attempts. A failed select is retried on the same schedule. Tasks never reconnect themselves: with no socket they skip their tick (a command would go through `getControl()` → `reconnect()`, which is not silent) and wait for this.
+**Device ownership**: only the manager calls `deviceMaster.select` for a task. Before each tick a task calls `backgroundTasks.isCurrent(this)` and skips the tick when false; `isCurrent` is also false without a control socket (`currentControlMode === null`, added 2026-11-16: the Promark tick only checked the serial, so after a drop it called `checkButton()` → `getControl()` → `reconnect()` every 200 ms, bypassing the silent reselect with the connecting progress and #892). When a running task's device is not current, or is current but has no control socket (`currentControlMode === null`: never connected after a reload, dropped, or kicked), the manager selects it once every `RESELECT_MS = 5000` as long as no modal is open, manual preview is off, the other machine is not in a sub-task (`!deviceMaster.currentControlMode`) — that is, when no foreground action can be using it — and the top-bar machine is in `deviceMaster.getAvailableDevices()`. Every manager select (this one and `startTask`'s) passes `{ silent: true }`: the user did not ask for it, so a failure must not show the "connecting" progress, #891/#892 or the password dialog — without it an unreachable machine popped an alert every 5 s. The online check skips pointless attempts. A failed select is retried on the same schedule. Tasks never reconnect themselves: with no socket they skip their tick (a command would go through `getControl()` → `reconnect()`, which is not silent) and wait for this.
 
 **Foreground yield**: `checkDeviceStatus` adds, right after the manual-preview block:
 
@@ -220,7 +225,7 @@ for task in priority order (highest first):
 if (!(await backgroundTasks.yieldTo(device))) return false;
 ```
 
-`yieldTo(device)`: for each busy task — on another device: `await task.abort()`; on the same device: Yes/No prompt with `task.busyMessage()`, Yes → `await task.abort()`, No → return `false`; the prompt is closed and treated as `true` if the task stops being busy on its own while it is open (polled every 500 ms, added 2026-11-05: an auto-preview capture that completes behind the prompt leaves nothing to stop). No busy task → `true` immediately. Tasks that are merely polling keep polling; the foreground action's own dialog or sub-task then holds them off through `canTouchMachine`.
+`yieldTo(device)`: for each busy task — on another device: `await task.abort()`; on the same device: Yes/No prompt with `task.busyMessage()`, Yes → `await task.abort()`, No → return `false`; a `null` message means the task is cheap to stop (nothing in flight on the machine) and it is aborted without a prompt (added 2026-11-06 for the auto-preview open-lid loop); the prompt is closed and treated as `true` if the task stops being busy on its own while it is open (polled every 500 ms, added 2026-11-05: an auto-preview capture that completes behind the prompt leaves nothing to stop). No busy task → `true` immediately. Before returning `true` it also awaits any manager select still connecting (`reselect` or `startTask`, tracked in `selecting`; added 2026-11-16); manager selects are chained so two of them finish in order and only the last clears `selecting`. The wait is bounded by the transports, not by the manager: a select given up by a manager-side timer would still write `currentDevice` when it completed later (review 2026-11-16), so instead every connect settles on its own — ghost after 30 s (`control.ts` `CONNECTION_TIMEOUT`), Swiftray after 30 s (`connectDevice` passes `CONNECT_TIMEOUT_MS` to `action()`, added 2026-11-17; before, a connect whose callback never came stayed pending for ever and leaked its listener): a silent select that completed after the caller's own select would have pointed `deviceMaster` back at the top-bar machine while the user works on another one. The reverse race is already blocked — a foreground select opens the connecting progress, which counts in `hasAnyModal()`. Tasks that are merely polling keep polling; the foreground action's own dialog or sub-task then holds them off through `canTouchMachine`.
 
 ### 7.4 `canTouchMachine(task)`
 
@@ -231,8 +236,11 @@ The shared pre-flight check a task runs before it starts busy work (it is not a 
 !previewModeController.isPreviewMode && !previewModeController.isStarting &&
 deviceMaster.currentControlMode === '' &&   // sub-task, or null = no socket: wait for the manager's silent reconnect
 backgroundTasks.isCurrent(task) &&
-(await deviceMaster.getReport()).st_id === DeviceConstants.status.IDLE
+(await deviceMaster.getReport()).st_id === DeviceConstants.status.IDLE &&
+backgroundTasks.foregroundActions === <value before the await>   // no yieldTo ran while the report was pending
 ```
+
+The last line closes the pre-flight race (added 2026-11-16): while the report is pending the task is not busy yet, so a foreground action going through `yieldTo` at that moment passes without waiting; `yieldTo` increments `foregroundActions` and the pre-flight returns false when it changed, so the two never control the machine at once.
 
 When it returns false it logs the first failing check (`[backgroundTasks] <task> cannot touch machine: modal=true`, `controlMode=no socket`, `st_id=…`), so a skipped run can be explained from the console on a test machine.
 
@@ -294,6 +302,7 @@ One PR, merged before the auto-preview PR, in reviewable chunks:
 - **R1 Promark regression.** The listener controls job start on Promark; a wiring mistake stops the physical button. Mitigation: chunk 1 is behaviour-neutral and covered by B1/B2; a Promark machine test before merge.
 - **R2 Reselect fights the user.** If the "quiet" check misses a foreground flow that switched machines without a modal or sub-task, the manager could switch back under it. Mitigation: 5 s interval, and every foreground machine action goes through `checkDeviceStatus` first; list any exception found in §6.
 - **R3 Web tab focus change.** Background tasks on web, Promark included, pause in hidden tabs from now on. Accepted; nothing outside the manager changes.
+- **R4 Pre-flight grant vs. busy, one microtask apart.** `canTouchMachine` resolves `true` after its `foregroundActions` check; the task marks itself busy only in its own continuation. A foreground `yieldTo` continuation already queued between the two sees the task as not busy and passes, so both go on to control the machine (review 2026-11-16, reproduced adversarially). Accepted for now: the window is one microtask wide, only tasks with busy work are affected (none in this PR; auto full-area preview is the first), and a complete fix needs a manager-issued reservation that `yieldTo` can see and that the task honours — including aborting a granted task that has not started yet — so it belongs with that task's review. Mitigation now: a task is busy *before* it runs the pre-flight — it sets its busy state synchronously and calls `canTouchMachine` as the first step of the busy work, so a `yieldTo` at any point during the pre-flight sees busy and waits for `abort()`. Required of the second member (companion PRD); checked at its review (skill step 4).
 - **F1 Tick helper.** If a third task appears with the same `setInterval` + skip-while-pending + `isCurrent` boilerplate, add `backgroundTasks.every(task, ms, fn)`.
 - **F2 Read-only tasks in parallel.** Today every task is treated as exclusive: one per machine, decided by priority. That is right for tasks that hold resources, but a future read-only poller (usage counters for maintenance reminders, temperature or water-cooling monitoring, firmware notices) would needlessly push out, or be pushed out by, auto preview. When the first such task appears: add `exclusive?: boolean` (default `true`) to the task contract; only exclusive tasks take part in the `claimedBy` priority claim in `refresh()`, read-only ones run alongside; `yieldTo` needs no change (a read-only task's `isBusy` is always `false`); add a spec with one exclusive and one read-only task on the same machine. Control-socket commands from parallel tasks are already serialised by `addTask`. **Rule of thumb**: a task is exclusive if it enters raw mode, moves the head, changes camera settings, or starts an action on the machine (Promark counts: its button starts an export); otherwise it is read-only. Not built now: no read-only task exists to verify it, and all-exclusive is the safe default (worst case one task waits, never two collide).
 
@@ -303,11 +312,13 @@ One PR, merged before the auto-preview PR, in reviewable chunks:
 
 Hardware-free (Jest, `unit-test` skill):
 
-- `background/index.spec.ts`: start/stop for each context field; `models` filter; `isEnabled` false stops; priority exclusivity (higher wins, loser stopped or aborted, warning); no two equal priorities in `BACKGROUND_TASK_PRIORITY`; `refresh()` re-evaluates; `yieldTo` with no busy task, busy on same device (Yes/No), busy on another device; reselect only when quiet, at most every 5 s, always `silent`; silent reconnect of the top-bar machine when its socket is gone; `list()` rows.
-- `canTouchMachine.spec.ts`: each condition false → false.
+- `background/index.spec.ts`: start/stop for each context field; `models` filter; `isEnabled` false stops; priority exclusivity (higher wins, loser stopped or aborted, warning); no two equal priorities in `BACKGROUND_TASK_PRIORITY`; `refresh()` re-evaluates; `yieldTo` with no busy task, busy on same device (Yes/No), busy on another device; reselect only when quiet, at most every 5 s, always `silent`; silent reconnect of the top-bar machine when its socket is gone; `isCurrent` false without a socket; `yieldTo` waits for a background select still connecting and for a chained second select; `list()` rows.
+- `canTouchMachine.spec.ts`: each condition false → false; a `yieldTo` (foregroundActions bump) while the report is pending → false.
 - `promark-button-handler.spec.ts` (new): isEnabled mapping from §7.6; tick skipped when not current; existing press/frame-first counting unchanged.
 - `check-device-status.spec.ts`: `yieldTo` false → returns false before the status switch; true → existing flow.
+- `get-device.spec.ts`: `yieldTo` runs before `endSubTask`; declined → `{ device: null }` with no machine command and no `device_not_found` message.
+- `background/index.spec.ts` yield cases: Yes aborts, No keeps the task; the prompt closes itself and the action continues when the task finishes behind it; a task whose `busyMessage()` is `null` is aborted without a prompt.
 - `GoButton.spec.tsx`: mocks the manager, expects `setDevice(selectedDevice)`.
 - Web focus in `background/index.spec.ts`: `visibilitychange` to hidden stops tasks, back to visible restarts them; Electron path uses `tabController` events.
 
-Hardware (pending a machine; map to §5): Promark B1, B2, B6. B4/B5 with the auto-preview companion on fbm2.
+Hardware (map to §5): Promark B1, B2 and B6 (passed 2026-11-06). B4/B5 with the auto-preview companion on fbm2.

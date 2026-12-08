@@ -12,11 +12,33 @@ jest.mock('./api/swiftray-client', () => ({}));
 jest.mock('./api/swiftray-control', () => ({}));
 jest.mock('./api/touch', () => ({}));
 jest.mock('./device/bb2FirmwareWarning', () => ({}));
+
+const mockPromptShow = jest.fn();
+const mockPromptClose = jest.fn();
+let mockPromptActions: { onResume: () => Promise<unknown>; onStop: () => Promise<unknown> };
+
+jest.mock('./device/taskPausePrompt', () => ({
+  ...jest.requireActual('./device/taskPausePrompt'),
+  createTaskPausePrompt: (actions: typeof mockPromptActions) => {
+    mockPromptActions = actions;
+
+    return { close: mockPromptClose, show: mockPromptShow };
+  },
+}));
 jest.mock('./device/promark/promark-data-store', () => ({}));
-jest.mock('./version-checker', () => ({}));
+// LaserType.UV
+jest.mock('./device/promark/promark-info', () => ({ getPromarkInfo: () => ({ laserType: 2, watt: 5 }) }));
+jest.mock('./version-checker', () => () => ({ meetRequirement: () => false }));
+
+const mockAddFcodeMetadata = jest.fn();
+
+jest.mock('@core/helpers/fcode/addFcodeMetadata', () => ({
+  addFcodeMetadata: (...args: unknown[]) => mockAddFcodeMetadata(...args),
+}));
 jest.mock('@core/helpers/rsa-key', () => ({}));
 jest.mock('@core/helpers/websocket', () => jest.fn());
 
+import i18n from '@core/helpers/i18n';
 import Websocket from '@core/helpers/websocket';
 import type { Option } from '@core/interfaces/WebSocket';
 
@@ -258,6 +280,38 @@ describe('deviceMaster log downloads share the control queue', () => {
   );
 });
 
+describe('deviceMaster.takeOnePicture', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('a reconnect after a failed shot restores the pose check with the parameters', async () => {
+    const setting = { param: { v: 4 }, poseCheck: true };
+    const restored: string[] = [];
+    const makeCamera = (oneShot: jest.Mock) => ({
+      closeWs: jest.fn(),
+      getFisheyeSetting: () => setting,
+      getRotationAngles: () => undefined,
+      oneShot,
+      setFisheyeParam: jest.fn(async () => restored.push('param')),
+      setPoseCheck: jest.fn(async (enabled: boolean) => restored.push(`pose ${enabled}`)),
+    });
+    const dropped = makeCamera(jest.fn().mockRejectedValue(new Error('socket closed')));
+    const fresh = makeCamera(jest.fn().mockResolvedValue({ imgBlob: new Blob(['jpeg']) }));
+
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    deviceMaster.currentDevice = { camera: dropped } as any;
+    jest.spyOn(deviceMaster, 'connectCamera').mockImplementation(async () => {
+      deviceMaster.currentDevice!.camera = fresh as any;
+    });
+
+    const res = await deviceMaster.takeOnePicture({ timeout: 5 });
+
+    expect(dropped.closeWs).toHaveBeenCalledTimes(1);
+    expect(restored).toEqual(['param', 'pose true']);
+    expect(fresh.oneShot).toHaveBeenCalledTimes(1);
+    expect(res?.imgBlob).toBeInstanceOf(Blob);
+  });
+});
+
 describe('deviceMaster.setField', () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -271,5 +325,273 @@ describe('deviceMaster.setField', () => {
     await deviceMaster.setField(worksize, field);
 
     expect(control.addTask).toHaveBeenCalledWith(control.setField, worksize, field);
+  });
+});
+
+describe('deviceMaster.go / restart with the lens of the job', () => {
+  const lens = {
+    field: { angle: 1, offsetX: 2, offsetY: 3 },
+    galvoParameters: {
+      x: { bulge: 1, scale: 80, skew: 1, trapezoid: 1 },
+      y: { bulge: 1, scale: 81, skew: 1, trapezoid: 1 },
+    },
+    worksize: 200,
+  };
+  const blob = new Blob(['M2']);
+  const makeControl = (startResult: unknown) => {
+    const control = {
+      addTask: jest.fn(async (fn: unknown) =>
+        fn === control.start || fn === control.restart ? startResult : undefined,
+      ),
+      restart: jest.fn(),
+      setProgressListener: jest.fn(),
+      start: jest.fn(),
+      upload: jest.fn(),
+    };
+
+    jest.spyOn(deviceMaster, 'getControl').mockResolvedValue(control as unknown as Control);
+
+    return control;
+  };
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('go sends the lens, with the laser source, in the start that follows the upload', async () => {
+    const control = makeControl({ success: true });
+
+    await deviceMaster.go(blob, undefined, 12, lens);
+    expect(control.addTask.mock.calls).toEqual([
+      [control.upload, blob],
+      [control.start, 12, { ...lens, laserSource: 'UV' }],
+    ]);
+  });
+
+  test('go without a lens starts as before and does not read the answer', async () => {
+    const control = makeControl({ error: 'START_FAILED', success: false });
+
+    await expect(deviceMaster.go(blob, undefined, 12)).resolves.toBeNull();
+    expect(control.addTask).toHaveBeenLastCalledWith(control.start, 12, undefined);
+  });
+
+  test.each(['JOB_RUNNING', 'LENS_REJECTED', 'START_FAILED'])(
+    'go rejects with the reason when the start with a lens is refused: %s',
+    async (error) => {
+      makeControl({ error, success: false });
+      await expect(deviceMaster.go(blob, undefined, 12, lens)).rejects.toMatchObject({ error: [error] });
+    },
+  );
+
+  test('an answer without success (an older Swiftray) counts as started', async () => {
+    makeControl({});
+    await expect(deviceMaster.go(blob, undefined, 12, lens)).resolves.toBeNull();
+  });
+
+  test('restart sends the lens and rejects when it is refused', async () => {
+    const control = makeControl({ success: true });
+
+    await deviceMaster.restart(lens);
+    expect(control.addTask).toHaveBeenCalledWith(control.restart, { ...lens, laserSource: 'UV' });
+
+    makeControl({ error: 'JOB_RUNNING', success: false });
+    await expect(deviceMaster.restart(lens)).rejects.toMatchObject({ error: ['JOB_RUNNING'] });
+  });
+
+  test('startFraming sends the lens and rejects when it is refused', async () => {
+    const framingControl = {
+      addTask: jest.fn().mockResolvedValue({ success: true }),
+      startFraming: jest.fn(),
+    };
+
+    jest.spyOn(deviceMaster, 'getControl').mockResolvedValue(framingControl as unknown as Control);
+    await deviceMaster.startFraming({ taskCode: 'M2' }, lens);
+    expect(framingControl.addTask).toHaveBeenCalledWith(
+      framingControl.startFraming,
+      { taskCode: 'M2' },
+      { ...lens, laserSource: 'UV' },
+    );
+
+    framingControl.addTask.mockResolvedValue({ error: 'JOB_RUNNING', success: false });
+    await expect(deviceMaster.startFraming({ taskCode: 'M2' }, lens)).rejects.toMatchObject({ error: ['JOB_RUNNING'] });
+    // without a lens the answer is not read, as before
+    await expect(deviceMaster.startFraming({ taskCode: 'M2' })).resolves.toEqual({
+      error: 'JOB_RUNNING',
+      success: false,
+    });
+  });
+
+  test('restart without a lens is unchanged', async () => {
+    const control = makeControl({ error: 'START_FAILED', success: false });
+
+    await expect(deviceMaster.restart()).resolves.toEqual({ error: 'START_FAILED', success: false });
+    expect(control.addTask).toHaveBeenCalledWith(control.restart, undefined);
+  });
+});
+
+describe('deviceMaster.waitTillStatusPredicate', () => {
+  const { ABORTED, ALARM, COMPLETED, IDLE, PAUSED_FROM_STARTING, RUNNING } = DeviceConstants.status;
+  const AIR_ASSIST = ['HARDWARE_ERROR', 'AIR_ASSIST_OUT_OF_RANGE'];
+  let reports: Array<{ error?: string | string[]; prog?: number; st_id: number }>;
+  const control = {
+    addTask: jest.fn((fn: () => unknown) => fn()),
+    report: jest.fn(async () => ({ device_status: reports.length > 1 ? reports.shift() : reports[0] })),
+  };
+  /** Run the polls until the wait settles. */
+  const settle = async <T>(promise: Promise<T>) => {
+    const result = promise.then(
+      (value) => ({ value }),
+      (error) => ({ error }),
+    );
+
+    await jest.advanceTimersByTimeAsync(30_000);
+
+    return result;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    jest.spyOn(deviceMaster, 'getControl').mockResolvedValue(control as unknown as Control);
+    jest.spyOn(deviceMaster, 'quit').mockResolvedValue(undefined);
+    jest.spyOn(deviceMaster, 'resume').mockResolvedValue(undefined);
+    jest.spyOn(deviceMaster, 'stop').mockResolvedValue(undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  test('resolves and quits on completion', async () => {
+    const onProgress = jest.fn();
+
+    reports = [{ prog: 0.5, st_id: RUNNING }, { st_id: COMPLETED }];
+
+    expect(await settle(deviceMaster.waitTillStatusPredicate({ onProgress }))).toEqual({ value: null });
+    expect(onProgress).toHaveBeenCalledWith(0.5);
+    expect(deviceMaster.quit).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps polling through a resumable pause and closes the prompt when resumed elsewhere', async () => {
+    reports = [
+      { error: AIR_ASSIST, st_id: PAUSED_FROM_STARTING },
+      { error: AIR_ASSIST, st_id: PAUSED_FROM_STARTING },
+      { st_id: RUNNING },
+      { st_id: COMPLETED },
+    ];
+
+    expect(await settle(deviceMaster.waitTillStatusPredicate({}))).toEqual({ value: null });
+    expect(mockPromptShow).toHaveBeenCalledTimes(2);
+    expect(mockPromptShow).toHaveBeenCalledWith(AIR_ASSIST);
+    expect(mockPromptClose).toHaveBeenCalled();
+  });
+
+  test('prompt actions resume or stop the task', async () => {
+    reports = [{ error: AIR_ASSIST, st_id: PAUSED_FROM_STARTING }, { st_id: ABORTED }];
+
+    const waiting = deviceMaster.waitTillStatusPredicate({});
+
+    await mockPromptActions.onResume();
+    expect(deviceMaster.resume).toHaveBeenCalledTimes(1);
+
+    // stopping from the prompt is a plain abort, whatever error is still reported
+    await mockPromptActions.onStop();
+    reports = [{ error: AIR_ASSIST, st_id: ABORTED }];
+    expect(await settle(waiting)).toEqual({ error: [] });
+    expect(deviceMaster.stop).toHaveBeenCalledTimes(1);
+  });
+
+  test('rejects with the error when the task cannot go on', async () => {
+    reports = [{ st_id: RUNNING }, { error: ['HARDWARE_ERROR', 'FIRE_DETECTED'], st_id: ALARM }];
+    expect(await settle(deviceMaster.waitTillStatusPredicate({}))).toEqual({
+      error: ['HARDWARE_ERROR', 'FIRE_DETECTED'],
+    });
+
+    reports = [{ error: 'HARDWARE_ERROR', st_id: ABORTED }];
+    expect(await settle(deviceMaster.waitTillStatusPredicate({}))).toEqual({ error: ['HARDWARE_ERROR'] });
+    expect(deviceMaster.quit).not.toHaveBeenCalled();
+  });
+
+  test('resolves when the task went back to idle after running', async () => {
+    reports = [{ st_id: IDLE }, { st_id: RUNNING }, { st_id: IDLE }];
+    expect(await settle(deviceMaster.waitTillStatusPredicate({}))).toEqual({ value: null });
+  });
+
+  test('a failed report is retried', async () => {
+    reports = [{ st_id: RUNNING }, { st_id: COMPLETED }];
+
+    const getControl = jest.mocked(deviceMaster.getControl);
+
+    // 9 misses, a report, then 9 more: the count restarts after every report
+    for (let i = 0; i < 9; i += 1) getControl.mockRejectedValueOnce(new Error('disconnected'));
+
+    getControl.mockResolvedValueOnce(control as unknown as Control);
+
+    for (let i = 0; i < 9; i += 1) getControl.mockRejectedValueOnce(new Error('disconnected'));
+
+    expect(await settle(deviceMaster.waitTillStatusPredicate({}))).toEqual({ value: null });
+  });
+
+  test('rejects when the report cannot be read 10 times in a row', async () => {
+    reports = [{ st_id: RUNNING }];
+    jest.mocked(deviceMaster.getControl).mockRejectedValue(new Error('disconnected'));
+
+    const result = (await settle(deviceMaster.waitTillStatusPredicate({}))) as { error: Error };
+
+    expect(result.error).toEqual(new Error(i18n.lang.message.unable_to_get_task_status));
+    expect(deviceMaster.getControl).toHaveBeenCalledTimes(10);
+    expect(deviceMaster.quit).not.toHaveBeenCalled();
+  });
+});
+
+describe('deviceMaster.doCalibration', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    deviceMaster.currentDevice = { info: { version: '5.0.0' } } as typeof deviceMaster.currentDevice;
+    jest.spyOn(deviceMaster, 'stop').mockResolvedValue(undefined);
+    jest.spyOn(deviceMaster, 'go').mockResolvedValue(undefined);
+    jest.spyOn(deviceMaster, 'waitTillStatusPredicate').mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    deviceMaster.currentDevice = undefined;
+  });
+
+  test('uploads the task with the air assist warning ignored', async () => {
+    const blob = new Blob(['task']);
+    const patched = new Blob(['patched task']);
+
+    mockAddFcodeMetadata.mockResolvedValue(patched);
+    await deviceMaster.doCalibration({ blob, onProgress: jest.fn() });
+
+    expect(mockAddFcodeMetadata).toHaveBeenCalledWith(blob, { IGNORE_AIR_ASSIST_WARNING: '1' });
+    expect(deviceMaster.go).toHaveBeenCalledWith(patched, undefined, undefined, undefined);
+  });
+
+  test('passes the lens of the task on to the start', async () => {
+    const lens = {
+      field: { angle: 0, offsetX: 0, offsetY: 0 },
+      galvoParameters: {
+        x: { bulge: 1, scale: 100, skew: 1, trapezoid: 1 },
+        y: { bulge: 1, scale: 100, skew: 1, trapezoid: 1 },
+      },
+      worksize: 110,
+    };
+    const patched = new Blob(['patched task']);
+
+    mockAddFcodeMetadata.mockResolvedValue(patched);
+    await deviceMaster.doCalibration({ blob: new Blob(['task']), lens, onProgress: jest.fn() });
+    expect(deviceMaster.go).toHaveBeenCalledWith(patched, undefined, undefined, lens);
+  });
+
+  test('passes the task time on to the start, so that Swiftray can report the progress', async () => {
+    const patched = new Blob(['patched task']);
+
+    mockAddFcodeMetadata.mockResolvedValue(patched);
+    await deviceMaster.doCalibration({ blob: new Blob(['task']), onProgress: jest.fn(), taskTime: 95 });
+    expect(deviceMaster.go).toHaveBeenCalledWith(patched, undefined, 95, undefined);
   });
 });

@@ -2,7 +2,7 @@ import { create, type Font, type Glyph } from 'fontkit';
 
 import fontHelper from '@core/helpers/fonts/fontHelper';
 import isWeb from '@core/helpers/is-web';
-import type { GoogleFont, WebFont } from '@core/interfaces/IFont';
+import type { GeneralFont, GoogleFont, WebFont } from '@core/interfaces/IFont';
 
 /**
  * Raw bytes of every web font loaded so far, kept so exports can inline them as data-uri @font-face.
@@ -144,4 +144,45 @@ export const getGlyphCharRanges = (glyphs: Array<Pick<Glyph, 'codePoints'>>): Ar
 
     return previous;
   });
+};
+
+/**
+ * Memoize a one-argument function, with `clear()` to forget every stored result. font-funcs clears its lookups when
+ * the font list changes (Monotype or web font catalog arriving, language switch), so a lookup made before a font
+ * existed does not keep answering with an empty list or a stand-in font.
+ */
+export const memoize = <T extends (arg: any) => any>(fn: T): T & { clear: () => void } => {
+  let cache = new Map<Parameters<T>[0], ReturnType<T>>();
+  const memoized = (arg: Parameters<T>[0]): ReturnType<T> => {
+    if (cache.has(arg)) return cache.get(arg)!;
+
+    const result = fn(arg);
+
+    cache.set(arg, result);
+
+    return result;
+  };
+
+  return Object.assign(memoized as T, {
+    clear: () => {
+      cache = new Map();
+    },
+  });
+};
+
+/**
+ * The name the font menu shows (and searches) for a font. Naming an installed font opens its file with fontkit, so a
+ * name stored from an earlier run is reused; every other font (bundled web, web font catalog, Google, Monotype) is
+ * named by a cheap lookup and renamed on each rebuild, so display names edited in the catalog reach the menu.
+ */
+export const pickFontDisplayName = (
+  font: GeneralFont,
+  storedName: string | undefined,
+  lookUpName: (font: GeneralFont) => unknown,
+): string => {
+  if ('path' in font && storedName) return storedName;
+
+  const name = lookUpName(font);
+
+  return typeof name === 'string' && name ? name : font.family!;
 };

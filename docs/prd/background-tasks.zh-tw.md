@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **狀態** | 已於 2.7.3 實作（管理器、Promark 遷移、前景讓路、重新選取）。待辦：Promark 硬體驗證 B1、B2、B6；B4/B5 待第一個會忙碌的任務（自動全範圍預覽）上線後驗證。 |
+| **狀態** | 已於 2.7.3 實作（管理器、Promark 遷移、前景讓路、重新選取）。硬體：Promark B1、B2 與 B6 於 2026-11-06 通過（先預覽後執行的按壓、按住到執行門檻、一般按壓；模式、機器、工作區、設定與分頁焦點的停止與恢復；開過另一台機器的監控後靜默重新選取）。待辦：B4/B5 待第一個會忙碌的任務（自動全範圍預覽）上線後驗證。 |
 | **作者** | 產品與軟體團隊 |
 | **建立日期** | 2026-10-30 |
 | **目標產品** | Beam Studio 桌面版（Electron）與網頁版。所有機型。 |
@@ -111,7 +111,6 @@
 | B4 | 有忙碌中的任務（自動預覽拍攝中）時，對同一台機器觸發各個 `checkDeviceStatus` 入口：開始、框選、機器選單動作、校正對話框。 | 出現任務文字的是／否提示。是 → 任務中止、動作繼續。否 → 動作取消、任務繼續。 | 忙碌的是另一台機器 → 不提示，任務中止，動作繼續。 |
 | B5 | 沒有任務忙碌；入口同 B4。 | 沒有新提示；既有的 `device_is_used`／kick／abort 提示不變。 | 手動預覽進行中 → 先出現既有的預覽提示，和今天一樣。 |
 | B6 | 任務在 A 上跑；開 B 的監控視窗（選了 B），再關掉。 | 最後一個 modal 關閉後約 5 秒內，管理器重新選回 A，任務恢復。 | 監控視窗開著時任務跳過 tick（沒有指令送到 B）。 |
-| B7 | Devtools：`backgroundTasks.list()`。 | 每個註冊任務一列 `{ id, priority, running, device, busy }`，優先級高的在前。 | — |
 
 ---
 
@@ -130,6 +129,8 @@
 - `helpers/check-device-status.ts`（在手動預覽區塊後加一段，交給管理器）
   - 全部 21 個呼叫者：沒有任務忙碌時行為完全相同，包括 `device_is_used`、kick、abort、quit 與 `device_busy`。
   - `preview-mode-controller.ts:85`：手動預覽開始時，現在也會（在提示後）停下同一台機器上忙碌的任務；這是預期行為。
+- `helpers/device/get-device.ts`（在結束子任務或讀取狀態之前先 `backgroundTasks.yieldTo(device)`；否 → `{ device: null }`，所有呼叫者本來就把它當「到此為止」）
+  - 匯出（`handleExportClick.ts`）、框選、手動預覽（`previewMode.ts`）、路徑預覽、曲面雕刻、教學、首次校正對話框、Print and Cut 曝光、選擇機器按鈕：沒有任務忙碌時不變；所選機器上有任務忙碌時，在碰機器之前先跳一次是／否，之後 `checkDeviceStatus` 找不到忙碌中的任務，不會問第二次。
 - `app/contexts/DialogContext.tsx`、`app/contexts/AlertProgressContext.tsx`、`app/actions/dialog-caller.tsx`（新增「是否有任何開著」的查詢）
   - `dialogCaller.isIdExist`、`alertCaller.checkIdExist`、`progressCaller.checkIdExist`：不變。
 - `helpers/device-master.ts`（`select(device, { silent })`，預設 `false`；silent 時不顯示「連線中」progress、連線錯誤 alert 與密碼對話框）
@@ -167,7 +168,7 @@ interface BackgroundTask {
   stop: () => void;                               // 停止輪詢；忙碌中則中止，不等待
   isBusy: () => boolean;                          // 正在做前景動作不能重疊的事
   abort: () => Promise<void>;                     // 停止忙碌的工作，並讓機器回到乾淨狀態
-  busyMessage?: () => string;                     // 提示文字；isBusy 可能為 true 時必填
+  busyMessage?: () => null | string;              // 提示文字；isBusy 可能為 true 時必填；null = 不問直接中斷
 }
 ```
 
@@ -222,7 +223,7 @@ backgroundTasks.list(): Array<{ id; priority; running; device; busy }>  // 優�
 if (!(await backgroundTasks.yieldTo(device))) return false;
 ```
 
-`yieldTo(device)`：對每個忙碌中的任務：在另一台機器上 → `await task.abort()`；在同一台機器上 → 以 `task.busyMessage()` 跳是／否提示，是 → `await task.abort()`，否 → 回傳 `false`；提示開著時若任務自己結束忙碌（每 500 ms 檢查一次，2026-11-05 新增：自動預覽在提示後面拍完就沒有東西可以中斷），提示會自動關閉並視為 `true`。沒有任務忙碌 → 立即回 `true`。只是在輪詢的任務繼續輪詢；前景動作自己的對話框或子任務會透過 `canTouchMachine` 擋住它們。
+`yieldTo(device)`：對每個忙碌中的任務：在另一台機器上 → `await task.abort()`；在同一台機器上 → 以 `task.busyMessage()` 跳是／否提示，是 → `await task.abort()`，否 → 回傳 `false`；訊息為 `null` 表示任務隨時可停（機器上沒有進行中的動作），不提示直接中斷（2026-11-06 為自動預覽的開蓋迴圈新增）；提示開著時若任務自己結束忙碌（每 500 ms 檢查一次，2026-11-05 新增：自動預覽在提示後面拍完就沒有東西可以中斷），提示會自動關閉並視為 `true`。沒有任務忙碌 → 立即回 `true`。只是在輪詢的任務繼續輪詢；前景動作自己的對話框或子任務會透過 `canTouchMachine` 擋住它們。
 
 ### 7.4 `canTouchMachine(task)`
 
@@ -309,7 +310,9 @@ backgroundTasks.isCurrent(task) &&
 - `canTouchMachine.spec.ts`：每個條件為 false → false。
 - `promark-button-handler.spec.ts`（新增）：§7.6 的 isEnabled 對應；不是目前機器時跳過 tick；既有的按下／先框選計數不變。
 - `check-device-status.spec.ts`：`yieldTo` 為 false → 在狀態 switch 之前回傳 false；為 true → 既有流程。
+- `get-device.spec.ts`：`yieldTo` 在 `endSubTask` 之前執行；拒絕 → `{ device: null }`，不送任何機器指令、不跳 `device_not_found`。
+- `background/index.spec.ts` 的讓路案例：是 → 中止、否 → 任務保留；任務在提示後面自己結束時提示自動關閉、動作繼續；`busyMessage()` 回 `null` 的任務不提示直接中止。
 - `GoButton.spec.tsx`：mock 管理器，預期呼叫 `setDevice(selectedDevice)`。
 - `background/index.spec.ts` 的網頁版焦點：`visibilitychange` 變成 hidden 時停止任務，回到 visible 時重新啟動；Electron 路徑使用 `tabController` 事件。
 
-硬體（待機器；對應 §5）：Promark 的 B1、B2、B6。B4/B5 搭配 fbm2 上的自動預覽配套功能。
+硬體（對應 §5）：Promark 的 B1、B2 與 B6（2026-11-06 通過）。B4/B5 搭配 fbm2 上的自動預覽配套功能。

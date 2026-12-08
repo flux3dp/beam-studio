@@ -13,8 +13,15 @@ import { DeviceOperationEvents } from '@core/app/constants/deviceEvents';
 import { defaultField, getPromarkLaserSource } from '@core/app/constants/promark-constants';
 import { tryMachineLinking } from '@core/helpers/api/machine-linking';
 import checkSoftwareForAdor from '@core/helpers/check-software';
+import {
+  alertTaskError,
+  createTaskPausePrompt,
+  isResumablePause,
+  toErrorList,
+} from '@core/helpers/device/taskPausePrompt';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { addFcodeMetadata } from '@core/helpers/fcode/addFcodeMetadata';
 import storage from '@core/implementations/storage';
 import type {
   FisheyeCameraParameters,
@@ -32,8 +39,9 @@ import type {
   IDeviceInfo,
   IDeviceInfoFlux,
 } from '@core/interfaces/IDevice';
-import type { Field, GalvoParameters } from '@core/interfaces/Promark';
+import type { Field, GalvoParameters, JobLens, LensWriteResult } from '@core/interfaces/Promark';
 
+import type { CameraPose } from './api/camera';
 import Camera from './api/camera';
 import Control from './api/control';
 import { discoverManager } from './api/discover';
@@ -41,10 +49,27 @@ import { swiftrayClient } from './api/swiftray-client';
 import SwiftrayControl from './api/swiftray-control';
 import Touch from './api/touch';
 import { showBb2FirmwareWarning } from './device/bb2FirmwareWarning';
-import { applyDocumentLensProfile } from './device/promark/apply-lens-profile';
+import { applyDocumentLensProfile, isJobInProgress } from './device/promark/apply-lens-profile';
 import { getPromarkInfo } from './device/promark/promark-info';
 import i18n from './i18n';
 import VersionChecker from './version-checker';
+
+/**
+ * A start that carried a lens answers `success: false` when Swiftray applied and started nothing: a
+ * job was still active, the lens was refused, or the job could not start. The error has the `error`
+ * list the monitor reads from start failures. Without a lens the answer is not checked, as before.
+ */
+const assertStarted = (result: unknown, lens: unknown): void => {
+  if (!lens) return;
+
+  const { error, success } = (result ?? {}) as { error?: unknown; success?: boolean };
+
+  if (success !== false) return;
+
+  const code = typeof error === 'string' ? error : 'START_FAILED';
+
+  throw Object.assign(new Error(`Unable to start the job: ${code}`), { error: [code] });
+};
 
 /** `dpmm`: ask for the corrected frame at this many px per mm instead of fluxghost's default 5. */
 export type TakePictureOptions = { dpmm?: number; timeout?: number; useLowResolution?: boolean };
@@ -516,7 +541,15 @@ class DeviceMaster {
       }
 
       if (promarkModels.has(device.info.model)) {
-        await applyDocumentLensProfile(this, device.info);
+        // Every connect sends the lens of this tab's document, including the background reconnects
+        // and a new tab selecting the machine; never over a job that is still running.
+        const statusId = await this.getPromarkStatusId();
+
+        if (statusId !== null && isJobInProgress(statusId)) {
+          console.log('Promark is running a job, keeping its lens parameters. st_id:', statusId);
+        } else {
+          await applyDocumentLensProfile(this, device.info);
+        }
       }
 
       Progress.popById('select-device');
@@ -684,7 +717,11 @@ class DeviceMaster {
   }
 
   // Player functions
-  async go(data: Blob, onProgress?: (...args: any[]) => void, taskTime?: number) {
+  /**
+   * @param lens Promark: the lens the task runs with. Swiftray applies it in the same request as the
+   * start, so no lens from another tab can get in between; rejects when it could not start that way.
+   */
+  async go(data: Blob, onProgress?: (...args: any[]) => void, taskTime?: number, lens?: JobLens) {
     const controlSocket = await this.getControl();
 
     if (!data || !(data instanceof Blob)) {
@@ -696,10 +733,17 @@ class DeviceMaster {
     }
 
     await controlSocket.addTask(controlSocket.upload, data);
-    await controlSocket.addTask(controlSocket.start, taskTime);
+
+    const startLens = this.toStartLens(lens);
+
+    assertStarted(await controlSocket.addTask(controlSocket.start, taskTime, startLens), startLens);
 
     return null;
   }
+
+  /** The correction also carries the laser source it is for, like `setGalvoParameters` */
+  private toStartLens = (lens?: JobLens) =>
+    lens && { ...lens, laserSource: getPromarkLaserSource(getPromarkInfo().laserType) };
 
   async goFromFile(path: string, fileName: string) {
     const controlSocket = await this.getControl();
@@ -732,10 +776,15 @@ class DeviceMaster {
     return controlSocket.addTask(controlSocket.abort);
   }
 
-  async restart() {
+  /** @param lens Promark: the lens the task runs with, see `go` */
+  async restart(lens?: JobLens) {
     const controlSocket = await this.getControl();
+    const startLens = this.toStartLens(lens);
+    const res = await controlSocket.addTask(controlSocket.restart, startLens);
 
-    return controlSocket.addTask(controlSocket.restart);
+    assertStarted(res, startLens);
+
+    return res;
   }
 
   async quit() {
@@ -756,10 +805,15 @@ class DeviceMaster {
     return controlSocket.addTask(controlSocket.kick);
   }
 
-  async startFraming(opt?: TPromarkFramingOpt) {
+  /** @param lens the lens the red light runs with, applied in the same request as the start (see `go`) */
+  async startFraming(opt?: TPromarkFramingOpt, lens?: JobLens) {
     const controlSocket = (await this.getControl()) as unknown as SwiftrayControl;
+    const startLens = this.toStartLens(lens);
+    const res = await controlSocket.addTask(controlSocket.startFraming, opt, startLens);
 
-    return controlSocket.addTask(controlSocket.startFraming, opt);
+    assertStarted(res, startLens);
+
+    return res;
   }
 
   async stopFraming() {
@@ -769,58 +823,106 @@ class DeviceMaster {
   }
 
   // Calibration and Machine test functions
+  /**
+   * Poll the player until `predicate` matches, then quit the task. A pause on an error (air assist
+   * below 50%, filter expired…) asks the user to stop or resume and keeps polling, so a resume from
+   * the machine panel carries on too. Rejects with the device error list when the task ends on an
+   * error (an empty list for a plain abort), or with an Error when the report cannot be read 10
+   * times in a row.
+   */
   async waitTillStatusPredicate({
     onProgress,
     predicate = (status) => status === DeviceConstants.status.COMPLETED,
   }: {
     onProgress?: (progress: number) => void;
     predicate?: (status: number) => boolean;
-  }) {
-    return new Promise((resolve, reject) => {
-      const otherStatus = [
-        DeviceConstants.status.ABORTED,
-        DeviceConstants.status.COMPLETED,
-        DeviceConstants.status.PAUSED_FROM_STARTING,
-      ].filter((s) => !predicate(s));
-      let statusChanged = false;
+  }): Promise<null> {
+    const { ABORTED, ALARM, COMPLETED, FATAL, IDLE } = DeviceConstants.status;
+    const failedStatus = [ABORTED, ALARM, COMPLETED, FATAL].filter((s) => !predicate(s));
+    let statusChanged = false;
+    let stoppedByUser = false;
+    const pausePrompt = createTaskPausePrompt({
+      onResume: () => this.resume(),
+      onStop: () => {
+        stoppedByUser = true;
 
-      const statusCheckInterval = setInterval(async () => {
-        const controlSocket = await this.getControl();
-        const r = await controlSocket.addTask(controlSocket.report);
-        const { error, prog, st_id: stId } = r.device_status;
+        return this.stop();
+      },
+    });
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // 10 polls in a row, about 10 seconds without a report: the task state is unknown
+    const maxReportFailures = 10;
+    let reportFailures = 0;
+
+    try {
+      while (true) {
+        await wait(1000);
+
+        let report: { error?: string | string[]; prog?: number; st_id: number };
+
+        try {
+          const controlSocket = await this.getControl();
+
+          report = (await controlSocket.addTask(controlSocket.report)).device_status;
+        } catch (err) {
+          console.error('Failed to get device report', err);
+          reportFailures += 1;
+
+          if (reportFailures >= maxReportFailures) {
+            throw new Error(i18n.lang.message.unable_to_get_task_status);
+          }
+
+          // a missed report is retried on the next poll
+          continue;
+        }
+
+        reportFailures = 0;
+
+        const { prog, st_id: stId } = report;
+        const error = toErrorList(report.error);
 
         if (predicate(stId)) {
-          clearInterval(statusCheckInterval);
-          await new Promise((resolve2) => setTimeout(resolve2, 1000));
+          pausePrompt.close();
+          await wait(1000);
+
           try {
             await this.quit();
-            resolve(null);
           } catch (err) {
             console.error(err);
-            reject(new Error('Quit failed'));
+            throw new Error('Quit failed');
           }
-        } else if (otherStatus.includes(stId) && error && error.length > 0) {
-          // Error occurred
-          clearInterval(statusCheckInterval);
-          reject(error);
-        } else if (stId === DeviceConstants.status.ABORTED) {
-          clearInterval(statusCheckInterval);
-          reject(error);
-        } else if (stId === DeviceConstants.status.IDLE) {
+
+          return null;
+        }
+
+        if (isResumablePause(stId, error)) {
+          statusChanged = true;
+          pausePrompt.show(error);
+          continue;
+        }
+
+        pausePrompt.close();
+
+        if (stId === ABORTED) {
+          throw stoppedByUser ? [] : error;
+        }
+
+        if (failedStatus.includes(stId) && error.length > 0) {
+          throw error;
+        }
+
+        if (stId === IDLE) {
           // Resolve if the status was running and some how skipped the completed part
-          if (statusChanged) {
-            clearInterval(statusCheckInterval);
-            resolve(null);
-          }
+          if (statusChanged) return null;
         } else {
           statusChanged = true;
 
-          if (prog) {
-            onProgress?.(prog);
-          }
+          if (prog) onProgress?.(prog);
         }
-      }, 1000);
-    });
+      }
+    } finally {
+      pausePrompt.close();
+    }
   }
 
   async runBeamboxCameraTest() {
@@ -897,12 +999,27 @@ class DeviceMaster {
     }
   }
 
-  /** @param onProgress receive the run progress (0–1) instead of the progress dialog */
+  /**
+   * @param onProgress receive the run progress (0–1) instead of the progress dialog
+   * @param silent the caller reports a failed task itself instead of the error alert shown here
+   * @param lens Promark: the lens the task runs with, applied in the same request as the start (see `go`)
+   */
   doCalibration = async ({
     blob,
     fcodeSource,
+    lens,
     onProgress,
-  }: { blob?: Blob; fcodeSource?: string; onProgress?: (progress: number) => void } = {}) => {
+    silent = false,
+    taskTime,
+  }: {
+    blob?: Blob;
+    fcodeSource?: string;
+    lens?: JobLens;
+    onProgress?: (progress: number) => void;
+    silent?: boolean;
+    /** seconds; Swiftray reports a Promark task's progress by time, and stays at 0 without it */
+    taskTime?: number;
+  } = {}) => {
     const vc = VersionChecker(this.currentDevice!.info.version);
 
     if (fcodeSource) {
@@ -913,6 +1030,10 @@ class DeviceMaster {
       // fake data to upload for swiftray
       blob = new Blob(['']);
     }
+
+    // Calibration tasks may run with air assist off on purpose (e.g. drawing on paper); tell the
+    // firmware not to pause for it. Only v2+ fcode carries this metadata, others are sent as is.
+    blob = await addFcodeMetadata(blob, { IGNORE_AIR_ASSIST_WARNING: '1' });
 
     if (vc.meetRequirement('RELOCATE_ORIGIN')) {
       await this.setOriginX(0);
@@ -926,9 +1047,13 @@ class DeviceMaster {
       // ignore
     }
     try {
-      await this.go(blob);
+      await this.go(blob, undefined, taskTime, lens);
     } catch {
-      throw new Error('UPLOAD_FAILED');
+      const err = new Error('UPLOAD_FAILED');
+
+      if (!silent) alertTaskError(err);
+
+      throw err;
     }
 
     if (!onProgress) {
@@ -947,6 +1072,10 @@ class DeviceMaster {
 
     try {
       await this.waitTillStatusPredicate({ onProgress: reportProgress });
+    } catch (err) {
+      if (!silent) alertTaskError(err);
+
+      throw err;
     } finally {
       if (!onProgress) Progress.popById('cali-task');
     }
@@ -1016,8 +1145,13 @@ class DeviceMaster {
     await this.doCalibration({ fcodeSource: 'fcode/bm2-ir.fc' });
   }
 
-  async doPromarkCalibration() {
-    await this.doCalibration();
+  /**
+   * @param lens the lens the loaded task runs with, see `doCalibration`
+   * @param taskTime the loaded task's estimated time in seconds, for the progress bar
+   */
+  async doPromarkCalibration(lens?: JobLens, taskTime?: number) {
+    // the Promark dialogs handle the door-opened error themselves
+    await this.doCalibration({ lens, silent: true, taskTime });
   }
 
   // fs functions
@@ -1606,13 +1740,15 @@ class DeviceMaster {
     return controlSocket.addTask(controlSocket.setDeviceSetting, name, value);
   }
 
-  async setField(worksize: number, fieldData: Field = defaultField) {
+  /** Swiftray refuses lens writes while a job is starting or a laser job is running: check `success`. */
+  async setField(worksize: number, fieldData: Field = defaultField): Promise<LensWriteResult> {
     const controlSocket = await this.getControl();
 
     return controlSocket.addTask(controlSocket.setField, worksize, fieldData);
   }
 
-  async setGalvoParameters(data: GalvoParameters) {
+  /** Refused like `setField` while a job is starting or a laser job is running. */
+  async setGalvoParameters(data: GalvoParameters): Promise<LensWriteResult> {
     const controlSocket = await this.getControl();
     const laserSource = getPromarkLaserSource(getPromarkInfo().laserType);
 
@@ -1630,6 +1766,19 @@ class DeviceMaster {
 
     return controlSocket.addTask(controlSocket.deviceInfoFlux);
   }
+
+  /** null when the status cannot be read, so the caller falls back to its usual behaviour */
+  private getPromarkStatusId = async (): Promise<null | number> => {
+    try {
+      const { st_id } = await this.getReport();
+
+      return st_id;
+    } catch (error) {
+      console.warn('Failed to read the Promark status', error);
+
+      return null;
+    }
+  };
 
   async getReport() {
     const controlSocket = await this.getControl();
@@ -1726,6 +1875,10 @@ class DeviceMaster {
     return res;
   }
 
+  async setPoseCheck(enabled: boolean) {
+    return this.currentDevice!.camera!.setPoseCheck(enabled);
+  }
+
   async setFisheyePerspectiveGrid(data: PerspectiveGrid) {
     const res = await this.currentDevice!.camera!.setFisheyePerspectiveGrid(data);
 
@@ -1747,6 +1900,7 @@ class DeviceMaster {
   async takeOnePicture({ dpmm, timeout = 30, useLowResolution = false }: TakePictureOptions = {}): Promise<null | {
     imgBlob?: Blob;
     needCameraCableAlert?: boolean;
+    pose?: CameraPose;
   }> {
     const startTime = Date.now();
     const cameraFishEyeSetting = this.currentDevice!.camera?.getFisheyeSetting();
@@ -1786,6 +1940,11 @@ class DeviceMaster {
 
           if (cameraFishEyeSetting.levelingData) {
             await this.setFisheyeLevelingData(cameraFishEyeSetting.levelingData);
+          }
+
+          // A new camera connection starts without the check; the next shots would carry no pose verdict
+          if (cameraFishEyeSetting.poseCheck) {
+            await this.setPoseCheck(true);
           }
         }
       }
@@ -1881,6 +2040,13 @@ class DeviceMaster {
 
   public adjustZAxis = async (z: number) => {
     const blob: Blob = new Blob([`M103\nM3\nM102\nZ${z}\nM2\n`]);
+
+    await this.go(blob);
+  };
+
+  public adjustAAxis = async (a: number) => {
+    // the A position restarts from 0 with every M3, so A is the distance of this move
+    const blob: Blob = new Blob([`M103\nM3\nM101\nA${a}\nM2\n`]);
 
     await this.go(blob);
   };

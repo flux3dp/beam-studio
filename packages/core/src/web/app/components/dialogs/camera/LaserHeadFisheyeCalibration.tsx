@@ -3,20 +3,26 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { bb2PnPPoints, getRegionPreviewGrid, hx2GalvoPnPPoints } from '@core/app/constants/fisheyeCameraConstants';
+import { cameraCalibrationApi } from '@core/helpers/api/camera-calibration';
 import { setFisheyeConfig } from '@core/helpers/camera-calibration-helper';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { checkHexa2GalvoDev } from '@core/helpers/checkFeature';
 import { ensureGalvoHeadDisconnected } from '@core/helpers/device/galvoLaserMode';
 import deviceMaster from '@core/helpers/device-master';
+import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import useI18n from '@core/helpers/useI18n';
 import type { FisheyeCameraParametersV3, FisheyeCameraParametersV3Cali } from '@core/interfaces/FisheyePreview';
 
 import styles from './Calibration.module.scss';
+import autoLocateMarks from './common/autoLocateMarks';
 import ChArUco from './common/ChArUco';
 import CheckPnP from './common/CheckPnP';
 import downloadCalibrationFile from './common/downloadCalibrationFile';
 import Instruction from './common/Instruction';
 import moveLaserHead from './common/moveLaserHead';
+import ProcessingDialog from './common/ProcessingDialog';
+import showHighResidualAlert from './common/showHighResidualAlert';
+import showNotEnoughMarksAlert from './common/showNotEnoughMarksAlert';
 import SolvePnP from './common/SolvePnP';
 
 /* eslint-disable perfectionist/sort-enums */
@@ -27,6 +33,8 @@ enum Steps {
   SOLVE_PNP_INSTRUCTION = 4,
   SOLVE_PNP = 5,
   CHECK_PNP = 6,
+  // out of sequence on purpose: the manual steps 4 and 5 remain for a backend without the auto commands
+  AUTO_SOLVE_PNP = 7,
 }
 /* eslint-enable perfectionist/sort-enums */
 
@@ -35,6 +43,8 @@ interface Props {
   isAdvanced: boolean;
   isOblique?: boolean;
   onClose: (completed?: boolean) => void;
+  /** close this dialog and start over in advanced mode */
+  onSwitchToAdvanced: () => void;
 }
 
 const PROGRESS_ID = 'laser-head-fisheye-calibration';
@@ -71,6 +81,19 @@ interface LaserHeadCalibrationProfile {
   pnpPoints: Points;
 }
 
+/**
+ * Exposure rounds of the automatic step, one photo each, stopping at the first that completes the 8 marks.
+ * One fbb2 finds them in a single photo from 100 to 800 in a lit room and from 400 to 3200 with only the
+ * machine's own light, so 500 serves both; 125 is for a brighter room, 2000 for a unit with weaker lighting,
+ * and 50 is the camera's minimum. Above the range marks wash out and stray blobs multiply, so the long
+ * exposure comes after the short one. Not measured on fhx2rf yet.
+ */
+const EXPOSURE_ROUNDS = [[500], [125], [2000], [50]] as const;
+/**
+ * Residual limit for the 8 marks, mm. A homography through 8 points absorbs most of one wrong mark: correct
+ * matches measured 0.03 to 0.10, one mark off by 1 mm gives 0.15 to 0.31.
+ */
+const R_MAX_MM = 0.2;
 // TODO: test on different devices
 const BB2_IMAGE_POINTS: Points = [
   [2000, 1716],
@@ -155,7 +178,13 @@ const profiles: Record<string, LaserHeadCalibrationProfile> = {
  * LaserHeadFisheye
  * calibration the fisheye camera on the laser head (Beambox II, HEXA RF, HEXA G)
  */
-const LaserHeadFisheyeCalibration = ({ currentData, isAdvanced, isOblique, onClose }: Props): React.JSX.Element => {
+const LaserHeadFisheyeCalibration = ({
+  currentData,
+  isAdvanced,
+  isOblique,
+  onClose,
+  onSwitchToAdvanced,
+}: Props): React.JSX.Element => {
   const lang = useI18n();
   const tCali = lang.calibration;
   const calibratingParam = useRef<FisheyeCameraParametersV3Cali>(currentData ?? {});
@@ -267,6 +296,11 @@ const LaserHeadFisheyeCalibration = ({ currentData, isAdvanced, isOblique, onClo
     },
     [holdHead, profile, releaseHead, tCali],
   );
+  // whether the pose came from the automatic step, to know where Back leads from CHECK_PNP
+  const isAutoSolved = useRef(false);
+  // where the manual step starts from when it is chosen after the automatic one came up short
+  const manualInitialPoints = useRef<Array<[number, number]> | undefined>(undefined);
+  const isUnmounted = useIsUnmounted();
 
   if (step === Steps.PRE_CHESSBOARD) {
     return (
@@ -392,7 +426,7 @@ const LaserHeadFisheyeCalibration = ({ currentData, isAdvanced, isOblique, onClo
 
         if (!res) return;
 
-        setStep(Steps.SOLVE_PNP_INSTRUCTION);
+        setStep(Steps.AUTO_SOLVE_PNP);
       } catch (err) {
         console.error(err);
       } finally {
@@ -495,6 +529,119 @@ const LaserHeadFisheyeCalibration = ({ currentData, isAdvanced, isOblique, onClo
     );
   }
 
+  if (step === Steps.AUTO_SOLVE_PNP) {
+    return (
+      <ProcessingDialog
+        onClose={onClose}
+        onNext={() => {}}
+        process={async () => {
+          // the progress dialog's Cancel: the capture stops before its next photo
+          let cancelled = false;
+
+          try {
+            progressCaller.openSteppingProgress({
+              id: PROGRESS_ID,
+              message: tCali.auto_solve_pnp_locating,
+              onCancel: () => {
+                cancelled = true;
+              },
+              showTips: true,
+            });
+
+            let located: Awaited<ReturnType<typeof autoLocateMarks>>;
+            let pose: Awaited<ReturnType<typeof cameraCalibrationApi.solvePnPCalculate>> | undefined;
+
+            try {
+              located = await autoLocateMarks({
+                cameraIndex: 0,
+                exposureRounds: EXPOSURE_ROUNDS,
+                isCancelled: () => isUnmounted.current || cancelled,
+                onProgress: (taken, total) => progressCaller.update(PROGRESS_ID, { percentage: (taken / total) * 100 }),
+                params: calibratingParam.current,
+                refPoints: profile.pnpPoints,
+                rMax: R_MAX_MM,
+              });
+
+              if (located.success) pose = await cameraCalibrationApi.solvePnPCalculate(0, located.points, profile.pnpPoints);
+            } finally {
+              progressCaller.popById(PROGRESS_ID);
+            }
+
+            if (isUnmounted.current) return;
+
+            // also when the marks were found already: nothing of this run is kept
+            if (cancelled) {
+              setStep(Steps.PUT_PAPER);
+
+              return;
+            }
+
+            isAutoSolved.current = false;
+
+            if (!located.success) {
+              // backend without the commands: the manual steps still work
+              if (located.reason === 'UNSUPPORTED') {
+                setStep(Steps.SOLVE_PNP_INSTRUCTION);
+
+                return;
+              }
+
+              setStep(Steps.PUT_PAPER);
+
+              if (located.reason === 'NOT_ENOUGH_MARKS') {
+                showNotEnoughMarksAlert({
+                  found: located.matched ?? 0,
+                  onManual: () => {
+                    if (isUnmounted.current) return;
+
+                    manualInitialPoints.current = located.initialPoints;
+                    setStep(Steps.SOLVE_PNP_INSTRUCTION);
+                  },
+                  total: profile.pnpPoints.length,
+                });
+              } else {
+                alertCaller.popUpError({ message: `${tCali.failed_to_calibrate_with_pictures} (${located.reason})` });
+              }
+
+              return;
+            }
+
+            if (!pose?.success) throw new Error('solvePnPCalculate failed');
+
+            const { rvec, tvec } = pose.data;
+            const applyResult = () => {
+              if (isUnmounted.current) return;
+
+              isAutoSolved.current = true;
+              updateParam({ rvec, tvec });
+              setStep(Steps.CHECK_PNP);
+            };
+
+            if (!located.highResidual) {
+              applyResult();
+
+              return;
+            }
+
+            // rest on the paper step before the alert opens (see showHighResidualAlert)
+            setStep(Steps.PUT_PAPER);
+            showHighResidualAlert({
+              isAdvanced,
+              onContinue: applyResult,
+              onRecapture: () => setStep(Steps.PRE_CHESSBOARD),
+              onSwitchToAdvanced,
+            });
+          } catch (error) {
+            // never leave this step spinning: the paper step can start it again
+            console.error('Auto solve pnp failed', error);
+            alertCaller.popUpError({ message: tCali.failed_to_calibrate_with_pictures });
+            setStep(Steps.PUT_PAPER);
+          }
+        }}
+      />
+    );
+  }
+
   if (step === Steps.SOLVE_PNP_INSTRUCTION) {
     return (
       <Instruction
@@ -520,6 +667,7 @@ const LaserHeadFisheyeCalibration = ({ currentData, isAdvanced, isOblique, onClo
         defaultPoints={isCameraOblique ? profile.imagePoints.oblique : profile.imagePoints.plain}
         dh={0}
         hasNext
+        initialPoints={manualInitialPoints.current}
         initPoseWithDefaultPoints={isAdvanced}
         onBack={() => setStep(Steps.SOLVE_PNP_INSTRUCTION)}
         onClose={onClose}
@@ -547,7 +695,7 @@ const LaserHeadFisheyeCalibration = ({ currentData, isAdvanced, isOblique, onClo
         cameraOptions={{ index: 0 }}
         dh={0}
         grid={grid}
-        onBack={() => setStep(Steps.SOLVE_PNP)}
+        onBack={() => setStep(isAutoSolved.current ? Steps.PUT_PAPER : Steps.SOLVE_PNP)}
         onClose={onClose}
         onNext={async () => {
           const param: FisheyeCameraParametersV3 = {

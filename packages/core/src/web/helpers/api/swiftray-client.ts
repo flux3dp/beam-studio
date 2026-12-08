@@ -26,7 +26,7 @@ import communicator from '@core/implementations/communicator';
 import type { SwiftrayConvertType, TPromarkFramingOpt } from '@core/interfaces/IControlSocket';
 import type { FirmwareType, IDeviceDetailInfo, IDeviceInfo, IReport } from '@core/interfaces/IDevice';
 import type { IWrappedSwiftrayTaskFile } from '@core/interfaces/IWrappedFile';
-import type { ButtonState } from '@core/interfaces/Promark';
+import type { ButtonState, LensWriteResult } from '@core/interfaces/Promark';
 
 interface ErrorObject {
   code: number;
@@ -96,6 +96,9 @@ const blobToBase64 = (blob: Blob): Promise<string> =>
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(blob);
   });
+
+/** Same as the ghost connect timeout (control.ts CONNECTION_TIMEOUT); the connecting progress closes at 30 s too */
+const CONNECT_TIMEOUT_MS = 30_000;
 
 class SwiftrayClient extends EventEmitter {
   private socket?: WebSocket; // The websocket here is the browser websocket, not wrapped FLUX websocket
@@ -271,15 +274,20 @@ class SwiftrayClient extends EventEmitter {
     action: string,
     params?: any,
     handlers?: Array<{ handler: (data: any) => void; type: string }>,
+    /** Reject after this long without a 'callback', for requests Swiftray may never answer while its socket stays open */
+    timeout?: number,
   ): Promise<T> {
     const eventListeners: Array<{ listener: (data: any) => void; type: string }> = [];
     const id = Math.random().toString(36).substr(2, 9);
+    let timer: NodeJS.Timeout | undefined;
 
     try {
       return await new Promise<T>((resolve, reject) => {
         const payload = { action, id, params };
 
         this.pending.set(id, reject);
+
+        if (timeout) timer = setTimeout(() => reject(new Error(`Swiftray ${action} timeout`)), timeout);
 
         if (this.readyState !== WebSocket.OPEN && action !== 'list') {
           MessageCaller.openMessage({
@@ -346,6 +354,7 @@ class SwiftrayClient extends EventEmitter {
         this.addListener('callback', callback);
       });
     } finally {
+      clearTimeout(timer);
       this.pending.delete(id);
       eventListeners.forEach(({ listener, type }) => {
         this.removeListener(type, listener);
@@ -583,11 +592,20 @@ class SwiftrayClient extends EventEmitter {
   public async connectDevice(port: string): Promise<{ error?: ErrorObject; success: boolean }> {
     this.port = port;
 
-    return this.action(`/devices/${port}`, 'connect');
+    return this.action(`/devices/${port}`, 'connect', undefined, undefined, CONNECT_TIMEOUT_MS);
   }
 
-  public async startTask(taskTime?: number): Promise<{ error?: ErrorObject; success: boolean }> {
-    return this.action(`/devices/${this.port}`, 'start', { taskTime });
+  /**
+   * `lens`: applied by Swiftray in the same request, right before the job starts; `scanahead` and
+   * `correction` are the params of setScanaheadParams and setCorrection. With it, the answer is
+   * `success: false` (error JOB_RUNNING / LENS_REJECTED / START_FAILED) when nothing was started. A
+   * Swiftray that does not know the field ignores it and starts as usual.
+   */
+  public async startTask(
+    taskTime?: number,
+    lens?: { correction: Record<string, number | string>; scanahead: Record<string, number> },
+  ): Promise<{ error?: ErrorObject | string; success: boolean }> {
+    return this.action(`/devices/${this.port}`, 'start', { lens, taskTime });
   }
 
   public async pauseTask(): Promise<{ error?: ErrorObject; success: boolean }> {
@@ -610,11 +628,13 @@ class SwiftrayClient extends EventEmitter {
     return this.action(`/devices/${this.port}`, 'setParam', { name, value });
   }
 
-  public async setScanaheadParams(params: Record<string, number>): Promise<boolean> {
+  /** Refused, with `success: false`, while a job is starting or a laser job is running. */
+  public async setScanaheadParams(params: Record<string, number>): Promise<LensWriteResult> {
     return this.action(`/devices/${this.port}`, 'setScanaheadParams', params);
   }
 
-  public async setDeviceCorrection(data: Record<string, number | string>): Promise<boolean> {
+  /** Refused, with `success: false`, while a job is starting or a laser job is running. */
+  public async setDeviceCorrection(data: Record<string, number | string>): Promise<LensWriteResult> {
     return this.action(`/devices/${this.port}`, 'setCorrection', data);
   }
 
@@ -681,10 +701,14 @@ class SwiftrayClient extends EventEmitter {
     return this.action(`/devices/${this.port}`, 'getPreview');
   }
 
-  public async startFraming(opt?: TPromarkFramingOpt): Promise<void> {
+  /** `lens`: as in `startTask`, applied in the request that starts the red light run. */
+  public async startFraming(
+    opt?: TPromarkFramingOpt,
+    lens?: { correction: Record<string, number | string>; scanahead: Record<string, number> },
+  ): Promise<{ error?: string; success: boolean }> {
     const { width } = getWorkarea('fpm1');
 
-    return this.action(`/devices/${this.port}`, 'startFraming', { ...opt, width });
+    return this.action(`/devices/${this.port}`, 'startFraming', { ...opt, lens, width });
   }
 
   public async stopFraming(): Promise<void> {

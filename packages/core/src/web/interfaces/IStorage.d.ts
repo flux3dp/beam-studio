@@ -11,7 +11,7 @@ import type { MachineMaintenanceRecord } from '@core/helpers/maintenance/records
 import type { IRecord as RatingRecord } from '@core/helpers/rating-helper';
 
 import type { AutoSaveConfig } from './AutoSaveConfig';
-import type { IDefaultFont } from './IFont';
+import type { IDefaultFont, WebFontCatalogEntry } from './IFont';
 import type { Preset } from './ILayerConfig';
 import type { BeamboxPreference } from './Preference';
 import type { PromarkStore } from './Promark';
@@ -104,6 +104,8 @@ export interface Storage {
   'sentry-send-devices'?: Record<string, string>;
   /** machine serial list that should not ask for linking */
   skip_machine_linking?: string[];
+  /** Last good flux-id web font catalog, read synchronously at startup (remote-web-font-catalog PRD §8.1) */
+  'web-font-catalog'?: { fetchedAt: number; fonts: WebFontCatalogEntry[] };
   /** Record if a Yongli device default delay table has been written */
   'yongli-written-serials': string[];
 }

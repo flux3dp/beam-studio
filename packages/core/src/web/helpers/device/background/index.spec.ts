@@ -144,6 +144,9 @@ describe('backgroundTasks', () => {
     expect(backgroundTasks.isCurrent(task)).toBe(false);
     mockDeviceMaster.currentDevice = { info: { serial: 'A' } };
     expect(backgroundTasks.isCurrent(task)).toBe(true);
+    // no control socket: a tick's command would reconnect with the connecting progress; wait for reselect instead
+    mockDeviceMaster.currentControlMode = null;
+    expect(backgroundTasks.isCurrent(task)).toBe(false);
   });
 
   describe('yieldTo', () => {
@@ -186,6 +189,16 @@ describe('backgroundTasks', () => {
       expect(log).toEqual([]);
     });
 
+    test('a busy task that is cheap to stop is aborted without asking', async () => {
+      const task = setup();
+
+      task.busy = true;
+      task.busyMessage = () => null;
+      expect(await backgroundTasks.yieldTo(deviceA)).toBe(true);
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(log).toEqual(['abort promark-button']);
+    });
+
     test('closes the prompt and continues when the task finishes before an answer', async () => {
       jest.useFakeTimers();
 
@@ -204,6 +217,80 @@ describe('backgroundTasks', () => {
       expect(await result).toBe(true);
       expect(log).toEqual([]);
       jest.useRealTimers();
+    });
+
+    test('waits for a background select still connecting, so the caller selects after it', async () => {
+      jest.useFakeTimers();
+      setup();
+      mockDeviceMaster.select.mockClear();
+      // a foreground flow moved deviceMaster to B; the next tick reselects A
+      mockDeviceMaster.currentDevice = { info: { serial: 'B' } };
+      mockDeviceMaster.available = [{ uuid: 'a' }];
+
+      let finishSelect = () => {};
+
+      mockDeviceMaster.select.mockImplementation(() => new Promise<void>((resolve) => (finishSelect = resolve)));
+      await jest.advanceTimersByTimeAsync(5000);
+      expect(mockDeviceMaster.select).toHaveBeenCalledTimes(1);
+
+      let yielded = false;
+
+      backgroundTasks.yieldTo(deviceB).then(() => (yielded = true));
+      await jest.advanceTimersByTimeAsync(0);
+      expect(yielded).toBe(false);
+
+      finishSelect();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(yielded).toBe(true);
+      jest.useRealTimers();
+    });
+
+    test('a second background select waits for the first and stays tracked after it', async () => {
+      const task = makeTask('promark-button', log);
+      const finish: Array<() => void> = [];
+
+      mockDeviceMaster.select.mockImplementation(() => new Promise<void>((resolve) => finish.push(resolve)));
+      backgroundTasks.register(task);
+      // top bar A → B while A still connects
+      backgroundTasks.setDevice(deviceA);
+      backgroundTasks.setDevice(deviceB);
+      await Promise.resolve();
+      expect(mockDeviceMaster.select).toHaveBeenCalledTimes(1);
+      expect(mockDeviceMaster.select).toHaveBeenCalledWith(deviceA, { silent: true });
+
+      let yielded = false;
+
+      backgroundTasks.yieldTo(deviceA).then(() => (yielded = true));
+      finish[0]();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockDeviceMaster.select).toHaveBeenLastCalledWith(deviceB, { silent: true });
+      expect(yielded).toBe(false);
+
+      finish[1]();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(yielded).toBe(true);
+    });
+
+    test('a select chained while yieldTo already waits is waited for too', async () => {
+      const task = makeTask('promark-button', log);
+      const finish: Array<() => void> = [];
+
+      mockDeviceMaster.select.mockImplementation(() => new Promise<void>((resolve) => finish.push(resolve)));
+      backgroundTasks.register(task);
+      backgroundTasks.setDevice(deviceA);
+
+      let yielded = false;
+
+      backgroundTasks.yieldTo(deviceA).then(() => (yielded = true));
+      // top bar A → B while the foreground action waits
+      backgroundTasks.setDevice(deviceB);
+      finish[0]();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(yielded).toBe(false);
+
+      finish[1]();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(yielded).toBe(true);
     });
   });
 

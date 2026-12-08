@@ -24,6 +24,7 @@ import autoSaveHelper from '@core/helpers/auto-save-helper';
 import { registerAutoFullAreaPreview } from '@core/helpers/device/camera/autoFullAreaPreview';
 import { registerPromarkButtonHandler } from '@core/helpers/device/promark/promark-button-handler';
 import registerPromarkInfoListener from '@core/helpers/device/promark/registerPromarkInfoListener';
+import { refreshWebFontCatalog } from '@core/helpers/fonts/fontHelper';
 import { initializeAllFonts } from '@core/helpers/fonts/fontInitialization';
 import i18n from '@core/helpers/i18n';
 import {
@@ -47,10 +48,15 @@ class BeamboxInit {
       const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
       const isEn = navigator.language.slice(0, 2).toLocaleLowerCase() === 'en';
 
-      if (timeZone.startsWith('America') && isEn) {
+      // timeZone can be undefined (e.g. unrecognized OS time zone), which crashed startup
+      if (timeZone?.startsWith('America') && isEn) {
         setStorage('default-units', 'inches');
       }
     }
+
+    // Fonts published in flux-id after this build: fetched once per start, merged into the lists when it arrives.
+    // Started first so the startup scan of the open file can wait for it (remote-web-font-catalog PRD §8.3).
+    refreshWebFontCatalog();
 
     // Initialize all fonts (local, Google, web) early in the startup process
     const activeLang = i18n.getActiveLang();

@@ -21,8 +21,6 @@ const DOOR_POLL_MS = 500;
 const OPEN_MIN_MS = 2000;
 /** fbm2: wait this long after the close; reopening in between cancels */
 const CLOSE_DELAY_MS = 1000;
-/** fbb2/fhx2rf: a photo must have finished this long before the close to count as taken with the lid open */
-const SETTLE_MS = 1500;
 const KEEP_PHOTOS = 4;
 const LOOP_GUARD_MS = 200;
 const LOOP_ERROR_MS = 1000;
@@ -32,18 +30,17 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 interface Photo {
   finishedAt: number;
+  /** fluxghost saw the camera at its calibrated pose, i.e. the lid at its stop (pose-check PRD) */
+  poseOk: boolean;
   url: string;
 }
 
 /**
- * Newest photo finished SETTLE_MS before the close, else the newest one finished while the door still read open
- * (`lastOpenAt`): a photo in flight at the close finishes after it and shows the closed lid
+ * Newest pose-OK photo finished while the door still read open (`lastOpenAt`); a photo in flight at the close
+ * finishes after it and can show the closed lid. None → nothing is drawn: a rejected photo is never a best effort.
  */
-export const pickPhoto = (photos: Photo[], closedAt: number, lastOpenAt: number): Photo | undefined => {
-  const whileOpen = photos.filter(({ finishedAt }) => finishedAt <= lastOpenAt);
-
-  return [...whileOpen].reverse().find(({ finishedAt }) => finishedAt <= closedAt - SETTLE_MS) ?? whileOpen.at(-1);
-};
+export const pickPhoto = (photos: Photo[], lastOpenAt: number): Photo | undefined =>
+  [...photos].reverse().find(({ finishedAt, poseOk }) => poseOk && finishedAt <= lastOpenAt);
 
 /** Captures a full-area photo when the user closes the machine door (docs/prd/auto-full-area-preview.md) */
 class AutoFullAreaPreview implements BackgroundTask {
@@ -65,16 +62,22 @@ class AutoFullAreaPreview implements BackgroundTask {
   private aborted = false;
   /** Why the last tick skipped polling; logged only when it changes */
   private pauseReason = '';
+  /** Polls failed in a row; only the first is logged, then the recovery */
+  private doorFailures = 0;
+  /** Bumped by stop(): a poll still in flight from before belongs to the old session (maybe another machine) */
+  private session = 0;
 
   isEnabled = ({ device, mode, workarea }: BackgroundContext): boolean =>
     mode === CanvasMode.Draw &&
     workarea === device?.model &&
-    useGlobalPreferenceStore.getState()['auto-full-area-preview'] &&
+    !!useGlobalPreferenceStore.getState()['auto-full-area-preview'] &&
     !useDocumentStore.getState()['enable-job-origin'];
 
   isBusy = (): boolean => this.capture !== null;
 
-  busyMessage = (): string => i18n.lang.message.auto_preview.abort_to_continue;
+  /** Only the fbm2 capture has a raw-mode move in flight; the open-lid loop just stops asking for frames */
+  busyMessage = (): null | string =>
+    this.device?.model === 'fbm2' ? i18n.lang.message.auto_preview.abort_to_continue : null;
 
   /** Waits for the in-flight step (raw commands must not interleave), then ends without drawing */
   abort = async (): Promise<void> => {
@@ -94,8 +97,10 @@ class AutoFullAreaPreview implements BackgroundTask {
     if (this.timer) clearInterval(this.timer);
 
     this.timer = null;
+    this.session += 1;
     this.openedAt = null;
     this.armedAt = null;
+    this.doorFailures = 0;
 
     if (this.capture) this.abort();
   };
@@ -128,10 +133,19 @@ class AutoFullAreaPreview implements BackgroundTask {
     if (pauseReason) return;
 
     this.polling = true;
+
+    const { session } = this;
+
     try {
       const sentAt = Date.now();
       const { value } = await deviceMaster.getDoorOpen();
       const now = Date.now();
+
+      if (session !== this.session) return;
+
+      if (this.doorFailures) log(`getDoorOpen recovered after ${this.doorFailures} failures`);
+
+      this.doorFailures = 0;
 
       // A slow answer means the control queue was busy; the door state is as of `now`, not `sentAt`
       if (now - sentAt > DOOR_POLL_MS) log(`getDoorOpen took ${now - sentAt}ms`);
@@ -140,7 +154,12 @@ class AutoFullAreaPreview implements BackgroundTask {
 
       this.onDoor(value === '1', now);
     } catch (error) {
-      log('getDoorOpen failed', error);
+      if (session !== this.session) return;
+
+      // A socket that keeps erroring would otherwise print every tick
+      if (this.doorFailures === 0) log('getDoorOpen failed', error);
+
+      this.doorFailures += 1;
     } finally {
       this.polling = false;
     }
@@ -205,7 +224,9 @@ class AutoFullAreaPreview implements BackgroundTask {
       return false;
     }
 
-    return canTouchMachine(this);
+    // The task is busy from startCapture on, so a foreground yieldTo during this pre-flight calls abort(): nothing
+    // has touched the machine yet, and nothing should
+    return (await canTouchMachine(this)) && !this.aborted;
   };
 
   private captureFbm2 = async (): Promise<void> => {
@@ -276,12 +297,25 @@ class AutoFullAreaPreview implements BackgroundTask {
       // Height 0 assumes the material is focused; reading it would need raw mode
       await deviceMaster.setFisheyeObjectHeight(0);
 
+      // Without the verdict no photo can be trusted: end as without a calibration (pose-check PRD S5)
+      if (!(await deviceMaster.setPoseCheck(true))) {
+        log('pose check unavailable');
+
+        return;
+      }
+
       while (this.closedAt === null && !this.aborted) {
         try {
-          const { imgBlob } = (await deviceMaster.takeOnePicture({ timeout: 5 })) ?? {};
+          const { imgBlob, pose } = (await deviceMaster.takeOnePicture({ timeout: 5 })) ?? {};
 
           if (imgBlob) {
-            photos.push({ finishedAt: Date.now(), url: URL.createObjectURL(imgBlob) });
+            const poseOk = pose?.ok === true;
+
+            log(
+              `photo ${poseOk ? 'pose ok' : 'pose no'}: left ${pose?.left ?? '-'} right ${pose?.right ?? '-'}, ` +
+                `expected ${pose?.expected_left ?? '-'} / ${pose?.expected_right ?? '-'}`,
+            );
+            photos.push({ finishedAt: Date.now(), poseOk, url: URL.createObjectURL(imgBlob) });
 
             if (photos.length > KEEP_PHOTOS) URL.revokeObjectURL(photos.shift()!.url);
           }
@@ -298,10 +332,12 @@ class AutoFullAreaPreview implements BackgroundTask {
       deviceMaster.disconnectCamera();
     }
 
-    const picked =
-      this.aborted || this.closedAt === null ? undefined : pickPhoto(photos, this.closedAt, this.lastOpenAt);
+    const picked = this.aborted || this.closedAt === null ? undefined : pickPhoto(photos, this.lastOpenAt);
 
-    log(`${photos.length} photos, picked ${picked ? `${this.closedAt! - picked.finishedAt}ms before close` : 'none'}`);
+    log(
+      `${photos.length} photos, picked ${picked ? `${this.closedAt! - picked.finishedAt}ms before close` : 'none'}` +
+        (!picked && !this.aborted && photos.length ? ' (no pose-ok photo)' : ''),
+    );
     photos.forEach((photo) => photo !== picked && URL.revokeObjectURL(photo.url));
 
     if (!picked) return;

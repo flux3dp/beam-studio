@@ -31,7 +31,10 @@ class BackgroundTasks {
   private ctx: BackgroundContext | null = null;
   /** `winner>loser` pairs already reported */
   private warned = new Set<string>();
-  private isReselecting = false;
+  /** The manager's own select still connecting; a foreground select must not race it (yieldTo waits) */
+  private selecting: null | Promise<void> = null;
+  /** Counts foreground actions (yieldTo calls); canTouchMachine's pre-flight is void if it changed while awaiting */
+  foregroundActions = 0;
 
   /**
    * Subscribe on first use instead of at import: check-device-status imports this module, and reading
@@ -78,24 +81,36 @@ class BackgroundTasks {
     this.refresh();
   };
 
-  /** True when deviceMaster currently talks to the machine the task was started on */
+  /**
+   * True when deviceMaster currently talks to the machine the task was started on. False without a control socket:
+   * a command would go through getControl() → reconnect(), which is not silent, so the tick waits for reselect
+   */
   isCurrent = (task: BackgroundTask): boolean => {
     const device = this.running.get(task.id);
 
-    return Boolean(device) && deviceMaster.currentDevice?.info.serial === device!.serial;
+    return (
+      Boolean(device) &&
+      deviceMaster.currentDevice?.info.serial === device!.serial &&
+      deviceMaster.currentControlMode !== null
+    );
   };
 
   /**
-   * Called by checkDeviceStatus before a foreground machine action. A busy task on another machine is
-   * aborted silently; on the same machine the user confirms first. Resolves false when the user declines.
+   * Called by getDevice and checkDeviceStatus before a foreground machine action. A busy task on another machine
+   * is aborted silently; on the same machine the user confirms first, unless the task says it is cheap to stop
+   * (busyMessage() null). Resolves false when the user declines.
    */
   yieldTo = async (device: IDeviceInfo): Promise<boolean> => {
+    this.foregroundActions += 1;
+
     for (const task of this.tasks) {
       const runningOn = this.running.get(task.id);
 
       if (!runningOn || !task.isBusy()) continue;
 
-      if (runningOn.uuid === device.uuid) {
+      const message = task.busyMessage ? task.busyMessage() : i18n.lang.message.device_is_used;
+
+      if (runningOn.uuid === device.uuid && message !== null) {
         const confirmed = await new Promise<boolean>((resolve) => {
           // The task keeps working behind the prompt; once it finishes there is nothing to stop, so the action goes on
           const watcher = setInterval(() => {
@@ -113,7 +128,7 @@ class BackgroundTasks {
           alertCaller.popUp({
             buttonType: alertConstants.YES_NO,
             id: YIELD_PROMPT_ID,
-            message: task.busyMessage?.() ?? i18n.lang.message.device_is_used,
+            message,
             onNo: () => answer(false),
             onYes: () => answer(true),
           });
@@ -127,6 +142,10 @@ class BackgroundTasks {
 
       await task.abort();
     }
+
+    // A background select that completes after the caller's own select would point deviceMaster back at the
+    // top-bar machine while the user works on another one. Loop: a top-bar change while waiting chains a new one
+    while (this.selecting) await this.selecting;
 
     return true;
   };
@@ -190,7 +209,7 @@ class BackgroundTasks {
     // Every running task targets the top-bar machine, so the first one tells which machine that is
     const device = this.running.values().next().value;
 
-    if (!device || this.isReselecting) return;
+    if (!device || this.selecting) return;
 
     // Same machine with a live socket: nothing to do. Without one (never connected, dropped or kicked), tasks wait
     // for this reconnect
@@ -206,22 +225,31 @@ class BackgroundTasks {
 
     if (!isQuiet || !isOnline) return;
 
-    this.isReselecting = true;
+    await this.select(device);
+  };
 
-    try {
+  /**
+   * Silent (no progress or error the user did not ask for), chained so two selects finish in order and only the last
+   * clears `selecting`. Not raced against a timer: a select given up here would still write currentDevice when it
+   * completes later, so both connects time out at the transport instead (control.ts, swiftray-client connectDevice)
+   */
+  private select = (device: IDeviceInfo): Promise<void> => {
+    const run = async () => {
       await deviceMaster.select(device, { silent: true });
-    } catch (error) {
-      console.warn('[backgroundTasks] reselect failed', error);
-    } finally {
-      this.isReselecting = false;
-    }
+    };
+    const promise: Promise<void> = (this.selecting ? this.selecting.then(run) : run())
+      .catch((error) => console.warn('[backgroundTasks] select failed', error))
+      .then(() => {
+        if (this.selecting === promise) this.selecting = null;
+      });
+
+    this.selecting = promise;
+
+    return promise;
   };
 
   private startTask = (task: BackgroundTask, device: IDeviceInfo): void => {
-    // Background selects never pop the connecting progress or a connection error the user did not ask for
-    if (deviceMaster.currentDevice?.info.serial !== device.serial) {
-      deviceMaster.select(device, { silent: true });
-    }
+    if (deviceMaster.currentDevice?.info.serial !== device.serial) this.select(device);
 
     this.running.set(task.id, device);
     task.start(device);
