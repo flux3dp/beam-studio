@@ -63,7 +63,6 @@ const devKeys = [
   'amAngleMap',
   'blendKWithCmy',
   'colorCurvesMap',
-  'minPadding',
   'nozzleMode',
   'nozzleOffsetX',
   'nozzleOffsetY',
@@ -235,8 +234,11 @@ const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel, 
     keys.push('ceZHighSpeed');
   }
 
-  // Backlash and OneWayEngraving of a high quality layer
-  if (workarea === 'fbm2' && highQuality && laserModules.has(module)) keys.push('backlash', 'oneWayEngraving');
+  // OneWayEngraving, Backlash and MinPadding of a high quality layer
+  // (hasHighQualitySettings in ConfigPanel/sideEffects)
+  if (workarea === 'fbm2' && highQuality && laserModules.has(module)) {
+    keys.push('oneWayEngraving', 'backlash', 'minPadding');
+  }
 
   return keys;
 };

@@ -707,6 +707,7 @@ const lang: ILang = {
         more: 'Gerenciar',
         multi_layer: 'Várias Camadas',
         one_way_engraving: 'Gravação unidirecional',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
         override_auto: 'Auto: %s mm',
         para_in_use: 'Este parâmetro está em uso.',
         parameters: 'Parâmetros',

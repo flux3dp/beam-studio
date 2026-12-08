@@ -707,6 +707,7 @@ const lang: ILang = {
         more: 'Quản lý',
         multi_layer: 'Nhiều lớp',
         one_way_engraving: 'Khắc một chiều',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
         override_auto: 'Auto: %s mm',
         para_in_use: 'Thông số này đang được sử dụng.',
         parameters: 'Thông số',

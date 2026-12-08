@@ -108,6 +108,13 @@ export const getHighQualityBacklash = (
 export const getHighQualityMinPadding = (workarea: WorkAreaModel, module: LayerModuleType): null | number =>
   workarea === 'fbm2' && laserModules.has(module) ? 20 : null;
 
+/**
+ * Whether a high quality layer has settings of its own on this model: one-way engraving, backlash
+ * and min padding, shown at the top of the advanced block instead of the dev block.
+ */
+export const hasHighQualitySettings = (workarea: WorkAreaModel, module: LayerModuleType): boolean =>
+  getHighQualityBacklash(workarea, 0, module) !== null;
+
 /** What the override side effects need to know about a layer, or about the panel state in the modal */
 export interface OverrideContext {
   highQuality: boolean;
@@ -152,7 +159,7 @@ export const getHighQualityChanges = (
   workarea: WorkAreaModel,
   module: LayerModuleType,
 ): ConfigChanges => {
-  if (highQuality || getHighQualityBacklash(workarea, 0, module) === null) return { highQuality };
+  if (highQuality || !hasHighQualitySettings(workarea, module)) return { highQuality };
 
   return {
     backlash: 0,

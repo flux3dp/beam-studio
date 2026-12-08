@@ -11,6 +11,7 @@ import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
+import isDev from '@core/helpers/is-dev';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './AdvancedBlock.module.scss';
@@ -20,9 +21,12 @@ import Backlash from './Backlash';
 import CurveEngravingZHighSpeed from './CurveEngravingZHighSpeed';
 import Diode from './Diode';
 import FocusBlock from './FocusBlock';
+import HighQualityBlock from './HighQualityBlock';
 import OneWayEngraving from './LaserDevOptions/OneWayEngraving';
 import LaserFrequencyBlock from './LaserFrequencyBlock';
+import MinPadding from './MinPadding';
 import RefreshIntervalBlock from './RefreshIntervalBlock';
+import { hasHighQualitySettings } from './sideEffects';
 import SingleColorBlock from './SingleColorBlock';
 import TextureBlock from './TextureBlock';
 
@@ -49,6 +53,21 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
   const contents = [];
 
   if (!printingModules.has(module.value)) {
+    if (laserModules.has(module.value) && (workarea === 'fhx2rf' || workarea === 'fbm2')) {
+      contents.push(<HighQualityBlock key="high-quality" type={type} />);
+
+      // Hidden for a selection that mixes high quality and normal layers (the merged value is
+      // true then): these blocks write to every selected layer, and a normal layer reads them too
+      if (highQuality.value && !highQuality.hasMultiValue && hasHighQualitySettings(workarea, module.value)) {
+        contents.push(
+          // the reverse switch stays a dev option
+          <OneWayEngraving key="one-way-engraving" showReverse={isDev()} type={type} />,
+          <Backlash key="backlash" type={type} />,
+          <MinPadding key="min-padding" type={type} />,
+        );
+      }
+    }
+
     if (hasCurveEngraving) {
       if (workareaObject.curveSpeedLimit?.zRegular) {
         contents.push(<CurveEngravingZHighSpeed key="curve-engraving-z-high-speed" type={type} />);
@@ -67,16 +86,6 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
 
     if (workarea !== 'fuv1') {
       contents.push(<TextureBlock key="texture-block" type={type} />);
-    }
-
-    // the backends use a high quality layer's own backlash on fbm2, and do not force one-way there.
-    // Hidden for a selection that mixes high quality and normal layers (the merged value is true
-    // then): these blocks write to every selected layer, and a normal layer reads one-way too
-    if (workarea === 'fbm2' && highQuality.value && !highQuality.hasMultiValue && laserModules.has(module.value)) {
-      contents.push(
-        <Backlash key="backlash" type={type} />,
-        <OneWayEngraving key="one-way-engraving" showReverse={false} type={type} />,
-      );
     }
 
     if (workareaObject.defaultLaserFrequency && module.value === LayerModule.LASER_UNIVERSAL) {

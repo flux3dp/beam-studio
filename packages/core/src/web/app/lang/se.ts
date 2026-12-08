@@ -707,6 +707,7 @@ const lang: ILang = {
         more: 'Hantera',
         multi_layer: 'Flera lager',
         one_way_engraving: 'Enkelriktad gravering',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
         override_auto: 'Auto: %s mm',
         para_in_use: 'Den här parametern används.',
         parameters: 'Parametrar',

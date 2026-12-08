@@ -709,6 +709,7 @@ export interface ILang {
         more: string;
         multi_layer: string;
         one_way_engraving: string;
+        one_way_engraving_desc: string;
         override_auto: string;
         para_in_use: string;
         parameters: string;

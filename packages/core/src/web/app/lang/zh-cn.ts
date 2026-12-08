@@ -707,6 +707,7 @@ const lang: ILang = {
         more: '管理',
         multi_layer: '多个图层',
         one_way_engraving: '单向雕刻',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
         override_auto: 'Auto: %s mm',
         para_in_use: '此参数已在使用中。',
         parameters: '選擇參數',

@@ -707,6 +707,7 @@ const lang: ILang = {
         more: 'Gestisci',
         multi_layer: 'Livelli multipli',
         one_way_engraving: 'Incisione unidirezionale',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
         override_auto: 'Auto: %s mm',
         para_in_use: 'Questo parametro è già in uso.',
         parameters: 'Parametri',

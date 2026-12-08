@@ -9,7 +9,7 @@ exports[`test HighQualityBlock should render correctly 1`] = `
       class="title"
       for="high_quality"
     >
-      High-Quality
+      Detailed Engraving
     </label>
     <span
       aria-label="question-circle"
@@ -67,7 +67,7 @@ exports[`test HighQualityBlock should render correctly when type is modal 1`] = 
       class="title"
       for="high_quality"
     >
-      High-Quality
+      Detailed Engraving
     </label>
     <span
       aria-label="question-circle"
@@ -149,7 +149,7 @@ exports[`test HighQualityBlock should render correctly when type is panel-item 1
     <div
       class="label"
     >
-      High-Quality
+      Detailed Engraving
     </div>
   </div>
 </div>
@@ -164,7 +164,7 @@ exports[`test HighQualityBlock should render correctly with multi-value 1`] = `
       class="title"
       for="high_quality"
     >
-      High-Quality
+      Detailed Engraving
     </label>
     <span
       aria-label="question-circle"

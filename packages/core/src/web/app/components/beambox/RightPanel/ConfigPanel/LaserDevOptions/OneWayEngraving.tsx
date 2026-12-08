@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from 'react';
 
-import { Switch } from 'antd';
+import { QuestionCircleOutlined } from '@ant-design/icons';
+import { Switch, Tooltip } from 'antd';
 import classNames from 'classnames';
 
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -48,6 +49,9 @@ const OneWayEngraving = ({ showReverse = true, type = 'default' }: Props) => {
         <label className={styles.title} htmlFor="one-way-engraving">
           {t.one_way_engraving}
         </label>
+        <Tooltip title={t.one_way_engraving_desc}>
+          <QuestionCircleOutlined className={styles.hint} />
+        </Tooltip>
         <Switch
           checked={oneWayEngraving.value}
           className={styles.switch}

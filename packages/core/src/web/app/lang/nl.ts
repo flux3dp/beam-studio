@@ -707,6 +707,7 @@ const lang: ILang = {
         more: 'Beheren',
         multi_layer: 'Meerdere lagen',
         one_way_engraving: 'Graveren in één richting',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
         override_auto: 'Auto: %s mm',
         para_in_use: 'Deze parameter wordt gebruikt.',
         parameters: 'Parameters',

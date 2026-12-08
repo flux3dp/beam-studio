@@ -707,6 +707,7 @@ const lang: ILang = {
         more: '관리',
         multi_layer: '다중 레이어',
         one_way_engraving: '일방향 조각',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
         override_auto: 'Auto: %s mm',
         para_in_use: '이 매개 변수가 사용 중입니다.',
         parameters: '파라미터',
