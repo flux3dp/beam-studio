@@ -30,11 +30,13 @@ const written = () => Object.fromEntries(mockWriteDataLayer.mock.calls.map(([, k
 describe('test getHighQualityBacklash', () => {
   it.each([
     [50, 0.08],
-    [100, 0.08],
-    [100.5, 0.16],
+    [99.9, 0.08],
+    [100, 0.16],
     [199.9, 0.16],
     [200, 0.24],
-    [750, 0.24],
+    [299.9, 0.24],
+    [300, 0.32],
+    [750, 0.32],
   ])('speed %s gives %s', (speed, expected) => {
     expect(getHighQualityBacklash('fbm2', speed, laser)).toBe(expected);
   });
@@ -42,7 +44,7 @@ describe('test getHighQualityBacklash', () => {
   it('is at least 0.1 for the 1064 module', () => {
     expect(getHighQualityBacklash('fbm2', 50, LayerModule.LASER_1064)).toBe(0.1);
     expect(getHighQualityBacklash('fbm2', 150, LayerModule.LASER_1064)).toBe(0.16);
-    expect(getHighQualityBacklash('fbm2', 300, LayerModule.LASER_1064)).toBe(0.24);
+    expect(getHighQualityBacklash('fbm2', 300, LayerModule.LASER_1064)).toBe(0.32);
   });
 
   it.each([
@@ -52,6 +54,7 @@ describe('test getHighQualityBacklash', () => {
     [true, false, laser, 500, 0.3],
     [false, true, laser, 50, 0.1],
     [false, true, laser, 150, 0.16],
+    [false, true, laser, 300, 0.32],
     [true, true, laser, 50, 0.08],
     [true, true, LayerModule.LASER_1064, 50, 0.1],
   ])('with 4C %s and 1064 %s, module %s at %s gives %s', (has4c, has1064, module, speed, expected) => {
@@ -118,7 +121,7 @@ describe('test override changes', () => {
     mockLayer({ highQuality: true, module: laser, speed: 300 });
     applyBacklashOverride(layer, true, 'fbm2', batchCmd);
     applyMinPaddingOverride(layer, true, 'fbm2', batchCmd);
-    expect(written()).toEqual({ backlash: 0.24, backlashOverride: true, minPadding: 20, minPaddingOverride: true });
+    expect(written()).toEqual({ backlash: 0.32, backlashOverride: true, minPadding: 20, minPaddingOverride: true });
     expect(mockWriteDataLayer).toHaveBeenLastCalledWith(layer, expect.anything(), expect.anything(), { batchCmd });
   });
 });
