@@ -7,7 +7,7 @@ import toggleFullColorLayer from '@core/helpers/layer/full-color/toggleFullColor
 import { getData, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { getDefaultPreset } from '@core/helpers/presets/preset-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
-import type { ConfigKey, PresetModel } from '@core/interfaces/ILayerConfig';
+import type { ConfigKey, ConfigKeyTypeMap, PresetModel } from '@core/interfaces/ILayerConfig';
 
 /**
  * Only rewrite keys whose value differs by dpi (per preset.dpiOverrides), so manual edits
@@ -82,9 +82,10 @@ export const applyFullColor = (layer: Element, fullcolor: boolean, batchCmd: IBa
 };
 
 /**
- * Recommended backlash (mm) for a high quality layer, or null when the model has none. On fbm2 the
- * backends use a high quality laser layer's own backlash instead of their speed-based default,
- * which is tuned for the normal acceleration.
+ * Default backlash (mm) the backends use for a high quality layer that does not override it, or
+ * null when the model has none of its own (the normal speed-based default applies then). Shown as
+ * the automatic value and filled in when the override is turned on.
+ * Keep in sync with get_backlash_compensation in fluxclient and Swiftray.
  * @param speed layer speed in mm/s
  */
 export const getHighQualityBacklash = (
@@ -94,19 +95,88 @@ export const getHighQualityBacklash = (
 ): null | number => {
   if (workarea !== 'fbm2' || !laserModules.has(module)) return null;
 
-  if (module === LayerModule.LASER_1064) return 0.1;
+  const value = speed <= 100 ? 0.08 : speed < 200 ? 0.16 : 0.24;
 
-  if (speed <= 100) return 0.08;
-
-  if (speed < 200) return 0.16;
-
-  return 0.24;
+  // the fixed 1064 value was not tuned for higher speeds, so it only acts as a floor
+  return module === LayerModule.LASER_1064 ? Math.max(value, 0.1) : value;
 };
 
 /**
- * Where a recommended backlash exists, a high quality layer carries its own backlash and one-way
- * setting, both only shown in the advanced block while high quality is on. Fill the recommended
- * backlash when turning it on; clear both when turning it off, so no hidden value keeps applying.
+ * Default min padding (mm) the backends use for a high quality layer, or null when the model has
+ * none of its own. Keep in sync with HIGH_QUALITY_MIN_PADDING in fluxclient and Swiftray.
+ */
+export const getHighQualityMinPadding = (workarea: WorkAreaModel, module: LayerModuleType): null | number =>
+  workarea === 'fbm2' && laserModules.has(module) ? 20 : null;
+
+/** What the override side effects need to know about a layer, or about the panel state in the modal */
+export interface OverrideContext {
+  highQuality: boolean;
+  module: LayerModuleType;
+  speed: number;
+}
+
+type ConfigChanges = Partial<ConfigKeyTypeMap>;
+
+/**
+ * Turning the backlash override on starts from the value the backends would use, off clears the
+ * value so nothing hidden is left on the layer.
+ */
+export const getBacklashOverrideChanges = (
+  enabled: boolean,
+  workarea: WorkAreaModel,
+  { highQuality, module, speed }: OverrideContext,
+): ConfigChanges => {
+  const auto = highQuality ? getHighQualityBacklash(workarea, speed, module) : null;
+
+  return { backlash: enabled ? (auto ?? 0) : 0, backlashOverride: enabled };
+};
+
+/** Same as getBacklashOverrideChanges, for the min padding override */
+export const getMinPaddingOverrideChanges = (
+  enabled: boolean,
+  workarea: WorkAreaModel,
+  { highQuality, module }: OverrideContext,
+): ConfigChanges => {
+  const auto = highQuality ? getHighQualityMinPadding(workarea, module) : null;
+
+  return { minPadding: enabled ? (auto ?? 0) : 0, minPaddingOverride: enabled };
+};
+
+/**
+ * Where a high quality layer has settings of its own (shown in the advanced block only while high
+ * quality is on), turning it off clears them, so no hidden value keeps applying. Turning it on
+ * needs nothing: the backends pick the defaults until an override is switched on.
+ */
+export const getHighQualityChanges = (
+  highQuality: boolean,
+  workarea: WorkAreaModel,
+  module: LayerModuleType,
+): ConfigChanges => {
+  if (highQuality || getHighQualityBacklash(workarea, 0, module) === null) return { highQuality };
+
+  return {
+    backlash: 0,
+    backlashOverride: false,
+    highQuality,
+    minPadding: 0,
+    minPaddingOverride: false,
+    oneWayEngraving: false,
+  };
+};
+
+const getOverrideContext = (layer: Element): OverrideContext => ({
+  highQuality: Boolean(getData(layer, 'highQuality')),
+  module: getData(layer, 'module') ?? LayerModule.LASER_UNIVERSAL,
+  speed: getData(layer, 'speed') ?? 0,
+});
+
+const writeChanges = (layer: Element, changes: ConfigChanges, batchCmd?: IBatchCommand): void => {
+  (Object.keys(changes) as ConfigKey[]).forEach((key) => {
+    writeDataLayer(layer, key, changes[key] as any, { batchCmd });
+  });
+};
+
+/**
  * A layer already in the requested state is left alone: in a mixed selection the switch turns
  * every layer off, and a normal layer's own backlash and one-way setting (dev options) must stay.
  */
@@ -116,16 +186,23 @@ export const applyHighQuality = (
   workarea: WorkAreaModel,
   batchCmd?: IBatchCommand,
 ): void => {
-  if (Boolean(getData(layer, 'highQuality')) === highQuality) return;
+  const context = getOverrideContext(layer);
 
-  writeDataLayer(layer, 'highQuality', highQuality, { batchCmd });
+  if (context.highQuality === highQuality) return;
 
-  const module = getData(layer, 'module');
-  const recommended = module ? getHighQualityBacklash(workarea, getData(layer, 'speed') ?? 0, module) : null;
-
-  if (recommended === null) return;
-
-  writeDataLayer(layer, 'backlash', highQuality ? recommended : 0, { batchCmd });
-
-  if (!highQuality) writeDataLayer(layer, 'oneWayEngraving', false, { batchCmd });
+  writeChanges(layer, getHighQualityChanges(highQuality, workarea, context.module), batchCmd);
 };
+
+export const applyBacklashOverride = (
+  layer: Element,
+  enabled: boolean,
+  workarea: WorkAreaModel,
+  batchCmd?: IBatchCommand,
+): void => writeChanges(layer, getBacklashOverrideChanges(enabled, workarea, getOverrideContext(layer)), batchCmd);
+
+export const applyMinPaddingOverride = (
+  layer: Element,
+  enabled: boolean,
+  workarea: WorkAreaModel,
+  batchCmd?: IBatchCommand,
+): void => writeChanges(layer, getMinPaddingOverrideChanges(enabled, workarea, getOverrideContext(layer)), batchCmd);

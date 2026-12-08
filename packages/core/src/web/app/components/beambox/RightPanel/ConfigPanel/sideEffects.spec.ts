@@ -10,11 +10,22 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
 jest.mock('@core/helpers/layer/full-color/toggleFullColorLayer', () => jest.fn());
 jest.mock('@core/helpers/presets/preset-helper', () => ({ getDefaultPreset: jest.fn() }));
 
-import { applyHighQuality, getHighQualityBacklash } from './sideEffects';
+import {
+  applyBacklashOverride,
+  applyHighQuality,
+  applyMinPaddingOverride,
+  getBacklashOverrideChanges,
+  getHighQualityBacklash,
+  getHighQualityChanges,
+  getHighQualityMinPadding,
+  getMinPaddingOverrideChanges,
+} from './sideEffects';
 
 const layer = {} as Element;
 const batchCmd = {} as any;
 const mockLayer = (data: Record<string, unknown>) => mockGetData.mockImplementation((_, key: string) => data[key]);
+const laser = LayerModule.LASER_UNIVERSAL;
+const written = () => Object.fromEntries(mockWriteDataLayer.mock.calls.map(([, key, value]) => [key, value]));
 
 describe('test getHighQualityBacklash', () => {
   it.each([
@@ -25,58 +36,104 @@ describe('test getHighQualityBacklash', () => {
     [200, 0.24],
     [750, 0.24],
   ])('speed %s gives %s', (speed, expected) => {
-    expect(getHighQualityBacklash('fbm2', speed, LayerModule.LASER_UNIVERSAL)).toBe(expected);
+    expect(getHighQualityBacklash('fbm2', speed, laser)).toBe(expected);
   });
 
-  it('is fixed for the 1064 module', () => {
+  it('is at least 0.1 for the 1064 module', () => {
     expect(getHighQualityBacklash('fbm2', 50, LayerModule.LASER_1064)).toBe(0.1);
-    expect(getHighQualityBacklash('fbm2', 300, LayerModule.LASER_1064)).toBe(0.1);
+    expect(getHighQualityBacklash('fbm2', 150, LayerModule.LASER_1064)).toBe(0.16);
+    expect(getHighQualityBacklash('fbm2', 300, LayerModule.LASER_1064)).toBe(0.24);
   });
 
-  it('has no recommendation for other models or non-laser modules', () => {
-    expect(getHighQualityBacklash('fhx2rf', 150, LayerModule.LASER_UNIVERSAL)).toBeNull();
+  it('is null for other models or non-laser modules', () => {
+    expect(getHighQualityBacklash('fhx2rf', 150, laser)).toBeNull();
     expect(getHighQualityBacklash('fbm2', 150, LayerModule.PRINTER_4C)).toBeNull();
   });
 });
 
-describe('test applyHighQuality', () => {
-  beforeEach(() => jest.clearAllMocks());
+describe('test getHighQualityMinPadding', () => {
+  it('is 20 for fbm2 laser layers only', () => {
+    expect(getHighQualityMinPadding('fbm2', laser)).toBe(20);
+    expect(getHighQualityMinPadding('fbm2', LayerModule.PRINTER_4C)).toBeNull();
+    expect(getHighQualityMinPadding('fhx2rf', laser)).toBeNull();
+  });
+});
 
-  it('fills the recommended backlash when turned on for an fbm2 laser layer', () => {
-    mockLayer({ module: LayerModule.LASER_UNIVERSAL, speed: 150 });
-    applyHighQuality(layer, true, 'fbm2', batchCmd);
-    expect(mockWriteDataLayer.mock.calls).toEqual([
-      [layer, 'highQuality', true, { batchCmd }],
-      [layer, 'backlash', 0.16, { batchCmd }],
-    ]);
+describe('test override changes', () => {
+  const highQualityLayer = { highQuality: true, module: laser, speed: 150 };
+
+  it('starts the backlash override from the automatic value', () => {
+    expect(getBacklashOverrideChanges(true, 'fbm2', highQualityLayer)).toEqual({
+      backlash: 0.16,
+      backlashOverride: true,
+    });
+    // no automatic value of its own: not high quality, or another model
+    expect(getBacklashOverrideChanges(true, 'fbm2', { ...highQualityLayer, highQuality: false }).backlash).toBe(0);
+    expect(getBacklashOverrideChanges(true, 'fhx2rf', highQualityLayer).backlash).toBe(0);
   });
 
-  it('clears backlash and one-way engraving when turned off', () => {
-    mockLayer({ highQuality: true, module: LayerModule.LASER_UNIVERSAL, speed: 150 });
+  it('starts the min padding override from the automatic value', () => {
+    expect(getMinPaddingOverrideChanges(true, 'fbm2', highQualityLayer)).toEqual({
+      minPadding: 20,
+      minPaddingOverride: true,
+    });
+    expect(getMinPaddingOverrideChanges(true, 'fbm2', { ...highQualityLayer, highQuality: false }).minPadding).toBe(0);
+  });
+
+  it('clears the value when an override is turned off', () => {
+    expect(getBacklashOverrideChanges(false, 'fbm2', highQualityLayer)).toEqual({
+      backlash: 0,
+      backlashOverride: false,
+    });
+    expect(getMinPaddingOverrideChanges(false, 'fbm2', highQualityLayer)).toEqual({
+      minPadding: 0,
+      minPaddingOverride: false,
+    });
+  });
+
+  it('writes them to the layer from its own values', () => {
+    mockLayer({ highQuality: true, module: laser, speed: 300 });
+    applyBacklashOverride(layer, true, 'fbm2', batchCmd);
+    applyMinPaddingOverride(layer, true, 'fbm2', batchCmd);
+    expect(written()).toEqual({ backlash: 0.24, backlashOverride: true, minPadding: 20, minPaddingOverride: true });
+    expect(mockWriteDataLayer).toHaveBeenLastCalledWith(layer, expect.anything(), expect.anything(), { batchCmd });
+  });
+});
+
+describe('test high quality changes', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('only sets highQuality when turned on', () => {
+    expect(getHighQualityChanges(true, 'fbm2', laser)).toEqual({ highQuality: true });
+  });
+
+  it('clears the settings of a high quality layer when turned off on fbm2', () => {
+    expect(getHighQualityChanges(false, 'fbm2', laser)).toEqual({
+      backlash: 0,
+      backlashOverride: false,
+      highQuality: false,
+      minPadding: 0,
+      minPaddingOverride: false,
+      oneWayEngraving: false,
+    });
+  });
+
+  it('only sets highQuality on other models and on non-laser layers', () => {
+    expect(getHighQualityChanges(false, 'fhx2rf', laser)).toEqual({ highQuality: false });
+    expect(getHighQualityChanges(false, 'fbm2', LayerModule.PRINTER_4C)).toEqual({ highQuality: false });
+  });
+
+  it('writes the changes to a layer whose state differs', () => {
+    mockLayer({ highQuality: true, module: laser, speed: 150 });
     applyHighQuality(layer, false, 'fbm2', batchCmd);
-    expect(mockWriteDataLayer.mock.calls).toEqual([
-      [layer, 'highQuality', false, { batchCmd }],
-      [layer, 'backlash', 0, { batchCmd }],
-      [layer, 'oneWayEngraving', false, { batchCmd }],
-    ]);
+    expect(written()).toEqual(getHighQualityChanges(false, 'fbm2', laser));
   });
 
   it('leaves a layer already in the requested state untouched', () => {
-    mockLayer({ module: LayerModule.LASER_UNIVERSAL, speed: 150 });
+    mockLayer({ module: laser, speed: 150 });
     applyHighQuality(layer, false, 'fbm2', batchCmd);
-    mockLayer({ highQuality: true, module: LayerModule.LASER_UNIVERSAL, speed: 150 });
+    mockLayer({ highQuality: true, module: laser, speed: 150 });
     applyHighQuality(layer, true, 'fbm2', batchCmd);
     expect(mockWriteDataLayer).not.toHaveBeenCalled();
-  });
-
-  it('only writes highQuality on other models and on non-laser layers', () => {
-    mockLayer({ module: LayerModule.LASER_UNIVERSAL, speed: 150 });
-    applyHighQuality(layer, true, 'fhx2rf', batchCmd);
-    mockLayer({ module: LayerModule.PRINTER_4C, speed: 150 });
-    applyHighQuality(layer, true, 'fbm2', batchCmd);
-    expect(mockWriteDataLayer.mock.calls).toEqual([
-      [layer, 'highQuality', true, { batchCmd }],
-      [layer, 'highQuality', true, { batchCmd }],
-    ]);
   });
 });

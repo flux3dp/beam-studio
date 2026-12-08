@@ -10,7 +10,6 @@ jest.mock('@core/app/stores/configPanel', () => ({
     change: mockChange,
     highQuality: mockData,
     module: { value: 15 },
-    speed: { value: 150 },
   }),
 }));
 
@@ -38,11 +37,11 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
 }));
 
 const mockApplyHighQuality = jest.fn();
-const mockGetHighQualityBacklash = jest.fn();
+const mockGetHighQualityChanges = jest.fn();
 
 jest.mock('./sideEffects', () => ({
   applyHighQuality: (...args: unknown[]) => mockApplyHighQuality(...args),
-  getHighQualityBacklash: (...args: unknown[]) => mockGetHighQualityBacklash(...args),
+  getHighQualityChanges: (...args: unknown[]) => mockGetHighQualityChanges(...args),
 }));
 
 jest.mock('@core/helpers/layer/layer-helper', () => ({
@@ -69,7 +68,7 @@ describe('test HighQualityBlock', () => {
     batchCmd = { count: 0, onAfter: undefined };
     mockData = { hasMultiValue: false, value: false };
     mockGetSelectedLayers.mockReturnValue(['layer1', 'layer2']);
-    mockGetHighQualityBacklash.mockReturnValue(null);
+    mockGetHighQualityChanges.mockImplementation((highQuality: boolean) => ({ highQuality }));
   });
 
   it('should render correctly', () => {
@@ -151,20 +150,15 @@ describe('test HighQualityBlock', () => {
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
-  it('stages the backlash and one-way side effects in the modal', () => {
-    mockGetHighQualityBacklash.mockReturnValue(0.16);
+  it('stages the side effects in the panel state in the modal', () => {
+    mockGetHighQualityChanges.mockReturnValue({ backlash: 0, highQuality: false });
+    mockData = { hasMultiValue: false, value: true };
 
-    const { container, unmount } = render(<HighQualityBlock type="modal" />);
+    const { container } = render(<HighQualityBlock type="modal" />);
 
     fireEvent.click(container.querySelector('#high_quality'));
-    expect(mockGetHighQualityBacklash).toHaveBeenLastCalledWith('fbm2', 150, 15);
-    expect(mockChange).toHaveBeenLastCalledWith({ backlash: 0.16, highQuality: true });
-
-    // the block is memoized, so mount again to pick up the new store value
-    unmount();
-    mockData = { hasMultiValue: false, value: true };
-    fireEvent.click(render(<HighQualityBlock type="modal" />).container.querySelector('#high_quality'));
-    expect(mockChange).toHaveBeenLastCalledWith({ backlash: 0, highQuality: false, oneWayEngraving: false });
+    expect(mockGetHighQualityChanges).toHaveBeenLastCalledWith(false, 'fbm2', 15);
+    expect(mockChange).toHaveBeenLastCalledWith({ backlash: 0, highQuality: false });
     expect(mockApplyHighQuality).not.toHaveBeenCalled();
   });
 });

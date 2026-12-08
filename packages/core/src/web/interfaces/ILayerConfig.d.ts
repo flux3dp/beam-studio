@@ -14,8 +14,14 @@ type MetaConfig = {
 
 type CommonConfig = {
   backlash: number;
-  /** layer level minimum engraving/printing padding, mm, 0 for not override */
+  /** use the layer's backlash instead of the backends' default one */
+  backlashOverride: boolean;
+  /**
+   * layer level minimum engraving/printing padding, mm. With minPaddingOverride it replaces the
+   * backends' default, without it the larger of the two is used (so 0 does nothing)
+   */
   minPadding: number;
+  minPaddingOverride: boolean;
   repeat: number;
 };
 

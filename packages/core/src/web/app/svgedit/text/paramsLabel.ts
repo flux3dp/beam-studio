@@ -46,6 +46,9 @@ const messageKey = 'params-label-updated';
 export const layerNameKey = 'layerName';
 
 const hiddenKeys = [
+  // switches of the backlash / minPadding inputs, the values are what a label shows
+  'backlashOverride',
+  'minPaddingOverride',
   'clipRect',
   'color',
   'printingSpeed',

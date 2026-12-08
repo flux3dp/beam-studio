@@ -16,32 +16,21 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
 import initState from './initState';
-import { applyHighQuality, getHighQualityBacklash } from './sideEffects';
+import { applyHighQuality, getHighQualityChanges } from './sideEffects';
 
 const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beambox.right_panel.laser_panel;
-  const { change, highQuality, module, speed } = useConfigPanelStore();
+  const { change, highQuality, module } = useConfigPanelStore();
   const workarea = useWorkarea();
 
   const handleToggle = () => {
     const newVal = !highQuality.value;
 
-    if (type === 'modal') {
-      // the modal writes the layer on save (ConfigPanel onSave, every key that differs from the
-      // layer), so applyHighQuality's writes are staged in the panel state instead
-      const recommended = getHighQualityBacklash(workarea, speed.value, module.value);
+    // in the modal the side effects are staged in the panel state, the layer is written on save
+    change(type === 'modal' ? getHighQualityChanges(newVal, workarea, module.value) : { highQuality: newVal });
 
-      change({
-        highQuality: newVal,
-        ...(recommended !== null && { backlash: newVal ? recommended : 0 }),
-        ...(recommended !== null && !newVal && { oneWayEngraving: false }),
-      });
-
-      return;
-    }
-
-    change({ highQuality: newVal });
+    if (type === 'modal') return;
 
     eventEmitterFactory.createEventEmitter('time-estimation-button').emit('SET_ESTIMATED_TIME', null);
 
@@ -52,7 +41,7 @@ const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | '
     });
     batchCmd.onAfter = initState;
     undoManager.addCommandToHistory(batchCmd);
-    // applyHighQuality may also rewrite backlash and one-way engraving
+    // applyHighQuality may also clear the layer's backlash, min padding and one-way engraving
     initState();
   };
 
