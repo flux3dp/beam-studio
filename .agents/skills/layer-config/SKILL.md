@@ -46,7 +46,6 @@ if (type !== 'modal') {           // layers, default and panel-item only
   `onSave` writes it like any other changed key.
 - `modal` is single-layer (`ConfigPanel` collapses the selection). `default` and `panel-item` are
   multi-layer.
-- `NumberBlock` renders `children` under the control except on its `panel-item` button path.
 
 ## Writing to several layers
 
@@ -69,19 +68,35 @@ not just for the one whose value the panel shows.
 ## Side effects
 
 A side effect is a write to another key caused by an edit (dpi rewrites preset values, power
-clears `minPower`, fullcolor repaints). It lives in `sideEffects.ts` as a function of
-`(layer, …, batchCmd)` that reads what it needs from the layer, and it is called from **two**
-places:
+clears `minPower`, fullcolor repaints, high quality clears its overrides). It lives in
+`sideEffects.ts` and has to reach the layer in both write paths: the block's per-layer loop for
+`default` / `panel-item`, and `onSave` for `modal`. Two ways to cover the modal:
 
-1. the block's handler, inside the per-layer loop, for `default` and `panel-item`;
-2. `ConfigPanel.onSave`, for `modal`, replayed for each key in `changedKeys`.
+- **Changes function** (preferred when the inputs are in the panel state): a pure
+  `get…Changes(…, context) => Partial<ConfigKeyTypeMap>`, plus an `apply…(layer, …, batchCmd)` that
+  builds the context from the layer and writes the changes. The modal handler passes the result to
+  `change()`; `onSave` then writes it like any edit and the modal shows it before Save. One rule,
+  both paths (`getHighQualityChanges`, `getBacklashOverrideChanges`).
+- **Replay in `onSave`**, for each key in `changedKeys`, when the effect needs what is on the layer
+  before the edit (`applyDpiOverrides` reads the old dpi and preset). Order matters: effects that
+  set defaults run before the `changedKeys` writes so the user's own edits win; cleanups
+  (`clearMinPower`) run after.
 
-A side effect added in only the first place silently does nothing when the parameter is edited in
-the modal. Order in `onSave` matters: effects that set defaults run before the `changedKeys`
-writes so the user's own edits win; cleanups (`clearMinPower`) run after.
+A side effect wired into the block only silently does nothing when the parameter is edited in the
+modal.
 
 When a control is shown only while another key is on, its value keeps applying after it is hidden
 — the backends read each attribute on its own. The side effect that hides it also resets it.
+
+## Backend-picked values with a user override
+
+When the backends pick a value themselves (by model, speed, module) and the user may override it,
+store a boolean `<key>Override` next to the value instead of reusing 0 as "auto" — unless 0 is
+outside the value's range (laser frequency: 0 = machine default). `OverrideBlock` is the UI: a
+switch with a `?` tooltip, the automatic value as a caption while off, the input while on, hidden
+for a selection that disagrees on the switch. Turning it on starts from the automatic value, off
+resets the value. `Backlash` and `MinPadding` are built on it. The automatic value shown in the
+frontend copies the backend table (`getHighQualityBacklash`); keep the three copies in sync.
 
 ## Adding a parameter
 
@@ -95,7 +110,8 @@ When a control is shown only while another key is on, its value keeps applying a
 3. `paramsLabel.ts`: a unit in `configUnitMap`, and the key in whichever of
    `getAdvancedBlockKeys` / `getDevBlockKeys` / `getRecommendedConfigKeys` mirrors where the block
    is rendered. These functions repeat the render conditions of `AdvancedBlock` / `DevBlock` /
-   `ConfigPanel`; change both together.
+   `ConfigPanel`; change both together. The result is then intersected with `getAllConfigKeys`,
+   which drops `devKeys` outside dev mode: a key that leaves `DevBlock` also leaves `devKeys`.
 4. The block, following the handler shape above. `NumberBlock` already handles the three types,
    multi-layer writes, preset and time-estimate bookkeeping; a hand-written block (a switch, a
    select) does each of those itself.
@@ -103,7 +119,9 @@ When a control is shown only while another key is on, its value keeps applying a
    `(name, 'data-…', type, default)` table) and `../swiftray/src/parser/my_qsvg_handler_qt6.cpp`
    (`getAttr`). The path engine preference picks one per export, so a key read by only one of
    them works for some users and not others.
-6. Specs: `sideEffects.spec.ts` for the effect, the block's own spec for the `modal` path (no
+6. `hiddenKeys` in `paramsLabel.ts` for a key that is not worth showing on a label (an override
+   flag, a key only another key gives meaning to).
+7. Specs: `sideEffects.spec.ts` for the effect, the block's own spec for the `modal` path (no
    layer write) and the multi-layer path. A new prop on `NumberBlock` also goes into its shared
    mock (`src/__mocks__/…/ConfigPanel/NumberBlock.tsx`).
 
@@ -116,4 +134,5 @@ selected only the layers that should change did.
 Moving a block between `ConfigPanel`, `AdvancedBlock` and `DevBlock`, or changing its condition,
 touches the same places as steps 3 and 4: the mirrored condition in `paramsLabel.ts`, the `type`
 prop if the block was dev-only, and a reset for the value when the block can now be hidden while
-set.
+set. When the same block can show in both `AdvancedBlock` and `DevBlock`, both ask one shared
+predicate (`hasHighQualitySettings`) so exactly one of them renders it.
