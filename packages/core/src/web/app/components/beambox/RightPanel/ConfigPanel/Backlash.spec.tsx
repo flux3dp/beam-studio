@@ -3,11 +3,18 @@ import React from 'react';
 import { render } from '@testing-library/react';
 
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
-import MockNumberBlock from '@mocks/@core/app/components/beambox/RightPanel/ConfigPanel/NumberBlock';
 
-jest.mock('./NumberBlock', () => MockNumberBlock);
+const mockOverrideBlock = jest.fn();
+
+jest.mock('./OverrideBlock', () => (props: { auto: null | number; children: React.ReactNode }) => {
+  mockOverrideBlock(props);
+
+  return <div>{props.children}</div>;
+});
+jest.mock('./NumberBlock', () => ({ configKey }: { configKey: string }) => <div>Mock NumberBlock: {configKey}</div>);
 
 const mockState = {
+  highQuality: { hasMultiValue: false, value: true },
   module: { hasMultiValue: false, value: LayerModule.LASER_UNIVERSAL },
   speed: { hasMultiValue: false, value: 150 },
 };
@@ -19,49 +26,49 @@ jest.mock('@core/app/stores/configPanel', () => ({
 const mockGetHighQualityBacklash = jest.fn();
 
 jest.mock('./sideEffects', () => ({
+  applyBacklashOverride: 'applyBacklashOverride',
+  getBacklashOverrideChanges: 'getBacklashOverrideChanges',
   getHighQualityBacklash: (...args: unknown[]) => mockGetHighQualityBacklash(...args),
 }));
-
 jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fbm2');
 
 import Backlash from './Backlash';
 
+const lastAuto = () => mockOverrideBlock.mock.calls.at(-1)[0].auto;
+
 describe('test Backlash', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    mockState.highQuality = { hasMultiValue: false, value: true };
     mockState.speed = { hasMultiValue: false, value: 150 };
     mockGetHighQualityBacklash.mockReturnValue(0.16);
   });
 
-  it('should render correctly', () => {
-    const { container } = render(<Backlash />);
+  it('wires the backlash override around the backlash input', () => {
+    const { container } = render(<Backlash type="modal" />);
 
-    expect(container).toMatchSnapshot();
+    expect(container.textContent).toBe('Mock NumberBlock: backlash');
+    expect(mockOverrideBlock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apply: 'applyBacklashOverride',
+        auto: 0.16,
+        configKey: 'backlashOverride',
+        getChanges: 'getBacklashOverrideChanges',
+        type: 'modal',
+      }),
+    );
+    expect(mockGetHighQualityBacklash).toHaveBeenCalledWith('fbm2', 150, LayerModule.LASER_UNIVERSAL);
   });
 
-  it('shows the recommended value when asked', () => {
-    const { container } = render(<Backlash showRecommended />);
-
-    expect(container.querySelector('.caption')?.textContent).toContain('0.16');
-    expect(mockGetHighQualityBacklash).toHaveBeenLastCalledWith('fbm2', 150, LayerModule.LASER_UNIVERSAL);
+  it('has no automatic value to show without high quality', () => {
+    mockState.highQuality = { hasMultiValue: false, value: false };
+    render(<Backlash />);
+    expect(lastAuto()).toBeNull();
   });
 
-  it('hides the recommended value when the model has none', () => {
-    mockGetHighQualityBacklash.mockReturnValue(null);
-
-    const { container } = render(<Backlash showRecommended />);
-
-    expect(container.querySelector('.caption')).toBeNull();
-  });
-
-  it('hides the recommended value for mixed speeds and in the mobile panel', () => {
-    const { container: mobile } = render(<Backlash showRecommended type="panel-item" />);
-
-    expect(mobile.querySelector('.caption')).toBeNull();
-
+  it('has no automatic value to show for a selection with different speeds', () => {
     mockState.speed = { hasMultiValue: true, value: 150 };
-
-    const { container } = render(<Backlash showRecommended />);
-
-    expect(container.querySelector('.caption')).toBeNull();
+    render(<Backlash />);
+    expect(lastAuto()).toBeNull();
   });
 });

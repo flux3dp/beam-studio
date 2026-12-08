@@ -583,6 +583,10 @@ export interface ILang {
     };
     right_panel: {
       laser_panel: {
+        adjust_backlash: string;
+        adjust_backlash_desc: string;
+        adjust_min_overscanning: string;
+        adjust_min_overscanning_desc: string;
         advanced: string;
         air_assist: string;
         am_density: string;
@@ -700,10 +704,12 @@ export interface ILang {
         low_speed_warning: string;
         lower_focus: string;
         lower_focus_desc: string;
+        min_overscanning: string;
         module: string;
         more: string;
         multi_layer: string;
         one_way_engraving: string;
+        override_auto: string;
         para_in_use: string;
         parameters: string;
         preset_management: {

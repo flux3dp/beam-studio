@@ -74,7 +74,7 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
     // then): these blocks write to every selected layer, and a normal layer reads one-way too
     if (workarea === 'fbm2' && highQuality.value && !highQuality.hasMultiValue && laserModules.has(module.value)) {
       contents.push(
-        <Backlash key="backlash" showRecommended type={type} />,
+        <Backlash key="backlash" type={type} />,
         <OneWayEngraving key="one-way-engraving" showReverse={false} type={type} />,
       );
     }

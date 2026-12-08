@@ -31,8 +31,6 @@ import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
 
 interface Props {
-  /** extra content under the control, inside its own block (e.g. a caption) */
-  children?: React.ReactNode;
   configKey: ConfigKey;
   /** not detect inch or mm, always use props unit */
   forceUsePropsUnit?: boolean;
@@ -55,7 +53,6 @@ interface Props {
 }
 
 const NumberBlock = ({
-  children,
   configKey: key,
   forceUsePropsUnit,
   hasSlider,
@@ -198,7 +195,6 @@ const NumberBlock = ({
           value={value}
         />
       )}
-      {children}
       {warning && (
         <div className={styles.warning}>
           <div className={styles['warning-icon']}>

@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Adjust Backlash',
+        adjust_backlash_desc: 'Backlash compensation shifts the lines engraved on the way back so that they line up with the lines engraved on the way out. When off, the value recommended for the layer speed is used.',
+        adjust_min_overscanning: 'Adjust Min Overscanning',
+        adjust_min_overscanning_desc: 'Overscanning is the extra distance the laser head travels beyond the engraving, so that it reaches the set speed before the laser fires. A larger value gives more even edges but takes longer. When off, the default value is used.',
         advanced: '詳細設定',
         air_assist: 'エアアシスト',
         am_density: '網点密度',
@@ -698,10 +702,12 @@ const lang: ILang = {
         low_speed_warning: '低速では、材料が焼き付く可能性があります。',
         lower_focus: 'フォーカスを下げる',
         lower_focus_desc: '切断性能を向上させるために、フォーカス後に特定の距離だけ焦点高さを下げます。',
+        min_overscanning: 'Min Overscanning',
         module: 'モジュール',
         more: '管理する',
         multi_layer: '複数のレイヤ',
         one_way_engraving: '一方向彫刻',
+        override_auto: 'Auto: %s mm',
         para_in_use: 'このパラメーターは使用中です。',
         parameters: 'パラメーター',
         preset_management: {

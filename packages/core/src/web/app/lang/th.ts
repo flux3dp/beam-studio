@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Adjust Backlash',
+        adjust_backlash_desc: 'Backlash compensation shifts the lines engraved on the way back so that they line up with the lines engraved on the way out. When off, the value recommended for the layer speed is used.',
+        adjust_min_overscanning: 'Adjust Min Overscanning',
+        adjust_min_overscanning_desc: 'Overscanning is the extra distance the laser head travels beyond the engraving, so that it reaches the set speed before the laser fires. A larger value gives more even edges but takes longer. When off, the default value is used.',
         advanced: 'ขั้นสูง',
         air_assist: 'ช่วยพ่นลม',
         am_density: 'ความหนาแน่นของจุดราสเตอร์',
@@ -698,10 +702,12 @@ const lang: ILang = {
         low_speed_warning: 'ความเร็วต่ําอาจทําให้วัสดุไหม้',
         lower_focus: 'ลดระยะโฟกัส',
         lower_focus_desc: 'ลดความสูงของโฟกัสตามระยะทางที่กำหนดหลังจากโฟกัสเพื่อปรับปรุงประสิทธิภาพการตัด',
+        min_overscanning: 'Min Overscanning',
         module: 'โหมด',
         more: 'จัดการ',
         multi_layer: 'หลายเลเยอร์',
         one_way_engraving: 'แกะสลักทางเดียว',
+        override_auto: 'Auto: %s mm',
         para_in_use: 'กําลังใช้พารามิเตอร์นี้อยู่',
         parameters: 'พารามิเตอร์',
         preset_management: {

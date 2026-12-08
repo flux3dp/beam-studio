@@ -27,9 +27,7 @@ jest.mock('@core/app/stores/curveEngravingStore', () => ({
 
 jest.mock('./AmDensityBlock', () => () => <div>Mock AmDensityBlock</div>);
 jest.mock('./AutoFocus', () => () => <div>Mock AutoFocus</div>);
-jest.mock('./Backlash', () => ({ showRecommended }: { showRecommended?: boolean }) => (
-  <div>Mock Backlash: {String(showRecommended)}</div>
-));
+jest.mock('./Backlash', () => () => <div>Mock Backlash</div>);
 jest.mock('./LaserDevOptions/OneWayEngraving', () => ({ showReverse }: { showReverse?: boolean }) => (
   <div>Mock OneWayEngraving: {String(showReverse)}</div>
 ));
@@ -72,7 +70,7 @@ describe('test AdvancedBlock', () => {
     });
     rerender(<AdvancedBlock type="modal" />);
     fireEvent.click(container.querySelector('.ant-collapse-header')!);
-    expect(container.textContent).toContain('Mock Backlash: true');
+    expect(container.textContent).toContain('Mock Backlash');
     expect(container.textContent).toContain('Mock OneWayEngraving: false');
 
     // a selection mixing high quality and normal layers merges to true with hasMultiValue

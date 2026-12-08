@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Adjust Backlash',
+        adjust_backlash_desc: 'Backlash compensation shifts the lines engraved on the way back so that they line up with the lines engraved on the way out. When off, the value recommended for the layer speed is used.',
+        adjust_min_overscanning: 'Adjust Min Overscanning',
+        adjust_min_overscanning_desc: 'Overscanning is the extra distance the laser head travels beyond the engraving, so that it reaches the set speed before the laser fires. A larger value gives more even edges but takes longer. When off, the default value is used.',
         advanced: 'Lanjutan',
         air_assist: 'Bantuan Udara',
         am_density: 'Ketumpatan titik raster',
@@ -698,10 +702,12 @@ const lang: ILang = {
         low_speed_warning: 'Kelajuan rendah mungkin menyebabkan bahan terbakar.',
         lower_focus: 'Turunkan Fokus',
         lower_focus_desc: 'Menurunkan ketinggian fokus dengan jarak tertentu selepas memfokus untuk meningkatkan prestasi pemotongan.',
+        min_overscanning: 'Min Overscanning',
         module: 'Modul',
         more: 'Urus',
         multi_layer: 'Lapisan Pelbagai',
         one_way_engraving: 'Ukiran sehala',
+        override_auto: 'Auto: %s mm',
         para_in_use: 'Parameter ini sedang digunakan.',
         parameters: 'Parameter',
         preset_management: {

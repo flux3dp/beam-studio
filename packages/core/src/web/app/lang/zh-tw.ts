@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: '調整背隙',
+        adjust_backlash_desc: '背隙補償會平移回程雕刻的線條，使其與去程的線條對齊。關閉時會依圖層速度使用建議值。',
+        adjust_min_overscanning: '調整最小過掃描',
+        adjust_min_overscanning_desc: '過掃描是雷射頭在雕刻範圍外多移動的距離，讓雷射頭達到設定速度後才出光。數值越大邊緣越均勻，但加工時間越長。關閉時使用預設值。',
         advanced: '進階設定',
         air_assist: '吹氣輔助',
         am_density: '網點密度',
@@ -698,10 +702,12 @@ const lang: ILang = {
         low_speed_warning: '低速下可能會導致材料燃燒。',
         lower_focus: '降低焦距',
         lower_focus_desc: '在對焦後將對焦高度降低特定距離，用於提升切割效果。',
+        min_overscanning: '最小過掃描',
         module: '模組',
         more: '管理',
         multi_layer: '多個圖層',
         one_way_engraving: '單向雕刻',
+        override_auto: '自動：%s mm',
         para_in_use: '此參數已在使用中。',
         parameters: '選擇參數',
         preset_management: {

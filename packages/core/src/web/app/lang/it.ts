@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Adjust Backlash',
+        adjust_backlash_desc: 'Backlash compensation shifts the lines engraved on the way back so that they line up with the lines engraved on the way out. When off, the value recommended for the layer speed is used.',
+        adjust_min_overscanning: 'Adjust Min Overscanning',
+        adjust_min_overscanning_desc: 'Overscanning is the extra distance the laser head travels beyond the engraving, so that it reaches the set speed before the laser fires. A larger value gives more even edges but takes longer. When off, the default value is used.',
         advanced: 'Avanzate',
         air_assist: 'Assistenza aria',
         am_density: 'Densità dei punti di retino',
@@ -698,10 +702,12 @@ const lang: ILang = {
         low_speed_warning: 'Una velocità bassa potrebbe causare la combustione del materiale.',
         lower_focus: 'Abbassa la Messa a Fuoco',
         lower_focus_desc: "Abbassare l'altezza del fuoco di una distanza specifica dopo la messa a fuoco per migliorare le prestazioni di taglio.",
+        min_overscanning: 'Min Overscanning',
         module: 'Modulo',
         more: 'Gestisci',
         multi_layer: 'Livelli multipli',
         one_way_engraving: 'Incisione unidirezionale',
+        override_auto: 'Auto: %s mm',
         para_in_use: 'Questo parametro è già in uso.',
         parameters: 'Parametri',
         preset_management: {
