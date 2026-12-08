@@ -32,6 +32,12 @@ jest.mock('./sideEffects', () => ({
 }));
 jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fbm2');
 
+const mockDocumentState = { 'enable-4c': false, 'enable-1064': true };
+
+jest.mock('@core/app/stores/documentStore', () => ({
+  useDocumentStore: (selector: (state: typeof mockDocumentState) => unknown) => selector(mockDocumentState),
+}));
+
 import Backlash from './Backlash';
 
 const lastAuto = () => mockOverrideBlock.mock.calls.at(-1)[0].auto;
@@ -57,7 +63,10 @@ describe('test Backlash', () => {
         type: 'modal',
       }),
     );
-    expect(mockGetHighQualityBacklash).toHaveBeenCalledWith('fbm2', 150, LayerModule.LASER_UNIVERSAL);
+    expect(mockGetHighQualityBacklash).toHaveBeenCalledWith('fbm2', 150, LayerModule.LASER_UNIVERSAL, {
+      'enable-4c': false,
+      'enable-1064': true,
+    });
   });
 
   it('has no automatic value to show without high quality', () => {

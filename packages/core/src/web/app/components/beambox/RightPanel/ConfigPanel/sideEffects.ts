@@ -1,13 +1,17 @@
+import { pick } from 'remeda';
+
 import colorConstants, { PrintingColors } from '@core/app/constants/color-constants';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { laserModules, LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import toggleFullColorLayer from '@core/helpers/layer/full-color/toggleFullColorLayer';
 import { getData, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { getDefaultPreset } from '@core/helpers/presets/preset-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ConfigKey, ConfigKeyTypeMap, PresetModel } from '@core/interfaces/ILayerConfig';
+import type { DocumentState } from '@core/interfaces/Preference';
 
 /**
  * Only rewrite keys whose value differs by dpi (per preset.dpiOverrides), so manual edits
@@ -81,6 +85,11 @@ export const applyFullColor = (layer: Element, fullcolor: boolean, batchCmd: IBa
   return colorChanged;
 };
 
+/** The document add-ons, which getExportOpt turns into the task's expected_module and mep */
+export type AddOns = Pick<DocumentState, 'enable-4c' | 'enable-1064'>;
+
+const getAddOns = (): AddOns => pick(useDocumentStore.getState(), ['enable-1064', 'enable-4c']);
+
 /**
  * Default backlash (mm) the backends use for a high quality layer that does not override it, or
  * null when the model has none of its own (the normal speed-based default applies then). Shown as
@@ -92,21 +101,35 @@ export const getHighQualityBacklash = (
   workarea: WorkAreaModel,
   speed: number,
   module: LayerModuleType,
+  addOns: AddOns = getAddOns(),
 ): null | number => {
   if (workarea !== 'fbm2' || !laserModules.has(module)) return null;
 
+  // expected_module is PRINTER_4C only without 1064, and the backends take its table first
+  if (addOns['enable-4c'] && !addOns['enable-1064']) return speed >= 500 ? 0.3 : speed >= 100 ? 0.2 : 0;
+
   const value = speed <= 100 ? 0.08 : speed < 200 ? 0.16 : 0.24;
+  // expected_module LASER_1064 counts every layer as 1064
+  const is1064 = module === LayerModule.LASER_1064 || (addOns['enable-1064'] && !addOns['enable-4c']);
 
   // the fixed 1064 value was not tuned for higher speeds, so it only acts as a floor
-  return module === LayerModule.LASER_1064 ? Math.max(value, 0.1) : value;
+  return is1064 ? Math.max(value, 0.1) : value;
 };
 
 /**
  * Default min padding (mm) the backends use for a high quality layer, or null when the model has
- * none of its own. Keep in sync with HIGH_QUALITY_MIN_PADDING in fluxclient and Swiftray.
+ * none of its own. With an add-on the task's mep (20 for 4C, 25 with 1064) replaces it.
+ * Keep in sync with HIGH_QUALITY_MIN_PADDING in fluxclient and Swiftray, and getExportOpt.
  */
-export const getHighQualityMinPadding = (workarea: WorkAreaModel, module: LayerModuleType): null | number =>
-  workarea === 'fbm2' && laserModules.has(module) ? 20 : null;
+export const getHighQualityMinPadding = (
+  workarea: WorkAreaModel,
+  module: LayerModuleType,
+  addOns: AddOns = getAddOns(),
+): null | number => {
+  if (workarea !== 'fbm2' || !laserModules.has(module)) return null;
+
+  return addOns['enable-1064'] ? 25 : 20;
+};
 
 /**
  * Whether a high quality layer has settings of its own on this model: one-way engraving, backlash

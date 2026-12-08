@@ -45,6 +45,21 @@ describe('test getHighQualityBacklash', () => {
     expect(getHighQualityBacklash('fbm2', 300, LayerModule.LASER_1064)).toBe(0.24);
   });
 
+  it.each([
+    // [4c, 1064, module, speed, expected]: the backends' expected_module decides
+    [true, false, laser, 50, 0],
+    [true, false, laser, 150, 0.2],
+    [true, false, laser, 500, 0.3],
+    [false, true, laser, 50, 0.1],
+    [false, true, laser, 150, 0.16],
+    [true, true, laser, 50, 0.08],
+    [true, true, LayerModule.LASER_1064, 50, 0.1],
+  ])('with 4C %s and 1064 %s, module %s at %s gives %s', (has4c, has1064, module, speed, expected) => {
+    expect(getHighQualityBacklash('fbm2', speed, module, { 'enable-4c': has4c, 'enable-1064': has1064 })).toBe(
+      expected,
+    );
+  });
+
   it('is null for other models or non-laser modules', () => {
     expect(getHighQualityBacklash('fhx2rf', 150, laser)).toBeNull();
     expect(getHighQualityBacklash('fbm2', 150, LayerModule.PRINTER_4C)).toBeNull();
@@ -56,6 +71,14 @@ describe('test getHighQualityMinPadding', () => {
     expect(getHighQualityMinPadding('fbm2', laser)).toBe(20);
     expect(getHighQualityMinPadding('fbm2', LayerModule.PRINTER_4C)).toBeNull();
     expect(getHighQualityMinPadding('fhx2rf', laser)).toBeNull();
+  });
+
+  it('follows the mep the add-ons send', () => {
+    const addOns = (has4c: boolean, has1064: boolean) => ({ 'enable-4c': has4c, 'enable-1064': has1064 });
+
+    expect(getHighQualityMinPadding('fbm2', laser, addOns(true, false))).toBe(20);
+    expect(getHighQualityMinPadding('fbm2', laser, addOns(false, true))).toBe(25);
+    expect(getHighQualityMinPadding('fbm2', LayerModule.LASER_1064, addOns(true, true))).toBe(25);
   });
 });
 

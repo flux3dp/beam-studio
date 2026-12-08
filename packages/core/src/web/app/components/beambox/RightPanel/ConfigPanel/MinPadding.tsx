@@ -4,6 +4,7 @@ import { pick } from 'remeda';
 import { useShallow } from 'zustand/shallow';
 
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import useI18n from '@core/helpers/useI18n';
 
@@ -15,12 +16,13 @@ const MinPadding = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   const t = useI18n().beambox.right_panel.laser_panel;
   const { highQuality, module } = useConfigPanelStore(useShallow(pick(['highQuality', 'module'])));
   const workarea = useWorkarea();
+  const addOns = useDocumentStore(useShallow(pick(['enable-1064', 'enable-4c'])));
   const isKnown = highQuality.value && !highQuality.hasMultiValue && !module.hasMultiValue;
 
   return (
     <OverrideBlock
       apply={applyMinPaddingOverride}
-      auto={isKnown ? getHighQualityMinPadding(workarea, module.value) : null}
+      auto={isKnown ? getHighQualityMinPadding(workarea, module.value, addOns) : null}
       configKey="minPaddingOverride"
       getChanges={getMinPaddingOverrideChanges}
       id="min-padding-override"
