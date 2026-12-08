@@ -591,7 +591,6 @@ export interface ILang {
         air_assist: string;
         am_density: string;
         backlash: string;
-        backlash_recommended: string;
         bi_directional: string;
         by: string;
         ce_z_high_speed: string;
