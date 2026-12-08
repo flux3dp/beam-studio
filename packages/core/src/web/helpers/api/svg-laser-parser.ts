@@ -206,20 +206,18 @@ export const getExportOpt = async (
       config.owp = true;
     }
 
+    // the backends derive the add-on min padding from expected_module, per layer
     if (addOnInfo.multiModules) {
       if (documentState['enable-4c'] && documentState['enable-1064']) {
         config.expected_module = DetectedLayerModule.PRINTER_4C_WITH_1064;
-        config.mep = config.mpp = 25;
         config.acc = 2000;
         updateAccOverride({ fill: { x: 2000, y: 2000 } });
       } else if (documentState['enable-4c']) {
         config.expected_module = DetectedLayerModule.PRINTER_4C;
-        config.mep = config.mpp = 20;
         config.acc = 2000;
         updateAccOverride({ fill: { x: 2000, y: 2000 } });
       } else if (documentState['enable-1064']) {
         config.expected_module = DetectedLayerModule.LASER_1064;
-        config.mep = config.mpp = 25;
         config.acc = 2000;
         updateAccOverride({ fill: { x: 2000, y: 2000 } });
       } else {

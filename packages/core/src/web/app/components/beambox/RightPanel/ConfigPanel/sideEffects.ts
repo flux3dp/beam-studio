@@ -85,7 +85,7 @@ export const applyFullColor = (layer: Element, fullcolor: boolean, batchCmd: IBa
   return colorChanged;
 };
 
-/** The document add-ons, which getExportOpt turns into the task's expected_module and mep */
+/** The document add-ons, which getExportOpt turns into the task's expected_module */
 export type AddOns = Pick<DocumentState, 'enable-4c' | 'enable-1064'>;
 
 const getAddOns = (): AddOns => pick(useDocumentStore.getState(), ['enable-1064', 'enable-4c']);
@@ -119,17 +119,21 @@ export const getHighQualityBacklash = (
 
 /**
  * Default min padding (mm) the backends use for a high quality layer, or null when the model has
- * none of its own. With an add-on the task's mep (20 for 4C, 25 with 1064) replaces it.
- * Keep in sync with HIGH_QUALITY_MIN_PADDING in fluxclient and Swiftray, and getExportOpt.
+ * none of its own. With an add-on, at least the add-on's own (MACHINE_MODULE_MIN_PADDING).
+ * Keep in sync with get_default_min_padding in fluxclient and Swiftray.
+ * @param speed layer speed in mm/s
  */
 export const getHighQualityMinPadding = (
   workarea: WorkAreaModel,
+  speed: number,
   module: LayerModuleType,
   addOns: AddOns = getAddOns(),
 ): null | number => {
   if (workarea !== 'fbm2' || !laserModules.has(module)) return null;
 
-  return addOns['enable-1064'] ? 25 : 20;
+  const addOnPadding = addOns['enable-1064'] ? 25 : addOns['enable-4c'] ? 20 : 0;
+
+  return Math.max(speed >= 300 ? 30 : 20, addOnPadding);
 };
 
 /**
@@ -166,9 +170,9 @@ export const getBacklashOverrideChanges = (
 export const getMinPaddingOverrideChanges = (
   enabled: boolean,
   workarea: WorkAreaModel,
-  { highQuality, module }: OverrideContext,
+  { highQuality, module, speed }: OverrideContext,
 ): ConfigChanges => {
-  const auto = highQuality ? getHighQualityMinPadding(workarea, module) : null;
+  const auto = highQuality ? getHighQualityMinPadding(workarea, speed, module) : null;
 
   return { minPadding: enabled ? (auto ?? 0) : 0, minPaddingOverride: enabled };
 };

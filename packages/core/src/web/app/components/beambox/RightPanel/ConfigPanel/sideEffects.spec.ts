@@ -70,18 +70,23 @@ describe('test getHighQualityBacklash', () => {
 });
 
 describe('test getHighQualityMinPadding', () => {
-  it('is 20 for fbm2 laser layers only', () => {
-    expect(getHighQualityMinPadding('fbm2', laser)).toBe(20);
-    expect(getHighQualityMinPadding('fbm2', LayerModule.PRINTER_4C)).toBeNull();
-    expect(getHighQualityMinPadding('fhx2rf', laser)).toBeNull();
+  const none = { 'enable-4c': false, 'enable-1064': false };
+
+  it('is 20 for fbm2 laser layers only, 30 from 300 mm/s', () => {
+    expect(getHighQualityMinPadding('fbm2', 299, laser, none)).toBe(20);
+    expect(getHighQualityMinPadding('fbm2', 300, laser, none)).toBe(30);
+    expect(getHighQualityMinPadding('fbm2', 150, LayerModule.PRINTER_4C, none)).toBeNull();
+    expect(getHighQualityMinPadding('fhx2rf', 150, laser, none)).toBeNull();
   });
 
-  it('follows the mep the add-ons send', () => {
+  it('is at least the add-on padding', () => {
     const addOns = (has4c: boolean, has1064: boolean) => ({ 'enable-4c': has4c, 'enable-1064': has1064 });
 
-    expect(getHighQualityMinPadding('fbm2', laser, addOns(true, false))).toBe(20);
-    expect(getHighQualityMinPadding('fbm2', laser, addOns(false, true))).toBe(25);
-    expect(getHighQualityMinPadding('fbm2', LayerModule.LASER_1064, addOns(true, true))).toBe(25);
+    expect(getHighQualityMinPadding('fbm2', 150, laser, addOns(true, false))).toBe(20);
+    expect(getHighQualityMinPadding('fbm2', 300, laser, addOns(true, false))).toBe(30);
+    expect(getHighQualityMinPadding('fbm2', 150, laser, addOns(false, true))).toBe(25);
+    expect(getHighQualityMinPadding('fbm2', 300, laser, addOns(false, true))).toBe(30);
+    expect(getHighQualityMinPadding('fbm2', 150, LayerModule.LASER_1064, addOns(true, true))).toBe(25);
   });
 });
 
@@ -121,7 +126,7 @@ describe('test override changes', () => {
     mockLayer({ highQuality: true, module: laser, speed: 300 });
     applyBacklashOverride(layer, true, 'fbm2', batchCmd);
     applyMinPaddingOverride(layer, true, 'fbm2', batchCmd);
-    expect(written()).toEqual({ backlash: 0.32, backlashOverride: true, minPadding: 20, minPaddingOverride: true });
+    expect(written()).toEqual({ backlash: 0.32, backlashOverride: true, minPadding: 30, minPaddingOverride: true });
     expect(mockWriteDataLayer).toHaveBeenLastCalledWith(layer, expect.anything(), expect.anything(), { batchCmd });
   });
 });

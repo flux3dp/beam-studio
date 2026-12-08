@@ -14,15 +14,16 @@ import { applyMinPaddingOverride, getHighQualityMinPadding, getMinPaddingOverrid
 
 const MinPadding = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
   const t = useI18n().beambox.right_panel.laser_panel;
-  const { highQuality, module } = useConfigPanelStore(useShallow(pick(['highQuality', 'module'])));
+  const { highQuality, module, speed } = useConfigPanelStore(useShallow(pick(['highQuality', 'module', 'speed'])));
   const workarea = useWorkarea();
   const addOns = useDocumentStore(useShallow(pick(['enable-1064', 'enable-4c'])));
-  const isKnown = highQuality.value && !highQuality.hasMultiValue && !module.hasMultiValue;
+  // the automatic value depends on these, so it is unknown for a selection that disagrees on them
+  const isKnown = highQuality.value && !highQuality.hasMultiValue && !speed.hasMultiValue && !module.hasMultiValue;
 
   return (
     <OverrideBlock
       apply={applyMinPaddingOverride}
-      auto={isKnown ? getHighQualityMinPadding(workarea, module.value, addOns) : null}
+      auto={isKnown ? getHighQualityMinPadding(workarea, speed.value, module.value, addOns) : null}
       configKey="minPaddingOverride"
       getChanges={getMinPaddingOverrideChanges}
       id="min-padding-override"
