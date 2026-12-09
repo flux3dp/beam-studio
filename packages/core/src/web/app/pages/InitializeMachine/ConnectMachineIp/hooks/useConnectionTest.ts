@@ -15,6 +15,7 @@ import checkSoftwareForAdor from '@core/helpers/check-software';
 import checkCamera from '@core/helpers/device/check-camera';
 import deviceMaster from '@core/helpers/device-master';
 import { getHomePage } from '@core/helpers/hashHelper';
+import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 import versionChecker from '@core/helpers/version-checker';
@@ -38,7 +39,8 @@ export const useConnectionTest = (
   const countDown = useRef(0);
   const intervalId = useRef(0);
   const discoveredDevicesRef = useRef(Array.of<IDeviceInfo>());
-  const isUnmounted = useRef(false);
+  const isUnmounted = useIsUnmounted();
+  const isFinishing = useRef(false);
   const isPromark = useMemo(() => promarkModels.has(model), [model]);
   const testingIps = isUsb ? ['10.55.0.1', '10.55.0.17'] : [ipValue];
 
@@ -142,7 +144,7 @@ export const useConnectionTest = (
     const { success } = await checkCamera(device);
 
     // Setup can be finished while the camera check is still running; don't alert on the next page
-    if (isUnmounted.current) return;
+    if (isUnmounted.current || isFinishing.current) return;
 
     if (success) {
       updateTestState({ testState: TestState.TEST_COMPLETED });
@@ -266,6 +268,7 @@ export const useConnectionTest = (
 
     if (!device) return;
 
+    isFinishing.current = true;
     await finishWithDevice(device);
 
     if (isPromark) {
@@ -278,14 +281,6 @@ export const useConnectionTest = (
     window.location.hash = getHomePage();
     window.location.reload();
   };
-
-  useEffect(() => {
-    isUnmounted.current = false;
-
-    return () => {
-      isUnmounted.current = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (isUsb) {
