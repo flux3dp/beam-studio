@@ -126,7 +126,7 @@ exports[`should render correctly already signed in 1`] = `
             role="menuitem"
             tabindex="-1"
           >
-            Log out (tester@flux3dp.com)
+            Sign Out (tester@flux3dp.com)
           </li>
           <li
             class="szh-menu__item"

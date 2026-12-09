@@ -7,7 +7,7 @@ exports[`test FluxCredit should render correctly 1`] = `
       class="content"
     >
       <img
-        alt="Logged in"
+        alt="Signed In"
         src="core-img/flux-plus/man-high-five.jpg"
       />
       <div
@@ -16,7 +16,7 @@ exports[`test FluxCredit should render correctly 1`] = `
         <div
           class="title"
         >
-          Logged in
+          Signed In
         </div>
         <div
           class="subtitle"
@@ -126,7 +126,7 @@ exports[`test FluxCredit should render correctly 1`] = `
             type="button"
           >
             <span>
-              Log out
+              Sign Out
             </span>
           </button>
         </div>
@@ -143,7 +143,7 @@ exports[`test FluxCredit should render correctly without user detail 1`] = `
       class="content"
     >
       <img
-        alt="Logged in"
+        alt="Signed In"
         src="core-img/flux-plus/man-high-five.jpg"
       />
       <div
@@ -152,7 +152,7 @@ exports[`test FluxCredit should render correctly without user detail 1`] = `
         <div
           class="title"
         >
-          Logged in
+          Signed In
         </div>
         <div
           class="subtitle"
@@ -229,7 +229,7 @@ exports[`test FluxCredit should render correctly without user detail 1`] = `
             type="button"
           >
             <span>
-              Log out
+              Sign Out
             </span>
           </button>
         </div>

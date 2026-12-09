@@ -50,7 +50,7 @@ describe('test FluxCredit', () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenCalledWith('https://member.flux3dp.com/en-US/subscription');
 
-    fireEvent.click(getByText('Log out'));
+    fireEvent.click(getByText('Sign Out'));
     expect(signOut).toHaveBeenCalledTimes(1);
     waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
