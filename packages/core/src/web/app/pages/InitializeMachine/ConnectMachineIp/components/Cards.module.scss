@@ -74,3 +74,74 @@
     outline-offset: 2px;
   }
 }
+
+.link {
+  font-size: 14px;
+  color: #0958d9;
+  text-decoration: underline;
+
+  &:hover {
+    color: #003eb3;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0091ff;
+    outline-offset: 2px;
+  }
+}
+
+.found {
+  margin-top: 20px;
+  white-space: normal;
+}
+
+.found-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: #595959;
+}
+
+.found-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.found-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-size: 14px;
+  line-height: 34px;
+  color: #1f1f1f;
+  cursor: pointer;
+  transition: border-color 0.2s;
+
+  &:hover {
+    border-color: #333333;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0091ff;
+    outline-offset: 2px;
+  }
+}
+
+.found-name {
+  font-weight: 600;
+}
+
+.found-ip {
+  color: #595959;
+  font-variant-numeric: tabular-nums;
+}

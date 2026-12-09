@@ -4,12 +4,12 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
     >
       <li
+        aria-atomic="true"
         class="info ok"
         id="ip-test-info"
       >
@@ -42,8 +42,14 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
         >
           Checking IP availability
         </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
       </li>
       <li
+        aria-atomic="true"
         class="info ok"
         id="machine-test-info"
       >
@@ -76,8 +82,14 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
         >
           Checking Machine Connection
         </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
       </li>
       <li
+        aria-atomic="true"
         class="info ok"
       >
         <span
@@ -110,12 +122,18 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
           Checking firmware version
         </span>
         <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
+        <span
           class="detail"
         >
           4.0.0
         </span>
       </li>
       <li
+        aria-atomic="true"
         class="info warning"
       >
         <span
@@ -162,12 +180,12 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
     >
       <li
+        aria-atomic="true"
         class="info ok"
         id="ip-test-info"
       >
@@ -200,8 +218,14 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
         >
           Checking IP availability
         </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
       </li>
       <li
+        aria-atomic="true"
         class="info ok"
         id="machine-test-info"
       >
@@ -234,8 +258,14 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
         >
           Checking Machine Connection
         </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
       </li>
       <li
+        aria-atomic="true"
         class="info ok"
       >
         <span
@@ -268,12 +298,18 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
           Checking firmware version
         </span>
         <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
+        <span
           class="detail"
         >
           4.0.0
         </span>
       </li>
       <li
+        aria-atomic="true"
         class="info running"
       >
         <span
@@ -315,12 +351,12 @@ exports[`test TestInfo should correctly when state is connection testing 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
     >
       <li
+        aria-atomic="true"
         class="info ok"
         id="ip-test-info"
       >
@@ -353,8 +389,14 @@ exports[`test TestInfo should correctly when state is connection testing 1`] = `
         >
           Checking IP availability
         </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
       </li>
       <li
+        aria-atomic="true"
         class="info running"
         id="machine-test-info"
       >
@@ -388,6 +430,7 @@ exports[`test TestInfo should correctly when state is connection testing 1`] = `
           Checking Machine Connection
         </span>
         <span
+          aria-hidden="true"
           class="detail"
         >
           10 s left
@@ -402,7 +445,6 @@ exports[`test TestInfo should correctly when state is ip format error 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
@@ -415,12 +457,12 @@ exports[`test TestInfo should correctly when state is ip testing 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
     >
       <li
+        aria-atomic="true"
         class="info running"
         id="ip-test-info"
       >
@@ -463,12 +505,12 @@ exports[`test TestInfo should correctly when state is ip unreachable 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
     >
       <li
+        aria-atomic="true"
         class="info failed"
         id="ip-test-info"
       >
@@ -517,7 +559,6 @@ exports[`test TestInfo should correctly when state is none 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
@@ -530,12 +571,12 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
 <div>
   <div
     aria-live="polite"
-    role="status"
   >
     <ul
       class="container"
     >
       <li
+        aria-atomic="true"
         class="info ok"
         id="ip-test-info"
       >
@@ -568,8 +609,14 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
         >
           Checking IP availability
         </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
       </li>
       <li
+        aria-atomic="true"
         class="info ok"
         id="machine-test-info"
       >
@@ -602,8 +649,14 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
         >
           Checking Machine Connection
         </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
       </li>
       <li
+        aria-atomic="true"
         class="info ok"
       >
         <span
@@ -636,12 +689,18 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
           Checking firmware version
         </span>
         <span
+          class="visually-hidden"
+        >
+          Passed
+        </span>
+        <span
           class="detail"
         >
           4.0.0
         </span>
       </li>
       <li
+        aria-atomic="true"
         class="info ok"
       >
         <span
@@ -672,6 +731,11 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
           class="label"
         >
           Checking camera availability
+        </span>
+        <span
+          class="visually-hidden"
+        >
+          Passed
         </span>
       </li>
     </ul>

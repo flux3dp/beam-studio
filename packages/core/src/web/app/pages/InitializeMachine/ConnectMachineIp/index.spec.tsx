@@ -1,12 +1,13 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { sprintf } from 'sprintf-js';
 
 import { TestState } from '@core/app/constants/connection-test';
 import i18n from '@core/helpers/i18n';
 
 const mockHandleStartTest = jest.fn();
+const mockHandleStopTest = jest.fn();
 const mockOnFinish = jest.fn();
 const mockState: Record<string, unknown> = {};
 const mockUseConnectionTest = jest.fn();
@@ -49,6 +50,25 @@ jest.mock('@core/helpers/api/flux-id', () => ({
 
 jest.mock('@core/implementations/os', () => ({ isMacOS15OrLater: false }));
 
+const mockOpen = jest.fn();
+
+jest.mock('@core/implementations/browser', () => ({
+  open: (...args: any[]) => mockOpen(...args),
+}));
+
+let mockDiscoverCallback: (devices: unknown[]) => void = () => {};
+const mockUnregister = jest.fn();
+
+jest.mock('@core/helpers/api/discover', () => ({
+  discoverManager: {
+    register: (_id: string, callback: (devices: unknown[]) => void) => {
+      mockDiscoverCallback = callback;
+
+      return mockUnregister;
+    },
+  },
+}));
+
 import ConnectMachineIp from './index';
 
 const t = i18n.lang.initialize;
@@ -73,6 +93,7 @@ describe('test ConnectMachineIp', () => {
     mockGetCurrentUser.mockReturnValue(null);
     mockUseConnectionTest.mockImplementation(() => ({
       handleStartTest: mockHandleStartTest,
+      handleStopTest: mockHandleStopTest,
       isPromark: false,
       onFinish: mockOnFinish,
       state: mockState,
@@ -136,13 +157,54 @@ describe('test ConnectMachineIp', () => {
     expect(getByText(tIp.ip_169254_hint)).toBeInTheDocument();
   });
 
-  test('locks the address while a test is running', () => {
+  test('does not warn about a link-local address on a direct cable, where it is normal', () => {
+    window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2&via=ethernet&wired=1';
+
+    const { container, queryByText } = render(<ConnectMachineIp />);
+
+    fireEvent.change(getInput(container), { target: { value: '169.254.3.4' } });
+    expect(queryByText(tIp.ip_169254_hint)).not.toBeInTheDocument();
+  });
+
+  test('locks the address while a test is running, and lets the test be stopped', () => {
     setState({ countDownDisplay: 20, testState: TestState.CONNECTION_TESTING });
 
-    const { container, getByRole } = render(<ConnectMachineIp />);
+    const { container, getByText } = render(<ConnectMachineIp />);
+    const input = getInput(container);
 
-    expect(getInput(container)).toHaveAttribute('readonly');
-    expect(getByRole('button', { name: tIp.test_connection })).toBeDisabled();
+    fireEvent.change(input, { target: { value: '192.168.1.23' } });
+    expect(input).toHaveAttribute('readonly');
+
+    // Enter starts and finishes; it never stops a test that is running
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(mockHandleStopTest).not.toHaveBeenCalled();
+
+    fireEvent.click(getByText(tIp.stop_test));
+    expect(mockHandleStopTest).toHaveBeenCalledTimes(1);
+  });
+
+  test('offers the machines the app found by itself', () => {
+    const { container, getByText, queryByText } = render(<ConnectMachineIp />);
+
+    expect(queryByText(tIp.found_machines)).not.toBeInTheDocument();
+
+    act(() =>
+      mockDiscoverCallback([
+        device,
+        { ...device, ipaddr: '192.168.1.40', model: 'fpm1', name: 'A Promark', uuid: 'promark' },
+        { ...device, ipaddr: '', name: 'No address yet', uuid: 'no-ip' },
+      ]),
+    );
+
+    expect(getByText(tIp.found_machines)).toBeInTheDocument();
+    expect(queryByText('A Promark')).not.toBeInTheDocument();
+    expect(queryByText('No address yet')).not.toBeInTheDocument();
+
+    // Picking one fills in its address and tests it
+    fireEvent.click(getByText(device.name));
+    expect(getInput(container)).toHaveValue(device.ipaddr);
+    expect(mockHandleStartTest).toHaveBeenCalledTimes(1);
+    expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, device.ipaddr, expect.any(Function));
   });
 
   test('offers help and a retry when the machine cannot be reached', () => {
@@ -157,6 +219,9 @@ describe('test ConnectMachineIp', () => {
 
     fireEvent.click(getByText(tIp.help.hotspot_test));
     expect(mockShowConnectionIssueGuide).toHaveBeenCalledWith('fbb2');
+
+    fireEvent.click(getByText(tIp.help.more));
+    expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/articles/360001683556');
 
     fireEvent.click(getByText(t.retry));
     expect(mockHandleStartTest).toHaveBeenCalledTimes(1);
@@ -195,6 +260,19 @@ describe('test ConnectMachineIp', () => {
 
     fireEvent.click(getByText(t.back));
     expect(window.location.hash).toBe('#/initialize/connect/connect-wi-fi?model=fbb2');
+  });
+
+  test('checks the cable, not the network, when USB fails', () => {
+    window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2&usb=1&via=usb';
+    setState({ testState: TestState.IP_UNREACHABLE });
+
+    const { getByText, queryByText } = render(<ConnectMachineIp />);
+
+    expect(getByText(tIp.help.usb_cable)).toBeInTheDocument();
+    expect(getByText(tIp.help.usb_other_port)).toBeInTheDocument();
+    expect(queryByText(tIp.help.same_network)).not.toBeInTheDocument();
+    expect(queryByText(tIp.help.ip_matches)).not.toBeInTheDocument();
+    expect(queryByText(tIp.help.hotspot_test)).not.toBeInTheDocument();
   });
 
   test('has no address field over USB', () => {

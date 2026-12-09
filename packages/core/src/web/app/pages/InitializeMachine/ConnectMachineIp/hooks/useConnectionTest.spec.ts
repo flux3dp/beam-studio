@@ -193,6 +193,57 @@ describe('test useConnectionTest', () => {
     expect(mockPopUp).toHaveBeenCalledTimes(1);
   });
 
+  test('can be stopped while waiting for the machine, and started again', async () => {
+    const { result } = renderTest();
+
+    await startTest(result);
+    await advance(3);
+    act(() => result.current.handleStopTest());
+
+    expect(result.current.state.testState).toBe(TestState.NONE);
+
+    // A machine that shows up after the stop belongs to no test
+    mockDiscoverCallback([device]);
+    await advance(MACHINE_CONNECTION_TIMEOUT);
+    expect(result.current.state.testState).toBe(TestState.NONE);
+    expect(mockCheckCamera).not.toHaveBeenCalled();
+
+    await startTest(result);
+    await advance(1);
+    expect(result.current.state.testState).toBe(TestState.TEST_COMPLETED);
+  });
+
+  test('ignores the answer of an address check that was stopped', async () => {
+    let answer: (value: { isExisting: boolean }) => void = () => {};
+
+    mockCheckIPExist.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+    const { result } = renderTest();
+
+    await startTest(result);
+    expect(result.current.state.testState).toBe(TestState.IP_TESTING);
+
+    act(() => result.current.handleStopTest());
+    await act(async () => answer({ isExisting: false }));
+
+    expect(result.current.state.testState).toBe(TestState.NONE);
+    expect(mockPoke).not.toHaveBeenCalled();
+  });
+
+  test('has nothing to stop once the machine answered', async () => {
+    mockCheckCamera.mockReturnValue(new Promise(() => {}));
+
+    const { result } = renderTest();
+
+    await startTest(result);
+    mockDiscoverCallback([device]);
+    await advance(1);
+    act(() => result.current.handleStopTest());
+
+    expect(result.current.state.testState).toBe(TestState.CAMERA_TESTING);
+    expect(result.current.state.device).toBe(device);
+  });
+
   test('passes on whether this was first run when finishing', async () => {
     mockIsFirstRun.mockReturnValue(false);
 
@@ -238,6 +289,18 @@ describe('test useConnectionTest', () => {
       await advance(MACHINE_CONNECTION_TIMEOUT);
 
       expect(result.current.state.testState).toBe(TestState.CONNECTION_TEST_FAILED);
+      expect(localStorage.getItem('host')).toBe('10.0.0.9');
+      expect(localStorage.getItem('port')).toBeNull();
+    });
+
+    test('puts the previous address back when the test is stopped', async () => {
+      const { result } = renderTest();
+
+      await startTest(result);
+      expect(localStorage.getItem('host')).toBe(ip);
+
+      act(() => result.current.handleStopTest());
+
       expect(localStorage.getItem('host')).toBe('10.0.0.9');
       expect(localStorage.getItem('port')).toBeNull();
     });

@@ -38,6 +38,9 @@ export const useConnectionTest = (
   const countDown = useRef(0);
   const intervalId = useRef(0);
   const cameraSlowTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Identifies the test in progress: stopping it or starting another makes the old one's results stale
+  const runId = useRef(0);
+  const stopWaitingForDevice = useRef<(() => void) | null>(null);
   const previousWebHost = useRef<null | { host: null | string; port: null | string }>(null);
   const discoveredDevicesRef = useRef(Array.of<IDeviceInfo>());
   const isUnmounted = useIsUnmounted();
@@ -65,11 +68,13 @@ export const useConnectionTest = (
     return isValid;
   };
 
-  const testIpReachability = async () => {
+  const testIpReachability = async (run: number) => {
     updateTestState({ testState: TestState.IP_TESTING });
 
     for (const [i, ip] of testingIps.entries()) {
       const { error, isExisting } = await network.checkIPExist(ip, 5);
+
+      if (run !== runId.current) return null;
 
       if (isExisting) {
         return ip;
@@ -121,6 +126,10 @@ export const useConnectionTest = (
     });
 
     return new Promise<IDeviceInfo | null>((resolve) => {
+      stopWaitingForDevice.current = () => {
+        clearInterval(intervalId.current);
+        resolve(null);
+      };
       intervalId.current = setInterval(() => {
         if (countDown.current > 0) {
           const device = discoveredDevicesRef.current.find(predicate);
@@ -211,7 +220,12 @@ export const useConnectionTest = (
       return;
     }
 
+    runId.current += 1;
+
+    const run = runId.current;
     const device = await testConnection(({ model }) => promarkModels.has(model));
+
+    if (run !== runId.current) return;
 
     if (!device) {
       alertCaller.popUp({
@@ -256,7 +270,10 @@ export const useConnectionTest = (
       return;
     }
 
-    const ip = await testIpReachability();
+    runId.current += 1;
+
+    const run = runId.current;
+    const ip = await testIpReachability(run);
 
     if (!ip) {
       return;
@@ -267,6 +284,8 @@ export const useConnectionTest = (
     testingIps.forEach((testingIp) => discoverManager.poke(testingIp));
 
     const device = await testConnection();
+
+    if (run !== runId.current) return;
 
     if (!device) {
       restoreLocalStorageIp();
@@ -291,6 +310,19 @@ export const useConnectionTest = (
     }
 
     await testCamera(device);
+  };
+
+  /** Stop looking for the machine, e.g. after noticing a typo. Once the machine answered there is nothing to stop. */
+  const handleStopTest = () => {
+    const { testState } = state;
+
+    if (testState !== TestState.IP_TESTING && testState !== TestState.CONNECTION_TESTING) return;
+
+    runId.current += 1;
+    stopWaitingForDevice.current?.();
+    stopWaitingForDevice.current = null;
+    restoreLocalStorageIp();
+    setState(initialState);
   };
 
   const onFinish = async () => {
@@ -329,5 +361,5 @@ export const useConnectionTest = (
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [isUsb]);
 
-  return { handleStartTest, isPromark, onFinish, state };
+  return { handleStartTest, handleStopTest, isPromark, onFinish, state };
 };

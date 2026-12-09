@@ -5,6 +5,7 @@ import useI18n from '@core/helpers/useI18n';
 const useNextButtonConfig = ({
   canStart = true,
   handleStartTest,
+  handleStopTest,
   isPromark,
   onFinish,
   testState,
@@ -12,6 +13,8 @@ const useNextButtonConfig = ({
   /** False while there is nothing to test yet (empty IP), so the button cannot produce an error by itself */
   canStart?: boolean;
   handleStartTest: () => void;
+  /** When given, a running test can be stopped instead of having to be waited out */
+  handleStopTest?: () => void;
   isPromark: boolean;
   onFinish: () => void;
   testState: TestState;
@@ -20,6 +23,7 @@ const useNextButtonConfig = ({
   let label = lang.initialize.connect_machine_ip.test_connection;
   let onClick = handleStartTest;
   let disabled = !canStart || isTesting(testState);
+  let primary = true;
 
   // The camera check is optional and can take minutes to time out, so setup can be finished while it runs
   if ([TestState.CAMERA_TEST_FAILED, TestState.CAMERA_TESTING, TestState.TEST_COMPLETED].includes(testState)) {
@@ -29,9 +33,15 @@ const useNextButtonConfig = ({
   } else if ([TestState.CONNECTION_TEST_FAILED, TestState.IP_UNREACHABLE].includes(testState)) {
     // A badly formatted IP is not a failed attempt: the label stays until something was actually tested
     label = lang.initialize.retry;
+  } else if (handleStopTest && isTesting(testState)) {
+    // Up to half a minute of waiting: a typo noticed meanwhile should not have to be sat through
+    label = lang.initialize.connect_machine_ip.stop_test;
+    onClick = handleStopTest;
+    disabled = false;
+    primary = false;
   }
 
-  return { disabled, label, onClick, primary: true };
+  return { disabled, label, onClick, primary };
 };
 
 export default useNextButtonConfig;

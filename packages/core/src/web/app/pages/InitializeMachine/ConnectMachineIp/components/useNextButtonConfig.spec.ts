@@ -5,9 +5,13 @@ import { TestState } from '@core/app/constants/connection-test';
 import useNextButtonConfig from './useNextButtonConfig';
 
 const handleStartTest = jest.fn();
+const handleStopTest = jest.fn();
 const onFinish = jest.fn();
 
-const getConfig = (testState: TestState, options: { canStart?: boolean; isPromark?: boolean } = {}) =>
+const getConfig = (
+  testState: TestState,
+  options: { canStart?: boolean; handleStopTest?: () => void; isPromark?: boolean } = {},
+) =>
   renderHook(() => useNextButtonConfig({ handleStartTest, isPromark: false, onFinish, testState, ...options })).result
     .current;
 
@@ -31,6 +35,22 @@ describe('test useNextButtonConfig', () => {
   test('is disabled while a test is running', () => {
     expect(getConfig(TestState.IP_TESTING).disabled).toBe(true);
     expect(getConfig(TestState.CONNECTION_TESTING).disabled).toBe(true);
+  });
+
+  test.each([TestState.IP_TESTING, TestState.CONNECTION_TESTING])(
+    'can stop a running test when the page supports it (%s)',
+    (state) => {
+      const config = getConfig(state, { handleStopTest });
+
+      expect(config).toMatchObject({ disabled: false, label: 'Stop Test', primary: false });
+      config.onClick();
+      expect(handleStopTest).toHaveBeenCalledTimes(1);
+      expect(handleStartTest).not.toHaveBeenCalled();
+    },
+  );
+
+  test('finishing wins over stopping once the machine answered', () => {
+    expect(getConfig(TestState.CAMERA_TESTING, { handleStopTest }).label).toBe('Start Creating!');
   });
 
   test('a badly formatted IP is not a failed attempt', () => {

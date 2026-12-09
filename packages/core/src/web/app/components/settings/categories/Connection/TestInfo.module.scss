@@ -47,4 +47,14 @@
   .warning .icon {
     color: #d48806;
   }
+
+  // Read by screen readers only: the icon already says it for everyone else
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

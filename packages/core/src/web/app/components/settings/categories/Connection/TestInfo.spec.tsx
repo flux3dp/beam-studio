@@ -4,6 +4,10 @@ import { render } from '@testing-library/react';
 
 import { TestState } from '@core/app/constants/connection-test';
 
+const mockIsWeb = jest.fn();
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
+
 import TestInfo from './TestInfo';
 
 const STATES_TO_TEST = [
@@ -18,6 +22,11 @@ const STATES_TO_TEST = [
 ];
 
 describe('test TestInfo', () => {
+  beforeEach(() => {
+    mockIsWeb.mockReturnValue(false);
+    window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2';
+  });
+
   it.each(STATES_TO_TEST)('should correctly when state is $text', ({ state }) => {
     const { container } = render(<TestInfo connectionCountDown={10} firmwareVersion="4.0.0" testState={state} />);
 
@@ -36,5 +45,55 @@ describe('test TestInfo', () => {
     const { container } = render(<TestInfo connectionCountDown={0} testState={TestState.CONNECTION_TEST_FAILED} />);
 
     expect(container.querySelector('#machine-test-info')).toHaveTextContent('No response from the machine');
+  });
+
+  it('should say "passed" in words and keep the countdown out of what is announced', () => {
+    const { container } = render(<TestInfo connectionCountDown={12} testState={TestState.CONNECTION_TESTING} />);
+
+    expect(container.querySelector('#ip-test-info')).toHaveTextContent('Checking IP availabilityPassed');
+    expect(container.querySelector('[aria-live="polite"]')).toBeInTheDocument();
+    expect(container.querySelector('#machine-test-info')).toHaveAttribute('aria-atomic', 'true');
+
+    const countdown = container.querySelector('#machine-test-info > [aria-hidden="true"]:last-child');
+
+    expect(countdown).toHaveTextContent('12 s left');
+  });
+
+  it('should talk about USB, not IP, over USB', () => {
+    window.location.hash = '#/initialize/connect/connect-machine-ip?model=ado1&usb=1';
+
+    const { container } = render(<TestInfo connectionCountDown={0} testState={TestState.IP_UNREACHABLE} />);
+    const row = container.querySelector('#ip-test-info');
+
+    expect(row).toHaveTextContent('Looking for the machine over USB');
+    expect(row).toHaveTextContent('No machine found on USB');
+    expect(row).not.toHaveTextContent('IP');
+  });
+
+  describe('on web, where an address cannot be verified', () => {
+    beforeEach(() => {
+      mockIsWeb.mockReturnValue(true);
+    });
+
+    it('should show one running row from the start, without an IP row', () => {
+      const { container } = render(<TestInfo connectionCountDown={0} testState={TestState.IP_TESTING} />);
+
+      expect(container.querySelector('#ip-test-info')).not.toBeInTheDocument();
+      expect(container.querySelector('#machine-test-info')).toHaveTextContent('Checking Machine Connection');
+    });
+
+    it('should never show the address as passed', () => {
+      const { container } = render(<TestInfo connectionCountDown={0} testState={TestState.CONNECTION_TEST_FAILED} />);
+
+      expect(container.querySelector('#ip-test-info')).not.toBeInTheDocument();
+      expect(container.querySelector('#machine-test-info')).toHaveTextContent('No response from the machine');
+    });
+
+    it('should still report an address that timed out', () => {
+      const { container } = render(<TestInfo connectionCountDown={0} testState={TestState.IP_UNREACHABLE} />);
+
+      expect(container.querySelector('#ip-test-info')).toHaveTextContent('IP unreachable');
+      expect(container.querySelector('#machine-test-info')).not.toBeInTheDocument();
+    });
   });
 });

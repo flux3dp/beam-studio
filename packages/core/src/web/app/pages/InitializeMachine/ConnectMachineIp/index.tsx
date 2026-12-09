@@ -11,6 +11,7 @@ import { isTesting, TestState } from '@core/app/constants/connection-test';
 import { normalizeIpInput } from '@core/helpers/check-ip-format';
 import useI18n from '@core/helpers/useI18n';
 import os from '@core/implementations/os';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import PanelImage, {
   adorIpHint,
@@ -25,6 +26,7 @@ import styles from '../ConnectionPage.module.scss';
 import { backToGuide } from '../utils/navigation';
 
 import AccountCard from './components/AccountCard';
+import DiscoveredMachines from './components/DiscoveredMachines';
 import HelpCard from './components/HelpCard';
 import Hint from './components/Hint';
 import useNextButtonConfig from './components/useNextButtonConfig';
@@ -48,7 +50,12 @@ const ConnectMachineIp = (): React.JSX.Element => {
       via: urlParams.get('via'),
     };
   }, []);
-  const { handleStartTest, isPromark, onFinish, state } = useConnectionTest(model, isUsb, ipValue, setIpValue);
+  const { handleStartTest, handleStopTest, isPromark, onFinish, state } = useConnectionTest(
+    model,
+    isUsb,
+    ipValue,
+    setIpValue,
+  );
   const { countDownDisplay, device, isCameraSlow, testState } = state;
   // The format error is about the value that was tested; it goes away as soon as that value is edited
   const [testedIp, setTestedIp] = useState('');
@@ -59,6 +66,7 @@ const ConnectMachineIp = (): React.JSX.Element => {
   const nextButton = useNextButtonConfig({
     canStart: isUsb || ipValue !== '',
     handleStartTest: startTest,
+    handleStopTest,
     isPromark,
     onFinish,
     testState,
@@ -89,10 +97,28 @@ const ConnectMachineIp = (): React.JSX.Element => {
     return `img/init-panel/network-panel-${isWired ? 'wired' : 'wireless'}.jpg`;
   }, [isAdor, isNx, isWired]);
 
-  // Enter does what the main button currently does: test first, finish once connected
+  // Enter does what the main button does: test first, finish once connected. It never stops a running test.
   const handleInputKeyDown: KeyboardEventHandler = ({ key }) => {
-    if (key === 'Enter' && !nextButton.disabled) nextButton.onClick();
+    if (key === 'Enter' && !isBusy && !nextButton.disabled) nextButton.onClick();
   };
+
+  // A machine picked from the found list: fill in its address, then test it once the field holds it
+  const [autoStartIp, setAutoStartIp] = useState<null | string>(null);
+  const handleSelectFound = ({ ipaddr }: IDeviceInfo) => {
+    setIpValue(ipaddr);
+    setAutoStartIp(ipaddr);
+  };
+
+  useEffect(() => {
+    if (!autoStartIp || autoStartIp !== ipValue) return;
+
+    setAutoStartIp(null);
+    startTest();
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, [autoStartIp, ipValue]);
+
+  // Link-local addresses are what a direct cable normally gets, so there they are not a warning sign
+  const showLinkLocalHint = ipValue.startsWith('169.254.') && !isConnected && via !== 'ethernet';
 
   const title = (() => {
     if (isConnected && device) return sprintf(t.connected_to, device.name);
@@ -137,7 +163,8 @@ const ConnectMachineIp = (): React.JSX.Element => {
                 {t.invalid_ip_format}
               </p>
             )}
-            {ipValue.startsWith('169.254.') && !isConnected && <p className={styles.warning}>{t.ip_169254_hint}</p>}
+            {showLinkLocalHint && <p className={styles.warning}>{t.ip_169254_hint}</p>}
+            {!isBusy && !isConnected && <DiscoveredMachines onSelect={handleSelectFound} />}
           </>
         )}
         <TestInfo
@@ -149,7 +176,7 @@ const ConnectMachineIp = (): React.JSX.Element => {
         {isConnected && !isPromark && <AccountCard />}
         {isConnectionFailed && (
           <HelpCard
-            canTestWithHotspot={!isUsb}
+            isUsb={isUsb}
             model={model}
             showLocalNetworkHint={testState === TestState.IP_UNREACHABLE && Boolean(os.isMacOS15OrLater)}
           />
