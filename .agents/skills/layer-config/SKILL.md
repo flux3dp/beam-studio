@@ -98,6 +98,11 @@ for a selection that disagrees on the switch. Turning it on starts from the auto
 resets the value. `Backlash` and `MinPadding` are built on it. The automatic value shown in the
 frontend copies the backend table (`getHighQualityBacklash`); keep the three copies in sync.
 
+For beamo II the resulting numbers — acceleration, backlash and min padding per add-on, speed and
+Detailed Engraving state — are tabulated in `docs/fbm2-engraving-defaults.zh-TW.md` for the people
+who test and tune them. Any change to those defaults, in either backend or in `sideEffects.ts`,
+updates that file in the same PR.
+
 ## Adding a parameter
 
 1. `ILayerConfig.d.ts`: the type. `layer-config-helper.ts`: `attributeMap` (`data-<name>`),
