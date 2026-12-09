@@ -54,6 +54,13 @@ export const fillInstanceGroup = (group: SVGGElement, defLayerGroup: Element): v
   copyDefLayerContent(defLayerGroup, getInstanceVtOffset(group)).forEach((child) => group.appendChild(child));
 };
 
+/**
+ * The transform of an instance placed with its base point at (x, y). It is written as a matrix, not
+ * a translate: the mouse resize puts its scale before a matrix item of the list and after anything
+ * else, so a translate would be scaled in the wrong coordinate space (docs/prd/symbol.md §5.2)
+ */
+export const getPlacementTransform = (x: number, y: number): string => `matrix(1,0,0,1,${x},${y})`;
+
 export const createInstanceGroup = ({
   defId,
   instanceId,

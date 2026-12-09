@@ -11,6 +11,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
+import workareaManager from '@core/app/svgedit/workarea';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import i18n from '@core/helpers/i18n';
@@ -93,17 +94,16 @@ const drawBasePoint = ({ x, y }: { x: number; y: number }): void => {
 
   if (!background) return;
 
-  const viewBox = background.getAttribute('viewBox');
   const container = document.createElementNS(NS.SVG, 'svg');
 
   container.id = BASE_POINT_ID;
   container.setAttribute('width', '100%');
   container.setAttribute('height', '100%');
   container.setAttribute('style', 'pointer-events: none; overflow: visible;');
+  // in document units, like the other overlays of #canvasBackground (guideLines.ts)
+  container.setAttribute('viewBox', `0 0 ${workareaManager.width} ${workareaManager.height}`);
 
-  if (viewBox) container.setAttribute('viewBox', viewBox);
-
-  const arm = 40;
+  const arm = 60;
 
   [
     [x - arm, y, x + arm, y],

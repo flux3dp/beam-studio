@@ -9,7 +9,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { SymbolAttr } from './constants';
 import { getDefLayerGroups, getInstanceGroups, getSymbolDef } from './getters';
-import { createInstanceGroup, fillInstanceGroup } from './instance';
+import { createInstanceGroup, fillInstanceGroup, getPlacementTransform } from './instance';
 
 /** The canvas point at the center of what the user currently sees */
 export const getViewCenter = (): { x: number; y: number } => {
@@ -45,7 +45,11 @@ export const insertSymbolInstance = (
 
   if (!layer) return null;
 
-  const instance = createInstanceGroup({ defId, instanceId: uuid(), transform: `translate(${point.x},${point.y})` });
+  const instance = createInstanceGroup({
+    defId,
+    instanceId: uuid(),
+    transform: getPlacementTransform(point.x, point.y),
+  });
 
   fillInstanceGroup(instance, defLayerGroup);
   layer.appendChild(instance);
