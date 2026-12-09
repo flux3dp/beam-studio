@@ -35,6 +35,7 @@ const Canvas = (): React.JSX.Element => {
   const gridColumns = usePrintAndCutStore((state) => state.gridColumns);
   const gridGapMm = usePrintAndCutStore((state) => state.gridGapMm);
   const gridRows = usePrintAndCutStore((state) => state.gridRows);
+  const markBaseColor = usePrintAndCutStore((state) => state.markBaseColor);
   const markPositions = usePrintAndCutStore((state) => state.markPositions);
   const orientation = usePrintAndCutStore((state) => state.orientation);
   const paperKey = usePrintAndCutStore((state) => state.paperKey);
@@ -45,8 +46,10 @@ const Canvas = (): React.JSX.Element => {
   }, [canvasManager, gridColumns, gridGapMm, gridRows, fullBBox]);
 
   useEffect(() => {
-    canvasManager.setMarks(markPositions);
-  }, [canvasManager, markPositions]);
+    // the base disc shows only where its color is picked: over the camera image
+    // of the align step it would hide the photographed mark
+    canvasManager.setMarks(markPositions, step === 'export' ? markBaseColor : null);
+  }, [canvasManager, markBaseColor, markPositions, step]);
 
   useEffect(() => {
     canvasManager.setContourPath(contourSource === 'outline' ? contourPathD : null);

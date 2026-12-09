@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Sarakkeet',
     grid_rows: 'Rivit',
     grid_spacing: 'Väli (mm)',
+    mark_base: 'Tausta merkkien alla',
+    mark_base_low_contrast: 'Tausta on tumma: kamera ei välttämättä löydä mustia merkkejä siltä. Valitse vaaleampi väri.',
     no_content: 'UV-tulostustasoilla ei ole sisältöä. Lisää suunnitelmasi UV-tulostustasolle ennen Tulosta ja leikkaa -toiminnon käyttöä.',
     no_layer_with_path: 'Missään lasertasossa ei ole vektoripolkua. Valmistele lasertaso, jossa on leikkausreitti, jotta voit käyttää sitä ääriviivana.',
     no_uv_layer: 'UV-tulostustasoa ei löytynyt. Vaihda suunnittelutason moduuliksi "UV-tulostus" käyttääksesi Tulosta ja leikkaa -toimintoa.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Tulosta ja leikkaa',
     use_layer_as_cut_path: 'Käytä tasoa',
     uv_print_file_disabled: 'Tulosta ja leikkaa tulostaa UV-tulostustasojen sisällön. Ota asetuksista käyttöön "Ota käyttöön UV-tulostustiedosto" ja lisää sitten suunnitelmasi UV-tulostustasolle.',
-    white_mark_base: 'Valkoinen tausta merkkien alla',
   },
   promark_connection_test: {
     description: 'Järjestelmä suorittaa punavalotoiminnon noin kahden minuutin ajan tarkistaakseen, onko yhteys vakaa.',

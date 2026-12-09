@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Colonne',
     grid_rows: 'Righe',
     grid_spacing: 'Spaziatura (mm)',
+    mark_base: 'Sfondo sotto i segni',
+    mark_base_low_contrast: 'Lo sfondo è scuro: la fotocamera potrebbe non rilevare i segni neri. Scegli un colore più chiaro.',
     no_content: 'Non c’è alcun contenuto nei livelli di stampa UV. Aggiungi il tuo design a un livello di stampa UV prima di usare Stampa e taglia.',
     no_layer_with_path: 'Nessun livello laser contiene un percorso vettoriale. Prepara un livello laser con il percorso di taglio per usarlo come contorno.',
     no_uv_layer: 'Nessun livello di stampa UV trovato. Cambia il modulo del livello del design in «Stampa UV» per usare Stampa e taglia.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Stampa e taglia',
     use_layer_as_cut_path: 'Usa livello',
     uv_print_file_disabled: 'Stampa e taglia stampa il contenuto dei livelli di stampa UV. Abilita «Abilita file di stampa UV» nelle preferenze, poi aggiungi il tuo design a un livello di stampa UV.',
-    white_mark_base: 'Sfondo bianco sotto i segni',
   },
   promark_connection_test: {
     description: 'Il sistema eseguirà un’operazione con luce rossa per circa due minuti per verificare se la connessione è stabile.',

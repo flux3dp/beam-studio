@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Spalten',
     grid_rows: 'Zeilen',
     grid_spacing: 'Abstand (mm)',
+    mark_base: 'Hintergrund unter den Markierungen',
+    mark_base_low_contrast: 'Der Hintergrund ist dunkel: Die Kamera erkennt die schwarzen Markierungen darauf möglicherweise nicht. Wählen Sie eine hellere Farbe.',
     no_content: 'Die UV-Druck-Ebenen enthalten keinen Inhalt. Bitte fügen Sie Ihr Design einer UV-Druck-Ebene hinzu, bevor Sie Drucken und Schneiden verwenden.',
     no_layer_with_path: 'Keine Laser-Ebene enthält einen Vektorpfad. Bereiten Sie eine Laser-Ebene mit dem Schneidpfad vor, um sie als Kontur zu verwenden.',
     no_uv_layer: 'Keine UV-Druck-Ebene gefunden. Bitte stellen Sie das Modul Ihrer Design-Ebene auf „UV-Druck“ um, um Drucken und Schneiden zu verwenden.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Drucken und Schneiden',
     use_layer_as_cut_path: 'Ebene verwenden',
     uv_print_file_disabled: 'Drucken und Schneiden druckt den Inhalt der UV-Druck-Ebenen. Bitte aktivieren Sie „UV-Druckdatei aktivieren“ in den Einstellungen und fügen Sie Ihr Design dann einer UV-Druck-Ebene hinzu.',
-    white_mark_base: 'Weißer Hintergrund unter den Markierungen',
   },
   promark_connection_test: {
     description: 'Das System führt etwa zwei Minuten lang einen Rotlichtbetrieb durch, um zu überprüfen, ob die Verbindung stabil ist.',

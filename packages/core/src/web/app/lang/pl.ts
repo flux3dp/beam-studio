@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Kolumny',
     grid_rows: 'Rzędy',
     grid_spacing: 'Odległość (mm)',
+    mark_base: 'Tło pod znacznikami',
+    mark_base_low_contrast: 'Tło jest ciemne: kamera może nie znaleźć na nim czarnych znaczników. Wybierz jaśniejszy kolor.',
     no_content: 'Warstwy druku UV nie zawierają żadnej zawartości. Dodaj swój projekt do warstwy druku UV przed użyciem funkcji Drukuj i tnij.',
     no_layer_with_path: 'Żadna warstwa laserowa nie zawiera ścieżki wektorowej. Przygotuj warstwę laserową ze ścieżką cięcia, aby użyć jej jako konturu.',
     no_uv_layer: 'Nie znaleziono warstwy druku UV. Zmień moduł warstwy projektu na „Druk UV”, aby użyć funkcji Drukuj i tnij.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Drukuj i tnij',
     use_layer_as_cut_path: 'Użyj warstwy',
     uv_print_file_disabled: 'Funkcja Drukuj i tnij drukuje zawartość warstw druku UV. Włącz „Włącz plik druku UV” w preferencjach, a następnie dodaj swój projekt do warstwy druku UV.',
-    white_mark_base: 'Białe tło pod znacznikami',
   },
   promark_connection_test: {
     description: 'System przeprowadzi operację czerwonego światła przez około dwie minuty, aby sprawdzić stabilność połączenia.',

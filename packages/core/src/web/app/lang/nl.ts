@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Kolommen',
     grid_rows: 'Rijen',
     grid_spacing: 'Tussenruimte (mm)',
+    mark_base: 'Achtergrond onder de markeringen',
+    mark_base_low_contrast: 'De achtergrond is donker: de camera vindt de zwarte markeringen er mogelijk niet op. Kies een lichtere kleur.',
     no_content: 'Er staat geen inhoud in de UV-printlagen. Voeg je ontwerp toe aan een UV-printlaag voordat je Printen en snijden gebruikt.',
     no_layer_with_path: 'Geen enkele laserlaag bevat een vectorpad. Bereid een laserlaag met het snijpad voor om deze als contour te gebruiken.',
     no_uv_layer: 'Geen UV-printlaag gevonden. Wijzig de module van je ontwerplaag naar "UV-print" om Printen en snijden te gebruiken.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Printen en snijden',
     use_layer_as_cut_path: 'Laag gebruiken',
     uv_print_file_disabled: 'Printen en snijden print de inhoud van de UV-printlagen. Schakel "UV-afdrukbestand inschakelen" in bij de voorkeuren en voeg je ontwerp toe aan een UV-printlaag.',
-    white_mark_base: 'Witte achtergrond onder de markeringen',
   },
   promark_connection_test: {
     description: 'Het systeem voert ongeveer twee minuten een roodlichtbewerking uit om te controleren of de verbinding stabiel is.',

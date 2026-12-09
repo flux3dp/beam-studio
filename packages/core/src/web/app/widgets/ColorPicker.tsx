@@ -12,7 +12,8 @@ import styles from './ColorPicker.module.scss';
 
 interface Props {
   allowClear?: boolean;
-  colorPresets?: 'cmyk' | 'cmykw' | 'objects';
+  /** a named preset set, or the preset colors themselves */
+  colorPresets?: 'cmyk' | 'cmykw' | 'objects' | string[];
   disabled?: boolean;
   initColor: string;
   onChange: (color: string) => void;
@@ -39,10 +40,12 @@ const ColorPicker = ({
   }, [initColor]);
 
   const panelRender = (panel: React.ReactNode) => {
-    const presets = match(colorPresets)
-      .with('cmykw', () => colorConstants.printingLayerColor)
-      .with('cmyk', () => CMYK)
-      .otherwise(() => objectsColorPresets);
+    const presets = Array.isArray(colorPresets)
+      ? colorPresets
+      : match(colorPresets)
+          .with('cmykw', () => colorConstants.printingLayerColor)
+          .with('cmyk', () => CMYK)
+          .otherwise(() => objectsColorPresets);
 
     return (
       <div onClick={(e) => e.stopPropagation()}>

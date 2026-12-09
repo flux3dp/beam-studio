@@ -112,6 +112,8 @@ interface CanvasState extends SheetSetupState {
   isPrintingContentsChanged: boolean;
   /** True when the dialog was opened on the resume screen from a saved config */
   isResume: boolean;
+  /** Color of the base disc the exported PDF prints under each alignment mark; null prints none */
+  markBaseColor: null | string;
   /** Bounding box of the collected printing contents (the artwork), in canvas units (px) */
   printingContentsBBox: BBox | null;
   /**
@@ -122,8 +124,6 @@ interface CanvasState extends SheetSetupState {
   printingContentsElementIds: null | string[];
   /** 'resume' is a virtual entry step outside the linear printAndCutSteps flow */
   step: 'resume' | PrintAndCutStep;
-  /** Whether the exported PDF prints a white base disc under each alignment mark */
-  whiteMarkBase: boolean;
 }
 
 type State = AlignState & CanvasState;
@@ -146,6 +146,7 @@ const initialState: State = {
   isPrintingContentsChanged: false,
   isProcessing: false,
   isResume: false,
+  markBaseColor: '#ffffff',
   markPositions: [],
   offsetDistance: 2,
   orientation: 'portrait',
@@ -154,7 +155,6 @@ const initialState: State = {
   printingContentsElementIds: null,
   printingContentsElements: null,
   step: 'setup',
-  whiteMarkBase: true,
 };
 
 export const usePrintAndCutStore = create(
@@ -224,6 +224,7 @@ export const usePrintAndCutStore = create(
     setGrid: (grid: Partial<Pick<State, 'gridColumns' | 'gridGapMm' | 'gridRows'>>): void =>
       set((state) => withFullBBox(state, grid)),
     setIsProcessing: (isProcessing: boolean): void => set({ isProcessing }),
+    setMarkBaseColor: (markBaseColor: null | string): void => set({ markBaseColor }),
     // the marks do not move with the distance itself: they follow the re-traced
     // path, which arrives through setContourPathD; until then the old path is stale
     // (contourPathOffset no longer matches) and setup cannot be left
@@ -231,7 +232,6 @@ export const usePrintAndCutStore = create(
     setOrientation: (orientation: 'landscape' | 'portrait'): void => set({ orientation }),
     setPaperKey: (paperKey: PaperSelection): void => set({ paperKey }),
     setStep: (step: 'resume' | PrintAndCutStep): void => set({ step }),
-    setWhiteMarkBase: (whiteMarkBase: boolean): void => set({ whiteMarkBase }),
   })),
 );
 

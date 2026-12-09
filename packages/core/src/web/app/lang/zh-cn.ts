@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: '列数',
     grid_rows: '行数',
     grid_spacing: '间距 (mm)',
+    mark_base: '定位标记底色',
+    mark_base_low_contrast: '底色偏深，相机可能无法识别上面的黑色定位标记，请改用较浅的颜色。',
     no_content: 'UV 打印图层中没有内容，请先将设计加入 UV 打印图层再使用精准对位。',
     no_layer_with_path: '没有包含路径的激光图层，请先准备含切割路径的激光图层才能作为切割路径使用。',
     no_uv_layer: '找不到 UV 打印图层，请先将设计图层的模块切换为“UV打印”再使用精准对位。',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: '精准对位',
     use_layer_as_cut_path: '使用图层',
     uv_print_file_disabled: '精准对位会打印 UV 打印图层的内容，请先在偏好设定中启用“启用 UV 打印文件”，并将设计加入 UV 打印图层。',
-    white_mark_base: '定位标记白色底色',
   },
   promark_connection_test: {
     description: '系统将运行约两分钟的红光操作，以检查连接是否稳定。',

@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Kolonner',
     grid_rows: 'Rækker',
     grid_spacing: 'Afstand (mm)',
+    mark_base: 'Baggrund under mærkerne',
+    mark_base_low_contrast: 'Baggrunden er mørk: kameraet kan muligvis ikke finde de sorte mærker på den. Vælg en lysere farve.',
     no_content: 'Der er intet indhold i UV-printlagene. Tilføj dit design til et UV-printlag, før du bruger Print og skær.',
     no_layer_with_path: 'Intet laserlag indeholder en vektorsti. Forbered et laserlag med skærestien for at bruge det som kontur.',
     no_uv_layer: 'Der blev ikke fundet noget UV-printlag. Skift designlagets modul til "UV Print" for at bruge Print og skær.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Print og skær',
     use_layer_as_cut_path: 'Brug lag',
     uv_print_file_disabled: 'Print og skær printer indholdet af UV-printlagene. Aktivér "Aktivér UV-printfil" i indstillingerne, og tilføj derefter dit design til et UV-printlag.',
-    white_mark_base: 'Hvid baggrund under mærkerne',
   },
   promark_connection_test: {
     description: 'Systemet vil køre en rødlysoperation i cirka to minutter for at kontrollere, om forbindelsen er stabil.',

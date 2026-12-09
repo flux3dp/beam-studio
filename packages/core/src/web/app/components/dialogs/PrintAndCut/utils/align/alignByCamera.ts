@@ -56,10 +56,10 @@ const logRunContext = (expected: Point[]): void => {
     gridColumns,
     gridGapMm,
     gridRows,
+    markBaseColor,
     offsetDistance,
     orientation,
     paperKey,
-    whiteMarkBase,
   } = usePrintAndCutStore.getState();
   const device = deviceMaster.currentDevice?.info;
   const tolerance = getMatchTolerance(expected);
@@ -68,7 +68,7 @@ const logRunContext = (expected: Point[]): void => {
     device: device && { model: device.model, serial: device.serial, version: device.version },
     expectedMarksMm: expected.map(pointMm),
     fullBBoxMm: fullBBox && [mm(fullBBox.x), mm(fullBBox.y), mm(fullBBox.width), mm(fullBBox.height)],
-    sheet: { contourSource, gridColumns, gridGapMm, gridRows, offsetDistance, orientation, paperKey, whiteMarkBase },
+    sheet: { contourSource, gridColumns, gridGapMm, gridRows, markBaseColor, offsetDistance, orientation, paperKey },
     toleranceMm: pointMm(tolerance),
     workareaMm: [mm(workareaManager.width), mm(workareaManager.modelHeight)],
   });

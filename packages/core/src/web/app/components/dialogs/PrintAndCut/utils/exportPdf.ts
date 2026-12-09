@@ -73,13 +73,14 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
 
   restoreOriginalColors(defsClone, imageHrefs);
 
-  // the white base disc keeps the mark detectable on transparent material over
-  // a dark bed (white-ink printers print it; others print nothing there)
+  // the base disc keeps the mark detectable on transparent material over a dark
+  // bed (white by default: white-ink printers print it, others print nothing there)
   const marksHtml = state.markPositions
     .map(
       ({ cx, cy }) =>
-        (state.whiteMarkBase ? `<circle cx="${cx}" cy="${cy}" r="${markBaseRadiusPx}" fill="#fff"/>` : '') +
-        `<circle cx="${cx}" cy="${cy}" r="${markRadiusPx}" fill="#000"/>`,
+        (state.markBaseColor
+          ? `<circle cx="${cx}" cy="${cy}" r="${markBaseRadiusPx}" fill="${state.markBaseColor}"/>`
+          : '') + `<circle cx="${cx}" cy="${cy}" r="${markRadiusPx}" fill="#000"/>`,
     )
     .join('');
   // the design renders once and each additional grid copy references it
