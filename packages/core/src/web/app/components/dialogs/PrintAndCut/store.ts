@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
 
 import type { PaperSelection, PrintAndCutStep } from './constants';
-import { printAndCutSteps } from './constants';
+import { DEFAULT_MARK_BASE_COLOR, printAndCutSteps } from './constants';
 import type { ResumeConfig } from './resumeConfigStore';
 import type { AlignProgress } from './utils/align/alignProgress';
 import type { CanvasContents } from './utils/collectContents';
@@ -146,7 +146,7 @@ const initialState: State = {
   isPrintingContentsChanged: false,
   isProcessing: false,
   isResume: false,
-  markBaseColor: '#ffffff',
+  markBaseColor: DEFAULT_MARK_BASE_COLOR,
   markPositions: [],
   offsetDistance: 2,
   orientation: 'portrait',

@@ -144,7 +144,7 @@ export const getGridOffsets = (state: GridState): Array<{ dx: number; dy: number
 
 /**
  * Bounding box of the given box plus the alignment marks (including their
- * white base discs), in canvas units (px).
+ * base discs), in canvas units (px).
  */
 export const getContentBBox = (bbox: BBox, marks: MarkPosition[]): BBox => {
   let { x: minX, y: minY } = bbox;

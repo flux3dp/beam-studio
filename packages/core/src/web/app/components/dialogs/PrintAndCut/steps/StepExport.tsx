@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 import { ExportOutlined } from '@ant-design/icons';
 import { Alert, Button, Switch } from 'antd';
@@ -7,11 +7,10 @@ import ColorPicker from '@core/app/widgets/ColorPicker';
 import { getLuma } from '@core/helpers/image/luma';
 import useI18n from '@core/helpers/useI18n';
 
+import { DEFAULT_MARK_BASE_COLOR } from '../constants';
 import styles from '../index.module.scss';
 import { usePrintAndCutStore } from '../store';
 import { exportPrintAndCutPdf } from '../utils/exportPdf';
-
-const DEFAULT_MARK_BASE_COLOR = '#ffffff';
 
 /**
  * Darkest base (gray level, 0–255) the black marks are trusted on. The blob
@@ -51,6 +50,8 @@ const StepExport = (): React.JSX.Element => {
   const [isExporting, setIsExporting] = useState(false);
   const markBaseColor = usePrintAndCutStore((state) => state.markBaseColor);
   const setMarkBaseColor = usePrintAndCutStore((state) => state.setMarkBaseColor);
+  // the color the switch brings back: turning the base off must not lose the pick
+  const lastColorRef = useRef(DEFAULT_MARK_BASE_COLOR);
 
   const handleExport = async () => {
     setIsExporting(true);
@@ -68,7 +69,11 @@ const StepExport = (): React.JSX.Element => {
         <span className={styles.label}>{t.mark_base}</span>
         <Switch
           checked={Boolean(markBaseColor)}
-          onChange={(checked) => setMarkBaseColor(checked ? DEFAULT_MARK_BASE_COLOR : null)}
+          onChange={(checked) => {
+            if (markBaseColor) lastColorRef.current = markBaseColor;
+
+            setMarkBaseColor(checked ? lastColorRef.current : null);
+          }}
         />
       </div>
       {markBaseColor && (

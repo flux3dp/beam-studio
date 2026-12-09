@@ -45,7 +45,8 @@ const ColorPicker = ({
       : match(colorPresets)
           .with('cmykw', () => colorConstants.printingLayerColor)
           .with('cmyk', () => CMYK)
-          .otherwise(() => objectsColorPresets);
+          .with('objects', () => objectsColorPresets)
+          .exhaustive();
 
     return (
       <div onClick={(e) => e.stopPropagation()}>
