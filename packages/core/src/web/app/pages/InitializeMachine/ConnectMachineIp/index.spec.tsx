@@ -275,6 +275,17 @@ describe('test ConnectMachineIp', () => {
     expect(queryByText(tIp.help.hotspot_test)).not.toBeInTheDocument();
   });
 
+  test('checks the cable, not a shared network, on a direct connection', () => {
+    window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2&via=ethernet&wired=1';
+    setState({ testState: TestState.CONNECTION_TEST_FAILED });
+
+    const { getByText, queryByText } = render(<ConnectMachineIp />);
+
+    expect(getByText(tIp.help.ip_matches)).toBeInTheDocument();
+    expect(getByText(tIp.help.direct_cable)).toBeInTheDocument();
+    expect(queryByText(tIp.help.same_network)).not.toBeInTheDocument();
+  });
+
   test('has no address field over USB', () => {
     window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2&usb=1&via=usb';
 

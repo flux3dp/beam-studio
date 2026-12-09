@@ -176,6 +176,7 @@ const ConnectMachineIp = (): React.JSX.Element => {
         {isConnected && !isPromark && <AccountCard />}
         {isConnectionFailed && (
           <HelpCard
+            isDirect={via === 'ethernet'}
             isUsb={isUsb}
             model={model}
             showLocalNetworkHint={testState === TestState.IP_UNREACHABLE && Boolean(os.isMacOS15OrLater)}

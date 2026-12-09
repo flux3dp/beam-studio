@@ -1736,6 +1736,7 @@ const lang: ILang = {
       finish_setting: 'Comece a criar!',
       found_machines: 'Found on your network',
       help: {
+        direct_cable: 'The network cable is plugged into both the machine and your computer.',
         hotspot_test: 'Test with a Phone Hotspot',
         ip_matches: 'The IP entered here matches the one on the machine panel.',
         machine_on: 'The machine is powered on and has finished starting up.',

@@ -1699,6 +1699,7 @@ export interface ILang {
       finish_setting: string;
       found_machines: string;
       help: {
+        direct_cable: string;
         hotspot_test: string;
         ip_matches: string;
         machine_on: string;

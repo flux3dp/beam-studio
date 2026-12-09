@@ -1736,6 +1736,7 @@ const lang: ILang = {
       finish_setting: '開始創作',
       found_machines: '在網路上找到的機器',
       help: {
+        direct_cable: '網路線已接上機器與電腦。',
         hotspot_test: '用手機熱點測試',
         ip_matches: '這裡輸入的 IP 和機器面板上顯示的相同。',
         machine_on: '機器已開機，並已完成啟動。',
