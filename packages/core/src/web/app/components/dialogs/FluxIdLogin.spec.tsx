@@ -72,16 +72,16 @@ describe('should render correctly', () => {
     expect(get).toHaveBeenCalledTimes(1);
     expect(get).toHaveBeenNthCalledWith(1, 'keep-flux-id-login');
 
-    fireEvent.click(baseElement.querySelector('div.facebook'));
+    fireEvent.click(baseElement.querySelector('button.facebook'));
     expect(externalLinkFBSignIn).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(baseElement.querySelector('div.google'));
+    fireEvent.click(baseElement.querySelector('button.google'));
     expect(externalLinkGoogleSignIn).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(baseElement.querySelector('div.remember-me'));
+    fireEvent.click(baseElement.querySelector('.remember-me input'));
     expect(baseElement).toMatchSnapshot();
 
-    fireEvent.click(baseElement.querySelector('div.forget-password'));
+    fireEvent.click(baseElement.querySelector('button.forget-password'));
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenNthCalledWith(1, i18n.lang.flux_id_login.lost_password_url);
 

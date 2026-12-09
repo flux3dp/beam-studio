@@ -48,12 +48,12 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
 
   const renderOAuthContent = () => (
     <div className={styles.oauth}>
-      <div className={classNames(styles.button, styles.facebook)} onClick={externalLinkFBSignIn}>
-        Continue with Facebook
-      </div>
-      <div className={classNames(styles.button, styles.google)} onClick={externalLinkGoogleSignIn}>
-        Continue with Google
-      </div>
+      <button className={classNames(styles.button, styles.facebook)} onClick={externalLinkFBSignIn} type="button">
+        {lang.continue_with_facebook}
+      </button>
+      <button className={classNames(styles.button, styles.google)} onClick={externalLinkGoogleSignIn} type="button">
+        {lang.continue_with_google}
+      </button>
     </div>
   );
 
@@ -100,11 +100,15 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
     <FluxPlusModal className={styles['flux-login']} hideMobileBanner onClose={onClose}>
       <>
         <div className={styles.title}>{tMenu.login_or_register}</div>
+        <p className={styles.benefits}>{lang.benefits}</p>
         {renderOAuthContent()}
-        <Divider>or</Divider>
+        <Divider>{lang.or}</Divider>
         <Form className={styles['login-inputs']}>
           <Form.Item name="email-input">
             <Input
+              aria-label={lang.email}
+              autoComplete="username"
+              inputMode="email"
               onKeyDown={(e: React.KeyboardEvent) => e.stopPropagation()}
               placeholder={lang.email}
               ref={emailInput}
@@ -112,6 +116,8 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
           </Form.Item>
           <Form.Item name="password-input">
             <Input.Password
+              aria-label={lang.password}
+              autoComplete="current-password"
               onKeyDown={(e: React.KeyboardEvent) => e.stopPropagation()}
               onPressEnter={handleLogin}
               placeholder={lang.password}
@@ -119,13 +125,21 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
             />
           </Form.Item>
           <div className={styles.options}>
-            <div className={styles['remember-me']} onClick={() => setIsRememberMeChecked(!isRememberMeChecked)}>
-              <input checked={isRememberMeChecked} onChange={() => {}} type="checkbox" />
-              <div>{lang.remember_me}</div>
-            </div>
-            <div className={styles['forget-password']} onClick={() => browser.open(lang.lost_password_url)}>
+            <label className={styles['remember-me']}>
+              <input
+                checked={isRememberMeChecked}
+                onChange={(e) => setIsRememberMeChecked(e.currentTarget.checked)}
+                type="checkbox"
+              />
+              <span>{lang.remember_me}</span>
+            </label>
+            <button
+              className={styles['forget-password']}
+              onClick={() => browser.open(lang.lost_password_url)}
+              type="button"
+            >
               {lang.forget_password}
-            </div>
+            </button>
           </div>
         </Form>
         <Space className={styles.footer} direction="vertical">
@@ -135,12 +149,16 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
           <Button block onClick={() => browser.open(lang.signup_url)} type="default">
             {lang.register}
           </Button>
-          <div className={styles.text}>
-            <div onClick={() => onClose()}>{lang.sign_in_later}</div>
-            {isFluxPlusActive && isMobile && (
-              <div onClick={() => browser.open(lang.flux_plus.website_url)}>{lang.flux_plus.explore_plans}</div>
-            )}
-          </div>
+          <Button block onClick={() => onClose()} type="text">
+            {lang.sign_in_later}
+          </Button>
+          {isFluxPlusActive && isMobile && (
+            <div className={styles.text}>
+              <button onClick={() => browser.open(lang.flux_plus.website_url)} type="button">
+                {lang.flux_plus.explore_plans}
+              </button>
+            </div>
+          )}
         </Space>
       </>
     </FluxPlusModal>

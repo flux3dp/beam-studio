@@ -1,31 +1,48 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
-import classNames from 'classnames';
+import { fireEvent, render } from '@testing-library/react';
 
-jest.mock('@core/helpers/i18n', () => ({
-  getActiveLang: () => 'en',
-  lang: {
-    initialize: {
-      next: 'Next',
-      select_language: 'Select Language',
-    },
-  },
-  setActiveLang: jest.fn(),
+import i18n from '@core/helpers/i18n';
+
+const mockExitSetup = jest.fn();
+
+jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
+  exitSetup: (...args: any[]) => mockExitSetup(...args),
+  isFirstRun: () => true,
 }));
-
-jest.mock('@core/implementations/menu', () => ({
-  updateLanguage: jest.fn(),
-}));
-
-jest.mock('@core/app/widgets/Modal', () => ({ className, content }: any) => (
-  <div className={classNames(className)}>{content}</div>
-));
 
 import Home from './Home';
 
-test('should render correctly', () => {
-  const { container } = render(<Home />);
+describe('test Home', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    window.location.hash = '';
+  });
 
-  expect(container).toMatchSnapshot();
+  test('should render correctly', () => {
+    const { container } = render(<Home />);
+
+    expect(container).toMatchSnapshot();
+  });
+
+  test('should start machine setup without asking to sign in first', () => {
+    const { getByText } = render(<Home />);
+
+    fireEvent.click(getByText('Get Started'));
+    expect(window.location.hash).toBe('#/initialize/connect/select-machine-model');
+  });
+
+  test('should let the user in without a machine', () => {
+    const { getByText } = render(<Home />);
+
+    fireEvent.click(getByText('Explore Without a Machine'));
+    expect(mockExitSetup).toHaveBeenCalledTimes(1);
+  });
+
+  test('should switch language', () => {
+    const { getByLabelText } = render(<Home />);
+
+    fireEvent.change(getByLabelText('Language'), { target: { value: 'zh-tw' } });
+    expect(i18n.setActiveLang).toHaveBeenCalledWith('zh-tw');
+  });
 });

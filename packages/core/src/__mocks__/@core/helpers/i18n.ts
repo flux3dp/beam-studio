@@ -6,4 +6,5 @@ export const getActiveLang = (): string => 'en';
 export default {
   getActiveLang,
   lang: langEn,
+  setActiveLang: jest.fn(),
 };

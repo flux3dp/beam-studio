@@ -12,19 +12,26 @@ exports[`should render correctly desktop version 1`] = `
       >
         Sign In or Sign Up
       </div>
+      <p
+        class="benefits"
+      >
+        Sign in for cloud storage, AI credits and Design Market files. You can cut and engrave without an account.
+      </p>
       <div
         class="oauth"
       >
-        <div
+        <button
           class="button facebook"
+          type="button"
         >
           Continue with Facebook
-        </div>
-        <div
+        </button>
+        <button
           class="button google"
+          type="button"
         >
           Continue with Google
-        </div>
+        </button>
       </div>
       <div
         class="ant-divider css-dev-only-do-not-override-hash ant-divider-horizontal ant-divider-with-text ant-divider-with-text-center"
@@ -55,8 +62,11 @@ exports[`should render correctly desktop version 1`] = `
                   class="ant-form-item-control-input-content"
                 >
                   <input
+                    aria-label="Email"
+                    autocomplete="username"
                     class="ant-input css-dev-only-do-not-override-hash ant-input-outlined"
                     id="email-input"
+                    inputmode="email"
                     placeholder="Email"
                     type="text"
                     value=""
@@ -85,6 +95,8 @@ exports[`should render correctly desktop version 1`] = `
                     class="ant-input-affix-wrapper css-dev-only-do-not-override-hash ant-input-outlined ant-input-password"
                   >
                     <input
+                      aria-label="Password"
+                      autocomplete="current-password"
                       class="ant-input css-dev-only-do-not-override-hash"
                       id="password-input"
                       placeholder="Password"
@@ -127,21 +139,22 @@ exports[`should render correctly desktop version 1`] = `
         <div
           class="options"
         >
-          <div
+          <label
             class="remember-me"
           >
             <input
               type="checkbox"
             />
-            <div>
+            <span>
               Remember me
-            </div>
-          </div>
-          <div
+            </span>
+          </label>
+          <button
             class="forget-password"
+            type="button"
           >
             Forgot Password?
-          </div>
+          </button>
         </div>
       </form>
       <div
@@ -174,13 +187,14 @@ exports[`should render correctly desktop version 1`] = `
         <div
           class="ant-space-item"
         >
-          <div
-            class="text"
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block"
+            type="button"
           >
-            <div>
+            <span>
               Sign in later
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
       </div>
     </mock-fluxplusmodal>
@@ -200,19 +214,26 @@ exports[`should render correctly desktop version 2`] = `
       >
         Sign In or Sign Up
       </div>
+      <p
+        class="benefits"
+      >
+        Sign in for cloud storage, AI credits and Design Market files. You can cut and engrave without an account.
+      </p>
       <div
         class="oauth"
       >
-        <div
+        <button
           class="button facebook"
+          type="button"
         >
           Continue with Facebook
-        </div>
-        <div
+        </button>
+        <button
           class="button google"
+          type="button"
         >
           Continue with Google
-        </div>
+        </button>
       </div>
       <div
         class="ant-divider css-dev-only-do-not-override-hash ant-divider-horizontal ant-divider-with-text ant-divider-with-text-center"
@@ -243,8 +264,11 @@ exports[`should render correctly desktop version 2`] = `
                   class="ant-form-item-control-input-content"
                 >
                   <input
+                    aria-label="Email"
+                    autocomplete="username"
                     class="ant-input css-dev-only-do-not-override-hash ant-input-outlined"
                     id="email-input"
+                    inputmode="email"
                     placeholder="Email"
                     type="text"
                     value=""
@@ -273,6 +297,8 @@ exports[`should render correctly desktop version 2`] = `
                     class="ant-input-affix-wrapper css-dev-only-do-not-override-hash ant-input-outlined ant-input-password"
                   >
                     <input
+                      aria-label="Password"
+                      autocomplete="current-password"
                       class="ant-input css-dev-only-do-not-override-hash"
                       id="password-input"
                       placeholder="Password"
@@ -315,21 +341,22 @@ exports[`should render correctly desktop version 2`] = `
         <div
           class="options"
         >
-          <div
+          <label
             class="remember-me"
           >
             <input
               type="checkbox"
             />
-            <div>
+            <span>
               Remember me
-            </div>
-          </div>
-          <div
+            </span>
+          </label>
+          <button
             class="forget-password"
+            type="button"
           >
             Forgot Password?
-          </div>
+          </button>
         </div>
       </form>
       <div
@@ -362,13 +389,14 @@ exports[`should render correctly desktop version 2`] = `
         <div
           class="ant-space-item"
         >
-          <div
-            class="text"
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block"
+            type="button"
           >
-            <div>
+            <span>
               Sign in later
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
       </div>
     </mock-fluxplusmodal>
@@ -388,19 +416,26 @@ exports[`should render correctly mobile version 1`] = `
       >
         Sign In or Sign Up
       </div>
+      <p
+        class="benefits"
+      >
+        Sign in for cloud storage, AI credits and Design Market files. You can cut and engrave without an account.
+      </p>
       <div
         class="oauth"
       >
-        <div
+        <button
           class="button facebook"
+          type="button"
         >
           Continue with Facebook
-        </div>
-        <div
+        </button>
+        <button
           class="button google"
+          type="button"
         >
           Continue with Google
-        </div>
+        </button>
       </div>
       <div
         class="ant-divider css-dev-only-do-not-override-hash ant-divider-horizontal ant-divider-with-text ant-divider-with-text-center"
@@ -431,8 +466,11 @@ exports[`should render correctly mobile version 1`] = `
                   class="ant-form-item-control-input-content"
                 >
                   <input
+                    aria-label="Email"
+                    autocomplete="username"
                     class="ant-input css-dev-only-do-not-override-hash ant-input-outlined"
                     id="email-input"
+                    inputmode="email"
                     placeholder="Email"
                     type="text"
                     value=""
@@ -461,6 +499,8 @@ exports[`should render correctly mobile version 1`] = `
                     class="ant-input-affix-wrapper css-dev-only-do-not-override-hash ant-input-outlined ant-input-password"
                   >
                     <input
+                      aria-label="Password"
+                      autocomplete="current-password"
                       class="ant-input css-dev-only-do-not-override-hash"
                       id="password-input"
                       placeholder="Password"
@@ -503,21 +543,22 @@ exports[`should render correctly mobile version 1`] = `
         <div
           class="options"
         >
-          <div
+          <label
             class="remember-me"
           >
             <input
               type="checkbox"
             />
-            <div>
+            <span>
               Remember me
-            </div>
-          </div>
-          <div
+            </span>
+          </label>
+          <button
             class="forget-password"
+            type="button"
           >
             Forgot Password?
-          </div>
+          </button>
         </div>
       </form>
       <div
@@ -550,15 +591,26 @@ exports[`should render correctly mobile version 1`] = `
         <div
           class="ant-space-item"
         >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block"
+            type="button"
+          >
+            <span>
+              Sign in later
+            </span>
+          </button>
+        </div>
+        <div
+          class="ant-space-item"
+        >
           <div
             class="text"
           >
-            <div>
-              Sign in later
-            </div>
-            <div>
+            <button
+              type="button"
+            >
               Explore FLUX+ Plans
-            </div>
+            </button>
           </div>
         </div>
       </div>
@@ -579,19 +631,26 @@ exports[`should render correctly web version 1`] = `
       >
         Sign In or Sign Up
       </div>
+      <p
+        class="benefits"
+      >
+        Sign in for cloud storage, AI credits and Design Market files. You can cut and engrave without an account.
+      </p>
       <div
         class="oauth"
       >
-        <div
+        <button
           class="button facebook"
+          type="button"
         >
           Continue with Facebook
-        </div>
-        <div
+        </button>
+        <button
           class="button google"
+          type="button"
         >
           Continue with Google
-        </div>
+        </button>
       </div>
       <div
         class="ant-divider css-dev-only-do-not-override-hash ant-divider-horizontal ant-divider-with-text ant-divider-with-text-center"
@@ -622,8 +681,11 @@ exports[`should render correctly web version 1`] = `
                   class="ant-form-item-control-input-content"
                 >
                   <input
+                    aria-label="Email"
+                    autocomplete="username"
                     class="ant-input css-dev-only-do-not-override-hash ant-input-outlined"
                     id="email-input"
+                    inputmode="email"
                     placeholder="Email"
                     type="text"
                     value=""
@@ -652,6 +714,8 @@ exports[`should render correctly web version 1`] = `
                     class="ant-input-affix-wrapper css-dev-only-do-not-override-hash ant-input-outlined ant-input-password"
                   >
                     <input
+                      aria-label="Password"
+                      autocomplete="current-password"
                       class="ant-input css-dev-only-do-not-override-hash"
                       id="password-input"
                       placeholder="Password"
@@ -694,21 +758,22 @@ exports[`should render correctly web version 1`] = `
         <div
           class="options"
         >
-          <div
+          <label
             class="remember-me"
           >
             <input
               type="checkbox"
             />
-            <div>
+            <span>
               Remember me
-            </div>
-          </div>
-          <div
+            </span>
+          </label>
+          <button
             class="forget-password"
+            type="button"
           >
             Forgot Password?
-          </div>
+          </button>
         </div>
       </form>
       <div
@@ -741,13 +806,14 @@ exports[`should render correctly web version 1`] = `
         <div
           class="ant-space-item"
         >
-          <div
-            class="text"
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-block"
+            type="button"
           >
-            <div>
+            <span>
               Sign in later
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
       </div>
     </mock-fluxplusmodal>

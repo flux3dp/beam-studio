@@ -9,13 +9,20 @@ import TopBarPlaceHolder from './InitializeMachine/Components/TopBarPlaceHolder'
 // Empty page to show login dialog
 function FluxIdLogin(): React.JSX.Element {
   useEffect(() => {
-    dialog.clearAllDialogComponents();
+    // Effects run child-first: on a cold load of this route the dialog provider has not subscribed yet,
+    // so showing the dialog right away would be lost and leave a blank page. Wait for the mount to finish.
+    const timer = setTimeout(() => {
+      dialog.clearAllDialogComponents();
 
-    const isReady = storage.get('printer-is-ready');
+      const isReady = storage.get('printer-is-ready');
 
-    dialog.showLoginDialog(() => {
-      window.location.hash = isReady ? getHomePage() : hashMap.machineSetup;
-    }, !isReady);
+      dialog.showLoginDialog(() => {
+        // Replace this entry so the browser's Back from the next page does not reopen the dialog
+        window.location.replace(isReady ? getHomePage() : hashMap.machineSetup);
+      }, !isReady);
+    }, 0);
+
+    return () => clearTimeout(timer);
   }, []);
 
   return <TopBarPlaceHolder />;

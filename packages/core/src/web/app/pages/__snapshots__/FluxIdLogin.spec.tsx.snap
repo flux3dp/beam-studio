@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`should render correctly 1`] = `
+exports[`test FluxIdLogin page should show the login dialog once the page has mounted 1`] = `
 <div>
   <div
     class="container"

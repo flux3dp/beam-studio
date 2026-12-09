@@ -50,8 +50,11 @@ import SelectConnectionType from '@core/app/pages/InitializeMachine/SelectConnec
 import SelectMachineModel from '@core/app/pages/InitializeMachine/SelectMachineModel';
 import Welcome from '@core/app/pages/Welcome';
 import { antdScreenTokens, initScreenStore } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
+import { getActiveLang } from '@core/helpers/i18n';
 import Logger from '@core/helpers/logger';
 import { queryClient } from '@core/helpers/query';
+import toHtmlLang from '@core/helpers/toHtmlLang';
 import type { StorageKey } from '@core/interfaces/IStorage';
 
 import ErrorBoundaryFallback from './components/ErrorBoundaryFallback';
@@ -87,6 +90,7 @@ console.log('Loading language', navigator.language);
 const App = (): React.JSX.Element => {
   const [messageApi, contextHolder] = message.useMessage();
   const { getConfig } = useSettingStore();
+  const activeLang = useStorageStore((state) => state['active-lang']);
 
   useAutoConnect();
 
@@ -95,6 +99,11 @@ const App = (): React.JSX.Element => {
 
     getConfig(key as StorageKey);
   });
+
+  // Screen readers and the browser's translate prompt both rely on <html lang>
+  useEffect(() => {
+    document.documentElement.lang = toHtmlLang(activeLang ?? getActiveLang());
+  }, [activeLang]);
 
   useEffect(() => {
     initScreenStore();

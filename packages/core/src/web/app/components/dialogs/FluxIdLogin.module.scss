@@ -2,15 +2,31 @@
 
 .flux-login {
   .button {
+    display: block;
     width: calc(100% - 1px);
     height: 35px;
     line-height: 35px;
     margin: 0 0 8px 0;
+    padding: 0;
     border-radius: 5px;
+    background-color: #ffffff;
     font-weight: 500;
     text-align: center;
     border: 1px solid #000;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #0091ff;
+      outline-offset: 2px;
+    }
+  }
+
+  // Says what an account is for, and that it is not needed to use the machine
+  .benefits {
+    margin: 0 0 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #595959;
   }
 
   .title {
@@ -65,7 +81,16 @@
       }
 
       .forget-password {
+        padding: 0;
+        border: none;
+        background: none;
+        font-weight: inherit;
         cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+          text-decoration: underline;
+        }
       }
     }
   }
@@ -75,12 +100,18 @@
     width: 100%;
     .text {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       font-size: 12px;
       font-weight: 500;
-      text-decoration: underline;
-      cursor: pointer;
       margin-top: 2px;
+
+      button {
+        padding: 0;
+        border: none;
+        background: none;
+        text-decoration: underline;
+        cursor: pointer;
+      }
     }
   }
 }
