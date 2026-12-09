@@ -5,7 +5,6 @@ import { sprintf } from 'sprintf-js';
 import alertCaller from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
-import dialogCaller from '@core/app/actions/dialog-caller';
 import { isTesting, TestState } from '@core/app/constants/connection-test';
 import { discoverManager } from '@core/helpers/api/discover';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
@@ -14,7 +13,6 @@ import checkRpiIp from '@core/helpers/check-rpi-ip';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import checkCamera from '@core/helpers/device/check-camera';
 import deviceMaster from '@core/helpers/device-master';
-import { getHomePage } from '@core/helpers/hashHelper';
 import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
@@ -22,7 +20,8 @@ import versionChecker from '@core/helpers/version-checker';
 import network from '@core/implementations/network';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
-import { MACHINE_CONNECTION_TIMEOUT } from '../constants';
+import { completeSetup, isFirstRun } from '../../utils/exitSetup';
+import { CAMERA_SLOW_HINT_DELAY, MACHINE_CONNECTION_TIMEOUT } from '../constants';
 import type { State } from '../state';
 import { initialState } from '../state';
 import { finishWithDevice } from '../utils/finishWithDevice';
@@ -38,11 +37,13 @@ export const useConnectionTest = (
   const [state, setState] = useState<State>(initialState);
   const countDown = useRef(0);
   const intervalId = useRef(0);
+  const cameraSlowTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const previousWebHost = useRef<null | { host: null | string; port: null | string }>(null);
   const discoveredDevicesRef = useRef(Array.of<IDeviceInfo>());
   const isUnmounted = useIsUnmounted();
   const isFinishing = useRef(false);
   const isPromark = useMemo(() => promarkModels.has(model), [model]);
-  const testingIps = isUsb ? ['10.55.0.1', '10.55.0.17'] : [ipValue];
+  const testingIps = isUsb ? ['10.55.0.1', '10.55.0.17'] : [ipValue.trim()];
 
   useEffect(() => {
     const unregister = discoverManager.register(discoverId, (devices) => {
@@ -84,11 +85,26 @@ export const useConnectionTest = (
     return null;
   };
 
+  // On web the address under test becomes the backend address, because the machine itself serves the API.
+  // Keep what was there before, so a failed or abandoned test does not leave the app pointing at a dead host.
   const setUpLocalStorageIp = (ip: string) => {
     if (isWeb()) {
+      previousWebHost.current ??= { host: localStorage.getItem('host'), port: localStorage.getItem('port') };
       localStorage.setItem('host', ip);
       localStorage.setItem('port', '8000');
     }
+  };
+
+  const restoreLocalStorageIp = () => {
+    const previous = previousWebHost.current;
+
+    if (!previous) return;
+
+    previousWebHost.current = null;
+    Object.entries(previous).forEach(([key, value]) => {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    });
   };
 
   const testConnection = async (
@@ -97,7 +113,12 @@ export const useConnectionTest = (
   ) => {
     countDown.current = MACHINE_CONNECTION_TIMEOUT;
 
-    setState({ countDownDisplay: countDown.current, device: null, testState: TestState.CONNECTION_TESTING });
+    setState({
+      countDownDisplay: countDown.current,
+      device: null,
+      isCameraSlow: false,
+      testState: TestState.CONNECTION_TESTING,
+    });
 
     return new Promise<IDeviceInfo | null>((resolve) => {
       intervalId.current = setInterval(() => {
@@ -139,9 +160,13 @@ export const useConnectionTest = (
   };
 
   const testCamera = async (device: IDeviceInfo) => {
-    updateTestState({ testState: TestState.CAMERA_TESTING });
+    updateTestState({ isCameraSlow: false, testState: TestState.CAMERA_TESTING });
+    // The check has no short timeout of its own; after a while, say that it does not block finishing
+    cameraSlowTimer.current = setTimeout(() => updateTestState({ isCameraSlow: true }), CAMERA_SLOW_HINT_DELAY * 1000);
 
     const { success } = await checkCamera(device);
+
+    clearTimeout(cameraSlowTimer.current);
 
     // Setup can be finished while the camera check is still running; don't alert on the next page
     if (isUnmounted.current || isFinishing.current) return;
@@ -244,8 +269,13 @@ export const useConnectionTest = (
     const device = await testConnection();
 
     if (!device) {
+      restoreLocalStorageIp();
+
       return;
     }
+
+    // The machine answered at this address: it stays
+    previousWebHost.current = null;
 
     if (!checkSoftwareForAdor(device)) {
       setIpValue('');
@@ -268,6 +298,9 @@ export const useConnectionTest = (
 
     if (!device) return;
 
+    // Storing the device ends first run, so read it before
+    const wasFirstRun = isFirstRun();
+
     isFinishing.current = true;
     await finishWithDevice(device);
 
@@ -277,9 +310,7 @@ export const useConnectionTest = (
       return;
     }
 
-    dialogCaller.showLoadingWindow();
-    window.location.hash = getHomePage();
-    window.location.reload();
+    completeSetup(wasFirstRun);
   };
 
   useEffect(() => {
@@ -289,7 +320,12 @@ export const useConnectionTest = (
       checkRpiIp().then((ip) => ip && setIpValue(ip));
     }
 
-    return () => clearInterval(intervalId.current);
+    return () => {
+      clearInterval(intervalId.current);
+      clearTimeout(cameraSlowTimer.current);
+      // Left the page in the middle of a test
+      restoreLocalStorageIp();
+    };
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [isUsb]);
 

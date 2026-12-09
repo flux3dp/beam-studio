@@ -22,9 +22,17 @@ const Hint = ({ message }: { message: string }): React.JSX.Element => {
       }
 
       parts.push(
-        <span className={styles.link} key={url} onClick={() => browser.open(url)}>
+        <a
+          className={styles.link}
+          href={url}
+          key={url}
+          onClick={(e) => {
+            e.preventDefault();
+            browser.open(url);
+          }}
+        >
           {linkText}
-        </span>,
+        </a>,
       );
 
       lastIndex = index + fullMatch.length;

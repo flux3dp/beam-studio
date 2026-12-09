@@ -4,4 +4,14 @@ function checkIPFormat(str: string): boolean {
   return IP_REGEX.test(str);
 }
 
+/**
+ * Clean up an IP as it is typed or pasted: copied addresses often carry spaces, and Chinese / Japanese
+ * input methods produce full-width digits and periods that look the same but never match.
+ */
+export const normalizeIpInput = (str: string): string =>
+  str
+    .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+    .replace(/[．。｡]/g, '.')
+    .replace(/\s+/g, '');
+
 export default checkIPFormat;
