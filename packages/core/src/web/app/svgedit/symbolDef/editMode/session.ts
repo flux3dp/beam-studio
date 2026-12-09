@@ -1,7 +1,6 @@
 import { sprintf } from 'sprintf-js';
 
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
-import progressCaller from '@core/app/actions/progress-caller';
 import NS from '@core/app/constants/namespaces';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import history from '@core/app/svgedit/history/history';
@@ -21,8 +20,9 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { SymbolAttr } from '../constants';
 import { getViewCenter } from '../fileSymbols';
-import { getDefLayerGroups, getInstanceGroups, getSymbolDef, getSymbolName } from '../getters';
-import { copyDefLayerContent, fillInstanceGroup } from '../instance';
+import { getDefLayerGroups, getSymbolDef, getSymbolName } from '../getters';
+import { copyDefLayerContent } from '../instance';
+import { redefineSymbol } from '../redefine';
 
 import { useSymbolEditStore } from './store';
 
@@ -34,9 +34,6 @@ getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
 
-/** Instances above this count are rebuilt with a progress bar (docs/prd/symbol.md §7) */
-const PROGRESS_THRESHOLD = 20;
-const PROGRESS_ID = 'symbol-apply';
 const BASE_POINT_ID = 'symbol_base_point';
 
 interface LayerSnapshot {
@@ -51,6 +48,8 @@ interface Session {
   defId: string;
   hadUnsavedChanges: boolean;
   layerSnapshots: LayerSnapshot[];
+  /** called once the edit mode is left, after the apply is in the history */
+  onEnd?: (applied: boolean) => Promise<void> | void;
   /** the canvas content set aside, one fragment per layer */
   stashed: Array<{ fragment: DocumentFragment; layer: SVGGElement }>;
   undoStash: UndoStash;
@@ -157,7 +156,11 @@ export const getSymbolEditSession = (): null | Readonly<Session> => session;
  * @param instance the instance it is entered from; its base point is used. Without it, the center
  * of the view is.
  */
-export const enterSymbolEditMode = (defId: string, instance?: SVGGElement): boolean => {
+export const enterSymbolEditMode = (
+  defId: string,
+  instance?: SVGGElement,
+  { library = false, onEnd }: { library?: boolean; onEnd?: Session['onEnd'] } = {},
+): boolean => {
   if (session) return false;
 
   const def = getSymbolDef(defId);
@@ -208,9 +211,9 @@ export const enterSymbolEditMode = (defId: string, instance?: SVGGElement): bool
     copies.forEach((copy) => updateElementColor(copy));
   });
 
-  session = { basePoint, currentLayerName, defId, hadUnsavedChanges, layerSnapshots, stashed, undoStash };
+  session = { basePoint, currentLayerName, defId, hadUnsavedChanges, layerSnapshots, onEnd, stashed, undoStash };
   drawBasePoint(basePoint);
-  useSymbolEditStore.setState({ info: { defId, name: getSymbolName(def) } });
+  useSymbolEditStore.setState({ info: { defId, library, name: getSymbolName(def) } });
   layerManager.resync();
 
   const firstLayerName = getDefLayerGroups(def)[0]?.getAttribute(SymbolAttr.defLayer);
@@ -268,51 +271,7 @@ export const cancelSymbolEdit = (): void => {
   putCanvasBack(current);
   currentFileManager.setHasUnsavedChanges(current.hadUnsavedChanges);
   finish(current);
-};
-
-const rebuildInstances = async (
-  defId: string,
-  defLayerGroup: SVGGElement,
-  layerChanged: boolean,
-  batchCmd: IBatchCommand,
-): Promise<number> => {
-  const layerName = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
-  const targetLayer = layerManager.getLayerElementByName(layerName);
-  const groups = getInstanceGroups(defId);
-  const showProgress = groups.length > PROGRESS_THRESHOLD;
-  const t = i18n.lang.symbol;
-
-  if (showProgress) {
-    await progressCaller.openSteppingProgress({ id: PROGRESS_ID, message: t.applying });
-  }
-
-  for (let i = 0; i < groups.length; i += 1) {
-    const group = groups[i];
-    // the group itself is replaced, which keeps the commands to one insert and one remove per
-    // instance however much content it has
-    const replacement = group.cloneNode(false) as SVGGElement;
-    const { nextSibling, parentNode } = group;
-
-    fillInstanceGroup(replacement, defLayerGroup);
-
-    if (layerChanged && targetLayer) targetLayer.appendChild(replacement);
-    else parentNode!.insertBefore(replacement, group);
-
-    group.remove();
-    batchCmd.addSubCommand(new history.RemoveElementCommand(group, nextSibling!, parentNode!));
-    batchCmd.addSubCommand(new history.InsertElementCommand(replacement));
-    updateElementColor(replacement);
-
-    if (showProgress && i % 10 === 0) {
-      progressCaller.update(PROGRESS_ID, { percentage: Math.round((100 * i) / groups.length) });
-      // let the bar paint
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-  }
-
-  if (showProgress) progressCaller.popById(PROGRESS_ID);
-
-  return new Set(groups.map((group) => group.getAttribute(SymbolAttr.instance))).size;
+  void current.onEnd?.(false);
 };
 
 /**
@@ -386,19 +345,7 @@ export const applySymbolEdit = async (): Promise<boolean> => {
   });
   addedLayers.forEach((layer) => batchCmd.addSubCommand(new history.InsertElementCommand(layer)));
 
-  const oldDefLayerGroups = getDefLayerGroups(def);
-  const layerChanged = oldDefLayerGroups[0]?.getAttribute(SymbolAttr.defLayer) !== layerName;
-
-  oldDefLayerGroups.forEach((group) => {
-    const { nextSibling, parentNode } = group;
-
-    group.remove();
-    batchCmd.addSubCommand(new history.RemoveElementCommand(group, nextSibling!, parentNode!));
-  });
-  def.appendChild(newDefLayerGroup);
-  batchCmd.addSubCommand(new history.InsertElementCommand(newDefLayerGroup));
-
-  const count = await rebuildInstances(current.defId, newDefLayerGroup, layerChanged, batchCmd);
+  const count = await redefineSymbol(def, newDefLayerGroup, batchCmd);
 
   const recolor = () => changedLayers.forEach(({ elem }) => updateLayerColor(elem));
 
@@ -415,6 +362,7 @@ export const applySymbolEdit = async (): Promise<boolean> => {
     duration: 3,
     level: MessageLevel.SUCCESS,
   });
+  await current.onEnd?.(true);
 
   return true;
 };

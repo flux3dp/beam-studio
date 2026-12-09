@@ -35,3 +35,8 @@ $icon-gap: 13px;
     color: #1890ff;
   }
 }
+
+// antd outlined icons are drawn edge to edge; this matches the 24px custom icons
+.antd-icon {
+  font-size: 20px;
+}

@@ -22,7 +22,7 @@ const answer = (index: number) => {
 describe('confirmLeaveSymbolEdit', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useSymbolEditStore.setState({ info: { defId: 'd', name: 'Badge' } });
+    useSymbolEditStore.setState({ info: { defId: 'd', library: false, name: 'Badge' } });
     mockIsDirty.mockReturnValue(true);
   });
 

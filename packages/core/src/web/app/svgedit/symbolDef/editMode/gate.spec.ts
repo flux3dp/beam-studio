@@ -20,7 +20,7 @@ describe('symbol edit gate', () => {
   });
 
   test('allows only listed menu actions while editing', () => {
-    useSymbolEditStore.setState({ info: { defId: 'd', name: 'Badge' } });
+    useSymbolEditStore.setState({ info: { defId: 'd', library: false, name: 'Badge' } });
 
     expect(checkMenuActionInSymbolEdit('UNDO')).toBe(true);
     expect(checkMenuActionInSymbolEdit('PASTE')).toBe(true);

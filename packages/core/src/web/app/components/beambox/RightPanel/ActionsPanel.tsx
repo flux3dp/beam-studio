@@ -30,6 +30,7 @@ import { getConvertBlockReason } from '@core/app/svgedit/symbolDef/convertCheck'
 import { convertSelectedToSymbol, getConvertBlockMessage } from '@core/app/svgedit/symbolDef/convertToSymbol';
 import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
 import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
+import { addFileSymbolToLibrary } from '@core/app/svgedit/symbolDef/library/actions';
 import { unlinkSelectedSymbols } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import textEdit from '@core/app/svgedit/text/textedit';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
@@ -605,6 +606,14 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => unlinkSelectedSymbols(),
           <ActionPanelIcons.Disassemble />,
           <ActionPanelIcons.DisassembleMobile />,
+          { isFullLine: true },
+        ),
+        renderButtons(
+          'add_symbol_to_library',
+          tSymbol.add_to_library,
+          () => addFileSymbolToLibrary(elem.getAttribute(SymbolAttr.ref)!),
+          <ActionPanelIcons.Replace />,
+          <ActionPanelIcons.ReplaceMobile />,
           { isFullLine: true },
         ),
       ],

@@ -8,6 +8,8 @@ const FILE_MENU_ITEMS = [
   'SAVE_TO_CLOUD',
   'SAMPLES',
   'EXPORT_TO',
+  'IMPORT_SYMBOLS',
+  'EXPORT_SYMBOLS',
 ] as const;
 const EDIT_MENU_ITEMS = [
   'UNDO',
@@ -23,6 +25,7 @@ const EDIT_MENU_ITEMS = [
   'PATH',
   'PHOTO_EDIT',
   'SVG_EDIT',
+  'SYMBOLS_IN_FILE',
   'LAYER',
   'DOCUMENT_SETTING',
   'ROTARY_SETUP',

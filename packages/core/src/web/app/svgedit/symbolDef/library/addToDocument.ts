@@ -1,0 +1,243 @@
+import { sprintf } from 'sprintf-js';
+import { v4 as uuid } from 'uuid';
+
+import alertCaller from '@core/app/actions/alert-caller';
+import history from '@core/app/svgedit/history/history';
+import layerManager from '@core/app/svgedit/layer/layerManager';
+import findDefs from '@core/app/svgedit/utils/findDef';
+import workareaManager from '@core/app/svgedit/workarea';
+import updateLayerColor from '@core/helpers/color/updateLayerColor';
+import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
+import i18n from '@core/helpers/i18n';
+import { postPresetChange, toggleModuleAfterWorkareaChange } from '@core/helpers/layer/layer-config-helper';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import { getUniqueSymbolName } from '../convertToSymbol';
+import { SymbolAttr } from '../constants';
+import { getDefLayerGroups, getSymbolDefs, getSymbolName } from '../getters';
+import { redefineSymbol } from '../redefine';
+
+import type { ParsedSymbolFile } from './symbolFile';
+import { replaceReferences } from './symbolFile';
+
+let svgCanvas: ISVGCanvas;
+
+getSVGAsync(({ Canvas }) => {
+  svgCanvas = Canvas;
+});
+
+export type NameConflictChoice = 'cancel' | 'keep' | 'replace';
+export type LayerConflictChoice = 'canvas' | 'cancel' | 'symbol';
+
+/** docs/prd/symbol.md §5.11 B: the file already has a symbol of the same name */
+export const askNameConflict = (name: string): Promise<NameConflictChoice> => {
+  const t = i18n.lang.symbol;
+
+  return new Promise((resolve) => {
+    alertCaller.popUp({
+      buttonLabels: [t.replace, t.keep_both, i18n.lang.alert.cancel],
+      callbacks: [() => resolve('replace'), () => resolve('keep'), () => resolve('cancel')],
+      id: 'symbol-name-conflict',
+      message: sprintf(t.name_conflict, name),
+      onClose: () => resolve('cancel'),
+      primaryButtonIndex: 0,
+    });
+  });
+};
+
+/** docs/prd/symbol.md §5.11 A: the canvas already has a layer of the same name */
+export const askLayerConflict = (layerName: string): Promise<LayerConflictChoice> => {
+  const t = i18n.lang.symbol;
+
+  return new Promise((resolve) => {
+    alertCaller.popUp({
+      buttonLabels: [t.use_canvas_layer, t.use_symbol_layer, i18n.lang.alert.cancel],
+      callbacks: [() => resolve('canvas'), () => resolve('symbol'), () => resolve('cancel')],
+      id: 'symbol-layer-conflict',
+      message: sprintf(t.layer_conflict, layerName),
+      onClose: () => resolve('cancel'),
+      primaryButtonIndex: 0,
+    });
+  });
+};
+
+const getLayerTitle = (layer: Element): string => layer.querySelector(':scope > title')?.textContent ?? '';
+
+const copyLayerParams = (elem: SVGGElement, fileLayer: Element | undefined): void => {
+  if (fileLayer) {
+    Array.from(fileLayer.attributes)
+      .filter(({ name: attr }) => !['class', 'id', 'style'].includes(attr))
+      .forEach(({ name: attr, value }) => elem.setAttribute(attr, value));
+  }
+
+  updateLayerColor(elem);
+  updateLayerColorFilter(elem);
+};
+
+/** A new canvas layer carrying the parameters of `fileLayer` (none: default parameters) */
+const createLayerFrom = (name: string, fileLayer: Element | undefined, batchCmd: IBatchCommand): string => {
+  const layer = layerManager.createLayer(name, { parentCmd: batchCmd });
+  const elem = layer?.getGroup();
+
+  if (!layer || !elem) return name;
+
+  copyLayerParams(elem, fileLayer);
+
+  return layer.getName();
+};
+
+interface Decisions {
+  /** layer name in the file → layer name on the canvas, and whether that layer is to be made */
+  layers: Array<{ adopt?: boolean; create: boolean; from: string; to: string }>;
+  name: NameConflictChoice;
+}
+
+/**
+ * Asks every question first, so cancelling changes nothing. With `adoptLayers`, nothing is asked:
+ * the canvas layers of the same name take the parameters of the file.
+ */
+const decide = async (
+  parsed: ParsedSymbolFile,
+  replaceTarget: null | SVGSymbolElement,
+  adoptLayers: boolean,
+): Promise<Decisions | null> => {
+  const name: NameConflictChoice = replaceTarget && !adoptLayers ? await askNameConflict(parsed.name) : 'keep';
+
+  if (name === 'cancel') return null;
+
+  const layers: Decisions['layers'] = [];
+
+  for (const group of getDefLayerGroups(parsed.def)) {
+    const from = group.getAttribute(SymbolAttr.defLayer)!;
+
+    if (!layerManager.hasLayer(from)) {
+      layers.push({ create: true, from, to: from });
+      continue;
+    }
+
+    if (adoptLayers) {
+      layers.push({ adopt: true, create: false, from, to: from });
+      continue;
+    }
+
+    const choice = await askLayerConflict(from);
+
+    if (choice === 'cancel') return null;
+
+    // a new layer with the symbol parameters gets a suffixed name (§5.11 A)
+    layers.push({ create: choice === 'symbol', from, to: from });
+  }
+
+  return { layers, name };
+};
+
+/** Copies the extra defs of the file into the document under new ids, returning the id map */
+const addExtraDefs = (parsed: ParsedSymbolFile, batchCmd: IBatchCommand): Map<string, string> => {
+  const idMap = new Map<string, string>();
+  const copies = parsed.extraDefs.map((elem) => document.importNode(elem, true) as Element);
+
+  copies.forEach((copy) => {
+    if (copy.id) idMap.set(copy.id, svgCanvas.getNextId());
+  });
+  copies.forEach((copy) => {
+    if (copy.id) copy.id = idMap.get(copy.id)!;
+
+    replaceReferences(copy, idMap);
+    findDefs().appendChild(copy);
+    batchCmd.addSubCommand(new history.InsertElementCommand(copy));
+  });
+
+  return idMap;
+};
+
+/** The definition layer groups of the file as document nodes, with new ids and the layer names chosen */
+const buildDefLayerGroups = (
+  parsed: ParsedSymbolFile,
+  idMap: Map<string, string>,
+  layerNames: Map<string, string>,
+): SVGGElement[] =>
+  getDefLayerGroups(parsed.def).map((group) => {
+    const copy = document.importNode(group, false) as SVGGElement;
+
+    copy.setAttribute(SymbolAttr.defLayer, layerNames.get(group.getAttribute(SymbolAttr.defLayer)!)!);
+    Array.from(group.children).forEach((child) => {
+      const content = svgCanvas.getCurrentDrawing().copyElem(document.importNode(child, true) as Element) as Element;
+
+      replaceReferences(content, idMap);
+      copy.appendChild(content);
+    });
+
+    return copy;
+  });
+
+/**
+ * Adds the symbol of a symbol file to the document (docs/prd/symbol.md §5.9, insert steps 1–3): a
+ * copy of the definition under a new id, the conflicts with the canvas settled by asking (§5.11 A,
+ * B), and the missing layers made with the parameters of the file. Nothing is placed.
+ *
+ * @param adoptLayers for a new document: ask nothing and give the layers of the same name the
+ * parameters of the file
+ *
+ * @returns the definition the instances are to be made of, or null when the user cancelled
+ */
+export const addSymbolFileToDocument = async (
+  parsed: ParsedSymbolFile,
+  { adoptLayers = false }: { adoptLayers?: boolean } = {},
+): Promise<null | { cmd: IBatchCommand; defId: string }> => {
+  const sameName = getSymbolDefs().find((def) => getSymbolName(def) === parsed.name) ?? null;
+  const decisions = await decide(parsed, sameName, adoptLayers);
+
+  if (!decisions) return null;
+
+  const batchCmd = new history.BatchCommand('Add Symbol');
+  const currentLayerName = layerManager.getCurrentLayerName();
+  const fileLayers = new Map(parsed.layers.map((layer) => [getLayerTitle(layer), layer]));
+  const layerNames = new Map<string, string>();
+  let madeLayers = false;
+
+  decisions.layers.forEach(({ adopt, create, from, to }) => {
+    if (adopt) {
+      // a new document of the library edit tab: no history to keep (§5.6)
+      copyLayerParams(layerManager.getLayerElementByName(to)!, fileLayers.get(from));
+      layerNames.set(from, to);
+      madeLayers = true;
+    } else if (create) {
+      layerNames.set(from, createLayerFrom(to, fileLayers.get(from), batchCmd));
+      madeLayers = true;
+    } else layerNames.set(from, to);
+  });
+
+  // layers of another machine: the modules and presets are fixed the way an opened file's are
+  if (madeLayers && parsed.workarea && parsed.workarea !== workareaManager.model) {
+    toggleModuleAfterWorkareaChange();
+    postPresetChange();
+  }
+
+  if (currentLayerName && layerManager.hasLayer(currentLayerName)) layerManager.setCurrentLayer(currentLayerName);
+
+  const idMap = addExtraDefs(parsed, batchCmd);
+  const groups = buildDefLayerGroups(parsed, idMap, layerNames);
+
+  if (decisions.name === 'replace' && sameName) {
+    // V1 definitions have one layer group
+    await redefineSymbol(sameName, groups[0], batchCmd);
+    layerManager.resync();
+
+    return { cmd: batchCmd, defId: sameName.getAttribute(SymbolAttr.def)! };
+  }
+
+  const def = document.importNode(parsed.def, false) as SVGSymbolElement;
+  const defId = uuid();
+
+  def.id = svgCanvas.getNextId();
+  def.setAttribute(SymbolAttr.def, defId);
+  def.setAttribute(SymbolAttr.name, getUniqueSymbolName(parsed.name));
+  groups.forEach((group) => def.appendChild(group));
+  findDefs().appendChild(def);
+  batchCmd.addSubCommand(new history.InsertElementCommand(def));
+  layerManager.resync();
+
+  return { cmd: batchCmd, defId };
+};

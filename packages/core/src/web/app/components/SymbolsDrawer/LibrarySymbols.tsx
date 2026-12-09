@@ -1,0 +1,92 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { Alert, Button, Input } from 'antd';
+
+import dialogCaller from '@core/app/actions/dialog-caller';
+import {
+  deleteLibrarySymbol,
+  exportSymbols,
+  insertLibrarySymbol,
+  renameLibrarySymbol,
+} from '@core/app/svgedit/symbolDef/library/actions';
+import { openLibrarySymbolEditor } from '@core/app/svgedit/symbolDef/library/editTab';
+import { importSymbols } from '@core/app/svgedit/symbolDef/library/importPicker';
+import isWeb from '@core/helpers/is-web';
+import useI18n from '@core/helpers/useI18n';
+import symbolLibrary from '@core/implementations/symbolLibrary';
+import type { SymbolLibraryEntry } from '@core/interfaces/ISymbolLibrary';
+
+import type { SymbolGridItem } from './SymbolGrid';
+import SymbolGrid from './SymbolGrid';
+import styles from './SymbolsDrawer.module.scss';
+import useMultiSelect from './useMultiSelect';
+
+/** The library tab of the Symbols drawer (docs/prd/symbol.md S8–S11) */
+const LibrarySymbols = (): React.JSX.Element => {
+  const { symbol: t } = useI18n();
+  const [entries, setEntries] = useState<SymbolLibraryEntry[]>([]);
+  const [search, setSearch] = useState('');
+  const load = useCallback(async () => {
+    const list = await symbolLibrary.list();
+
+    setEntries(list.sort((a, b) => a.name.localeCompare(b.name)));
+  }, []);
+  const shown = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
+
+    return keyword ? entries.filter(({ name }) => name.toLowerCase().includes(keyword)) : entries;
+  }, [entries, search]);
+  const ids = useMemo(() => shown.map(({ id }) => id), [shown]);
+  const { onItemClick, selectAll, selected } = useMultiSelect(ids);
+
+  useEffect(() => {
+    void load();
+
+    return symbolLibrary.subscribe(() => void load());
+  }, [load]);
+
+  const rename = async ({ id, name }: SymbolGridItem) => {
+    const value = await dialogCaller.getPromptValue({ caption: t.name_caption, defaultValue: name });
+
+    if (value !== null) await renameLibrarySymbol(id, value);
+  };
+
+  const exportSelected = (only?: string) =>
+    exportSymbols((only ? [only] : Array.from(selected)).map((id) => ({ id, kind: 'library' as const })));
+
+  const getMenu = (item: SymbolGridItem) => [
+    { key: 'insert', label: t.insert, onClick: () => insertLibrarySymbol(item.id) },
+    { key: 'edit', label: t.edit, onClick: () => openLibrarySymbolEditor(item.id) },
+    { key: 'rename', label: t.rename, onClick: () => rename(item) },
+    { key: 'export', label: t.export, onClick: () => exportSelected(selected.has(item.id) ? undefined : item.id) },
+    { danger: true, key: 'delete', label: t.delete, onClick: () => deleteLibrarySymbol(item.id, item.name) },
+  ];
+
+  return (
+    <>
+      {isWeb() && <Alert className={styles.reminder} message={t.web_backup_reminder} showIcon type="warning" />}
+      <div className={styles.toolbar}>
+        <Input.Search allowClear onChange={(e) => setSearch(e.target.value)} placeholder={t.search} size="small" />
+        <Button onClick={() => importSymbols()} size="small">
+          {t.import}
+        </Button>
+        <Button disabled={!shown.length} onClick={selectAll} size="small">
+          {t.select_all}
+        </Button>
+        <Button disabled={!selected.size} onClick={() => exportSelected()} size="small">
+          {t.export}
+        </Button>
+      </div>
+      <SymbolGrid
+        emptyText={search ? t.no_match : t.library_empty}
+        getMenu={getMenu}
+        items={shown.map(({ id, name, thumbnail }) => ({ id, name, thumbnail }))}
+        onItemClick={onItemClick}
+        onOpen={({ id }) => insertLibrarySymbol(id)}
+        selected={selected}
+      />
+    </>
+  );
+};
+
+export default LibrarySymbols;

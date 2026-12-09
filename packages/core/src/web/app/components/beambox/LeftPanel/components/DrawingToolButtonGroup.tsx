@@ -1,5 +1,6 @@
 import React, { memo, use, useMemo, useRef } from 'react';
 
+import { BlockOutlined } from '@ant-design/icons';
 import { Badge } from 'antd';
 import { match } from 'ts-pattern';
 
@@ -18,6 +19,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import insertDefaultTextAsStl from '@core/app/svgedit/operations/import/importStl/insertDefaultText';
 import selectionManager from '@core/app/svgedit/selection';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { createParamsLabel } from '@core/app/svgedit/text/paramsLabel';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { endPreviewMode, handlePreviewClick } from '@core/helpers/device/camera/previewMode';
@@ -63,6 +65,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     [mouseMode],
   );
   const isInnerEngravingMode = useInnerEngravingActive();
+  const isSymbolEditing = useIsSymbolEditing();
   const modeRef = useRef(isInnerEngravingMode);
   const insertDefault3dText = (type: 'fit-text' | 'text') => {
     selectionManager.clearSelection();
@@ -81,6 +84,11 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     // eslint-disable-next-line hooks/rules-of-hooks
     FnWrapper.useSelectTool();
   }, [isInnerEngravingMode]);
+
+  // the drawer acts on the document, which is set aside while a symbol is edited
+  useDidUpdateEffect(() => {
+    if (isSymbolEditing && useCanvasStore.getState().drawerMode === 'symbols') setDrawerMode('none');
+  }, [isSymbolEditing]);
 
   const renderToolButton = ({
     className = undefined,
@@ -221,6 +229,14 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         style: { color: drawerMode === 'generator' ? '#000000' : undefined },
         // only the material test generator has a 3D version, and it is still in development
         supportedIn3D: isUvDev(),
+      })}
+      {renderToolButton({
+        disabled: isSymbolEditing,
+        icon: <BlockOutlined className={styles['antd-icon']} />,
+        id: 'Symbols',
+        label: lang.symbol.symbols,
+        onClick: () => toggleDrawerMode('symbols'),
+        style: { color: drawerMode === 'symbols' ? '#000000' : undefined },
       })}
       {hasPassthroughExtension &&
         renderToolButton({

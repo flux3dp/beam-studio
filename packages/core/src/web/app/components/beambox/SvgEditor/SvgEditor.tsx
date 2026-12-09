@@ -11,6 +11,7 @@ import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/In
 import PathPreview from '@core/app/components/beambox/PathPreview';
 import Chat from '@core/app/components/Chat';
 import ElementPanel from '@core/app/components/dialogs/ElementPanel/ElementPanel';
+import SymbolsDrawer from '@core/app/components/SymbolsDrawer';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { TimeEstimationButtonContextProvider } from '@core/app/contexts/TimeEstimationButtonContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -116,6 +117,11 @@ const SvgEditor = (): ReactNode => {
               <Generators />
             </ToolBarDrawer>
           ))}
+        {!isMobile && !innerEngraving && (
+          <ToolBarDrawer enableResizable={false} mode="symbols">
+            <SymbolsDrawer />
+          </ToolBarDrawer>
+        )}
         <ToolBarDrawer enableResizable={{ right: true }} mode="ai-chat">
           <Chat />
         </ToolBarDrawer>

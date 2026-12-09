@@ -152,7 +152,7 @@ describe('symbol edit session', () => {
       true,
     );
     expect(mockStash).toHaveBeenCalledTimes(1);
-    expect(useSymbolEditStore.getState().info).toEqual({ defId: 'def-a', name: 'Badge' });
+    expect(useSymbolEditStore.getState().info).toEqual({ defId: 'def-a', library: false, name: 'Badge' });
     expect(document.getElementById('symbol_base_point')).toBeNull(); // no #canvasBackground here
     expect(enterSymbolEditMode('def-a')).toBe(false);
   });

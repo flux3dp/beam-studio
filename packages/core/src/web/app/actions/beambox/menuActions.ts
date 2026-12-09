@@ -5,7 +5,9 @@ import Tutorials from '@core/app/actions/beambox/tutorials';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Dialog from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
-import { showFileSymbolsModal } from '@core/app/components/dialogs/FileSymbolsModal';
+import { showExportSymbolsModal } from '@core/app/components/dialogs/ExportSymbolsModal';
+import { openSymbolsDrawer } from '@core/app/components/SymbolsDrawer';
+import { importSymbols } from '@core/app/svgedit/symbolDef/library/importPicker';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
@@ -179,7 +181,9 @@ export default {
     });
   },
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
-  SYMBOLS_IN_FILE: () => showFileSymbolsModal(),
+  SYMBOLS_IN_FILE: () => openSymbolsDrawer('file'),
+  IMPORT_SYMBOLS: () => importSymbols(),
+  EXPORT_SYMBOLS: () => showExportSymbolsModal(),
   UNDO: (): void => historyUtils.undo(),
   UNGROUP: () => ungroupSelectedElement(),
   ZOOM_IN: (): void => workareaManager.zoomIn(),

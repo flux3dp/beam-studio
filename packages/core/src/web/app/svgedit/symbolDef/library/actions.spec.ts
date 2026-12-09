@@ -1,0 +1,79 @@
+import JSZip from 'jszip';
+
+const mockList = jest.fn();
+const mockPut = jest.fn();
+const mockPopUp = jest.fn();
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/implementations/symbolLibrary', () => ({
+  list: (...args: any[]) => mockList(...args),
+  put: (...args: any[]) => mockPut(...args),
+}));
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => mockPopUp(...args) }));
+jest.mock('@core/app/actions/message-caller', () => ({
+  MessageLevel: { SUCCESS: 'success' },
+  openMessage: (...args: any[]) => mockOpenMessage(...args),
+}));
+jest.mock('@core/app/svgedit/history/history', () => ({}));
+jest.mock('@core/app/svgedit/history/undoManager', () => ({}));
+jest.mock('@core/app/svgedit/selection', () => ({}));
+jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
+jest.mock('@core/implementations/dialog', () => ({}));
+jest.mock('../fileSymbols', () => ({}));
+jest.mock('./addToDocument', () => ({}));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
+jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm1' }));
+
+import { importSymbolSources } from './actions';
+
+const makeFile = (name: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" data-symbol-file-version="1"><defs><symbol data-symbol-def="d" data-symbol-name="${name}"><g data-symbol-layer="Cut" /></symbol></defs></svg>`;
+
+const toBuffer = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer as ArrayBuffer;
+
+describe('test importSymbolSources', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockList.mockResolvedValue([{ id: 'x', name: 'Badge', thumbnail: '', updatedAt: 0 }]);
+    mockPut.mockResolvedValue(undefined);
+  });
+
+  test('imports symbol files and suffixes taken names', async () => {
+    const count = await importSymbolSources([
+      { data: toBuffer(makeFile('Badge')), name: 'a.bsym' },
+      { data: toBuffer(makeFile('Logo')), name: 'b.bsym' },
+    ]);
+
+    expect(count).toBe(2);
+    expect(mockPut.mock.calls.map(([item]) => item.name)).toEqual(['Badge 2', 'Logo']);
+    expect(mockPut.mock.calls[0][0].content).toContain('data-symbol-name="Badge 2"');
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+  });
+
+  test('reads the symbol files of a zip and lists the broken ones', async () => {
+    const zip = new JSZip();
+
+    zip.file('inner/one.bsym', makeFile('One'));
+    zip.file('broken.bsym', 'nope');
+    zip.file('readme.txt', 'ignored');
+
+    const data = await zip.generateAsync({ type: 'arraybuffer' });
+    const count = await importSymbolSources([{ data, name: 'pack.zip' }]);
+
+    expect(count).toBe(1);
+    expect(mockPut).toHaveBeenCalledWith(expect.objectContaining({ name: 'One' }));
+    expect(mockPopUp).toHaveBeenCalledWith({ message: expect.stringContaining('pack.zip/broken.bsym') });
+  });
+
+  test('reports when nothing is found', async () => {
+    const zip = new JSZip();
+
+    zip.file('readme.txt', 'ignored');
+
+    const count = await importSymbolSources([{ data: await zip.generateAsync({ type: 'arraybuffer' }), name: 'z.zip' }]);
+
+    expect(count).toBe(0);
+    expect(mockPut).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+});
