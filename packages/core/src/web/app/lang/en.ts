@@ -1219,7 +1219,7 @@ const lang: ILang = {
     title_prepare_materials: 'Prepare Materials',
     unable_to_load_camera_parameters: "#851 No camera calibration parameters are available on your machine. Go to 'Calibration' > 'Calibrate Camera (Advanced)' to complete the calibration and obtain the parameters.",
     update_firmware_msg1: 'Your firmware does not support this function. Please update firmware to v',
-    update_firmware_msg2: 'or above to continue。 (Menu > Machine > [Your Machine] > Update Firmware)',
+    update_firmware_msg2: 'or above to continue. (Menu > Machine > [Your Machine] > Update Firmware)',
     uploading_images: 'Uploading Images...',
     use_last_config: 'Use Last Calibration Value',
     use_old_camera_parameter: 'Do you want to use current camera lens parameter?',
