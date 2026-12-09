@@ -1502,7 +1502,10 @@ export interface ILang {
     water_tank_note: string;
   };
   flux_id_login: {
+    benefits: string;
     connection_fail: string;
+    continue_with_facebook: string;
+    continue_with_google: string;
     email: string;
     flux_plus: {
       access_monotype_feature: string;
@@ -1535,6 +1538,7 @@ export interface ILang {
     lost_password_url: string;
     new_to_flux: string;
     not_verified: string;
+    or: string;
     password: string;
     register: string;
     remember_me: string;
@@ -1656,6 +1660,11 @@ export interface ILang {
     title: string;
   };
   initialize: {
+    account: {
+      description: string;
+      optional: string;
+      title: string;
+    };
     back: string;
     cancel: string;
     confirm: string;
@@ -1674,6 +1683,8 @@ export interface ILang {
       alert: {
         swiftray_connection_error: string;
       };
+      camera_check_later: string;
+      camera_check_slow: string;
       check_camera: string;
       check_connection: string;
       check_firmware: string;
@@ -1681,15 +1692,30 @@ export interface ILang {
       check_swiftray_connection: string;
       check_swiftray_connection_unreachable: string;
       check_usb: string;
+      connected_to: string;
       connection_failed_hint: string;
       enter_ip: string;
       finish_setting: string;
+      help: {
+        hotspot_test: string;
+        ip_matches: string;
+        machine_on: string;
+        same_network: string;
+        title: string;
+      };
       invalid_format: string;
       invalid_ip: string;
+      invalid_ip_format: string;
+      ip_169254_hint: string;
+      ip_location_hint: string;
+      ip_placeholder: string;
       promark_hint: string;
       retry: string;
+      seconds_left: string;
       starts_with_169254: string;
+      status_failed: string;
       succeeded_message: string;
+      test_connection: string;
       unreachable: string;
       unreachable_macos_15: string;
     };
@@ -1724,6 +1750,16 @@ export interface ILang {
       what_if_2_content: string;
     };
     connecting: string;
+    connection_descriptions: {
+      ether2ether: string;
+      usb: string;
+      wifi: string;
+      wired: string;
+    };
+    connection_tags: {
+      advanced: string;
+      easiest: string;
+    };
     connection_types: {
       ether2ether: string;
       usb: string;
@@ -1742,6 +1778,7 @@ export interface ILang {
       setting_completed_ask_camera_calibration: string;
       settings: string;
     };
+    promark_desktop_only: string;
     retry: string;
     select_beambox: string;
     select_beamo: string;
@@ -1749,8 +1786,10 @@ export interface ILang {
     select_hexa: string;
     // specific caption/content
     select_language: string;
+    select_machine_hint: string;
     select_machine_type: string;
     select_promark: string;
+    set_up_later: string;
     setting_completed: {
       back: string;
       great: string;
@@ -1760,6 +1799,19 @@ export interface ILang {
     };
     skip: string;
     start: string;
+    steps: {
+      done: string;
+      find_machine: string;
+      label: string;
+      test_connection: string;
+    };
+    troubleshooting: string;
+    welcome: {
+      explore_without_machine: string;
+      get_started: string;
+      language: string;
+      subtitle: string;
+    };
   };
   inner_engraving: {
     auto_fit_message: string;
@@ -3365,6 +3417,12 @@ export interface ILang {
     no_permission: string;
   };
   welcome_page: {
+    banner: {
+      alt: string;
+      label: string;
+      next: string;
+      previous: string;
+    };
     follow_us: {
       subtitle: string;
       user_group: string;
@@ -3383,6 +3441,13 @@ export interface ILang {
     recent_files: string;
     shop: string;
     shop_products: string;
+    start: {
+      connect_machine: string;
+      connect_machine_description: string;
+      new_project_description: string;
+      open_description: string;
+      title: string;
+    };
   };
   z_speed_limit_test: {
     alert_before: string;

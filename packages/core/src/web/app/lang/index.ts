@@ -84,7 +84,7 @@ export const matchSupportedLang = (locale: string): string => {
 /** App lang code → native display name, for language selectors */
 export const supportedLangs = {
   ca: 'Català',
-  cs: 'Czech',
+  cs: 'Čeština',
   da: 'Dansk',
   de: 'Deutsch',
   el: 'Ελληνικά',
