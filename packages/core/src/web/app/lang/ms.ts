@@ -2371,7 +2371,7 @@ const lang: ILang = {
     unable_to_start: '#830 Tidak dapat memulakan tugasan. Sila cuba lagi. Jika ini berlaku lagi, sila hubungi kami dengan laporan bug:',
     unavailableWorkarea: '#804 Kawasan kerja semasa melebihi kawasan kerja mesin ini. Sila semak kawasan kerja mesin yang dipilih atau tetapkan kawasan kerja dari Edit > Tetapan Dokumen.',
     unknown_device: '#826 Tidak dapat disambung ke mesin, pastikan USB disambung ke mesin',
-    unknown_error: '#821 Aplikasi telah menghadapi ralat yang tidak diketahui, sila gunakan Bantuan > Menu > Laporan Pepijat.',
+    unknown_error: '#821 Tidak dapat menyambung ke mesin kerana ralat yang tidak dijangka. Sila cuba lagi. Jika masalah berterusan, hubungi Sokongan FLUX.',
     unsupport_osx_version: 'Versi macOS %s semasa mungkin tidak menyokong beberapa fungsi. Sila kemas kini ke macOS 13+.',
     unsupport_win_version: 'Versi OS %s semasa mungkin tidak menyokong beberapa fungsi. Sila kemas kini ke versi terkini.',
     unsupported_example_file: 'Contoh fail yang dipilih tidak disokong oleh ruang kerja semasa.',

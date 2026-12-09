@@ -2370,7 +2370,7 @@ const lang: ILang = {
     unable_to_start: '#830 No se ha podido iniciar la tarea. Inténtelo de nuevo. Si vuelve a ocurrir, contacte con nosotros y envíenos un informe de error:',
     unavailableWorkarea: '#804 El actual área de trabajo excede el área de trabajo de esta máquina. Compruebe el área de trabajo de la máquina seleccionada o configure el área de trabajo en Editar > Configuración del documento.',
     unknown_device: '#826 No se puede conectar a la máquina. Asegúrese de que el cable USB esté conectado.',
-    unknown_error: '#821 La aplicación ha encontrado un error desconocido. Vaya a Menú > Ayuda > Informe de errores.',
+    unknown_error: '#821 No se pudo conectar con la máquina debido a un error inesperado. Inténtelo de nuevo. Si el problema persiste, póngase en contacto con el soporte de FLUX.',
     unsupport_osx_version: 'Es posible que la versión actual %s de macOS no sea compatible con algunas funciones. Por favor, actualice a macOS 13+.',
     unsupport_win_version: 'Es posible que la versión actual %s del SO no sea compatible con algunas funciones. Por favor, actualice a la última versión.',
     unsupported_example_file: 'El archivo de ejemplo seleccionado no es compatible con el actual área de trabajo.',

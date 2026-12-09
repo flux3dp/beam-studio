@@ -81,18 +81,18 @@ describe('show tutorial', () => {
   });
 
   it('close and reopen gesture introduction', () => {
-    openTutorial('Hand Gesture Introduction');
+    openTutorial('Touch Gestures');
     cy.contains('Scroll the canvas with two fingers.').should('exist');
     cy.get('.ant-modal-close-icon').should('be.visible');
     cy.get('.ant-modal-close-icon').click();
     cy.contains('Scroll the canvas with two fingers.').should('not.exist');
 
-    openTutorial('Hand Gesture Introduction');
+    openTutorial('Touch Gestures');
     cy.contains('Scroll the canvas with two fingers.').should('exist');
   });
 
   it('show gesture introduction', () => {
-    openTutorial('Hand Gesture Introduction');
+    openTutorial('Touch Gestures');
     checkGestureStep('.media-container > img', 'Scroll the canvas with two fingers.', '1/5', 'Next');
     checkGestureStep('.media-container > img', 'Pinch with two fingers to zoom in/out the canvas.', '2/5', 'Next');
     checkGestureStep('video', 'Tap to select the object.', '3/5', 'Next');
