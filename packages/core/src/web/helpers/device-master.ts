@@ -641,7 +641,7 @@ class DeviceMaster {
         errMessage = t.unknown_device;
         break;
       default:
-        errMessage = `${t.unknown_error} ${errorCode}`;
+        errMessage = `${t.unknown_error} (${errorCode})`;
     }
 
     const alertDevice = device ?? this.discoveredDevices.find((d) => d.uuid === uuid);
