@@ -38,6 +38,7 @@ export const useConnectionTest = (
   const countDown = useRef(0);
   const intervalId = useRef(0);
   const discoveredDevicesRef = useRef(Array.of<IDeviceInfo>());
+  const isUnmounted = useRef(false);
   const isPromark = useMemo(() => promarkModels.has(model), [model]);
   const testingIps = isUsb ? ['10.55.0.1', '10.55.0.17'] : [ipValue];
 
@@ -139,6 +140,9 @@ export const useConnectionTest = (
     updateTestState({ testState: TestState.CAMERA_TESTING });
 
     const { success } = await checkCamera(device);
+
+    // Setup can be finished while the camera check is still running; don't alert on the next page
+    if (isUnmounted.current) return;
 
     if (success) {
       updateTestState({ testState: TestState.TEST_COMPLETED });
@@ -274,6 +278,14 @@ export const useConnectionTest = (
     window.location.hash = getHomePage();
     window.location.reload();
   };
+
+  useEffect(() => {
+    isUnmounted.current = false;
+
+    return () => {
+      isUnmounted.current = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (isUsb) {

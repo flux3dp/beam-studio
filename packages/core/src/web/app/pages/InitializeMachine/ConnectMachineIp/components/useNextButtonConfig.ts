@@ -17,7 +17,8 @@ const useNextButtonConfig = ({
   let label = lang.initialize.next;
   let onClick = handleStartTest;
 
-  if ([TestState.CAMERA_TEST_FAILED, TestState.TEST_COMPLETED].includes(testState)) {
+  // The camera check is optional and can take minutes to time out, so setup can be finished while it runs
+  if ([TestState.CAMERA_TEST_FAILED, TestState.CAMERA_TESTING, TestState.TEST_COMPLETED].includes(testState)) {
     if (!isPromark) {
       label = lang.initialize.connect_machine_ip.finish_setting;
     }
@@ -27,7 +28,7 @@ const useNextButtonConfig = ({
     label = lang.initialize.retry;
   }
 
-  return { disabled: isTesting(testState), label, onClick, primary: true };
+  return { disabled: isTesting(testState) && testState !== TestState.CAMERA_TESTING, label, onClick, primary: true };
 };
 
 export default useNextButtonConfig;
