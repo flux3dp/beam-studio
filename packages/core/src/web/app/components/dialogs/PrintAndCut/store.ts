@@ -78,6 +78,11 @@ export interface SheetSetupState extends ContourState {
   gridGapMm: number;
   /** Number of grid copies vertically */
   gridRows: number;
+  /**
+   * Color of the base disc the exported PDF prints under each alignment mark; null prints none.
+   * A config saved before the color existed has no such field and resumes with the default.
+   */
+  markBaseColor: null | string;
   markPositions: MarkPosition[];
   /** Offset distance of the generated contour, in mm */
   offsetDistance: number;
@@ -112,8 +117,6 @@ interface CanvasState extends SheetSetupState {
   isPrintingContentsChanged: boolean;
   /** True when the dialog was opened on the resume screen from a saved config */
   isResume: boolean;
-  /** Color of the base disc the exported PDF prints under each alignment mark; null prints none */
-  markBaseColor: null | string;
   /** Bounding box of the collected printing contents (the artwork), in canvas units (px) */
   printingContentsBBox: BBox | null;
   /**

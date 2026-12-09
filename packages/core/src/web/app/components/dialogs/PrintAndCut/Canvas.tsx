@@ -46,9 +46,10 @@ const Canvas = (): React.JSX.Element => {
   }, [canvasManager, gridColumns, gridGapMm, gridRows, fullBBox]);
 
   useEffect(() => {
-    // the base disc shows only where its color is picked: over the camera image
-    // of the align step it would hide the photographed mark
-    canvasManager.setMarks(markPositions, step === 'export' ? markBaseColor : null);
+    // the base disc shows where the printed sheet is: picked in the export step,
+    // saved for the resume screen. Over the camera image of the align step it
+    // would hide the photographed mark
+    canvasManager.setMarks(markPositions, step === 'export' || step === 'resume' ? markBaseColor : null);
   }, [canvasManager, markBaseColor, markPositions, step]);
 
   useEffect(() => {
