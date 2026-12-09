@@ -6,12 +6,13 @@ function checkIPFormat(str: string): boolean {
 
 /**
  * Clean up an IP as it is typed or pasted: copied addresses often carry spaces, and Chinese / Japanese
- * input methods produce full-width digits and periods that look the same but never match.
+ * input methods produce full-width digits and periods that look the same but never match. Commas become
+ * periods too: a phone's numeric keypad offers "," instead of "." where the comma is the decimal separator.
  */
 export const normalizeIpInput = (str: string): string =>
   str
     .replace(/[０-９]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
-    .replace(/[．。｡]/g, '.')
+    .replace(/[．。｡,，、]/g, '.')
     .replace(/\s+/g, '');
 
 export default checkIPFormat;

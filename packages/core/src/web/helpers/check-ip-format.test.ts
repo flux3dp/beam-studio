@@ -30,6 +30,11 @@ describe('test normalizeIpInput', () => {
     expect(normalizeIpInput('192。168。1。44')).toBe('192.168.1.44');
   });
 
+  it('should read commas as periods, for numeric keypads that only offer a comma', () => {
+    expect(normalizeIpInput('192,168,1,44')).toBe('192.168.1.44');
+    expect(normalizeIpInput('192，168、1,44')).toBe('192.168.1.44');
+  });
+
   it('should leave other characters for the format check to reject', () => {
     expect(normalizeIpInput('192.168.1.x')).toBe('192.168.1.x');
   });
