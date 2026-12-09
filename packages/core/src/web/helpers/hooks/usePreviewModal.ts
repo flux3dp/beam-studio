@@ -97,6 +97,9 @@ const usePreviewModal = ({
 
     if (currentActive?.tagName === 'INPUT' && currentActive.closest('.ant-input-number')) {
       focusedInputRef.current = currentActive;
+    } else if (currentActive?.closest('.ant-modal')) {
+      // Focus moved to another control in the dialog (a select, the preview checkbox): don't pull it back
+      focusedInputRef.current = null;
     }
 
     // If already generating, mark that we need another preview after current one finishes
