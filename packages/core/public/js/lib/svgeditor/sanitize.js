@@ -30,6 +30,7 @@
     // SVG Elements
     a: [
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'class',
@@ -58,6 +59,7 @@
     ],
     circle: [
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'vector-effect',
@@ -94,6 +96,7 @@
     ellipse: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'vector-effect',
@@ -156,6 +159,7 @@
     g: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'data-textpath-g',
@@ -293,6 +297,7 @@
       'data-shading',
       'data-threshold',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-fullcolor',
       'display-fullcolor',
@@ -333,6 +338,7 @@
     ],
     line: [
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'vector-effect',
       'data-np',
@@ -400,6 +406,7 @@
       'data-nodeTypes',
       'data-segInfo',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'vector-effect',
@@ -449,6 +456,7 @@
     polygon: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'vector-effect',
@@ -483,6 +491,7 @@
     ],
     polyline: [
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'vector-effect',
@@ -531,6 +540,7 @@
     rect: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'vector-effect',
@@ -572,6 +582,7 @@
     stop: ['class', 'id', 'offset', 'requiredFeatures', 'stop-color', 'stop-opacity', 'style', 'systemLanguage'],
     svg: [
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'class',
@@ -667,6 +678,7 @@
       'data-verti',
       'data-line-spacing',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'font-postscript',
       'data-vt-type',
@@ -696,6 +708,7 @@
     title: [],
     tspan: [
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'class',
       'clip-path',
@@ -739,6 +752,7 @@
       'data-ratiofixed',
       'data-xform',
       'data-original-layer',
+      'data-group-angles',
       'data-group-ids',
       'data-np',
       'class',

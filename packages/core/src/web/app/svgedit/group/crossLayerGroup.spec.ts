@@ -1,10 +1,16 @@
 import {
+  addSelectedGroupAngle,
+  copyGroupIds,
+  enterGroup,
   expandToGroups,
   getGroupIds,
   getGroupMembers,
   getOutermostGroupId,
+  getSelectedGroupAngle,
   getWholeGroupId,
+  leaveGroup,
   remapGroupIds,
+  rotateGroup,
   setGroupIds,
   splitIntoUnits,
 } from './crossLayerGroup';
@@ -126,5 +132,75 @@ describe('crossLayerGroup', () => {
     expect(a1[0]).not.toBe(a1[1]);
     // the originals are untouched
     expect(getGroupIds(el('a1'))).toEqual(['outer', 'inner']);
+  });
+
+  describe('group angles', () => {
+    const angles = (id: string) => el(id).getAttribute('data-group-angles');
+
+    test('rotateGroup adds to the angle of that group only and wraps into (-180, 180]', () => {
+      rotateGroup(el('a1'), 'outer', 170);
+      expect(angles('a1')).toBe('170 0');
+
+      rotateGroup(el('a1'), 'outer', 30);
+      expect(angles('a1')).toBe('-160 0');
+
+      rotateGroup(el('a1'), 'inner', 45);
+      expect(angles('a1')).toBe('-160 45');
+
+      // back to 0 everywhere leaves no attribute behind
+      rotateGroup(el('a1'), 'outer', 160);
+      rotateGroup(el('a1'), 'inner', -45);
+      expect(angles('a1')).toBeNull();
+    });
+
+    test('enterGroup starts the new outermost group at 0', () => {
+      rotateGroup(el('a1'), 'outer', 30);
+      enterGroup(el('a1'), 'top');
+
+      expect(getGroupIds(el('a1'))).toEqual(['top', 'outer', 'inner']);
+      expect(angles('a1')).toBe('0 30 0');
+    });
+
+    test('leaveGroup hands the angle to the group one level in', () => {
+      rotateGroup(el('a1'), 'outer', 30);
+      rotateGroup(el('a1'), 'inner', 10);
+      rotateGroup(el('b2'), 'outer', 30);
+
+      leaveGroup(el('a1'), 'outer');
+      leaveGroup(el('b2'), 'outer');
+
+      expect(getGroupIds(el('a1'))).toEqual(['inner']);
+      expect(angles('a1')).toBe('40');
+      expect(el('b2').hasAttribute('data-group-ids')).toBe(false);
+      expect(angles('b2')).toBeNull();
+    });
+
+    test('copyGroupIds copies the angles too', () => {
+      rotateGroup(el('a1'), 'outer', 30);
+      copyGroupIds(el('a1'), el('a2'));
+
+      expect(angles('a2')).toBe('30 0');
+    });
+
+    test('the selected group angle is read only when the temporary group is one whole group', () => {
+      ['a1', 'b1', 'b2'].forEach((id) => rotateGroup(el(id), 'outer', 30));
+
+      const tempGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      tempGroup.setAttribute('data-tempgroup', 'true');
+      el('svgcontent').appendChild(tempGroup);
+      tempGroup.append(el('a1'), el('b1'), el('b2'));
+
+      expect(getSelectedGroupAngle(tempGroup)).toBe(30);
+      expect(addSelectedGroupAngle(tempGroup, 160)).toBe(-170);
+
+      // with another object the selection is a plain multi-selection again
+      tempGroup.append(el('a2'));
+      expect(getSelectedGroupAngle(tempGroup)).toBe(0);
+      expect(addSelectedGroupAngle(tempGroup, 200)).toBe(200);
+
+      // a single element is not a temporary group at all
+      expect(getSelectedGroupAngle(el('c1'))).toBe(0);
+    });
   });
 });

@@ -30,7 +30,7 @@ import type { ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { IRect } from '@core/interfaces/ISVGCanvas';
 
-import { expandToGroups } from '../../group/crossLayerGroup';
+import { addSelectedGroupAngle, expandToGroups } from '../../group/crossLayerGroup';
 import history from '../../history/history';
 import undoManager from '../../history/undoManager';
 import layerManager from '../../layer/layerManager';
@@ -936,7 +936,7 @@ const mouseMove = (evt: MouseEvent) => {
       setRotationAngle(selected, angle < -180 ? 360 + angle : angle, { addToHistory: false });
       resizeSelector(selected);
       ObjectPanelController.updateDimensionValues({
-        rotation: angle < -180 ? 360 + angle : angle,
+        rotation: addSelectedGroupAngle(selected, angle < -180 ? 360 + angle : angle),
       });
 
       if (svgedit.utilities.getElem('text_cursor')) {

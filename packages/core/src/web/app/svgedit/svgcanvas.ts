@@ -67,7 +67,13 @@ import type ISVGConfig from '@core/interfaces/ISVGConfig';
 import autoAlign from './autoAlign';
 import canvasBackground from './canvasBackground';
 import currentFileManager from './currentFileManager';
-import { copyGroupIds, splitIntoUnits } from './group/crossLayerGroup';
+import {
+  copyGroupIds,
+  getSelectedGroup,
+  GROUP_ANGLES_ATTR,
+  rotateGroup,
+  splitIntoUnits,
+} from './group/crossLayerGroup';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
@@ -2634,6 +2640,17 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var gattrs: { [key: string]: any } = $(g).attr(['filter', 'opacity']);
     var gfilter;
     var changes;
+
+    // A cross-layer group has no element to keep its rotation on: it is turned as a temporary
+    // group, so its members remember how far, for the angle field to show and count from.
+    const selectedGroup = gangle && g.getAttribute('data-tempgroup') === 'true' ? getSelectedGroup(g) : null;
+
+    selectedGroup?.members.forEach((member) => {
+      const oldAngles = member.getAttribute(GROUP_ANGLES_ATTR);
+
+      rotateGroup(member, selectedGroup.id, gangle);
+      batchCmd.addSubCommand(new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles }));
+    });
 
     for (i = 0; i < len; i++) {
       var elem = children[i];

@@ -11,13 +11,14 @@ import disassembleUse from '../operations/disassembleUse';
 import selectionManager from '../selection';
 
 import {
+  enterGroup,
   expandToGroups,
-  getGroupIds,
   getGroupMembers,
   getWholeGroupId,
+  GROUP_ANGLES_ATTR,
   GROUP_IDS_ATTR,
+  leaveGroup,
   newGroupId,
-  setGroupIds,
 } from './crossLayerGroup';
 import { ungroupElement } from './ungroup';
 
@@ -34,15 +35,18 @@ const unwrapLink = (elem: SVGElement): SVGElement => {
   return parent.tagName === 'a' && parent.childNodes.length === 1 ? parent : elem;
 };
 
-// Writes each member's new id list as one undoable step
-const changeGroupIds = (members: Element[], getNewIds: (ids: string[]) => string[], text: string): IBatchCommand => {
+// Changes each member's group ids and angles as one undoable step
+const changeGroups = (members: Element[], change: (member: Element) => void, text: string): IBatchCommand => {
   const batchCmd = new history.BatchCommand(text);
 
   members.forEach((member) => {
-    const oldValue = member.getAttribute(GROUP_IDS_ATTR);
+    const oldValues = {
+      [GROUP_ANGLES_ATTR]: member.getAttribute(GROUP_ANGLES_ATTR),
+      [GROUP_IDS_ATTR]: member.getAttribute(GROUP_IDS_ATTR),
+    };
 
-    setGroupIds(member, getNewIds(getGroupIds(member)));
-    batchCmd.addSubCommand(new history.ChangeElementCommand(member, { [GROUP_IDS_ATTR]: oldValue }));
+    change(member);
+    batchCmd.addSubCommand(new history.ChangeElementCommand(member, oldValues));
   });
 
   return batchCmd;
@@ -68,7 +72,11 @@ export const groupSelectedElements = (
 
   if (!intoOneLayer && (layerTitles.size > 1 || selectedElements.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR)))) {
     const groupId = newGroupId();
-    const command = changeGroupIds(expandToGroups(selectedElements), (ids) => [groupId, ...ids], 'Group Elements');
+    const command = changeGroups(
+      expandToGroups(selectedElements),
+      (member) => enterGroup(member, groupId),
+      'Group Elements',
+    );
 
     if (!isSubCmd) undoManager.addCommandToHistory(command);
 
@@ -138,9 +146,9 @@ export const ungroupSelectedElement = (
 
   if (groupId) {
     // a cross-layer group: drop its id from every member
-    const batchCmd = changeGroupIds(
+    const batchCmd = changeGroups(
       getGroupMembers(groupId),
-      (ids) => ids.filter((id) => id !== groupId),
+      (member) => leaveGroup(member, groupId),
       'Ungroup Elements',
     );
 

@@ -2,6 +2,7 @@
 // See docs/prd/cross-layer-group.md.
 
 export const GROUP_IDS_ATTR = 'data-group-ids';
+export const GROUP_ANGLES_ATTR = 'data-group-angles';
 
 /** Group ids of an element, outermost first. */
 export const getGroupIds = (elem: Element): string[] =>
@@ -10,6 +11,66 @@ export const getGroupIds = (elem: Element): string[] =>
 export const setGroupIds = (elem: Element, ids: string[]): void => {
   if (ids.length > 0) elem.setAttribute(GROUP_IDS_ATTR, ids.join(' '));
   else elem.removeAttribute(GROUP_IDS_ATTR);
+};
+
+export const normalizeAngle = (angle: number): number => {
+  const res = angle % 360;
+
+  if (res > 180) return res - 360;
+
+  return res <= -180 ? res + 360 : res;
+};
+
+/**
+ * How far each of the element's groups has been rotated since it was made, in the order of its
+ * group ids. Kept on every member, since a group has no element of its own. Only the angle field
+ * uses it: the rotation itself is applied to the members right away.
+ */
+const getGroupAngles = (elem: Element): number[] => {
+  const angles = elem.getAttribute(GROUP_ANGLES_ATTR)?.split(' ').map(Number) ?? [];
+
+  return getGroupIds(elem).map((_, i) => angles[i] || 0);
+};
+
+const setGroupAngles = (elem: Element, angles: number[]): void => {
+  if (angles.some(Boolean)) elem.setAttribute(GROUP_ANGLES_ATTR, angles.join(' '));
+  else elem.removeAttribute(GROUP_ANGLES_ATTR);
+};
+
+/** Puts the element into a new outermost group. */
+export const enterGroup = (elem: Element, id: string): void => {
+  const angles = getGroupAngles(elem);
+
+  setGroupIds(elem, [id, ...getGroupIds(elem)]);
+  setGroupAngles(elem, [0, ...angles]);
+};
+
+/** Takes the element out of the group. The group one level in takes over its angle, as a <g> inside an ungrouped <g> does. */
+export const leaveGroup = (elem: Element, id: string): void => {
+  const ids = getGroupIds(elem);
+  const angles = getGroupAngles(elem);
+  const index = ids.indexOf(id);
+
+  if (index < 0) return;
+
+  const [angle] = angles.splice(index, 1);
+
+  ids.splice(index, 1);
+
+  if (index < angles.length) angles[index] = normalizeAngle(angles[index] + angle);
+
+  setGroupIds(elem, ids);
+  setGroupAngles(elem, angles);
+};
+
+export const rotateGroup = (elem: Element, id: string, delta: number): void => {
+  const angles = getGroupAngles(elem);
+  const index = getGroupIds(elem).indexOf(id);
+
+  if (index < 0) return;
+
+  angles[index] = normalizeAngle(angles[index] + delta);
+  setGroupAngles(elem, angles);
 };
 
 // Random rather than counted: a file imported into an open document brings its own ids along.
@@ -28,7 +89,12 @@ export const getGroupMembers = (id: string): Element[] => {
 };
 
 /** For an operation that replaces an element with a new one: the new one takes its place in the group. */
-export const copyGroupIds = (from: Element, to: Element): void => setGroupIds(to, getGroupIds(from));
+export const copyGroupIds = (from: Element, to: Element): void => {
+  const angles = getGroupAngles(from);
+
+  setGroupIds(to, getGroupIds(from));
+  setGroupAngles(to, angles);
+};
 
 /**
  * The outermost group the element really belongs to. An id held by fewer than two elements is
@@ -67,6 +133,28 @@ export const getWholeGroupId = (elems: Element[]): null | string => {
   const members = getGroupMembers(id);
 
   return members.length === elems.length && members.every((member) => elems.includes(member)) ? id : null;
+};
+
+/** The cross-layer group that the temporary group holds, when it holds exactly one. */
+export const getSelectedGroup = (tempGroup: Element): null | { id: string; members: Element[] } => {
+  const members = Array.from(tempGroup.children).filter((child) => !child.hasAttribute('data-imageborder'));
+  const id = getWholeGroupId(members);
+
+  return id ? { id, members } : null;
+};
+
+/** The remembered angle of the selected cross-layer group, 0 for any other selection. */
+export const getSelectedGroupAngle = (selected: Element): number => {
+  const group = getSelectedGroup(selected);
+
+  return group ? getGroupAngles(group.members[0])[getGroupIds(group.members[0]).indexOf(group.id)] : 0;
+};
+
+/** The angle to show while the temporary group itself is turned by `angle`. */
+export const addSelectedGroupAngle = (selected: Element, angle: number): number => {
+  const groupAngle = getSelectedGroupAngle(selected);
+
+  return groupAngle ? normalizeAngle(angle + groupAngle) : angle;
 };
 
 /**
