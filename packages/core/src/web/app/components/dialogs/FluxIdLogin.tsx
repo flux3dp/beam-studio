@@ -99,7 +99,7 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
   return (
     <FluxPlusModal className={styles['flux-login']} hideMobileBanner onClose={onClose}>
       <>
-        <div className={styles.title}>{tMenu.login_or_register}</div>
+        <h2 className={styles.title}>{tMenu.login_or_register}</h2>
         <p className={styles.benefits}>{lang.benefits}</p>
         {renderOAuthContent()}
         <Divider>{lang.or}</Divider>
@@ -143,7 +143,8 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
           </div>
         </Form>
         <Space className={styles.footer} direction="vertical">
-          <Button block onClick={handleLogin} type="primary">
+          {/* antd puts a space between two CJK characters ("登 入"); the buttons around it have more than two */}
+          <Button autoInsertSpace={false} block onClick={handleLogin} type="primary">
             {lang.login}
           </Button>
           <Button block onClick={() => browser.open(lang.signup_url)} type="default">

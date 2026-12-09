@@ -1574,7 +1574,7 @@ const lang: ILang = {
     password: 'Password',
     register: 'Create Your FLUX Account',
     remember_me: 'Remember me',
-    sign_in_later: 'Sign in later',
+    sign_in_later: 'Sign In Later',
     signup_url: 'https://id.flux3dp.com/user/login#up',
     unlock_shape_library: 'Sign in to unlock the shapes database.',
   },

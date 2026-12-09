@@ -104,12 +104,17 @@ const showLoginDialog = (callback?: () => void, silent = false): void => {
     return;
   }
 
+  // The dialog is unmounted when it closes, so it cannot hand focus back by itself
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
   addDialogComponent(
     'flux-id-login',
     <FluxIdLogin
       onClose={() => {
         popDialogById('flux-id-login');
         callback?.();
+
+        if (opener?.isConnected) opener.focus();
       }}
       silent={silent}
     />,

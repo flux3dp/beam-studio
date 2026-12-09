@@ -7,11 +7,11 @@ exports[`should render correctly desktop version 1`] = `
       class="flux-login"
       hidemobilebanner=""
     >
-      <div
+      <h2
         class="title"
       >
         Sign In or Sign Up
-      </div>
+      </h2>
       <p
         class="benefits"
       >
@@ -192,7 +192,7 @@ exports[`should render correctly desktop version 1`] = `
             type="button"
           >
             <span>
-              Sign in later
+              Sign In Later
             </span>
           </button>
         </div>
@@ -209,11 +209,11 @@ exports[`should render correctly desktop version 2`] = `
       class="flux-login"
       hidemobilebanner=""
     >
-      <div
+      <h2
         class="title"
       >
         Sign In or Sign Up
-      </div>
+      </h2>
       <p
         class="benefits"
       >
@@ -394,7 +394,7 @@ exports[`should render correctly desktop version 2`] = `
             type="button"
           >
             <span>
-              Sign in later
+              Sign In Later
             </span>
           </button>
         </div>
@@ -411,11 +411,11 @@ exports[`should render correctly mobile version 1`] = `
       class="flux-login"
       hidemobilebanner=""
     >
-      <div
+      <h2
         class="title"
       >
         Sign In or Sign Up
-      </div>
+      </h2>
       <p
         class="benefits"
       >
@@ -596,7 +596,7 @@ exports[`should render correctly mobile version 1`] = `
             type="button"
           >
             <span>
-              Sign in later
+              Sign In Later
             </span>
           </button>
         </div>
@@ -626,11 +626,11 @@ exports[`should render correctly web version 1`] = `
       class="flux-login"
       hidemobilebanner=""
     >
-      <div
+      <h2
         class="title"
       >
         Sign In or Sign Up
-      </div>
+      </h2>
       <p
         class="benefits"
       >
@@ -811,7 +811,7 @@ exports[`should render correctly web version 1`] = `
             type="button"
           >
             <span>
-              Sign in later
+              Sign In Later
             </span>
           </button>
         </div>
