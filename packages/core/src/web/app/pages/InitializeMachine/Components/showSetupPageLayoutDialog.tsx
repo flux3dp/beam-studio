@@ -34,6 +34,9 @@ export const showSetupPageLayoutDialog = ({
     },
   }));
 
+  // The page underneath stays mounted: drop its focus so Enter / Space cannot re-trigger a covered button
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+
   addDialogComponent(
     id,
     <SetupPageLayout buttons={wrappedButtons} isDialog>
