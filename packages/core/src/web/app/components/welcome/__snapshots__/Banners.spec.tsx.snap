@@ -98,10 +98,12 @@ exports[`test Banners should render correctly 1`] = `
         </a>
       </div>
       <div
+        aria-hidden="true"
         class="banner"
       >
         <a
           href="url-2"
+          tabindex="-1"
         >
           <img
             alt="News and offers, 2 of 3"
@@ -111,10 +113,12 @@ exports[`test Banners should render correctly 1`] = `
         </a>
       </div>
       <div
+        aria-hidden="true"
         class="banner"
       >
         <a
           href="url-3"
+          tabindex="-1"
         >
           <img
             alt="News and offers, 3 of 3"
@@ -255,10 +259,12 @@ exports[`test Banners should render correctly in mobile 1`] = `
         </a>
       </div>
       <div
+        aria-hidden="true"
         class="banner"
       >
         <a
           href="url-2"
+          tabindex="-1"
         >
           <img
             alt="News and offers, 2 of 3"
@@ -268,10 +274,12 @@ exports[`test Banners should render correctly in mobile 1`] = `
         </a>
       </div>
       <div
+        aria-hidden="true"
         class="banner"
       >
         <a
           href="url-3"
+          tabindex="-1"
         >
           <img
             alt="News and offers, 3 of 3"
@@ -326,10 +334,12 @@ exports[`test Banners should render correctly with only one banner 1`] = `
       class="banners"
     >
       <div
+        aria-hidden="true"
         class="banner"
       >
         <a
           href="url-1"
+          tabindex="-1"
         >
           <img
             alt="News and offers, 1 of 1"
@@ -352,10 +362,12 @@ exports[`test Banners should render correctly with only one banner 1`] = `
         </a>
       </div>
       <div
+        aria-hidden="true"
         class="banner"
       >
         <a
           href="url-1"
+          tabindex="-1"
         >
           <img
             alt="News and offers, 1 of 1"

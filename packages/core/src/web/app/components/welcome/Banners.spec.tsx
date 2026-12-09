@@ -112,14 +112,17 @@ describe('test Banners', () => {
     expect(banners).toHaveStyle('right: 200%');
   });
 
-  test('should open the banner link and keep the copies out of the tab order', () => {
+  test('should open the banner link and keep off-screen banners out of the tab order', () => {
     const { container } = render(<Banners banners={mockBanners} />);
     const links = container.querySelectorAll('a');
 
     expect(links).toHaveLength(5);
-    expect(links[0]).toHaveAttribute('tabindex', '-1');
-    expect(links[4]).toHaveAttribute('tabindex', '-1');
+    // Only the banner on screen can be reached: the copies at both ends and the other banners are off to the sides
     expect(links[1]).not.toHaveAttribute('tabindex');
+    [0, 2, 3, 4].forEach((i) => {
+      expect(links[i]).toHaveAttribute('tabindex', '-1');
+      expect(links[i].parentElement).toHaveAttribute('aria-hidden', 'true');
+    });
 
     fireEvent.click(links[1]);
     expect(mockOpen).toHaveBeenCalledWith('url-1');

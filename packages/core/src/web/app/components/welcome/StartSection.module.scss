@@ -12,7 +12,8 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  // Three cards stay on one row down to a 900px window (640px beside the menu)
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
 }
 
@@ -32,11 +33,15 @@
     border-color 0.2s,
     box-shadow 0.2s;
 
-  &:hover,
-  &:focus-visible {
+  &:hover {
     border-color: #1890ff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    outline: none;
+  }
+
+  // Not the hover look: keyboard focus has to be told apart from where the pointer rests
+  &:focus-visible {
+    outline: 2px solid #0091ff;
+    outline-offset: 2px;
   }
 
   .icon {
@@ -72,8 +77,7 @@
       color: #4d3f08;
     }
 
-    &:hover,
-    &:focus-visible {
+    &:hover {
       border-color: #1f1f1f;
     }
   }

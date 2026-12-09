@@ -35,7 +35,10 @@ const Banners = ({ banners }: Props) => {
   // Hovering or focusing the carousel holds the current banner, so it cannot slide away under the pointer
   const isPaused = useRef(false);
   const moveRef = useRef<(direction: -1 | 1) => void>(() => {});
-  const [activeIndex, setActiveIndex] = useState(0);
+  // Index in `infiniteBanners` of the slide on screen. The others are off to the sides: reachable by
+  // Tab they would be focused without being seen, and the browser would scroll the strip to show them.
+  const [visiblePage, setVisiblePage] = useState(1);
+  const activeIndex = (visiblePage - 1 + banners.length) % banners.length;
   const canAutoLoop = useMemo(
     () => banners.length > 1 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
     [banners.length],
@@ -79,14 +82,14 @@ const Banners = ({ banners }: Props) => {
 
       scrollRef.current.page += direction;
       container.style.right = `${scrollRef.current.page * 100}%`;
-      setActiveIndex((scrollRef.current.page - 1 + banners.length) % banners.length);
+      setVisiblePage(scrollRef.current.page);
 
       setTimeout(() => {
         scrollRef.current.scrolling = false;
         startAutoLoop();
       }, transitionDuration);
     },
-    [banners.length, infiniteBanners.length, startAutoLoop],
+    [infiniteBanners.length, startAutoLoop],
   );
 
   moveRef.current = move;
@@ -142,19 +145,18 @@ const Banners = ({ banners }: Props) => {
       )}
       <div className={styles.banners} ref={bannersRef}>
         {infiniteBanners.map((banner, index) => {
-          // The first and last entries are copies that make the loop seamless: keep them out of the tab order
-          const isClone = banners.length > 1 && (index === 0 || index === infiniteBanners.length - 1);
+          const isOffScreen = index !== visiblePage;
           const bannerIndex = (index - 1 + banners.length) % banners.length;
 
           return (
-            <div aria-hidden={isClone || undefined} className={styles.banner} key={index}>
+            <div aria-hidden={isOffScreen || undefined} className={styles.banner} key={index}>
               <a
                 href={banner.url}
                 onClick={(e) => {
                   e.preventDefault();
                   browser.open(banner.url);
                 }}
-                tabIndex={isClone ? -1 : undefined}
+                tabIndex={isOffScreen ? -1 : undefined}
               >
                 <img
                   alt={sprintf(t.banner.alt, bannerIndex + 1, banners.length)}
