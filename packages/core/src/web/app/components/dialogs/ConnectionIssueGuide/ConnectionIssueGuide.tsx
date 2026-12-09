@@ -18,7 +18,7 @@ interface ConnectionIssueGuideProps {
 }
 
 const ConnectionIssueGuide = ({ model, onClose }: ConnectionIssueGuideProps): React.JSX.Element => {
-  const lang = useI18n().buttons;
+  const { buttons: lang, connection_issue_guide: tGuide } = useI18n();
   const [index, setIndex] = useState(0);
   const [primaryButton, setPrimaryButton] = useState<null | SetupPageButtonConfig>(null);
   const [result, setResult] = useState<ConnectionIssueResult | null>(null);
@@ -39,24 +39,25 @@ const ConnectionIssueGuide = ({ model, onClose }: ConnectionIssueGuideProps): Re
 
   let content: React.ReactNode;
   let buttons: SetupPageButtonConfig[];
+  // Back sits at the bottom left, where the setup pages this guide opens over have it
+  let onBack: (() => void) | undefined;
 
   if (result === 'success') {
     content = <StepSuccess />;
     buttons = [{ label: lang.done, onClick: onClose, primary: true }];
   } else if (result === 'fail') {
     content = <StepFail />;
-    buttons = [
-      { label: lang.back, onClick: () => setResult(null) },
-      { label: lang.done, onClick: onClose, primary: true },
-    ];
+    onBack = () => setResult(null);
+    buttons = [{ label: lang.done, onClick: onClose, primary: true }];
   } else {
     content = steps[index].content;
-    buttons = [{ label: lang.back, onClick: goPrev }, primaryButton ?? defaultPrimaryButton];
+    onBack = goPrev;
+    buttons = [primaryButton ?? defaultPrimaryButton];
   }
 
   return (
     <ConnectionIssueGuideContext value={{ setPrimaryButton, setResult }}>
-      <SetupPageLayout buttons={buttons} isDialog>
+      <SetupPageLayout buttons={buttons} dialogLabel={tGuide.title} isDialog onBack={onBack} onClose={onClose}>
         {content}
       </SetupPageLayout>
     </ConnectionIssueGuideContext>

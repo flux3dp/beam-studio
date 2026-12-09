@@ -13,23 +13,41 @@ exports[`test SelectConnectionType should render correctly 1`] = `
       class="steps steps"
     >
       <li
-        aria-current="step"
-        class="step current"
+        class="step done"
       >
         <span
           aria-hidden="true"
           class="marker"
         >
-          1
+          <span
+            aria-label="check"
+            class="anticon anticon-check"
+            role="img"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="check"
+              fill="currentColor"
+              focusable="false"
+              height="1em"
+              viewBox="64 64 896 896"
+              width="1em"
+            >
+              <path
+                d="M912 190h-69.9c-9.8 0-19.1 4.5-25.1 12.2L404.7 724.5 207 474a32 32 0 00-25.1-12.2H112c-6.7 0-10.4 7.7-6.3 12.9l273.9 347c12.8 16.2 37.4 16.2 50.3 0l488.4-618.9c4.1-5.1.4-12.8-6.3-12.8z"
+              />
+            </svg>
+          </span>
         </span>
         <span
           class="label"
         >
-          Find Your Machine
+          Select Machine
         </span>
       </li>
       <li
-        class="step todo"
+        aria-current="step"
+        class="step current"
       >
         <span
           aria-hidden="true"
@@ -40,7 +58,7 @@ exports[`test SelectConnectionType should render correctly 1`] = `
         <span
           class="label"
         >
-          Test Connection
+          Connect
         </span>
       </li>
       <li
@@ -101,7 +119,7 @@ exports[`test SelectConnectionType should render correctly 1`] = `
               <span
                 class="description"
               >
-                Plug the machine into this computer. No network setup needed.
+                Plug the machine into your computer. No network setup needed.
               </span>
             </span>
             <span
@@ -244,7 +262,7 @@ exports[`test SelectConnectionType should render correctly 1`] = `
               <span
                 class="description"
               >
-                A network cable straight to this computer, for setups without a router. Requires network sharing on the computer.
+                A network cable straight to your computer, for setups without a router. Requires network sharing on the computer.
               </span>
             </span>
             <span

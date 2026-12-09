@@ -8,10 +8,10 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './SetupSteps.module.scss';
 
-/** The stages a user would name, not the screens: model, connection type and guides are all "find". */
-export type SetupStep = 'done' | 'find' | 'test';
+/** The stages a user would name, not the screens: connection type, guide and test are all "connect". */
+export type SetupStep = 'connect' | 'done' | 'machine';
 
-const ORDER: SetupStep[] = ['find', 'test', 'done'];
+const ORDER: SetupStep[] = ['machine', 'connect', 'done'];
 
 interface SetupStepsProps {
   className?: string;
@@ -20,7 +20,7 @@ interface SetupStepsProps {
 
 const SetupSteps = ({ className, current }: SetupStepsProps): React.JSX.Element => {
   const t = useI18n().initialize.steps;
-  const labels: Record<SetupStep, string> = { done: t.done, find: t.find_machine, test: t.test_connection };
+  const labels: Record<SetupStep, string> = { connect: t.connect, done: t.done, machine: t.machine };
   const currentIndex = ORDER.indexOf(current);
 
   return (

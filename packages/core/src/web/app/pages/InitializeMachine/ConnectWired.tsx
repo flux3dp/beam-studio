@@ -10,6 +10,7 @@ import useI18n from '@core/helpers/useI18n';
 import PanelImage, { adorNetworkHint, defaultNetworkHint, nxNetworkHint } from './Components/PanelImage';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
+import { openCollapseWithSpace } from './utils/collapseKeys';
 import { backToConnectionTypes } from './utils/navigation';
 
 const ConnectWired = (): React.JSX.Element => {
@@ -53,7 +54,7 @@ const ConnectWired = (): React.JSX.Element => {
       buttons={[{ label: lang.next, onClick: handleNext, primary: true }]}
       onBack={() => backToConnectionTypes(model)}
       showExit
-      step="find"
+      step="connect"
     >
       <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />
       <div className={classNames(styles.text, { [styles.ador]: isAdor })}>
@@ -63,29 +64,31 @@ const ConnectWired = (): React.JSX.Element => {
           <div>{isAdor ? lang.connect_wired.tutorial2_ador : lang.connect_wired.tutorial2}</div>
         </div>
         <div className={styles.troubleshooting}>{lang.troubleshooting}</div>
-        <Collapse
-          accordion
-          items={[
-            {
-              children: (
-                <div className={classNames(styles.contents, styles.collapse)}>
-                  {lang.connect_wired.what_if_1_content}
-                </div>
-              ),
-              key: '1',
-              label: lang.connect_wired.what_if_1,
-            },
-            {
-              children: (
-                <div className={classNames(styles.contents, styles.collapse)}>
-                  {lang.connect_wired.what_if_2_content}
-                </div>
-              ),
-              key: '2',
-              label: lang.connect_wired.what_if_2,
-            },
-          ]}
-        />
+        <div onKeyDown={openCollapseWithSpace}>
+          <Collapse
+            accordion
+            items={[
+              {
+                children: (
+                  <div className={classNames(styles.contents, styles.collapse)}>
+                    {lang.connect_wired.what_if_1_content}
+                  </div>
+                ),
+                key: '1',
+                label: lang.connect_wired.what_if_1,
+              },
+              {
+                children: (
+                  <div className={classNames(styles.contents, styles.collapse)}>
+                    {lang.connect_wired.what_if_2_content}
+                  </div>
+                ),
+                key: '2',
+                label: lang.connect_wired.what_if_2,
+              },
+            ]}
+          />
+        </div>
       </div>
     </SetupPageLayout>
   );

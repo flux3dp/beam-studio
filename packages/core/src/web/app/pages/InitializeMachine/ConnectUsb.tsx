@@ -58,7 +58,7 @@ export default function ConnectUsb(): React.JSX.Element {
       buttons={[{ label: t.next, onClick: handleNext, primary: true }]}
       onBack={() => backToConnectionTypes(model)}
       showExit
-      step="find"
+      step="connect"
     >
       <UsbConnectionImage />
       <div className={styles.text}>

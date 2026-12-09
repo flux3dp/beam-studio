@@ -36,7 +36,7 @@ const ConnectEthernet = (): React.JSX.Element => {
       buttons={[{ label: lang.next, onClick: handleNext, primary: true }]}
       onBack={() => backToConnectionTypes(model)}
       showExit
-      step="find"
+      step="connect"
     >
       <EthernetImage />
       <div className={styles.text}>
@@ -57,7 +57,6 @@ const ConnectEthernet = (): React.JSX.Element => {
             </a>
             {lang.connect_ethernet.tutorial2_2}
           </div>
-          <div>{lang.connect_ethernet.tutorial3}</div>
         </div>
       </div>
     </SetupPageLayout>

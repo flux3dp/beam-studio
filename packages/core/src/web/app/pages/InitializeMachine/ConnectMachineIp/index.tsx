@@ -106,7 +106,7 @@ const ConnectMachineIp = (): React.JSX.Element => {
       onBack={() => backToGuide(model, via)}
       // Once the machine is found, the only sensible way forward is to finish
       showExit={!isConnected}
-      step={isConnected ? 'done' : 'test'}
+      step={isConnected ? 'done' : 'connect'}
     >
       {isUsb ? <UsbConnectionImage /> : <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />}
       <div className={classNames(styles.text, { [styles.ador]: isAdor })}>

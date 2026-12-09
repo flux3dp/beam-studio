@@ -1692,16 +1692,21 @@ export interface ILang {
       check_swiftray_connection: string;
       check_swiftray_connection_unreachable: string;
       check_usb: string;
+      check_usb_connection: string;
       connected_to: string;
       connection_failed_hint: string;
       enter_ip: string;
       finish_setting: string;
+      found_machines: string;
       help: {
         hotspot_test: string;
         ip_matches: string;
         machine_on: string;
+        more: string;
         same_network: string;
         title: string;
+        usb_cable: string;
+        usb_other_port: string;
       };
       invalid_format: string;
       invalid_ip: string;
@@ -1714,10 +1719,13 @@ export interface ILang {
       seconds_left: string;
       starts_with_169254: string;
       status_failed: string;
+      status_passed: string;
+      stop_test: string;
       succeeded_message: string;
       test_connection: string;
       unreachable: string;
       unreachable_macos_15: string;
+      usb_not_found: string;
     };
     connect_usb: {
       connect_camera: string;
@@ -1738,6 +1746,7 @@ export interface ILang {
       what_if_1_content: string;
       what_if_2: string;
       what_if_2_content: string;
+      what_if_2_content_ador: string;
     };
     connect_wired: {
       title: string;
@@ -1766,6 +1775,7 @@ export interface ILang {
       wifi: string;
       wired: string;
     };
+    download_desktop_app: string;
     // generic strings
     next: string;
     no_machine: string;
@@ -1800,10 +1810,10 @@ export interface ILang {
     skip: string;
     start: string;
     steps: {
+      connect: string;
       done: string;
-      find_machine: string;
       label: string;
-      test_connection: string;
+      machine: string;
     };
     troubleshooting: string;
     welcome: {

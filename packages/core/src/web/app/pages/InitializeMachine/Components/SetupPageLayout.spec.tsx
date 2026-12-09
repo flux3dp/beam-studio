@@ -42,20 +42,96 @@ describe('test SetupPageLayout', () => {
         buttons={[{ label: 'Next', onClick: jest.fn(), primary: true }]}
         onBack={onBack}
         showExit
-        step="test"
+        step="connect"
       >
         <h1>Title</h1>
       </SetupPageLayout>,
     );
 
     expect(container).toMatchSnapshot();
-    expect(container.querySelector('[aria-current="step"]')).toHaveTextContent('Test Connection');
+    expect(container.querySelector('[aria-current="step"]')).toHaveTextContent('Connect');
 
     fireEvent.click(getByText('Back'));
     expect(onBack).toHaveBeenCalledTimes(1);
 
     fireEvent.click(getByText('Set Up Later'));
     expect(mockExitSetup).toHaveBeenCalledTimes(1);
+  });
+
+  describe('as a dialog over another page', () => {
+    const renderDialog = (onClose = jest.fn()) => {
+      const opener = document.createElement('button');
+
+      document.body.appendChild(opener);
+      opener.focus();
+
+      const view = render(
+        <SetupPageLayout
+          buttons={[{ label: 'Next', onClick: jest.fn(), primary: true }]}
+          dialogLabel="Guide"
+          isDialog
+          onBack={jest.fn()}
+          onClose={onClose}
+        >
+          <div>Step</div>
+        </SetupPageLayout>,
+      );
+
+      return { ...view, onClose, opener };
+    };
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    test('is a named modal dialog that takes focus', () => {
+      const { getByRole } = renderDialog();
+      const dialog = getByRole('dialog', { name: 'Guide' });
+
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+      expect(dialog).toHaveFocus();
+    });
+
+    test('closes on Escape', () => {
+      const { getByRole, onClose } = renderDialog();
+
+      fireEvent.keyDown(getByRole('dialog'), { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('keeps Tab inside', () => {
+      const { getByRole, getByText } = renderDialog();
+      const dialog = getByRole('dialog');
+      const back = getByText('Back');
+      const next = getByText('Next');
+
+      fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+      expect(next).toHaveFocus();
+
+      fireEvent.keyDown(next, { key: 'Tab' });
+      expect(back).toHaveFocus();
+
+      fireEvent.keyDown(back, { key: 'Tab', shiftKey: true });
+      expect(next).toHaveFocus();
+    });
+
+    test('hands focus back to what opened it', () => {
+      const { opener, unmount } = renderDialog();
+
+      expect(opener).not.toHaveFocus();
+      unmount();
+      expect(opener).toHaveFocus();
+    });
+  });
+
+  test('is not a dialog otherwise', () => {
+    const { queryByRole } = render(
+      <SetupPageLayout>
+        <h1>Title</h1>
+      </SetupPageLayout>,
+    );
+
+    expect(queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('names the way out Cancel once first run is over', () => {

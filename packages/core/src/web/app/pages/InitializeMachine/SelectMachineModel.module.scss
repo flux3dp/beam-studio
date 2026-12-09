@@ -37,6 +37,26 @@
   margin-top: 20px;
 }
 
+.link {
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: #0958d9;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: #003eb3;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0091ff;
+    outline-offset: 2px;
+  }
+}
+
 .btns {
   // four cards per row; a fifth fits when Promark is listed on wide windows
   max-width: 1064px;
@@ -45,6 +65,11 @@
   flex-wrap: wrap;
   gap: 16px;
   justify-content: center;
+
+  @media (min-width: 601px) and (max-width: 1000px), (min-width: 601px) and (max-height: 700px) {
+    margin-top: 20px;
+    gap: 12px;
+  }
 
   @include mixins.is-mobile {
     flex: 1 1 0;
@@ -84,17 +109,35 @@
     border-color 0.2s,
     box-shadow 0.2s;
 
-  &:hover,
-  &:focus-visible {
+  &:hover {
     border-color: variables.$primary-blue;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    outline: none;
+  }
+
+  // Not the hover look: keyboard focus has to be told apart from where the pointer rests
+  &:focus-visible {
+    outline: 2px solid #0091ff;
+    outline-offset: 2px;
   }
 
   .image {
     width: 168px;
     height: 96px;
     object-fit: contain;
+  }
+
+  // Small or short windows: smaller cards, so every machine is on screen without scrolling
+  @media (min-width: 601px) and (max-width: 1000px), (min-width: 601px) and (max-height: 700px) {
+    width: 136px;
+    height: 120px;
+    padding: 12px 8px 0;
+    gap: 6px;
+    font-size: 14px;
+
+    .image {
+      width: 112px;
+      height: 64px;
+    }
   }
 
   @include mixins.is-mobile {

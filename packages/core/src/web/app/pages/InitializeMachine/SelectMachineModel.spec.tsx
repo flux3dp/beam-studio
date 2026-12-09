@@ -5,10 +5,17 @@ import { fireEvent, render } from '@testing-library/react';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
 const mockExitSetup = jest.fn();
+const mockIsFirstRun = jest.fn();
 
 jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
   exitSetup: (...args: any[]) => mockExitSetup(...args),
-  isFirstRun: () => true,
+  isFirstRun: () => mockIsFirstRun(),
+}));
+
+const mockOpen = jest.fn();
+
+jest.mock('@core/implementations/browser', () => ({
+  open: (...args: any[]) => mockOpen(...args),
 }));
 
 const mockIsWeb = jest.fn();
@@ -22,6 +29,7 @@ describe('test SelectMachineModel', () => {
     jest.clearAllMocks();
     window.location.hash = '';
     mockIsWeb.mockReturnValue(false);
+    mockIsFirstRun.mockReturnValue(true);
     useScreenStore.setState({ isMobile: false });
   });
 
@@ -70,6 +78,26 @@ describe('test SelectMachineModel', () => {
     const { getByText } = render(<SelectMachineModel />);
 
     expect(getByText(/Looking for Promark\?/)).toBeInTheDocument();
+    fireEvent.click(getByText('Download the desktop app'));
+    expect(mockOpen).toHaveBeenCalledWith('https://flux3dp.com/downloads/');
+  });
+
+  test('should go back to the welcome screen on first run', () => {
+    window.location.hash = '#/initialize/connect/select-machine-model';
+
+    const { getByText } = render(<SelectMachineModel />);
+
+    fireEvent.click(getByText('Back'));
+    expect(window.location.hash).toBe('');
+  });
+
+  test('should have nothing to go back to when opened from the editor', () => {
+    mockIsFirstRun.mockReturnValue(false);
+
+    const { getByText, queryByText } = render(<SelectMachineModel />);
+
+    expect(queryByText('Back')).not.toBeInTheDocument();
+    expect(getByText('Cancel')).toBeInTheDocument();
   });
 
   test('should offer to leave setup', () => {

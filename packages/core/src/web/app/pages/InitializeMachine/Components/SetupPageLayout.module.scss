@@ -14,6 +14,11 @@
   &.dialog {
     // Need to larger than 998 in CanvasTabBar for connection issue guide not being blocked by the tab bar
     z-index: 1000;
+
+    // Focused when it opens so the keyboard starts inside it; it is not a control itself
+    &:focus {
+      outline: none;
+    }
   }
 
   @include mixins.is-mobile {
@@ -119,24 +124,29 @@
     border-radius: 20px;
     background-color: #f0f0f0;
 
+    // Same colour as on desktop: one primary button style through setup
     &.primary {
       min-width: 96px;
-      background-color: #0091ff;
-      color: #ffffff;
+      background-color: #333333;
+      color: #f8f8f8;
     }
 
     &:hover:not(.disabled) {
       background-color: #e6e6e6;
 
       &.primary {
-        background-color: #0091ff;
+        background-color: #000000;
       }
     }
   }
 }
 
-// Room kept free above and below the content: the step indicator on top, the buttons at the bottom
+// Room kept free around the content on desktop: the step indicator on top, the buttons at the bottom
 $desktop-edge-space: 112px;
+$desktop-steps-space: 128px;
+// Short windows (a laptop with the dock showing, a small browser window) get tighter edges
+$short-edge-space: 88px;
+$short-steps-space: 104px;
 
 .content {
   display: flex;
@@ -164,5 +174,37 @@ $desktop-edge-space: 112px;
     height: calc(100% - 60px);
     max-height: none;
     overflow-y: scroll;
+  }
+}
+
+@media (min-width: 601px) {
+  // Pages of the setup flow start at the same height: the heading stays put from page to page and
+  // when a result or the help card appears below it
+  .container.with-steps {
+    align-items: flex-start;
+
+    .content {
+      margin-top: max(#{$desktop-steps-space}, 16vh);
+      max-height: calc(100% - max(#{$desktop-steps-space}, 16vh) - #{$desktop-edge-space});
+    }
+  }
+}
+
+@media (min-width: 601px) and (max-height: 700px) {
+  .steps {
+    top: 56px;
+  }
+
+  .footer {
+    bottom: 24px;
+  }
+
+  .content {
+    max-height: calc(100% - #{$short-edge-space * 2});
+  }
+
+  .container.with-steps .content {
+    margin-top: $short-steps-space;
+    max-height: calc(100% - #{$short-steps-space + $short-edge-space});
   }
 }

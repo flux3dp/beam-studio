@@ -34,9 +34,17 @@
       color: #1f1f1f;
     }
 
+    // A link inside a sentence: same size as the sentence, told apart by colour and underline
     .link {
+      font-size: inherit;
+      color: #0958d9;
       cursor: pointer;
       text-decoration: underline;
+
+      &:focus-visible {
+        outline: 2px solid #0091ff;
+        outline-offset: 2px;
+      }
     }
 
     // The steps to follow are the main content of a guide: larger and darker than the help below them
@@ -103,7 +111,6 @@ input[type='text'].input {
   &.disabled {
     pointer-events: none;
   }
-
 
   &::placeholder {
     font-size: 20px;

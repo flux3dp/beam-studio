@@ -80,7 +80,7 @@ exports[`test SetupPageLayout renders the step indicator, Back and the way out w
         <span
           class="label"
         >
-          Find Your Machine
+          Select Machine
         </span>
       </li>
       <li
@@ -96,7 +96,7 @@ exports[`test SetupPageLayout renders the step indicator, Back and the way out w
         <span
           class="label"
         >
-          Test Connection
+          Connect
         </span>
       </li>
       <li

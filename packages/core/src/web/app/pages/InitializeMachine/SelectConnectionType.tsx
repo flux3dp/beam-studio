@@ -53,7 +53,7 @@ const SelectConnectionType = (): React.JSX.Element => {
   };
 
   return (
-    <SetupPageLayout onBack={handleBack} showExit step="find">
+    <SetupPageLayout onBack={handleBack} showExit step="connect">
       <div className={styles.container}>
         <h1 className={styles.title}>{lang.select_connection_type}</h1>
         <div className={styles.options}>
