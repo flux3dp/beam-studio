@@ -111,7 +111,9 @@ const fixEcdsaSignature = (filePath) => {
   const pe = fs.readFileSync(filePath);
   const entry = certificateTableEntry(pe);
   const tableStart = pe.readUInt32LE(entry);
-  if (tableStart + pe.readUInt32LE(entry + 4) !== pe.length) throw new Error(`Unexpected certificate table: ${filePath}`);
+  if (tableStart % 8 || tableStart + pe.readUInt32LE(entry + 4) !== pe.length) {
+    throw new Error(`Unexpected certificate table at ${tableStart} in ${filePath}`);
+  }
 
   const p7 = pe.subarray(tableStart + 8, tableStart + pe.readUInt32LE(tableStart));
   const contentInfo = readTlv(p7, 0);
@@ -156,6 +158,13 @@ const signByDigest = (filePath) => {
   const run = (file, args) => execFileSync(file, args, { stdio: 'inherit' });
 
   try {
+    // A normal sign pads the file to 8 bytes before hashing, /dg does not, and /di then appends the certificate table
+    // at an unaligned offset that Windows ignores (repo's pdf2svg.exe is 83339 bytes). Start like a normal sign: no
+    // old signature (also undoes a failed attempt before a retry), size a multiple of 8.
+    if (hasCertificateTable(filePath)) run(signTool, ['remove', '/s', filePath]);
+    const size = fs.statSync(filePath).size;
+    if (size % 8) fs.appendFileSync(filePath, Buffer.alloc(8 - (size % 8)));
+
     run(signTool, [
       'sign',
       '/dg',
