@@ -1,0 +1,258 @@
+import { act, renderHook } from '@testing-library/react';
+
+import { TestState } from '@core/app/constants/connection-test';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+const mockPopUp = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: (...args: any[]) => mockPopUp(...args),
+}));
+
+jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({}));
+
+let mockDiscoverCallback: (devices: IDeviceInfo[]) => void = () => {};
+const mockUnregister = jest.fn();
+const mockPoke = jest.fn();
+
+jest.mock('@core/helpers/api/discover', () => ({
+  discoverManager: {
+    poke: (...args: any[]) => mockPoke(...args),
+    register: (_id: string, callback: (devices: IDeviceInfo[]) => void) => {
+      mockDiscoverCallback = callback;
+
+      return mockUnregister;
+    },
+  },
+}));
+
+jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { readyState: 1 } }));
+
+jest.mock('@core/helpers/check-rpi-ip', () => () => Promise.resolve(null));
+
+const mockCheckSoftwareForAdor = jest.fn();
+
+jest.mock(
+  '@core/helpers/check-software',
+  () =>
+    (...args: any[]) =>
+      mockCheckSoftwareForAdor(...args),
+);
+
+const mockCheckCamera = jest.fn();
+
+jest.mock(
+  '@core/helpers/device/check-camera',
+  () =>
+    (...args: any[]) =>
+      mockCheckCamera(...args),
+);
+
+jest.mock('@core/helpers/device-master', () => ({}));
+
+const mockIsWeb = jest.fn();
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
+
+jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: () => true }));
+
+const mockCheckIPExist = jest.fn();
+
+jest.mock('@core/implementations/network', () => ({
+  checkIPExist: (...args: any[]) => mockCheckIPExist(...args),
+}));
+
+const mockCompleteSetup = jest.fn();
+const mockIsFirstRun = jest.fn();
+
+jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
+  completeSetup: (...args: any[]) => mockCompleteSetup(...args),
+  isFirstRun: () => mockIsFirstRun(),
+}));
+
+const mockFinishWithDevice = jest.fn();
+
+jest.mock('../utils/finishWithDevice', () => ({
+  finishWithDevice: (...args: any[]) => mockFinishWithDevice(...args),
+}));
+
+import { CAMERA_SLOW_HINT_DELAY, MACHINE_CONNECTION_TIMEOUT } from '../constants';
+
+import { useConnectionTest } from './useConnectionTest';
+
+const ip = '192.168.1.23';
+const device = { ipaddr: ip, model: 'fbb2', name: 'My Beambox II', uuid: 'uuid', version: '6.0.14' } as IDeviceInfo;
+
+const renderTest = (ipValue = ip) => renderHook(() => useConnectionTest('fbb2', false, ipValue, jest.fn()));
+
+const startTest = async (result: ReturnType<typeof renderTest>['result']) => {
+  await act(async () => {
+    result.current.handleStartTest();
+  });
+};
+
+const advance = async (seconds: number) => {
+  await act(async () => {
+    jest.advanceTimersByTime(seconds * 1000);
+  });
+};
+
+describe('test useConnectionTest', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    localStorage.clear();
+    mockIsWeb.mockReturnValue(false);
+    mockIsFirstRun.mockReturnValue(true);
+    mockCheckIPExist.mockResolvedValue({ isExisting: true });
+    mockCheckSoftwareForAdor.mockReturnValue(true);
+    mockCheckCamera.mockResolvedValue({ success: true });
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  test('reports a malformed address without testing anything', async () => {
+    const { result } = renderTest('192.168.1');
+
+    await startTest(result);
+
+    expect(result.current.state.testState).toBe(TestState.IP_FORMAT_ERROR);
+    expect(mockCheckIPExist).not.toHaveBeenCalled();
+  });
+
+  test('stops at an address that does not answer', async () => {
+    mockIsWeb.mockReturnValue(true);
+    mockCheckIPExist.mockResolvedValue({ isExisting: false });
+
+    const { result } = renderTest();
+
+    await startTest(result);
+
+    expect(result.current.state.testState).toBe(TestState.IP_UNREACHABLE);
+    expect(mockPoke).not.toHaveBeenCalled();
+    expect(localStorage.getItem('host')).toBeNull();
+  });
+
+  test('finds the machine, then checks the camera', async () => {
+    const { result } = renderTest();
+
+    await startTest(result);
+    expect(result.current.state.testState).toBe(TestState.CONNECTION_TESTING);
+    expect(result.current.state.countDownDisplay).toBe(MACHINE_CONNECTION_TIMEOUT);
+    expect(mockPoke).toHaveBeenCalledWith(ip);
+    // Desktop talks to its own backend: the stored host is a web-only setting
+    expect(localStorage.getItem('host')).toBeNull();
+
+    await advance(2);
+    expect(result.current.state.countDownDisplay).toBe(MACHINE_CONNECTION_TIMEOUT - 2);
+
+    mockDiscoverCallback([device]);
+    await advance(1);
+
+    expect(result.current.state.device).toBe(device);
+    expect(mockCheckCamera).toHaveBeenCalledWith(device);
+    expect(result.current.state.testState).toBe(TestState.TEST_COMPLETED);
+  });
+
+  test('says the camera check is slow without blocking the finish', async () => {
+    mockCheckCamera.mockReturnValue(new Promise(() => {}));
+
+    const { result } = renderTest();
+
+    await startTest(result);
+    mockDiscoverCallback([device]);
+    await advance(1);
+
+    expect(result.current.state.testState).toBe(TestState.CAMERA_TESTING);
+    expect(result.current.state.isCameraSlow).toBe(false);
+
+    await advance(CAMERA_SLOW_HINT_DELAY);
+    expect(result.current.state.isCameraSlow).toBe(true);
+
+    await act(async () => {
+      await result.current.onFinish();
+    });
+    expect(mockFinishWithDevice).toHaveBeenCalledWith(device);
+    expect(mockCompleteSetup).toHaveBeenCalledWith(true);
+  });
+
+  test('warns when the camera does not answer', async () => {
+    mockCheckCamera.mockResolvedValue({ success: false });
+
+    const { result } = renderTest();
+
+    await startTest(result);
+    mockDiscoverCallback([device]);
+    await advance(1);
+
+    expect(result.current.state.testState).toBe(TestState.CAMERA_TEST_FAILED);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  test('passes on whether this was first run when finishing', async () => {
+    mockIsFirstRun.mockReturnValue(false);
+
+    const { result } = renderTest();
+
+    await startTest(result);
+    mockDiscoverCallback([device]);
+    await advance(1);
+    await act(async () => {
+      await result.current.onFinish();
+    });
+
+    expect(mockCompleteSetup).toHaveBeenCalledWith(false);
+  });
+
+  describe('on web, where the tested address becomes the backend address', () => {
+    beforeEach(() => {
+      mockIsWeb.mockReturnValue(true);
+      localStorage.setItem('host', '10.0.0.9');
+    });
+
+    test('keeps the address once the machine answered', async () => {
+      const { result, unmount } = renderTest();
+
+      await startTest(result);
+      expect(localStorage.getItem('host')).toBe(ip);
+      expect(localStorage.getItem('port')).toBe('8000');
+
+      mockDiscoverCallback([device]);
+      await advance(1);
+      unmount();
+
+      expect(localStorage.getItem('host')).toBe(ip);
+      expect(localStorage.getItem('port')).toBe('8000');
+    });
+
+    test('puts the previous address back when the machine never answers', async () => {
+      const { result } = renderTest();
+
+      await startTest(result);
+      expect(localStorage.getItem('host')).toBe(ip);
+
+      await advance(MACHINE_CONNECTION_TIMEOUT);
+
+      expect(result.current.state.testState).toBe(TestState.CONNECTION_TEST_FAILED);
+      expect(localStorage.getItem('host')).toBe('10.0.0.9');
+      expect(localStorage.getItem('port')).toBeNull();
+    });
+
+    test('puts the previous address back when the page is left mid-test', async () => {
+      const { result, unmount } = renderTest();
+
+      await startTest(result);
+      expect(localStorage.getItem('host')).toBe(ip);
+
+      unmount();
+
+      expect(localStorage.getItem('host')).toBe('10.0.0.9');
+      expect(localStorage.getItem('port')).toBeNull();
+      expect(mockUnregister).toHaveBeenCalledTimes(1);
+    });
+  });
+});
