@@ -19,73 +19,114 @@
   @include mixins.is-mobile {
     align-items: unset;
     padding-top: 30px;
+
+    &.with-steps {
+      padding-top: 56px;
+    }
   }
 }
 
-.btns {
+// Sits under the title bar instead of inside it: the bar is the window drag region on desktop
+.steps {
   position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  @include mixins.is-mobile {
+    top: 16px;
+  }
+}
+
+.footer {
+  position: absolute;
+  left: 60px;
   right: 60px;
-  bottom: 55px;
+  bottom: 48px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  // Only the buttons take clicks, so content behind the gap stays reachable
+  pointer-events: none;
 
   @include mixins.is-mobile {
     left: 20px;
     right: 20px;
     bottom: 20px;
-    justify-content: space-between;
   }
+}
+
+.side,
+.btns {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: auto;
 }
 
 .btn {
   border: none;
   background: none;
   cursor: pointer;
-  height: 72px;
-  padding: 0px 20px;
-  margin-left: 35px;
-  font-size: 27px;
-  line-height: 72px;
-  font-weight: bold;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 48px;
+  font-weight: 600;
   color: #333333;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+
+  &:focus-visible {
+    outline: 2px solid #0091ff;
+    outline-offset: 2px;
+  }
+
+  &.back {
+    padding-left: 16px;
+
+    .arrow {
+      margin-right: 8px;
+      font-size: 14px;
+    }
+  }
 
   &.primary {
-    border-radius: 8px;
+    min-width: 136px;
     background-color: #333333;
     color: #f8f8f8;
   }
 
   &.disabled {
-    cursor: unset;
+    cursor: not-allowed;
     opacity: 0.3;
   }
 
   &:hover:not(.disabled) {
-    border-radius: 8px;
-    background-color: #333333;
-    color: #f8f8f8;
+    background-color: #e6e6e6;
 
     &.primary {
       background-color: #000000;
-      color: #f8f8f8;
     }
   }
 
   @include mixins.is-mobile {
-    height: 30px;
+    height: 40px;
+    padding: 0 16px;
     font-size: 14px;
-    line-height: 30px;
-    margin-left: 0;
-    border-radius: 15px;
+    line-height: 40px;
+    border-radius: 20px;
     background-color: #f0f0f0;
 
     &.primary {
-      margin-left: auto;
-      border-radius: 15px;
+      min-width: 96px;
       background-color: #0091ff;
+      color: #ffffff;
     }
 
     &:hover:not(.disabled) {
-      border-radius: 15px;
+      background-color: #e6e6e6;
 
       &.primary {
         background-color: #0091ff;
@@ -94,6 +135,9 @@
   }
 }
 
+// Room kept free above and below the content: the step indicator on top, the buttons at the bottom
+$desktop-edge-space: 112px;
+
 .content {
   display: flex;
   justify-content: center;
@@ -101,6 +145,14 @@
   padding: 0 60px;
   gap: 5%;
   height: fit-content;
+  // Taller content (a long list, the help card on a short window) scrolls instead of running under the buttons
+  max-height: calc(100% - #{$desktop-edge-space * 2});
+  overflow-y: auto;
+
+  // Programmatic focus target on page entry; it is not an interactive control
+  h1:focus {
+    outline: none;
+  }
 
   @include mixins.is-mobile {
     flex-direction: column;
@@ -110,6 +162,7 @@
     gap: 30px;
     padding: 30px;
     height: calc(100% - 60px);
+    max-height: none;
     overflow-y: scroll;
   }
 }
