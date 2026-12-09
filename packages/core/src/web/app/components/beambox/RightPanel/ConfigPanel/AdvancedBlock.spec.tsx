@@ -27,6 +27,16 @@ jest.mock('@core/app/stores/curveEngravingStore', () => ({
 
 jest.mock('./AmDensityBlock', () => () => <div>Mock AmDensityBlock</div>);
 jest.mock('./AutoFocus', () => () => <div>Mock AutoFocus</div>);
+jest.mock('./Backlash', () => () => <div>Mock Backlash</div>);
+jest.mock('./HighQualityBlock', () => () => <div>Mock HighQualityBlock</div>);
+jest.mock('./MinPadding', () => () => <div>Mock MinPadding</div>);
+jest.mock('./sideEffects', () => ({
+  hasHighQualitySettings: (workarea: string) => workarea === 'fbm2',
+}));
+jest.mock('@core/helpers/is-dev', () => () => false);
+jest.mock('./LaserDevOptions/OneWayEngraving', () => ({ showReverse }: { showReverse?: boolean }) => (
+  <div>Mock OneWayEngraving: {String(showReverse)}</div>
+));
 jest.mock('./CurveEngravingZHighSpeed', () => () => <div>Mock CurveEngravingZHighSpeed</div>);
 jest.mock('./Diode', () => () => <div>Mock Diode</div>);
 jest.mock('./LaserFrequencyBlock', () => () => <div>Mock LaserFrequencyBlock</div>);
@@ -47,7 +57,62 @@ describe('test AdvancedBlock', () => {
     mockGetAddOnInfo.mockReturnValue({ autoFocus: false, hybridLaser: false, lowerFocus: false });
     mockCurveEngravingState.hasData = false;
     mockUseWorkarea.mockReturnValue('fbb1');
-    mockUseConfigPanelStore.mockReturnValue({ module: { value: LayerModule.LASER_UNIVERSAL } });
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { value: false },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
+  });
+
+  it('starts with detailed engraving and its settings for a high quality fbm2 laser layer', () => {
+    mockUseWorkarea.mockReturnValue('fbm2');
+
+    const { container, rerender } = render(<AdvancedBlock />);
+
+    fireEvent.click(container.querySelector('.ant-collapse-header')!);
+    expect(container.textContent).toContain('Mock HighQualityBlock');
+    expect(container.textContent).not.toContain('Mock Backlash');
+
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { value: true },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
+    rerender(<AdvancedBlock type="modal" />);
+    expect(container.textContent).toContain(
+      'Mock HighQualityBlockMock OneWayEngraving: falseMock BacklashMock MinPadding',
+    );
+
+    // a selection mixing high quality and normal layers merges to true with hasMultiValue
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { hasMultiValue: true, value: true },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
+    rerender(<AdvancedBlock />);
+    expect(container.textContent).toContain('Mock HighQualityBlock');
+    expect(container.textContent).not.toContain('Mock Backlash');
+    expect(container.textContent).not.toContain('Mock OneWayEngraving');
+    expect(container.textContent).not.toContain('Mock MinPadding');
+  });
+
+  it('shows only the detailed engraving switch on fhx2rf, and nothing of it elsewhere', () => {
+    mockUseConfigPanelStore.mockReturnValue({
+      highQuality: { value: true },
+      module: { value: LayerModule.LASER_UNIVERSAL },
+    });
+    mockUseWorkarea.mockReturnValue('fhx2rf');
+
+    const { container, unmount } = render(<AdvancedBlock />);
+
+    fireEvent.click(container.querySelector('.ant-collapse-header')!);
+    expect(container.textContent).toContain('Mock HighQualityBlock');
+    expect(container.textContent).not.toContain('Mock Backlash');
+    unmount();
+
+    mockUseWorkarea.mockReturnValue('fbb2');
+
+    const other = render(<AdvancedBlock />);
+
+    fireEvent.click(other.container.querySelector('.ant-collapse-header')!);
+    expect(other.container.textContent).not.toContain('Mock HighQualityBlock');
   });
 
   it('should render correctly for non-printer, no addon', () => {
@@ -128,7 +193,7 @@ describe('test AdvancedBlock', () => {
   ])('should render laser frequency for %s module %s: %s', (workarea, module, expected) => {
     mockGetAddOnInfo.mockReturnValue({ autoFocus: false, hybridLaser: false, lowerFocus: false });
     mockUseWorkarea.mockReturnValue(workarea);
-    mockUseConfigPanelStore.mockReturnValue({ module: { value: module } });
+    mockUseConfigPanelStore.mockReturnValue({ highQuality: { value: false }, module: { value: module } });
 
     const { container } = render(<AdvancedBlock />);
 

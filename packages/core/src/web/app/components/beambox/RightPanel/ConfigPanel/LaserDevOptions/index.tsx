@@ -6,12 +6,18 @@ import NumberBlock from '../NumberBlock';
 
 import OneWayEngraving from './OneWayEngraving';
 
-const LaserDevOptions = () => {
+interface Props {
+  /** false when one-way engraving is shown elsewhere */
+  showOneWay?: boolean;
+  type?: 'default' | 'modal' | 'panel-item';
+}
+
+const LaserDevOptions = ({ showOneWay = true, type = 'default' }: Props) => {
   if (!isDev()) return null;
 
   return (
     <>
-      <OneWayEngraving />
+      {showOneWay && <OneWayEngraving type={type} />}
       <NumberBlock
         configKey="travelSpeed"
         hasSlider
@@ -20,10 +26,31 @@ const LaserDevOptions = () => {
         min={0}
         precision={0}
         title="Travel Speed"
+        type={type}
         unit="mm/s"
       />
-      <NumberBlock configKey="accX" hasSlider id="acc-x" max={50000} min={0} precision={0} title="Acc X" unit="mm/s²" />
-      <NumberBlock configKey="accY" hasSlider id="acc-y" max={50000} min={0} precision={0} title="Acc Y" unit="mm/s²" />
+      <NumberBlock
+        configKey="accX"
+        hasSlider
+        id="acc-x"
+        max={50000}
+        min={0}
+        precision={0}
+        title="Acc X"
+        type={type}
+        unit="mm/s²"
+      />
+      <NumberBlock
+        configKey="accY"
+        hasSlider
+        id="acc-y"
+        max={50000}
+        min={0}
+        precision={0}
+        title="Acc Y"
+        type={type}
+        unit="mm/s²"
+      />
     </>
   );
 };

@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Upravit vůli',
+        adjust_backlash_desc: 'Kompenzace vůle posouvá řádky gravírované při zpětném pohybu tak, aby lícovaly s řádky gravírovanými při pohybu vpřed. Při vypnutí se použije hodnota doporučená pro rychlost vrstvy.',
+        adjust_min_overscanning: 'Upravit minimální přejezd',
+        adjust_min_overscanning_desc: 'Přejezd je vzdálenost, kterou laserová hlava ujede navíc za okraj gravírování, aby před spuštěním laseru dosáhla nastavené rychlosti. Vyšší hodnota dává rovnoměrnější okraje, ale trvá déle. Při vypnutí se použije výchozí hodnota.',
         advanced: 'Pokročilé',
         air_assist: 'Air Assist',
         am_density: 'Hustota rastrových bodů',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Půltón',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Výška objektu',
-        high_quality: 'Vysoká kvalita',
+        high_quality: 'Detailní gravírování',
         high_quality_desc: 'Platí pouze pro vyplněné vektorové gravírování a obrázkové objekty. Povolení této možnosti sníží zrychlení gravírování pro jemnější výsledky.',
         ink_saturation: 'Saturace',
         laser_frequency: 'Frekvence laseru',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Nízká rychlost může způsobit pálení materiálu.',
         lower_focus: 'Nižší zaostření',
         lower_focus_desc: 'Snížení výšky zaostření o určitou vzdálenost po zaostření pro zlepšení řezného výkonu.',
+        min_overscanning: 'Minimální přejezd',
         module: 'Modul',
         more: 'Spravovat',
         multi_layer: 'Několik vrstev',
+        one_way_engraving: 'Jednosměrné gravírování',
+        one_way_engraving_desc: 'Gravíruje pouze v jednom směru. Zabrání to posunu mezi řádky gravírovanými při pohybu tam a zpět, ale trvá přibližně dvakrát déle.',
+        override_auto: 'Automaticky: %s mm',
         para_in_use: 'Tento parametr je již používán.',
         parameters: 'Parametry',
         preset_management: {

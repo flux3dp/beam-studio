@@ -9,6 +9,7 @@ jest.mock('@core/app/stores/configPanel', () => ({
   useConfigPanelStore: () => ({
     change: mockChange,
     highQuality: mockData,
+    module: { value: 15 },
   }),
 }));
 
@@ -35,11 +36,19 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
   createEventEmitter: () => ({ emit: mockEmit }),
 }));
 
-const mockWriteData = jest.fn();
+const mockApplyHighQuality = jest.fn();
+const mockGetHighQualityChanges = jest.fn();
 
-jest.mock('@core/helpers/layer/layer-config-helper', () => ({
-  writeData: mockWriteData,
+jest.mock('./sideEffects', () => ({
+  applyHighQuality: (...args: unknown[]) => mockApplyHighQuality(...args),
+  getHighQualityChanges: (...args: unknown[]) => mockGetHighQualityChanges(...args),
 }));
+
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getLayerByName: (name: string) => `${name}-elem`,
+}));
+
+jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fbm2');
 
 const mockInitState = jest.fn();
 
@@ -59,6 +68,7 @@ describe('test HighQualityBlock', () => {
     batchCmd = { count: 0, onAfter: undefined };
     mockData = { hasMultiValue: false, value: false };
     mockGetSelectedLayers.mockReturnValue(['layer1', 'layer2']);
+    mockGetHighQualityChanges.mockImplementation((highQuality: boolean) => ({ highQuality }));
   });
 
   it('should render correctly', () => {
@@ -73,12 +83,13 @@ describe('test HighQualityBlock', () => {
     expect(mockEmit).toHaveBeenLastCalledWith('SET_ESTIMATED_TIME', null);
     expect(mockBatchCommand).toHaveBeenCalledTimes(1);
     expect(mockBatchCommand).toHaveBeenLastCalledWith('Toggle high quality');
-    expect(mockWriteData).toHaveBeenCalledTimes(2);
-    expect(mockWriteData).toHaveBeenNthCalledWith(1, 'layer1', 'highQuality', true, { batchCmd });
-    expect(mockWriteData).toHaveBeenNthCalledWith(2, 'layer2', 'highQuality', true, { batchCmd });
+    expect(mockApplyHighQuality).toHaveBeenCalledTimes(2);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(1, 'layer1-elem', true, 'fbm2', batchCmd);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(2, 'layer2-elem', true, 'fbm2', batchCmd);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenNthCalledWith(1, batchCmd);
     expect(batchCmd.onAfter).toBe(mockInitState);
+    expect(mockInitState).toHaveBeenCalledTimes(1);
   });
 
   it('should render correctly with multi-value', () => {
@@ -95,12 +106,13 @@ describe('test HighQualityBlock', () => {
     expect(mockEmit).toHaveBeenLastCalledWith('SET_ESTIMATED_TIME', null);
     expect(mockBatchCommand).toHaveBeenCalledTimes(1);
     expect(mockBatchCommand).toHaveBeenLastCalledWith('Toggle high quality');
-    expect(mockWriteData).toHaveBeenCalledTimes(2);
-    expect(mockWriteData).toHaveBeenNthCalledWith(1, 'layer1', 'highQuality', false, { batchCmd });
-    expect(mockWriteData).toHaveBeenNthCalledWith(2, 'layer2', 'highQuality', false, { batchCmd });
+    expect(mockApplyHighQuality).toHaveBeenCalledTimes(2);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(1, 'layer1-elem', false, 'fbm2', batchCmd);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(2, 'layer2-elem', false, 'fbm2', batchCmd);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenNthCalledWith(1, batchCmd);
     expect(batchCmd.onAfter).toBe(mockInitState);
+    expect(mockInitState).toHaveBeenCalledTimes(1);
   });
 
   it('should render correctly when type is panel-item', () => {
@@ -115,12 +127,13 @@ describe('test HighQualityBlock', () => {
     expect(mockEmit).toHaveBeenLastCalledWith('SET_ESTIMATED_TIME', null);
     expect(mockBatchCommand).toHaveBeenCalledTimes(1);
     expect(mockBatchCommand).toHaveBeenLastCalledWith('Toggle high quality');
-    expect(mockWriteData).toHaveBeenCalledTimes(2);
-    expect(mockWriteData).toHaveBeenNthCalledWith(1, 'layer1', 'highQuality', true, { batchCmd });
-    expect(mockWriteData).toHaveBeenNthCalledWith(2, 'layer2', 'highQuality', true, { batchCmd });
+    expect(mockApplyHighQuality).toHaveBeenCalledTimes(2);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(1, 'layer1-elem', true, 'fbm2', batchCmd);
+    expect(mockApplyHighQuality).toHaveBeenNthCalledWith(2, 'layer2-elem', true, 'fbm2', batchCmd);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenNthCalledWith(1, batchCmd);
     expect(batchCmd.onAfter).toBe(mockInitState);
+    expect(mockInitState).toHaveBeenCalledTimes(1);
   });
 
   it('should render correctly when type is modal', () => {
@@ -133,7 +146,19 @@ describe('test HighQualityBlock', () => {
     expect(mockChange).toHaveBeenNthCalledWith(1, { highQuality: true });
     expect(mockEmit).not.toHaveBeenCalled();
     expect(mockBatchCommand).not.toHaveBeenCalled();
-    expect(mockWriteData).not.toHaveBeenCalled();
+    expect(mockApplyHighQuality).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  it('stages the side effects in the panel state in the modal', () => {
+    mockGetHighQualityChanges.mockReturnValue({ backlash: 0, highQuality: false });
+    mockData = { hasMultiValue: false, value: true };
+
+    const { container } = render(<HighQualityBlock type="modal" />);
+
+    fireEvent.click(container.querySelector('#high_quality'));
+    expect(mockGetHighQualityChanges).toHaveBeenLastCalledWith(false, 'fbm2', 15);
+    expect(mockChange).toHaveBeenLastCalledWith({ backlash: 0, highQuality: false });
+    expect(mockApplyHighQuality).not.toHaveBeenCalled();
   });
 });

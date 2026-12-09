@@ -5,27 +5,33 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
-import { LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
+import isDev from '@core/helpers/is-dev';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './AdvancedBlock.module.scss';
 import AmDensityBlock from './AmDensityBlock';
 import AutoFocus from './AutoFocus';
+import Backlash from './Backlash';
 import CurveEngravingZHighSpeed from './CurveEngravingZHighSpeed';
 import Diode from './Diode';
 import FocusBlock from './FocusBlock';
+import HighQualityBlock from './HighQualityBlock';
+import OneWayEngraving from './LaserDevOptions/OneWayEngraving';
 import LaserFrequencyBlock from './LaserFrequencyBlock';
+import MinPadding from './MinPadding';
 import RefreshIntervalBlock from './RefreshIntervalBlock';
+import { hasHighQualitySettings } from './sideEffects';
 import SingleColorBlock from './SingleColorBlock';
 import TextureBlock from './TextureBlock';
 
 const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.ReactNode => {
-  const { module } = useConfigPanelStore();
+  const { highQuality, module } = useConfigPanelStore();
   const lang = useI18n().beambox.right_panel.laser_panel;
   const workarea = useWorkarea();
   const hasCurveEngraving = useCurveEngravingStore((state) => state.hasData);
@@ -47,6 +53,21 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
   const contents = [];
 
   if (!printingModules.has(module.value)) {
+    if (laserModules.has(module.value) && (workarea === 'fhx2rf' || workarea === 'fbm2')) {
+      contents.push(<HighQualityBlock key="high-quality" type={type} />);
+
+      // Hidden for a selection that mixes high quality and normal layers (the merged value is
+      // true then): these blocks write to every selected layer, and a normal layer reads them too
+      if (highQuality.value && !highQuality.hasMultiValue && hasHighQualitySettings(workarea, module.value)) {
+        contents.push(
+          // the reverse switch stays a dev option
+          <OneWayEngraving key="one-way-engraving" showReverse={isDev()} type={type} />,
+          <Backlash key="backlash" type={type} />,
+          <MinPadding key="min-padding" type={type} />,
+        );
+      }
+    }
+
     if (hasCurveEngraving) {
       if (workareaObject.curveSpeedLimit?.zRegular) {
         contents.push(<CurveEngravingZHighSpeed key="curve-engraving-z-high-speed" type={type} />);

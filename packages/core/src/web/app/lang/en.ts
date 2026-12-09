@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Adjust Backlash',
+        adjust_backlash_desc: 'Backlash compensation shifts the lines engraved on the way back so that they line up with the lines engraved on the way out. When off, the value recommended for the layer speed is used.',
+        adjust_min_overscanning: 'Adjust Min Overscanning',
+        adjust_min_overscanning_desc: 'Overscanning is the extra distance the laser head travels beyond the engraving, so that it reaches the set speed before the laser fires. A larger value gives more even edges but takes longer. When off, the default value is used.',
         advanced: 'Advanced',
         air_assist: 'Air Assist',
         am_density: 'AM density',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Halftone',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Object Height',
-        high_quality: 'High-Quality',
+        high_quality: 'Detailed Engraving',
         high_quality_desc: 'Only applies to filled vector engravings and image objects. Enabling this will reduce engraving acceleration for finer results.',
         ink_saturation: 'Saturation',
         laser_frequency: 'Laser Frequency',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Low speed might cause burning of the material.',
         lower_focus: 'Lower Focus',
         lower_focus_desc: 'Lowering the focus height by a specific distance after focusing to improve cutting performance.',
+        min_overscanning: 'Min Overscanning',
         module: 'Module',
         more: 'Manage',
         multi_layer: 'Multiple Layers',
+        one_way_engraving: 'One-Way Engraving',
+        one_way_engraving_desc: 'Engraves in one direction only. This avoids the misalignment between lines engraved on the way out and on the way back, but takes about twice as long.',
+        override_auto: 'Auto: %s mm',
         para_in_use: 'This parameter is being used.',
         parameters: 'Parameters',
         preset_management: {

@@ -10,21 +10,25 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { writeData } from '@core/helpers/layer/layer-config-helper';
+import useWorkarea from '@core/helpers/hooks/useWorkarea';
+import { getLayerByName } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
 import initState from './initState';
+import { applyHighQuality, getHighQualityChanges } from './sideEffects';
 
 const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beambox.right_panel.laser_panel;
-  const { change, highQuality } = useConfigPanelStore();
+  const { change, highQuality, module } = useConfigPanelStore();
+  const workarea = useWorkarea();
 
   const handleToggle = () => {
     const newVal = !highQuality.value;
 
-    change({ highQuality: newVal });
+    // in the modal the side effects are staged in the panel state, the layer is written on save
+    change(type === 'modal' ? getHighQualityChanges(newVal, workarea, module.value) : { highQuality: newVal });
 
     if (type === 'modal') return;
 
@@ -33,10 +37,12 @@ const HighQualityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | '
     const batchCmd = new history.BatchCommand('Toggle high quality');
 
     layerManager.getSelectedLayers().forEach((layerName) => {
-      writeData(layerName, 'highQuality', newVal, { batchCmd });
+      applyHighQuality(getLayerByName(layerName)!, newVal, workarea, batchCmd);
     });
     batchCmd.onAfter = initState;
     undoManager.addCommandToHistory(batchCmd);
+    // applyHighQuality may also clear the layer's backlash, min padding and one-way engraving
+    initState();
   };
 
   return type === 'panel-item' ? (

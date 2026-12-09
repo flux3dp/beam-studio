@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Ajustar folga',
+        adjust_backlash_desc: 'A compensação de folga desloca as linhas gravadas no percurso de volta para que fiquem alinhadas com as gravadas no percurso de ida. Quando desativada, é usado o valor recomendado para a velocidade da camada.',
+        adjust_min_overscanning: 'Ajustar sobrevarredura mínima',
+        adjust_min_overscanning_desc: 'A sobrevarredura é a distância adicional que a cabeça do laser percorre além da gravação para atingir a velocidade definida antes de o laser disparar. Um valor maior dá bordas mais uniformes, mas demora mais. Quando desativada, é usado o valor padrão.',
         advanced: 'Avançado',
         air_assist: 'Assistência de ar',
         am_density: 'Densidade de pontos de retícula',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Meio-tom',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Altura do Objeto',
-        high_quality: 'Alta qualidade',
+        high_quality: 'Gravação detalhada',
         high_quality_desc: 'Aplica-se apenas a gravações vetoriais preenchidas e objetos de imagem. Ativar isso reduzirá a aceleração da gravação para resultados mais finos.',
         ink_saturation: 'Saturação',
         laser_frequency: 'Frequência do laser',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Baixa velocidade pode causar queima do material.',
         lower_focus: 'Abaixar Foco',
         lower_focus_desc: 'Abaixar a altura do foco por uma distância específica após focar para melhorar o desempenho de corte.',
+        min_overscanning: 'Sobrevarredura mínima',
         module: 'Módulo',
         more: 'Gerenciar',
         multi_layer: 'Várias Camadas',
+        one_way_engraving: 'Gravação unidirecional',
+        one_way_engraving_desc: 'Grava apenas numa direção. Isto evita o desalinhamento entre as linhas gravadas na ida e na volta, mas demora cerca do dobro do tempo.',
+        override_auto: 'Automático: %s mm',
         para_in_use: 'Este parâmetro está em uso.',
         parameters: 'Parâmetros',
         preset_management: {

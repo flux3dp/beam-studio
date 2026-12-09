@@ -7,14 +7,21 @@ const mockUseWorkarea = jest.fn();
 
 jest.mock('@core/helpers/is-dev', () => ({ __esModule: true, default: () => mockIsDev() }));
 jest.mock('@core/helpers/hooks/useWorkarea', () => () => mockUseWorkarea());
+
+const mockState = { fullcolor: { value: false }, highQuality: { value: false }, module: { value: 1 } };
+
 jest.mock('@core/app/stores/configPanel', () => ({
-  useConfigPanelStore: (selector: (state: unknown) => unknown) =>
-    selector({ fullcolor: { value: false }, module: { value: 1 } }),
+  useConfigPanelStore: (selector: (state: unknown) => unknown) => selector(mockState),
+}));
+jest.mock('./sideEffects', () => ({
+  hasHighQualitySettings: (workarea: string) => workarea === 'fbm2',
 }));
 jest.mock('./Backlash', () => () => <div>Backlash</div>);
 jest.mock('./BlendKWithCmyBlock', () => () => <div>BlendKWithCmyBlock</div>);
 jest.mock('./ColorAdvancedSetting/ColorAdvancedSettingButton', () => () => <div>ColorAdvancedSettingButton</div>);
-jest.mock('./LaserDevOptions', () => () => <div>LaserDevOptions</div>);
+jest.mock('./LaserDevOptions', () => ({ showOneWay }: { showOneWay: boolean }) => (
+  <div>LaserDevOptions: {String(showOneWay)}</div>
+));
 jest.mock('./MinPadding', () => () => <div>MinPadding</div>);
 jest.mock('./NozzleBlock', () => () => <div>NozzleBlock</div>);
 jest.mock('./PrintingPaddingBlock', () => () => <div>PrintingPaddingBlock</div>);
@@ -31,6 +38,26 @@ describe('DevBlock', () => {
   beforeEach(() => {
     mockIsDev.mockReturnValue(true);
     mockUseWorkarea.mockReturnValue('fpm1');
+    mockState.highQuality = { value: false };
+  });
+
+  test('leaves the settings AdvancedBlock shows for a high quality layer to it', () => {
+    mockUseWorkarea.mockReturnValue('fbm2');
+
+    const normal = render(<DevBlock />);
+
+    open(normal.container);
+    expect(normal.container.textContent).toContain('MinPadding');
+    expect(normal.container.textContent).toContain('LaserDevOptions: true');
+    normal.unmount();
+
+    mockState.highQuality = { value: true };
+
+    const highQuality = render(<DevBlock />);
+
+    open(highQuality.container);
+    expect(highQuality.container.textContent).not.toContain('MinPadding');
+    expect(highQuality.container.textContent).toContain('LaserDevOptions: false');
   });
 
   test('holds the Q pulse width on Promark', () => {

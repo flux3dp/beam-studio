@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'バックラッシュを調整',
+        adjust_backlash_desc: 'バックラッシュ補正は、復路で彫刻する線をずらして往路の線と揃えます。オフの場合は、レイヤーの速度に応じた推奨値が使用されます。',
+        adjust_min_overscanning: '最小オーバースキャンを調整',
+        adjust_min_overscanning_desc: 'オーバースキャンは、レーザー照射前に設定速度に達するよう、レーザーヘッドが彫刻範囲の外側まで余分に移動する距離です。値を大きくすると端がより均一になりますが、加工時間は長くなります。オフの場合はデフォルト値が使用されます。',
         advanced: '詳細設定',
         air_assist: 'エアアシスト',
         am_density: '網点密度',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'ハーフトーン',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: '高さ',
-        high_quality: '高品質',
+        high_quality: '精細彫刻',
         high_quality_desc: '塗りつぶされたベクター彫刻と画像オブジェクトにのみ適用されます。これを有効にすると、彫刻の加速度が低下し、より細かい結果が得られます。',
         ink_saturation: '飽和',
         laser_frequency: 'レーザー周波数',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: '低速では、材料が焼き付く可能性があります。',
         lower_focus: 'フォーカスを下げる',
         lower_focus_desc: '切断性能を向上させるために、フォーカス後に特定の距離だけ焦点高さを下げます。',
+        min_overscanning: '最小オーバースキャン',
         module: 'モジュール',
         more: '管理する',
         multi_layer: '複数のレイヤ',
+        one_way_engraving: '一方向彫刻',
+        one_way_engraving_desc: '一方向のみで彫刻します。往路と復路の線のずれを防げますが、加工時間は約2倍になります。',
+        override_auto: '自動：%s mm',
         para_in_use: 'このパラメーターは使用中です。',
         parameters: 'パラメーター',
         preset_management: {

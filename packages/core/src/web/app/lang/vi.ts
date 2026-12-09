@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Điều chỉnh độ rơ',
+        adjust_backlash_desc: 'Bù độ rơ dịch chuyển các đường được khắc ở lượt về để chúng thẳng hàng với các đường được khắc ở lượt đi. Khi tắt, giá trị được khuyến nghị cho tốc độ của lớp sẽ được sử dụng.',
+        adjust_min_overscanning: 'Điều chỉnh quét vượt tối thiểu',
+        adjust_min_overscanning_desc: 'Quét vượt là khoảng cách mà đầu laser di chuyển thêm ra ngoài vùng khắc để đạt tốc độ đã đặt trước khi laser bắn. Giá trị lớn hơn cho các cạnh đều hơn nhưng mất nhiều thời gian hơn. Khi tắt, giá trị mặc định sẽ được sử dụng.',
         advanced: 'Nâng Cao',
         air_assist: 'Hỗ trợ khí',
         am_density: 'Mật độ điểm lưới',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Nửa tone',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Chiều cao vật thể',
-        high_quality: 'Chất lượng cao',
+        high_quality: 'Khắc chi tiết',
         high_quality_desc: 'Chỉ áp dụng cho các khắc vector được tô và các đối tượng hình ảnh. Bật tính năng này sẽ giảm gia tốc khắc để có kết quả mịn màng hơn.',
         ink_saturation: 'Độ bão hòa mực',
         laser_frequency: 'Tần Số Laser',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Tốc độ thấp có thể gây cháy vật liệu.',
         lower_focus: 'Hạ Tiêu Cự',
         lower_focus_desc: 'Hạ độ cao tiêu cự theo một khoảng cách cụ thể sau khi lấy nét để cải thiện hiệu suất cắt.',
+        min_overscanning: 'Quét vượt tối thiểu',
         module: 'Mô-đun',
         more: 'Quản lý',
         multi_layer: 'Nhiều lớp',
+        one_way_engraving: 'Khắc một chiều',
+        one_way_engraving_desc: 'Chỉ khắc theo một hướng. Điều này tránh lệch giữa các đường được khắc ở lượt đi và lượt về, nhưng mất khoảng gấp đôi thời gian.',
+        override_auto: 'Tự động: %s mm',
         para_in_use: 'Thông số này đang được sử dụng.',
         parameters: 'Thông số',
         preset_management: {

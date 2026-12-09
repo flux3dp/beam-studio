@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Juster tilbageløb',
+        adjust_backlash_desc: 'Kompensation for tilbageløb forskyder de linjer, der graveres på vej tilbage, så de flugter med linjerne, der graveres på vej ud. Når den er slået fra, bruges den værdi, der anbefales til lagets hastighed.',
+        adjust_min_overscanning: 'Juster minimal overscanning',
+        adjust_min_overscanning_desc: 'Overscanning er den ekstra afstand, laserhovedet bevæger sig ud over graveringen, så det når den indstillede hastighed, før laseren tændes. En større værdi giver mere ensartede kanter, men tager længere tid. Når den er slået fra, bruges standardværdien.',
         advanced: 'Avanceret',
         air_assist: 'Luftassistance',
         am_density: 'Rasterpunkttæthed',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Halvtoner',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Objekthøjde',
-        high_quality: 'Høj kvalitet',
+        high_quality: 'Detaljeret gravering',
         high_quality_desc: 'Gælder kun for fyldte vektorgravering og billedobjekter. Aktivering af dette vil reducere graveringshastigheden for finere resultater.',
         ink_saturation: 'Mætning',
         laser_frequency: 'Laserfrekvens',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Lav hastighed kan forårsage brænding af materialet.',
         lower_focus: 'Sænk Fokus',
         lower_focus_desc: 'Sænke fokushøjden med en bestemt afstand efter fokusering for at forbedre skæreevnen.',
+        min_overscanning: 'Minimal overscanning',
         module: 'Modul',
         more: 'Administrer',
         multi_layer: 'Flere lag',
+        one_way_engraving: 'Envejsgravering',
+        one_way_engraving_desc: 'Graverer kun i én retning. Det undgår forskydning mellem linjer, der graveres på vej ud og på vej tilbage, men tager cirka dobbelt så lang tid.',
+        override_auto: 'Automatisk: %s mm',
         para_in_use: 'Denne parameter anvendes.',
         parameters: 'Parametre',
         preset_management: {

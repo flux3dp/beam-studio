@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Justera backlash',
+        adjust_backlash_desc: 'Backlashkompensation förskjuter linjerna som graveras på vägen tillbaka så att de hamnar i linje med linjerna som graveras på vägen ut. När den är av används det värde som rekommenderas för lagrets hastighet.',
+        adjust_min_overscanning: 'Justera minsta överskanning',
+        adjust_min_overscanning_desc: 'Överskanning är den extra sträcka laserhuvudet rör sig utanför graveringen så att det når inställd hastighet innan lasern avfyras. Ett större värde ger jämnare kanter men tar längre tid. När den är av används standardvärdet.',
         advanced: 'Avancerat',
         air_assist: 'Luftassistans',
         am_density: 'Rasterpunkttäthet',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Halvton',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Objekthöjd',
-        high_quality: 'Hög kvalitet',
+        high_quality: 'Detaljerad gravering',
         high_quality_desc: 'Gäller endast fyllda vektorgravyr och bildobjekt. Att aktivera detta kommer att minska graveringshastigheten för finare resultat.',
         ink_saturation: 'Mättnad',
         laser_frequency: 'Laserfrekvens',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Låg hastighet kan orsaka brännskador på materialet.',
         lower_focus: 'Sänk Fokus',
         lower_focus_desc: 'Sänka fokus höjden med ett specifikt avstånd efter fokusering för att förbättra skärprestanda.',
+        min_overscanning: 'Minsta överskanning',
         module: 'Modul',
         more: 'Hantera',
         multi_layer: 'Flera lager',
+        one_way_engraving: 'Enkelriktad gravering',
+        one_way_engraving_desc: 'Graverar bara i en riktning. Det undviker förskjutning mellan linjer som graveras på vägen ut och på vägen tillbaka, men tar ungefär dubbelt så lång tid.',
+        override_auto: 'Automatiskt: %s mm',
         para_in_use: 'Den här parametern används.',
         parameters: 'Parametrar',
         preset_management: {

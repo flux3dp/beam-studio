@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Speling aanpassen',
+        adjust_backlash_desc: 'Spelingcompensatie verschuift de lijnen die op de terugweg worden gegraveerd, zodat ze uitlijnen met de lijnen die op de heenweg worden gegraveerd. Indien uitgeschakeld, wordt de waarde gebruikt die voor de laagsnelheid wordt aanbevolen.',
+        adjust_min_overscanning: 'Minimale overscan aanpassen',
+        adjust_min_overscanning_desc: 'Overscan is de extra afstand die de laserkop voorbij de gravure aflegt, zodat hij de ingestelde snelheid bereikt voordat de laser vuurt. Een grotere waarde geeft gelijkmatigere randen, maar duurt langer. Indien uitgeschakeld, wordt de standaardwaarde gebruikt.',
         advanced: 'Geavanceerd',
         air_assist: 'Luchtondersteuning',
         am_density: 'Rasterpuntdichtheid',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Halftoon',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Objecthoogte',
-        high_quality: 'Hoge kwaliteit',
+        high_quality: 'Gedetailleerd graveren',
         high_quality_desc: 'Alleen van toepassing op gevulde vectorgraveringen en afbeeldingsobjecten. Het inschakelen hiervan vermindert de graveersversnelling voor fijnere resultaten.',
         ink_saturation: 'Verzadiging',
         laser_frequency: 'Laserfrequentie',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Lage snelheid kan brandplekken op het materiaal veroorzaken.',
         lower_focus: 'Focus Verlagen',
         lower_focus_desc: 'Verlagen van de focushoogte met een specifieke afstand na het focussen om de snijprestaties te verbeteren.',
+        min_overscanning: 'Minimale overscan',
         module: 'Module',
         more: 'Beheren',
         multi_layer: 'Meerdere lagen',
+        one_way_engraving: 'Graveren in één richting',
+        one_way_engraving_desc: 'Graveert slechts in één richting. Dit voorkomt de verschuiving tussen lijnen die op de heen- en terugweg worden gegraveerd, maar duurt ongeveer twee keer zo lang.',
+        override_auto: 'Automatisch: %s mm',
         para_in_use: 'Deze parameter wordt gebruikt.',
         parameters: 'Parameters',
         preset_management: {

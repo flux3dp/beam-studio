@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Laraskan Ricih',
+        adjust_backlash_desc: 'Pampasan ricih menganjakkan garisan yang diukir semasa pergerakan balik supaya sejajar dengan garisan yang diukir semasa pergerakan pergi. Apabila dimatikan, nilai yang disyorkan untuk kelajuan lapisan akan digunakan.',
+        adjust_min_overscanning: 'Laraskan Imbasan Lebih Minimum',
+        adjust_min_overscanning_desc: 'Imbasan lebih ialah jarak tambahan yang dilalui kepala laser melepasi ukiran supaya ia mencapai kelajuan yang ditetapkan sebelum laser menembak. Nilai yang lebih besar memberikan tepi yang lebih sekata tetapi mengambil masa lebih lama. Apabila dimatikan, nilai lalai akan digunakan.',
         advanced: 'Lanjutan',
         air_assist: 'Bantuan Udara',
         am_density: 'Ketumpatan titik raster',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Setengah nada',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Ketinggian Objek',
-        high_quality: 'Kualiti Tinggi',
+        high_quality: 'Ukiran Terperinci',
         high_quality_desc: 'Hanya terpakai untuk ukiran vektor yang diisi dan objek imej. Mengaktifkan ini akan mengurangkan pecutan ukiran untuk hasil yang lebih halus.',
         ink_saturation: 'Ketepuan',
         laser_frequency: 'Frekuensi Laser',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Kelajuan rendah mungkin menyebabkan bahan terbakar.',
         lower_focus: 'Turunkan Fokus',
         lower_focus_desc: 'Menurunkan ketinggian fokus dengan jarak tertentu selepas memfokus untuk meningkatkan prestasi pemotongan.',
+        min_overscanning: 'Imbasan Lebih Minimum',
         module: 'Modul',
         more: 'Urus',
         multi_layer: 'Lapisan Pelbagai',
+        one_way_engraving: 'Ukiran sehala',
+        one_way_engraving_desc: 'Mengukir dalam satu arah sahaja. Ini mengelakkan ketidaksejajaran antara garisan yang diukir semasa pergi dan balik, tetapi mengambil masa kira-kira dua kali lebih lama.',
+        override_auto: 'Auto: %s mm',
         para_in_use: 'Parameter ini sedang digunakan.',
         parameters: 'Parameter',
         preset_management: {

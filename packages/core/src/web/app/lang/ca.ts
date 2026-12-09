@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Ajusta el joc',
+        adjust_backlash_desc: 'La compensació del joc desplaça les línies gravades en el recorregut de tornada perquè quedin alineades amb les del recorregut d’anada. Si està desactivat, s’utilitza el valor recomanat per a la velocitat de la capa.',
+        adjust_min_overscanning: 'Ajusta el sobreescaneig mínim',
+        adjust_min_overscanning_desc: 'El sobreescaneig és la distància addicional que el capçal làser recorre més enllà del gravat perquè assoleixi la velocitat establerta abans que el làser dispari. Un valor més gran dona vores més uniformes, però triga més. Si està desactivat, s’utilitza el valor per defecte.',
         advanced: 'Avançat',
         air_assist: "Assistència d'aire",
         am_density: 'Densitat AM',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Mitjos tons',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: "Alçada de l'objecte",
-        high_quality: 'Alta qualitat',
+        high_quality: 'Gravat detallat',
         high_quality_desc: "Només s'aplica a gravats vectorials farcits i objectes d'imatge. Activar això reduirà l'acceleració del gravat per obtenir resultats més fins.",
         ink_saturation: 'Saturació',
         laser_frequency: 'Freqüència del làser',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Una velocitat baixa podria causar cremades al material.',
         lower_focus: 'Baixar enfocament',
         lower_focus_desc: "Baixar l'alçada d'enfocament una distància específica després d'enfocar per millorar el rendiment de tall.",
+        min_overscanning: 'Sobreescaneig mínim',
         module: 'Mòdul',
         more: 'Gestionar',
         multi_layer: 'Múltiples capes',
+        one_way_engraving: 'Gravat unidireccional',
+        one_way_engraving_desc: 'Grava només en una direcció. Això evita el desajust entre les línies gravades a l’anada i a la tornada, però triga aproximadament el doble.',
+        override_auto: 'Automàtic: %s mm',
         para_in_use: "Aquest paràmetre s'està utilitzant.",
         parameters: 'Paràmetres',
         preset_management: {

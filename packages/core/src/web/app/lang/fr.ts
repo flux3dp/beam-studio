@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Ajuster le jeu',
+        adjust_backlash_desc: 'La compensation du jeu décale les lignes gravées au retour pour qu’elles s’alignent avec celles gravées à l’aller. Lorsqu’elle est désactivée, la valeur recommandée pour la vitesse du calque est utilisée.',
+        adjust_min_overscanning: 'Ajuster le surbalayage minimal',
+        adjust_min_overscanning_desc: 'Le surbalayage est la distance supplémentaire que la tête laser parcourt au-delà de la gravure afin d’atteindre la vitesse définie avant que le laser ne tire. Une valeur plus grande donne des bords plus réguliers, mais prend plus de temps. Lorsqu’il est désactivé, la valeur par défaut est utilisée.',
         advanced: 'Avancé',
         air_assist: "Assistance d'air",
         am_density: 'Densité de trame',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Demi-teinte',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: "Hauteur de l'objet",
-        high_quality: 'Haute qualité',
+        high_quality: 'Gravure détaillée',
         high_quality_desc: "S'applique uniquement aux gravures vectorielles remplies et aux objets d'image. L'activation réduira l'accélération de la gravure pour des résultats plus fins.",
         ink_saturation: 'Saturation',
         laser_frequency: 'Fréquence du laser',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Une vitesse lente pourrait brûler le matériau.',
         lower_focus: 'Abaisser la Mise au Point',
         lower_focus_desc: "Abaisser la hauteur du focus d'une distance spécifique après la mise au point pour améliorer la performance de coupe.",
+        min_overscanning: 'Surbalayage minimal',
         module: 'Module',
         more: 'Plus',
         multi_layer: 'Couches multiples',
+        one_way_engraving: 'Gravure unidirectionnelle',
+        one_way_engraving_desc: 'Grave dans une seule direction. Cela évite le décalage entre les lignes gravées à l’aller et au retour, mais prend environ deux fois plus de temps.',
+        override_auto: 'Auto : %s mm',
         para_in_use: 'Ce paramètre est utilisé.',
         parameters: 'Paramètres',
         preset_management: {

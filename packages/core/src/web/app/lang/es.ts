@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Ajustar holgura',
+        adjust_backlash_desc: 'La compensación de holgura desplaza las líneas grabadas en el recorrido de vuelta para que queden alineadas con las grabadas en el recorrido de ida. Si está desactivada, se usa el valor recomendado para la velocidad de la capa.',
+        adjust_min_overscanning: 'Ajustar sobrebarrido mínimo',
+        adjust_min_overscanning_desc: 'El sobrebarrido es la distancia adicional que el cabezal láser recorre más allá del grabado para alcanzar la velocidad establecida antes de que el láser dispare. Un valor mayor da bordes más uniformes, pero tarda más. Si está desactivado, se usa el valor predeterminado.',
         advanced: 'Avanzado',
         air_assist: 'Asistencia neumática',
         am_density: 'Densidad AM',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Semitono',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Altura del objeto',
-        high_quality: 'Alta calidad',
+        high_quality: 'Grabado detallado',
         high_quality_desc: 'Solo se aplica a grabados vectoriales rellenos y objetos de imagen. Al habilitarlo, se reducirá la aceleración del grabado para obtener resultados más finos.',
         ink_saturation: 'Saturación',
         laser_frequency: 'Frecuencia del láser',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Una velocidad baja podría provocar que el material se queme.',
         lower_focus: 'Reducir enfoque',
         lower_focus_desc: 'Reduce la altura de enfoque a una distancia específica para mejorar el rendimiento del corte.',
+        min_overscanning: 'Sobrebarrido mínimo',
         module: 'Módulo',
         more: 'Gestionar',
         multi_layer: 'Capas múltiples',
+        one_way_engraving: 'Grabado unidireccional',
+        one_way_engraving_desc: 'Graba solo en una dirección. Esto evita el desajuste entre las líneas grabadas a la ida y a la vuelta, pero tarda aproximadamente el doble.',
+        override_auto: 'Automático: %s mm',
         para_in_use: 'Este parámetro se está utilizando.',
         parameters: 'Parámetros',
         preset_management: {

@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Säädä välystä',
+        adjust_backlash_desc: 'Välyksen kompensointi siirtää paluusuunnassa kaiverrettuja viivoja niin, että ne osuvat kohdakkain menosuunnassa kaiverrettujen viivojen kanssa. Kun asetus on pois päältä, käytetään tason nopeudelle suositeltua arvoa.',
+        adjust_min_overscanning: 'Säädä vähimmäisyliajoa',
+        adjust_min_overscanning_desc: 'Yliajo on lisämatka, jonka laserpää kulkee kaiverruksen ulkopuolelle, jotta se saavuttaa asetetun nopeuden ennen kuin laser syttyy. Suurempi arvo antaa tasaisemmat reunat, mutta kestää pidempään. Kun asetus on pois päältä, käytetään oletusarvoa.',
         advanced: 'Edistynyt',
         air_assist: 'Ilma-avustus',
         am_density: 'Rasteripistetihyys',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Puolitonni',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Kohteen korkeus',
-        high_quality: 'Korkea laatu',
+        high_quality: 'Tarkka kaiverrus',
         high_quality_desc: 'Koskee vain täytettyjä vektorikaiverruksia ja kuva-objekteja. Tämän käyttöönotto vähentää kaiverruskiihtyvyyttä hienompien tulosten saavuttamiseksi.',
         ink_saturation: 'Kylläisyys',
         laser_frequency: 'Laserin taajuus',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Alhainen nopeus voi aiheuttaa materiaalin palamista.',
         lower_focus: 'Laske Tarkennusta',
         lower_focus_desc: 'Fokuskorkeuden laskeminen tietyn matkan verran tarkennuksen jälkeen parantaaksesi leikkaustehokkuutta.',
+        min_overscanning: 'Vähimmäisyliajo',
         module: 'Moduuli',
         more: 'Hallitse',
         multi_layer: 'Useita tasoja',
+        one_way_engraving: 'Yksisuuntainen kaiverrus',
+        one_way_engraving_desc: 'Kaivertaa vain yhteen suuntaan. Tämä estää meno- ja paluusuunnassa kaiverrettujen viivojen kohdistusvirheen, mutta kestää noin kaksi kertaa kauemmin.',
+        override_auto: 'Automaattinen: %s mm',
         para_in_use: 'Tätä parametriä käytetään.',
         parameters: 'Parametrit',
         preset_management: {

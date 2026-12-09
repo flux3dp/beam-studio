@@ -22,6 +22,7 @@ import PrintingPaddingBlock from './PrintingPaddingBlock';
 import QPulseWidthBlock from './QPulseWidthBlock';
 import RefreshThresholdBlock from './RefreshThresholdBlock';
 import SCurveBlock from './SCurveBlock';
+import { hasHighQualitySettings } from './sideEffects';
 import WhiteInkCheckbox from './WhiteInkCheckbox';
 
 interface Props {
@@ -30,7 +31,9 @@ interface Props {
 
 // Dev-only settings, so the label is not translated
 const DevBlock = ({ type = 'default' }: Props): React.ReactNode => {
-  const { fullcolor, module } = useConfigPanelStore(useShallow(pick(['fullcolor', 'module'])));
+  const { fullcolor, highQuality, module } = useConfigPanelStore(
+    useShallow(pick(['fullcolor', 'highQuality', 'module'])),
+  );
   const workarea = useWorkarea();
   const isCustomBacklashEnabled = useGlobalPreferenceStore((state) => state['enable-custom-backlash']);
 
@@ -38,6 +41,8 @@ const DevBlock = ({ type = 'default' }: Props): React.ReactNode => {
 
   const isLaser = laserModules.has(module.value);
   const isPrinting = printingModules.has(module.value);
+  // AdvancedBlock already shows one-way engraving, backlash and min padding then
+  const inAdvanced = highQuality.value && !highQuality.hasMultiValue && hasHighQualitySettings(workarea, module.value);
   const contents = [];
 
   if (isPrinting && fullcolor.value) {
@@ -47,15 +52,15 @@ const DevBlock = ({ type = 'default' }: Props): React.ReactNode => {
     );
   }
 
-  if (isCustomBacklashEnabled) contents.push(<Backlash key="backlash" type={type} />);
+  if (isCustomBacklashEnabled && !inAdvanced) contents.push(<Backlash key="backlash" type={type} />);
 
-  if (isLaser) contents.push(<LaserDevOptions key="laser-dev-options" />);
+  if (isLaser) contents.push(<LaserDevOptions key="laser-dev-options" showOneWay={!inAdvanced} type={type} />);
 
   // Q pulse width: UV fixes it at 1; QPulseWidthBlock renders only for a UV source (getPromarkLimit
   // has no qPulseWidth limit otherwise)
   if (promarkModels.has(workarea)) contents.push(<QPulseWidthBlock key="q-pulse-width" type={type} />);
 
-  contents.push(<MinPadding key="min-padding" type={type} />);
+  if (!inAdvanced) contents.push(<MinPadding key="min-padding" type={type} />);
 
   if (isPrinting) contents.push(<PrintingPaddingBlock key="printing-padding-block" type={type} />);
 

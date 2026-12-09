@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Dostosuj luz',
+        adjust_backlash_desc: 'Kompensacja luzu przesuwa linie grawerowane w drodze powrotnej, aby pokrywały się z liniami grawerowanymi w drodze tam. Po wyłączeniu używana jest wartość zalecana dla prędkości warstwy.',
+        adjust_min_overscanning: 'Dostosuj minimalny wybieg',
+        adjust_min_overscanning_desc: 'Wybieg to dodatkowy dystans, jaki głowica lasera pokonuje poza obszarem grawerowania, aby osiągnąć ustawioną prędkość, zanim laser zacznie działać. Większa wartość daje równiejsze krawędzie, ale wydłuża czas pracy. Po wyłączeniu używana jest wartość domyślna.',
         advanced: 'Zaawansowane',
         air_assist: 'Wspomaganie powietrzem',
         am_density: 'Gęstość punktów rastra',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Połton',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Wysokość obiektu',
-        high_quality: 'Wysoka jakość',
+        high_quality: 'Grawerowanie szczegółowe',
         high_quality_desc: 'Dotyczy tylko wypełnionych grawer wektorowych i obiektów obrazu. Włączenie tego zmniejszy przyspieszenie grawerowania w celu uzyskania lepszych wyników.',
         ink_saturation: 'Nasycenie',
         laser_frequency: 'Częstotliwość lasera',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Niska prędkość może spowodować spalenie materiału.',
         lower_focus: 'Obniż Fokus',
         lower_focus_desc: 'Obniżenie wysokości ostrości o określoną odległość po ustawieniu ostrości w celu poprawy wydajności cięcia.',
+        min_overscanning: 'Minimalny wybieg',
         module: 'Moduł',
         more: 'Zarządzaj',
         multi_layer: 'Wiele warstw',
+        one_way_engraving: 'Grawerowanie jednokierunkowe',
+        one_way_engraving_desc: 'Graweruje tylko w jednym kierunku. Pozwala to uniknąć przesunięcia między liniami grawerowanymi w obu kierunkach, ale trwa około dwa razy dłużej.',
+        override_auto: 'Automatycznie: %s mm',
         para_in_use: 'Ten parametr jest używany.',
         parameters: 'Parametry',
         preset_management: {

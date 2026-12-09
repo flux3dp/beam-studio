@@ -581,6 +581,10 @@ const lang: ILang = {
     },
     right_panel: {
       laser_panel: {
+        adjust_backlash: 'Sesuaikan Backlash',
+        adjust_backlash_desc: 'Kompensasi backlash menggeser garis yang diukir saat gerakan balik agar sejajar dengan garis yang diukir saat gerakan maju. Jika dimatikan, nilai yang direkomendasikan untuk kecepatan lapisan akan digunakan.',
+        adjust_min_overscanning: 'Sesuaikan Overscan Minimum',
+        adjust_min_overscanning_desc: 'Overscan adalah jarak tambahan yang ditempuh kepala laser di luar area ukiran agar mencapai kecepatan yang ditetapkan sebelum laser menyala. Nilai yang lebih besar menghasilkan tepi yang lebih rata tetapi memakan waktu lebih lama. Jika dimatikan, nilai default akan digunakan.',
         advanced: 'Lanjutan',
         air_assist: 'Bantuan udara',
         am_density: 'Kepadatan titik raster',
@@ -686,7 +690,7 @@ const lang: ILang = {
         halftone: 'Setengah tone',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Tinggi Objek',
-        high_quality: 'Kualitas Tinggi',
+        high_quality: 'Ukiran Detail',
         high_quality_desc: 'Hanya berlaku untuk pengukiran vektor yang diisi dan objek gambar. Mengaktifkan ini akan mengurangi akselerasi pengukiran untuk hasil yang lebih halus.',
         ink_saturation: 'Saturasi',
         laser_frequency: 'Frekuensi Laser',
@@ -697,9 +701,13 @@ const lang: ILang = {
         low_speed_warning: 'Kecepatan rendah dapat menyebabkan pembakaran bahan.',
         lower_focus: 'Turunkan Fokus',
         lower_focus_desc: 'Menurunkan ketinggian fokus dengan jarak tertentu setelah fokus untuk meningkatkan kinerja pemotongan.',
+        min_overscanning: 'Overscan Minimum',
         module: 'Modul',
         more: 'Kelola',
         multi_layer: 'Beberapa Lapisan',
+        one_way_engraving: 'Ukiran satu arah',
+        one_way_engraving_desc: 'Mengukir hanya dalam satu arah. Ini menghindari ketidaksejajaran antara garis yang diukir saat gerakan maju dan balik, tetapi memakan waktu sekitar dua kali lebih lama.',
+        override_auto: 'Otomatis: %s mm',
         para_in_use: 'Parameter ini sedang digunakan.',
         parameters: 'Parameter',
         preset_management: {

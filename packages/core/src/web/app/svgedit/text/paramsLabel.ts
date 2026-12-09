@@ -46,6 +46,9 @@ const messageKey = 'params-label-updated';
 export const layerNameKey = 'layerName';
 
 const hiddenKeys = [
+  // switches of the backlash / minPadding inputs, the values are what a label shows
+  'backlashOverride',
+  'minPaddingOverride',
   'clipRect',
   'color',
   'printingSpeed',
@@ -58,14 +61,11 @@ const devKeys = [
   'accX',
   'accY',
   'amAngleMap',
-  'backlash',
   'blendKWithCmy',
   'colorCurvesMap',
-  'minPadding',
   'nozzleMode',
   'nozzleOffsetX',
   'nozzleOffsetY',
-  'oneWayEngraving',
   'oneWayEngravingReverse',
   'printingBotPadding',
   'printingTopPadding',
@@ -212,7 +212,7 @@ const textureKeys: ConfigKey[] = [
  * Keys of the blocks AdvancedBlock renders, it is skipped entirely on Promark: those settings live
  * in AdvancedSettingModal and its keys are already part of promarkConfigKeys.
  */
-const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel): ConfigKey[] => {
+const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel, highQuality: boolean): ConfigKey[] => {
   if (promarkModels.has(workarea)) return [];
 
   if (printingModules.has(module)) {
@@ -232,6 +232,12 @@ const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel):
 
   if (useCurveEngravingStore.getState().hasData && getWorkarea(workarea).curveSpeedLimit?.zRegular) {
     keys.push('ceZHighSpeed');
+  }
+
+  // OneWayEngraving, Backlash and MinPadding of a high quality layer
+  // (hasHighQualitySettings in ConfigPanel/sideEffects)
+  if (workarea === 'fbm2' && highQuality && laserModules.has(module)) {
+    keys.push('oneWayEngraving', 'backlash', 'minPadding');
   }
 
   return keys;
@@ -278,7 +284,7 @@ export const getRecommendedConfigKeys = (elem: SVGTextElement): ParamsLabelKey[]
 
   keys.push(
     ...match<WorkAreaModel, ConfigKey[]>(workarea)
-      .with('fhx2rf', () => ['highQuality'])
+      .with('fhx2rf', 'fbm2', () => (laserModules.has(module) ? ['highQuality'] : []))
       .with('fuv1', () => ['rightPadding', 'uvStrength', 'uvCuringAfter', 'uvCuringRepeat', 'uvPrintingRepeat'])
       .otherwise(() => []),
   );
@@ -296,7 +302,7 @@ export const getRecommendedConfigKeys = (elem: SVGTextElement): ParamsLabelKey[]
       .otherwise(() => []),
   );
 
-  keys.push(...getAdvancedBlockKeys(module, workarea));
+  keys.push(...getAdvancedBlockKeys(module, workarea, Boolean(getData(layer, 'highQuality'))));
   keys.push(...getDevBlockKeys(module, workarea, Boolean(getData(layer, 'fullcolor'))));
 
   // UV modules are not printing modules, so getConfigKeys falls back to the laser keys, but
