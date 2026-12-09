@@ -13,7 +13,6 @@
 
 .image {
   flex: 0 0 200px;
-  margin-top: -60px;
 
   img {
     width: 138px;
@@ -67,5 +66,12 @@
       margin: 0;
       padding-top: 10px;
     }
+  }
+}
+
+// Short desktop windows: the drawing is taller than the room between the steps and the buttons
+@media (min-width: 601px) and (max-height: 700px) {
+  .image {
+    zoom: 0.85;
   }
 }

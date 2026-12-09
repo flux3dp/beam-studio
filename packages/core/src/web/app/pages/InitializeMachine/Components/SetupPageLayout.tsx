@@ -37,6 +37,13 @@ interface SetupPageLayoutProps {
   step?: SetupStep;
 }
 
+const getFocusable = (container: HTMLElement): HTMLElement[] =>
+  Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
+    ),
+  );
+
 const SetupPageLayout = ({
   buttons,
   children,
@@ -75,6 +82,37 @@ const SetupPageLayout = ({
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
 
+  const onCloseRef = useRef(onClose);
+
+  onCloseRef.current = onClose;
+
+  // Focus can drop out of the dialog to the document (the focused button got disabled while a test
+  // runs, for one). Escape and Tab still have to work from there, so they are also heard on the document.
+  useEffect(() => {
+    if (!isDialog) return undefined;
+
+    const handleStrayKey = (e: globalThis.KeyboardEvent) => {
+      const container = containerRef.current;
+      const active = document.activeElement;
+
+      // Only when nothing has focus: another dialog on top handles its own keys
+      if (!container || (active && active !== document.body)) return;
+
+      if (e.key === 'Escape') {
+        onCloseRef.current?.();
+      } else if (e.key === 'Tab') {
+        const focusable = getFocusable(container);
+
+        e.preventDefault();
+        (focusable.at(e.shiftKey ? -1 : 0) ?? container).focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleStrayKey);
+
+    return () => document.removeEventListener('keydown', handleStrayKey);
+  }, [isDialog]);
+
   const handleDialogKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const container = containerRef.current;
 
@@ -90,11 +128,7 @@ const SetupPageLayout = ({
     if (e.key !== 'Tab') return;
 
     // The page beneath is still in the document: keep Tab from wandering into it
-    const focusable = Array.from(
-      container.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
-      ),
-    );
+    const focusable = getFocusable(container);
     const first = focusable[0];
     const last = focusable.at(-1);
     const active = document.activeElement;
@@ -111,12 +145,17 @@ const SetupPageLayout = ({
   };
 
   const hasFooter = Boolean(onBack || showExit || buttons?.length);
+  const hasPrimary = Boolean(buttons?.some(({ primary }) => primary));
 
   return (
     <div
       aria-label={isDialog ? dialogLabel : undefined}
       aria-modal={isDialog || undefined}
-      className={classNames(styles.container, { [styles.dialog]: isDialog, [styles['with-steps']]: step })}
+      className={classNames(styles.container, {
+        [styles.dialog]: isDialog,
+        [styles['has-primary']]: hasPrimary,
+        [styles['with-steps']]: step,
+      })}
       onKeyDown={isDialog ? handleDialogKeyDown : undefined}
       ref={containerRef}
       role={isDialog ? 'dialog' : undefined}
@@ -143,11 +182,14 @@ const SetupPageLayout = ({
                 {isFirstRun() ? t.set_up_later : t.cancel}
               </button>
             )}
-            {buttons?.map(({ disabled, label, onClick, primary }) => (
+            {buttons?.map(({ disabled, label, onClick, primary }, index) => (
               <button
                 className={classNames(styles.btn, { [styles.disabled]: disabled, [styles.primary]: primary })}
                 disabled={disabled}
-                key={label}
+                // By position counted from the right, not by label: the main action sits at the right end, so
+                // when it changes its label ("Test Connection" to "Stop Test") or gains a neighbour, it stays
+                // the same element and keeps keyboard focus
+                key={buttons.length - 1 - index}
                 onClick={disabled ? undefined : onClick}
                 type="button"
               >

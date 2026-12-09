@@ -3,7 +3,7 @@
 exports[`test SetupPageLayout renders only the content and its buttons by default 1`] = `
 <div>
   <div
-    class="container"
+    class="container has-primary"
   >
     <div
       class="container"
@@ -41,7 +41,7 @@ exports[`test SetupPageLayout renders only the content and its buttons by defaul
 exports[`test SetupPageLayout renders the step indicator, Back and the way out when asked 1`] = `
 <div>
   <div
-    class="container with-steps"
+    class="container has-primary with-steps"
   >
     <div
       class="container"

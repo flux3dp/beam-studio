@@ -3,7 +3,7 @@
 exports[`test ConnectUsb should render correctly 1`] = `
 <div>
   <div
-    class="container with-steps"
+    class="container has-primary with-steps"
   >
     <div
       class="container"

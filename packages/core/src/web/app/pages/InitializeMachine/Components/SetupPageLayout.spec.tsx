@@ -115,6 +115,32 @@ describe('test SetupPageLayout', () => {
       expect(next).toHaveFocus();
     });
 
+    test('still answers Escape and Tab after focus dropped out to the document', () => {
+      const { getByText, onClose } = renderDialog();
+
+      (document.activeElement as HTMLElement).blur();
+      expect(document.body).toHaveFocus();
+
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      expect(getByText('Back')).toHaveFocus();
+
+      (document.activeElement as HTMLElement).blur();
+      fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+      expect(getByText('Next')).toHaveFocus();
+
+      (document.activeElement as HTMLElement).blur();
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('leaves keys alone while something outside it has focus', () => {
+      const { onClose, opener } = renderDialog();
+
+      opener.focus();
+      fireEvent.keyDown(opener, { key: 'Escape' });
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     test('hands focus back to what opened it', () => {
       const { opener, unmount } = renderDialog();
 
@@ -145,6 +171,22 @@ describe('test SetupPageLayout', () => {
 
     expect(queryByText('Set Up Later')).not.toBeInTheDocument();
     expect(getByText('Cancel')).toBeInTheDocument();
+  });
+
+  test('keeps focus on the main button when its label changes or it gains a neighbour', () => {
+    const renderWith = (...labels: string[]) => (
+      <SetupPageLayout buttons={labels.map((label) => ({ label, onClick: jest.fn() }))}>
+        <h1>Title</h1>
+      </SetupPageLayout>
+    );
+    const { getByText, rerender } = render(renderWith('Test Connection'));
+
+    getByText('Test Connection').focus();
+    rerender(renderWith('Stop Test'));
+    expect(getByText('Stop Test')).toHaveFocus();
+
+    rerender(renderWith('Contact Us', 'Done'));
+    expect(getByText('Done')).toHaveFocus();
   });
 
   test('does not run a disabled button', () => {

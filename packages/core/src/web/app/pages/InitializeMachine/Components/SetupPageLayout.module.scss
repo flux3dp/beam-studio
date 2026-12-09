@@ -58,6 +58,11 @@
     left: 20px;
     right: 20px;
     bottom: 20px;
+    // "Back", the way out and the main button do not fit side by side in every language:
+    // the main button takes the bottom row to itself
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 12px;
   }
 }
 
@@ -67,6 +72,17 @@
   align-items: center;
   gap: 12px;
   pointer-events: auto;
+}
+
+@include mixins.is-mobile {
+  .side {
+    margin-right: auto;
+  }
+
+  // Its buttons join the footer's own rows
+  .btns {
+    display: contents;
+  }
 }
 
 .btn {
@@ -126,7 +142,7 @@
 
     // Same colour as on desktop: one primary button style through setup
     &.primary {
-      min-width: 96px;
+      flex: 0 0 100%;
       background-color: #333333;
       color: #f8f8f8;
     }
@@ -174,6 +190,13 @@ $short-steps-space: 104px;
     height: calc(100% - 60px);
     max-height: none;
     overflow-y: scroll;
+  }
+}
+
+@include mixins.is-mobile {
+  // The footer is two rows tall when it has a main button
+  .container.has-primary .content {
+    height: calc(100% - 108px);
   }
 }
 

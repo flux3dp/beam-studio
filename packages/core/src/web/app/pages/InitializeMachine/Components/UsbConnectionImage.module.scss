@@ -13,7 +13,8 @@
 
 .image {
   flex: 0 0 300px;
-  margin-top: -60px;
+  // The cable drawing hangs below the second circle, which is pulled up over it: keep it inside the box
+  padding-bottom: 36px;
 
   img {
     width: 300px;
@@ -67,5 +68,12 @@
     img {
       margin: 0;
     }
+  }
+}
+
+// Short desktop windows: the drawing is taller than the room between the steps and the buttons
+@media (min-width: 601px) and (max-height: 700px) {
+  .image {
+    zoom: 0.85;
   }
 }
