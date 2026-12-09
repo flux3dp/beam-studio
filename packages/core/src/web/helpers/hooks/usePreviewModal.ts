@@ -57,6 +57,10 @@ const usePreviewModal = ({
   const processing = useRef(false);
   const queueNext = useRef(false);
   const focusedInputRef = useRef<HTMLElement | null>(null);
+  // A queued preview re-runs from the closure that was generating, so read the latest generator from a ref
+  const generatePreviewRef = useRef(generatePreview);
+
+  generatePreviewRef.current = generatePreview;
 
   // Get initial value from store, default to true if not set
   const [previewEnabled, setPreviewEnabledState] = useState(() => previewStateStore[key] ?? true);
@@ -114,7 +118,7 @@ const usePreviewModal = ({
     restoreSelection();
 
     // Generate the preview
-    batchCmd.current = await generatePreview();
+    batchCmd.current = await generatePreviewRef.current();
 
     // Restore original selection after preview
     restoreSelection();
@@ -141,7 +145,7 @@ const usePreviewModal = ({
         });
       });
     }
-  }, [previewEnabled, generatePreview, restoreSelection]);
+  }, [previewEnabled, restoreSelection]);
 
   const cancelPreview = useCallback(() => {
     if (batchCmd.current) {

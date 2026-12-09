@@ -87,7 +87,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
   useEffect(() => {
     handlePreview();
     // eslint-disable-next-line hooks/exhaustive-deps
-  }, [data.distances[data.mode], unit, previewEnabled]);
+  }, [data.mode, data.cornerType, data.distances[data.mode], unit, previewEnabled]);
 
   const close = () => {
     onClose();
