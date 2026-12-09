@@ -49,7 +49,7 @@
 
 - 不改同圖層的 `<g>` 群組。
 - 不改工作輸出、`svg-laser-parser.ts` 或任何後端。
-- 這個 PR 不記住旋轉角度。取消選取再選回來，外框是水平的 0°，和現在任何多選一樣。是否以及何時補上仍待議（§10.1）。
+- 不做傾斜的選取外框。跨圖層群組的角度會以數字記住（§7.8），但取消選取再選回來，外框是水平的，和任何多選一樣，寬高也是水平外框的寬高。
 - 不改堆疊順序規則。成員在選取期間浮到最上層，和多選一樣。
 - 內雕（3D 畫布）不在範圍內；它不使用暫時群組。
 - 場景模型重寫。
@@ -120,6 +120,9 @@
 | `selectedElementStore.ts` `getDerivedData` | 所有暫時群組的 `nodeType` 仍是 `multi_select`，所以 `ActionsPanel`、`DimensionPanel`、`SelLayerBlock` 的顯示不變。`<g>` 的 `canUngroup` 仍為 true。 |
 | `paste.ts` `pasteElements` | 沒有群組 id 的元素貼上行為不變。`data-origin-layer` 的放置、3D 貼上、Array 使用的 `useCache` 路徑都不變。 |
 | `sanitize.js` | 只在 attribute 白名單新增項目。 |
+| `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`、`textPathEdit.ts`、`image-edit.ts`、`rotation.ts`、`SelectionManager`（暫時群組拆除與 `pushTempGroupProperties`）：子物件得到的 transform 不變。新增：被旋轉的暫時群組若剛好是一個跨圖層群組，會在同一個指令內把角度記到成員上。 |
+| `transform/recalculate.ts` `recalculateDimensions` 的群組縮放路徑 | 所有縮放 `<g>` 或暫時群組的呼叫者（`setSvgElemSize`、滑鼠縮放）：幾何結果不變。新增：子物件的 transform 變了卻沒有回傳指令時（已旋轉的矩形、橢圓、圖片、文字受到單軸縮放），現在會補記 transform 的變更，這一步才能復原。是在旋轉過的跨圖層群組上發現的；一般多選原本也有同樣的缺口。 |
+| `DimensionPanel.tsx` `handleRotationChange`、`svg-editor.ts` `updateContextPanel`、`mouse/index.ts` 旋轉拖曳 | 單一物件、`<g>`、一般多選的角度欄位顯示與套用的值不變（多選仍回到 0）。只有選到跨圖層群組時顯示記住的角度。 |
 | `distHori`／`distVert`（原為 `svgCanvas` 的方法；現為 `app/svgedit/operations/distribute.ts` 的 `distributeSelectedElements`）與 `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`、`svgeditor-function-wrapper.ts`、`readBitmapFile.ts`：沒有群組 id 的元素各自是一個物件，均分與對齊結果不變。 |
 | `SvgNestButtons.tsx` | 沒有群組 id 的元素照舊逐一排版；一次復原即可還原。 |
 | `autoFit/apply.ts` | 單一元素、或同一圖層內的選取，複本仍放在目前圖層，位置與角度不變。改變：跨圖層的多選，複本現在留在各自的來源圖層（原本全部進目前圖層）。 |
@@ -191,11 +194,24 @@
 
 `sanitize.js` 中，所有可以是圖層直接子物件的 tag 的白名單都加入 `data-group-ids`（也就是目前列有 `data-original-layer` 的那些 tag）。沒有這個白名單項目的版本在載入時會濾掉 attribute，顯示為位於正確圖層的未群組物件。
 
+### 7.8 記住旋轉角度
+
+跨圖層群組是以暫時群組的身分被旋轉的，旋轉會立刻推給成員，暫時群組自己回到 0（`app/svgedit/transform/rotation.ts:78`、旋轉拖曳的 mouse-up）。沒有紀錄的話，轉了任意角度後除非解散群組，否則無法輸入 0 轉回來。
+
+每個成員帶 `data-group-angles`，和 `data-group-ids` 一一對應：該群組自建立以來累計轉了多少。它只是給角度欄位用的數字。幾何照舊立刻套用到成員上，選取外框維持水平。
+
+- 寫入只有一處：`pushGroupProperties`（`svgcanvas.ts`），當它推送的是剛好裝著一個跨圖層群組的暫時群組時。attribute 的變更併入旋轉的指令，所以復原會一起還原。
+- `updateContextPanel` 與旋轉拖曳過程顯示「記住的角度加上暫時群組自己的角度」。
+- 輸入角度 X 時，群組實際轉「X 減掉記住的角度」（`handleRotationChange`）。
+- 群組再群組時，新的外層從 0 開始。解散時外層的角度交給內一層的群組，和 `<g>` 裡的 `<g>` 在外層解散時接手旋轉一樣。
+- 複本會帶著這個 attribute，所以記得相同的角度。
+
 ## 8. 資料契約
 
 | Attribute | 位置 | 值 | 是否儲存 |
 |---|---|---|---|
 | `data-group-ids` | `g.layer` 的直接子物件 | 空白分隔的 id，最外層在前 | 是，`.beam` 與 SVG block |
+| `data-group-angles` | 同上 | 空白分隔的角度，範圍 (-180, 180]，順序與 id 相同；全為 0 時不寫，缺少的項目視為 0 | 是，`.beam` 與 SVG block |
 | `visibility="hidden"` | 隱藏圖層的成員在暫時群組內時 | 固定值 | 否，取消選取時移除 |
 
 不會送任何東西到 fluxghost、Swiftray 或 fluxclient。
@@ -210,11 +226,11 @@
 4. 貼上的 id 重新對應；驗證並修正 Array、Offset、Convert to Image、Smart Nest、Auto Fit。
 5. 讓 Smart Nest、Auto Fit、對齊與均分把群組當成一個單位（§11）。
 
-記住旋轉角度不在這個 PR 內（§10.1）。
+6. 記住旋轉角度（§7.8）。
 
 ## 10. 待決事項
 
-1. **跨圖層群組的旋轉。** 想要，但不在這個 PR 內，之後再議（2026-12-03）。若要做，目前已有的共識：儲存的角度代表「所有成員一起經歷的旋轉」。仍待定：角度存在哪裡（跟在每個 id 旁邊，巢狀每層各一個），以及選取時如何重建斜的外框。`setRotationAngle` 對暫時群組會立刻把角度推給子物件（`app/svgedit/transform/rotation.ts:78`），這裡必須繞過。
+1. ~~跨圖層群組的旋轉。~~ 2026-12-07 決定：角度以數字記在每個成員上（§7.8），巢狀每層各一個，讓角度欄位可以輸入 0 轉回來。選取時不重建傾斜的外框：那需要暫時群組持有旋轉，而拆除流程會在每次取消選取時留下一筆復原紀錄。曾考慮用群組登記表，留到群組有更多自己的資料（名稱、物件清單）時再做。
 2. **外框包含隱藏成員。** 2026-12-03 同意先這樣試；使用後再檢討。要排除它們，外框與物件面板都需要另外的 bbox 程式。
 3. ~~巢狀。~~ 2026-12-03 決定：支援，以單一 attribute 內的 id 清單表示。
 4. ~~鎖定成員。~~ 2026-12-03 決定：不納入選取與 transform。2026-12-04 經團隊討論後改回：鎖定圖層只擋直接點選，所以鎖定的成員會隨群組被選取與變形，和隱藏的成員一樣。
@@ -227,6 +243,8 @@
 - **Firefox 與 Safari** 對 `display="none"` 祖先底下的元素，`getBBox()` 的回答可能不同。目前只在 Chromium 量過。
 - **選取群組時存檔或輸出**，依賴既有的暫時群組拆除流程來移除 `visibility="hidden"`。要確認每條序列化路徑都會先解散。
 - 上述若不夠嚴密，**當機後的自動儲存資料可能殘留 `visibility`**。
+- **翻轉後記住的角度。** 翻轉群組不會把記住的角度變號，之後輸入 0 不會回到翻轉前的方向。
+- **Auto Fit 複本記住的角度。** 每個複本各自依輪廓旋轉，但記住的角度是從來源照抄的。
 - 不用 `display="none"` 的旋轉中心論點來自讀程式，不是在 app 內實跑的結果。
 
 ## 12. 測試計畫
@@ -234,5 +252,7 @@
 - 單元：`crossLayerGroup.ts`（id 清單解析、`~=` 成員查詢、展開進鎖定與隱藏圖層、重新對應的一致性、少於兩個的規則）。
 - 單元：`getDerivedData` 對「剛好一個群組」、「一個群組加其他」、「一般多選」三種暫時群組。
 - 單元：`sanitize.js` 保留 `data-group-ids`。
+- 單元：群組角度（累加與正規化、新外層從 0 開始、解散時角度交給內層、只有整群才讀得到）。
+- §7.8 的手動測試：拖曳旋轉後重選再輸入 0；連續輸入兩個角度；復原與重做；巢狀與解散；複製；存檔重開；一般多選仍回到 0。
 - 手動，對應 §5 的 S1–S8，桌面版與網頁版。S8 的舊版檢查使用最近一個釋出版本。
 - §6 的回歸：同圖層群組與解散、SVG 匯入的群組、一般多選、對未群組物件 Shift+點擊、未群組物件的複製貼上、單一物件的 Array。

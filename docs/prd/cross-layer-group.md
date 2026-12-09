@@ -70,8 +70,9 @@ Measured 2026-12-03 in the web editor (Chrome 158), native `getBBox()`:
 
 - No change to same-layer `<g>` groups.
 - No change to task export, `svg-laser-parser.ts`, or any backend.
-- No remembered rotation angle in this PR. After deselect and reselect the frame is axis-aligned
-  at 0°, as for any multi-selection today. Whether and when to add it is open (§10.1).
+- No rotated selection frame. The angle of a cross-layer group is remembered as a number (§7.8),
+  but after deselect and reselect the frame is axis-aligned, as for any multi-selection, and
+  width and height are those of the upright frame.
 - No change to stacking order rules. Members float to the top while selected, as multi-select does.
 - Inner engraving (3D canvas) is out of scope; it does not use temporary groups.
 - The scene-model rewrite.
@@ -156,6 +157,9 @@ release: all objects are present in the correct layers and are not grouped.
 | `selectedElementStore.ts` `getDerivedData` | `nodeType` stays `multi_select` for every temporary group, so `ActionsPanel`, `DimensionPanel`, `SelLayerBlock` render as today. `canUngroup` stays true for `<g>`. |
 | `paste.ts` `pasteElements` | Elements without a group id paste unchanged. `data-origin-layer` placement, 3D paste, and the `useCache` path used by Array are unchanged. |
 | `sanitize.js` | Only additions to attribute whitelists. |
+| `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`, `textPathEdit.ts`, `image-edit.ts`, `rotation.ts`, `SelectionManager` (temporary group teardown and `pushTempGroupProperties`): children get the same transforms as before. Added: a rotated temporary group that is exactly one cross-layer group also records the angle on its members, in the same command. |
+| `transform/recalculate.ts` `recalculateDimensions`, group scale path | Every caller that scales a `<g>` or a temporary group (`setSvgElemSize`, mouse resize): geometry is unchanged. Added: a child whose transform changed without a command coming back (a rotated rect, ellipse, image or text under a one-axis scale) now gets its transform change recorded, so the step can be undone. Found with rotated cross-layer groups; a plain multi-selection had the same gap. |
+| `DimensionPanel.tsx` `handleRotationChange`, `svg-editor.ts` `updateContextPanel`, `mouse/index.ts` rotate move | For a single object, a `<g>` and a plain multi-selection the angle field shows and applies the same values as before (a multi-selection goes back to 0). Only a selected cross-layer group shows its remembered angle. |
 | `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. |
 | `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. |
 | `autoFit/apply.ts` | A single element, or a selection within one layer, is cloned to the current layer at the same positions and angles as before. Changed: a multi-selection across layers now keeps each clone in its source layer (they all went to the current layer). |
@@ -261,11 +265,32 @@ the new element with `copyGroupIds`.
 `sanitize.js` (the same tags that list `data-original-layer`). A version without the whitelist
 entry strips the attribute on load and shows ungrouped objects in their correct layers.
 
+### 7.8 Remembered rotation angle
+
+A cross-layer group is rotated as a temporary group, which pushes the rotation down to the members
+at once and goes back to 0 (`app/svgedit/transform/rotation.ts:78`, mouse-up of a rotate drag).
+Without a record of it, an arbitrary angle cannot be typed back to 0 short of ungrouping.
+
+Each member keeps `data-group-angles`, a list parallel to `data-group-ids`: how far that group has
+been rotated since it was made. It is only a number for the angle field. The geometry stays as
+today, applied to the members right away, and the selection frame stays upright.
+
+- Written in one place: `pushGroupProperties` (`svgcanvas.ts`), when the group it pushes is a
+  temporary group holding exactly one cross-layer group. The attribute change joins the command
+  of the rotation, so undo restores both.
+- Shown by `updateContextPanel` and during a rotate drag as remembered angle plus the temporary
+  group's own angle.
+- Typed angle X turns the group by X minus the remembered angle (`handleRotationChange`).
+- Grouping a group starts the new outer group at 0. Ungrouping hands the outer angle to the group
+  one level in, as a `<g>` inside an ungrouped `<g>` takes over its rotation.
+- Copies carry the attribute along and so remember the same angle.
+
 ## 8. Data contracts
 
 | Attribute | On | Value | Persisted |
 |---|---|---|---|
 | `data-group-ids` | direct children of `g.layer` | space-separated ids, outermost first | yes, `.beam` and SVG block |
+| `data-group-angles` | same elements | space-separated degrees in (-180, 180], one per id in the same order; absent when all are 0, a missing entry is 0 | yes, `.beam` and SVG block |
 | `visibility="hidden"` | hidden-layer member while in the temporary group | fixed | no, removed on deselect |
 
 Nothing is sent to fluxghost, Swiftray or fluxclient.
@@ -282,15 +307,15 @@ One PR for the whole feature, built as commits in this order:
 4. Paste remap; verify and fix Array, Offset, Convert to Image, Smart Nest, Auto Fit.
 5. Group as one unit for Smart Nest, Auto Fit, align and distribute (§11).
 
-The remembered rotation angle is not in this PR (§10.1).
+6. Remembered rotation angle (§7.8).
 
 ## 10. Open decisions
 
-1. **Rotation of a cross-layer group.** Wanted, but out of this PR and to be discussed again
-   (2026-12-03). Agreed so far, if it is built: the
-   stored angle means "the rotation all members went through together". Still open: where the angle is stored (next to each id, one per nesting level) and how the
-   rotated frame is rebuilt on select. `setRotationAngle` pushes the angle down to the children
-   of a temporary group at once (`app/svgedit/transform/rotation.ts:78`), which this has to bypass.
+1. ~~Rotation of a cross-layer group.~~ Decided 2026-12-07: the angle is remembered as a number
+   on each member (§7.8), one per nesting level, so the angle field can be typed back to 0. The
+   rotated frame is not rebuilt on select: that needs the temporary group to hold a rotation,
+   which the teardown would record as an undo step on every deselect. A registry of groups was
+   considered and left for when groups get more data of their own (a name, an object list).
 2. **Frame includes hidden members.** Accepted as a first try on 2026-12-03; revisit after use.
    Excluding them needs separate bbox code for the frame and the Object panel.
 3. ~~Nesting.~~ Decided 2026-12-03: supported, as an id list in one attribute.
@@ -315,6 +340,10 @@ The remembered rotation angle is not in this PR (§10.1).
 - **Saving or exporting while a group is selected** relies on the existing temporary-group
   teardown to remove `visibility="hidden"`. Verify that every serialisation path ungroups first.
 - **Stale `visibility` after a crash** in autosave data, if the above is not airtight.
+- **Remembered angle after a flip.** Flipping a group does not negate its remembered angle, so
+  typing 0 afterwards does not give the pre-flip orientation.
+- **Remembered angle of Auto Fit copies.** Each copy is rotated by its contour on its own, while
+  its remembered angle is the one copied from the source.
 - The rotation centre argument against `display="none"` comes from reading the code, not from a
   run in the app.
 
@@ -325,6 +354,10 @@ The remembered rotation angle is not in this PR (§10.1).
 - Unit: `getDerivedData` for a temporary group that is one group, one group plus extras, and a
   plain multi-selection.
 - Unit: `sanitize.js` keeps `data-group-ids`.
+- Unit: group angles (accumulate and wrap, new outer group at 0, ungroup hands the angle inward,
+  read only for a whole group).
+- Manual for §7.8: rotate by drag, reselect, type 0; type two angles in a row; undo and redo;
+  nest and ungroup; copy; save and reopen; a plain multi-selection still goes back to 0.
 - Manual, mapped to S1–S8 in §5, on desktop and web. S8's older-version check uses the last
   released build.
 - Regression from §6: same-layer group and ungroup, SVG import grouping, plain multi-select,
