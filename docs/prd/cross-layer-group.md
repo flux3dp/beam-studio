@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft. Design agreed in discussion 2026-12-03; not implemented. |
+| **Status** | Implemented in PR #1085 (2026-12). Rotated selection frame for a cross-layer group not built (§10.1); follow-ups in §11. |
 | **Author** | Product with the software team |
 | **Created** | 2026-12-03 |
 | **Target product** | Beam Studio desktop (Electron) and web. All models. 2D canvas only. |
