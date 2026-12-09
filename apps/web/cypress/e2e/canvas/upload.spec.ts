@@ -32,7 +32,7 @@ describe('upload tools', () => {
       .contains('OK')
       .should('be.exist')
       .click();
-    cy.contains('.ant-modal-content', 'Drawing size is out of workarea.').contains('OK').should('be.exist').click();
+    cy.contains('.ant-modal-content', 'Drawing size is out of the work area.').contains('OK').should('be.exist').click();
     cy.get('#svg_1').should('exist');
     cy.get('svg#svgcontent').trigger('mousedown', 200, 200, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 400, 400, { force: true });
