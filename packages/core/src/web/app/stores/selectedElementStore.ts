@@ -4,6 +4,7 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { getWholeGroupId } from '@core/app/svgedit/group/crossLayerGroup';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
+import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
 import { isFitText, isParamsLabel } from '@core/app/svgedit/text/textedit/getters';
 import type { ILang } from '@core/interfaces/ILang';
 
@@ -26,6 +27,8 @@ type CanvasNodeCategory =
   | Exclude<CanvasNodeType, keyof typeof categoryOverride>;
 
 export interface DerivedData {
+  /** whether "Convert to Symbol" is offered for the selection (docs/prd/symbol.md §4.1 S1) */
+  canConvertToSymbol: boolean;
   canGroup: boolean;
   canUngroup: boolean;
   canUngroupOrDisassemble: boolean;
@@ -45,6 +48,7 @@ interface SelectedElementStoreState {
 }
 
 const defaultElementState: DerivedData = {
+  canConvertToSymbol: false,
   canGroup: false,
   canUngroup: false,
   canUngroupOrDisassemble: false,
@@ -77,6 +81,8 @@ const getNodeType = (
         nodeType = 'fit_text';
       } else if (elem.getAttribute('data-pass-through')) {
         nodeType = 'pass_through_object';
+      } else if (isSymbolInstance(elem)) {
+        nodeType = 'symbol_instance';
       } else if (isStlObject(elem)) {
         nodeType = 'stl';
       } else if (elem.tagName.toLowerCase() !== 'use') {
@@ -123,7 +129,11 @@ export const getDerivedData = (
     }
   }
 
-  state.canUngroupOrDisassemble = state.canUngroup || nodeCategory === 'use';
+  // like <use>, an instance is unlinked from the edit menu and the shortcut, not from the panel
+  // button or the context menu, which follow canUngroup (docs/prd/symbol.md §5.4)
+  state.canUngroupOrDisassemble = state.canUngroup || nodeCategory === 'use' || nodeType === 'symbol_instance';
+  // whether the button is offered; whether this selection qualifies is getConvertBlockReason's call
+  state.canConvertToSymbol = !['no_selection', 'stl', 'stl_multi', 'symbol_instance'].includes(nodeType);
 
   return state;
 };

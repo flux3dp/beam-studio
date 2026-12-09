@@ -44,6 +44,7 @@ describe('selectedElementStore', () => {
   describe('getDerivedData', () => {
     it('should return the default (no-selection) data for null', () => {
       expect(getDerivedData(null)).toEqual({
+        canConvertToSymbol: false,
         canGroup: false,
         canUngroup: false,
         canUngroupOrDisassemble: false,

@@ -208,6 +208,12 @@
       'data-presetId',
       'data-tempgroup',
       'data-module',
+      // symbol (docs/prd/symbol.md §6.1)
+      'data-symbol-layer',
+      'data-symbol-slot',
+      'data-symbol-instance',
+      'data-symbol-ref',
+      'data-symbol-vt-offset',
       'data-backlash',
       'data-backlashOverride',
       'data-multipass',
@@ -638,6 +644,10 @@
       'overflow',
       'data-bbox',
       'data-fullcolor',
+      // symbol (docs/prd/symbol.md §6.1)
+      'data-symbol-def',
+      'data-symbol-name',
+      'data-symbol-version',
     ],
     text: [
       'data-ratiofixed',

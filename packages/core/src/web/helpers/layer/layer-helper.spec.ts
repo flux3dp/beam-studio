@@ -8,6 +8,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
 jest.mock('@core/app/svgedit/operations/clipboard', () => ({ handlePastedRef: jest.fn() }));
 jest.mock('@core/app/svgedit/selection', () => ({}));
+jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({ unlinkInstanceGroup: jest.fn() }));
 jest.mock('@core/helpers/color/updateLayerColor', () => jest.fn());
 jest.mock('@core/helpers/color/updateLayerColorFilter', () => jest.fn());
 jest.mock('@core/helpers/layer/moveToLayer', () => ({ moveSelectedToLayer: jest.fn() }));

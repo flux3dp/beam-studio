@@ -49,6 +49,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     }),
 }));
 jest.mock('./deleteLayer', () => ({ deleteLayerByName: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({ unlinkInstanceGroup: jest.fn() }));
 
 import { expandToGroups, getGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 

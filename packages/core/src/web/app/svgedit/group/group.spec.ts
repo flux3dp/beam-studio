@@ -67,6 +67,12 @@ jest.mock('./ungroup', () => ({
 
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 
+const mockUnlinkSelectedSymbols = jest.fn();
+
+jest.mock('../symbolDef/unlinkSymbol', () => ({
+  unlinkSelectedSymbols: (...args: any[]) => mockUnlinkSelectedSymbols(...args),
+}));
+
 const mockAddSvgElementFromJson = jest.fn();
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
@@ -188,6 +194,18 @@ describe('group', () => {
       ungroupSelectedElement();
 
       expect(mockDisassembleUse).toHaveBeenCalledWith([use]);
+      expect(mockUngroupElement).not.toHaveBeenCalled();
+    });
+
+    test('a symbol instance is unlinked', () => {
+      const instance = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      instance.setAttribute('data-symbol-instance', 'instance-1');
+      el('layerA').appendChild(instance);
+      mockGetSelectedElements.mockReturnValue([instance]);
+      ungroupSelectedElement();
+
+      expect(mockUnlinkSelectedSymbols).toHaveBeenCalledTimes(1);
       expect(mockUngroupElement).not.toHaveBeenCalled();
     });
 

@@ -78,6 +78,7 @@ import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import selectionManager from './selection';
 import selector from './selector';
+import { isSymbolDef } from './symbolDef/getters';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
@@ -1279,6 +1280,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       if (node.nodeType === 3 || !node.getAttribute) {
         return false;
+      }
+
+      // a symbol definition stays without instances until it is deleted (docs/prd/symbol.md S12)
+      if (isSymbolDef(node)) {
+        return true;
       }
 
       const originSymbol = node.getAttribute('data-origin-symbol');

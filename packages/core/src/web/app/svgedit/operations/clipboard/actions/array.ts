@@ -3,6 +3,8 @@ import history from '@core/app/svgedit/history/history';
 import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
 import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
+import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
+import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
 
 import undoManager from '../../../history/undoManager';
 
@@ -46,7 +48,19 @@ export const generateSelectedElementArray = async (
         arrayElements.push(...(elems as SVGGElement[]));
 
         elems.forEach((elem) => {
-          if (elem.getAttribute('data-vt-offset')) {
+          if (isSymbolInstance(elem)) {
+            // the instance offset is what survives a rebuild; the copies carry definition + instance
+            // offset, so both move by the same step (docs/prd/symbol.md §5.8)
+            const step = i + j * column;
+            const vtElems = Array.from(elem.querySelectorAll('[data-vt-offset]'));
+
+            if (vtElems.length) {
+              elem.setAttribute(SymbolAttr.vtOffset, `${(Number(elem.getAttribute(SymbolAttr.vtOffset)) || 0) + step}`);
+              vtElems.forEach((subElem) => {
+                subElem.setAttribute('data-vt-offset', `${Number(subElem.getAttribute('data-vt-offset')) + step}`);
+              });
+            }
+          } else if (elem.getAttribute('data-vt-offset')) {
             elem.setAttribute('data-vt-offset', `${Number(elem.getAttribute('data-vt-offset')) + i + j * column}`);
           } else {
             const subElems = Array.from(elem.querySelectorAll('[data-vt-offset]'));

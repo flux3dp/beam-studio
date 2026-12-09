@@ -497,6 +497,7 @@ const useMenuData = (email?: string): MenuNode[] => {
         label: menuCms.svg_edit,
         type: 'submenu',
       },
+      { id: 'SYMBOLS_IN_FILE', label: lang.symbol.file_symbols, type: 'item' },
       {
         children: [{ id: 'LAYER_COLOR_CONFIG', label: menuCms.layer_color_config, type: 'item' }],
         id: 'LAYER',

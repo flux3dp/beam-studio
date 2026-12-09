@@ -1,0 +1,27 @@
+/**
+ * Attributes of the symbol feature (docs/prd/symbol.md §6.1). Every one of them is persisted and
+ * must stay whitelisted in public/js/lib/svgeditor/sanitize.js.
+ */
+export const SymbolAttr = {
+  /** on the definition `<symbol>`: the definition uuid */
+  def: 'data-symbol-def',
+  /** on a definition layer group `<g>`: the name of the canvas layer its content belongs to */
+  defLayer: 'data-symbol-layer',
+  /** on an instance `<g>`: the instance uuid, shared by the groups of one instance across layers */
+  instance: 'data-symbol-instance',
+  /** on the definition `<symbol>`: the display name */
+  name: 'data-symbol-name',
+  /** on an instance `<g>`: the uuid of the definition it is linked to */
+  ref: 'data-symbol-ref',
+  /** reserved for parts that follow the instance layer; unused in V1 */
+  slot: 'data-symbol-slot',
+  /** on the definition `<symbol>`: the format version */
+  version: 'data-symbol-version',
+  /** on an instance `<g>`: the variable text offset of the instance */
+  vtOffset: 'data-symbol-vt-offset',
+} as const;
+
+export const SYMBOL_FORMAT_VERSION = '1';
+
+export const defSelector = `symbol[${SymbolAttr.def}]`;
+export const instanceSelector = `g[${SymbolAttr.instance}]`;

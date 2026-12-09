@@ -15,6 +15,8 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import { handlePastedRef } from '@core/app/svgedit/operations/clipboard';
 import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
+import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
+import { unlinkInstanceGroup } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
 import i18n from '@core/helpers/i18n';
@@ -166,6 +168,9 @@ export const cloneLayer = (
         clonedStlObjects.push(...createClonedStlObjects(child, copiedElem));
       }
     }
+    // the copies sit on another layer than their definition and would share instance ids with the
+    // originals, so they become plain groups; the new layer's insertion records them as they end up
+    newLayerElem.querySelectorAll<SVGGElement>(instanceSelector).forEach((group) => unlinkInstanceGroup(group));
     handlePastedRef(newLayerElem, { parentCmd: batchCmd });
   }
 

@@ -115,6 +115,21 @@ const disassembleUse = jest.fn();
 jest.mock('@core/app/svgedit/operations/disassembleUse', () => disassembleUse);
 jest.mock('@core/app/svgedit/operations/delete', () => ({ deleteElements: jest.fn() }));
 
+const mockConvertSelectedToSymbol = jest.fn();
+const mockGetConvertBlockReason = jest.fn().mockReturnValue(null);
+const mockUnlinkSelectedSymbols = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/convertToSymbol', () => ({
+  convertSelectedToSymbol: (...args) => mockConvertSelectedToSymbol(...args),
+  getConvertBlockMessage: () => '',
+}));
+jest.mock('@core/app/svgedit/symbolDef/convertCheck', () => ({
+  getConvertBlockReason: (...args) => mockGetConvertBlockReason(...args),
+}));
+jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({
+  unlinkSelectedSymbols: (...args) => mockUnlinkSelectedSymbols(...args),
+}));
+
 const decomposePath = jest.fn();
 const replaceBitmap = jest.fn();
 const pathActions = {

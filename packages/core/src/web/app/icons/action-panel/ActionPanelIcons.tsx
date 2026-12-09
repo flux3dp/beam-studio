@@ -33,6 +33,7 @@ import SimplifyMobile from './simplify-mobile.svg';
 import Simplify from './simplify.svg';
 import SmartNest from './smart-nest.svg';
 import Stamp from './stamp.svg';
+import ConvertToSymbol from './symbol.svg';
 import Tab from './tab.svg';
 import Trace from './trace.svg';
 import Upscale from './upscale.svg';
@@ -50,6 +51,7 @@ export default {
   ConvertToImage,
   ConvertToPath,
   ConvertToPathMobile,
+  ConvertToSymbol,
   CreateTextpath,
   Crop,
   Decompose,

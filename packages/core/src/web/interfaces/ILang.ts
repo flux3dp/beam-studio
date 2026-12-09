@@ -3020,6 +3020,23 @@ export interface ILang {
     no_vcredist: string;
     no_webgl: string;
   };
+  symbol: {
+    convert_to_symbol: string;
+    default_name: string;
+    delete: string;
+    delete_confirm: string;
+    disabled_contains_symbol: string;
+    disabled_multi_layer: string;
+    disabled_pass_through: string;
+    file_symbols: string;
+    insert: string;
+    instance_count: string;
+    name_caption: string;
+    no_symbols: string;
+    unlink: string;
+    unlink_all: string;
+    unlink_all_confirm: string;
+  };
   tab_panel: {
     apply: string;
     gap: string;
@@ -3288,6 +3305,7 @@ export interface ILang {
       stl: string;
       stl_multi: string;
       svg: string;
+      symbol_instance: string;
       text: string;
       text_path: string;
       use: string;
