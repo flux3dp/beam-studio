@@ -1,6 +1,7 @@
 // customSign.js
-const { exec, spawnSync } = require('child_process');
+const { exec, execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 // True when the PE file has a non-empty certificate table (data directory 4). Cheap first pass:
@@ -35,6 +36,62 @@ const findSignTool = () => {
 
 let signTool;
 
+// Digest signing: hash locally, send only the digest to the server, embed the signature locally.
+// code-sign-server treats a .dig upload as a digest: it runs `ScSignTool.exe -pin <pin> sign /a /ds <file>.dig`
+// and replies with <file>.dig.signed. /d /du /fd belong to the signed attributes, so they go into /dg.
+// Transfers a few hundred bytes per file instead of uploading and downloading the whole file.
+let certPath;
+
+const signByDigest = (filePath) => {
+  signTool ??= findSignTool();
+  if (!certPath) {
+    certPath = path.join(os.tmpdir(), 'win-codesign.cer');
+    fs.writeFileSync(certPath, Buffer.from(process.env.WIN_CODESIGN_CERT, 'base64'));
+  }
+
+  const digestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codesign-'));
+  const digestPath = path.join(digestDir, `${path.basename(filePath)}.dig`);
+  const run = (file, args) => execFileSync(file, args, { stdio: 'inherit' });
+
+  try {
+    run(signTool, [
+      'sign',
+      '/dg',
+      digestDir,
+      '/fd',
+      'SHA256',
+      '/d',
+      'Beam Studio',
+      '/du',
+      'https://github.com/flux3dp/beam-studio',
+      '/f',
+      certPath,
+      filePath,
+    ]);
+    run('curl', [
+      '--fail',
+      '-sS',
+      '-X',
+      'POST',
+      '-H',
+      'Content-Type: application/octet-stream',
+      '-H',
+      `Credential: ${process.env.WIN_CODESIGN_CREDENTIAL}`,
+      '-H',
+      `File-Name: ${path.basename(digestPath)}`,
+      '--data-binary',
+      `@${digestPath}`,
+      '-o',
+      `${digestPath}.signed`,
+      process.env.WIN_CODESIGN_SERVER,
+    ]);
+    run(signTool, ['sign', '/di', digestDir, filePath]);
+    run(signTool, ['timestamp', '/tr', 'http://timestamp.digicert.com', '/td', 'SHA256', filePath]);
+  } finally {
+    fs.rmSync(digestDir, { force: true, recursive: true });
+  }
+};
+
 // True only for a valid, trusted Authenticode signature; a stale or corrupt certificate table gets re-signed.
 // Files that keep a valid signature: Swiftray's pre-signed Qt dlls, Python's and Microsoft's own dlls.
 const hasValidSignature = (filePath) => {
@@ -67,6 +124,21 @@ module.exports = async function customSign(configuration, packager) {
   if (isLibrary && hasValidSignature(configuration.path)) {
     console.log('Already signed, skipping:', configuration.path);
     return Promise.resolve();
+  }
+
+  // ponytail: falls back to the full-file upload below until the WIN_CODESIGN_CERT secret is set (server supports .dig); drop the fallback after
+  if (process.env.WIN_CODESIGN_CERT) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        console.log('Digest signing file:', configuration.path);
+        signByDigest(configuration.path);
+
+        return;
+      } catch (err) {
+        console.log(err);
+        if (attempt > 5) throw err;
+      }
+    }
   }
 
   return new Promise((resolve, reject) => {
