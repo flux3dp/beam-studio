@@ -105,9 +105,6 @@ export const getHighQualityBacklash = (
 ): null | number => {
   if (workarea !== 'fbm2' || !laserModules.has(module)) return null;
 
-  // expected_module is PRINTER_4C only without 1064, and the backends take its table first
-  if (addOns['enable-4c'] && !addOns['enable-1064']) return speed >= 500 ? 0.3 : speed >= 100 ? 0.2 : 0;
-
   // 0.08 more per 100 mm/s step, at most 0.32; in hundredths so the steps stay exact
   const value = ((Math.min(Math.floor(speed / 100), 3) + 1) * 8) / 100;
   // expected_module LASER_1064 counts every layer as 1064

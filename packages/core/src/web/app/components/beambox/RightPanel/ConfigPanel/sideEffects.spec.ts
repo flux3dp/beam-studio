@@ -49,9 +49,9 @@ describe('test getHighQualityBacklash', () => {
 
   it.each([
     // [4c, 1064, module, speed, expected]: the backends' expected_module decides
-    [true, false, laser, 50, 0],
-    [true, false, laser, 150, 0.2],
-    [true, false, laser, 500, 0.3],
+    [true, false, laser, 50, 0.08],
+    [true, false, laser, 150, 0.16],
+    [true, false, laser, 500, 0.32],
     [false, true, laser, 50, 0.1],
     [false, true, laser, 150, 0.16],
     [false, true, laser, 300, 0.32],
