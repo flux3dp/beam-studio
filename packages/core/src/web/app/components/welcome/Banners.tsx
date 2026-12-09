@@ -1,9 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
+import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
 import { useIsMobile } from '@core/app/stores/screenStore';
+import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
 import styles from './Banners.module.scss';
@@ -18,96 +21,158 @@ interface Props {
   banners: IBanner[];
 }
 
-const loopInterval = 3000;
+// Long enough to read a banner and decide whether to click it
+const loopInterval = 7000;
 const transitionDuration = 500;
 
 const Banners = ({ banners }: Props) => {
+  const { welcome_page: t } = useI18n();
   const isMobile = useIsMobile();
   const scrollRef = useRef({ page: 1, scrolling: false });
   const bannersRef = useRef<HTMLDivElement | null>(null);
   const infiniteBanners = useMemo(() => [banners.at(-1)!, ...banners, banners[0]], [banners]);
   const autoLoopTimer = useRef<NodeJS.Timeout | null>(null);
+  // Hovering or focusing the carousel holds the current banner, so it cannot slide away under the pointer
+  const isPaused = useRef(false);
+  const moveRef = useRef<(direction: -1 | 1) => void>(() => {});
+  const [activeIndex, setActiveIndex] = useState(0);
+  const canAutoLoop = useMemo(
+    () => banners.length > 1 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    [banners.length],
+  );
 
   const stopAutoLoop = () => {
     if (autoLoopTimer.current) {
-      clearInterval(autoLoopTimer.current);
+      clearTimeout(autoLoopTimer.current);
       autoLoopTimer.current = null;
     }
   };
 
-  const handleNext = useCallback(() => {
-    if (scrollRef.current.scrolling || !bannersRef.current) return;
-
+  const startAutoLoop = useCallback(() => {
     stopAutoLoop();
-    scrollRef.current.scrolling = true;
 
-    if (scrollRef.current.page === infiniteBanners.length - 1) {
-      scrollRef.current.page = 1;
-      bannersRef.current.classList.add(styles['no-transition']);
-      bannersRef.current.style.right = `${scrollRef.current.page * 100}%`;
-      void bannersRef.current.offsetWidth; // Trigger reflow
-      bannersRef.current.classList.remove(styles['no-transition']);
+    if (canAutoLoop && !isPaused.current) {
+      autoLoopTimer.current = setTimeout(() => moveRef.current(1), loopInterval);
     }
+  }, [canAutoLoop]);
 
-    scrollRef.current.page += 1;
-    bannersRef.current.style.right = `${scrollRef.current.page * 100}%`;
+  const move = useCallback(
+    (direction: -1 | 1) => {
+      const container = bannersRef.current;
 
-    setTimeout(() => {
-      scrollRef.current.scrolling = false;
-      autoLoopTimer.current = setTimeout(handleNext, loopInterval);
-    }, transitionDuration);
-  }, [infiniteBanners.length]);
+      if (scrollRef.current.scrolling || !container) return;
 
-  const handlePrev = useCallback(() => {
-    if (scrollRef.current.scrolling || !bannersRef.current) return;
+      stopAutoLoop();
+      scrollRef.current.scrolling = true;
 
+      // On a cloned banner at either end: jump to its original without animation, then move on
+      const jumpTo = (page: number) => {
+        scrollRef.current.page = page;
+        container.classList.add(styles['no-transition']);
+        container.style.right = `${page * 100}%`;
+        void container.offsetWidth; // Trigger reflow
+        container.classList.remove(styles['no-transition']);
+      };
+
+      if (direction === 1 && scrollRef.current.page === infiniteBanners.length - 1) jumpTo(1);
+      else if (direction === -1 && scrollRef.current.page === 0) jumpTo(infiniteBanners.length - 2);
+
+      scrollRef.current.page += direction;
+      container.style.right = `${scrollRef.current.page * 100}%`;
+      setActiveIndex((scrollRef.current.page - 1 + banners.length) % banners.length);
+
+      setTimeout(() => {
+        scrollRef.current.scrolling = false;
+        startAutoLoop();
+      }, transitionDuration);
+    },
+    [banners.length, infiniteBanners.length, startAutoLoop],
+  );
+
+  moveRef.current = move;
+
+  const handlePause = () => {
+    isPaused.current = true;
     stopAutoLoop();
-    scrollRef.current.scrolling = true;
+  };
 
-    if (scrollRef.current.page === 0) {
-      scrollRef.current.page = infiniteBanners.length - 2;
-      bannersRef.current.classList.add(styles['no-transition']);
-      bannersRef.current.style.right = `${scrollRef.current.page * 100}%`;
-      void bannersRef.current.offsetWidth;
-      bannersRef.current.classList.remove(styles['no-transition']);
-    }
-
-    scrollRef.current.page -= 1;
-    bannersRef.current.style.right = `${scrollRef.current.page * 100}%`;
-
-    setTimeout(() => {
-      scrollRef.current.scrolling = false;
-      autoLoopTimer.current = setTimeout(handleNext, loopInterval);
-    }, transitionDuration);
-  }, [handleNext, infiniteBanners.length]);
+  const handleResume = () => {
+    isPaused.current = false;
+    startAutoLoop();
+  };
 
   useEffect(() => {
-    if (banners.length > 1) {
-      autoLoopTimer.current = setTimeout(handleNext, loopInterval);
-    }
+    startAutoLoop();
 
     return stopAutoLoop;
-  }, [banners, handleNext]);
+  }, [banners, startAutoLoop]);
 
   if (banners.length === 0) {
     return null;
   }
 
   return (
-    <div className={styles.container}>
+    <div
+      aria-label={t.banner.label}
+      aria-roledescription="carousel"
+      className={styles.container}
+      onBlur={handleResume}
+      onFocus={handlePause}
+      onMouseEnter={handlePause}
+      onMouseLeave={handleResume}
+      role="group"
+    >
       {banners.length > 1 && (
         <>
-          <Button className={styles.prev} icon={<LeftOutlined />} onClick={handlePrev} shape="circle" />
-          <Button className={styles.next} icon={<RightOutlined />} onClick={handleNext} shape="circle" />
+          <Button
+            aria-label={t.banner.previous}
+            className={styles.prev}
+            icon={<LeftOutlined />}
+            onClick={() => move(-1)}
+            shape="circle"
+          />
+          <Button
+            aria-label={t.banner.next}
+            className={styles.next}
+            icon={<RightOutlined />}
+            onClick={() => move(1)}
+            shape="circle"
+          />
         </>
       )}
       <div className={styles.banners} ref={bannersRef}>
-        {infiniteBanners.map((banner, index) => (
-          <div className={styles.banner} key={index}>
-            <img onClick={() => browser.open(banner.url)} src={isMobile ? banner.image_mobile : banner.image_desktop} />
-          </div>
-        ))}
+        {infiniteBanners.map((banner, index) => {
+          // The first and last entries are copies that make the loop seamless: keep them out of the tab order
+          const isClone = banners.length > 1 && (index === 0 || index === infiniteBanners.length - 1);
+          const bannerIndex = (index - 1 + banners.length) % banners.length;
+
+          return (
+            <div aria-hidden={isClone || undefined} className={styles.banner} key={index}>
+              <a
+                href={banner.url}
+                onClick={(e) => {
+                  e.preventDefault();
+                  browser.open(banner.url);
+                }}
+                tabIndex={isClone ? -1 : undefined}
+              >
+                <img
+                  alt={sprintf(t.banner.alt, bannerIndex + 1, banners.length)}
+                  draggable="false"
+                  src={isMobile ? banner.image_mobile : banner.image_desktop}
+                />
+              </a>
+            </div>
+          );
+        })}
       </div>
+      {banners.length > 1 && (
+        <div aria-hidden className={styles.dots}>
+          {banners.map((_, index) => (
+            <span className={classNames(styles.dot, { [styles.active]: index === activeIndex })} key={index} />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

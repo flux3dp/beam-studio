@@ -51,7 +51,20 @@ $shadow-radius: 16px;
       display: flex;
       justify-content: center;
 
-      > img {
+      > a {
+        display: flex;
+        min-width: 0;
+        border-radius: 12px;
+
+        &:focus-visible {
+          outline: 2px solid #1890ff;
+          outline-offset: 2px;
+        }
+      }
+
+      img {
+        max-width: 100%;
+        max-height: 100%;
         border-radius: 12px;
         box-shadow: 0 3px $shadow-radius 0px rgba(0, 0, 0, 0.2);
         cursor: pointer;
@@ -61,6 +74,37 @@ $shadow-radius: 16px;
           opacity: 0.9;
         }
       }
+    }
+  }
+
+  // Where the carousel is, for people who cannot see it move
+  .dots {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.5);
+
+      &.active {
+        background-color: #ffffff;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .banners {
+      transition: none;
     }
   }
 }

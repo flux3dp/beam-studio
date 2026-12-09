@@ -1,0 +1,71 @@
+import React from 'react';
+
+import { ApiOutlined, FolderOpenOutlined, PlusOutlined } from '@ant-design/icons';
+import classNames from 'classnames';
+
+import funcs from '@core/app/actions/beambox/svgeditor-function-wrapper';
+import { useStorageStore } from '@core/app/stores/storageStore';
+import { hashMap } from '@core/helpers/hashHelper';
+import useI18n from '@core/helpers/useI18n';
+
+import styles from './StartSection.module.scss';
+
+/**
+ * The first thing on the welcome page: what the user came to do. Without it the page opened on a
+ * promotional banner, with "New Project" and "Open" only as two small buttons in the header.
+ */
+const StartSection = (): React.JSX.Element => {
+  const {
+    topbar: { menu: tMenu },
+    welcome_page: t,
+  } = useI18n();
+  // Set when a machine is added in setup or picked in the editor; unset for users who skipped setup
+  const hasMachine = Boolean(useStorageStore((state) => state['selected-device']));
+
+  return (
+    <section aria-labelledby="welcome-start-title" className={styles.container}>
+      <h2 className={styles.title} id="welcome-start-title">
+        {t.start.title}
+      </h2>
+      <div className={styles.cards}>
+        <button
+          className={classNames(styles.card, styles.primary)}
+          id="welcome-new-project"
+          onClick={funcs.clearScene}
+          type="button"
+        >
+          <PlusOutlined aria-hidden className={styles.icon} />
+          <span className={styles.text}>
+            <span className={styles.name}>{t.new_project}</span>
+            <span className={styles.description}>{t.start.new_project_description}</span>
+          </span>
+        </button>
+        <button className={styles.card} id="welcome-open-file" onClick={funcs.importImage} type="button">
+          <FolderOpenOutlined aria-hidden className={styles.icon} />
+          <span className={styles.text}>
+            <span className={styles.name}>{tMenu.open}</span>
+            <span className={styles.description}>{t.start.open_description}</span>
+          </span>
+        </button>
+        {!hasMachine && (
+          <button
+            className={classNames(styles.card, styles.notice)}
+            id="welcome-connect-machine"
+            onClick={() => {
+              window.location.hash = hashMap.machineSetup;
+            }}
+            type="button"
+          >
+            <ApiOutlined aria-hidden className={styles.icon} />
+            <span className={styles.text}>
+              <span className={styles.name}>{t.start.connect_machine}</span>
+              <span className={styles.description}>{t.start.connect_machine_description}</span>
+            </span>
+          </button>
+        )}
+      </div>
+    </section>
+  );
+};
+
+export default StartSection;

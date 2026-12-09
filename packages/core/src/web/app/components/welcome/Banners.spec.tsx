@@ -46,7 +46,7 @@ describe('test Banners', () => {
 
     expect(banners).toBeInTheDocument();
 
-    jest.advanceTimersByTime(3000);
+    jest.advanceTimersByTime(7000);
     expect(banners).toHaveStyle('right: 200%');
   });
 
@@ -88,14 +88,41 @@ describe('test Banners', () => {
     const { container } = render(<Banners banners={mockBanners} />);
     const banners = container.querySelector('.banners');
 
-    jest.advanceTimersByTime(3000);
+    jest.advanceTimersByTime(7000);
     expect(banners).toHaveStyle('right: 200%');
-    jest.advanceTimersByTime(3500);
+    jest.advanceTimersByTime(7500);
     expect(banners).toHaveStyle('right: 300%');
-    jest.advanceTimersByTime(3500);
+    jest.advanceTimersByTime(7500);
     expect(banners).toHaveStyle('right: 400%');
-    jest.advanceTimersByTime(3500);
+    jest.advanceTimersByTime(7500);
     expect(banners).toHaveStyle('right: 200%');
+  });
+
+  test('should hold the current banner while it is hovered or focused', () => {
+    const { container } = render(<Banners banners={mockBanners} />);
+    const carousel = container.firstElementChild!;
+    const banners = container.querySelector('.banners');
+
+    fireEvent.mouseEnter(carousel);
+    jest.advanceTimersByTime(20000);
+    expect(banners).not.toHaveStyle('right: 200%');
+
+    fireEvent.mouseLeave(carousel);
+    jest.advanceTimersByTime(7000);
+    expect(banners).toHaveStyle('right: 200%');
+  });
+
+  test('should open the banner link and keep the copies out of the tab order', () => {
+    const { container } = render(<Banners banners={mockBanners} />);
+    const links = container.querySelectorAll('a');
+
+    expect(links).toHaveLength(5);
+    expect(links[0]).toHaveAttribute('tabindex', '-1');
+    expect(links[4]).toHaveAttribute('tabindex', '-1');
+    expect(links[1]).not.toHaveAttribute('tabindex');
+
+    fireEvent.click(links[1]);
+    expect(mockOpen).toHaveBeenCalledWith('url-1');
   });
 
   it('should render correctly in mobile', () => {

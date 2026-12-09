@@ -3,9 +3,13 @@
 exports[`test Banners should render correctly 1`] = `
 <div>
   <div
+    aria-label="News and offers"
+    aria-roledescription="carousel"
     class="container"
+    role="group"
   >
     <button
+      aria-label="Previous"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-circle ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-icon-only prev"
       type="button"
     >
@@ -34,6 +38,7 @@ exports[`test Banners should render correctly 1`] = `
       </span>
     </button>
     <button
+      aria-label="Next"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-circle ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-icon-only next"
       type="button"
     >
@@ -65,40 +70,88 @@ exports[`test Banners should render correctly 1`] = `
       class="banners"
     >
       <div
+        aria-hidden="true"
         class="banner"
       >
-        <img
-          src="desktop-image-3.png"
-        />
+        <a
+          href="url-3"
+          tabindex="-1"
+        >
+          <img
+            alt="News and offers, 3 of 3"
+            draggable="false"
+            src="desktop-image-3.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="desktop-image-1.png"
-        />
+        <a
+          href="url-1"
+        >
+          <img
+            alt="News and offers, 1 of 3"
+            draggable="false"
+            src="desktop-image-1.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="desktop-image-2.png"
-        />
+        <a
+          href="url-2"
+        >
+          <img
+            alt="News and offers, 2 of 3"
+            draggable="false"
+            src="desktop-image-2.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="desktop-image-3.png"
-        />
+        <a
+          href="url-3"
+        >
+          <img
+            alt="News and offers, 3 of 3"
+            draggable="false"
+            src="desktop-image-3.png"
+          />
+        </a>
       </div>
       <div
+        aria-hidden="true"
         class="banner"
       >
-        <img
-          src="desktop-image-1.png"
-        />
+        <a
+          href="url-1"
+          tabindex="-1"
+        >
+          <img
+            alt="News and offers, 1 of 3"
+            draggable="false"
+            src="desktop-image-1.png"
+          />
+        </a>
       </div>
+    </div>
+    <div
+      aria-hidden="true"
+      class="dots"
+    >
+      <span
+        class="dot active"
+      />
+      <span
+        class="dot"
+      />
+      <span
+        class="dot"
+      />
     </div>
   </div>
 </div>
@@ -107,9 +160,13 @@ exports[`test Banners should render correctly 1`] = `
 exports[`test Banners should render correctly in mobile 1`] = `
 <div>
   <div
+    aria-label="News and offers"
+    aria-roledescription="carousel"
     class="container"
+    role="group"
   >
     <button
+      aria-label="Previous"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-circle ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-icon-only prev"
       type="button"
     >
@@ -138,6 +195,7 @@ exports[`test Banners should render correctly in mobile 1`] = `
       </span>
     </button>
     <button
+      aria-label="Next"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-circle ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-icon-only next"
       type="button"
     >
@@ -169,40 +227,88 @@ exports[`test Banners should render correctly in mobile 1`] = `
       class="banners"
     >
       <div
+        aria-hidden="true"
         class="banner"
       >
-        <img
-          src="mobile-image-3.png"
-        />
+        <a
+          href="url-3"
+          tabindex="-1"
+        >
+          <img
+            alt="News and offers, 3 of 3"
+            draggable="false"
+            src="mobile-image-3.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="mobile-image-1.png"
-        />
+        <a
+          href="url-1"
+        >
+          <img
+            alt="News and offers, 1 of 3"
+            draggable="false"
+            src="mobile-image-1.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="mobile-image-2.png"
-        />
+        <a
+          href="url-2"
+        >
+          <img
+            alt="News and offers, 2 of 3"
+            draggable="false"
+            src="mobile-image-2.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="mobile-image-3.png"
-        />
+        <a
+          href="url-3"
+        >
+          <img
+            alt="News and offers, 3 of 3"
+            draggable="false"
+            src="mobile-image-3.png"
+          />
+        </a>
       </div>
       <div
+        aria-hidden="true"
         class="banner"
       >
-        <img
-          src="mobile-image-1.png"
-        />
+        <a
+          href="url-1"
+          tabindex="-1"
+        >
+          <img
+            alt="News and offers, 1 of 3"
+            draggable="false"
+            src="mobile-image-1.png"
+          />
+        </a>
       </div>
+    </div>
+    <div
+      aria-hidden="true"
+      class="dots"
+    >
+      <span
+        class="dot active"
+      />
+      <span
+        class="dot"
+      />
+      <span
+        class="dot"
+      />
     </div>
   </div>
 </div>
@@ -211,7 +317,10 @@ exports[`test Banners should render correctly in mobile 1`] = `
 exports[`test Banners should render correctly with only one banner 1`] = `
 <div>
   <div
+    aria-label="News and offers"
+    aria-roledescription="carousel"
     class="container"
+    role="group"
   >
     <div
       class="banners"
@@ -219,23 +328,41 @@ exports[`test Banners should render correctly with only one banner 1`] = `
       <div
         class="banner"
       >
-        <img
-          src="desktop-image-1.png"
-        />
+        <a
+          href="url-1"
+        >
+          <img
+            alt="News and offers, 1 of 1"
+            draggable="false"
+            src="desktop-image-1.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="desktop-image-1.png"
-        />
+        <a
+          href="url-1"
+        >
+          <img
+            alt="News and offers, 1 of 1"
+            draggable="false"
+            src="desktop-image-1.png"
+          />
+        </a>
       </div>
       <div
         class="banner"
       >
-        <img
-          src="desktop-image-1.png"
-        />
+        <a
+          href="url-1"
+        >
+          <img
+            alt="News and offers, 1 of 1"
+            draggable="false"
+            src="desktop-image-1.png"
+          />
+        </a>
       </div>
     </div>
   </div>

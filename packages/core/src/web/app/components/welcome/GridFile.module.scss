@@ -31,6 +31,28 @@
       font-size: 11px;
     }
 
+    .action {
+      margin-top: 4px;
+      height: 32px;
+      padding: 0 16px;
+      border: 1px solid #333333;
+      border-radius: 8px;
+      background-color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      color: #333333;
+      cursor: pointer;
+
+      &:hover {
+        background-color: #f0f0f0;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #1890ff;
+        outline-offset: 2px;
+      }
+    }
+
     &.button {
       cursor: pointer;
       border: 1px solid #e0e0e0;

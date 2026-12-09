@@ -93,11 +93,13 @@ exports[`test Welcome should render correctly 1`] = `
         class="sidebar"
       >
         <mock-user-info />
-        <div
+        <nav
           class="menu"
         >
-          <div
+          <button
+            aria-current="page"
             class="menu-item active"
+            type="button"
           >
             <span
               aria-label="folder-open"
@@ -120,9 +122,10 @@ exports[`test Welcome should render correctly 1`] = `
             </span>
              
             Recent Files
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="cloud"
@@ -145,9 +148,10 @@ exports[`test Welcome should render correctly 1`] = `
             </span>
              
             My Cloud
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="like"
@@ -170,9 +174,10 @@ exports[`test Welcome should render correctly 1`] = `
             </span>
              
             Follow Us
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="question-circle"
@@ -198,27 +203,30 @@ exports[`test Welcome should render correctly 1`] = `
             </span>
              
             Help Center
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <svgr-url
               class="book-icon"
             />
              
             FLUX 101
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <svgr-url
               class="beamy-icon"
             />
              
             Beamy
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               class="anticon dmkt-icon"
@@ -256,8 +264,8 @@ exports[`test Welcome should render correctly 1`] = `
             </span>
              
             Design Market
-          </div>
-        </div>
+          </button>
+        </nav>
         <div
           class="cta"
         >
@@ -297,6 +305,7 @@ exports[`test Welcome should render correctly 1`] = `
       <div
         class="main"
       >
+        <mock-start-section />
         <mock-banners
           banners=""
         />
@@ -404,11 +413,12 @@ exports[`test Welcome should render correctly 2`] = `
         class="sidebar"
       >
         <mock-user-info />
-        <div
+        <nav
           class="menu"
         >
-          <div
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="folder-open"
@@ -431,9 +441,10 @@ exports[`test Welcome should render correctly 2`] = `
             </span>
              
             Recent Files
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="cloud"
@@ -456,9 +467,10 @@ exports[`test Welcome should render correctly 2`] = `
             </span>
              
             My Cloud
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="like"
@@ -481,9 +493,10 @@ exports[`test Welcome should render correctly 2`] = `
             </span>
              
             Follow Us
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="question-circle"
@@ -509,27 +522,31 @@ exports[`test Welcome should render correctly 2`] = `
             </span>
              
             Help Center
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <svgr-url
               class="book-icon"
             />
              
             FLUX 101
-          </div>
-          <div
+          </button>
+          <button
+            aria-current="page"
             class="menu-item active"
+            type="button"
           >
             <svgr-url
               class="beamy-icon"
             />
              
             Beamy
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               class="anticon dmkt-icon"
@@ -567,8 +584,8 @@ exports[`test Welcome should render correctly 2`] = `
             </span>
              
             Design Market
-          </div>
-        </div>
+          </button>
+        </nav>
         <div
           class="cta"
         >
@@ -980,6 +997,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
       <div
         class="main"
       >
+        <mock-start-section />
         <div
           class="recent-files"
         >
@@ -1452,11 +1470,13 @@ exports[`test Welcome should render correctly in web 1`] = `
         class="sidebar"
       >
         <mock-user-info />
-        <div
+        <nav
           class="menu"
         >
-          <div
+          <button
+            aria-current="page"
             class="menu-item active"
+            type="button"
           >
             <span
               aria-label="cloud"
@@ -1479,9 +1499,10 @@ exports[`test Welcome should render correctly in web 1`] = `
             </span>
              
             My Cloud
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="like"
@@ -1504,9 +1525,10 @@ exports[`test Welcome should render correctly in web 1`] = `
             </span>
              
             Follow Us
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="question-circle"
@@ -1532,27 +1554,30 @@ exports[`test Welcome should render correctly in web 1`] = `
             </span>
              
             Help Center
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <svgr-url
               class="book-icon"
             />
              
             FLUX 101
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <svgr-url
               class="beamy-icon"
             />
              
             Beamy
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               class="anticon dmkt-icon"
@@ -1590,8 +1615,8 @@ exports[`test Welcome should render correctly in web 1`] = `
             </span>
              
             Design Market
-          </div>
-        </div>
+          </button>
+        </nav>
         <div
           class="cta"
         >
@@ -1631,6 +1656,7 @@ exports[`test Welcome should render correctly in web 1`] = `
       <div
         class="main"
       >
+        <mock-start-section />
         <mock-banners
           banners=""
         />
@@ -1731,11 +1757,12 @@ exports[`test Welcome should render correctly in web 2`] = `
         class="sidebar"
       >
         <mock-user-info />
-        <div
+        <nav
           class="menu"
         >
-          <div
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="cloud"
@@ -1758,9 +1785,10 @@ exports[`test Welcome should render correctly in web 2`] = `
             </span>
              
             My Cloud
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="like"
@@ -1783,9 +1811,10 @@ exports[`test Welcome should render correctly in web 2`] = `
             </span>
              
             Follow Us
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               aria-label="question-circle"
@@ -1811,27 +1840,31 @@ exports[`test Welcome should render correctly in web 2`] = `
             </span>
              
             Help Center
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <svgr-url
               class="book-icon"
             />
              
             FLUX 101
-          </div>
-          <div
+          </button>
+          <button
+            aria-current="page"
             class="menu-item active"
+            type="button"
           >
             <svgr-url
               class="beamy-icon"
             />
              
             Beamy
-          </div>
-          <div
+          </button>
+          <button
             class="menu-item"
+            type="button"
           >
             <span
               class="anticon dmkt-icon"
@@ -1869,8 +1902,8 @@ exports[`test Welcome should render correctly in web 2`] = `
             </span>
              
             Design Market
-          </div>
-        </div>
+          </button>
+        </nav>
         <div
           class="cta"
         >

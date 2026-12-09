@@ -1,0 +1,144 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`test StartSection should offer a new project, opening a file and connecting a machine 1`] = `
+<div>
+  <section
+    aria-labelledby="welcome-start-title"
+    class="container"
+  >
+    <h2
+      class="title"
+      id="welcome-start-title"
+    >
+      Start
+    </h2>
+    <div
+      class="cards"
+    >
+      <button
+        class="card primary"
+        id="welcome-new-project"
+        type="button"
+      >
+        <span
+          aria-hidden="true"
+          aria-label="plus"
+          class="anticon anticon-plus icon"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="plus"
+            fill="currentColor"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M482 152h60q8 0 8 8v704q0 8-8 8h-60q-8 0-8-8V160q0-8 8-8z"
+            />
+            <path
+              d="M192 474h672q8 0 8 8v60q0 8-8 8H160q-8 0-8-8v-60q0-8 8-8z"
+            />
+          </svg>
+        </span>
+        <span
+          class="text"
+        >
+          <span
+            class="name"
+          >
+            New Project
+          </span>
+          <span
+            class="description"
+          >
+            Start from a blank canvas.
+          </span>
+        </span>
+      </button>
+      <button
+        class="card"
+        id="welcome-open-file"
+        type="button"
+      >
+        <span
+          aria-hidden="true"
+          aria-label="folder-open"
+          class="anticon anticon-folder-open icon"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="folder-open"
+            fill="currentColor"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M928 444H820V330.4c0-17.7-14.3-32-32-32H473L355.7 186.2a8.15 8.15 0 00-5.5-2.2H96c-17.7 0-32 14.3-32 32v592c0 17.7 14.3 32 32 32h698c13 0 24.8-7.9 29.7-20l134-332c1.5-3.8 2.3-7.9 2.3-12 0-17.7-14.3-32-32-32zM136 256h188.5l119.6 114.4H748V444H238c-13 0-24.8 7.9-29.7 20L136 643.2V256zm635.3 512H159l103.3-256h612.4L771.3 768z"
+            />
+          </svg>
+        </span>
+        <span
+          class="text"
+        >
+          <span
+            class="name"
+          >
+            Open
+          </span>
+          <span
+            class="description"
+          >
+            Open a Beam Studio file, an image or a vector file.
+          </span>
+        </span>
+      </button>
+      <button
+        class="card notice"
+        id="welcome-connect-machine"
+        type="button"
+      >
+        <span
+          aria-hidden="true"
+          aria-label="api"
+          class="anticon anticon-api icon"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="api"
+            fill="currentColor"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M917.7 148.8l-42.4-42.4c-1.6-1.6-3.6-2.3-5.7-2.3s-4.1.8-5.7 2.3l-76.1 76.1a199.27 199.27 0 00-112.1-34.3c-51.2 0-102.4 19.5-141.5 58.6L432.3 308.7a8.03 8.03 0 000 11.3L704 591.7c1.6 1.6 3.6 2.3 5.7 2.3 2 0 4.1-.8 5.7-2.3l101.9-101.9c68.9-69 77-175.7 24.3-253.5l76.1-76.1c3.1-3.2 3.1-8.3 0-11.4zM769.1 441.7l-59.4 59.4-186.8-186.8 59.4-59.4c24.9-24.9 58.1-38.7 93.4-38.7 35.3 0 68.4 13.7 93.4 38.7 24.9 24.9 38.7 58.1 38.7 93.4 0 35.3-13.8 68.4-38.7 93.4zm-190.2 105a8.03 8.03 0 00-11.3 0L501 613.3 410.7 523l66.7-66.7c3.1-3.1 3.1-8.2 0-11.3L441 408.6a8.03 8.03 0 00-11.3 0L363 475.3l-43-43a7.85 7.85 0 00-5.7-2.3c-2 0-4.1.8-5.7 2.3L206.8 534.2c-68.9 69-77 175.7-24.3 253.5l-76.1 76.1a8.03 8.03 0 000 11.3l42.4 42.4c1.6 1.6 3.6 2.3 5.7 2.3s4.1-.8 5.7-2.3l76.1-76.1c33.7 22.9 72.9 34.3 112.1 34.3 51.2 0 102.4-19.5 141.5-58.6l101.9-101.9c3.1-3.1 3.1-8.2 0-11.3l-43-43 66.7-66.7c3.1-3.1 3.1-8.2 0-11.3l-36.6-36.2zM441.7 769.1a131.32 131.32 0 01-93.4 38.7c-35.3 0-68.4-13.7-93.4-38.7a131.32 131.32 0 01-38.7-93.4c0-35.3 13.7-68.4 38.7-93.4l59.4-59.4 186.8 186.8-59.4 59.4z"
+            />
+          </svg>
+        </span>
+        <span
+          class="text"
+        >
+          <span
+            class="name"
+          >
+            Connect a Machine
+          </span>
+          <span
+            class="description"
+          >
+            No machine is set up yet. It takes about 2 minutes.
+          </span>
+        </span>
+      </button>
+    </div>
+  </section>
+</div>
+`;

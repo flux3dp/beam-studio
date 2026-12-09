@@ -1,0 +1,91 @@
+.container {
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #1f1f1f;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 12px 20px;
+  border: 1px solid #cecece;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #1f1f1f;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: #1890ff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    outline: none;
+  }
+
+  .icon {
+    flex: 0 0 auto;
+    font-size: 24px;
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .name {
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 700;
+  }
+
+  .description {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #595959;
+  }
+
+  // The one filled card: the action most people open the app for
+  &.primary {
+    border-color: #f8d464;
+    background-color: #f8d464;
+
+    .description {
+      color: #4d3f08;
+    }
+
+    &:hover,
+    &:focus-visible {
+      border-color: #1f1f1f;
+    }
+  }
+
+  // Shown only while no machine is set up
+  &.notice {
+    border-style: dashed;
+    background-color: #f5faff;
+  }
+
+  @media screen and (max-width: 600px) {
+    min-height: 64px;
+    padding: 8px 16px;
+  }
+}

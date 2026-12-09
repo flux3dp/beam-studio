@@ -2,6 +2,7 @@ import React, { use, useMemo } from 'react';
 
 import { CloudOutlined } from '@ant-design/icons';
 
+import dialogCaller from '@core/app/actions/dialog-caller';
 import GridFile from '@core/app/components/dialogs/myCloud/GridFile';
 import GridPlaceholder from '@core/app/components/welcome/GridPlaceholder';
 import { MyCloudContext, MyCloudProvider } from '@core/app/contexts/MyCloudContext';
@@ -16,13 +17,19 @@ interface Props {
 
 const MyCloudContent = ({ user }: Props) => {
   const { files, setSelectedId } = use(MyCloudContext);
-  const { my_cloud: t } = useI18n();
+  const {
+    my_cloud: t,
+    topbar: { menu: tMenu },
+  } = useI18n();
 
   const content = useMemo(() => {
     if (!user) {
       return (
         <div className={styles.grids}>
-          <GridPlaceholder placeholder={t.not_login_title} />
+          <GridPlaceholder
+            action={{ label: tMenu.login_or_register, onClick: () => dialogCaller.showLoginDialog() }}
+            placeholder={t.not_login_title}
+          />
         </div>
       );
     }
@@ -46,8 +53,7 @@ const MyCloudContent = ({ user }: Props) => {
         ))}
       </div>
     );
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [files, user]);
+  }, [files, user, t, tMenu]);
 
   return (
     <div>

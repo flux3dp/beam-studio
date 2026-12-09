@@ -11,6 +11,7 @@ jest.mock('@core/app/contexts/MyCloudContext', () => ({
   MyCloudProvider: ({ children }) => <MyCloudContext value={mockContext.value}>{children}</MyCloudContext>,
 }));
 
+jest.mock('@core/app/actions/dialog-caller', () => ({ showLoginDialog: jest.fn() }));
 jest.mock('@core/app/components/dialogs/myCloud/GridFile', () => 'mock-grid-file');
 jest.mock('@core/app/components/welcome/GridPlaceholder', () => 'mock-grid-placeholder');
 

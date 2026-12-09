@@ -18,6 +18,7 @@ import Tabs from '@core/app/components/beambox/TopBar/tabs/Tabs';
 import Chat from '@core/app/components/Chat';
 import type { IBanner } from '@core/app/components/welcome/Banners';
 import Banners from '@core/app/components/welcome/Banners';
+import StartSection from '@core/app/components/welcome/StartSection';
 import TabFlux101 from '@core/app/components/welcome/TabFlux101';
 import TabFollowUs from '@core/app/components/welcome/TabFollowUs';
 import TabHelpCenter from '@core/app/components/welcome/TabHelpCenter';
@@ -273,17 +274,19 @@ const Welcome = (): ReactNode => {
               )}
             </CapsuleTabs>
           ) : (
-            <div className={styles.menu}>
+            <nav className={styles.menu}>
               {menuItems.map((item) => (
-                <div
+                <button
+                  aria-current={activeKey === item.key ? 'page' : undefined}
                   className={classNames(styles['menu-item'], { [styles.active]: activeKey === item.key })}
                   key={item.key}
                   onClick={() => onChangeActiveKey(item.key)}
+                  type="button"
                 >
                   {item.icon} {item.label}
-                </div>
+                </button>
               ))}
-            </div>
+            </nav>
           )}
           {!isMobile && defaultShopBanner && (
             <div className={styles.cta}>
@@ -299,6 +302,7 @@ const Welcome = (): ReactNode => {
           )}
         </div>
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
+          {!isFullTab && <StartSection />}
           {!isFullTab && !isMobile && <Banners banners={banners} />}
           <div className={styles[activeKey]}>{contents[activeKey]}</div>
           {!isFullTab && isMobile && <Banners banners={banners} />}
