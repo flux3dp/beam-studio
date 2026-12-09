@@ -126,6 +126,7 @@ jest.mock('@core/app/svgedit/symbolDef/convertToSymbol', () => ({
 jest.mock('@core/app/svgedit/symbolDef/convertCheck', () => ({
   getConvertBlockReason: (...args) => mockGetConvertBlockReason(...args),
 }));
+jest.mock('@core/app/svgedit/symbolDef/editMode/session', () => ({ enterSymbolEditMode: jest.fn() }));
 jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({
   unlinkSelectedSymbols: (...args) => mockUnlinkSelectedSymbols(...args),
 }));

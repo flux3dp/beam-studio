@@ -25,8 +25,10 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import { autoFit } from '@core/app/svgedit/operations/autoFit';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import selectionManager from '@core/app/svgedit/selection';
+import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
 import { getConvertBlockReason } from '@core/app/svgedit/symbolDef/convertCheck';
 import { convertSelectedToSymbol, getConvertBlockMessage } from '@core/app/svgedit/symbolDef/convertToSymbol';
+import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
 import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
 import { unlinkSelectedSymbols } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import textEdit from '@core/app/svgedit/text/textedit';
@@ -588,6 +590,14 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
   const renderSymbolInstanceActions = (): Section[] => [
     {
       buttons: [
+        renderButtons(
+          'edit_symbol',
+          tSymbol.edit,
+          () => enterSymbolEditMode(elem.getAttribute(SymbolAttr.ref)!, elem as SVGGElement),
+          <ActionPanelIcons.EditPath />,
+          <ActionPanelIcons.EditPathMobile />,
+          { isFullLine: true },
+        ),
         renderArrayButton(),
         renderButtons(
           'unlink_symbol',

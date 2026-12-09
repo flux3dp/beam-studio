@@ -17,6 +17,9 @@ import TutorialConstants from '@core/app/constants/tutorial-constants';
 import { getMouseMode, setCursor, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
+import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
+import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { setupPreviewMode } from '@core/helpers/device/camera/previewMode';
@@ -1471,7 +1474,9 @@ const dblClick = (evt: MouseEvent) => {
   const { tagName } = mouseTarget;
 
   if (!['preview_color', 'text', 'textedit'].includes(currentMode)) {
-    if (tagName === 'text') {
+    if (isSymbolInstance(mouseTarget)) {
+      enterSymbolEditMode(mouseTarget.getAttribute(SymbolAttr.ref)!, mouseTarget);
+    } else if (tagName === 'text') {
       if (isParamsLabel(mouseTarget)) {
         // A params label renders its layer's params, editing it by hand would be overwritten
         renderParamsLabel(mouseTarget as SVGTextElement);

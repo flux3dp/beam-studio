@@ -3021,6 +3021,13 @@ export interface ILang {
     no_webgl: string;
   };
   symbol: {
+    applied: string;
+    apply: string;
+    apply_empty: string;
+    apply_multi_layer: string;
+    applying: string;
+    cancel_edit: string;
+    continue_editing: string;
     convert_to_symbol: string;
     default_name: string;
     delete: string;
@@ -3028,9 +3035,14 @@ export interface ILang {
     disabled_contains_symbol: string;
     disabled_multi_layer: string;
     disabled_pass_through: string;
+    discard: string;
+    edit: string;
+    edit_mode_blocked: string;
+    editing_banner: string;
     file_symbols: string;
     insert: string;
     instance_count: string;
+    leave_confirm: string;
     name_caption: string;
     no_symbols: string;
     unlink: string;

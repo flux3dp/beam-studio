@@ -1,0 +1,232 @@
+const mockAddCommandToHistory = jest.fn();
+const mockStash = jest.fn();
+const mockRestore = jest.fn();
+const mockGetUndoStackSize = jest.fn();
+const mockUndo = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: any[]) => mockAddCommandToHistory(...args),
+  getUndoStackSize: () => mockGetUndoStackSize(),
+  restore: (...args: any[]) => mockRestore(...args),
+  stash: () => mockStash(),
+  undo: () => mockUndo(),
+}));
+
+const mockSetHasUnsavedChanges = jest.fn();
+
+jest.mock('@core/app/svgedit/currentFileManager', () => ({
+  getHasUnsavedChanges: () => false,
+  setHasUnsavedChanges: (...args: any[]) => mockSetHasUnsavedChanges(...args),
+}));
+
+const mockCreateLayer = jest.fn();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  createLayer: (...args: any[]) => mockCreateLayer(...args),
+  getAllLayers: () =>
+    Array.from(document.querySelectorAll('#svgcontent > g.layer')).map((group) => ({ getGroup: () => group })),
+  getCurrentLayerName: () => 'Cut',
+  getLayerElementByName: (name: string) =>
+    Array.from(document.querySelectorAll('#svgcontent > g.layer')).find(
+      (group) => group.querySelector('title')?.textContent === name,
+    ) ?? null,
+  hasLayer: () => true,
+  resync: jest.fn(),
+  setCurrentLayer: jest.fn(),
+}));
+
+const mockMoveElements = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/move', () => ({
+  moveElements: (...args: any[]) => mockMoveElements(...args),
+}));
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn(), ungroupAllTempGroup: jest.fn() }));
+jest.mock('@core/app/svgedit/transform/transformlist', () => ({
+  getTransformList: (elem: Element) => ({ elem, numberOfItems: elem.getAttribute('transform') ? 1 : 0 }),
+}));
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
+const mockUpdateLayerColor = jest.fn();
+
+jest.mock(
+  '@core/helpers/color/updateLayerColor',
+  () =>
+    (...args: any[]) =>
+      mockUpdateLayerColor(...args),
+);
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  MessageLevel: { INFO: 3, SUCCESS: 1 },
+  openMessage: (...args: any[]) => mockOpenMessage(...args),
+}));
+jest.mock('@core/app/actions/progress-caller', () => ({
+  openSteppingProgress: jest.fn(),
+  popById: jest.fn(),
+  update: jest.fn(),
+}));
+jest.mock('../fileSymbols', () => ({ getViewCenter: () => ({ x: 500, y: 600 }) }));
+
+let mockIdCount = 0;
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (cb: any) =>
+    cb({
+      Canvas: {
+        call: jest.fn(),
+        getCurrentDrawing: () => ({
+          copyElem: (elem: Element) => {
+            const copy = elem.cloneNode(true) as Element;
+
+            mockIdCount += 1;
+            copy.id = `copy_${mockIdCount}`;
+
+            return copy;
+          },
+        }),
+      },
+    }),
+}));
+
+import { applySymbolEdit, cancelSymbolEdit, enterSymbolEditMode, isSymbolEditDirty } from './session';
+import { isSymbolEditing, useSymbolEditStore } from './store';
+
+const layerContentIds = (name: string): string[] =>
+  Array.from(
+    Array.from(document.querySelectorAll('#svgcontent > g.layer')).find(
+      (group) => group.querySelector('title')?.textContent === name,
+    )!.children,
+  )
+    .filter((child) => child.tagName !== 'title')
+    .map((child) => child.id);
+
+describe('symbol edit session', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIdCount = 0;
+    mockStash.mockReturnValue({ pointer: 3, stack: ['main'] });
+    mockGetUndoStackSize.mockReturnValue(0);
+    mockUndo.mockReturnValue(false);
+    window.svgedit.math = {
+      transformListToTransform: (tlist: { elem: Element }) => {
+        const [, x, y] = /translate\(([-\d.]+),([-\d.]+)\)/.exec(tlist.elem.getAttribute('transform')!)!;
+
+        return { matrix: { e: Number(x), f: Number(y) } };
+      },
+    } as any;
+    window.svgedit.transformlist = { removeElementFromListMap: jest.fn() } as any;
+    document.body.innerHTML = `
+      <svg id="svgcanvas">
+        <svg id="svg_defs"><defs>
+          <symbol id="s1" data-symbol-def="def-a" data-symbol-name="Badge">
+            <g data-symbol-layer="Cut"><rect id="d1" /></g>
+          </symbol>
+        </defs></svg>
+        <svg id="svgcontent">
+          <g class="layer" data-color="#f00"><title>Cut</title>
+            <rect id="other" />
+            <g id="inst" data-symbol-instance="i1" data-symbol-ref="def-a" transform="translate(100,200)"><rect /></g>
+          </g>
+          <g class="layer"><title>Engrave</title><path id="path" /></g>
+        </svg>
+      </svg>
+    `;
+  });
+
+  afterEach(() => {
+    if (isSymbolEditing()) cancelSymbolEdit();
+  });
+
+  test('enter sets the canvas aside and lays the definition out at the instance base point', () => {
+    const instance = document.getElementById('inst') as unknown as SVGGElement;
+
+    expect(enterSymbolEditMode('def-a', instance)).toBe(true);
+    expect(layerContentIds('Cut')).toEqual(['copy_1']);
+    expect(layerContentIds('Engrave')).toEqual([]);
+    expect(mockMoveElements).toHaveBeenCalledWith(
+      [100],
+      [200],
+      [expect.objectContaining({ id: 'copy_1' })],
+      false,
+      true,
+    );
+    expect(mockStash).toHaveBeenCalledTimes(1);
+    expect(useSymbolEditStore.getState().info).toEqual({ defId: 'def-a', name: 'Badge' });
+    expect(document.getElementById('symbol_base_point')).toBeNull(); // no #canvasBackground here
+    expect(enterSymbolEditMode('def-a')).toBe(false);
+  });
+
+  test('enter without instance uses the view center; unknown definitions are ignored', () => {
+    expect(enterSymbolEditMode('missing')).toBe(false);
+    expect(enterSymbolEditMode('def-a')).toBe(true);
+    expect(mockMoveElements).toHaveBeenCalledWith([500], [600], expect.any(Array), false, true);
+  });
+
+  test('cancel undoes the edit and puts everything back', () => {
+    enterSymbolEditMode('def-a');
+
+    const cut = document.querySelector('#svgcontent > g.layer')!;
+
+    cut.setAttribute('data-color', '#0f0');
+    expect(isSymbolEditDirty()).toBe(true);
+
+    cancelSymbolEdit();
+
+    expect(mockUndo).toHaveBeenCalled();
+    expect(cut.getAttribute('data-color')).toBe('#f00');
+    expect(mockUpdateLayerColor).toHaveBeenCalledWith(cut);
+    expect(layerContentIds('Cut')).toEqual(['other', 'inst']);
+    expect(layerContentIds('Engrave')).toEqual(['path']);
+    expect(mockRestore).toHaveBeenCalledWith({ pointer: 3, stack: ['main'] });
+    expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(false);
+    expect(isSymbolEditing()).toBe(false);
+  });
+
+  test('apply rewrites the definition and rebuilds the instances in one history step', async () => {
+    enterSymbolEditMode('def-a');
+
+    const cut = document.querySelector('#svgcontent > g.layer')!;
+    const added = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+
+    added.id = 'new';
+    cut.appendChild(added);
+
+    await expect(applySymbolEdit()).resolves.toBe(true);
+
+    const defLayerGroups = document.querySelectorAll('#s1 > g');
+
+    expect(defLayerGroups).toHaveLength(1);
+    expect(Array.from(defLayerGroups[0].children).map((child) => child.id)).toEqual(['copy_1', 'new']);
+    expect(mockMoveElements).toHaveBeenLastCalledWith([-500, -500], [-600, -600], expect.any(Array), false, true);
+
+    const instance = document.querySelector('#svgcontent [data-symbol-instance="i1"]')!;
+
+    expect(instance.getAttribute('transform')).toBe('translate(100,200)');
+    expect(instance.children).toHaveLength(2);
+    expect(layerContentIds('Cut')).toEqual(['other', 'inst']);
+    expect(mockRestore).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory.mock.calls[0][0].getText()).toBe('Edit Symbol');
+    expect(isSymbolEditing()).toBe(false);
+  });
+
+  test('apply refuses an empty symbol and content on several layers', async () => {
+    enterSymbolEditMode('def-a');
+    document.getElementById('copy_1')!.remove();
+
+    await expect(applySymbolEdit()).resolves.toBe(false);
+    expect(isSymbolEditing()).toBe(true);
+
+    const engrave = document.querySelectorAll('#svgcontent > g.layer')[1];
+    const cut = document.querySelectorAll('#svgcontent > g.layer')[0];
+
+    engrave.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+    cut.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect'));
+
+    await expect(applySymbolEdit()).resolves.toBe(false);
+    expect(isSymbolEditing()).toBe(true);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockOpenMessage).toHaveBeenCalledTimes(2);
+  });
+});

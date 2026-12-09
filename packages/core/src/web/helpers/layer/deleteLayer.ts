@@ -4,6 +4,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 
 import i18n from '../i18n';
@@ -34,6 +35,8 @@ export const deleteLayerByName = (
 };
 
 export const deleteLayers = (layerNames: string[]): void => {
+  if (blockedBySymbolEdit()) return;
+
   const batchCmd: IBatchCommand = new BatchCommand('Delete Layer(s)');
 
   selectionManager.clearSelection();

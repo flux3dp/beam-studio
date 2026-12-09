@@ -11,6 +11,7 @@ import { isMobile } from '@core/app/stores/screenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -131,6 +132,8 @@ class LayerPanel extends React.PureComponent<Props, State> {
   };
 
   renameLayer = (): void => {
+    if (blockedBySymbolEdit()) return;
+
     const oldName = layerManager.getCurrentLayerName()!;
     const lang = i18n.lang.beambox.right_panel.layer_panel;
 

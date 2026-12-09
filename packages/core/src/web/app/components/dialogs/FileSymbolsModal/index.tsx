@@ -9,6 +9,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
+import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
 import { deleteSymbolDef, insertSymbolInstance } from '@core/app/svgedit/symbolDef/fileSymbols';
 import { countInstances, getSymbolDefs, getSymbolName } from '@core/app/svgedit/symbolDef/getters';
 import { unlinkAllInstancesOf } from '@core/app/svgedit/symbolDef/unlinkSymbol';
@@ -59,6 +60,11 @@ const FileSymbolsModal = ({ onClose }: FileSymbolsModalProps): React.JSX.Element
   const refresh = useCallback(() => setRows(readRows()), []);
 
   useNewShortcutsScope();
+
+  const edit = ({ id }: SymbolRow) => {
+    onClose();
+    enterSymbolEditMode(id);
+  };
 
   const insert = ({ id }: SymbolRow) => {
     const res = insertSymbolInstance(id);
@@ -112,6 +118,9 @@ const FileSymbolsModal = ({ onClose }: FileSymbolsModalProps): React.JSX.Element
           renderItem={(row) => (
             <List.Item
               actions={[
+                <Button key="edit" onClick={() => edit(row)} size="small" type="link">
+                  {t.edit}
+                </Button>,
                 <Button key="insert" onClick={() => insert(row)} size="small" type="link">
                   {t.insert}
                 </Button>,

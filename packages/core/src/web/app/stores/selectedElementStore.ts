@@ -4,6 +4,7 @@ import { subscribeWithSelector } from 'zustand/middleware';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { getWholeGroupId } from '@core/app/svgedit/group/crossLayerGroup';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
 import { isFitText, isParamsLabel } from '@core/app/svgedit/text/textedit/getters';
 import type { ILang } from '@core/interfaces/ILang';
@@ -133,7 +134,9 @@ export const getDerivedData = (
   // button or the context menu, which follow canUngroup (docs/prd/symbol.md §5.4)
   state.canUngroupOrDisassemble = state.canUngroup || nodeCategory === 'use' || nodeType === 'symbol_instance';
   // whether the button is offered; whether this selection qualifies is getConvertBlockReason's call
-  state.canConvertToSymbol = !['no_selection', 'stl', 'stl_multi', 'symbol_instance'].includes(nodeType);
+  // a symbol cannot be made while one is edited (docs/prd/symbol.md §5.6)
+  state.canConvertToSymbol =
+    !isSymbolEditing() && !['no_selection', 'stl', 'stl_multi', 'symbol_instance'].includes(nodeType);
 
   return state;
 };

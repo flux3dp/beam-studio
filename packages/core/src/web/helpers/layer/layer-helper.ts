@@ -16,6 +16,7 @@ import { handlePastedRef } from '@core/app/svgedit/operations/clipboard';
 import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import { unlinkInstanceGroup } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
@@ -348,6 +349,8 @@ const mergeLayer = (
 };
 
 export const mergeLayers = async (layerNames: string[], baseLayerName?: string): Promise<null | string> => {
+  if (blockedBySymbolEdit()) return null;
+
   selectionManager.clearSelection();
 
   const batchCmd = new history.BatchCommand('Merge Layer(s)');
@@ -447,6 +450,8 @@ const insertLayerBefore = (layerName: string, anchorLayerName: string) => {
 };
 
 export const moveLayersToPosition = (layerNames: string[], newPosition: number): void => {
+  if (blockedBySymbolEdit()) return;
+
   const batchCmd = new history.BatchCommand('Move Layer(s)');
 
   layerNames = sortLayerNamesByPosition(layerNames);
