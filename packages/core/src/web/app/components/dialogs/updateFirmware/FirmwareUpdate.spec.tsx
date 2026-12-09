@@ -27,16 +27,16 @@ describe('test update dialog', () => {
 
     expect(mockOnClose).not.toHaveBeenCalled();
     expect(mockOnInstall).not.toHaveBeenCalled();
-    fireEvent.click(getByText('UPLOAD'));
+    fireEvent.click(getByText('Upload'));
     expect(mockOnInstall).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
 
     expect(mockOnDownload).not.toHaveBeenCalled();
-    fireEvent.click(getByText('ONLINE UPDATE'));
+    fireEvent.click(getByText('Online Update'));
     expect(mockOnDownload).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(2);
 
-    fireEvent.click(getByText('LATER'));
+    fireEvent.click(getByText('Later'));
     expect(mockOnClose).toHaveBeenCalledTimes(3);
   });
 });

@@ -28,8 +28,8 @@ describe('translateErrorMessage', () => {
     const res = translateErrorMessage('some prefix error#921 tail');
 
     expect(res.code).toBe('921');
-    // en.ts curve_engraving['921'] === 'Failed to auto focus.'
-    expect(res.message).toBe('#921 Failed to auto focus.');
+    // en.ts curve_engraving['921'] === 'Failed to autofocus.'
+    expect(res.message).toBe('#921 Failed to autofocus.');
     expect(res.link).toBe(link);
     // The link is resolved for the currently connected device.
     expect(mockGetHelpCenterURL).toHaveBeenCalledWith(921, { keyRef: ['current_device'] });

@@ -35,7 +35,7 @@ describe('idle dashboard (read-only)', () => {
         // (Monitor.tsx localeHelper.isNorthAmerica gate), so it is asserted conditionally.
         cy.get('@monitor').within(() => {
           cy.get('.ant-tabs-tab').contains('File').should('exist');
-          cy.get('.ant-tabs-tab').contains('Task').should('not.exist');
+          cy.get('.ant-tabs-tab').contains('Job').should('not.exist');
         });
         cy.window().then((win) => {
           // Mirror locale-helper.ts detectNorthAmerica exactly: a US/CA region in any browser

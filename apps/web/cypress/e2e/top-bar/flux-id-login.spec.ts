@@ -7,15 +7,15 @@
 // Behaviour discovered while writing this spec:
 // - The stand-alone login route (/#/initialize/connect/flux-id-login) does NOT render the login
 //   dialog reliably in the Cypress build, so instead we open the login dialog the way a user does:
-//   Account menu -> "Log in or Sign Up" (Dialog.showLoginDialog, useMenuData.ts / menuActions.ts).
-//   The dialog exposes #email-input, #password-input, a remember-me checkbox and a "Log in" button.
+//   Account menu -> "Sign In or Sign Up" (Dialog.showLoginDialog, useMenuData.ts / menuActions.ts).
+//   The dialog exposes #email-input, #password-input, a remember-me checkbox and a "Sign In" button.
 // - On success the app opens the FLUX Credit dialog (dialogCaller.showFluxCreditDialog / FluxCredit.tsx)
 //   whose body reads "Logged in ... Email: <email> ... AI Credit: <n> ... Log out". This is the
 //   surface that renders the AI Credit value (span[class*="FluxCredit-module__ai-credit"]). Login also
 //   persists the session via a same-site cookie (axios withCredentials) plus localStorage
 //   `keep-flux-id-login`, and app init calls getInfo() so a reload restores the logged-in user.
 // - The logged-in identity is surfaced in the top-bar Account menu as "Log out (<email>)"
-//   (useMenuData.ts accountMenu); logged out it reads "Log in or Sign Up".
+//   (useMenuData.ts accountMenu); logged out it reads "Sign In or Sign Up".
 // - There is no user avatar in the web top bar (UserAvatar is unused on web); the Account menu is the
 //   identity surface, and the FLUX Credit dialog is the credit surface.
 // - 一鍵去背 = the image ActionsPanel "Background Removal" button (#bg-removal). For a logged-in user
@@ -59,7 +59,7 @@ describe('FLUX ID login', { testIsolation: false }, () => {
   const waitEditorReady = () => {
     cy.get('#root').should('exist');
     cy.get('.studio-container', { timeout: 30000 }).should('be.visible');
-    cy.get('[title="Start Work"]', { timeout: 30000 }).should('exist');
+    cy.get('[title="Start Job"]', { timeout: 30000 }).should('exist');
     cy.window().its('svgCanvas', { timeout: 10000 }).should('exist');
   };
 
@@ -99,7 +99,7 @@ describe('FLUX ID login', { testIsolation: false }, () => {
     accountMenuIncludes('Log out').then((loggedIn) => {
       if (loggedIn) {
         cy.getMenuItem(['Account'], 'Log out').click();
-        cy.getMenuItem(['Account'], 'Log in or Sign Up').should('exist');
+        cy.getMenuItem(['Account'], 'Sign In or Sign Up').should('exist');
       }
     });
 
@@ -109,12 +109,12 @@ describe('FLUX ID login', { testIsolation: false }, () => {
   before(() => {
     ensureLoggedOut();
 
-    // Log in via the Account menu -> "Log in or Sign Up" dialog.
+    // Log in via the Account menu -> "Sign In or Sign Up" dialog.
     landEditor();
-    cy.getMenuItem(['Account'], 'Log in or Sign Up').click();
+    cy.getMenuItem(['Account'], 'Sign In or Sign Up').click();
     cy.get('input#email-input', { timeout: 15000 }).should('be.visible').clear().type(username);
     cy.get('input#password-input').should('be.visible').clear().type(password, { log: false });
-    cy.get('.ant-modal-content').contains('button', 'Log in').click({ force: true });
+    cy.get('.ant-modal-content').contains('button', 'Sign In').click({ force: true });
 
     // On success the FLUX Credit dialog appears with the "AI Credit" value — proves login succeeded.
     cy.contains('.ant-modal-content', 'AI Credit', { timeout: 20000 }).should('exist');
@@ -126,7 +126,7 @@ describe('FLUX ID login', { testIsolation: false }, () => {
     accountMenuIncludes('Log out').then((loggedIn) => {
       if (loggedIn) {
         cy.getMenuItem(['Account'], 'Log out').click();
-        cy.getMenuItem(['Account'], 'Log in or Sign Up').should('exist');
+        cy.getMenuItem(['Account'], 'Sign In or Sign Up').should('exist');
       }
     });
   });
@@ -151,10 +151,10 @@ describe('FLUX ID login', { testIsolation: false }, () => {
     closeVisibleModal();
     landEditor();
 
-    // Account menu now offers "Log out (<email>)" instead of "Log in or Sign Up".
+    // Account menu now offers "Log out (<email>)" instead of "Sign In or Sign Up".
     cy.getMenuItem(['Account'], 'Log out').should('exist').invoke('text').should('include', username);
 
-    accountMenuIncludes('Log in or Sign Up').should('eq', false);
+    accountMenuIncludes('Sign In or Sign Up').should('eq', false);
   });
 
   it('remembers the login across a page reload', () => {

@@ -61,7 +61,7 @@ describe('test UserInfo', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(getByText('Log in or Sign Up'));
+    fireEvent.click(getByText('Sign In or Sign Up'));
     expect(mockShowLoginDialog).toHaveBeenCalled();
   });
 });

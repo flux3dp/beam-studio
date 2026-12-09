@@ -357,7 +357,7 @@ exports[`should render correctly should render correctly for Promark without tas
       </div>
     </div>
     <div>
-      There are currently no tasks to display.
+      There are currently no jobs to display.
     </div>
   </div>
 </div>

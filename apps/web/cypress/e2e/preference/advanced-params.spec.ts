@@ -100,8 +100,8 @@ describe('advanced params preferences', () => {
       },
     });
 
-    // Account menu -> "Log in or Sign Up" opens the FLUX ID login dialog.
-    cy.getMenuItem(['Account'], 'Log in or Sign Up').click();
+    // Account menu -> "Sign In or Sign Up" opens the FLUX ID login dialog.
+    cy.getMenuItem(['Account'], 'Sign In or Sign Up').click();
 
     // The dialog's register button opens the FLUX ID signup page in a new tab.
     cy.get('.ant-modal-content').contains('button', 'Create Your FLUX Account').click();

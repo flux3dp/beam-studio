@@ -12,7 +12,7 @@ exports[`test PathEditPanel should render correctly 1`] = `
       <div
         class="title"
       >
-        NODE TYPE
+        Node Type
       </div>
       <div
         class="ant-space-compact css-dev-only-do-not-override-hash ant-space-compact-block"

@@ -4287,7 +4287,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                           class="title"
                           for="customDimension"
                         >
-                          Working Area
+                          Work Area
                         </label>
                         <div
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"

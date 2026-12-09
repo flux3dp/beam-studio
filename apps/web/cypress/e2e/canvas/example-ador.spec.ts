@@ -67,7 +67,7 @@ const openExample = (name: string, path: string[]) => {
 const validateExample = (expectedHash?: string) => {
   if (!expectedHash) {
     cy.get('.ant-modal-content')
-      .contains('The selected example file is not supported by current workarea.')
+      .contains('The selected example file is not supported by the current work area.')
       .should('exist');
     return;
   }

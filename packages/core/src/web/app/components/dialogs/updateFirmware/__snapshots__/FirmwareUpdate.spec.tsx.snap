@@ -104,7 +104,7 @@ exports[`test update dialog should render correctly 1`] = `
                   type="button"
                 >
                   <span>
-                    LATER
+                    Later
                   </span>
                 </button>
                 <button
@@ -112,7 +112,7 @@ exports[`test update dialog should render correctly 1`] = `
                   type="button"
                 >
                   <span>
-                    UPLOAD
+                    Upload
                   </span>
                 </button>
                 <button
@@ -120,7 +120,7 @@ exports[`test update dialog should render correctly 1`] = `
                   type="button"
                 >
                   <span>
-                    ONLINE UPDATE
+                    Online Update
                   </span>
                 </button>
               </div>

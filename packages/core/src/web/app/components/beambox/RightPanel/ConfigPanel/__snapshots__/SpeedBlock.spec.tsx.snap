@@ -93,7 +93,7 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
       <div
         class="warning-text"
       >
-        The cutting speed of Auto Feeder objects will be constrained to 30 mm/s. You can remove this limit at Preferences Settings.
+        The cutting speed of Auto Feeder objects will be constrained to 30 mm/s. You can remove this limit in Preferences.
       </div>
     </div>
   </div>
@@ -358,7 +358,7 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
       <div
         class="warning-text"
       >
-        The cutting speed of vector path objects will be constrained to 20 mm/s. You can remove this limit at Preferences Settings.
+        The cutting speed of vector path objects will be constrained to 20 mm/s. You can remove this limit in Preferences.
       </div>
     </div>
   </div>

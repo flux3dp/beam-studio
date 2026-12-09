@@ -72,7 +72,7 @@ describe('upload tools', () => {
     cy.landingEditor();
     cy.uploadFile('printing.beam');
     cy.get('.ant-modal-content')
-      .contains('The document contains printing layer, would you like to change workarea to Ador?')
+      .contains('The document contains printing layer, would you like to change the work area to Ador?')
       .should('exist');
     cy.get('.ant-btn').contains('Yes').click();
     cy.get(`div[class*="${layerListPrefix}row"]`).should('have.attr', 'data-layer', '預設圖層');

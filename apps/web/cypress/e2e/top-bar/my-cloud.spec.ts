@@ -78,7 +78,7 @@ const openMyCloud = () => {
     if ($body.find('input[placeholder="Email"]').length) {
       cy.get('input[placeholder="Email"]').clear().type(Cypress.env('username'));
       cy.get('input[placeholder="Password"]').clear().type(Cypress.env('password'), { log: false });
-      cy.get(MODAL).find('.ant-btn-primary').contains('Log in').click();
+      cy.get(MODAL).find('.ant-btn-primary').contains('Sign In').click();
     }
   });
   waitMyCloudLoaded();

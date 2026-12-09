@@ -46,7 +46,7 @@ describe('show tutorial', () => {
       .should('have.css', 'border-width', '10px 17px 10px 0px')
       .should('have.css', 'top', '15px');
     cy.contains('Camera Preview').should('be.visible');
-    cy.get('.next-button').should('have.text', 'NEXT');
+    cy.get('.next-button').should('have.text', 'Next');
     cy.get('.close-btn.left').click();
     cy.get('.ant-btn').contains('Yes').should('exist');
     cy.get('.ant-btn').contains('No').should('exist');
@@ -59,23 +59,23 @@ describe('show tutorial', () => {
 
   it('show interface introduction', () => {
     openTutorial('Show Interface Introduction');
-    checkInterfaceStep('1/17\nCamera PreviewNEXT');
-    checkInterfaceStep('2/17\nSelect a machineNEXT');
-    checkInterfaceStep('3/17\nFramingNEXT');
-    checkInterfaceStep('4/17\nStart WorkNEXT');
-    checkInterfaceStep('5/17\nSelect / Image / TextNEXT');
-    checkInterfaceStep('6/17\nBasic ShapesNEXT');
-    checkInterfaceStep('7/17\nPen ToolNEXT');
-    checkInterfaceStep('8/17\nAdd New LayerNEXT');
-    checkInterfaceStep('9/17\nRename by double clickNEXT');
-    checkInterfaceStep('10/17\nDrag to sortNEXT');
-    checkInterfaceStep('11/17\nRight Click to select Layer Controls:\nDuplicate / Merge / Lock / Delete LayersNEXT');
-    checkInterfaceStep('12/17\nSwitch between Layer Panel and Object PanelNEXT');
-    checkInterfaceStep('13/17\nAlign ControlsNEXT');
-    checkInterfaceStep('14/17\nGroup ControlsNEXT');
-    checkInterfaceStep('15/17\nShape OperationNEXT');
-    checkInterfaceStep('16/17\nFlipNEXT');
-    checkInterfaceStep('17/17\nObject ActionsNEXT');
+    checkInterfaceStep('1/17\nCamera PreviewNext');
+    checkInterfaceStep('2/17\nSelect a machineNext');
+    checkInterfaceStep('3/17\nFramingNext');
+    checkInterfaceStep('4/17\nStart JobNext');
+    checkInterfaceStep('5/17\nSelect / Image / TextNext');
+    checkInterfaceStep('6/17\nBasic ShapesNext');
+    checkInterfaceStep('7/17\nPen ToolNext');
+    checkInterfaceStep('8/17\nAdd New LayerNext');
+    checkInterfaceStep('9/17\nRename by double clickNext');
+    checkInterfaceStep('10/17\nDrag to sortNext');
+    checkInterfaceStep('11/17\nRight Click to select Layer Controls:\nDuplicate / Merge / Lock / Delete LayersNext');
+    checkInterfaceStep('12/17\nSwitch between Layer Panel and Object PanelNext');
+    checkInterfaceStep('13/17\nAlign ControlsNext');
+    checkInterfaceStep('14/17\nGroup ControlsNext');
+    checkInterfaceStep('15/17\nShape OperationNext');
+    checkInterfaceStep('16/17\nFlipNext');
+    checkInterfaceStep('17/17\nObject ActionsNext');
     cy.get('.tutorial-dialog').should('not.exist');
     checkCanvas();
   });

@@ -28,7 +28,7 @@ describe('speed limit warning', () => {
     cy.get(warningIconSelector).should('exist');
     cy.get(warningTextSelector).should(
       'have.text',
-      'The cutting speed of vector path objects will be constrained to 20 mm/s. You can remove this limit at Preferences Settings.',
+      'The cutting speed of vector path objects will be constrained to 20 mm/s. You can remove this limit in Preferences.',
     );
   });
 
@@ -72,7 +72,7 @@ describe('speed limit warning', () => {
     cy.get(warningIconSelector).should('exist');
     cy.get(warningTextSelector).should(
       'have.text',
-      'The cutting speed of vector path objects will be constrained to 50 mm/s. You can remove this limit at Preferences Settings.',
+      'The cutting speed of vector path objects will be constrained to 50 mm/s. You can remove this limit in Preferences.',
     );
   });
 });

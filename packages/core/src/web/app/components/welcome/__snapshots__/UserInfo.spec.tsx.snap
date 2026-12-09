@@ -136,7 +136,7 @@ exports[`test UserInfo should render correctly when not login 1`] = `
         type="button"
       >
         <span>
-          Log in or Sign Up
+          Sign In or Sign Up
         </span>
       </button>
     </div>

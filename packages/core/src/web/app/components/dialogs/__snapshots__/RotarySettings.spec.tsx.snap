@@ -459,7 +459,7 @@ exports[`test RotarySettings promark rotary settings 1`] = `
                             />
                           </span>
                           <span>
-                            Extend Workarea
+                            Extend Work Area
                           </span>
                         </label>
                       </div>
@@ -859,7 +859,7 @@ exports[`test RotarySettings should render correctly 1`] = `
                             />
                           </span>
                           <span>
-                            Extend Workarea
+                            Extend Work Area
                           </span>
                         </label>
                       </div>

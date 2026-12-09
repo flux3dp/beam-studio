@@ -20,7 +20,7 @@ exports[`test FieldBlock should render correctly 1`] = `
         <span
           class="label"
         >
-          Working Area
+          Work Area
         </span>
         <span
           aria-label="question-circle"

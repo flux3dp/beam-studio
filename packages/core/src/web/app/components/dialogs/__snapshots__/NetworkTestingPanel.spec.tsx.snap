@@ -116,9 +116,9 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                       >
                         <label
                           class=""
-                          title="Target device IP address:"
+                          title="Target machine IP address:"
                         >
-                          Target device IP address
+                          Target machine IP address
                         </label>
                       </div>
                       <div
