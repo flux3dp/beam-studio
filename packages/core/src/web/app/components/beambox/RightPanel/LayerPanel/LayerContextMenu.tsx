@@ -80,8 +80,8 @@ const LayerContextMenu = ({ children, renameLayer, selectOnlyLayer }: Props): Re
     layerManager.setSelectedLayers(newLayers);
   };
 
-  const handleDeleteLayers = () => {
-    deleteLayers(selectedLayers);
+  const handleDeleteLayers = async () => {
+    await deleteLayers(selectedLayers);
     presprayArea.togglePresprayArea();
   };
 

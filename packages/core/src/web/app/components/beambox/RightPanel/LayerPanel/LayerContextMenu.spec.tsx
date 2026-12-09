@@ -263,7 +263,8 @@ describe('test LayerContextMenu', () => {
     fireEvent.click(screen.getByText(t.del));
     expect(mockDeleteLayers).toHaveBeenCalledWith(['layer1', 'layer2']);
     expect(mockSetSelectedLayers).not.toHaveBeenCalled();
-    expect(mockTogglePresprayArea).toHaveBeenCalledTimes(1);
+    // deleteLayers may ask first (layers holding symbols), the prespray area follows its result
+    await waitFor(() => expect(mockTogglePresprayArea).toHaveBeenCalledTimes(1));
   });
 
   test('merge down should work', async () => {

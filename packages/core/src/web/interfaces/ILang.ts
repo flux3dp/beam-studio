@@ -3032,6 +3032,7 @@ export interface ILang {
     default_name: string;
     delete: string;
     delete_confirm: string;
+    delete_layer_confirm: string;
     disabled_contains_symbol: string;
     disabled_multi_layer: string;
     disabled_pass_through: string;
@@ -3043,8 +3044,12 @@ export interface ILang {
     insert: string;
     instance_count: string;
     leave_confirm: string;
+    move_instance_confirm: string;
+    move_rewrite: string;
+    move_stay: string;
     name_caption: string;
     no_symbols: string;
+    slice_confirm: string;
     unlink: string;
     unlink_all: string;
     unlink_all_confirm: string;

@@ -9,9 +9,11 @@ import layoutConstants from '@core/app/constants/layout-constants';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
+import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -155,6 +157,13 @@ class LayerPanel extends React.PureComponent<Props, State> {
         }
 
         svgCanvas.renameCurrentLayer(newName);
+
+        // the symbols on the layer follow its name, in the same undo step (docs/prd/symbol.md S7)
+        const symbolCmd = renameSymbolLayers([oldName], newName);
+        const title = layerManager.getLayerElementByName(newName)?.querySelector(':scope > title');
+
+        if (symbolCmd) undoManager.appendCommandToLast(symbolCmd, 'Rename Layer', title ?? undefined);
+
         cloneLayerConfig(oldName, newName);
         layerManager.setSelectedLayers([newName]);
       },

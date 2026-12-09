@@ -5,6 +5,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { confirmDeleteSymbolLayers, removeSymbolsOnLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 
 import i18n from '../i18n';
@@ -34,12 +35,15 @@ export const deleteLayerByName = (
   return cmd;
 };
 
-export const deleteLayers = (layerNames: string[]): void => {
+export const deleteLayers = async (layerNames: string[]): Promise<void> => {
   if (blockedBySymbolEdit()) return;
+
+  if (!(await confirmDeleteSymbolLayers(layerNames))) return;
 
   const batchCmd: IBatchCommand = new BatchCommand('Delete Layer(s)');
 
   selectionManager.clearSelection();
+  removeSymbolsOnLayers(layerNames, batchCmd);
 
   for (let i = 0; i < layerNames.length; i += 1) {
     deleteLayerByName(layerNames[i], { parentCmd: batchCmd });

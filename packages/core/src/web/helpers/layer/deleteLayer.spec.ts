@@ -21,6 +21,10 @@ jest.mock('@core/app/svgedit/history/history', () => ({
 jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
 jest.mock('@core/app/svgedit/layer/layer', () => jest.fn());
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  confirmDeleteSymbolLayers: () => Promise.resolve(true),
+  removeSymbolsOnLayers: jest.fn(),
+}));
 jest.mock('../i18n', () => ({
   __esModule: true,
   default: { lang: { beambox: { right_panel: { layer_panel: { layer1: 'Layer 1' } } } } },

@@ -17,6 +17,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
 import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import { unlinkInstanceGroup } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
@@ -365,6 +366,11 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
     return null;
   }
 
+  // symbols on the merged layers now belong to the base layer (docs/prd/symbol.md S7)
+  const symbolCmd = renameSymbolLayers(layerNames, mergeBase);
+
+  if (symbolCmd) batchCmd.addSubCommand(symbolCmd);
+
   let cmd = mergeLayer(mergeBase, layerNames.slice(0, baseLayerIndex), true);
 
   if (cmd && !cmd.isEmpty()) {
@@ -502,12 +508,12 @@ export const getLayerByName = (layerName: string): null | SVGGElement => {
 };
 
 export const moveToOtherLayer = (destLayer: string, callback: () => void, showAlert = true): void => {
-  const moveToLayer = (ok: boolean) => {
+  const moveToLayer = async (ok: boolean) => {
     if (!ok) {
       return;
     }
 
-    moveSelectedToLayer(destLayer);
+    await moveSelectedToLayer(destLayer);
     layerManager.setSelectedLayers([destLayer]);
     callback?.();
   };
