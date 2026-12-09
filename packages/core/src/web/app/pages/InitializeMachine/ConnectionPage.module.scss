@@ -4,12 +4,13 @@
   flex: 0 1 500px;
 
   .title {
+    margin: 0;
     font-size: 30px;
-    line-height: 30px;
+    line-height: 1.3;
     font-weight: bold;
     letter-spacing: 0.5px;
-    color: #333333;
-    padding-bottom: 25px;
+    color: #1f1f1f;
+    padding-bottom: 20px;
 
     .sub {
       font-size: 18px;
@@ -17,20 +18,20 @@
   }
 
   .contents {
-    font-size: 12px;
-    line-height: 23px;
+    font-size: 14px;
+    line-height: 1.6;
     letter-spacing: 0.1px;
     white-space: pre;
-    color: #999999;
+    color: #595959;
 
     a {
-      color: #999999;
+      color: #0958d9;
     }
 
     .subtitle {
-      font-size: 14px;
-      font-weight: 500;
-      color: #000000;
+      font-size: 16px;
+      font-weight: 600;
+      color: #1f1f1f;
     }
 
     .link {
@@ -38,14 +39,29 @@
       text-decoration: underline;
     }
 
+    // The steps to follow are the main content of a guide: larger and darker than the help below them
     &.tutorial {
+      font-size: 16px;
+      color: #333333;
       white-space: normal;
-      padding-bottom: 25px;
+      padding-bottom: 24px;
+
+      > div + div {
+        margin-top: 6px;
+      }
     }
 
+    // Keep the "\n" between numbered points, and still wrap long lines
     &.collapse {
-      white-space: unset;
+      white-space: pre-line;
     }
+  }
+
+  .troubleshooting {
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #595959;
   }
 
   @include mixins.is-mobile {
@@ -60,7 +76,7 @@
     }
 
     .tutorial {
-      line-height: 18px;
+      font-size: 15px;
       padding-bottom: 15px;
       white-space: unset;
     }
@@ -88,10 +104,54 @@ input[type='text'].input {
     pointer-events: none;
   }
 
+
+  &::placeholder {
+    font-size: 20px;
+    color: #8c8c8c;
+  }
+
+  &:read-only {
+    color: #595959;
+  }
+
   &:focus {
     border-radius: 0px;
     border-width: 0px;
     border-bottom-width: 1px;
     outline: none;
   }
+
+  // The underline is the only frame this input has, so it also carries the focus state
+  &:focus-visible:not(:read-only) {
+    border-bottom-color: #0091ff;
+    box-shadow: 0 1px 0 0 #0091ff;
+  }
+
+  // After the focus rule: an invalid value stays marked while it is being corrected
+  &.invalid,
+  &.invalid:focus-visible {
+    border-bottom-color: #cf1322;
+    box-shadow: 0 1px 0 0 #cf1322;
+  }
+}
+
+.lead,
+.error,
+.warning {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: normal;
+}
+
+.lead {
+  color: #595959;
+}
+
+.error {
+  color: #cf1322;
+}
+
+.warning {
+  color: #ad6800;
 }

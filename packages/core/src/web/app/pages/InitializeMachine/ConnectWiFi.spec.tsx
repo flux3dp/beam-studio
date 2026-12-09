@@ -2,24 +2,9 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
-import ConnectWifi from './ConnectWiFi';
+import i18n from '@core/helpers/i18n';
 
-jest.mock('@core/helpers/useI18n', () => () => ({
-  initialize: {
-    back: 'Back',
-    connect_wifi: {
-      title: 'Connecting to Wi-Fi',
-      tutorial1: '1. Go to Touch Panel > Click "Network" > "Connect to WiFi".',
-      tutorial1_ador: 'tutorial1',
-      tutorial2: '2. Select and connect your preferred Wi-Fi.',
-      what_if_1: "What if I don't see my Wi-Fi?",
-      what_if_1_content: 'what_if_1_content',
-      what_if_2: "What if I don't see any Wi-Fi?",
-      what_if_2_content: 'what_if_2_content',
-    },
-    next: 'Next',
-  },
-}));
+import ConnectWifi from './ConnectWiFi';
 
 const mockSearchParams = new URLSearchParams('model=ado1');
 const mockSetSearchParams = jest.fn();
@@ -28,6 +13,13 @@ const mockUseSearchParams = jest.fn(() => [mockSearchParams, mockSetSearchParams
 jest.mock('react-router', () => ({
   ...jest.requireActual('react-router'),
   useSearchParams: () => mockUseSearchParams(),
+}));
+
+const mockExitSetup = jest.fn();
+
+jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
+  exitSetup: (...args: any[]) => mockExitSetup(...args),
+  isFirstRun: () => true,
 }));
 
 describe('test ConnectWiFi', () => {
@@ -46,25 +38,28 @@ describe('test ConnectWiFi', () => {
     const { getByText } = render(<ConnectWifi />);
 
     fireEvent.click(getByText('Next'));
-    expect(window.location.hash).toBe('#/initialize/connect/connect-machine-ip?model=ado1&wired=0');
+    expect(window.location.hash).toBe('#/initialize/connect/connect-machine-ip?model=ado1&via=wi-fi&wired=0');
   });
 
-  test('should navigate back on Back click', () => {
-    const mockHistoryBack = jest.fn();
-
-    window.history.back = mockHistoryBack;
-
+  test('should go back to the connection types on Back click', () => {
     const { getByText } = render(<ConnectWifi />);
 
     fireEvent.click(getByText('Back'));
-    expect(mockHistoryBack).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#/initialize/connect/select-connection-type?model=ado1');
+  });
+
+  test('should offer to leave setup', () => {
+    const { getByText } = render(<ConnectWifi />);
+
+    fireEvent.click(getByText('Set Up Later'));
+    expect(mockExitSetup).toHaveBeenCalledTimes(1);
   });
 
   describe('model-specific rendering', () => {
     test('should render ador-specific content', () => {
       const { getByText } = render(<ConnectWifi />);
 
-      expect(getByText('tutorial1')).toBeInTheDocument();
+      expect(getByText(i18n.lang.initialize.connect_wifi.tutorial1_ador)).toBeInTheDocument();
     });
 
     test('should render nx-specific image', () => {

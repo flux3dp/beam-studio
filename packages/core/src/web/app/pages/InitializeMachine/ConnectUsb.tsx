@@ -10,6 +10,7 @@ import useI18n from '@core/helpers/useI18n';
 import SetupPageLayout from './Components/SetupPageLayout';
 import UsbConnectionImage from './Components/UsbConnectionImage';
 import styles from './ConnectionPage.module.scss';
+import { backToConnectionTypes } from './utils/navigation';
 
 type RenderInformation = {
   steps: string[];
@@ -46,7 +47,7 @@ export default function ConnectUsb(): React.JSX.Element {
   }, [model, t]);
 
   const handleNext = () => {
-    const urlParams = new URLSearchParams({ model, usb: '1' });
+    const urlParams = new URLSearchParams({ model, usb: '1', via: 'usb' });
     const queryString = urlParams.toString();
 
     window.location.hash = `#/initialize/connect/connect-machine-ip?${queryString}`;
@@ -54,14 +55,14 @@ export default function ConnectUsb(): React.JSX.Element {
 
   return (
     <SetupPageLayout
-      buttons={[
-        { label: t.back, onClick: () => window.history.back() },
-        { label: t.next, onClick: handleNext, primary: true },
-      ]}
+      buttons={[{ label: t.next, onClick: handleNext, primary: true }]}
+      onBack={() => backToConnectionTypes(model)}
+      showExit
+      step="find"
     >
       <UsbConnectionImage />
       <div className={styles.text}>
-        <div className={styles.title}>{t.connect_usb.title}</div>
+        <h1 className={styles.title}>{t.connect_usb.title}</h1>
         <div className={classNames(styles.contents, styles.tutorial)}>
           <div className={styles.subtitle}>{renderInfo.title}</div>
           {renderInfo.steps.map((step, index) => (

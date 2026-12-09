@@ -12,6 +12,11 @@ jest.mock('@core/implementations/browser', () => ({
   open: (url) => mockOpen(url),
 }));
 
+jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
+  exitSetup: jest.fn(),
+  isFirstRun: () => true,
+}));
+
 describe('test ConnectEthernet', () => {
   beforeEach(() => {
     jest.resetAllMocks();

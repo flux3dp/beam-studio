@@ -1,17 +1,21 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
+import { RightOutlined } from '@ant-design/icons';
 import classNames from 'classnames';
 import { useSearchParams } from 'react-router';
 
-import { supportUsbModels } from '@core/app/actions/beambox/constant';
+import { promarkModels, supportUsbModels } from '@core/app/actions/beambox/constant';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
+import { workAreaSet } from '@core/app/constants/workarea-constants';
 import { hashMap } from '@core/helpers/hashHelper';
 import useI18n from '@core/helpers/useI18n';
 
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './SelectConnectionType.module.scss';
 
-const TYPE_URL_MAP = {
+type ConnectionType = 'ether2ether' | 'usb' | 'wifi' | 'wired';
+
+const TYPE_URL_MAP: Record<ConnectionType, string> = {
   ether2ether: '#/initialize/connect/connect-ethernet',
   usb: '#/initialize/connect/connect-usb',
   wifi: '#/initialize/connect/connect-wi-fi',
@@ -22,46 +26,58 @@ const SelectConnectionType = (): React.JSX.Element => {
   const lang = useI18n().initialize;
   const [searchParams] = useSearchParams();
   const model = searchParams.get('model') as WorkAreaModel;
+  const isKnownModel = workAreaSet.has(model);
+
+  // The guides are picked by model: without a valid one, go back and ask
+  useEffect(() => {
+    if (!isKnownModel) window.location.replace(hashMap.machineSetup);
+  }, [isKnownModel]);
 
   const handleBack = () => {
     window.location.hash = hashMap.machineSetup;
   };
 
-  const handleConnectionTypeClick = (type: 'ether2ether' | 'usb' | 'wifi' | 'wired') => {
-    const url = TYPE_URL_MAP[type];
+  const handleConnectionTypeClick = (type: ConnectionType) => {
     const urlParams = new URLSearchParams({ model });
-    const queryString = urlParams.toString();
 
-    window.location.hash = `${url}?${queryString}`;
+    window.location.hash = `${TYPE_URL_MAP[type]}?${urlParams.toString()}`;
   };
 
-  const renderConnectionTypeButton = (type: 'ether2ether' | 'usb' | 'wifi' | 'wired'): React.JSX.Element => (
-    <button
-      className={classNames('btn', styles.btn)}
-      id={`connect-${type}`}
-      onClick={() => handleConnectionTypeClick(type)}
-      type="button"
-    >
-      {lang.connection_types[type]}
-    </button>
-  );
-
-  const renderConnectionTypeContainer = (type: 'ether2ether' | 'usb' | 'wifi' | 'wired'): React.JSX.Element => (
-    <div className={styles['btn-container']}>
-      <img className={styles.icon} draggable="false" src={`img/init-panel/icon-${type}.svg`} />
-      {renderConnectionTypeButton(type)}
-    </div>
-  );
+  // USB needs no network setup and no IP, so it leads wherever the machine supports it
+  const types: ConnectionType[] = promarkModels.has(model)
+    ? ['usb']
+    : [...(supportUsbModels.has(model) ? (['usb'] as const) : []), 'wifi', 'wired', 'ether2ether'];
+  const tags: Partial<Record<ConnectionType, string>> = {
+    ether2ether: lang.connection_tags.advanced,
+    usb: lang.connection_tags.easiest,
+  };
 
   return (
-    <SetupPageLayout buttons={[{ label: lang.back, onClick: handleBack }]}>
-      <div>
+    <SetupPageLayout onBack={handleBack} showExit step="find">
+      <div className={styles.container}>
         <h1 className={styles.title}>{lang.select_connection_type}</h1>
-        <div className={styles.btns}>
-          {renderConnectionTypeContainer('wifi')}
-          {renderConnectionTypeContainer('wired')}
-          {renderConnectionTypeContainer('ether2ether')}
-          {supportUsbModels.has(model) && renderConnectionTypeContainer('usb')}
+        <div className={styles.options}>
+          {types.map((type) => (
+            <button
+              className={styles.option}
+              id={`connect-${type}`}
+              key={type}
+              onClick={() => handleConnectionTypeClick(type)}
+              type="button"
+            >
+              <img alt="" className={styles.icon} draggable="false" src={`img/init-panel/icon-${type}.svg`} />
+              <span className={styles.text}>
+                <span className={styles.name}>
+                  {lang.connection_types[type]}
+                  {tags[type] && (
+                    <span className={classNames(styles.tag, { [styles.highlight]: type === 'usb' })}>{tags[type]}</span>
+                  )}
+                </span>
+                <span className={styles.description}>{lang.connection_descriptions[type]}</span>
+              </span>
+              <RightOutlined aria-hidden className={styles.arrow} />
+            </button>
+          ))}
         </div>
       </div>
     </SetupPageLayout>

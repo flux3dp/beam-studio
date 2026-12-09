@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import i18n from '@core/helpers/i18n';
+
 import ConnectWired from './ConnectWired';
 
 const mockSearchParams = new URLSearchParams('model=ado1');
@@ -13,21 +15,11 @@ jest.mock('react-router', () => ({
   useSearchParams: () => mockUseSearchParams(),
 }));
 
-jest.mock('@core/helpers/useI18n', () => () => ({
-  initialize: {
-    back: 'Back',
-    connect_wired: {
-      title: 'Connecting to Wired Network',
-      tutorial1: '1. Connect the machine with your router.',
-      tutorial2: '2. Press "Network" to get the wired network IP.',
-      tutorial2_ador: 'tutorial2',
-      what_if_1: 'What if the IP is empty?',
-      what_if_1_content: 'what_if_1_content',
-      what_if_2: 'What if the IP starts with 169?',
-      what_if_2_content: 'what_if_2_content',
-    },
-    next: 'Next',
-  },
+const mockExitSetup = jest.fn();
+
+jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
+  exitSetup: (...args: any[]) => mockExitSetup(...args),
+  isFirstRun: () => true,
 }));
 
 describe('test ConnectWired', () => {
@@ -46,25 +38,28 @@ describe('test ConnectWired', () => {
     const { getByText } = render(<ConnectWired />);
 
     fireEvent.click(getByText('Next'));
-    expect(window.location.hash).toBe('#/initialize/connect/connect-machine-ip?model=ado1&wired=1');
+    expect(window.location.hash).toBe('#/initialize/connect/connect-machine-ip?model=ado1&via=wired&wired=1');
   });
 
-  test('should navigate back on Back click', () => {
-    const mockHistoryBack = jest.fn();
-
-    window.history.back = mockHistoryBack;
-
+  test('should go back to the connection types on Back click', () => {
     const { getByText } = render(<ConnectWired />);
 
     fireEvent.click(getByText('Back'));
-    expect(mockHistoryBack).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#/initialize/connect/select-connection-type?model=ado1');
+  });
+
+  test('should offer to leave setup', () => {
+    const { getByText } = render(<ConnectWired />);
+
+    fireEvent.click(getByText('Set Up Later'));
+    expect(mockExitSetup).toHaveBeenCalledTimes(1);
   });
 
   describe('model-specific rendering', () => {
     test('should render ador-specific content', () => {
       const { getByText } = render(<ConnectWired />);
 
-      expect(getByText('tutorial2')).toBeInTheDocument();
+      expect(getByText(i18n.lang.initialize.connect_wired.tutorial2_ador)).toBeInTheDocument();
     });
 
     test('should render nx-specific image', () => {

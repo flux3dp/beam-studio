@@ -1,66 +1,47 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 
-import classNames from 'classnames';
-import { match } from 'ts-pattern';
-
-import dialog from '@core/app/actions/dialog-caller';
-import windowLocationReload from '@core/app/actions/windowLocation';
 import type { AnnotatedWorkareaModel } from '@core/app/constants/workarea-constants';
-import InitializeIcons from '@core/app/icons/initialize/InitializeIcons';
 import { useInitializeMachineStore } from '@core/app/pages/InitializeMachine/store';
 import { isMobile } from '@core/app/stores/screenStore';
 import { checkFpm1 } from '@core/helpers/checkFeature';
 import { decodeWorkareaAnnotation } from '@core/helpers/device/workarea-annotation';
-import { getHomePage } from '@core/helpers/hashHelper';
+import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
-import storage from '@core/implementations/storage';
 
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './SelectMachineModel.module.scss';
 
 type ModelItem = {
-  btnClass?: string;
-  Icon?: any;
-  imageSrc?: string;
+  imageSrc: string;
   label: string;
-  labelClass?: string;
-  model?: AnnotatedWorkareaModel;
-  type?: SelectedModelType;
-  withSafe?: boolean;
+  model: AnnotatedWorkareaModel;
 };
 
-type SelectedModelType = '' | 'beambox' | 'beamo' | 'hexa' | 'promark';
+const laserModels: ModelItem[] = [
+  { imageSrc: 'core-img/init-panel/ador-real.png', label: 'Ador', model: 'ado1' },
+  { imageSrc: 'core-img/init-panel/beamo-real.webp', label: 'beamo', model: 'fbm1' },
+  { imageSrc: 'core-img/init-panel/beamo2-real.webp', label: 'beamo II', model: 'fbm2' },
+  { imageSrc: 'core-img/init-panel/beambox-pro-real.png', label: 'Beambox (Pro)', model: 'fbb1p' },
+  { imageSrc: 'core-img/init-panel/beambox-2-real.png', label: 'Beambox II', model: 'fbb2' },
+  { imageSrc: 'core-img/init-panel/hexa-real.webp', label: 'HEXA', model: 'fhexa1' },
+  { imageSrc: 'core-img/init-panel/hexa-rf-real.webp', label: 'HEXA RF', model: 'fhx2rf' },
+];
 
+const promarkModels: ModelItem[] = [
+  { imageSrc: 'core-img/init-panel/promark-real.png', label: 'Promark', model: 'fpm1' },
+  { imageSrc: 'core-img/init-panel/promark-safe-real.png', label: 'Promark (Safe+)', model: 'fpm1_safe' },
+];
+
+/**
+ * One flat list of machines. The model picked here only chooses which guide to show; the settings are
+ * taken from the machine that actually connects, so a wrong pick cannot break the setup.
+ */
 const SelectMachineModel = (): React.JSX.Element => {
   const t = useI18n().initialize;
-  const isNewUser = useMemo(() => !storage.get('printer-is-ready'), []);
-  const [selectedModelType, setSelectedModelType] = useState<SelectedModelType>('');
+  const modelList = useMemo(() => (!isMobile() && checkFpm1() ? [...laserModels, ...promarkModels] : laserModels), []);
 
-  const handleBtnClick = useCallback(() => {
-    if (selectedModelType !== '') {
-      setSelectedModelType('');
-
-      return;
-    }
-
-    if (isNewUser) {
-      storage.set('new-user', true);
-    }
-
-    storage.set('printer-is-ready', true);
-    dialog.showLoadingWindow();
-    window.location.hash = getHomePage();
-    windowLocationReload();
-  }, [isNewUser, selectedModelType]);
-
-  const handleNextClick = ({ model, type }: Pick<ModelItem, 'model' | 'type'>) => {
-    if (type) {
-      setSelectedModelType(type);
-
-      return;
-    }
-
-    const { annotation, workarea } = decodeWorkareaAnnotation(model!);
+  const handleSelect = (model: AnnotatedWorkareaModel) => {
+    const { annotation, workarea } = decodeWorkareaAnnotation(model);
 
     useInitializeMachineStore.getState().set('modelAnnotation', annotation);
 
@@ -73,144 +54,20 @@ const SelectMachineModel = (): React.JSX.Element => {
     window.location.hash = `#/initialize/connect/select-connection-type?model=${model}`;
   };
 
-  const modelList = useMemo(() => {
-    return [
-      { Icon: InitializeIcons.Ador, label: 'Ador', model: 'ado1' },
-      {
-        Icon: InitializeIcons.Beamo,
-        label: 'beamo Series',
-        labelClass: styles.bb,
-        type: 'beamo',
-      },
-      {
-        Icon: InitializeIcons.Beambox,
-        label: 'Beambox Series',
-        labelClass: styles.bb,
-        type: 'beambox',
-      },
-      {
-        Icon: InitializeIcons.Hexa,
-        label: 'HEXA Series',
-        type: 'hexa',
-      },
-      !isMobile() && checkFpm1() && { Icon: InitializeIcons.Promark, label: 'Promark Series', type: 'promark' },
-    ].filter(Boolean) as ModelItem[];
-  }, []);
-
-  const beamboxModelList: ModelItem[] = useMemo(
-    () => [
-      {
-        btnClass: styles['btn-real'],
-        imageSrc: 'core-img/init-panel/beambox-pro-real.png',
-        label: 'Beambox (Pro)',
-        model: 'fbb1p',
-      },
-      {
-        btnClass: styles['btn-real'],
-        imageSrc: 'core-img/init-panel/beambox-2-real.png',
-        label: 'Beambox II',
-        model: 'fbb2',
-      },
-    ],
-    [],
-  );
-
-  const beamoModelList: ModelItem[] = useMemo(
-    () => [
-      {
-        btnClass: styles['btn-real'],
-        imageSrc: 'core-img/init-panel/beamo-real.webp',
-        label: 'beamo',
-        model: 'fbm1',
-      },
-      {
-        btnClass: styles['btn-real'],
-        imageSrc: 'core-img/init-panel/beamo2-real.webp',
-        label: 'beamo II',
-        model: 'fbm2',
-      },
-    ],
-    [],
-  );
-
-  const hexaModelList: ModelItem[] = useMemo(
-    () => [
-      {
-        btnClass: styles['btn-real'],
-        imageSrc: 'core-img/init-panel/hexa-real.webp',
-        label: 'HEXA',
-        model: 'fhexa1',
-      },
-      {
-        btnClass: styles['btn-real'],
-        imageSrc: 'core-img/init-panel/hexa-rf-real.webp',
-        label: 'HEXA RF',
-        model: 'fhx2rf',
-      },
-    ],
-    [],
-  );
-
-  const promarkModelList: ModelItem[] = useMemo(
-    () => [
-      {
-        btnClass: classNames(styles['btn-real'], styles.promark),
-        imageSrc: 'core-img/init-panel/promark-real.png',
-        label: 'Promark',
-        model: 'fpm1',
-      },
-      {
-        btnClass: classNames(styles['btn-real'], styles.promark),
-        imageSrc: 'core-img/init-panel/promark-safe-real.png',
-        label: 'Promark (Safe+)',
-        model: 'fpm1_safe',
-      },
-    ],
-    [],
-  );
-
-  const { list: currentList, title: selectTitle } = useMemo(() => {
-    return match(selectedModelType)
-      .with('beambox', () => ({
-        list: beamboxModelList,
-        title: t.select_beambox,
-      }))
-      .with('beamo', () => ({
-        list: beamoModelList,
-        title: t.select_beamo,
-      }))
-      .with('hexa', () => ({
-        list: hexaModelList,
-        title: t.select_hexa,
-      }))
-      .with('promark', () => ({
-        list: promarkModelList,
-        title: t.select_promark,
-      }))
-      .otherwise(() => ({
-        list: modelList,
-        title: t.select_machine_type,
-      }));
-  }, [selectedModelType, beamboxModelList, beamoModelList, hexaModelList, promarkModelList, modelList, t]);
-
   return (
-    <SetupPageLayout buttons={[{ label: isNewUser ? t.skip : t.back, onClick: handleBtnClick }]}>
-      <div>
-        <h1 className={styles.title}>{selectTitle}</h1>
+    <SetupPageLayout showExit step="find">
+      <div className={styles.container}>
+        <h1 className={styles.title}>{t.select_machine_type}</h1>
+        <p className={styles.hint}>{t.select_machine_hint}</p>
         <div className={styles.btns}>
-          {currentList.map(({ btnClass, Icon, imageSrc, label, labelClass, model, type }) => (
-            <button
-              className={classNames(styles.btn, btnClass)}
-              key={type ?? model}
-              onClick={() => handleNextClick({ model, type })}
-              type="button"
-            >
-              {Icon && <Icon className={styles.icon} />}
-              {imageSrc && <img alt="" className={styles.image} draggable="false" src={imageSrc} />}
-              <span className={classNames(styles.label, labelClass)}>{label}</span>
+          {modelList.map(({ imageSrc, label, model }) => (
+            <button className={styles.btn} key={model} onClick={() => handleSelect(model)} type="button">
+              <img alt="" className={styles.image} draggable="false" src={imageSrc} />
+              <span className={styles.label}>{label}</span>
             </button>
           ))}
         </div>
+        {isWeb() && <p className={styles.note}>{t.promark_desktop_only}</p>}
       </div>
     </SetupPageLayout>
   );

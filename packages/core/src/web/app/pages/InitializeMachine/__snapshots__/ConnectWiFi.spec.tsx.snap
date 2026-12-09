@@ -3,11 +3,62 @@
 exports[`test ConnectWiFi should render correctly 1`] = `
 <div>
   <div
-    class="container"
+    class="container with-steps"
   >
     <div
       class="container"
     />
+    <ol
+      aria-label="Setup progress"
+      class="steps steps"
+    >
+      <li
+        aria-current="step"
+        class="step current"
+      >
+        <span
+          aria-hidden="true"
+          class="marker"
+        >
+          1
+        </span>
+        <span
+          class="label"
+        >
+          Find Your Machine
+        </span>
+      </li>
+      <li
+        class="step todo"
+      >
+        <span
+          aria-hidden="true"
+          class="marker"
+        >
+          2
+        </span>
+        <span
+          class="label"
+        >
+          Test Connection
+        </span>
+      </li>
+      <li
+        class="step todo"
+      >
+        <span
+          aria-hidden="true"
+          class="marker"
+        >
+          3
+        </span>
+        <span
+          class="label"
+        >
+          Done
+        </span>
+      </li>
+    </ol>
     <div
       class="content"
     >
@@ -26,20 +77,26 @@ exports[`test ConnectWiFi should render correctly 1`] = `
       <div
         class="text ador"
       >
-        <div
+        <h1
           class="title"
+          tabindex="-1"
         >
           Connecting to Wi-Fi
-        </div>
+        </h1>
         <div
           class="contents tutorial"
         >
           <div>
-            tutorial1
+            1. Go to Touch Panel &gt; Click "MACHINE" &gt; Click "Network" &gt; "Connect to WiFi".
           </div>
           <div>
             2. Select and connect your preferred Wi-Fi.
           </div>
+        </div>
+        <div
+          class="troubleshooting"
+        >
+          Having trouble?
         </div>
         <div
           class="ant-collapse ant-collapse-icon-position-start css-dev-only-do-not-override-hash"
@@ -129,20 +186,54 @@ exports[`test ConnectWiFi should render correctly 1`] = `
       </div>
     </div>
     <div
-      class="btns"
+      class="footer"
     >
-      <button
-        class="btn"
-        type="button"
+      <div
+        class="side"
       >
-        Back
-      </button>
-      <button
-        class="btn primary"
-        type="button"
+        <button
+          class="btn back"
+          type="button"
+        >
+          <span
+            aria-hidden="true"
+            aria-label="left"
+            class="anticon anticon-left arrow"
+            role="img"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="left"
+              fill="currentColor"
+              focusable="false"
+              height="1em"
+              viewBox="64 64 896 896"
+              width="1em"
+            >
+              <path
+                d="M724 218.3V141c0-6.7-7.7-10.4-12.9-6.3L260.3 486.8a31.86 31.86 0 000 50.3l450.8 352.1c5.3 4.1 12.9.4 12.9-6.3v-77.3c0-4.9-2.3-9.6-6.1-12.6l-360-281 360-281.1c3.8-3 6.1-7.7 6.1-12.6z"
+              />
+            </svg>
+          </span>
+          Back
+        </button>
+      </div>
+      <div
+        class="btns"
       >
-        Next
-      </button>
+        <button
+          class="btn"
+          type="button"
+        >
+          Set Up Later
+        </button>
+        <button
+          class="btn primary"
+          type="button"
+        >
+          Next
+        </button>
+      </div>
     </div>
   </div>
 </div>

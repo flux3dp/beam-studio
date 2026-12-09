@@ -1,107 +1,115 @@
 @use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+
+  @include mixins.is-mobile {
+    height: 100%;
+  }
+}
+
 .title {
-  color: #2d2d2d;
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.3;
+  color: #1f1f1f;
+  text-align: center;
+
+  @include mixins.is-mobile {
+    font-size: 22px;
+  }
+}
+
+.hint,
+.note {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #595959;
   text-align: center;
 }
 
+.note {
+  margin-top: 20px;
+}
+
 .btns {
-  margin: 40px 40px 0px;
+  // four cards per row; a fifth fits when Promark is listed on wide windows
+  max-width: 1064px;
+  margin-top: 28px;
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 16px;
   justify-content: center;
 
   @include mixins.is-mobile {
-    @include mixins.viewport-size($offset: 220px);
-    margin: 0;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    margin-top: 16px;
     flex-direction: column;
     flex-wrap: nowrap;
     justify-content: start;
-    gap: 8px 0;
     align-items: center;
-    overflow: scroll;
+    gap: 8px;
+    overflow-y: auto;
 
     &::-webkit-scrollbar {
       display: none;
     }
   }
+}
 
-  .btn {
-    width: 152px;
-    height: 152px;
-    background-color: #ffffff;
-    border: 2px solid #ffffff;
-    border-radius: 12px;
-    font-size: 18px;
-    font-weight: 700;
-    color: #2d2d2d;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 16px 20px 0;
-    text-align: center;
-    cursor: pointer;
+.btn {
+  width: 200px;
+  height: 164px;
+  padding: 16px 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background-color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1f1f1f;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 
-    &:hover {
-      border: 2px solid variables.$primary-blue;
-    }
-
-    @include mixins.is-mobile {
-      width: calc(100vw - 40px);
-      height: 80px;
-      padding: 0 0 0 32px;
-      flex-direction: row;
-      gap: 28px;
-      font-size: 16px;
-      text-align: start;
-      min-width: 280px;
-      max-width: 320px;
-    }
-
-    .label {
-      &.bb {
-        margin-top: -10px;
-
-        @include mixins.is-mobile {
-          margin-top: 0px;
-        }
-      }
-    }
-  }
-
-  .btn-real {
-    width: 320px;
-    height: 200px;
-    padding: 40px 20px 0;
-
-    @include mixins.is-mobile {
-      height: 156px;
-      padding: 24px 40px 0;
-      flex-direction: column;
-      gap: 0;
-      text-align: center;
-    }
-
-    &.promark {
-      height: 300px;
-
-      .image {
-        height: 200px;
-      }
-    }
+  &:hover,
+  &:focus-visible {
+    border-color: variables.$primary-blue;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    outline: none;
   }
 
   .image {
-    width: 250px;
-    height: 100px;
-    object-fit: cover;
-    margin-bottom: 12px;
+    width: 168px;
+    height: 96px;
+    object-fit: contain;
+  }
 
-    @include mixins.is-mobile {
-      width: 200px;
-      height: 80px;
+  @include mixins.is-mobile {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 320px;
+    height: 72px;
+    padding: 0 20px 0 12px;
+    flex-direction: row;
+    gap: 16px;
+    text-align: start;
+
+    .image {
+      width: 88px;
+      height: 56px;
     }
   }
 }

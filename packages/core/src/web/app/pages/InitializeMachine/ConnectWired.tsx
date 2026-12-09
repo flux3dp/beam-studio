@@ -10,6 +10,7 @@ import useI18n from '@core/helpers/useI18n';
 import PanelImage, { adorNetworkHint, defaultNetworkHint, nxNetworkHint } from './Components/PanelImage';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
+import { backToConnectionTypes } from './utils/navigation';
 
 const ConnectWired = (): React.JSX.Element => {
   const lang = useI18n().initialize;
@@ -41,7 +42,7 @@ const ConnectWired = (): React.JSX.Element => {
   }, [isAdor, isNx]);
 
   const handleNext = () => {
-    const urlParams = new URLSearchParams({ model, wired: '1' });
+    const urlParams = new URLSearchParams({ model, via: 'wired', wired: '1' });
     const queryString = urlParams.toString();
 
     window.location.hash = `#/initialize/connect/connect-machine-ip?${queryString}`;
@@ -49,18 +50,19 @@ const ConnectWired = (): React.JSX.Element => {
 
   return (
     <SetupPageLayout
-      buttons={[
-        { label: lang.back, onClick: () => window.history.back() },
-        { label: lang.next, onClick: handleNext, primary: true },
-      ]}
+      buttons={[{ label: lang.next, onClick: handleNext, primary: true }]}
+      onBack={() => backToConnectionTypes(model)}
+      showExit
+      step="find"
     >
       <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />
       <div className={classNames(styles.text, { [styles.ador]: isAdor })}>
-        <div className={styles.title}>{lang.connect_wired.title}</div>
+        <h1 className={styles.title}>{lang.connect_wired.title}</h1>
         <div className={classNames(styles.contents, styles.tutorial)}>
           <div>{lang.connect_wired.tutorial1}</div>
           <div>{isAdor ? lang.connect_wired.tutorial2_ador : lang.connect_wired.tutorial2}</div>
         </div>
+        <div className={styles.troubleshooting}>{lang.troubleshooting}</div>
         <Collapse
           accordion
           items={[

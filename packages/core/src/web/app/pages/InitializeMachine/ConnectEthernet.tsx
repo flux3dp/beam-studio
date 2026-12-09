@@ -9,6 +9,7 @@ import browser from '@core/implementations/browser';
 import EthernetImage from './Components/EthernetImage';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
+import { backToConnectionTypes } from './utils/navigation';
 
 const ConnectEthernet = (): React.JSX.Element => {
   const lang = useI18n().initialize;
@@ -24,7 +25,7 @@ const ConnectEthernet = (): React.JSX.Element => {
     getOS() === 'MacOS' ? lang.connect_ethernet.tutorial2_a_href_mac : lang.connect_ethernet.tutorial2_a_href_win;
 
   const handleNext = () => {
-    const urlParams = new URLSearchParams({ model, wired: '1' });
+    const urlParams = new URLSearchParams({ model, via: 'ethernet', wired: '1' });
     const queryString = urlParams.toString();
 
     window.location.hash = `#/initialize/connect/connect-machine-ip?${queryString}`;
@@ -32,21 +33,28 @@ const ConnectEthernet = (): React.JSX.Element => {
 
   return (
     <SetupPageLayout
-      buttons={[
-        { label: lang.back, onClick: () => window.history.back() },
-        { label: lang.next, onClick: handleNext, primary: true },
-      ]}
+      buttons={[{ label: lang.next, onClick: handleNext, primary: true }]}
+      onBack={() => backToConnectionTypes(model)}
+      showExit
+      step="find"
     >
       <EthernetImage />
       <div className={styles.text}>
-        <div className={styles.title}>{lang.connect_ethernet.title}</div>
+        <h1 className={styles.title}>{lang.connect_ethernet.title}</h1>
         <div className={classNames(styles.contents, styles.tutorial)}>
           <div>{lang.connect_ethernet.tutorial1}</div>
           <div>
             {lang.connect_ethernet.tutorial2_1}
-            <span className={styles.link} onClick={() => browser.open(guideHref)}>
+            <a
+              className={styles.link}
+              href={guideHref}
+              onClick={(e) => {
+                e.preventDefault();
+                browser.open(guideHref);
+              }}
+            >
               {lang.connect_ethernet.tutorial2_a_text}
-            </span>
+            </a>
             {lang.connect_ethernet.tutorial2_2}
           </div>
           <div>{lang.connect_ethernet.tutorial3}</div>

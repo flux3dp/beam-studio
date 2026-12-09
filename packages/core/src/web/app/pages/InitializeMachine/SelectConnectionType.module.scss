@@ -1,91 +1,113 @@
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
+
+.container {
+  width: 100%;
+  max-width: 600px;
+}
 
 .title {
-  margin-bottom: 50px;
+  margin: 0 0 28px;
   font-size: 30px;
-  color: #333333;
+  line-height: 1.3;
+  color: #1f1f1f;
+  text-align: center;
 
   @include mixins.is-mobile {
+    margin-bottom: 16px;
     font-size: 22px;
   }
 }
 
-.btns {
-  margin: 0 auto 0 auto;
+.options {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: 12px;
+}
 
-  .btn-container {
-    width: 100%;
+.option {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 20px;
+  background-color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  color: #1f1f1f;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  &:hover,
+  &:focus-visible {
+    border-color: variables.$primary-blue;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    outline: none;
+  }
+
+  .icon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .text {
+    flex: 1 1 auto;
     display: flex;
-    margin: 0 0 10px 0;
+    flex-direction: column;
+    gap: 4px;
+  }
 
-    .icon {
-      margin: 0 25px 0 0;
-      width: 40px;
+  .name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+
+  .description {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #595959;
+  }
+
+  .tag {
+    padding: 0 8px;
+    border-radius: 10px;
+    background-color: #f0f0f0;
+    font-size: 12px;
+    line-height: 20px;
+    font-weight: 600;
+    color: #595959;
+
+    &.highlight {
+      background-color: #e6f4ff;
+      color: #0958d9;
+    }
+  }
+
+  .arrow {
+    font-size: 14px;
+    color: #8c8c8c;
+  }
+
+  @include mixins.is-mobile {
+    gap: 12px;
+    padding: 12px;
+
+    .name {
+      font-size: 17px;
     }
 
-    .btn {
-      width: 100%;
-      height: 54px;
-      line-height: 54px;
-      padding: 0 30px;
-      border-radius: 2px;
-      transition: all 0.3s ease;
-      background: none;
-      font-size: 30px;
-      color: #333333;
-      font-weight: 700;
-      text-align: start;
-
-      &:hover {
-        background-color: #333333;
-        color: #f8f8f8;
-      }
-
-      .sub {
-        font-size: 16px;
-      }
-    }
-
-    @include mixins.is-mobile {
-      flex-direction: row-reverse;
-      background-color: white;
-      border-radius: 8px;
-      box-shadow: 0 0 12px 0 rgba(0, 0, 0, 0.04);
-
-      &:hover {
-        background-color: #0091ff;
-        color: white;
-
-        .icon {
-          filter: brightness(0) invert(1);
-        }
-      }
-
-      .icon {
-        margin: 0 20px 0 0;
-      }
-
-      .btn {
-        height: auto;
-        min-height: 54px;
-        line-height: 1;
-        font-size: 20px;
-        padding: 5px 20px;
-        border-radius: 8px;
-
-        &:hover {
-          background-color: transparent;
-          color: inherit;
-        }
-
-        .sub {
-          font-size: 12px;
-          white-space: nowrap;
-        }
-      }
+    .description {
+      font-size: 13px;
     }
   }
 }

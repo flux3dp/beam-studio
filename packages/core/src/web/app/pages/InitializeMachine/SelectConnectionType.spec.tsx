@@ -4,43 +4,23 @@ import { fireEvent, render } from '@testing-library/react';
 
 import SelectConnectionType from './SelectConnectionType';
 
-const mockSearchParams = new URLSearchParams('model=ado1');
-const mockSetSearchParams = jest.fn();
+const mockUseSearchParams = jest.fn(() => [new URLSearchParams('model=ado1'), jest.fn()]);
 
 jest.mock('react-router', () => ({
   ...jest.requireActual('react-router'),
-  useSearchParams: () => [mockSearchParams, mockSetSearchParams],
+  useSearchParams: () => mockUseSearchParams(),
 }));
 
-const mockShowLoadingWindow = jest.fn();
+const mockExitSetup = jest.fn();
 
-jest.mock('@core/app/actions/dialog-caller', () => ({
-  showLoadingWindow: (...args) => mockShowLoadingWindow(...args),
+jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
+  exitSetup: (...args: any[]) => mockExitSetup(...args),
+  isFirstRun: () => true,
 }));
-
-jest.mock('@core/helpers/useI18n', () => () => ({
-  initialize: {
-    back: 'back',
-    connect_usb: {
-      title_sub: ' (HEXA Only)',
-    },
-    connection_types: {
-      ether2ether: 'Direct Connection',
-      usb: 'USB Connection',
-      wifi: 'Wi-Fi',
-      wired: 'Wired Network',
-    },
-    select_connection_type: 'How do you wish to connect?',
-  },
-}));
-
-const mockWindowLocationReload = jest.fn();
-
-jest.mock('@core/app/actions/windowLocation', () => () => mockWindowLocationReload());
 
 describe('test SelectConnectionType', () => {
   beforeEach(() => {
-    jest.resetAllMocks();
+    jest.clearAllMocks();
     window.location.hash = '?model=ado1';
   });
 
@@ -61,7 +41,33 @@ describe('test SelectConnectionType', () => {
     fireEvent.click(getByText('USB Connection'));
     expect(window.location.hash).toBe('#/initialize/connect/connect-usb?model=ado1');
 
-    fireEvent.click(getByText('back'));
+    fireEvent.click(getByText('Back'));
     expect(window.location.hash).toBe('#/initialize/connect/select-machine-model');
+  });
+
+  test('should list USB first and mark it as the easiest when the machine supports it', () => {
+    const { container } = render(<SelectConnectionType />);
+    const ids = Array.from(container.querySelectorAll('button[id^="connect-"]')).map((button) => button.id);
+
+    expect(ids).toEqual(['connect-usb', 'connect-wifi', 'connect-wired', 'connect-ether2ether']);
+    expect(container.querySelector('#connect-usb')).toHaveTextContent('Easiest');
+    expect(container.querySelector('#connect-ether2ether')).toHaveTextContent('Advanced');
+  });
+
+  test('should not offer USB for a machine without it', () => {
+    mockUseSearchParams.mockReturnValue([new URLSearchParams('model=fbm1'), jest.fn()]);
+
+    const { container } = render(<SelectConnectionType />);
+
+    expect(container.querySelector('#connect-usb')).not.toBeInTheDocument();
+    expect(container.querySelector('#connect-wifi')).toBeInTheDocument();
+    mockUseSearchParams.mockReturnValue([new URLSearchParams('model=ado1'), jest.fn()]);
+  });
+
+  test('should offer to leave setup', () => {
+    const { getByText } = render(<SelectConnectionType />);
+
+    fireEvent.click(getByText('Set Up Later'));
+    expect(mockExitSetup).toHaveBeenCalledTimes(1);
   });
 });

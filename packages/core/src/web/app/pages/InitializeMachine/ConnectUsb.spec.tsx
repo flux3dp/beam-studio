@@ -13,6 +13,13 @@ jest.mock('react-router', () => ({
   useSearchParams: () => mockUseSearchParams(),
 }));
 
+const mockExitSetup = jest.fn();
+
+jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
+  exitSetup: (...args: any[]) => mockExitSetup(...args),
+  isFirstRun: () => true,
+}));
+
 describe('test ConnectUsb', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -29,18 +36,21 @@ describe('test ConnectUsb', () => {
     const { getByText } = render(<ConnectUsb />);
 
     fireEvent.click(getByText('Next'));
-    expect(window.location.hash).toBe('#/initialize/connect/connect-machine-ip?model=ado1&usb=1');
+    expect(window.location.hash).toBe('#/initialize/connect/connect-machine-ip?model=ado1&usb=1&via=usb');
   });
 
-  test('should navigate back on Back click', () => {
-    const mockHistoryBack = jest.fn();
-
-    window.history.back = mockHistoryBack;
-
+  test('should go back to the connection types on Back click', () => {
     const { getByText } = render(<ConnectUsb />);
 
     fireEvent.click(getByText('Back'));
-    expect(mockHistoryBack).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe('#/initialize/connect/select-connection-type?model=ado1');
+  });
+
+  test('should offer to leave setup', () => {
+    const { getByText } = render(<ConnectUsb />);
+
+    fireEvent.click(getByText('Set Up Later'));
+    expect(mockExitSetup).toHaveBeenCalledTimes(1);
   });
 
   describe('model-specific rendering', () => {
