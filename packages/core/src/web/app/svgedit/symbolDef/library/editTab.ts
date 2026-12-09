@@ -8,16 +8,20 @@ import symbolLibrary from '@core/implementations/symbolLibrary';
 import { enterSymbolEditMode } from '../editMode/session';
 
 import { addSymbolFileToDocument } from './addToDocument';
+import { LIBRARY_EDIT_PARAM } from './constants';
 import { parseSymbolFile, renameSymbolFile, serializeFileSymbol } from './symbolFile';
-
-/** The URL parameter a web page opens a library symbol for editing with (docs/prd/symbol.md §5.6) */
-export const LIBRARY_EDIT_PARAM = 'symbolLibraryId';
 
 const closeThisTab = (): void => {
   currentFileManager.setHasUnsavedChanges(false);
 
-  if (isWeb()) window.close();
-  else {
+  if (isWeb()) {
+    window.close();
+
+    // still open when the page was not opened by the app: a reload must not edit again
+    const { hash, pathname, search } = window.location;
+
+    window.history.replaceState(null, '', `${pathname}${search}${hash.split('?')[0]}`);
+  } else {
     const id = tabController.getCurrentId();
 
     if (id !== null) tabController.closeTab(id);

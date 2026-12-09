@@ -3047,6 +3047,8 @@ export interface ILang {
     file_symbols: string;
     import: string;
     import_failed: string;
+    import_files: string;
+    import_folder: string;
     import_none_found: string;
     import_symbols: string;
     imported: string;

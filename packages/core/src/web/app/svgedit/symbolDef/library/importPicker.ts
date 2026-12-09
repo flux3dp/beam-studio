@@ -27,14 +27,74 @@ const walkFolder = (dir: string): ImportSource[] =>
 
 const filters = () => [{ extensions: [SYMBOL_FILE_EXTENSION, 'zip'], name: i18n.lang.symbol.symbol_file }];
 
-/** File > Import Symbols: picks a symbol file, a zip or a folder and adds what it holds to the library */
-export const importSymbols = async (): Promise<number> => {
+const isSymbolSource = (name: string): boolean => /\.(bsym|zip)$/i.test(name);
+
+/** Opens the browser file picker; with `folder`, a folder whose files all come back */
+const pickWebFiles = (folder: boolean): Promise<File[]> =>
+  new Promise((resolve) => {
+    const input = document.createElement('input');
+
+    input.type = 'file';
+    input.multiple = true;
+
+    if (folder) input.setAttribute('webkitdirectory', '');
+    else input.accept = `.${SYMBOL_FILE_EXTENSION},.zip`;
+
+    input.onchange = () => resolve(Array.from(input.files ?? []));
+    input.oncancel = () => resolve([]);
+    input.click();
+  });
+
+const fromFiles = async (files: File[]): Promise<ImportSource[]> =>
+  Promise.all(
+    files
+      .filter((file) => isSymbolSource(file.name))
+      .map(async (file) => ({ data: await file.arrayBuffer(), name: file.webkitRelativePath || file.name })),
+  );
+
+const readEntry = async (entry: FileSystemEntry): Promise<File[]> => {
+  if (entry.isFile) {
+    return new Promise((resolve) => (entry as FileSystemFileEntry).file((file) => resolve([file]), () => resolve([])));
+  }
+
+  const reader = (entry as FileSystemDirectoryEntry).createReader();
+  const children: FileSystemEntry[] = [];
+
+  // readEntries returns the entries in batches until an empty one
+  for (;;) {
+    const batch = await new Promise<FileSystemEntry[]>((resolve) => reader.readEntries(resolve, () => resolve([])));
+
+    if (!batch.length) break;
+
+    children.push(...batch);
+  }
+
+  return (await Promise.all(children.map(readEntry))).flat();
+};
+
+/** Imports what is dropped on the library: symbol files, zips and folders (docs/prd/symbol.md §6.3) */
+export const importDroppedSymbols = async (dataTransfer: DataTransfer): Promise<number> => {
+  const entries = Array.from(dataTransfer.items)
+    .map((item) => item.webkitGetAsEntry?.())
+    .filter(Boolean) as FileSystemEntry[];
+  const files = entries.length
+    ? (await Promise.all(entries.map(readEntry))).flat()
+    : Array.from(dataTransfer.files);
+
+  return importSymbolSources(await fromFiles(files));
+};
+
+/**
+ * File > Import Symbols: picks symbol files, zips or a folder and adds what they hold to the
+ * library. The web picker cannot offer files and folders at once, so `folder` chooses.
+ */
+export const importSymbols = async ({ folder = false }: { folder?: boolean } = {}): Promise<number> => {
   if (isWeb()) {
-    const file = await dialog.getFileFromDialog({ filters: filters() });
+    const files = await pickWebFiles(folder);
 
-    if (!file) return 0;
+    if (!files.length) return 0;
 
-    return importSymbolSources([{ data: await file.arrayBuffer(), name: file.name }]);
+    return importSymbolSources(await fromFiles(files));
   }
 
   // macOS picks a file or a folder in one dialog; Windows and Linux show files only when both are

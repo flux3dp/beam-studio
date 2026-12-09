@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Alert, Button, Input } from 'antd';
+import { Alert, Button, Dropdown, Input } from 'antd';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
 import {
@@ -10,7 +10,7 @@ import {
   renameLibrarySymbol,
 } from '@core/app/svgedit/symbolDef/library/actions';
 import { openLibrarySymbolEditor } from '@core/app/svgedit/symbolDef/library/editTab';
-import { importSymbols } from '@core/app/svgedit/symbolDef/library/importPicker';
+import { importDroppedSymbols, importSymbols } from '@core/app/svgedit/symbolDef/library/importPicker';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 import symbolLibrary from '@core/implementations/symbolLibrary';
@@ -63,13 +63,38 @@ const LibrarySymbols = (): React.JSX.Element => {
   ];
 
   return (
-    <>
+    <div
+      className={styles.drop}
+      data-testid="symbol-library-drop"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void importDroppedSymbols(event.dataTransfer);
+      }}
+    >
       {isWeb() && <Alert className={styles.reminder} message={t.web_backup_reminder} showIcon type="warning" />}
       <div className={styles.toolbar}>
         <Input.Search allowClear onChange={(e) => setSearch(e.target.value)} placeholder={t.search} size="small" />
-        <Button onClick={() => importSymbols()} size="small">
-          {t.import}
-        </Button>
+        {isWeb() ? (
+          // a browser picker takes either files or one folder
+          <Dropdown
+            menu={{
+              items: [
+                { key: 'files', label: t.import_files, onClick: () => importSymbols() },
+                { key: 'folder', label: t.import_folder, onClick: () => importSymbols({ folder: true }) },
+              ],
+            }}
+          >
+            <Button size="small">{t.import}</Button>
+          </Dropdown>
+        ) : (
+          <Button onClick={() => importSymbols()} size="small">
+            {t.import}
+          </Button>
+        )}
         <Button disabled={!shown.length} onClick={selectAll} size="small">
           {t.select_all}
         </Button>
@@ -85,7 +110,7 @@ const LibrarySymbols = (): React.JSX.Element => {
         onOpen={({ id }) => insertLibrarySymbol(id)}
         selected={selected}
       />
-    </>
+    </div>
   );
 };
 

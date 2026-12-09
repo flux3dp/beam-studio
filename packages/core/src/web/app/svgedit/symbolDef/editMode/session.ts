@@ -63,8 +63,9 @@ const getLayerElements = (): SVGGElement[] =>
     .map((layer) => layer.getGroup())
     .filter(Boolean) as SVGGElement[];
 
+/** what the user drew on a layer: not its title, nor the color filter (updateLayerColorFilter) */
 const getLayerContent = (layer: Element): Element[] =>
-  Array.from(layer.children).filter((child) => child.tagName !== 'title');
+  Array.from(layer.children).filter((child) => child.tagName !== 'title' && child.tagName !== 'filter');
 
 const readAttributes = (elem: Element): Record<string, string> =>
   Object.fromEntries(Array.from(elem.attributes).map(({ name, value }) => [name, value]));

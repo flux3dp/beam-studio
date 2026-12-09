@@ -98,8 +98,11 @@ const layerContentIds = (name: string): string[] =>
       (group) => group.querySelector('title')?.textContent === name,
     )!.children,
   )
-    .filter((child) => child.tagName !== 'title')
+    .filter((child) => child.tagName !== 'title' && child.tagName !== 'filter')
     .map((child) => child.id);
+
+/** the layer color filter is part of the layer, not its content: it never leaves the layer */
+const hasLayerFilter = (): boolean => !!document.querySelector('#svgcontent > g.layer > filter');
 
 describe('symbol edit session', () => {
   beforeEach(() => {
@@ -125,6 +128,7 @@ describe('symbol edit session', () => {
         </defs></svg>
         <svg id="svgcontent">
           <g class="layer" data-color="#f00"><title>Cut</title>
+            <filter id="filter#f00" />
             <rect id="other" />
             <g id="inst" data-symbol-instance="i1" data-symbol-ref="def-a" transform="translate(100,200)"><rect /></g>
           </g>
@@ -144,6 +148,7 @@ describe('symbol edit session', () => {
     expect(enterSymbolEditMode('def-a', instance)).toBe(true);
     expect(layerContentIds('Cut')).toEqual(['copy_1']);
     expect(layerContentIds('Engrave')).toEqual([]);
+    expect(hasLayerFilter()).toBe(true);
     expect(mockMoveElements).toHaveBeenCalledWith(
       [100],
       [200],
@@ -198,6 +203,7 @@ describe('symbol edit session', () => {
 
     expect(defLayerGroups).toHaveLength(1);
     expect(Array.from(defLayerGroups[0].children).map((child) => child.id)).toEqual(['copy_1', 'new']);
+    expect(hasLayerFilter()).toBe(true);
     expect(mockMoveElements).toHaveBeenLastCalledWith([-500, -500], [-600, -600], expect.any(Array), false, true);
 
     const instance = document.querySelector('#svgcontent [data-symbol-instance="i1"]')!;

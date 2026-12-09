@@ -2,32 +2,91 @@ import { renameSymbolFile } from '@core/app/svgedit/symbolDef/library/symbolFile
 import type { ISymbolLibrary, SymbolLibraryEntry, SymbolLibraryItem } from '@core/interfaces/ISymbolLibrary';
 
 /**
- * Placeholder until the IndexedDB library of the web app (docs/prd/symbol.md §8, PR 5): kept in
- * memory, so it is lost on reload.
+ * The web symbol library (docs/prd/symbol.md §5.9): IndexedDB, with BroadcastChannel telling the
+ * other pages of the app about changes. Browsers may still clear it (site data, PWA uninstall,
+ * private mode), so the drawer reminds the user to export a backup.
  */
-const items = new Map<string, SymbolLibraryItem & { updatedAt: number }>();
+
+const DB_NAME = 'beam-studio-symbol-library';
+const STORE = 'symbols';
+const CHANNEL = 'symbol-library';
+
+type Record = SymbolLibraryItem & { updatedAt: number };
+
+let dbPromise: null | Promise<IDBDatabase> = null;
+
+const openDb = (): Promise<IDBDatabase> => {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'id' });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => {
+      dbPromise = null;
+      reject(request.error);
+    };
+  });
+
+  return dbPromise;
+};
+
+const run = async <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
+  const db = await openDb();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE, mode);
+    const request = action(transaction.objectStore(STORE));
+
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+};
+
 const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((listener) => listener());
+const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL);
+
+channel?.addEventListener('message', () => listeners.forEach((listener) => listener()));
+
+const notify = (ids: string[]): void => {
+  listeners.forEach((listener) => listener());
+  channel?.postMessage({ ids });
+};
+
+let persistAsked = false;
+
+/** asks once that the browser keeps the data; a refusal is what the backup reminder is for */
+const askPersist = (): void => {
+  if (persistAsked) return;
+
+  persistAsked = true;
+  navigator.storage?.persist?.().catch(() => {});
+};
+
+const getRecord = (id: string) => run<Record | undefined>('readonly', (store) => store.get(id));
 
 const symbolLibrary: ISymbolLibrary = {
-  get: async (id) => items.get(id)?.content ?? null,
-  list: async (): Promise<SymbolLibraryEntry[]> =>
-    Array.from(items.values()).map(({ id, name, thumbnail, updatedAt }) => ({ id, name, thumbnail, updatedAt })),
+  get: async (id) => (await getRecord(id))?.content ?? null,
+  list: async (): Promise<SymbolLibraryEntry[]> => {
+    const records = await run<Record[]>('readonly', (store) => store.getAll());
+
+    return records.map(({ id, name, thumbnail, updatedAt }) => ({ id, name, thumbnail, updatedAt }));
+  },
   put: async (item) => {
-    items.set(item.id, { ...item, updatedAt: Date.now() });
-    notify();
+    askPersist();
+    await run('readwrite', (store) => store.put({ ...item, updatedAt: Date.now() }));
+    notify([item.id]);
   },
   remove: async (id) => {
-    items.delete(id);
-    notify();
+    await run('readwrite', (store) => store.delete(id));
+    notify([id]);
   },
   rename: async (id, name) => {
-    const item = items.get(id);
+    const record = await getRecord(id);
 
-    if (!item) return;
+    if (!record) return;
 
-    items.set(id, { ...item, content: renameSymbolFile(item.content, name), name, updatedAt: Date.now() });
-    notify();
+    await symbolLibrary.put({ ...record, content: renameSymbolFile(record.content, name), name });
   },
   subscribe: (onChange) => {
     listeners.add(onChange);
