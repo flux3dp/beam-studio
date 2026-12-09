@@ -227,7 +227,8 @@ const DiodeCalibration = ({ device, onClose }: Props): ReactNode => {
             <Button
               onClick={async () => {
                 try {
-                  await CheckDeviceStatus(device);
+                  if (!(await CheckDeviceStatus(device))) return;
+
                   await doCaptureTask();
                   await cropAndRotateImg();
                   setCurrentStep(STEP_ANALYZE);
@@ -318,7 +319,13 @@ const DiodeCalibration = ({ device, onClose }: Props): ReactNode => {
 
                 try {
                   setIsCutButtonDisabled(true);
-                  await CheckDeviceStatus(device);
+
+                  if (!(await CheckDeviceStatus(device))) {
+                    setIsCutButtonDisabled(false);
+
+                    return;
+                  }
+
                   await doCuttingTask();
                   await doCaptureTask();
                   await cropAndRotateImg();
