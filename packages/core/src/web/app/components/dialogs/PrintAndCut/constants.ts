@@ -37,16 +37,11 @@ export type PaperSelection = 'fit' | PaperSizeKey;
 /** Diameter of the printed alignment mark circles, in mm */
 export const MARK_DIAMETER_MM = 6;
 /**
- * Diameter of the base disc printed under each mark, in mm: keeps the black
- * mark detectable when printing on transparent material cut over a dark bed.
+ * Diameter of the base disc printed under each mark, in mm (its color: see
+ * utils/markBase). Printers without white ink print nothing for a white base,
+ * so it is harmless on ordinary paper; any other color prints a visible disc.
  */
 export const MARK_BASE_DIAMETER_MM = 12;
-/**
- * Default color of the base disc. Printers without white ink simply print
- * nothing there, so a white base is harmless on ordinary paper; any other
- * color prints a visible disc.
- */
-export const DEFAULT_MARK_BASE_COLOR = '#ffffff';
 
 export const markRadiusPx = (MARK_DIAMETER_MM / 2) * dpmm;
 export const markBaseRadiusPx = (MARK_BASE_DIAMETER_MM / 2) * dpmm;

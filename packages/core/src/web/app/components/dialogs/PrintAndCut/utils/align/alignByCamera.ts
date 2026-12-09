@@ -8,6 +8,7 @@ import i18n from '@core/helpers/i18n';
 import type { PncOffset } from '../../calibration/offsetStore';
 import { fetchPncOffset } from '../../calibration/offsetStore';
 import { usePrintAndCutStore } from '../../store';
+import { getMarkBaseColor } from '../markBase';
 import type { Point, RigidTransform } from '../rigidTransform';
 import { centroid, fitRigidTransform, getMatchTolerance } from '../rigidTransform';
 
@@ -50,17 +51,8 @@ const logAlignmentResult = (expected: Point[], transform: RigidTransform): void 
 
 /** Everything a failed run needs to be diagnosed from the bug report */
 const logRunContext = (expected: Point[]): void => {
-  const {
-    contourSource,
-    fullBBox,
-    gridColumns,
-    gridGapMm,
-    gridRows,
-    markBaseColor,
-    offsetDistance,
-    orientation,
-    paperKey,
-  } = usePrintAndCutStore.getState();
+  const { contourSource, fullBBox, gridColumns, gridGapMm, gridRows, offsetDistance, orientation, paperKey } =
+    usePrintAndCutStore.getState();
   const device = deviceMaster.currentDevice?.info;
   const tolerance = getMatchTolerance(expected);
 
@@ -68,7 +60,17 @@ const logRunContext = (expected: Point[]): void => {
     device: device && { model: device.model, serial: device.serial, version: device.version },
     expectedMarksMm: expected.map(pointMm),
     fullBBoxMm: fullBBox && [mm(fullBBox.x), mm(fullBBox.y), mm(fullBBox.width), mm(fullBBox.height)],
-    sheet: { contourSource, gridColumns, gridGapMm, gridRows, markBaseColor, offsetDistance, orientation, paperKey },
+    sheet: {
+      contourSource,
+      gridColumns,
+      gridGapMm,
+      gridRows,
+      // the current setting: a resumed sheet may have been printed with another
+      markBaseColor: getMarkBaseColor(),
+      offsetDistance,
+      orientation,
+      paperKey,
+    },
     toleranceMm: pointMm(tolerance),
     workareaMm: [mm(workareaManager.width), mm(workareaManager.modelHeight)],
   });

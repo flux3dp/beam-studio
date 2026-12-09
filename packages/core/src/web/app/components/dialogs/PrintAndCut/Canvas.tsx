@@ -7,6 +7,7 @@ import { PrintAndCutCanvasManager } from './CanvasManager';
 import { usePrintAndCutStore } from './store';
 import { getContourPathElements } from './utils/contourElements';
 import { getGridOffsets, getPaperRect } from './utils/layout';
+import { useMarkBase } from './utils/markBase';
 
 const canvasEvents = eventEmitterFactory.createEventEmitter('canvas');
 
@@ -35,7 +36,7 @@ const Canvas = (): React.JSX.Element => {
   const gridColumns = usePrintAndCutStore((state) => state.gridColumns);
   const gridGapMm = usePrintAndCutStore((state) => state.gridGapMm);
   const gridRows = usePrintAndCutStore((state) => state.gridRows);
-  const markBaseColor = usePrintAndCutStore((state) => state.markBaseColor);
+  const markBase = useMarkBase();
   const markPositions = usePrintAndCutStore((state) => state.markPositions);
   const orientation = usePrintAndCutStore((state) => state.orientation);
   const paperKey = usePrintAndCutStore((state) => state.paperKey);
@@ -46,11 +47,10 @@ const Canvas = (): React.JSX.Element => {
   }, [canvasManager, gridColumns, gridGapMm, gridRows, fullBBox]);
 
   useEffect(() => {
-    // the base disc shows where the printed sheet is: picked in the export step,
-    // saved for the resume screen. Over the camera image of the align step it
-    // would hide the photographed mark
-    canvasManager.setMarks(markPositions, step === 'export' || step === 'resume' ? markBaseColor : null);
-  }, [canvasManager, markBaseColor, markPositions, step]);
+    // the base disc shows only where its color is picked: over the camera image
+    // of the align step it would hide the photographed mark
+    canvasManager.setMarks(markPositions, step === 'export' && markBase.enabled ? markBase.color : null);
+  }, [canvasManager, markBase, markPositions, step]);
 
   useEffect(() => {
     canvasManager.setContourPath(contourSource === 'outline' ? contourPathD : null);

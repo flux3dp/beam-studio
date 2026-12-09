@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 
 import { ExportOutlined } from '@ant-design/icons';
 import { Alert, Button, Switch } from 'antd';
@@ -7,10 +7,9 @@ import ColorPicker from '@core/app/widgets/ColorPicker';
 import { getLuma } from '@core/helpers/image/luma';
 import useI18n from '@core/helpers/useI18n';
 
-import { DEFAULT_MARK_BASE_COLOR } from '../constants';
 import styles from '../index.module.scss';
-import { usePrintAndCutStore } from '../store';
 import { exportPrintAndCutPdf } from '../utils/exportPdf';
+import { setMarkBase, useMarkBase } from '../utils/markBase';
 
 /**
  * Darkest base (gray level, 0–255) the black marks are trusted on. The blob
@@ -48,10 +47,7 @@ const StepExport = (): React.JSX.Element => {
     print_and_cut: t,
   } = useI18n();
   const [isExporting, setIsExporting] = useState(false);
-  const markBaseColor = usePrintAndCutStore((state) => state.markBaseColor);
-  const setMarkBaseColor = usePrintAndCutStore((state) => state.setMarkBaseColor);
-  // the color the switch brings back: turning the base off must not lose the pick
-  const lastColorRef = useRef(DEFAULT_MARK_BASE_COLOR);
+  const markBase = useMarkBase();
 
   const handleExport = async () => {
     setIsExporting(true);
@@ -67,22 +63,19 @@ const StepExport = (): React.JSX.Element => {
       <div className={styles.desc}>{t.step_export_desc}</div>
       <div className={styles.row}>
         <span className={styles.label}>{t.mark_base}</span>
-        <Switch
-          checked={Boolean(markBaseColor)}
-          onChange={(checked) => {
-            if (markBaseColor) lastColorRef.current = markBaseColor;
-
-            setMarkBaseColor(checked ? lastColorRef.current : null);
-          }}
-        />
+        <Switch checked={markBase.enabled} onChange={(enabled) => setMarkBase({ ...markBase, enabled })} />
       </div>
-      {markBaseColor && (
+      {markBase.enabled && (
         <div className={styles.row}>
           <span className={styles.label}>{tColor}</span>
-          <ColorPicker colorPresets={MARK_BASE_PRESETS} initColor={markBaseColor} onChange={setMarkBaseColor} />
+          <ColorPicker
+            colorPresets={MARK_BASE_PRESETS}
+            initColor={markBase.color}
+            onChange={(color) => setMarkBase({ ...markBase, color })}
+          />
         </div>
       )}
-      {markBaseColor && isMarkBaseTooDark(markBaseColor) && (
+      {markBase.enabled && isMarkBaseTooDark(markBase.color) && (
         <Alert className={styles.row} message={t.mark_base_low_contrast} showIcon type="warning" />
       )}
       <Button block icon={<ExportOutlined />} loading={isExporting} onClick={handleExport} type="primary">

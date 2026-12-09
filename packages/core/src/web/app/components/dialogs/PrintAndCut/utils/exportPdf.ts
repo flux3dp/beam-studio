@@ -17,6 +17,7 @@ import { usePrintAndCutStore } from '../store';
 
 import { getContentsLayers } from './contentsLayers';
 import { getContentBBoxFromState, getGridOffsets, getPaperDimensionsMm, getPaperRect } from './layout';
+import { getMarkBaseColor } from './markBase';
 
 interface RenderedContent {
   base64: string;
@@ -75,12 +76,12 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
 
   // the base disc keeps the mark detectable on transparent material over a dark
   // bed (white by default: white-ink printers print it, others print nothing there)
+  const markBaseColor = getMarkBaseColor();
   const marksHtml = state.markPositions
     .map(
       ({ cx, cy }) =>
-        (state.markBaseColor
-          ? `<circle cx="${cx}" cy="${cy}" r="${markBaseRadiusPx}" fill="${state.markBaseColor}"/>`
-          : '') + `<circle cx="${cx}" cy="${cy}" r="${markRadiusPx}" fill="#000"/>`,
+        (markBaseColor ? `<circle cx="${cx}" cy="${cy}" r="${markBaseRadiusPx}" fill="${markBaseColor}"/>` : '') +
+        `<circle cx="${cx}" cy="${cy}" r="${markRadiusPx}" fill="#000"/>`,
     )
     .join('');
   // the design renders once and each additional grid copy references it

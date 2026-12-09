@@ -86,7 +86,7 @@ PrintAndCut/
     ├── computeContourPathD.ts  # Raster → fluxghost image_contour → ClipperOffset → d
     ├── layout.ts            # Pure sheet geometry: computeFullBBox, marks, grid, content bbox, paper
     ├── measure.ts           # getPathBBox, measureWithLayersShown
-    ├── exportPdf.ts         # jsPDF export (marks incl. the base disc in `markBaseColor`)
+    ├── exportPdf.ts         # jsPDF export (marks incl. the base disc, see utils/markBase.ts)
     ├── rigidTransform.ts    # L0 pure math: Point/RigidTransform, 2D Kabsch fit (+ per-axis residual, diagnostic scale), match tolerance
     ├── align/               # Camera alignment, layered (each file imports only lower layers)
     │   ├── alignByCamera.ts     # L3 orchestrator: alignByCamera() = capture → refine → redetect → fit → calibration offset
@@ -324,16 +324,19 @@ the canvas exists.)
 - `image_contour` / `detect_blobs` command strings are string-matched against
   fluxghost `cmd_mapping` — never rename unilaterally; after backend changes run
   `uv run python tools/ws_smoke.py` in ../fluxghost (must end ALL PASS).
-- Marks: 6 mm black dot on a 12 mm base disc. The disc's color is
-  `markBaseColor` (`SheetSetupState`, so saved with the config; `null` = no
-  disc, default white; a config saved before the field existed resumes with
-  the default). StepExport picks it: a switch, then a color row with gray
+- Marks: 6 mm black dot on a 12 mm base disc. The disc is a setting of the
+  user's printer, not of one sheet (some UV printers print nothing for pure
+  white), so it lives in the app storage, NOT in the dialog store or the
+  `.beam` config: key `pnc-mark-base` = `{ color, enabled }`, default white
+  and on, read and written only through `utils/markBase.ts`. The next run and
+  the next file start with the last setting, and `color` survives switching
+  the base off. StepExport edits it: a switch, then a color row with gray
   presets from white down to `MARK_BASE_MIN_LUMA`, the darkest base the blob
   detector is trusted on (untested on hardware); a darker pick only warns.
-  The PDF prints the disc; the dialog preview draws it in the export and
-  resume steps only — over the align step's camera image it would hide the
-  photographed mark. A white base prints nothing without white ink, any other
-  color prints a visible disc. `getContentBBox` inflates by the BASE radius so
+  The PDF prints the disc; the dialog preview draws it in the export step
+  only — over the align step's camera image it would hide the photographed
+  mark. The align log records the current setting, which a resumed sheet may
+  not have been printed with. `getContentBBox` inflates by the BASE radius so
   'fit' paper doesn't clip it. `PRINT_MARGIN_MM = 10` guards printer
   unprintable borders.
 - Old dev `.beam` files saved before the 2026-07-30 config-key rename

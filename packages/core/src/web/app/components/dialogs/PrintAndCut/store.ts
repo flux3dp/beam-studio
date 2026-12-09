@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
 
 import type { PaperSelection, PrintAndCutStep } from './constants';
-import { DEFAULT_MARK_BASE_COLOR, printAndCutSteps } from './constants';
+import { printAndCutSteps } from './constants';
 import type { ResumeConfig } from './resumeConfigStore';
 import type { AlignProgress } from './utils/align/alignProgress';
 import type { CanvasContents } from './utils/collectContents';
@@ -78,11 +78,6 @@ export interface SheetSetupState extends ContourState {
   gridGapMm: number;
   /** Number of grid copies vertically */
   gridRows: number;
-  /**
-   * Color of the base disc the exported PDF prints under each alignment mark; null prints none.
-   * A config saved before the color existed has no such field and resumes with the default.
-   */
-  markBaseColor: null | string;
   markPositions: MarkPosition[];
   /** Offset distance of the generated contour, in mm */
   offsetDistance: number;
@@ -149,7 +144,6 @@ const initialState: State = {
   isPrintingContentsChanged: false,
   isProcessing: false,
   isResume: false,
-  markBaseColor: DEFAULT_MARK_BASE_COLOR,
   markPositions: [],
   offsetDistance: 2,
   orientation: 'portrait',
@@ -227,7 +221,6 @@ export const usePrintAndCutStore = create(
     setGrid: (grid: Partial<Pick<State, 'gridColumns' | 'gridGapMm' | 'gridRows'>>): void =>
       set((state) => withFullBBox(state, grid)),
     setIsProcessing: (isProcessing: boolean): void => set({ isProcessing }),
-    setMarkBaseColor: (markBaseColor: null | string): void => set({ markBaseColor }),
     // the marks do not move with the distance itself: they follow the re-traced
     // path, which arrives through setContourPathD; until then the old path is stale
     // (contourPathOffset no longer matches) and setup cannot be left
