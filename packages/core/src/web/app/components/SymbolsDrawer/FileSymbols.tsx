@@ -158,10 +158,10 @@ const FileSymbols = (): React.JSX.Element => {
   return (
     <>
       <div className={styles.toolbar}>
-        <Button disabled={!rows.length} onClick={selectAll} size="small">
+        <Button disabled={!rows.length} onClick={selectAll}>
           {t.select_all}
         </Button>
-        <Button disabled={!selected.size} onClick={() => exportSelected()} size="small">
+        <Button disabled={!selected.size} onClick={() => exportSelected()}>
           {t.export}
         </Button>
         <Button
@@ -169,7 +169,6 @@ const FileSymbols = (): React.JSX.Element => {
           onClick={async () => {
             for (const id of selected) await addFileSymbolToLibrary(id);
           }}
-          size="small"
         >
           {t.add_to_library}
         </Button>

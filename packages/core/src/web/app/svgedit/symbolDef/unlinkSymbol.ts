@@ -2,8 +2,9 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { recalculateDimensions, setStartTransform } from '@core/app/svgedit/transform/recalculate';
-import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
+import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
+import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -53,18 +54,45 @@ export const unlinkInstanceGroup = (group: SVGGElement): IBatchCommand => {
     }
 
     if (!svgedit.math.isIdentity(rest)) {
-      // push M into each child the way pushGroupProperties does: [chm][chm^-1 M chm] = M chm
+      // M has to end up in front of the child's own transform, as M·chm. recalculateDimensions does
+      // not read [R][X] as R·X everywhere: a trailing translate is taken as a move in the parent
+      // frame (T·R), so a pure translation goes in as it is; and a rotated group keeps [R][X] but
+      // re-centers R on the mapped content center. So anything else is written as [R'][R'^-1 M chm]
+      // with R' around that center, which every branch leaves as it is.
+      const isTranslation = rest.a === 1 && rest.b === 0 && rest.c === 0 && rest.d === 1;
+
       Array.from(group.children).forEach((child) => {
         const childTlist = getTransformList(child as SVGGraphicsElement);
 
         if (!childTlist) return;
 
-        const chm = svgedit.math.transformListToTransform(childTlist).matrix;
-
         setStartTransform(child.getAttribute('transform'));
-        childTlist.appendItem(
-          svgroot.createSVGTransformFromMatrix(svgedit.math.matrixMultiply(chm.inverse(), rest, chm)),
-        );
+
+        if (isTranslation) {
+          const pushed = svgroot.createSVGTransform();
+
+          pushed.setTranslate(rest.e, rest.f);
+          childTlist.appendItem(pushed);
+        } else {
+          const total = svgedit.math.matrixMultiply(rest, svgedit.math.transformListToTransform(childTlist).matrix);
+          const childAngle = getRotationAngle(child as SVGElement);
+
+          childTlist.clear();
+
+          if (childAngle) {
+            const box = getBBox(child as SVGGraphicsElement, { ignoreTransform: true });
+            const center = svgedit.math.transformPoint(box.x + box.width / 2, box.y + box.height / 2, total);
+            const childRotation = svgroot.createSVGTransform();
+
+            childRotation.setRotate(childAngle, center.x, center.y);
+            childTlist.appendItem(childRotation);
+            childTlist.appendItem(
+              svgroot.createSVGTransformFromMatrix(svgedit.math.matrixMultiply(childRotation.matrix.inverse(), total)),
+            );
+          } else {
+            childTlist.appendItem(svgroot.createSVGTransformFromMatrix(total));
+          }
+        }
 
         const cmd = recalculateDimensions(child);
 

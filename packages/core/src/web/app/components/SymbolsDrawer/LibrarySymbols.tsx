@@ -77,7 +77,7 @@ const LibrarySymbols = (): React.JSX.Element => {
     >
       {isWeb() && <Alert className={styles.reminder} message={t.web_backup_reminder} showIcon type="warning" />}
       <div className={styles.toolbar}>
-        <Input.Search allowClear onChange={(e) => setSearch(e.target.value)} placeholder={t.search} size="small" />
+        <Input.Search allowClear onChange={(e) => setSearch(e.target.value)} placeholder={t.search} />
         {isWeb() ? (
           // a browser picker takes either files or one folder
           <Dropdown
@@ -88,17 +88,15 @@ const LibrarySymbols = (): React.JSX.Element => {
               ],
             }}
           >
-            <Button size="small">{t.import}</Button>
+            <Button>{t.import}</Button>
           </Dropdown>
         ) : (
-          <Button onClick={() => importSymbols()} size="small">
-            {t.import}
-          </Button>
+          <Button onClick={() => importSymbols()}>{t.import}</Button>
         )}
-        <Button disabled={!shown.length} onClick={selectAll} size="small">
+        <Button disabled={!shown.length} onClick={selectAll}>
           {t.select_all}
         </Button>
-        <Button disabled={!selected.size} onClick={() => exportSelected()} size="small">
+        <Button disabled={!selected.size} onClick={() => exportSelected()}>
           {t.export}
         </Button>
       </div>
