@@ -26,13 +26,15 @@ const SetupPageLayout = ({ buttons, children, isDialog }: SetupPageLayoutProps):
     {buttons && buttons.length > 0 && (
       <div className={styles.btns}>
         {buttons.map(({ disabled, label, onClick, primary }) => (
-          <div
+          <button
             className={classNames(styles.btn, { [styles.disabled]: disabled, [styles.primary]: primary })}
+            disabled={disabled}
             key={label}
             onClick={disabled ? undefined : onClick}
+            type="button"
           >
             {label}
-          </div>
+          </button>
         ))}
       </div>
     )}

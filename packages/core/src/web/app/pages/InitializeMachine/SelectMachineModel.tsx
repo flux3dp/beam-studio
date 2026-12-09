@@ -199,15 +199,16 @@ const SelectMachineModel = (): React.JSX.Element => {
         <h1 className={styles.title}>{selectTitle}</h1>
         <div className={styles.btns}>
           {currentList.map(({ btnClass, Icon, imageSrc, label, labelClass, model, type }) => (
-            <div
+            <button
               className={classNames(styles.btn, btnClass)}
               key={type ?? model}
               onClick={() => handleNextClick({ model, type })}
+              type="button"
             >
               {Icon && <Icon className={styles.icon} />}
-              {imageSrc && <img className={styles.image} draggable="false" src={imageSrc} />}
-              <div className={classNames(styles.label, labelClass)}>{label}</div>
-            </div>
+              {imageSrc && <img alt="" className={styles.image} draggable="false" src={imageSrc} />}
+              <span className={classNames(styles.label, labelClass)}>{label}</span>
+            </button>
           ))}
         </div>
       </div>

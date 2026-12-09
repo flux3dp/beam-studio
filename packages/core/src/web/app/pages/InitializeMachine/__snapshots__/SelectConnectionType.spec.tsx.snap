@@ -90,11 +90,12 @@ exports[`test SelectConnectionType should render correctly 1`] = `
     <div
       class="btns"
     >
-      <div
+      <button
         class="btn"
+        type="button"
       >
         back
-      </div>
+      </button>
     </div>
   </div>
 </div>

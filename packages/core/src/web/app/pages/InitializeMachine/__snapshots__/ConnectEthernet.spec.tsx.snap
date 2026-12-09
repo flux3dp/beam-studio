@@ -57,16 +57,18 @@ exports[`test ConnectEthernet should render correctly in mac 1`] = `
     <div
       class="btns"
     >
-      <div
+      <button
         class="btn"
+        type="button"
       >
         Back
-      </div>
-      <div
+      </button>
+      <button
         class="btn primary"
+        type="button"
       >
         Next
-      </div>
+      </button>
     </div>
   </div>
 </div>
@@ -129,16 +131,18 @@ exports[`test ConnectEthernet should render correctly in win 1`] = `
     <div
       class="btns"
     >
-      <div
+      <button
         class="btn"
+        type="button"
       >
         Back
-      </div>
-      <div
+      </button>
+      <button
         class="btn primary"
+        type="button"
       >
         Next
-      </div>
+      </button>
     </div>
   </div>
 </div>

@@ -67,16 +67,18 @@ exports[`test ConnectUsb should render correctly 1`] = `
     <div
       class="btns"
     >
-      <div
+      <button
         class="btn"
+        type="button"
       >
         Back
-      </div>
-      <div
+      </button>
+      <button
         class="btn primary"
+        type="button"
       >
         Next
-      </div>
+      </button>
     </div>
   </div>
 </div>
