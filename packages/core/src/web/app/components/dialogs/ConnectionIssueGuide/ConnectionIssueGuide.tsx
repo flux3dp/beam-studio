@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import SetupPageLayout, {
   type SetupPageButtonConfig,
 } from '@core/app/pages/InitializeMachine/Components/SetupPageLayout';
 import useI18n from '@core/helpers/useI18n';
+import browser from '@core/implementations/browser';
 
 import type { ConnectionIssueResult } from './context';
 import { ConnectionIssueGuideContext } from './context';
@@ -18,11 +19,19 @@ interface ConnectionIssueGuideProps {
 }
 
 const ConnectionIssueGuide = ({ model, onClose }: ConnectionIssueGuideProps): React.JSX.Element => {
-  const { buttons: lang, connection_issue_guide: tGuide } = useI18n();
+  const { buttons: lang, connection_issue_guide: tGuide, topbar } = useI18n();
   const [index, setIndex] = useState(0);
   const [primaryButton, setPrimaryButton] = useState<null | SetupPageButtonConfig>(null);
   const [result, setResult] = useState<ConnectionIssueResult | null>(null);
   const steps = useMemo(() => getConnectionIssueSteps(model), [model]);
+
+  // The guide covers whatever page is beneath it. When that page changes (browser Back, a link), the
+  // guide no longer belongs to what is on screen
+  useEffect(() => {
+    window.addEventListener('hashchange', onClose);
+
+    return () => window.removeEventListener('hashchange', onClose);
+  }, [onClose]);
 
   const isFirst = index === 0;
   const isLast = index === steps.length - 1;
@@ -48,7 +57,11 @@ const ConnectionIssueGuide = ({ model, onClose }: ConnectionIssueGuideProps): Re
   } else if (result === 'fail') {
     content = <StepFail />;
     onBack = () => setResult(null);
-    buttons = [{ label: lang.done, onClick: onClose, primary: true }];
+    // The text sends the user to support: give them the way there
+    buttons = [
+      { label: topbar.menu.contact, onClick: () => browser.open(topbar.menu.link.contact_us) },
+      { label: lang.done, onClick: onClose, primary: true },
+    ];
   } else {
     content = steps[index].content;
     onBack = goPrev;

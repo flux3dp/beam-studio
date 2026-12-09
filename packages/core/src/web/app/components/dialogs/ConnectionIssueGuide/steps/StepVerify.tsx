@@ -4,9 +4,12 @@ import React, { use, useCallback, useEffect, useMemo, useRef, useState } from 'r
 import { CheckCircleFilled, CloseCircleFilled, LoadingOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import { match } from 'ts-pattern';
 
+import { promarkModels } from '@core/app/actions/beambox/constant';
 import { isTesting, TestState } from '@core/app/constants/connection-test';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useConnectionTest } from '@core/app/pages/InitializeMachine/ConnectMachineIp/hooks/useConnectionTest';
+import { normalizeIpInput } from '@core/helpers/check-ip-format';
+import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 
 import { ConnectionIssueGuideContext } from '../context';
@@ -26,10 +29,11 @@ const getIpStatus = (testState: TestState): CheckStatus => {
     .otherwise((): CheckStatus => (testState >= TestState.CONNECTION_TESTING ? 'success' : 'pending'));
 };
 
-const getMachineStatus = (testState: TestState): CheckStatus => {
+const getMachineStatus = (testState: TestState, canVerifyIp: boolean): CheckStatus => {
   return match(testState)
     .with(TestState.CONNECTION_TEST_FAILED, (): CheckStatus => 'fail')
     .with(TestState.CONNECTION_TESTING, (): CheckStatus => 'testing')
+    .with(TestState.IP_TESTING, (): CheckStatus => (canVerifyIp ? 'pending' : 'testing'))
     .otherwise((): CheckStatus => (testState >= TestState.CAMERA_TESTING ? 'success' : 'pending'));
 };
 
@@ -87,9 +91,14 @@ const StepVerify = ({ model }: StepVerifyProps): React.JSX.Element => {
     return () => setPrimaryButton(null);
   }, [testState, testing, isFailed, setPrimaryButton, setResult, lang.verify, i18n.buttons.next]);
 
+  // A browser cannot ping: its check passes for any address that fails fast, with or without a machine
+  // behind it. So on web "IP reachable" is never ticked; the row only shows up to report a failure.
+  // Same rule as the test rows of the setup page (TestInfo).
+  const canVerifyIp = !isWeb() || promarkModels.has(model);
+  const ipStatus = getIpStatus(testState);
   const checks = [
-    { key: 'ip', label: lang.check_ip_reachable, status: getIpStatus(testState) },
-    { key: 'machine', label: lang.check_machine_responds, status: getMachineStatus(testState) },
+    ...(canVerifyIp || ipStatus === 'fail' ? [{ key: 'ip', label: lang.check_ip_reachable, status: ipStatus }] : []),
+    { key: 'machine', label: lang.check_machine_responds, status: getMachineStatus(testState, canVerifyIp) },
     {
       key: 'firmware',
       label: device?.version ? `${lang.check_firmware}: ${device.version}` : lang.check_firmware,
@@ -99,7 +108,9 @@ const StepVerify = ({ model }: StepVerifyProps): React.JSX.Element => {
 
   const handleInputKeyDown: KeyboardEventHandler = useCallback(
     (e) => {
-      e.stopPropagation();
+      // Typing stays in the field, away from the shortcuts of the page beneath. Escape and Tab belong to
+      // the dialog around it: closing, and keeping focus inside.
+      if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation();
 
       if (e.key === 'Enter') handleStartTest();
     },
@@ -114,8 +125,9 @@ const StepVerify = ({ model }: StepVerifyProps): React.JSX.Element => {
       <div className={styles.text}>
         <div className={styles.title}>{lang.title}</div>
         <input
+          aria-label={lang.title}
           className={styles.input}
-          onChange={(e) => setIpValue(e.currentTarget.value)}
+          onChange={(e) => setIpValue(normalizeIpInput(e.currentTarget.value))}
           onKeyDown={handleInputKeyDown}
           placeholder={lang.placeholder}
           type="text"
