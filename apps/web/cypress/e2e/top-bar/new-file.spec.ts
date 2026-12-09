@@ -23,9 +23,8 @@ it('check new file after reset', () => {
   cy.landingEditor();
   cy.go2Preference();
   cy.get('.ant-modal-footer button').contains('Reset Beam Studio').click();
-  cy.contains('Next').click();
-  cy.contains('Sign in later').click();
-  cy.contains('Skip').click();
+  cy.contains('Get Started').click();
+  cy.contains('Set Up Later').click();
   cy.contains('New Project').click();
   // Sentry, then (with a machine) camera calibration and the tutorial prompt, then the FLUX 101 nudge
   cy.get('button[class^="ant-btn"]').contains('No').click({ timeout: 100000 });

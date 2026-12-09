@@ -24,24 +24,17 @@ describe('machine setup screens (BB2 / Ador)', () => {
   it('opens the machine-model selection screen with BB2 and Ador present', () => {
     openMachineSetup();
 
-    // Ador is a top-level option.
+    // Every model is on one level: no series to drill into.
     cy.contains('Ador').should('be.visible');
-    // Beambox Series groups Beambox II (BB2) behind it.
-    cy.contains('Beambox Series').should('be.visible');
-    cy.contains('HEXA').should('be.visible');
-
-    // Drill into Beambox Series to reveal Beambox II.
-    cy.contains('Beambox Series').click();
-    cy.contains('h1', 'Select Your Beambox').should('be.visible');
     cy.contains('Beambox II').should('be.visible');
     cy.contains('Beambox (Pro)').should('be.visible');
+    cy.contains('HEXA').should('be.visible');
   });
 
   it('BB2: walks the setup screens and verifies model-specific content', () => {
     openMachineSetup();
 
-    // Beambox Series -> Beambox II -> connection type (model=fbb2).
-    cy.contains('Beambox Series').click();
+    // Beambox II -> connection type (model=fbb2).
     cy.contains('Beambox II').click();
 
     cy.location('hash', { timeout: 15000 }).should('include', CONNECTION_TYPE_URL);
@@ -101,8 +94,8 @@ describe('machine setup screens (BB2 / Ador)', () => {
   it('returns to the editor from the wizard without residue', () => {
     openMachineSetup();
 
-    // From the model-selection screen, Back/Skip returns to the editor.
-    cy.contains(/^(Skip|Back)$/).click();
+    // From the model-selection screen, leaving setup returns to the editor.
+    cy.contains(/^(Set Up Later|Cancel)$/).click();
 
     // Canvas is back and functional.
     cy.location('hash', { timeout: 30000 }).should('include', '#/studio/beambox');

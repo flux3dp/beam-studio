@@ -4,12 +4,15 @@ describe('landing', () => {
   });
 
   it('home page', () => {
-    cy.get('div.home').should('exist');
-    cy.get('h1.headline').should('have.text', 'Select Language');
+    cy.get('#setup-welcome').should('exist');
+    cy.get('#setup-welcome h1').should('have.text', 'Welcome to Beam Studio');
     cy.get('select#select-lang').select('zh-tw');
-    cy.get('h1.headline').should('have.text', '請選擇您想使用的語言');
+    cy.get('#setup-welcome h1').should('have.text', '歡迎使用 Beam Studio');
+    cy.get('html').should('have.attr', 'lang', 'zh-Hant');
     cy.get('select#select-lang').select('en');
-    cy.get('a.btn').click();
+    // Setup starts with the machine; signing in is no longer a step in front of it
+    cy.get('#setup-start').click();
+    cy.url().should('contain', '#/initialize/connect/select-machine-model');
   });
 
   it('machine model selection page', () => {
@@ -17,8 +20,9 @@ describe('landing', () => {
     cy.visit('#/initialize/connect/select-machine-model');
     cy.url({ timeout: 15000 }).should('contain', '#/initialize/connect/select-machine-model');
     cy.get(`div[class^="${prefix}"]`).should('exist');
-    cy.get(`button[class^="${prefix}-module__btn--"]`).should('have.length', 4);
-    cy.contains('Skip').click();
+    // One flat list: every laser model (Promark is desktop-only)
+    cy.get(`button[class^="${prefix}-module__btn--"]`).should('have.length', 7);
+    cy.contains('Set Up Later').click();
     window.localStorage.setItem('new-user', 'true');
   });
 
