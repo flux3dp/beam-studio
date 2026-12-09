@@ -599,7 +599,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           <ActionPanelIcons.EditPathMobile />,
           { isFullLine: true },
         ),
-        renderArrayButton(),
+        renderArrayButton({ isFullLine: true }),
         renderButtons(
           'unlink_symbol',
           tSymbol.unlink,
