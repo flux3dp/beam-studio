@@ -48,7 +48,7 @@ describe('should render correctly', () => {
     expect(popUp).toHaveBeenCalledTimes(1);
     expect(popUp).toHaveBeenNthCalledWith(1, {
       id: 'wrong-ip-error',
-      message: 'Wrong IP Formats\n192.168.1111.111',
+      message: 'Invalid IP address format\n192.168.1111.111',
       type: 'SHOW_POPUP_ERROR',
     });
     expect(mockSetConfig).not.toHaveBeenCalled();

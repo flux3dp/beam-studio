@@ -47,7 +47,7 @@ describe('network testing (read-only)', () => {
           cy.contains('.ant-modal-content', 'Test Completed', { timeout: TEST_RESULT_TIMEOUT }).should('be.visible');
           cy.get('.ant-modal-content')
             .invoke('text')
-            .should('match', /Connection Quality|Fail to connect/);
+            .should('match', /Connection Quality|Failed to connect/);
         });
       });
     });
