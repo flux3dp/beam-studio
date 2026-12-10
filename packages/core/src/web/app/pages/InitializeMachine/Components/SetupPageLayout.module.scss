@@ -181,7 +181,9 @@
   }
 
   &.primary {
-    min-width: min(136px, 100%);
+    // a fixed length: a percentage resolves to 0 while the row measures its content, so the row
+    // came out narrower than its buttons and wrapped the exit button above the primary one
+    min-width: 136px;
     background: #333;
     color: #f8f8f8;
     &:hover:not(:disabled) {
@@ -207,7 +209,7 @@
 
 .action-slot {
   display: grid;
-  min-width: min(136px, 100%);
+  min-width: 136px;
   max-width: 100%;
   > * {
     grid-area: 1 / 1;
