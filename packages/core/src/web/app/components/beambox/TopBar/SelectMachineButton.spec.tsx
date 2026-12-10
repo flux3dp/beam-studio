@@ -4,10 +4,12 @@ import { fireEvent, render } from '@testing-library/react';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
 const mockGetIsPreviewMode = jest.fn();
+const mockGetIsStarting = jest.fn();
 const mockEndPreviewMode = jest.fn();
 
 jest.mock('@core/app/actions/beambox/preview-mode-controller', () => ({
@@ -15,6 +17,17 @@ jest.mock('@core/app/actions/beambox/preview-mode-controller', () => ({
   get isPreviewMode() {
     return mockGetIsPreviewMode();
   },
+  get isStarting() {
+    return mockGetIsStarting();
+  },
+}));
+
+const mockDashboard = jest.fn();
+const mockMachineInfo = jest.fn();
+
+jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({
+  DASHBOARD: (...args) => mockDashboard(...args),
+  MACHINE_INFO: (...args) => mockMachineInfo(...args),
 }));
 
 jest.mock('@core/app/contexts/CanvasContext', () => ({
@@ -55,6 +68,10 @@ describe('test SelectMachineButton', () => {
     useScreenStore.setState({ isMobile: false });
     useCanvasStore.getState().setMode(CanvasMode.Draw);
     mockGetIsPreviewMode.mockReturnValue(false);
+    mockGetIsStarting.mockReturnValue(false);
+    mockGetMouseMode.mockReturnValue('select');
+    useCameraPreviewStore.setState({ isPreviewMode: false, isStarting: false });
+    useCanvasStore.setState({ mouseMode: 'select' });
     mockGetDevice.mockResolvedValue({
       device: {
         uuid: '1234',
@@ -192,7 +209,9 @@ describe('test SelectMachineButton', () => {
       const { getByRole, getByTestId, queryByTestId } = renderButton();
       const button = getByRole('button', { name: 'device name · Ready' });
 
-      expect(button).toHaveAttribute('title', 'Current machine: device name · Ready (click to switch)');
+      // fbm1 is a known model, so its label follows the status
+      // a discovered machine in normal drawing: the click opens the machine menu
+      expect(button).toHaveAttribute('title', 'Current machine: device name · Ready · beamo (open machine menu)');
       expect(getByTestId('machine-status-dot')).toHaveClass('dot', 'green');
       expect(getByTestId('select-machine')).toHaveTextContent(/^device name$/);
       expect(getByTestId('select-machine')).not.toHaveClass('dimmed');
@@ -208,6 +227,23 @@ describe('test SelectMachineButton', () => {
       expect(getByTestId('machine-status-dot')).toHaveClass('dot', 'grey');
     });
 
+    test.each([
+      [0, 'green', 'Ready'],
+      [64, 'orange', 'Completed'],
+      [128, 'orange', 'Aborted'],
+      [256, 'red', 'Alarm'],
+      [-10, 'orange', 'In use (preview / calibration)'],
+      [516, 'blue', 'Reconnecting'],
+      [999, 'grey', 'Unknown'],
+    ])('status %p: %s dot and "%s"', (stId, color, text) => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: stId }]);
+
+      const { getByRole, getByTestId } = renderButton();
+
+      expect(getByRole('button', { name: `device name · ${text}` })).toBeInTheDocument();
+      expect(getByTestId('machine-status-dot')).toHaveClass('dot', color);
+    });
+
     test('running: shows the whole percentage after the name', () => {
       mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 16, st_prog: 0.429 }]);
 
@@ -217,6 +253,27 @@ describe('test SelectMachineButton', () => {
       expect(getByTestId('machine-status-dot')).toHaveClass('blue');
       expect(getByTestId('select-machine')).toHaveTextContent(/^device name$/);
       expect(getByTestId('machine-progress')).toHaveTextContent('42%');
+    });
+
+    test('running: the percentage describes the button, with model and address after it', () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, ipaddr: '192.0.2.10', st_id: 16, st_prog: 0.42 }]);
+
+      const { getByRole, getByTestId } = renderButton();
+      const button = getByRole('button', { name: 'device name · Working' });
+      const progress = getByTestId('machine-progress');
+
+      expect(progress.id).toBeTruthy();
+      expect(button.getAttribute('aria-describedby').split(' ')[0]).toBe(progress.id);
+      expect(button).toHaveAccessibleDescription('42% beamo · 192.0.2.10');
+      expect(button).not.toHaveAttribute('aria-description');
+    });
+
+    test('not running: no aria-describedby', () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 0 }]);
+
+      const { getByRole } = renderButton();
+
+      expect(getByRole('button', { name: 'device name · Ready' })).not.toHaveAttribute('aria-describedby');
     });
 
     test('mobile: dot without percentage', () => {
@@ -289,13 +346,293 @@ describe('test SelectMachineButton', () => {
       expect(queryByTestId('machine-status-dot')).toHaveClass('offline');
     });
 
-    test('the click still opens the machine picker', async () => {
-      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 0 }]);
+    describe('model and address in the tooltip', () => {
+      const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', name: 'beamo II (Test)', st_id: 0 };
 
-      const { getByRole } = renderButton();
+      // outside normal drawing the button keeps the picker and its "click to switch" tooltip
+      beforeEach(() => {
+        useCanvasStore.getState().setMode(CanvasMode.PathPreview);
+      });
 
-      await act(() => fireEvent.click(getByRole('button', { name: 'device name · Ready' })));
-      expect(mockGetDevice).toHaveBeenCalledWith(true);
+      test('live machine: model then IP in the title and the description', () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(button).toHaveAttribute(
+          'title',
+          'Current machine: device name · Ready · beamo II · 192.0.2.10 (click to switch)',
+        );
+        expect(button).toHaveAttribute('aria-description', 'beamo II · 192.0.2.10');
+      });
+
+      test('USB address shows USB', () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, ipaddr: '10.55.0.1' }]);
+
+        const { getByRole } = renderButton();
+
+        expect(getByRole('button', { name: 'device name · Ready' })).toHaveAttribute(
+          'title',
+          'Current machine: device name · Ready · beamo II · USB (click to switch)',
+        );
+      });
+
+      test('unknown model is omitted, no beamo fallback', () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, model: 'unknown-model' }]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(button).toHaveAttribute('title', 'Current machine: device name · Ready · 192.0.2.10 (click to switch)');
+        expect(button).toHaveAttribute('aria-description', '192.0.2.10');
+      });
+
+      test('no model and no address: no description', () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, ipaddr: '', model: 'unknown-model' }]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(button).toHaveAttribute('title', 'Current machine: device name · Ready (click to switch)');
+        expect(button).not.toHaveAttribute('aria-description');
+      });
+
+      test('an IP change between discovery updates updates the title', () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole, rerender } = renderButton();
+
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, ipaddr: '192.0.2.11' }]);
+        rerender(
+          <CanvasContext value={{ selectedDevice } as any}>
+            <SelectMachineButton />
+          </CanvasContext>,
+        );
+        expect(getByRole('button', { name: 'device name · Ready' }).getAttribute('title')).toContain('192.0.2.11');
+
+        const [, { signature }] = mockUseDeviceList.mock.calls[0];
+
+        expect(signature(liveDevice)).not.toBe(signature({ ...liveDevice, ipaddr: '192.0.2.11' }));
+        expect(signature(liveDevice)).not.toBe(signature({ ...liveDevice, model: 'fbm1' }));
+      });
+
+      test('offline: no model or IP', () => {
+        const { getByRole } = render(
+          <CanvasContext value={{ selectedDevice: { ...selectedDevice, ipaddr: '192.0.2.10' } } as any}>
+            <SelectMachineButton />
+          </CanvasContext>,
+        );
+
+        act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+
+        const button = getByRole('button', { name: "device name · Can't find this machine. Click to choose another." });
+
+        expect(button.getAttribute('title')).not.toContain('192.0.2.10');
+        expect(button).not.toHaveAttribute('aria-description');
+      });
+    });
+
+    describe('machine menu', () => {
+      const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', name: 'device name', st_id: 0 };
+      const menuButtonName = 'device name · Ready';
+
+      test('live machine in drawing: click opens the menu with a summary and three items', async () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: menuButtonName });
+
+        expect(button).toHaveAttribute(
+          'title',
+          'Current machine: device name · Ready · beamo II · 192.0.2.10 (open machine menu)',
+        );
+        expect(button).toHaveAttribute('aria-haspopup', 'menu');
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+
+        await act(async () => {
+          fireEvent.click(button);
+        });
+
+        expect(mockGetDevice).not.toHaveBeenCalled();
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+
+        const items = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent);
+
+        expect(items).toEqual(['Dashboard', 'Machine Info', 'Select a machine']);
+        expect(document.body.querySelector('[data-testid="machine-menu-summary"]')).toHaveTextContent(
+          'device nameReady',
+        );
+      });
+
+      test('working: the description and the summary lead with the percentage', async () => {
+        useScreenStore.setState({ isMobile: true });
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, st_id: 16, st_prog: 0.42 }]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Working' });
+
+        expect(button.getAttribute('aria-description')).toMatch(/^42% · /);
+        expect(button).toHaveAttribute(
+          'title',
+          'Current machine: device name · Working · 42% · beamo II · 192.0.2.10 (open machine menu)',
+        );
+
+        await act(async () => {
+          fireEvent.click(button);
+        });
+        expect(document.body.querySelector('[data-testid="machine-menu-summary"]')).toHaveTextContent('Working · 42%');
+      });
+
+      test.each([
+        ['dashboard', 'Dashboard', mockDashboard],
+        ['machine info', 'Machine Info', mockMachineInfo],
+      ])('%s runs the Machines menu action for the live device', async (_, label, action) => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+
+        const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
+          (el) => el.textContent === label,
+        );
+
+        await act(async () => {
+          fireEvent.click(item);
+        });
+        expect(action).toHaveBeenCalledTimes(1);
+        expect(action).toHaveBeenCalledWith(liveDevice);
+        expect(mockGetDevice).not.toHaveBeenCalled();
+        expect(getByRole('button', { name: menuButtonName })).toHaveAttribute('aria-expanded', 'false');
+      });
+
+      test('a second item is ignored until the first action resolves', async () => {
+        let resolveDashboard: () => void;
+
+        mockDashboard.mockReturnValue(new Promise<void>((resolve) => (resolveDashboard = resolve)));
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+        const clickItem = async (label: string) => {
+          await act(async () => {
+            fireEvent.click(getByRole('button', { name: menuButtonName }));
+          });
+
+          const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
+            (el) => el.textContent === label && el.closest('.ant-dropdown:not(.ant-dropdown-hidden)'),
+          );
+
+          await act(async () => {
+            fireEvent.click(item);
+          });
+        };
+
+        await clickItem('Dashboard');
+        await clickItem('Machine Info');
+        expect(mockDashboard).toHaveBeenCalledTimes(1);
+        expect(mockMachineInfo).not.toHaveBeenCalled();
+
+        await act(async () => resolveDashboard());
+        await clickItem('Machine Info');
+        expect(mockMachineInfo).toHaveBeenCalledTimes(1);
+      });
+
+      test('Select a machine opens the picker', async () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+
+        const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
+          (el) => el.textContent === 'Select a machine',
+        );
+
+        await act(async () => {
+          fireEvent.click(item);
+        });
+        expect(mockGetDevice).toHaveBeenCalledWith(true);
+        expect(mockDashboard).not.toHaveBeenCalled();
+      });
+
+      test.each([
+        ['camera preview', () => mockGetIsPreviewMode.mockReturnValue(true)],
+        ['preview starting', () => mockGetIsStarting.mockReturnValue(true)],
+        [
+          'pre_preview',
+          () => {
+            mockGetMouseMode.mockReturnValue('pre_preview');
+            useCanvasStore.setState({ mouseMode: 'pre_preview' });
+          },
+        ],
+        ['another canvas mode', () => useCanvasStore.getState().setMode(CanvasMode.CurveEngraving)],
+      ])('%s: the click opens the picker, no menu', async (_, setUp) => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+        setUp();
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+        expect(mockGetDevice).toHaveBeenCalledWith(true);
+        expect(document.body.querySelector('[role="menuitem"]')).not.toBeInTheDocument();
+      });
+
+      test('offline machine: the click opens the picker', async () => {
+        const { getByRole } = renderButton();
+
+        act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+
+        const button = getByRole('button', { name: "device name · Can't find this machine. Click to choose another." });
+
+        expect(button).not.toHaveAttribute('aria-haspopup');
+        await act(async () => {
+          fireEvent.click(button);
+        });
+        expect(mockGetDevice).toHaveBeenCalledWith(true);
+        expect(document.body.querySelector('[role="menuitem"]')).not.toBeInTheDocument();
+      });
+
+      test('the menu closes without acting when the machine disappears', async () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole, rerender } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+        expect(getByRole('button', { name: menuButtonName })).toHaveAttribute('aria-expanded', 'true');
+
+        mockUseDeviceList.mockReturnValue([]);
+        rerender(
+          <CanvasContext value={{ selectedDevice } as any}>
+            <SelectMachineButton />
+          </CanvasContext>,
+        );
+        expect(getByRole('button', { name: 'device name' })).not.toHaveAttribute('aria-expanded', 'true');
+        expect(mockDashboard).not.toHaveBeenCalled();
+        expect(mockGetDevice).not.toHaveBeenCalled();
+      });
+
+      test('ArrowDown opens the menu without activating anything', async () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: menuButtonName });
+
+        await act(async () => {
+          fireEvent.keyDown(button, { key: 'ArrowDown' });
+        });
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        expect(mockDashboard).not.toHaveBeenCalled();
+        expect(mockGetDevice).not.toHaveBeenCalled();
+      });
     });
   });
 });

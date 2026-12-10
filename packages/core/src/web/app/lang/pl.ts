@@ -1596,10 +1596,12 @@ const lang: ILang = {
     UUID: 'UUID',
   },
   device_selection: {
+    cant_find_machine: "Can't find your machine?",
     go_to_settings: 'Przejdź Do Ustawień',
     macos_15_local_network_permission: 'W systemie macOS 15 lub nowszym włącz dostęp Beam Studio do sieci lokalnej w Ustawienia systemowe > Prywatność i bezpieczeństwo > Sieć lokalna.',
     no_device: '#801 Nie możemy znaleźć Twojej maszyny w sieci.',
     no_device_web: '#801 Sprawdź status swojej maszyny lub kliknij poniżej „Konfiguracja maszyny”, aby skonfigurować maszynę.',
+    searching: 'Searching for machines…',
     select_usb_device: 'Wybierz urządzenie USB',
   },
   editor: {
@@ -3404,6 +3406,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Nie można znaleźć tej maszyny. Kliknij, aby wybrać inną.',
     menu: {
       about: 'O Beam Studio',

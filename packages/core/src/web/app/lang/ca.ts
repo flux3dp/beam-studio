@@ -1596,10 +1596,12 @@ const lang: ILang = {
     UUID: 'UUID',
   },
   device_selection: {
+    cant_find_machine: "Can't find your machine?",
     go_to_settings: 'Ves a Configuració',
     macos_15_local_network_permission: "A macOS 15 o posterior, si us plau habilita l'accés de Beam Studio a la xarxa local a Configuració del sistema > Privadesa i seguretat > Xarxa local.",
     no_device: '#801 No podem trobar la teva màquina a la xarxa.\nAmablement segueix la <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">guia</a> per solucionar el problema de connexió.',
     no_device_web: "#801 Si us plau, comprova l'estat de la teva màquina, o fes clic a ‘Configuració de màquina’ a continuació per configurar la màquina.",
+    searching: 'Searching for machines…',
     select_usb_device: 'Selecciona dispositiu USB',
   },
   editor: {
@@ -3404,6 +3406,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'No es troba aquesta màquina. Fes clic per triar-ne una altra.',
     menu: {
       about: 'Sobre Beam Studio',

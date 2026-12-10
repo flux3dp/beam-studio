@@ -1596,10 +1596,12 @@ const lang: ILang = {
     UUID: 'UUID',
   },
   device_selection: {
+    cant_find_machine: "Can't find your machine?",
     go_to_settings: 'Zu Den Einstellungen',
     macos_15_local_network_permission: 'Unter macOS 15 oder neuer aktivieren Sie bitte den Zugriff von Beam Studio auf das lokale Netzwerk unter Systemeinstellungen > Datenschutz & Sicherheit > Lokales Netzwerk.',
     no_device: '#801 Wir können Ihren Computer nicht im Netzwerk finden.\nBefolgen Sie bitte <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">die Anleitung</a>, um das Verbindungsproblem zu beheben.',
     no_device_web: "#801 Überprüfen Sie bitte den Status Ihrer Maschine oder klicken Sie unten auf 'Maschineneinrichtung', um die Maschine einzurichten.",
+    searching: 'Searching for machines…',
     select_usb_device: 'USB-Gerät auswählen',
   },
   editor: {
@@ -3404,6 +3406,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Diese Maschine wurde nicht gefunden. Klicken Sie, um eine andere auszuwählen.',
     menu: {
       about: 'Über Beam Studio',

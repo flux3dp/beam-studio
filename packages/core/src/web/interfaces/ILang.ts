@@ -1600,10 +1600,12 @@ export interface ILang {
     UUID: string;
   };
   device_selection: {
+    cant_find_machine: string;
     go_to_settings: string;
     macos_15_local_network_permission: string;
     no_device: string;
     no_device_web: string;
+    searching: string;
     select_usb_device: string;
   };
   editor: {
@@ -3297,6 +3299,7 @@ export interface ILang {
       polygon_draw: string;
       polygon_draw_touch: string;
     };
+    machine_menu_tooltip: string;
     machine_offline_hint: string;
     menu: {
       about: string;

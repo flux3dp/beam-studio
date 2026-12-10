@@ -34,6 +34,7 @@ import StampMakerPanel from '@core/app/components/StampMakerPanel';
 import TabPanel from '@core/app/components/TabPanel';
 import Tutorial from '@core/app/components/tutorials/Tutorial';
 import alertConstants from '@core/app/constants/alert-constants';
+import type { DevicePickerResult } from '@core/app/constants/connection-constants';
 import { eventEmitter } from '@core/app/contexts/DialogContext';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import selectionManager from '@core/app/svgedit/selection';
@@ -157,7 +158,7 @@ const showFluxPlusWarning = (monotype?: boolean): void => {
 
 eventEmitter.on('SHOW_FLUX_PLUS_WARNING', showFluxPlusWarning);
 
-const showDeviceSelector = (onSelect: (device: IDeviceInfo | null) => void) => {
+const showDeviceSelector = (onSelect: (device: DevicePickerResult) => void) => {
   addDialogComponent(
     'device-selector',
     <DeviceSelector onClose={() => popDialogById('device-selector')} onSelect={onSelect} />,
@@ -247,9 +248,9 @@ export default {
         />,
       );
     }),
-  selectDevice: async (): Promise<IDeviceInfo | null> => {
+  selectDevice: async (): Promise<DevicePickerResult> => {
     const device = await webNeedConnectionWrapper(
-      () => new Promise<IDeviceInfo | null>((resolve) => showDeviceSelector(resolve)),
+      () => new Promise<DevicePickerResult>((resolve) => showDeviceSelector(resolve)),
     );
 
     return device;

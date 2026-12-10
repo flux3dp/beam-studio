@@ -1596,10 +1596,12 @@ const lang: ILang = {
     UUID: 'UUID',
   },
   device_selection: {
+    cant_find_machine: '找不到您的機器？',
     go_to_settings: '前往設定',
     macos_15_local_network_permission: '若您使用 macOS 15 或以上版本，請至「系統設定」>「隱私權與安全性」>「區域網路」啟用 Beam Studio 的區域網路權限。',
     no_device: '#801 我們在網路上找不到您的機器，<br/>此功能需要在與機器連線的狀態下才會運作，請先新增機器設定連線，<br/>請參考<a target="_blank" href="https://support.flux3dp.com/hc/zh-tw/articles/360001683556">此指南</a>排除連線問題！',
     no_device_web: '#801 請檢查機器狀態，或者點選以下「新增或設定機器」，進行機器設定。',
+    searching: '正在搜尋機器…',
     select_usb_device: '選擇 USB 裝置',
   },
   editor: {
@@ -3405,6 +3407,7 @@ const lang: ILang = {
       polygon_draw: '從中心向外拖曳。拖曳時按 + 或 − 調整邊數，按住 Shift 固定角度。',
       polygon_draw_touch: '從中心向外拖曳，畫出多邊形。',
     },
+    machine_menu_tooltip: '目前機器：%s（開啟機器選單）',
     machine_offline_hint: '找不到這台機器，請點此重新選擇。',
     menu: {
       about: '關於 Beam Studio',

@@ -2,6 +2,8 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import { DEVICE_PICKER_EXITED } from '@core/app/constants/connection-constants';
+
 import DeviceSelector from './DeviceSelector';
 
 const mockGetSelectedDevice = jest.fn();
@@ -32,10 +34,27 @@ jest.mock('@core/helpers/api/discover', () => ({
   SEND_DEVICES_INTERVAL: 5000,
 }));
 
+const mockShowConnectionIssueGuide = jest.fn();
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  showConnectionIssueGuide: (...args) => mockShowConnectionIssueGuide(...args),
+}));
+
+const mockDocumentState = { workarea: 'fbm2' };
+
+jest.mock('@core/app/stores/documentStore', () => {
+  const useDocumentStore = (selector) => selector(mockDocumentState);
+
+  useDocumentStore.getState = () => mockDocumentState;
+
+  return { useDocumentStore };
+});
+
 describe('should render correctly', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockRegister.mockReturnValue(mockUnregister);
+    mockDocumentState.workarea = 'fbm2';
   });
 
   test('no devices', () => {
@@ -81,9 +100,237 @@ describe('should render correctly', () => {
       discoverListener([{ name: 'name', serial: 'serial', st_id: 0, uuid: 'uuid' }]);
     });
 
-    const status = getByTestId('serial').querySelector('label[class*="status"]');
+    const status = getByTestId('serial').querySelector('span[class*="status"]');
 
     expect(status).toHaveClass('green');
     expect(status).toHaveTextContent('Ready');
+  });
+
+  test.each([
+    [0, 'green', 'Ready'],
+    [64, 'orange', 'Completed'],
+    [128, 'orange', 'Aborted'],
+    [256, 'red', 'Alarm'],
+    [-10, 'orange', 'In use (preview / calibration)'],
+    [516, 'blue', 'Reconnecting'],
+    [999, 'grey', 'Unknown'],
+  ])('status %p is shown as %s "%s"', (stId, color, text) => {
+    const { getByTestId } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+    const [, discoverListener] = mockRegister.mock.calls[0];
+
+    act(() => {
+      discoverListener([{ name: 'name', serial: 'serial', st_id: stId, uuid: 'uuid' }]);
+    });
+
+    const status = getByTestId('serial').querySelector('span[class*="status"]');
+
+    expect(status).toHaveClass(color);
+    expect(status).toHaveTextContent(text);
+  });
+
+  describe('second line: model, address, serial, firmware', () => {
+    const renderWith = (devices, selected = null) => {
+      mockGetSelectedDevice.mockReturnValue(selected);
+
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const utils = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener(devices);
+      });
+
+      return { ...utils, onClose, onSelect };
+    };
+    const network = {
+      ipaddr: '192.0.2.10',
+      model: 'fbm2',
+      name: 'beamo II (Test)',
+      serial: 'SN-NET-1',
+      st_id: 0,
+      uuid: 'uuid-net',
+      version: '6.5.7',
+    };
+    const usb = {
+      ipaddr: '',
+      model: 'fpm1',
+      name: 'Promark (Test)',
+      serial: 'SN-USB-1',
+      st_id: 0,
+      uuid: 'uuid-usb',
+      version: '',
+    };
+
+    test('network machine: model · IP · firmware, Wi-Fi icon', () => {
+      const { baseElement, getByTestId } = renderWith([network]);
+      const row = getByTestId('SN-NET-1');
+
+      expect(row.querySelector('[data-testid="device-meta"]')).toHaveTextContent('beamo II · 192.0.2.10 · v6.5.7');
+      expect(row.querySelector('span[class*="connection-type"]')).toBeInTheDocument();
+      expect(row).toHaveAttribute('aria-label', 'beamo II (Test), Ready, beamo II · 192.0.2.10 · v6.5.7');
+      expect(baseElement).toMatchSnapshot();
+    });
+
+    test('firmware with a v prefix is not doubled', () => {
+      const { getByTestId } = renderWith([{ ...network, version: 'v6.5.7' }]);
+
+      expect(getByTestId('SN-NET-1')).toHaveTextContent('v6.5.7');
+      expect(getByTestId('SN-NET-1')).not.toHaveTextContent('vv6.5.7');
+    });
+
+    test('unknown model is left out', () => {
+      const { getByTestId } = renderWith([{ ...network, model: 'unknown-model' }]);
+
+      expect(getByTestId('device-meta')).toHaveTextContent(/^192\.0\.2\.10 · v6\.5\.7$/);
+    });
+
+    test('USB machine: USB and serial, empty firmware left out', () => {
+      const { getByTestId } = renderWith([usb]);
+
+      expect(getByTestId('device-meta')).toHaveTextContent(/^Promark · USB · Serial Number SN-USB-1$/);
+    });
+
+    test('no usable address: no connection icon', () => {
+      const { getByTestId } = renderWith([{ ...network, ipaddr: '', model: 'fbm2' }]);
+
+      expect(getByTestId('SN-NET-1').querySelector('span[class*="connection-type"]')).not.toBeInTheDocument();
+      expect(getByTestId('device-meta')).toHaveTextContent(/^beamo II · Serial Number SN-NET-1 · v6\.5\.7$/);
+    });
+
+    test('rows are native buttons; aria-current marks the selected machine; one activation selects once', () => {
+      const { getByTestId, onClose, onSelect } = renderWith([network, usb], network);
+      const selectedRow = getByTestId('SN-NET-1');
+      const otherRow = getByTestId('SN-USB-1');
+
+      expect(selectedRow.tagName).toBe('BUTTON');
+      expect(selectedRow).toHaveAttribute('type', 'button');
+      expect(selectedRow).toHaveAttribute('aria-current', 'true');
+      expect(otherRow).not.toHaveAttribute('aria-current');
+
+      // a native button turns Enter / Space into a single click
+      fireEvent.click(otherRow);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenLastCalledWith(usb);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('footer and empty list', () => {
+    test('empty list shows the searching caption; the footer has both exits', () => {
+      const { getByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+
+      expect(getByRole('status')).toHaveTextContent('Searching for machines…');
+      expect(getByRole('button', { name: "Can't find your machine?" })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Machine Setup' })).toBeInTheDocument();
+    });
+
+    test('the first machine replaces the searching caption', () => {
+      const { queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener([{ name: 'name', serial: 'serial', st_id: 0, uuid: 'uuid' }]);
+      });
+      expect(queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    test('connection help: leaves the picker without a machine and opens the guide for the document model', () => {
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+
+      fireEvent.click(getByRole('button', { name: "Can't find your machine?" }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledWith(DEVICE_PICKER_EXITED);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(mockShowConnectionIssueGuide).toHaveBeenCalledWith('fbm2');
+      expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(
+        mockShowConnectionIssueGuide.mock.invocationCallOrder[0],
+      );
+    });
+
+    test.each([
+      [true, '#/initialize/connect/select-machine-model'],
+      [false, ''],
+    ])('Machine Setup: unsaved-changes check %p sets the hash only when it passes', async (passes, hash) => {
+      window.location.hash = '';
+      mockToggleUnsavedChangedDialog.mockResolvedValue(passes);
+
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+
+      await act(async () => {
+        fireEvent.click(getByRole('button', { name: 'Machine Setup' }));
+      });
+      expect(onSelect).toHaveBeenCalledWith(DEVICE_PICKER_EXITED);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(1);
+      expect(window.location.hash).toBe(hash);
+    });
+
+    test('choosing a footer exit before 15 s prevents the #801 alert', () => {
+      jest.useFakeTimers();
+
+      const { getByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+
+      fireEvent.click(getByRole('button', { name: "Can't find your machine?" }));
+      act(() => jest.advanceTimersByTime(20000));
+      expect(mockPopUp).not.toHaveBeenCalled();
+      jest.useRealTimers();
+    });
+
+    test('without a footer exit, #801 still pops after 15 s', () => {
+      jest.useFakeTimers();
+      render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+      act(() => jest.advanceTimersByTime(15000));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      jest.useRealTimers();
+    });
+
+    test('a Promark document shows only Machine Setup', () => {
+      mockDocumentState.workarea = 'fpm1';
+
+      const { getByRole, queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+
+      expect(queryByRole('button', { name: "Can't find your machine?" })).not.toBeInTheDocument();
+      expect(getByRole('button', { name: 'Machine Setup' })).toBeInTheDocument();
+    });
+  });
+
+  describe('dismissing the picker', () => {
+    const selected = { name: 'selected', serial: 'S-SEL', st_id: 0, uuid: 'uuid-sel' };
+
+    test('the close button ends with null even when the selected machine is listed', () => {
+      mockGetSelectedDevice.mockReturnValue(selected);
+
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener([selected]);
+      });
+      fireEvent.click(getByRole('button', { name: 'Close' }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledWith(null);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('Escape ends with null', () => {
+      mockGetSelectedDevice.mockReturnValue(selected);
+
+      const onSelect = jest.fn();
+      const { baseElement } = render(<DeviceSelector onClose={jest.fn()} onSelect={onSelect} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener([selected]);
+      });
+      fireEvent.keyDown(baseElement.querySelector('.ant-modal-wrap')!, { key: 'Escape', keyCode: 27 });
+      expect(onSelect).toHaveBeenCalledWith(null);
+    });
   });
 });

@@ -1596,10 +1596,12 @@ const lang: ILang = {
     UUID: 'UUID',
   },
   device_selection: {
+    cant_find_machine: "Can't find your machine?",
     go_to_settings: 'Go to Settings',
     macos_15_local_network_permission: 'On macOS 15 or later, please enable Beam Studio’s access to the local network in System Settings > Privacy & Security > Local Network.',
     no_device: '#801 We can\'t find your machine on the network.\nPlease follow the <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">guide</a> to troubleshoot the connection problem.',
     no_device_web: '#801 Please check the status of your machine, or click on ‘Machine Setup’ below to set up machine.',
+    searching: 'Searching for machines…',
     select_usb_device: 'Select USB Device',
   },
   editor: {
@@ -3405,6 +3407,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'About Beam Studio',

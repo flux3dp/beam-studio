@@ -1,14 +1,19 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { Modal, Spin } from 'antd';
+import { Button, Modal, Spin } from 'antd';
 import classNames from 'classnames';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import { promarkModels } from '@core/app/actions/beambox/constant';
+import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
-import deviceConstants from '@core/app/constants/device-constants';
+import { DEVICE_PICKER_EXITED, type DevicePickerResult } from '@core/app/constants/connection-constants';
 import ConnectionTypeIcons from '@core/app/icons/connection-type/ConnectionTypeIcons';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { SEND_DEVICES_INTERVAL } from '@core/helpers/api/discover';
+import { getDeviceIdentityParts, getDeviceTransport, getFirmwareLabel } from '@core/helpers/device/deviceIdentity';
+import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { hashMap } from '@core/helpers/hashHelper';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
@@ -23,7 +28,7 @@ import styles from './DeviceSelector.module.scss';
 
 interface Props {
   onClose: () => void;
-  onSelect: (device: IDeviceInfo | null) => void;
+  onSelect: (device: DevicePickerResult) => void;
 }
 
 const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
@@ -33,7 +38,7 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
   const devices = useDeviceList('device-selector', {
     // Re-render on live status/progress/connection changes, not just roster changes.
     signature: (device) =>
-      `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.ipaddr}`,
+      `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.ipaddr}|${device.model}|${device.version}`,
   });
 
   // Selected machine first, then alphabetical; recomputed only when devices or selection change.
@@ -53,7 +58,6 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     [devices, selectedKey],
   );
 
-  const status = lang.machine_status;
   const timeout = useRef<NodeJS.Timeout | undefined>(undefined);
 
   useEffect(() => {
@@ -108,51 +112,119 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [deviceList.length]);
 
+  const documentWorkarea = useDocumentStore((state) => state.workarea);
+  // a USB-only Promark document has no network machine to troubleshoot
+  const showConnectionHelp = !(promarkModels as ReadonlySet<string>).has(documentWorkarea);
+
+  // leaving through the footer ends the flow that opened the picker and keeps the current selection
+  const exitPicker = () => {
+    clearTimeout(timeout.current);
+    onSelect(DEVICE_PICKER_EXITED);
+    onClose();
+  };
+
+  const handleConnectionHelp = () => {
+    exitPicker();
+    showConnectionIssueGuide(useDocumentStore.getState().workarea);
+  };
+
+  const handleMachineSetup = async () => {
+    exitPicker();
+
+    if (await toggleUnsavedChangedDialog()) {
+      window.location.hash = hashMap.machineSetup;
+    }
+  };
+
   const list =
     deviceList.length > 0 ? (
       deviceList.map((device: IDeviceInfo) => {
-        const statusText = status[device.st_id as keyof typeof status] || status.UNKNOWN;
-        const statusColor =
-          deviceConstants.statusColor[device.st_id as keyof typeof deviceConstants.statusColor] || 'grey';
-        const connectionType = ['10.55.0.1', '10.55.0.17'].includes(device.ipaddr) ? 'USB' : 'Wifi';
-        const Icon = ConnectionTypeIcons[connectionType];
+        const statusText = getMachineStatusText(device.st_id, lang);
+        const statusColor = getMachineStatusColor(device.st_id);
+        const transport = getDeviceTransport(device);
+        const Icon = transport ? ConnectionTypeIcons[transport === 'usb' ? 'USB' : 'Wifi'] : null;
+        const { address, model } = getDeviceIdentityParts(device, lang);
+        const serial = device.serial?.trim();
+        const metaParts: Array<{ isAddress?: boolean; key: string; text: string }> = [];
         let progress = '';
 
         if (device.st_id === 16 && typeof device.st_prog === 'number') {
           progress = `${(device.st_prog * 100).toFixed(1)}%`;
         }
 
+        if (model) metaParts.push({ key: 'model', text: model });
+
+        if (address) metaParts.push({ isAddress: transport === 'network', key: 'address', text: address });
+
+        // without a usable IP the serial number is what tells two machines apart
+        if (transport !== 'network' && serial) {
+          metaParts.push({ key: 'serial', text: `${lang.device.serial_number} ${serial}` });
+        }
+
+        const firmware = getFirmwareLabel(device.version);
+
+        if (firmware) metaParts.push({ key: 'firmware', text: firmware });
+
+        const isSelected = selectedKey === device.serial;
+        const statusLabel = progress ? `${statusText} ${progress}` : statusText;
+        const ariaLabel = [device.name, statusLabel, metaParts.map(({ text }) => text).join(' · ')]
+          .filter(Boolean)
+          .join(', ');
+
         return (
-          <li
-            className={classNames({ [styles.selected]: selectedKey === device.serial })}
-            data-testid={device.serial}
-            key={device.uuid}
-            onClick={() => {
-              onSelect(device);
-              onClose();
-            }}
-          >
-            <label className={styles.name}>{device.name}</label>
-            <label className={classNames(styles.status, styles[statusColor])}>
-              {statusText} {progress}
-            </label>
-            <label className={styles['connection-type']}>
-              <Icon />
-            </label>
+          <li className={classNames({ [styles.selected]: isSelected })} key={device.uuid}>
+            <button
+              aria-current={isSelected ? 'true' : undefined}
+              aria-label={ariaLabel}
+              className={styles.row}
+              data-testid={device.serial}
+              onClick={() => {
+                onSelect(device);
+                onClose();
+              }}
+              type="button"
+            >
+              <span className={styles.line}>
+                <span className={styles.name}>{device.name}</span>
+                <span className={classNames(styles.status, styles[statusColor])}>
+                  {statusText} {progress}
+                </span>
+                {Icon && (
+                  <span aria-hidden className={styles['connection-type']}>
+                    <Icon />
+                  </span>
+                )}
+              </span>
+              {metaParts.length > 0 && (
+                <span className={styles.meta} data-testid="device-meta">
+                  {metaParts.map(({ isAddress, key, text }, index) => (
+                    <React.Fragment key={key}>
+                      {index > 0 && ' · '}
+                      <span className={isAddress ? styles.ip : undefined}>{text}</span>
+                    </React.Fragment>
+                  ))}
+                </span>
+              )}
+            </button>
           </li>
         );
       })
     ) : (
-      <Spin className={styles.spinner} indicator={<LoadingOutlined className={styles.icon} spin />} />
+      <li className={styles.empty}>
+        <div aria-live="polite" className={styles.searching} role="status">
+          <Spin indicator={<LoadingOutlined className={styles.icon} spin />} />
+          <span>{lang.device_selection.searching}</span>
+        </div>
+      </li>
     );
 
   return (
     <Modal
       centered
-      closable={false}
       footer={null}
+      // close button, Esc and mask click: end the flow that asked for a machine, never fall back to the old one
       onCancel={() => {
-        onSelect(deviceList.some((device) => device.serial === selectedKey) ? selectedDevice : null);
+        onSelect(null);
         onClose();
       }}
       open
@@ -161,6 +233,16 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     >
       <div className={styles['device-list']}>
         <ul>{list}</ul>
+      </div>
+      <div className={classNames(styles.footer, { [styles['setup-only']]: !showConnectionHelp })}>
+        {showConnectionHelp && (
+          <Button onClick={handleConnectionHelp} type="link">
+            {lang.device_selection.cant_find_machine}
+          </Button>
+        )}
+        <Button onClick={handleMachineSetup} type="link">
+          {lang.topbar.menu.add_new_machine}
+        </Button>
       </div>
     </Modal>
   );
