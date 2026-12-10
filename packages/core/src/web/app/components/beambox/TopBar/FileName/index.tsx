@@ -29,10 +29,24 @@ function FileName({ hasUnsavedChange, isTitle = false }: Props): React.JSX.Eleme
   const { isCloudFile } = currentFileManager;
   const fileName = currentFileManager.getName() || lang.untitled;
 
+  const cloudIcon = isCloudFile && <TopBarIcons.CloudFile className={styles.cloud} />;
+
+  // the Windows title bar takes this as static markup and has no width limit to deal with
+  if (isTitle) {
+    return (
+      <div className={styles.title}>
+        {cloudIcon}
+        {`${fileName}${hasUnsavedChange ? '*' : ''}`}
+      </div>
+    );
+  }
+
   return (
-    <div className={isTitle ? styles.title : styles['file-name']}>
-      {isCloudFile && <TopBarIcons.CloudFile className={styles.cloud} />}
-      {`${fileName}${hasUnsavedChange ? '*' : ''}`}
+    <div className={styles['file-name']}>
+      {cloudIcon}
+      {/* its own element so that it alone shortens when the top bar runs out of room */}
+      <span className={styles.name}>{fileName}</span>
+      {hasUnsavedChange && '*'}
     </div>
   );
 }

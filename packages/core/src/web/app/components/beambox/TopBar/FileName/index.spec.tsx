@@ -47,6 +47,18 @@ describe('test FileName', () => {
     expect(container).toMatchSnapshot();
   });
 
+  it('should keep the unsaved mark outside the part that shortens', () => {
+    mockGetIsCloudFile.mockReturnValue(false);
+    mockGetName.mockReturnValue('a very long file name');
+
+    const { container } = render(<FileName hasUnsavedChange />);
+    const fileName = container.querySelector('.file-name');
+
+    // the ellipsis is applied to .name; a mark inside it would be cut off with the name
+    expect(fileName.querySelector('.name')).toHaveTextContent(/^a very long file name$/);
+    expect(fileName).toHaveTextContent(/^a very long file name\*$/);
+  });
+
   it('should render correctly with cloud file', () => {
     mockGetIsCloudFile.mockReturnValue(true);
     mockGetName.mockReturnValue('abc');

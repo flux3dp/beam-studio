@@ -10,23 +10,45 @@
   color: #ababab;
 }
 
+// The middle column of the top bar on web (see TopBar.module.scss), which can be narrower than the
+// name; on mobile a strip of its own under the bar.
 .file-name {
-  position: absolute;
-  top: 0;
-  width: 100%;
+  // The two button groups take about 600px between them (220 + 372 with the default buttons);
+  // the name only gets what the window has beyond that, so it never pushes the left tools out.
+  max-width: calc(100vw - 600px);
+  min-width: 0;
   height: variables.$topBarHeight;
+  // Breathing room from the buttons on either side, given up first when there is none to spare
+  padding: 0 clamp(0px, calc(50vw - 300px), 12px);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   font-size: 14px;
   letter-spacing: 1.03px;
+  white-space: nowrap;
   color: #ffffff;
   pointer-events: none;
 
+  // Only the name shortens: the unsaved mark after it has to stay readable
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cloud {
+    flex-shrink: 0;
+  }
+
   @media screen and (max-width: 600px) {
-    background-color: #333;
+    position: absolute;
     top: variables.$topBarHeight;
+    width: 100%;
+    max-width: none;
     height: 20px;
+    padding: 0;
+    background-color: #333;
     z-index: 1;
   }
 }

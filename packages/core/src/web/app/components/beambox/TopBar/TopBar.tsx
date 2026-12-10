@@ -97,6 +97,8 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
             <Tabs />
           )}
         </div>
+        {/* between the two groups: on web the bar lays the three out as columns (TopBar.module.scss) */}
+        {isWeb && <FileName hasUnsavedChange={hasUnsavedChange} />}
         <div className={classNames(styles.controls, styles.right)}>
           <SelectMachineButton />
           <MaintenanceButton />
@@ -106,7 +108,6 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
           <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
           <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
         </div>
-        {isWeb && <FileName hasUnsavedChange={hasUnsavedChange} />}
       </div>
       <TopBarHintsContextProvider>
         <TopBarHints />

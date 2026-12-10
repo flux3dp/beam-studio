@@ -20,6 +20,17 @@
     }
   }
 
+  // Web shows the file name between the two groups. Equal side columns keep it centred in the
+  // window while it fits; once the right group needs more than its half, the name moves over and
+  // then shortens instead of being printed over "Select Machine". The right group never gives way,
+  // the left one still does when the window is too narrow for both, as before.
+  @include mixins.is-not-mobile {
+    @include mixins.is-web {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    }
+  }
+
   &.draggable {
     @include mixins.when-tab-focused {
       -webkit-app-region: drag;

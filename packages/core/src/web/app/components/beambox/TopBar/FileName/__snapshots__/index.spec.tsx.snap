@@ -5,7 +5,12 @@ exports[`test FileName should render correctly 1`] = `
   <div
     class="file-name"
   >
-    abc*
+    <span
+      class="name"
+    >
+      abc
+    </span>
+    *
   </div>
 </div>
 `;
@@ -15,7 +20,11 @@ exports[`test FileName should render correctly 2`] = `
   <div
     class="file-name"
   >
-    Untitled
+    <span
+      class="name"
+    >
+      Untitled
+    </span>
   </div>
 </div>
 `;
@@ -38,7 +47,12 @@ exports[`test FileName should render correctly with cloud file 1`] = `
     <svgr-url
       class="cloud"
     />
-    abc*
+    <span
+      class="name"
+    >
+      abc
+    </span>
+    *
   </div>
 </div>
 `;
@@ -51,7 +65,11 @@ exports[`test FileName should render correctly with cloud file 2`] = `
     <svgr-url
       class="cloud"
     />
-    Untitled
+    <span
+      class="name"
+    >
+      Untitled
+    </span>
   </div>
 </div>
 `;
