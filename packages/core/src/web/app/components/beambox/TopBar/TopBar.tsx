@@ -95,6 +95,13 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
       aria-label={editorLabel}
       className={classNames(styles.banner, { [styles['with-toolbar']]: layout === 'desktop' })}
     >
+      {/* first in the DOM so Tab reaches it first, as it sits at the far left of the bar; it is
+          absolutely positioned at the top-left corner of the editor, so the order does not move it */}
+      {isWeb && (
+        <div className={styles['top-bar-menu-container']} data-testid="top-bar-menu">
+          {isTablet ? <DrawerMenu email={currentUser?.email} /> : <Menu email={currentUser?.email} />}
+        </div>
+      )}
       <div
         className={classNames(styles['top-bar'], {
           [styles.draggable]: isDragRegion,
@@ -141,11 +148,6 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
         </div>
       </div>
       {layout === 'desktop' && <StandardToolbar dirty={hasUnsavedChange} layout={layout} webDocument={isWeb} />}
-      {isWeb && (
-        <div className={styles['top-bar-menu-container']} data-testid="top-bar-menu">
-          {isTablet ? <DrawerMenu email={currentUser?.email} /> : <Menu email={currentUser?.email} />}
-        </div>
-      )}
     </header>
   );
 };

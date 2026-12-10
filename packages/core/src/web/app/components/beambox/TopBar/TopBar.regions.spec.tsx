@@ -83,3 +83,41 @@ describe('TopBar landmark', () => {
     expect(getByRole('banner', { name: 'Editor' })).toHaveTextContent('Tabs');
   });
 });
+
+// 92-43: the web main menu sits at the far left of the bar, so it comes first in the keyboard order
+describe('TopBar main menu keyboard order', () => {
+  afterEach(() => {
+    useScreenStore.setState({ isMobile: false });
+    useGlobalPreferenceStore.setState({ standard_toolbar: false });
+  });
+
+  const buttonNames = (banner: HTMLElement) =>
+    Array.from(banner.querySelectorAll('button')).map((button) => button.textContent);
+
+  it.each([
+    ['web', false, false, 'Menu'],
+    ['web with the compatibility toolbar', false, true, 'Menu'],
+    ['phone web', true, false, 'DrawerMenu'],
+  ])('%s: the menu trigger is the first button, before the bar', (_, phone, toolbar, trigger) => {
+    mockGetIsWeb.mockReturnValue(true);
+    useScreenStore.setState({ isMobile: phone });
+    useGlobalPreferenceStore.setState({ standard_toolbar: toolbar });
+
+    const { container, getByRole, getByTestId } = renderTopBar();
+    const banner = getByRole('banner', { name: 'Editor' });
+
+    expect(buttonNames(banner)[0]).toBe(trigger);
+    // the bar itself keeps the same content, the menu container stays outside it
+    expect(getByTestId('top-bar-menu').nextElementSibling).toBe(container.querySelector('.top-bar'));
+    expect(container.querySelector('.top-bar')).not.toContainElement(getByTestId('top-bar-menu'));
+  });
+
+  it('the desktop app has no web menu, so the bar comes first', () => {
+    mockGetIsWeb.mockReturnValue(false);
+
+    const { container, queryByTestId } = renderTopBar();
+
+    expect(queryByTestId('top-bar-menu')).toBeNull();
+    expect(container.querySelector('header')!.firstElementChild).toBe(container.querySelector('.top-bar'));
+  });
+});
