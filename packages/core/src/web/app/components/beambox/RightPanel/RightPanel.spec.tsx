@@ -11,10 +11,12 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 const mockFocusPanel = jest.fn();
 const mockRemovePanel = jest.fn();
 const mockShowPanel = jest.fn();
+const mockSetPanelTransient = jest.fn();
 
 jest.mock('@core/app/widgets/dockable/utils', () => ({
   focusPanel: (...args: unknown[]) => mockFocusPanel(...args),
   removePanel: (...args: unknown[]) => mockRemovePanel(...args),
+  setPanelTransient: (...args: unknown[]) => mockSetPanelTransient(...args),
   showPanel: (...args: unknown[]) => mockShowPanel(...args),
 }));
 
@@ -75,6 +77,30 @@ describe('RightPanel', () => {
 
     expect(mockShowPanel).toHaveBeenCalledTimes(2);
     expect(mockRemovePanel).toHaveBeenCalledTimes(2);
+  });
+
+  test('keeps a panel the edit opened out of the saved layout until the edit ends', () => {
+    const { rerender } = render(renderPanel(false));
+
+    rerender(renderPanel(true));
+    expect(mockSetPanelTransient).toHaveBeenCalledTimes(1);
+    expect(mockSetPanelTransient).toHaveBeenCalledWith('panelPathEdit', true);
+    expect(mockSetPanelTransient.mock.invocationCallOrder[0]).toBeLessThan(mockShowPanel.mock.invocationCallOrder[0]);
+
+    rerender(renderPanel(false));
+    expect(mockSetPanelTransient).toHaveBeenLastCalledWith('panelPathEdit', false);
+    // cleared before the removal, so the layout change it fires is saved
+    expect(mockSetPanelTransient.mock.invocationCallOrder[1]).toBeLessThan(mockRemovePanel.mock.invocationCallOrder[0]);
+  });
+
+  test('never marks a panel the user opened from the menu as transient', () => {
+    useDockableStore.setState({ panelPathEdit: true });
+
+    const { rerender } = render(renderPanel(false));
+
+    rerender(renderPanel(true));
+    rerender(renderPanel(false));
+    expect(mockSetPanelTransient).not.toHaveBeenCalled();
   });
 
   test('leaves a path edit panel the user had already opened', () => {

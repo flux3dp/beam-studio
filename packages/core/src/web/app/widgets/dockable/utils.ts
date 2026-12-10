@@ -143,7 +143,42 @@ export const showPanel = (panelId: TDynamicPanelKey): void => {
 
   if (newGroup) {
     addFloatingPanel(panelId, restoreInfo[panelId] ?? config.defaultFloatingOption);
+
+    // first time out the floating panel gets dockview's default 300 x 300 box; grow it to its content.
+    // A panel shown again keeps the size it had (restoreInfo), which the user may have chosen
+    if (!restoreInfo[panelId]?.height) requestAnimationFrame(() => fitFloatingPanelToContent(panelId));
   }
+};
+
+// Space kept between a floating panel fitted to its content and the bottom of the dock area
+const floatingFitMargin = 8;
+
+/**
+ * Make a floating panel tall enough to show its content without scrolling, within the dock area.
+ * The content is the panel component's root, which scrolls inside the panel (overflow-y).
+ */
+export const fitFloatingPanelToContent = (panelId: TDynamicPanelKey): void => {
+  const panel = api?.getPanel(panelId);
+
+  if (!api || !panel || panel.api.location.type !== 'floating') return;
+
+  const groupElement = panel.group.element;
+  const container = groupElement.querySelector<HTMLElement>('.dv-content-container');
+  const content = container?.querySelector<HTMLElement>('.dv-react-part > *');
+  const floatingBox = groupElement.parentElement;
+  const dockArea = floatingBox?.parentElement;
+
+  if (!container || !content || !floatingBox || !dockArea) return;
+
+  const missing = content.scrollHeight - container.clientHeight;
+
+  if (missing <= 0) return;
+
+  const top = floatingBox.getBoundingClientRect().top - dockArea.getBoundingClientRect().top;
+  const maxHeight = dockArea.clientHeight - top - floatingFitMargin;
+  const height = Math.min(floatingBox.offsetHeight + missing, maxHeight);
+
+  if (height > floatingBox.offsetHeight) panel.group.api.setSize({ height });
 };
 
 /**
@@ -335,8 +370,22 @@ export const addFloatingGroup = (groupId: string, option: FloatingGroupOptions):
 };
 
 // ==== layout =====
+/**
+ * Panels an edit opened and closes again (Path Edit opened by a path edit). A layout that holds one
+ * is not saved: after a reload it would come back with no edit running. A panel the user opened from
+ * the menu is not transient and is saved as usual.
+ */
+const transientPanelIds = new Set<TDynamicPanelKey>();
+
+export const setPanelTransient = (panelId: TDynamicPanelKey, isTransient: boolean): void => {
+  if (isTransient) transientPanelIds.add(panelId);
+  else transientPanelIds.delete(panelId);
+};
+
 export const saveLayout = () => {
   if (!api || disableSaveLayout || !tabController.isFocused) return;
+
+  if ([...transientPanelIds].some((panelId) => api!.getPanel(panelId))) return;
 
   restoreSize();
 
@@ -386,6 +435,7 @@ export const loadLayout = (type: 'cached' | 'default' | 'storage' | 'tutorial') 
   try {
     disableSaveLayout = true;
     api.fromJSON(layout ?? defaultLayout);
+
     api.layout(window.innerWidth, window.innerHeight - layoutConstants.topBarHeight);
 
     if (type === 'tutorial') {

@@ -209,19 +209,24 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
             <span className={styles.label}>{lang.delete}</span>
           </Button>
         </Space>
-        {!isMobile && emptyHint}
-        {!isMobile && isPathEditing && (
-          <Button
-            block
-            className={classNames(styles.button, styles.done)}
-            onClick={() => {
-              // the same exit as Esc: ends in Select with the edited path still selected
-              clickSelect();
-              focusCanvas();
-            }}
-          >
-            <span className={styles.label}>{i18n.buttons.done}</span>
-          </Button>
+        {!isMobile && (emptyHint || isPathEditing) && (
+          // kept in view at the bottom when the panel is too short for everything (a small dock)
+          <div className={styles.footer}>
+            {emptyHint}
+            {isPathEditing && (
+              <Button
+                block
+                className={classNames(styles.button, styles.done)}
+                onClick={() => {
+                  // the same exit as Esc: ends in Select with the edited path still selected
+                  clickSelect();
+                  focusCanvas();
+                }}
+              >
+                <span className={styles.label}>{i18n.buttons.done}</span>
+              </Button>
+            )}
+          </div>
         )}
       </ConfigProvider>
     </div>

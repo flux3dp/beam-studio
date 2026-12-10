@@ -13,7 +13,7 @@ import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
-import { focusPanel, removePanel, showPanel } from '@core/app/widgets/dockable/utils';
+import { focusPanel, removePanel, setPanelTransient, showPanel } from '@core/app/widgets/dockable/utils';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 
@@ -105,7 +105,11 @@ const RightPanel = (): ReactNode => {
 
     if (panelId) {
       if (panelId === 'panelPathEdit') {
-        if (!useDockableStore.getState().panelPathEdit) isPathEditPanelOpenedByEdit.current = true;
+        if (!useDockableStore.getState().panelPathEdit) {
+          isPathEditPanelOpenedByEdit.current = true;
+          // not saved in the layout while open, so a reload mid-edit does not bring it back
+          setPanelTransient('panelPathEdit', true);
+        }
 
         showPanel(panelId);
       } else {
@@ -119,6 +123,8 @@ const RightPanel = (): ReactNode => {
     if (isPathEditing || !isPathEditPanelOpenedByEdit.current) return;
 
     isPathEditPanelOpenedByEdit.current = false;
+    // cleared first, so the layout change the removal fires is saved
+    setPanelTransient('panelPathEdit', false);
     removePanel('panelPathEdit');
   }, [isPathEditing]);
 
