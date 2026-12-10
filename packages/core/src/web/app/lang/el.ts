@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Παρακαλώ προσθέστε αντικείμενα πρώτα',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Κλείστε την πόρτα πριν ξεκινήσετε την προεπισκόπηση πλαισίωσης.',
       door_opened: 'Παρακαλώ κλείστε το κάλυμμα της πόρτας για να ενεργοποιήσετε τη χαμηλής ισχύος λέιζερ λειτουργία.',
       fail_to_connect_with_camera: '#803 Αποτυχία σύνδεσης με την κάμερα. Κάντε επανεκκίνηση του μηχανήματος ή του Beam Studio. Αν το σφάλμα επιμένει, ακολουθήστε <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">αυτόν τον οδηγό</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Χρησιμοποιείτε την “τρέχουσα θέση” ως σημείο εκκίνησης. Βεβαιωθείτε ότι η κεφαλή λέιζερ έχει μετακινηθεί στη σωστή θέση για να αποφύγετε συγκρούσεις.',
       laser_frequency_unavailable: 'Η Συχνότητα λέιζερ απαιτεί έκδοση υλικολογισμικού 6.5.3 ή νεότερη. Θέλετε να ενημερώσετε το υλικολογισμικό τώρα;',
       object_outside_moving_area: 'Ορισμένα αντικείμενα βρίσκονται εκτός της περιοχής προεπισκόπησης πλαισίου.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'ΥΠΕΡΒΟΛΙΚΗ ΙΣΧΥΣ',
       power_too_high_confirm: 'ΣΗΜΕΙΩΘΗΚΕ',
       power_too_high_msg: 'Η χρήση χαμηλότερης ισχύος λέιζερ (κάτω από 70%) θα επεκτείνει τη διάρκεια ζωής του σωλήνα λέιζερ.\nΕισάγετε "ΣΗΜΕΙΩΘΗΚΕ" για να προχωρήσετε.',

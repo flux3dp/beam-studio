@@ -3425,6 +3425,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Por favor, añada primero los objetos.',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Cierre la puerta antes de iniciar la vista previa de encuadre.',
       door_opened: 'Cierre la tapa para habilitar el láser.',
       fail_to_connect_with_camera: '#803 No se ha podido establecer la conexión con la cámara de la máquina. Reinicie su máquina o Beam Studio. Si el error persiste, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">esta guía</a>.',
@@ -3440,6 +3441,8 @@ const lang: ILang = {
       job_origin_warning: 'Está utilizando la "Posición actual" como punto de partida. Asegúrese de que el cabezal láser se mueva a la posición correcta para evitar colisiones.',
       laser_frequency_unavailable: 'La frecuencia del láser requiere la versión de firmware 6.5.3 o superior. ¿Desea actualizar el firmware ahora?',
       object_outside_moving_area: 'Algunos objetos están fuera del área delimitada de la vista previa.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'POTENCIA DEMASIADO ALTA',
       power_too_high_confirm: 'ANOTADO',
       power_too_high_msg: 'El uso de una potencia láser más baja (por debajo del 70%) prolongará la vida útil del tubo láser.\nPulse "ANOTADO" para continuar.',

@@ -1,0 +1,65 @@
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
+import workareaManager from '@core/app/svgedit/workarea';
+import { getData } from '@core/helpers/layer/layer-config-helper';
+
+// layer children that are not artwork
+const nonDrawableTags = new Set([
+  'clipPath',
+  'defs',
+  'desc',
+  'filter',
+  'linearGradient',
+  'marker',
+  'mask',
+  'metadata',
+  'pattern',
+  'radialGradient',
+  'style',
+  'symbol',
+  'title',
+]);
+
+// touching an edge counts as inside
+const EPSILON = 1e-6;
+
+/** Whether a layer's artwork is sent to the machine: not a reference, repeated, not the PDF-only UV print module. */
+const isOutputLayer = (layer: Element): boolean =>
+  !getData(layer, 'ref') && getData(layer, 'repeat') !== 0 && getData(layer, 'module') !== LayerModule.UV_PRINT;
+
+/**
+ * Counts the top-level artwork objects of visible output layers (locked ones included) whose drawn
+ * bounds (transformed, with stroke, before any export clamping) extend beyond the current work area,
+ * expansions included. An object whose bounds cannot be measured counts as inside.
+ */
+export const countObjectsOutsideWorkarea = (): number => {
+  const { height, minY, width } = workareaManager;
+  const maxY = minY + height;
+  let count = 0;
+
+  document.querySelectorAll('#svgcontent > g.layer:not([display="none"])').forEach((layer) => {
+    if (!isOutputLayer(layer)) return;
+
+    Array.from(layer.children).forEach((elem) => {
+      if (nonDrawableTags.has(elem.tagName) || elem.getAttribute('display') === 'none') return;
+
+      const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: true });
+
+      if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) return;
+
+      // nothing to measure (e.g. an empty group); a horizontal or vertical line still has one side
+      if (bbox.width === 0 && bbox.height === 0) return;
+
+      if (
+        bbox.x < -EPSILON ||
+        bbox.y < minY - EPSILON ||
+        bbox.x + bbox.width > width + EPSILON ||
+        bbox.y + bbox.height > maxY + EPSILON
+      ) {
+        count += 1;
+      }
+    });
+  });
+
+  return count;
+};

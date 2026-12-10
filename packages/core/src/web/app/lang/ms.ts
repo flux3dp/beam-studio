@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Sila tambah objek terlebih dahulu',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Sila tutup pintu sebelum memulakan pratonton pembingkaian.',
       door_opened: 'Sila tutup pintu untuk membolehkan laser beroperasi.',
       fail_to_connect_with_camera: '#803 Gagal menghubungi kamera mesin. Sila mulakan semula mesin atau Beam Studio anda. Jika ralat ini berterusan, sila ikuti <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">panduan ini</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Anda sedang menggunakan “kedudukan semasa” sebagai titik permulaan. Pastikan kepala laser dipindahkan ke kedudukan yang betul untuk mengelakkan perlanggaran.',
       laser_frequency_unavailable: 'Frekuensi Laser memerlukan versi firmware 6.5.3 atau ke atas. Adakah anda ingin mengemas kini firmware sekarang?',
       object_outside_moving_area: 'Beberapa objek berada di luar kawasan pratonton bingkai.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'KUASA TERLALU TINGGI',
       power_too_high_confirm: 'DIAMBIL PERHATIAN',
       power_too_high_msg: 'Menggunakan kuasa laser yang lebih rendah (bawah 70%) akan memanjangkan jangka hayat tiub laser.\nMasukkan "DIAMBIL PERHATIAN" untuk meneruskan.',

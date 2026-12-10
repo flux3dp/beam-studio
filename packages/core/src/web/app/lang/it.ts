@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Si prega di aggiungere prima gli oggetti',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Chiudi la porta prima di avviare l’anteprima di inquadratura.',
       door_opened: "Chiudere lo sportello per abilitare il laser a bassa potenza per l'esecuzione della cornice.",
       fail_to_connect_with_camera: '#803 Impossibile stabilire la connessione con la videocamera della macchina. Riavviare la macchina o Beam Studio. Se l\'errore persiste, seguire <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">questa guida</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Stai utilizzando la “posizione corrente” come punto di partenza. Assicurati che la testa laser sia spostata nella posizione corretta per evitare collisioni.',
       laser_frequency_unavailable: 'La Frequenza del laser richiede una versione del firmware 6.5.3 o successiva. Vuoi aggiornare il firmware adesso?',
       object_outside_moving_area: "Alcuni oggetti sono fuori dall'area di anteprima del riquadro.",
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'POTENZA TROPPO ALTA',
       power_too_high_confirm: 'HO CAPITO',
       power_too_high_msg: 'Utilizzare una potenza laser inferiore (sotto il 70%) estende la durata del tubo laser.\nInserire "HO CAPITO" per procedere.',

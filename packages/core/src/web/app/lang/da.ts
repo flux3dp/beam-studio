@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Tilføj venligst objekter først',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Luk venligst låget, før du starter rammeforhåndsvisningen.',
       door_opened: 'Luk venligst døren for at aktivere lav laser til kørsel af ramme.',
       fail_to_connect_with_camera: '#803 Kunne ikke oprette forbindelse til maskinkamera. Genstart venligst din maskine eller Beam Studio. Hvis denne fejl fortsætter, skal du følge <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">denne vejledning</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Momentálně používáte jako výchozí bod „aktuální pozici“. Ujistěte se, že je laserová hlava přesunuta do správné polohy, aby nedošlo ke kolizím.',
       laser_frequency_unavailable: 'Laserfrekvens kræver firmware version 6.5.3 eller nyere. Vil du opdatere firmwaren nu?',
       object_outside_moving_area: 'Nogle objekter er uden for visningsrammens område.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'FOR HØJ EFFEKT',
       power_too_high_confirm: 'NOTERET',
       power_too_high_msg: 'Brug af lavere laserstyrke (under 70%) forlænger laserens levetid.\nIndtast "NOTERET" for at fortsætte.',

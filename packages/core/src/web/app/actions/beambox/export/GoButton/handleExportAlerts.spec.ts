@@ -24,7 +24,12 @@ jest.mock('@core/app/actions/dialog-caller', () => ({
   showConfirmPromptDialog: (...args: any[]) => mockShowConfirmPromptDialog(...args),
 }));
 jest.mock('@core/helpers/addOn', () => ({ getAutoFeeder: () => false }));
-jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => false }));
+
+const mockIsInnerEngravingActive = jest.fn(() => false);
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  isInnerEngravingActive: () => mockIsInnerEngravingActive(),
+}));
 jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { checkVersion: () => true } }));
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ switchImageSymbolForAll: jest.fn() }));
 // shared __mocks__ stub returns 'configName' for every key; read the two keys this check needs
@@ -40,6 +45,12 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   getLayerName: (layer: Element) => layer.getAttribute('data-test-name') ?? '',
 }));
 jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({ hasModuleLayer: () => false }));
+
+const mockCountObjectsOutsideWorkarea = jest.fn(() => 0);
+
+jest.mock('./checkObjectsOutsideWorkarea', () => ({
+  countObjectsOutsideWorkarea: () => mockCountObjectsOutsideWorkarea(),
+}));
 // never reached (inner engraving is off for these models); importing it drags undoManager → camera.ts → p-queue ESM
 jest.mock('./checkInnerEngravingObjects', () => ({
   checkInnerEngravingObjects: jest.fn(),
@@ -337,5 +348,80 @@ describe('test handleExportAlerts high power confirmation', () => {
   test('high power models are not checked', async () => {
     expect(await handleExportAlerts({ ...beamo, model: 'ado1' }, i18n.lang)).toBe(true);
     expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
+  });
+});
+
+describe('test handleExportAlerts objects outside the work area', () => {
+  const beamo = { model: 'fbm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
+  const outsideAlerts = () => mockPopUp.mock.calls.filter(([args]) => args.id === 'objects-outside-work-area');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPopUp.mockReset();
+    document.body.innerHTML = '<svg id="svgcontent"><g class="layer"></g></svg>';
+    mockRead.mockReturnValue(true);
+    mockCountObjectsOutsideWorkarea.mockReturnValue(1);
+  });
+
+  afterEach(() => {
+    mockCountObjectsOutsideWorkarea.mockReturnValue(0);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+  });
+
+  test('asks with Cancel focused first and Continue second, every time', async () => {
+    mockCountObjectsOutsideWorkarea.mockReturnValue(3);
+    mockPopUp.mockImplementation((args) => args.buttons?.[0].onClick());
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(false);
+    expect(outsideAlerts()).toHaveLength(1);
+
+    const [args] = outsideAlerts()[0];
+
+    expect(args).toMatchObject({
+      caption: 'Check the work area',
+      footerLayout: 'stack-below-600',
+      message:
+        'Object bounds extend outside the work area. Parts outside it may not be processed.\nObjects to check: 3',
+      messageIcon: 'warning',
+    });
+    expect(args.checkbox).toBeUndefined();
+    expect(args.buttons.map(({ label }) => label)).toEqual(['Cancel', 'Continue']);
+    expect(args.buttons[0]).toMatchObject({ autoFocus: true, isDismiss: true });
+    expect(args.buttons[1].autoFocus).toBeUndefined();
+    expect(args.buttons[1].isDismiss).toBeUndefined();
+
+    // no "don't show again": the next Start asks again
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(false);
+    expect(outsideAlerts()).toHaveLength(2);
+    expect(mockWrite).not.toHaveBeenCalled();
+  });
+
+  test('Continue runs the remaining checks', async () => {
+    const promark = { model: 'fpm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
+
+    mockRead.mockReturnValue(false);
+    mockGetDocumentLensProfile.mockReturnValue({ key, source: 'fallback' });
+    mockPopUp.mockImplementation((args) => {
+      if (args.id === 'objects-outside-work-area') args.buttons[1].onClick();
+      else args.callbacks[1]();
+    });
+
+    expect(await handleExportAlerts(promark, i18n.lang)).toBe(true);
+    expect(mockPopUp.mock.calls.map(([args]) => args.id)).toEqual(['objects-outside-work-area', 'lens-not-calibrated']);
+  });
+
+  test('no warning when everything is inside', async () => {
+    mockCountObjectsOutsideWorkarea.mockReturnValue(0);
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(outsideAlerts()).toHaveLength(0);
+  });
+
+  test('inner engraving keeps its own checks and does not count 2D objects', async () => {
+    mockIsInnerEngravingActive.mockReturnValue(true);
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockCountObjectsOutsideWorkarea).not.toHaveBeenCalled();
+    expect(outsideAlerts()).toHaveLength(0);
   });
 });

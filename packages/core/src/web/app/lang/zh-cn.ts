@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: '请先新增对象',
+      check_work_area: 'Check the work area',
       close_door_before_framing: '请先关上门盖再开始外框预览。',
       door_opened: '请将门盖关闭以进入低激光模式。',
       fail_to_connect_with_camera: '#803 与机器相机建立连接时失败，请重新开启您的机器或是 Beam Studio ，如果此错误持续发生，请参考<a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">此指南</a>。',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: '您当前正在使用“当前位置”作为起点。请确保将激光头移动到正确的位置，以避免碰撞。',
       laser_frequency_unavailable: '激光频率需要固件版本 6.5.3 或更高版本。您要立即更新固件吗？',
       object_outside_moving_area: '有对象超出可外框预览范围。',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: '功率过高',
       power_too_high_confirm: '知道了',
       power_too_high_msg: '激光管在高功率（70％ 以上）下耗损较快，使用低功率可以延长激光管使用寿命。\n输入「知道了」以继续。',

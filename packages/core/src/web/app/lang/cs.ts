@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Nejprve prosím přidejte objekty.',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Zavřete prosím dvířka před spuštěním náhledu rámování.',
       door_opened: 'Uzavřete prosím dvířka, aby mohl laser nízké intenzity zahájit rámování.',
       fail_to_connect_with_camera: '#803 Nepodařilo se navázat spojení s kamerou. Restartujte prosím své zařízení nebo Beam Studio. Pokud bude tato chyba přetrvávat, přečtěte si prosím <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">tento návod</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Momentálně používáte jako výchozí bod „aktuální pozici“. Ujistěte se, že je laserová hlava přesunuta do správné polohy, aby nedošlo ke kolizím.',
       laser_frequency_unavailable: 'Frekvence laseru vyžaduje firmware verze 6.5.3 nebo vyšší. Chcete nyní aktualizovat firmware?',
       object_outside_moving_area: 'Některé objekty přesahují oblast náhledu rámečku.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'PŘÍLIŠ VYSOKÁ INTENZITA',
       power_too_high_confirm: 'ROZUMÍM',
       power_too_high_msg: 'Využívání nižší intenzity laseru (pod 70%) prodlouží životnost laserové trubice.\nStiskněte "ROZUMÍM" pro pokračování.',

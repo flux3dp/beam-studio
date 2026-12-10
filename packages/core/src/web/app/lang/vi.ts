@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Vui lòng thêm đối tượng trước khi thêm nội dung',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Vui lòng đóng cửa trước khi bắt đầu xem trước khung.',
       door_opened: 'Vui lòng đóng nắp để bật laser thấp cho khung chạy.',
       fail_to_connect_with_camera: '#803 Không thể kết nối với camera máy. Vui lòng khởi động lại máy hoặc Beam Studio. Nếu lỗi này vẫn xảy ra, vui lòng làm theo <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">hướng dẫn này</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Bạn hiện đang sử dụng “vị trí hiện tại” làm điểm bắt đầu. Vui lòng đảm bảo đầu laser được di chuyển đến vị trí chính xác để tránh va chạm.',
       laser_frequency_unavailable: 'Tần Số Laser yêu cầu phiên bản firmware 6.5.3 hoặc cao hơn. Bạn có muốn cập nhật firmware bây giờ không?',
       object_outside_moving_area: 'Một số đối tượng nằm ngoài phạm vi xem trước khung.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'CÔNG SUẤT QUÁ CAO',
       power_too_high_confirm: 'ĐÃ GHI NHẬN',
       power_too_high_msg: 'Sử dụng công suất laser thấp hơn (dưới 70%) sẽ kéo dài tuổi thọ ống laser.\nNhập "ĐÃ GHI NHẬN" để tiếp tục.',

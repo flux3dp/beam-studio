@@ -36,6 +36,7 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { ILang } from '@core/interfaces/ILang';
 
 import { checkInnerEngravingObjects, hasInnerEngravingObjectWarnings } from './checkInnerEngravingObjects';
+import { countObjectsOutsideWorkarea } from './checkObjectsOutsideWorkarea';
 
 export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Promise<boolean> => {
   const workarea = device.model;
@@ -229,6 +230,29 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
           onCancel: () => resolve(false),
           onClose: () => resolve(false),
           onConfirm: () => resolve(true),
+        });
+      });
+
+      if (!confirmed) return false;
+    }
+  } else {
+    // 2D: artwork that extends past the work area; shown on every such Start, no "don't show again"
+    const outsideCount = countObjectsOutsideWorkarea();
+
+    if (outsideCount > 0) {
+      const confirmed = await new Promise<boolean>((resolve) => {
+        alertCaller.popUp({
+          buttons: [
+            // focused, so Enter on opening cancels; Esc presses it too
+            { autoFocus: true, isDismiss: true, label: lang.alert.cancel, onClick: () => resolve(false) },
+            { label: lang.beambox.popup.still_continue, onClick: () => resolve(true) },
+          ],
+          caption: lang.topbar.alerts.check_work_area,
+          // buttons and message wrap on narrow screens; the message describes the dialog
+          footerLayout: 'stack-below-600',
+          id: 'objects-outside-work-area',
+          message: `${lang.topbar.alerts.outside_work_area_message}\n${sprintf(lang.topbar.alerts.objects_to_check, { count: outsideCount })}`,
+          messageIcon: 'warning',
         });
       });
 

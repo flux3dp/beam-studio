@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: '最初にオブジェクトを追加してください',
+      check_work_area: 'Check the work area',
       close_door_before_framing: '外枠プレビューを開始する前に、ドアを閉めてください。',
       door_opened: 'ドアカバーを閉じて、フレームを実行するための低レーザーを有効にしてください。',
       fail_to_connect_with_camera: '#803 マシンカメラとの接続を確立できませんでした。マシンまたはBeam Studioを再起動してください。このエラーが続く場合は、この<a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">ガイド</a>に従ってください。',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: '現在、「現在位置」を開始地点として使用しています。衝突を避けるために、レーザーヘッドが正しい位置に移動していることを確認してください。',
       laser_frequency_unavailable: 'レーザー周波数は、ファームウェアバージョン 6.5.3 以上が必要です。今すぐファームウェアを更新しますか？',
       object_outside_moving_area: '一部のオブジェクトが外枠プレビュー範囲を超えています。',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'パワーが高すぎる',
       power_too_high_confirm: '了解',
       power_too_high_msg: 'より低いレーザー出力（70％未満）を使用すると、レーザー管の寿命が延びます。\n「了解」と入力して続行します。',

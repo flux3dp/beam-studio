@@ -3319,6 +3319,7 @@ export interface ILang {
   topbar: {
     alerts: {
       add_content_first: string;
+      check_work_area: string;
       close_door_before_framing: string;
       door_opened: string;
       fail_to_connect_with_camera: string;
@@ -3334,6 +3335,8 @@ export interface ILang {
       job_origin_warning: string;
       laser_frequency_unavailable: string;
       object_outside_moving_area: string;
+      objects_to_check: string;
+      outside_work_area_message: string;
       power_too_high: string;
       power_too_high_confirm: string;
       power_too_high_msg: string;

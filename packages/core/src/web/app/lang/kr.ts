@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: '먼저 개체를 추가해 주세요.',
+      check_work_area: 'Check the work area',
       close_door_before_framing: '프레이밍 미리보기를 시작하기 전에 도어를 닫아 주세요.',
       door_opened: '문을 닫아 저전력 레이저를 활성화하고 프레임을 실행하세요.',
       fail_to_connect_with_camera: '#803 기계의 카메라와의 접속을 설정하지 못했습니다. 기계 또는 빔스튜디오를 다시 시작해 주세요. 이 에러가 지속된다면 다음 가이드를 따라 주세요.<a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">this guide</a>',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: '현재 "현재 위치"를 시작 지점으로 사용 중입니다. 충돌을 방지하려면 레이저 헤드를 올바른 위치로 이동시키십시오.',
       laser_frequency_unavailable: '레이저 주파수는 펌웨어 버전 6.5.3 이상이 필요합니다. 지금 펌웨어를 업데이트하시겠습니까?',
       object_outside_moving_area: '일부 개체가 외곽 미리보기 범위를 벗어났습니다.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: '파워 너무 높음',
       power_too_high_confirm: '확인',
       power_too_high_msg: '70% 미만의 낮은 레이저 파워를 사용하면 레이저 튜브의 수명이 연장됩니다. 계속하려면 "확인"을 눌러주세요.',

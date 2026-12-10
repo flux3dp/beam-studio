@@ -3427,6 +3427,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: '請先新增物件',
+      check_work_area: '請確認工作範圍',
       close_door_before_framing: '請先關上門蓋再開始外框預覽。',
       door_opened: '請將門蓋關閉以進行弱出光。',
       fail_to_connect_with_camera: '#803 與機器相機建立連線時失敗，請重新開啟您的機器或是 Beam Studio，如果此錯誤持續發生，請參考<a target="_blank" href="https://support.flux3dp.com/hc/zh-tw/articles/360001791895">此則引導</a>。',
@@ -3442,6 +3443,8 @@ const lang: ILang = {
       job_origin_warning: '您目前使用「目前位置」作為起點，請確認雷射頭已移至正確位置，以避免碰撞。',
       laser_frequency_unavailable: '雷射頻率需要韌體版本 6.5.3 或更高版本。您現在要更新韌體嗎？',
       object_outside_moving_area: '有物件超出可外框預覽範圍。',
+      objects_to_check: '需確認的物件數：%(count)s',
+      outside_work_area_message: '物件外框超出工作範圍，超出的部分可能無法加工。',
       power_too_high: '功率過高',
       power_too_high_confirm: '知道了',
       power_too_high_msg: '雷射管在高功率（70% 以上）下耗損較快，使用低功率可以延長雷射管使用壽命。\n請輸入「知道了」後繼續。',

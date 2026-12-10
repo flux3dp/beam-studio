@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Por favor, adicione objetos primeiro',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Feche a porta antes de iniciar a pré-visualização do enquadramento.',
       door_opened: 'Feche a tampa da porta para habilitar o laser baixo para executar o quadro.',
       fail_to_connect_with_camera: '#803 Falha ao conectar com a câmera da máquina. Reinicie seu computador ou o Beam Studio. Se este erro persistir, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">este guia</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Atualmente, você está usando a “posição atual” como ponto de partida. Certifique-se de mover a cabeça do laser para a posição correta para evitar colisões.',
       laser_frequency_unavailable: 'A Frequência do laser requer a versão 6.5.3 ou superior do firmware. Gostaria de atualizar o firmware agora?',
       object_outside_moving_area: 'Alguns objetos estão fora da área de visualização do contorno.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'POTÊNCIA MUITO ALTA',
       power_too_high_confirm: 'ENTENDI',
       power_too_high_msg: 'Usar potência laser mais baixa (abaixo de 70%) estenderá a vida útil do tubo laser.\nDigite "ENTENDI" para continuar.',

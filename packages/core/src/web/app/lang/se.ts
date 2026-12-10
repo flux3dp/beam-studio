@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Lägg till objekt först',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Stäng dörren innan du startar inramningsförhandsvisningen.',
       door_opened: 'Stäng luckan för att aktivera lågeffektslaser för skärning.',
       fail_to_connect_with_camera: '#803 Det gick inte att ansluta till maskinkameran. Starta om din maskin eller Beam Studio. Om felet kvarstår, följ <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">denna guide</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Du använder för närvarande "aktuell position" som startpunkt. Se till att laserhuvudet flyttas till rätt position för att undvika kollisioner.',
       laser_frequency_unavailable: 'Laserfrekvens kräver firmware version 6.5.3 eller högre. Vill du uppdatera firmware nu?',
       object_outside_moving_area: 'Vissa objekt ligger utanför förhandsgranskningsramen.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'FÖR HÖG EFFEKT',
       power_too_high_confirm: 'NOTERAT',
       power_too_high_msg: 'Att använda lägre laserstyrka (under 70%) förlänger laserns livslängd.\nSkriv in "NOTERAT" för att fortsätta.',

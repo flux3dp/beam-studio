@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Lisää ensin kohteita',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Sulje ovi ennen kuin aloitat kehysesikatselun.',
       door_opened: 'Sulje ovensuojus, jotta kehys voidaan käynnistää matalalla teholla.',
       fail_to_connect_with_camera: '#803 Yhteyden muodostaminen kameraan epäonnistui. Käynnistä tietokone tai Beam Studio uudelleen. Jos virhe toistuu, noudata <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">näitä ohjeita</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Käytät tällä hetkellä “nykyistä sijaintia” aloituspisteenä. Varmista, että laserkärki on siirretty oikeaan asentoon törmäysten välttämiseksi.',
       laser_frequency_unavailable: 'Laserin taajuus vaatii laiteohjelmistoversion 6.5.3 tai uudemman. Haluatko päivittää laiteohjelmiston nyt?',
       object_outside_moving_area: 'Jotkin objektit ovat esikatselukehyksen alueen ulkopuolella.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'LIIAN SUURI TEHO',
       power_too_high_confirm: 'HUOMAUTETTU',
       power_too_high_msg: 'Matalampi laserteho (alle 70 %) pidentää laserputken käyttöikää.\nKirjoita "HUOMAUTETTU" jatkaaksesi.',

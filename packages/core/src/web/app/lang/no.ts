@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Legg til objekter først',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Lukk døren før du starter rammeforhåndsvisningen.',
       door_opened: 'Vennligst lukk dørdekselet for å aktivere lav laser for å kjøre ramme.',
       fail_to_connect_with_camera: '#803 Kunne ikke opprette tilkobling til maskinkamera. Start maskinen eller Beam Studio på nytt. Hvis feilen vedvarer, følg denne veiledningen',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Du bruker for øyeblikket “nåværende posisjon” som startpunkt. Sørg for at laserhodet flyttes til riktig posisjon for å unngå kollisjoner.',
       laser_frequency_unavailable: 'Laserfrekvens krever firmware-versjon 6.5.3 eller nyere. Vil du oppdatere fastvaren nå?',
       object_outside_moving_area: 'Noen objekter er utenfor forhåndsvisningsrammen.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'FOR HØY EFFEKT',
       power_too_high_confirm: 'FORSTÅTT',
       power_too_high_msg: 'Bruk av lavere lasereffekt (under 70%) forlenger laserens levetid.\nSkriv inn "FORSTÅTT" for å fortsette.',

@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: 'Voeg eerst objecten toe',
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Sluit de deur voordat u de kadering-voorbeeldweergave start.',
       door_opened: 'Sluit het deksel om laag laservermogen voor het uitvoeren van frames in te schakelen.',
       fail_to_connect_with_camera: '#803 Kan geen verbinding maken met machinecamera. Start uw machine of Beam Studio opnieuw op. Als deze fout zich blijft voordoen, volg dan <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">deze handleiding</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'U gebruikt momenteel de “huidige positie” als startpunt. Zorg ervoor dat de laserkop naar de juiste positie wordt verplaatst om botsingen te voorkomen.',
       laser_frequency_unavailable: 'Laserfrequentie vereist firmwareversie 6.5.3 of hoger. Wilt u de firmware nu bijwerken?',
       object_outside_moving_area: 'Sommige objecten bevinden zich buiten het voorbeeldkader.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'TE HOGE SPANNING',
       power_too_high_confirm: 'BEGREPEN',
       power_too_high_msg: 'Gebruik een lager laservermogen (onder 70%) om de levensduur van de lasertube te verlengen.\nVoer "BEGREPEN" in om door te gaan.',

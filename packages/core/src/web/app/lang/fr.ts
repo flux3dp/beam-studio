@@ -3426,6 +3426,7 @@ const lang: ILang = {
   topbar: {
     alerts: {
       add_content_first: "Veuillez d'abord ajouter des objets",
+      check_work_area: 'Check the work area',
       close_door_before_framing: 'Fermez la porte avant de lancer l’aperçu de cadrage.',
       door_opened: 'Veuillez fermer le couvercle de protection pour activer le laser de découpe.',
       fail_to_connect_with_camera: '#803 Échec de la connexion avec la caméra de la machine. Veuillez redémarrer votre machine ou Beam Studio. Si cette erreur persiste, veuillez suivre <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">ce guide</a>.',
@@ -3441,6 +3442,8 @@ const lang: ILang = {
       job_origin_warning: 'Vous utilisez actuellement la “position actuelle” comme point de départ. Veuillez vous assurer que la tête laser est déplacée à la position correcte pour éviter les collisions.',
       laser_frequency_unavailable: 'La Fréquence du laser nécessite une version de firmware 6.5.3 ou supérieure. Voulez-vous mettre à jour le firmware maintenant ?',
       object_outside_moving_area: 'Certains objets dépassent la zone de prévisualisation du cadre.',
+      objects_to_check: 'Objects to check: %(count)s',
+      outside_work_area_message: 'Object bounds extend outside the work area. Parts outside it may not be processed.',
       power_too_high: 'PUISSANCE TROP ÉLEVÉE',
       power_too_high_confirm: 'PRIS EN COMPTE',
       power_too_high_msg: 'Utiliser une puissance laser inférieure (moins de 70 %) prolongera la durée de vie du tube laser.\nEntrez "PRIS EN COMPTE" pour continuer.',
