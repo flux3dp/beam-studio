@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Uzyskujesz dostęp do funkcji',
       access_plus_feature_2: 'funkcja.',
       access_plus_feature_note: 'Musisz mieć członkostwo FLUX+, aby uzyskać dostęp do tej funkcji.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Dla funkcji AI',
+      credit_help: 'About %s',
       explore_plans: 'Zapoznaj się z planami FLUX+',
       features: {
         ai_bg_removal: 'Usuwanie tła AI',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ czcionek premium',
         my_cloud: 'Nielimitowana przestrzeń w chmurze',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Dla plików Design Market i usuwania tła AI',
       get_addon: 'Pobierz dodatek',
       goto_member_center: 'Przejdź do Centrum członkowskiego',

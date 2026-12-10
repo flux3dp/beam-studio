@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: '귀하는',
       access_plus_feature_2: '기능에 접속하고 있습니다.',
       access_plus_feature_note: '이 기능을 사용하려면 FLUX+ 멤버십이 필요합니다.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'AI 기능을 위한',
+      credit_help: 'About %s',
       explore_plans: 'FLUX+ 플랜 살펴보기',
       features: {
         ai_bg_removal: 'AI 배경 제거',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ 프리미엄 글꼴',
         my_cloud: '무제한 클라우드 스토리지',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: '디자인 마켓 파일 및 AI 배경 제거를 위한',
       get_addon: '추가 기능 받기',
       goto_member_center: '회원 센터 방문하기',

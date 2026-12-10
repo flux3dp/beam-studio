@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Está accediendo a',
       access_plus_feature_2: 'función.',
       access_plus_feature_note: 'Ha de tener una suscripción FLUX+ para acceder a esta función.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Para la eliminación del fondo mediante IA',
+      credit_help: 'About %s',
       explore_plans: 'Explore los planes FLUX+',
       features: {
         ai_bg_removal: 'Eliminación de fondo mediante IA',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: 'Más de 250 fuentes Premium',
         my_cloud: 'Almacenamiento ilimitado en la nube',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Para archivos de Design Market y eliminación de fondos mediante IA',
       get_addon: 'Obtener complemento',
       goto_member_center: 'Ir al Centro de Miembros',

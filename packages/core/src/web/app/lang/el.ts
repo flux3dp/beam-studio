@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Έχετε πρόσβαση σε μια',
       access_plus_feature_2: 'λειτουργία.',
       access_plus_feature_note: 'Πρέπει να έχετε συνδρομή FLUX+ για να έχετε πρόσβαση σε αυτή τη λειτουργία.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Για λειτουργίες AI',
+      credit_help: 'About %s',
       explore_plans: 'Εξερευνήστε τα σχέδια FLUX+',
       features: {
         ai_bg_removal: 'Αφαίρεση φόντου με τεχνητή νοημοσύνη',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ προπληρωμένες γραμματοσειρές',
         my_cloud: 'Απεριόριστη αποθήκευση στο cloud',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Για αρχεία Αγοράς Σχεδίων και αφαίρεση φόντου με τεχνητή νοημοσύνη',
       get_addon: 'Αποκτήστε το πρόσθετο',
       goto_member_center: 'Μεταβείτε στο Κέντρο Μελών',

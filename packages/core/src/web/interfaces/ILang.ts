@@ -1553,7 +1553,9 @@ export interface ILang {
       access_plus_feature_1: string;
       access_plus_feature_2: string;
       access_plus_feature_note: string;
+      ai_credit_label: string;
       ai_credit_tooltip: string;
+      credit_help: string;
       explore_plans: string;
       features: {
         ai_bg_removal: string;
@@ -1562,6 +1564,7 @@ export interface ILang {
         monotype: string;
         my_cloud: string;
       };
+      flux_credit_label: string;
       flux_credit_tooltip: string;
       get_addon: string;
       goto_member_center: string;

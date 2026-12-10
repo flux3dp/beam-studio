@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Přihlašujete se k',
       access_plus_feature_2: 'funkci.',
       access_plus_feature_note: 'Musíte být členem FLUX+, abyste měli přístup k této funkci.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Pro AI funkce',
+      credit_help: 'About %s',
       explore_plans: 'Prozkoumat nabídky FLUX+',
       features: {
         ai_bg_removal: 'Odstraňování pozadí',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ premium fontů',
         my_cloud: 'Neomezený úložný prostor v cloudu',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Pro soubory z Design Market a AI odstraňování pozadí',
       get_addon: 'Získat doplněk',
       goto_member_center: 'Jít do Členského centra',

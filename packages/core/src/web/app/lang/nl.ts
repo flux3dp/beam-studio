@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'U heeft toegang tot een',
       access_plus_feature_2: 'functie.',
       access_plus_feature_note: 'U moet FLUX+ lid zijn om toegang te krijgen tot deze functie.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Voor AI-functies',
+      credit_help: 'About %s',
       explore_plans: 'Verken FLUX+ abonnementen',
       features: {
         ai_bg_removal: 'AI-achtergrondverwijdering',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ premium lettertypen',
         my_cloud: 'Onbeperkte cloudopslag',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Voor ontwerpmarktbestanden en AI-achtergrondverwijdering',
       get_addon: 'Krijg invoegtoepassing',
       goto_member_center: 'Ga naar het ledengedeelte',

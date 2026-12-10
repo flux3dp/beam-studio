@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: '您正在访问一个',
       access_plus_feature_2: '功能。',
       access_plus_feature_note: '您必须是 FLUX+ 会员才能访问此功能。',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: '用于 AI 功能',
+      credit_help: 'About %s',
       explore_plans: '探索 FLUX+ 计划',
       features: {
         ai_bg_removal: 'AI 抠图',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ 高级字体',
         my_cloud: '云存储',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: '用于 Design Market 和 AI 抠图',
       get_addon: '购买加购',
       goto_member_center: '前往会员中心',

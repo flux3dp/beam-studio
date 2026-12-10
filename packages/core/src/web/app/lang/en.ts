@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'You are accessing a',
       access_plus_feature_2: 'feature.',
       access_plus_feature_note: 'You must have FLUX+ membership to access this feature.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'For AI features',
+      credit_help: 'About %s',
       explore_plans: 'Explore FLUX+ Plans',
       features: {
         ai_bg_removal: 'AI Background Removal',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ Premium Fonts',
         my_cloud: 'Unlimited Cloud Storage',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'For Design Market files and AI background removal',
       get_addon: 'Get Add-on',
       goto_member_center: 'Go to Member Center',

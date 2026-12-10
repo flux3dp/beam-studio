@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'คุณกําลังเข้าถึง',
       access_plus_feature_2: 'คุณสมบัติ',
       access_plus_feature_note: 'คุณต้องเป็นสมาชิก FLUX+ เพื่อใช้คุณสมบัตินี้',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'สำหรับฟีเจอร์ AI',
+      credit_help: 'About %s',
       explore_plans: 'เรียกดูแผน FLUX+',
       features: {
         ai_bg_removal: 'การลบพื้นหลัง AI',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: 'ฟอนต์พรีเมียม 250+',
         my_cloud: 'พื้นที่จัดเก็บข้อมูลบนคลาวด์ไม่จํากัด',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'สําหรับไฟล์ตลาดการออกแบบและการลบพื้นหลัง AI',
       get_addon: 'รับแอดออน',
       goto_member_center: 'ไปที่ศูนย์สมาชิก',

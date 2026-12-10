@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Anda mengakses',
       access_plus_feature_2: 'ciri.',
       access_plus_feature_note: 'Anda perlu mempunyai keahlian FLUX+ untuk mengakses ciri ini.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Untuk ciri AI',
+      credit_help: 'About %s',
       explore_plans: 'Terokai Pelan FLUX+',
       features: {
         ai_bg_removal: 'Penyingkiran Latar Belakang AI',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ Fon Premium',
         my_cloud: 'Storan Awan Tanpa Had',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Untuk fail Pasaran Reka Bentuk dan penyingkiran latar belakang AI',
       get_addon: 'Dapatkan Tambahan',
       goto_member_center: 'Pergi ke Pusat Ahli',

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import i18n from '@core/helpers/i18n';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -24,7 +24,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 const showFluxCreditDialog = jest.fn();
 
 jest.mock('@core/app/actions/dialog-caller', () => ({
-  showFluxCreditDialog: () => showFluxCreditDialog(),
+  showFluxCreditDialog: (...args) => showFluxCreditDialog(...args),
 }));
 
 const open = jest.fn();
@@ -114,5 +114,33 @@ describe('should render correctly', () => {
     fireEvent.click(getByText('Explore FLUX+ Plans'));
     expect(open).toHaveBeenCalledTimes(1);
     expect(open).toHaveBeenNthCalledWith(1, i18n.lang.flux_id_login.flux_plus.website_url);
+  });
+
+  test('opens the account dialog as signed in after an ordinary sign-in', async () => {
+    signIn.mockResolvedValue({ status: 'ok' });
+
+    const onClose = jest.fn();
+    const { getByLabelText, getByRole } = render(<FluxIdLogin onClose={onClose} silent={false} />);
+
+    fireEvent.change(getByLabelText('Email'), { target: { value: 'a@b.c' } });
+    fireEvent.change(getByLabelText('Password'), { target: { value: 'pw' } });
+    fireEvent.click(getByRole('button', { name: 'Sign In' }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(showFluxCreditDialog).toHaveBeenCalledWith('signed-in');
+  });
+
+  test('does not open the account dialog after a silent sign-in', async () => {
+    signIn.mockResolvedValue({ status: 'ok' });
+
+    const onClose = jest.fn();
+    const { getByLabelText, getByRole } = render(<FluxIdLogin onClose={onClose} silent />);
+
+    fireEvent.change(getByLabelText('Email'), { target: { value: 'a@b.c' } });
+    fireEvent.change(getByLabelText('Password'), { target: { value: 'pw' } });
+    fireEvent.click(getByRole('button', { name: 'Sign In' }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(showFluxCreditDialog).not.toHaveBeenCalled();
   });
 });

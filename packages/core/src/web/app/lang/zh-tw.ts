@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: '您正在使用',
       access_plus_feature_2: '功能。',
       access_plus_feature_note: '您必須擁有 FLUX+ 會員資格才能使用此功能。',
+      ai_credit_label: 'AI 點數',
       ai_credit_tooltip: '用於 AI 功能',
+      credit_help: '關於 %s',
       explore_plans: '探索 FLUX+ 方案',
       features: {
         ai_bg_removal: 'AI 去背',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ 商用字型',
         my_cloud: '雲端儲存空間',
       },
+      flux_credit_label: 'FLUX 點數',
       flux_credit_tooltip: '用於 Design Market 檔案和 AI 去背',
       get_addon: '加購',
       goto_member_center: '前往會員中心',

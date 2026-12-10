@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'アクセスしている機能。',
       access_plus_feature_2: 'この機能。',
       access_plus_feature_note: 'この機能をご利用いただくには FLUX+ メンバーシップが必要です。',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'AI機能のため',
+      credit_help: 'About %s',
       explore_plans: 'FLUX+ プランを見る',
       features: {
         ai_bg_removal: 'AI背景除去',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250以上のプレミアムフォント',
         my_cloud: '無制限のクラウドストレージ',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'デザイン マーケットのファイルと AI バックグラウンド除去のため',
       get_addon: 'アドオンを取得',
       goto_member_center: 'メンバーセンターへ移動',

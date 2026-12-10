@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Estàs accedint a una funció',
       access_plus_feature_2: '.',
       access_plus_feature_note: 'Has de tenir la subscripció FLUX+ per accedir a aquesta funció.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Per a funcions IA',
+      credit_help: 'About %s',
       explore_plans: 'Explorar plans FLUX+',
       features: {
         ai_bg_removal: 'Eliminació de fons IA',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ fonts premium',
         my_cloud: 'Emmagatzematge al núvol il·limitat',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Per a fitxers de Design Market i eliminació de fons IA',
       get_addon: 'Obtenir complement',
       goto_member_center: 'Ves al Centre de membres',

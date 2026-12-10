@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Stai accedendo a una',
       access_plus_feature_2: 'funzionalità.',
       access_plus_feature_note: "Devi avere l'abbonamento FLUX+ per accedere a questa funzionalità.",
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Per le funzionalità AI',
+      credit_help: 'About %s',
       explore_plans: 'Esplora i piani FLUX+',
       features: {
         ai_bg_removal: 'Rimozione sfondo AI',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ caratteri premium',
         my_cloud: 'Archiviazione cloud illimitata',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Per i file Design Market e la rimozione dello sfondo AI',
       get_addon: "Ottieni l'add-on",
       goto_member_center: 'Vai al Centro membri',

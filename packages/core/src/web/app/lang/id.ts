@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Anda mengakses fitur',
       access_plus_feature_2: 'fitur.',
       access_plus_feature_note: 'Anda perlu berlangganan FLUX+ untuk mengakses fitur ini.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Untuk fitur AI',
+      credit_help: 'About %s',
       explore_plans: 'Jelajahi Rencana FLUX+',
       features: {
         ai_bg_removal: 'Pembuangan Latar Belakang AI',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ Font Premium',
         my_cloud: 'Penyimpanan Cloud Tak Terbatas',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Untuk file Pasar Desain dan penghapusan latar belakang AI',
       get_addon: 'Dapatkan Add-on',
       goto_member_center: 'Pergi ke Pusat Anggota',

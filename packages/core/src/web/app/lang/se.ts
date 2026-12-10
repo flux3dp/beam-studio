@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Du använder en',
       access_plus_feature_2: 'funktion.',
       access_plus_feature_note: 'Du måste ha FLUX+ medlemskap för att använda den här funktionen.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'För AI-funktioner',
+      credit_help: 'About %s',
       explore_plans: 'Utforska FLUX+ planer',
       features: {
         ai_bg_removal: 'AI bakgrundsborttagning',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ premiumtypsnitt',
         my_cloud: 'Obegränsad molnlagring',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'För designmarknadsfiler och AI-bakgrundsborttagning',
       get_addon: 'Skaffa tillägg',
       goto_member_center: 'Gå till medlemscenter',

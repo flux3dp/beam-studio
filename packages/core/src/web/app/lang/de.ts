@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Sie greifen auf eine',
       access_plus_feature_2: 'Funktion zu.',
       access_plus_feature_note: 'Sie müssen FLUX+ Mitgliedschaft haben, um auf diese Funktion zuzugreifen.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Für KI-Funktionen',
+      credit_help: 'About %s',
       explore_plans: 'Erkunden Sie FLUX+ Pläne',
       features: {
         ai_bg_removal: 'AI-Hintergrundentfernung',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ Premium-Schriftarten',
         my_cloud: 'Unbegrenzter Cloudspeicher',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Für Designmarktdateien und KI-Hintergrundentfernung',
       get_addon: 'Add-on holen',
       goto_member_center: 'Zum Mitgliederzentrum gehen',

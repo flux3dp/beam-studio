@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Käytät',
       access_plus_feature_2: 'ominaisuutta.',
       access_plus_feature_note: 'Sinulla on oltava FLUX+ -jäsenyys käyttääksesi tätä ominaisuutta.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'AI-toimintoihin',
+      credit_help: 'About %s',
       explore_plans: 'Tutustu FLUX+ -suunnitelmiin',
       features: {
         ai_bg_removal: 'AI-taustanpoisto',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: 'Yli 250 Premium-fonttia',
         my_cloud: 'Rajoittamaton pilvitallennustila',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Design Market -tiedostoihin ja tekoälyn taustanpoistoon',
       get_addon: 'Hanki lisäosa',
       goto_member_center: 'Siirry jäsenkeskukseen',

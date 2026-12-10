@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Vous accédez à une',
       access_plus_feature_2: 'fonctionnalité.',
       access_plus_feature_note: 'Vous devez être membre de FLUX+ pour accéder à cette fonctionnalité.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Pour les fonctionnalités IA',
+      credit_help: 'About %s',
       explore_plans: 'Explorez les forfaits FLUX+',
       features: {
         ai_bg_removal: "Suppression de l'arrière-plan par IA",
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ polices premium',
         my_cloud: 'Stockage cloud illimité',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: "Pour les fichiers Design Market et la suppression de l'arrière-plan par IA",
       get_addon: 'Obtenir le module',
       goto_member_center: 'Accédez à votre espace membre',

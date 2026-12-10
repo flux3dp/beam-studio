@@ -1585,7 +1585,9 @@ const lang: ILang = {
       access_plus_feature_1: 'Bạn đang truy cập một',
       access_plus_feature_2: 'tính năng.',
       access_plus_feature_note: 'Bạn cần có tư cách thành viên FLUX+ để truy cập tính năng này.',
+      ai_credit_label: 'AI credits',
       ai_credit_tooltip: 'Cho các tính năng AI',
+      credit_help: 'About %s',
       explore_plans: 'Khám phá các gói FLUX+',
       features: {
         ai_bg_removal: 'Xóa nền bằng AI',
@@ -1594,6 +1596,7 @@ const lang: ILang = {
         monotype: '250+ phông chữ chuyên nghiệp',
         my_cloud: 'Lưu trữ đám mây của tôi',
       },
+      flux_credit_label: 'FLUX credits',
       flux_credit_tooltip: 'Để tải tệp thiết kế và xóa nền AI',
       get_addon: 'Nhận bổ trợ',
       goto_member_center: 'Đi đến Trung tâm Thành viên',

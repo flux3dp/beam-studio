@@ -27,7 +27,11 @@ const UserInfo = ({ user }: Props): ReactNode => {
   return (
     <div className={styles.info}>
       {user ? (
-        <button className={styles['user-profile-btn']} onClick={dialogCaller.showFluxCreditDialog} type="button">
+        <button
+          className={styles['user-profile-btn']}
+          onClick={() => dialogCaller.showFluxCreditDialog()}
+          type="button"
+        >
           <Flex align="center" gap={16}>
             <Avatar
               alt="avatar"
