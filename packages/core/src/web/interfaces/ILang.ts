@@ -423,6 +423,9 @@ export interface ILang {
         check_thumbnail_warning: string;
         error_when_parsing_text: string;
         font_substitute_pop: string;
+        font_substitute_pop_with_chars: string;
+        missing_chars_inline: string;
+        missing_chars_more: string;
         retry: string;
         use_current_font: string;
       };
