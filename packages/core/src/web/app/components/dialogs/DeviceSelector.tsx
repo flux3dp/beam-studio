@@ -6,9 +6,9 @@ import classNames from 'classnames';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
-import deviceConstants from '@core/app/constants/device-constants';
 import ConnectionTypeIcons from '@core/app/icons/connection-type/ConnectionTypeIcons';
 import { SEND_DEVICES_INTERVAL } from '@core/helpers/api/discover';
+import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { hashMap } from '@core/helpers/hashHelper';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
@@ -53,7 +53,6 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     [devices, selectedKey],
   );
 
-  const status = lang.machine_status;
   const timeout = useRef<NodeJS.Timeout | undefined>(undefined);
 
   useEffect(() => {
@@ -111,9 +110,8 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
   const list =
     deviceList.length > 0 ? (
       deviceList.map((device: IDeviceInfo) => {
-        const statusText = status[device.st_id as keyof typeof status] || status.UNKNOWN;
-        const statusColor =
-          deviceConstants.statusColor[device.st_id as keyof typeof deviceConstants.statusColor] || 'grey';
+        const statusText = getMachineStatusText(device.st_id, lang);
+        const statusColor = getMachineStatusColor(device.st_id);
         const connectionType = ['10.55.0.1', '10.55.0.17'].includes(device.ipaddr) ? 'USB' : 'Wifi';
         const Icon = ConnectionTypeIcons[connectionType];
         let progress = '';

@@ -141,7 +141,7 @@ exports[`should render correctly no devices 2`] = `
                         name
                       </label>
                       <label
-                        class="status grey"
+                        class="status blue"
                       >
                         Initiating
                          

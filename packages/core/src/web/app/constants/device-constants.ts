@@ -31,13 +31,17 @@ export default {
     TASK_SCAN: -2, // TODO: this is for delta, could be removed?
     TOOLHEAD_CHANGE: 1024,
   },
+  // green: ready only; blue: on the way somewhere; orange: occupied or a finished/stopped job to deal with;
+  // red: alarm and fatal; anything not listed is grey (unknown)
   statusColor: {
-    '-17': 'grey',
-    '-10': 'grey',
-    '-2': 'grey',
+    '-17': 'orange',
+    '-15': 'orange',
+    '-10': 'orange',
+    '-2': 'orange',
     '-1': 'orange',
     0: 'green', // ready to use
-    1: 'grey',
+    1: 'blue',
+    2: 'blue',
     4: 'blue',
     6: 'blue',
     16: 'blue',
@@ -47,11 +51,14 @@ export default {
     38: 'orange',
     48: 'orange',
     50: 'orange',
-    64: 'green',
+    64: 'orange',
     66: 'blue',
-    128: 'red',
+    68: 'blue',
+    128: 'orange',
+    130: 'orange',
     256: 'red',
     512: 'red',
+    516: 'blue',
     1024: 'orange',
   },
 };

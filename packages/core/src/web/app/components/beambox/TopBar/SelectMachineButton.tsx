@@ -4,12 +4,12 @@ import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
-import deviceConstants from '@core/app/constants/device-constants';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import getDevice from '@core/helpers/device/get-device';
+import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -96,10 +96,8 @@ function SelectMachineButton(): React.JSX.Element {
   let progress: null | string = null;
 
   if (selectedDevice && liveDevice) {
-    const { machine_status: status } = i18n;
-    const statusText = status[liveDevice.st_id as keyof typeof status] || status.UNKNOWN;
-    const statusColor =
-      deviceConstants.statusColor[liveDevice.st_id as keyof typeof deviceConstants.statusColor] || 'grey';
+    const statusText = getMachineStatusText(liveDevice.st_id, i18n);
+    const statusColor = getMachineStatusColor(liveDevice.st_id);
 
     ariaLabel = `${selectedDevice.name} · ${statusText}`;
     title = sprintf(i18n.topbar.current_machine_tooltip, ariaLabel);

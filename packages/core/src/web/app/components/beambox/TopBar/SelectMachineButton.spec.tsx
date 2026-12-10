@@ -208,6 +208,23 @@ describe('test SelectMachineButton', () => {
       expect(getByTestId('machine-status-dot')).toHaveClass('dot', 'grey');
     });
 
+    test.each([
+      [0, 'green', 'Ready'],
+      [64, 'orange', 'Completed'],
+      [128, 'orange', 'Aborted'],
+      [256, 'red', 'Alarm'],
+      [-10, 'orange', 'In use (preview / calibration)'],
+      [516, 'blue', 'Reconnecting'],
+      [999, 'grey', 'Unknown'],
+    ])('status %p: %s dot and "%s"', (stId, color, text) => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: stId }]);
+
+      const { getByRole, getByTestId } = renderButton();
+
+      expect(getByRole('button', { name: `device name · ${text}` })).toBeInTheDocument();
+      expect(getByTestId('machine-status-dot')).toHaveClass('dot', color);
+    });
+
     test('running: shows the whole percentage after the name', () => {
       mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 16, st_prog: 0.429 }]);
 

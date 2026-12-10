@@ -86,4 +86,26 @@ describe('should render correctly', () => {
     expect(status).toHaveClass('green');
     expect(status).toHaveTextContent('Ready');
   });
+
+  test.each([
+    [0, 'green', 'Ready'],
+    [64, 'orange', 'Completed'],
+    [128, 'orange', 'Aborted'],
+    [256, 'red', 'Alarm'],
+    [-10, 'orange', 'In use (preview / calibration)'],
+    [516, 'blue', 'Reconnecting'],
+    [999, 'grey', 'Unknown'],
+  ])('status %p is shown as %s "%s"', (stId, color, text) => {
+    const { getByTestId } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+    const [, discoverListener] = mockRegister.mock.calls[0];
+
+    act(() => {
+      discoverListener([{ name: 'name', serial: 'serial', st_id: stId, uuid: 'uuid' }]);
+    });
+
+    const status = getByTestId('serial').querySelector('label[class*="status"]');
+
+    expect(status).toHaveClass(color);
+    expect(status).toHaveTextContent(text);
+  });
 });
