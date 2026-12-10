@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'Tekstmargen',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'Mere',
@@ -3749,8 +3752,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server er utilgængelig<br/>Tjek venligst internetforbindelsen',
     download: 'ONLINE OPDATERING',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En firmwareopdatering til maskinen er tilgængelig',
       confirm: 'UPLOAD',
       do_not_power_off: 'Sluk ikke maskinen under opdateringen.',

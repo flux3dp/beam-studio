@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'Margine del testo',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'Altro',
@@ -3749,8 +3752,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server irraggiungibile<br/>Controlla la connessione a internet',
     download: 'AGGIORNAMENTO ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Disponibile aggiornamento firmware per la macchina',
       confirm: 'CARICA',
       do_not_power_off: "Non spegnere la macchina durante l'aggiornamento.",

@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'Margines tekstu',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'Więcej',
@@ -3749,8 +3752,8 @@ const lang: ILang = {
     cannot_reach_internet: 'Serwer #823 jest nieosiągalny<br/>Sprawdź połączenie internetowe',
     download: 'AKTUALIZACJA ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Dostępna jest aktualizacja oprogramowania układowego urządzenia',
       confirm: 'PRZEŚLIJ',
       do_not_power_off: 'Nie wyłączaj maszyny podczas aktualizacji.',

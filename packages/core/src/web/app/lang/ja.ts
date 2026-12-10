@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'テキスト余白',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'その他',
@@ -3749,8 +3752,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',
     download: 'オンラインアップデート',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
       do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',

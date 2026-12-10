@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: '文字邊距',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: '更多',
@@ -3750,8 +3753,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',
     firmware: {
-      board_file_error: '請選擇 .bin 韌體檔案。',
       awaiting_result: '韌體可能仍在更新中。',
+      board_file_error: '請選擇 .bin 韌體檔案。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',

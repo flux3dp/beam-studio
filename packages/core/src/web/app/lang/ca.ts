@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'Marge de text',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'Més',
@@ -3749,8 +3752,8 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     cannot_reach_internet: '#823 El servidor és inaccessible<br/>Si us plau comprovant connexió a internet',
     download: 'ACTUALITZACIÓ EN LÍNIA',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Hi ha una actualització de Firmware disponible per a la màquina',
       confirm: 'PUJAR',
       do_not_power_off: "No apaguis la màquina durant l'actualització.",

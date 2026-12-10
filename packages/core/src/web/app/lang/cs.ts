@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'Okraj textu',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'Více',
@@ -3749,8 +3752,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server není dosažitelný<br/> Zkontrolujte prosím internetové připojení',
     download: 'ONLINE AKTUALIZACE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
       do_not_power_off: 'Během aktualizace přístroj nevypínejte.',

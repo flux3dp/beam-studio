@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'Margin Teks',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'Lagi',
@@ -3749,8 +3752,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Pelayan tidak boleh dicapai<br/>Sila semak sambungan internet',
     download: 'KEMASKINI DALAM TALIAN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Kemaskini Perisian Peranti kepada mesin tersedia',
       confirm: 'MUAT NAIK',
       do_not_power_off: 'Jangan matikan mesin semasa kemas kini dijalankan.',

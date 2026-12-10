@@ -95,6 +95,9 @@ const lang: ILang = {
     text_margin: 'Text Margin',
   },
   beambox: {
+    accessibility: {
+      document_title: '%s - Beam Studio',
+    },
     ai_generate: {
       dimensions: {
         more: 'More',
@@ -3750,8 +3753,8 @@ Machines > ‘Promark Name’ > Promark Settings`,
     cannot_reach_internet: '#823 Server is unreachable<br/>Please check your internet connection.',
     download: 'Online Update',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'A Firmware Update to the machine is available',
       confirm: 'Upload',
       do_not_power_off: "Don't turn off the machine during the update.",

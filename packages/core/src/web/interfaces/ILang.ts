@@ -97,6 +97,9 @@ export interface ILang {
     text_margin: string;
   };
   beambox: {
+    accessibility: {
+      document_title: string;
+    };
     ai_generate: {
       dimensions: {
         more: string;
@@ -3642,8 +3645,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;
