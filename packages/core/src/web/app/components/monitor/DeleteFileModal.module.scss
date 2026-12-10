@@ -1,0 +1,9 @@
+@use '@core/styles/variables' as variables;
+
+.path {
+  word-break: break-all;
+}
+
+.error {
+  color: variables.$status-critical;
+}

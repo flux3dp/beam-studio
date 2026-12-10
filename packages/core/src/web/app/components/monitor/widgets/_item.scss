@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 @mixin container {
   color: #888888;
   width: 150px;
@@ -6,6 +8,12 @@
 
   &:hover {
     color: #333;
+  }
+
+  // inset so the scrolling grid does not clip it
+  &:focus-visible {
+    outline: 2px solid variables.$primary-blue;
+    outline-offset: -2px;
   }
 
   .img-container {
@@ -32,6 +40,8 @@
     text-align: center;
     padding: 0 8px;
     overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     border-radius: 5px;
 
     &.selected {

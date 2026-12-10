@@ -8,6 +8,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import deviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
+import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import localeHelper from '@core/helpers/locale-helper';
 import MonitorStatus from '@core/helpers/monitor-status';
@@ -28,6 +29,7 @@ const key = 'monitor.upload.file';
 
 const Monitor = ({ device }: Props): React.JSX.Element => {
   const LANG = useI18n();
+  const isMobile = useIsMobile();
   const { currentPath, mode, onClose, report, setMonitorMode, taskImageURL, uploadProgress } =
     React.use(MonitorContext);
   const isPromark = useMemo(() => promarkModels.has(device.model), [device.model]);
@@ -115,12 +117,20 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
   }, [LANG, report, uploadProgress]);
 
   return (
-    <DraggableModal footer={null} maskClosable={false} onCancel={onClose} open title={`${device.name} - ${statusText}`}>
+    <DraggableModal
+      footer={null}
+      maskClosable={false}
+      onCancel={onClose}
+      open
+      // short phone screens: scroll inside the dialog so the File actions stay reachable
+      scrollableContent={isMobile}
+      title={`${device.name} - ${statusText}`}
+    >
       <Tabs
         activeKey={monitorMode}
         items={tabItems}
         onChange={setMonitorMode as any}
-        tabBarExtraContent={isPromark ? null : <MonitorTabExtraContent />}
+        tabBarExtraContent={isPromark || isMobile ? null : <MonitorTabExtraContent />}
       />
     </DraggableModal>
   );

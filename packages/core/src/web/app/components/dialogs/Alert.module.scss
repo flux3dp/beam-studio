@@ -27,7 +27,7 @@ $icon-margin: 8px;
     padding: 0;
     position: relative;
     word-break: normal;
-    word-wrap: normal;
+    overflow-wrap: anywhere;
     white-space: break-spaces;
 
     &.with-icon {

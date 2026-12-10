@@ -30,8 +30,10 @@ describe('test Breadcrumbs', () => {
     expect(container).toMatchSnapshot();
   });
 
-  test('selecting folders should work', () => {
-    const { container, getByText } = render(
+  test('ancestors are buttons and the current folder is plain text', () => {
+    mockOnSelectFolder.mockClear();
+
+    const { getByRole, getByText } = render(
       <MonitorContext
         value={
           {
@@ -43,17 +45,28 @@ describe('test Breadcrumbs', () => {
         <Breadcrumbs />
       </MonitorContext>,
     );
-    const home = container.querySelector('[aria-label="home"]');
 
     expect(mockOnSelectFolder).not.toHaveBeenCalled();
-    fireEvent.click(home);
+    fireEvent.click(getByRole('button', { name: 'Machine storage' }));
     expect(mockOnSelectFolder).toHaveBeenLastCalledWith('', true);
 
-    fireEvent.click(getByText('a'));
+    fireEvent.click(getByRole('button', { name: 'a' }));
     expect(mockOnSelectFolder).toHaveBeenLastCalledWith('a', true);
-    fireEvent.click(getByText('b'));
+    fireEvent.click(getByRole('button', { name: 'b' }));
     expect(mockOnSelectFolder).toHaveBeenLastCalledWith('a/b', true);
-    fireEvent.click(getByText('c'));
-    expect(mockOnSelectFolder).toHaveBeenLastCalledWith('a/b/c', true);
+
+    expect(getByText('c')).toHaveAttribute('aria-current', 'page');
+    expect(getByText('c').closest('button')).toBeNull();
+  });
+
+  test('the root is the current page at the top level', () => {
+    const { getByText, queryByRole } = render(
+      <MonitorContext value={{ currentPath: [], onSelectFolder: mockOnSelectFolder } as any}>
+        <Breadcrumbs />
+      </MonitorContext>,
+    );
+
+    expect(queryByRole('button')).toBeNull();
+    expect(getByText('Machine storage').closest('[aria-current="page"]')).not.toBeNull();
   });
 });

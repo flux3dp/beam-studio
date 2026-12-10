@@ -1,0 +1,15 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.name {
+  // takes the free width; the button wraps below the name when the row is too narrow
+  flex: 1 1 160px;
+  min-width: 0;
+  word-break: break-all;
+}
