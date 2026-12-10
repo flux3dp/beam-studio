@@ -216,20 +216,34 @@ describe('should render correctly', () => {
       );
 
       expect(container).toMatchSnapshot();
-      fireEvent.click(container.querySelector('button[title="Top Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Top Align"]'));
       expect(alignTop).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Middle Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Middle Align"]'));
       expect(alignMiddle).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Bottom Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Bottom Align"]'));
       expect(alignBottom).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Left Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Left Align"]'));
       expect(alignLeft).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Center Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Center Align"]'));
       expect(alignCenter).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Right Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Right Align"]'));
       expect(alignRight).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Group"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Group"]'));
       expect(groupSelectedElements).toHaveBeenCalledTimes(1);
+    });
+
+    test('toolbar buttons are named by aria-label and wrapped in a tooltip, not a native title', () => {
+      document.body.innerHTML = '<rect id="svg_1" />';
+      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
+
+      const { container } = render(<ObjectPanel />);
+      const union = container.querySelector('button[aria-label="Union"]')!;
+
+      expect(union).not.toHaveAttribute('title');
+      expect(container.querySelectorAll('button[title]')).toHaveLength(0);
+      // the non-focusable span wrapper carries hover and focus for the tooltip
+      expect(union.parentElement!.tagName).toBe('SPAN');
+      expect(union.parentElement!).toHaveClass('tool-btn');
     });
 
     test('shows retained 2D actions together with 3D placement actions', () => {
@@ -290,7 +304,7 @@ describe('should render correctly', () => {
       // the first object's source actions and options are not the selection's
       expect(queryByText('This is dummy ActionsPanel')).toBeNull();
       expect(queryByText('This is dummy OptionsPanel')).toBeNull();
-      expect(container.querySelector('button[title="Group"]')).toBeNull();
+      expect(container.querySelector('button[aria-label="Group"]')).toBeNull();
     });
 
     test('is g element', () => {
@@ -316,7 +330,7 @@ describe('should render correctly', () => {
       );
 
       expect(container).toMatchSnapshot();
-      fireEvent.click(container.querySelector('button[title="Ungroup"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Ungroup"]'));
       expect(ungroupSelectedElement).toHaveBeenCalledTimes(1);
     });
   });
@@ -351,30 +365,30 @@ describe('should render correctly', () => {
 
       expect(container).toMatchSnapshot();
 
-      fireEvent.click(container.querySelector('button[title="Top Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Top Align"]'));
       expect(alignTop).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Middle Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Middle Align"]'));
       expect(alignMiddle).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Bottom Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Bottom Align"]'));
       expect(alignBottom).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Left Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Left Align"]'));
       expect(alignLeft).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Center Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Center Align"]'));
       expect(alignCenter).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Right Align"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Right Align"]'));
       expect(alignRight).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Group"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Group"]'));
       expect(groupSelectedElements).toHaveBeenCalledTimes(1);
-      fireEvent.click(container.querySelector('button[title="Union"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Union"]'));
       expect(mockConvertAndBooleanOperate).toHaveBeenCalledTimes(1);
       expect(mockConvertAndBooleanOperate).toHaveBeenNthCalledWith(1, 'union');
-      fireEvent.click(container.querySelector('button[title="Subtract"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Subtract"]'));
       expect(mockConvertAndBooleanOperate).toHaveBeenCalledTimes(2);
       expect(mockConvertAndBooleanOperate).toHaveBeenNthCalledWith(2, 'diff');
-      fireEvent.click(container.querySelector('button[title="Intersect"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Intersect"]'));
       expect(mockConvertAndBooleanOperate).toHaveBeenCalledTimes(3);
       expect(mockConvertAndBooleanOperate).toHaveBeenNthCalledWith(3, 'intersect');
-      fireEvent.click(container.querySelector('button[title="Difference"]'));
+      fireEvent.click(container.querySelector('button[aria-label="Difference"]'));
       expect(mockConvertAndBooleanOperate).toHaveBeenCalledTimes(4);
       expect(mockConvertAndBooleanOperate).toHaveBeenNthCalledWith(4, 'xor');
     });
