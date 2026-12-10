@@ -205,6 +205,8 @@ describe('update the preference (display)', () => {
   it('click reset button and see if home page gets changed ', () => {
     cy.go2Preference();
     cy.get('.ant-modal-footer button').contains('Reset Beam Studio').click();
+    // The app asks before it wipes local data; the button that goes ahead carries the same label
+    cy.contains('[class*="Alert-module__container"] button', 'Reset Beam Studio').click();
     cy.url().should('contain', `${baseUrl}/`);
     cy.get('#setup-welcome h1').should('exist');
   });

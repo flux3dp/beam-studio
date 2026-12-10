@@ -6,7 +6,10 @@ describe('reset', () => {
   });
 
   const resetBeamStudio = () => {
-    ['Reset Beam Studio', 'Get Started', 'Set Up Later', 'New Project'].forEach((text) => cy.contains(text).click());
+    cy.contains('.ant-modal-footer button', 'Reset Beam Studio').click();
+    // The app asks before it wipes local data; the button that goes ahead carries the same label
+    cy.contains('[class*="Alert-module__container"] button', 'Reset Beam Studio').click();
+    ['Get Started', 'Set Up Later', 'New Project'].forEach((text) => cy.contains(text).click());
 
     const buttonCount = isRunningAtGithub ? 1 : 3;
 

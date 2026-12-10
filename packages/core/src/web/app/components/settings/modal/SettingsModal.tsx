@@ -2,7 +2,9 @@ import React, { useCallback, useMemo, useState } from 'react';
 
 import { Button } from 'antd';
 
+import alertCaller from '@core/app/actions/alert-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import alertConstants from '@core/app/constants/alert-constants';
 import { supportedLangs } from '@core/app/lang';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
@@ -64,14 +66,29 @@ const SettingsModal = ({
   }, []);
 
   const handleReset = async (): Promise<void> => {
-    if (window.confirm(lang.settings.confirm_reset)) {
-      storage.clearAllExceptIP();
-      localStorage.clear();
-      await autoSaveHelper.applyDefaultConfig();
-      onClose();
-      window.location.hash = '#';
-      window.location.reload();
-    }
+    // The message opens with its question on a line of its own: that line is the alert's title
+    const [question, ...consequences] = lang.settings.confirm_reset.split('\n');
+    const hasTitle = consequences.length > 0;
+
+    // The app's own alert, not window.confirm: that one looked like a message from the browser, and
+    // Enter confirmed it. Here the button names what it does and Cancel is the default.
+    alertCaller.popUp({
+      buttonLabels: [lang.settings.reset_now],
+      buttonType: alertConstants.CUSTOM_CANCEL,
+      callbacks: async () => {
+        storage.clearAllExceptIP();
+        localStorage.clear();
+        await autoSaveHelper.applyDefaultConfig();
+        onClose();
+        window.location.hash = '#';
+        window.location.reload();
+      },
+      caption: hasTitle ? question : undefined,
+      id: 'confirm-reset',
+      message: hasTitle ? consequences.join('\n') : question,
+      messageIcon: 'warning',
+      primaryButtonIndex: 1,
+    });
   };
 
   const handleApply = (): void => {

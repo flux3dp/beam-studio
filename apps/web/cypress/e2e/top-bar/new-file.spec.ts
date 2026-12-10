@@ -23,6 +23,8 @@ it('check new file after reset', () => {
   cy.landingEditor();
   cy.go2Preference();
   cy.get('.ant-modal-footer button').contains('Reset Beam Studio').click();
+  // The app asks before it wipes local data; the button that goes ahead carries the same label
+  cy.contains('[class*="Alert-module__container"] button', 'Reset Beam Studio').click();
   cy.contains('Get Started').click();
   cy.contains('Set Up Later').click();
   cy.contains('New Project').click();
