@@ -382,3 +382,93 @@ describe('hidden progress', () => {
     unmount();
   });
 });
+
+describe('focus return', () => {
+  const makeOpener = (focusVisible: boolean) => {
+    const button = document.createElement('button');
+
+    button.textContent = 'About';
+    document.body.appendChild(button);
+    jest.spyOn(button, 'matches').mockImplementation((selector) => selector === ':focus-visible' && focusVisible);
+    button.focus();
+
+    return button;
+  };
+  const renderWithDialogs = () =>
+    render(
+      <AlertProgressContextProvider messageApi={mockMessageApi as any}>
+        <AlertsAndProgress />
+      </AlertProgressContextProvider>,
+    );
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('returns focus to a keyboard opener when an alert closes, without activating it', () => {
+    const opener = makeOpener(true);
+    const onClick = jest.fn();
+
+    opener.addEventListener('click', onClick);
+
+    const { getByRole, unmount } = renderWithDialogs();
+
+    act(() => void eventEmitter.emit('POP_UP', { id: 'about', message: 'Beam Studio' }));
+    // the alert holds focus, as antd's Modal gives it on open
+    getByRole('button', { name: 'OK' }).focus();
+    act(() => void fireEvent.click(getByRole('button', { name: 'OK' })));
+
+    expect(document.activeElement).toBe(opener);
+    expect(onClick).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it('leaves focus alone for a mouse user', () => {
+    makeOpener(false);
+
+    const { getByRole, unmount } = renderWithDialogs();
+
+    act(() => void eventEmitter.emit('POP_UP', { id: 'about', message: 'Beam Studio' }));
+    getByRole('button', { name: 'OK' }).focus();
+    act(() => void fireEvent.click(getByRole('button', { name: 'OK' })));
+
+    expect(document.activeElement).toBe(document.body);
+    unmount();
+  });
+
+  it('returns focus when a progress closes by popById, and when the user hides it', () => {
+    const opener = makeOpener(true);
+    const { baseElement, unmount } = renderWithDialogs();
+
+    act(() =>
+      eventEmitter.emit('OPEN_PROGRESS', {
+        caption: 'Working',
+        id: 'p1',
+        isProgress: true,
+        type: ProgressTypes.NONSTOP,
+      }),
+    );
+    (baseElement.querySelector('.ant-modal [tabindex]') as HTMLElement).focus();
+    expect(document.activeElement).not.toBe(opener);
+    act(() => progressCaller.popById('p1'));
+    expect(document.activeElement).toBe(opener);
+
+    act(() =>
+      eventEmitter.emit('OPEN_PROGRESS', {
+        caption: 'Working',
+        id: 'p2',
+        isProgress: true,
+        type: ProgressTypes.NONSTOP,
+      }),
+    );
+    (baseElement.querySelector('.ant-modal [tabindex]') as HTMLElement).focus();
+    expect(document.activeElement).not.toBe(opener);
+    act(() => progressCaller.hideById('p2'));
+    expect(document.activeElement).toBe(opener);
+    // the hidden progress is still pending; ending it later moves nothing
+    opener.blur();
+    act(() => progressCaller.popById('p2'));
+    expect(document.activeElement).toBe(document.body);
+    unmount();
+  });
+});

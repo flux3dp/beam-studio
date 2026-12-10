@@ -10,6 +10,8 @@ import type { AlertButton, IAlert } from '@core/interfaces/IAlert';
 import type { IMessage } from '@core/interfaces/IMessage';
 import { type IProgressDialog, ProgressTypes } from '@core/interfaces/IProgress';
 
+import { getKeyboardOpener, returnFocus } from './utils/focusReturn';
+
 interface IAlertProgressContext {
   alertProgressStack: Array<IAlert | IProgressDialog>;
   popById: (id: string) => void;
@@ -139,13 +141,39 @@ export const AlertProgressContextProvider = ({
     }
   });
 
+  // Keyboard users get focus back on the control they opened an alert or progress from, when it
+  // closes or is hidden (see utils/focusReturn), keyed by stack key
+  const openersRef = useRef(new Map<number, HTMLElement>());
+
+  useEffect(() => {
+    const openers = openersRef.current;
+
+    if (openers.size === 0) return;
+
+    const shownKeys = new Set(
+      alertProgressStack.filter((item) => !(item.isProgress && item.hidden)).map(({ key }) => key),
+    );
+
+    openers.forEach((opener, key) => {
+      if (shownKeys.has(key)) return;
+
+      openers.delete(key);
+      returnFocus(opener);
+    });
+  }, [alertProgressStack]);
+
   const pushToStack = useCallback((item: IAlert | IProgressDialog, callback = () => {}) => {
     if (item.id) {
       console.log('alert/progress pushed', item.id);
     }
 
+    const key = generateRandomKey();
+    const opener = getKeyboardOpener();
+
+    if (opener) openersRef.current.set(key, opener);
+
     pendingCallbackRef.current = callback;
-    setAlertProgressStack((prev) => [...prev, { ...item, key: generateRandomKey() }]);
+    setAlertProgressStack((prev) => [...prev, { ...item, key }]);
   }, []);
 
   const popFromStack = useCallback(() => {
