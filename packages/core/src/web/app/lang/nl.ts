@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Kan AI-stijlen niet laden',
         generation_failed: 'Generatie mislukt',
         import_failed: 'Import mislukt',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Onvoldoende credits',
         insufficient_credits_detail: 'Onvoldoende credits.',
         invalid_parameters: 'Parametervalidatie mislukt.',

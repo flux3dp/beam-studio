@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Αποτυχία φόρτωσης στυλ AI',
         generation_failed: 'Η δημιουργία απέτυχε',
         import_failed: 'Η εισαγωγή απέτυχε',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Ανεπαρκή πιστωτικά μόρια',
         insufficient_credits_detail: 'Ανεπαρκή πιστωτικά μόρια.',
         invalid_parameters: 'Η επικύρωση παραμέτρων απέτυχε.',

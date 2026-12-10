@@ -92,6 +92,7 @@ export interface ILang {
         config_message: string;
         generation_failed: string;
         import_failed: string;
+        import_failed_detail: string;
         insufficient_credits: string;
         insufficient_credits_detail: string;
         invalid_parameters: string;

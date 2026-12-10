@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Échec du chargement des styles AI',
         generation_failed: 'Échec de la génération',
         import_failed: "Échec de l'importation",
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Crédits insuffisants',
         insufficient_credits_detail: 'Crédits insuffisants.',
         invalid_parameters: 'Échec de la validation des paramètres.',

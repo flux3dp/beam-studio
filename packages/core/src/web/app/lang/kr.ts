@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'AI 스타일을 로드하지 못했습니다',
         generation_failed: '생성 실패',
         import_failed: '가져오기 실패',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: '크레딧 부족',
         insufficient_credits_detail: '크레딧이 부족합니다.',
         invalid_parameters: '매개변수 검증에 실패했습니다.',

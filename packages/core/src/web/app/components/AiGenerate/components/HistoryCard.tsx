@@ -6,6 +6,7 @@ import classNames from 'classnames';
 import dayjs from 'dayjs';
 import { match } from 'ts-pattern';
 
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { isMobile } from '@core/app/stores/screenStore';
 import { importAiImage } from '@core/app/svgedit/operations/import/importAiImage';
 import type { AiImageGenerationData } from '@core/helpers/api/ai-image';
@@ -47,15 +48,25 @@ const HistoryCard = memo(({ item, onImport }: HistoryCardProps) => {
     [item.prompt_data.inputs],
   );
 
-  const handleImportImage = useCallback(async (url: string) => {
-    setImportingUrl(url);
+  const handleImportImage = useCallback(
+    async (url: string) => {
+      setImportingUrl(url);
 
-    try {
-      await importAiImage(url);
-    } finally {
-      setImportingUrl(null);
-    }
-  }, []);
+      try {
+        await importAiImage(url);
+      } catch (error) {
+        console.error('Failed to import AI image:', error);
+        MessageCaller.openMessage({
+          content: t.error.import_failed_detail,
+          key: 'ai-import-failed',
+          level: MessageLevel.ERROR,
+        });
+      } finally {
+        setImportingUrl(null);
+      }
+    },
+    [t],
+  );
 
   const statusBadge = match(item.state)
     .with('success', () => (

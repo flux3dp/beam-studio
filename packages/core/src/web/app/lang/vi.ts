@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Không thể tải các kiểu AI',
         generation_failed: 'Tạo thất bại',
         import_failed: 'Nhập thất bại',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Không đủ tín dụng',
         insufficient_credits_detail: 'Không đủ tín dụng.',
         invalid_parameters: 'Xác thực tham số thất bại.',

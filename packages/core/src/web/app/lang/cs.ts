@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Nepodařilo se načíst styly AI',
         generation_failed: 'Generování selhalo',
         import_failed: 'Import selhal',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Nedostatek kreditů',
         insufficient_credits_detail: 'Nedostatek kreditů.',
         invalid_parameters: 'Ověření parametrů se nezdařilo.',

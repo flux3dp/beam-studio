@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Failed to load AI styles',
         generation_failed: 'Generation Failed',
         import_failed: 'Import Failed',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Insufficient Credits',
         insufficient_credits_detail: 'Insufficient credits.',
         invalid_parameters: 'Parameter validation failed.',

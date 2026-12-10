@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Gagal memuatkan gaya AI',
         generation_failed: 'Penjanaan gagal',
         import_failed: 'Import gagal',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Kredit tidak mencukupi',
         insufficient_credits_detail: 'Kredit tidak mencukupi.',
         invalid_parameters: 'Pengesahan parameter gagal.',

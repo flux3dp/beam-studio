@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'Kunne ikke laste AI-stiler',
         generation_failed: 'Generering mislyktes',
         import_failed: 'Import mislyktes',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Utilstrekkelige kreditter',
         insufficient_credits_detail: 'Ikke nok kreditter.',
         invalid_parameters: 'Validering av parametere mislyktes.',

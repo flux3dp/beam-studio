@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'AIスタイルの読み込みに失敗しました',
         generation_failed: '生成に失敗しました',
         import_failed: 'インポートに失敗しました',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'クレジット不足',
         insufficient_credits_detail: 'クレジットが不足しています。',
         invalid_parameters: 'パラメータの検証に失敗しました。',

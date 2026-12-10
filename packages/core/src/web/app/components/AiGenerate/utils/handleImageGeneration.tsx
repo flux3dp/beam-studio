@@ -125,12 +125,7 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
 
   // Error Handling
   if ('error' in createResponse) {
-    const errorMsg =
-      'code' in createResponse && createResponse.code
-        ? `${createResponse.code}:${createResponse.error}`
-        : createResponse.error;
-
-    setState({ errorMessage: errorMsg, generationStatus: 'failed' });
+    setState({ errorMessage: createResponse.error, generationStatus: 'failed' });
 
     return;
   }

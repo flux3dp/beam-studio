@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'AI-Stile konnten nicht geladen werden',
         generation_failed: 'Generierung fehlgeschlagen',
         import_failed: 'Import fehlgeschlagen',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Unzureichende Credits',
         insufficient_credits_detail: 'Unzureichende Credits.',
         invalid_parameters: 'Parameterprüfung fehlgeschlagen.',

@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'ไม่สามารถโหลดสไตล์ AI',
         generation_failed: 'การสร้างล้มเหลว',
         import_failed: 'การนำเข้าล้มเหลว',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'เครดิตไม่เพียงพอ',
         insufficient_credits_detail: 'เครดิตไม่เพียงพอ',
         invalid_parameters: 'การตรวจสอบพารามิเตอร์ล้มเหลว',

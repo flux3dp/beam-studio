@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: 'AI-tyylejä ei voitu ladata',
         generation_failed: 'Luonti epäonnistui',
         import_failed: 'Tuonti epäonnistui',
+        import_failed_detail: "Couldn't download this image. Check your connection and try again. Generated images are kept for 3 days.",
         insufficient_credits: 'Riittämättömästi krediittejä',
         insufficient_credits_detail: 'Krediitit eivät riitä.',
         invalid_parameters: 'Parametrien vahvistus epäonnistui.',

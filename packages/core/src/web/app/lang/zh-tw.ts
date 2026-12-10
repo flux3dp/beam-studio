@@ -90,6 +90,7 @@ const lang: ILang = {
         config_message: '無法載入 AI 風格',
         generation_failed: '生成失敗',
         import_failed: '匯入失敗',
+        import_failed_detail: '無法下載這張圖片，請檢查網路連線後再試一次。生成的圖片只保留 3 天。',
         insufficient_credits: 'AI 點數不足',
         insufficient_credits_detail: 'AI 點數不足',
         invalid_parameters: '參數驗證失敗',
