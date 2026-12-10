@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SelectProps } from 'antd';
-import { Button, ConfigProvider, Modal } from 'antd';
+import { ConfigProvider, Modal } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
@@ -18,6 +18,7 @@ import { laserModules, LayerModule, UVModules } from '@core/app/constants/layer-
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import tutorialConstants from '@core/app/constants/tutorial-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -465,14 +466,17 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                     />
                   </div>
                   {isAllLaser && (
-                    <Button
+                    <button
                       className={styles['generator-link']}
                       onClick={openMaterialTestGenerator}
                       ref={generatorLinkRef}
-                      type="link"
+                      type="button"
                     >
-                      {fullLang.generators.material_test_generator}
-                    </Button>
+                      <span aria-hidden className={styles['generator-icon']}>
+                        <GeneratorIcons.Material />
+                      </span>
+                      <span>{fullLang.generators.material_test_generator}</span>
+                    </button>
                   )}
                 </div>
                 {commonContent}
