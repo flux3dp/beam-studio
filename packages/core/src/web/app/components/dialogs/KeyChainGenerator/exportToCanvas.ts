@@ -4,6 +4,7 @@ import { PaperOffset } from 'paperjs-offset';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import selectionManager from '@core/app/svgedit/selection';
 import { exportPathsToSvgCanvas, pathItemToSvgPath } from '@core/helpers/generator/exportPaths';
 import { removeDegenerateCurves } from '@core/helpers/generator/removeDegenerateCurves';
 import { convertTextsToPath } from '@core/helpers/generator/textToPath';
@@ -15,7 +16,11 @@ import { EXPLODED_GAP_PX, INNER_ALIGN_OFFSET_PX, KEYCHAIN_COLORS } from './const
 import type { KeyChainShape } from './types';
 import useKeychainShapeStore from './useKeychainShapeStore';
 
-const exportBaseLayer = async (shape: KeyChainShape, batchCmd: IBatchCommand, sizeRatio: number): Promise<void> => {
+const exportBaseLayer = async (
+  shape: KeyChainShape,
+  batchCmd: IBatchCommand,
+  sizeRatio: number,
+): Promise<SVGPathElement[]> => {
   const { layers: tLayers } = i18n.lang.keychain_generator;
   const { name } = createLayer(tLayers.keychain, { hexCode: KEYCHAIN_COLORS.exploded.base, parentCmd: batchCmd });
 
@@ -23,7 +28,7 @@ const exportBaseLayer = async (shape: KeyChainShape, batchCmd: IBatchCommand, si
 
   const paths = [pathItemToSvgPath(shape.resultBasePath)];
 
-  await exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
+  return exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
 };
 
 const convertSvgElementsToPath = async (
@@ -74,8 +79,8 @@ const exportEngravingLayer = async (
   shape: KeyChainShape,
   batchCmd: IBatchCommand,
   sizeRatio: number,
-): Promise<void> => {
-  if (shape.decorations.engraving.length === 0) return;
+): Promise<SVGPathElement[]> => {
+  if (shape.decorations.engraving.length === 0) return [];
 
   const { layers: tLayers } = i18n.lang.keychain_generator;
   const { name } = createLayer(tLayers.keychain_deco_engraving, {
@@ -87,14 +92,18 @@ const exportEngravingLayer = async (
 
   const paths = await convertSvgElementsToPath(shape.decorations.engraving, shape.decorations.refPaths);
 
-  await exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
+  return exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
 };
 
 /**
  * Exports inner path and emboss decorations.
  * Use paper.js to unite inner path with emboss decorations and then export to in position guide layer and standalone layer.
  */
-const exportEmbossLayers = async (shape: KeyChainShape, batchCmd: IBatchCommand, sizeRatio: number): Promise<void> => {
+const exportEmbossLayers = async (
+  shape: KeyChainShape,
+  batchCmd: IBatchCommand,
+  sizeRatio: number,
+): Promise<SVGPathElement[]> => {
   let combinedInnerPath = shape.innerPath?.clone() ?? null;
 
   if (shape.decorations.emboss.length > 0) {
@@ -105,7 +114,7 @@ const exportEmbossLayers = async (shape: KeyChainShape, batchCmd: IBatchCommand,
     }
   }
 
-  if (!combinedInnerPath) return;
+  if (!combinedInnerPath) return [];
 
   const { layers: tLayers } = i18n.lang.keychain_generator;
 
@@ -126,7 +135,7 @@ const exportEmbossLayers = async (shape: KeyChainShape, batchCmd: IBatchCommand,
     insert: false,
   });
 
-  await exportPathsToSvgCanvas([pathItemToSvgPath(insetPath)], shape.bounds, batchCmd, sizeRatio);
+  const guidePaths = await exportPathsToSvgCanvas([pathItemToSvgPath(insetPath)], shape.bounds, batchCmd, sizeRatio);
 
   // Standalone layer — translated below the base by `bounds.height + GAP`.
   const { name: aloneName } = createLayer(tLayers.keychain_deco_emboss, {
@@ -143,7 +152,14 @@ const exportEmbossLayers = async (shape: KeyChainShape, batchCmd: IBatchCommand,
     shape.bounds.height,
   );
 
-  await exportPathsToSvgCanvas([pathItemToSvgPath(combinedInnerPath)], shiftedBounds, batchCmd, sizeRatio);
+  const embossPaths = await exportPathsToSvgCanvas(
+    [pathItemToSvgPath(combinedInnerPath)],
+    shiftedBounds,
+    batchCmd,
+    sizeRatio,
+  );
+
+  return [...guidePaths, ...embossPaths];
 };
 
 /**
@@ -156,6 +172,7 @@ const exportEmbossLayers = async (shape: KeyChainShape, batchCmd: IBatchCommand,
  *   the base region by `bounds.height + EXPLODED_GAP_MM`).
  *
  * Reads the already-computed shape from the store; rebuilds it on demand if missing.
+ * Every created element is selected afterwards so the import can be moved as one piece.
  */
 export const exportToCanvas = async (): Promise<void> => {
   let { shape } = useKeychainShapeStore.getState();
@@ -170,9 +187,16 @@ export const exportToCanvas = async (): Promise<void> => {
   const { sizeRatio } = useKeychainShapeStore.getState();
   const batchCmd = new history.BatchCommand('Export Keychain');
 
-  await exportBaseLayer(shape, batchCmd, sizeRatio);
-  await exportEngravingLayer(shape, batchCmd, sizeRatio);
-  await exportEmbossLayers(shape, batchCmd, sizeRatio);
+  const createdElements = [
+    ...(await exportBaseLayer(shape, batchCmd, sizeRatio)),
+    ...(await exportEngravingLayer(shape, batchCmd, sizeRatio)),
+    ...(await exportEmbossLayers(shape, batchCmd, sizeRatio)),
+  ];
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
+
+  if (createdElements.length > 0) {
+    selectionManager.selectOnly(createdElements, true);
+    selectionManager.tempGroupSelectedElements();
+  }
 };

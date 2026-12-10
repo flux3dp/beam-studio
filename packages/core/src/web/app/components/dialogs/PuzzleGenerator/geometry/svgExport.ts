@@ -5,6 +5,7 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
+import selectionManager from '@core/app/svgedit/selection';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
@@ -77,9 +78,12 @@ const importLayer = async (
   color: string,
   svgOptions: SvgStringOptions,
   parentCmd?: IBatchCommand,
-): Promise<void> => {
-  await importSvgString(createSvgString(svgOptions), { layerName, parentCmd, type: 'layer' });
+): Promise<SVGElement[]> => {
+  const elements = await importSvgString(createSvgString(svgOptions), { layerName, parentCmd, type: 'layer' });
+
   await setLayerColor(layerName, color);
+
+  return elements;
 };
 
 const loadImage = (dataUrl: string): Promise<HTMLImageElement> =>
@@ -200,10 +204,10 @@ const exportImageLayer = async (
   layout: ReturnType<typeof computeExportLayout>,
   layerName: string,
   parentCmd?: IBatchCommand,
-): Promise<void> => {
+): Promise<null | SVGImageElement> => {
   const { image } = state;
 
-  if (!image.dataUrl) return;
+  if (!image.dataUrl) return null;
 
   const img = await loadImage(image.dataUrl);
   const { meta } = geo;
@@ -306,6 +310,8 @@ const exportImageLayer = async (
 
   if (parentCmd) parentCmd.addSubCommand(batchCmd);
   else undoManager.addCommandToHistory(batchCmd);
+
+  return imageEl;
 };
 
 /**
@@ -341,6 +347,8 @@ const getUniqueLayerNames = <T extends string>(nameMap: Record<T, string>): Reco
  * @param state - Current puzzle state
  * @param typeConfig - Puzzle type configuration
  * @param geometry - Optional pre-computed geometry (from Preview). If not provided, computes fresh.
+ *
+ * Every created element is selected afterwards so the import can be moved as one piece.
  */
 export const exportToCanvas = async (
   state: PuzzleState,
@@ -367,12 +375,13 @@ export const exportToCanvas = async (
   const clipPath = geo.meta.fillsBoundingBox ? undefined : geo.boundaryPath;
   const baseOpts = { height: layout.totalHeight, width: layout.totalWidth };
   const batchCmd = new history.BatchCommand('Export Puzzle');
+  const createdElements: SVGElement[] = [];
 
   // Export layers in order (bottom to top in layer panel)
 
   // RIGHT SIDE: Board Base (if border enabled)
   if (layout.hasBorder && geo.boardBasePath) {
-    await importLayer(
+    const elements = await importLayer(
       layerNames.boardBase,
       COLORS.exploded.boardBase,
       {
@@ -382,11 +391,13 @@ export const exportToCanvas = async (
       },
       batchCmd,
     );
+
+    createdElements.push(...elements);
   }
 
   // RIGHT SIDE: Guide Lines on board base (if border and guideLines enabled)
   if (layout.hasBorder && state.border.guideLines && innerCuts) {
-    await importLayer(
+    const elements = await importLayer(
       layerNames.guideLines,
       COLORS.exploded.guideLines,
       {
@@ -397,11 +408,13 @@ export const exportToCanvas = async (
       },
       batchCmd,
     );
+
+    createdElements.push(...elements);
   }
 
   // LEFT SIDE: Raised Edges frame (only if border enabled - separate frame layer)
   if (layout.hasBorder && geo.raisedEdgesPath) {
-    await importLayer(
+    const elements = await importLayer(
       layerNames.raisedEdges,
       COLORS.exploded.raisedEdges,
       {
@@ -411,6 +424,8 @@ export const exportToCanvas = async (
       },
       batchCmd,
     );
+
+    createdElements.push(...elements);
   }
 
   // LEFT SIDE: Puzzle Pieces (always)
@@ -419,7 +434,7 @@ export const exportToCanvas = async (
   const puzzlePiecesPath = layout.hasBorder ? innerCuts : [geo.boundaryPath, innerCuts].filter(Boolean).join(' ');
 
   if (puzzlePiecesPath) {
-    await importLayer(
+    const elements = await importLayer(
       layerNames.pieces,
       COLORS.exploded.pieces,
       {
@@ -430,12 +445,16 @@ export const exportToCanvas = async (
       },
       batchCmd,
     );
+
+    createdElements.push(...elements);
   }
 
   // IMAGE LAYER (top-most — imported last so it appears highest in the layer panel)
   // Skip if exportAs is 'none' — image is only for alignment, not export
   if (state.image.enabled && state.image.dataUrl && state.image.exportAs !== 'none') {
-    await exportImageLayer(state, typeConfig.id, geo, layout, layerNames.image, batchCmd);
+    const imageEl = await exportImageLayer(state, typeConfig.id, geo, layout, layerNames.image, batchCmd);
+
+    if (imageEl) createdElements.push(imageEl);
   }
 
   // Refresh layer panel to show new layers
@@ -443,4 +462,9 @@ export const exportToCanvas = async (
   layerManager.resync();
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
+
+  if (createdElements.length > 0) {
+    selectionManager.selectOnly(createdElements, true);
+    selectionManager.tempGroupSelectedElements();
+  }
 };

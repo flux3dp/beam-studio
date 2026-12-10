@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider, Flex, Segmented, Switch } from 'antd';
 
+import selectionManager from '@core/app/svgedit/selection';
 import Select from '@core/app/widgets/AntdSelect';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
@@ -67,6 +68,8 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
     }
 
     svgElement.remove();
+
+    if (elem) selectionManager.selectOnly([elem], true);
 
     onClose();
   };
