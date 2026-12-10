@@ -37,10 +37,10 @@ describe('show tutorial', () => {
   });
 
   it('close and reopen interface introduction', () => {
-    openTutorial('Show Interface Introduction');
+    openTutorial('Interface Tour');
     cy.get('.close-btn.left').should('be.visible');
     cy.get('.close-btn.left').click();
-    cy.contains('Are you sure to end new UI introduction?').should('be.visible');
+    cy.contains('End the interface tour?').should('be.visible');
     cy.get('.ant-btn').contains('No').click();
     cy.get('.dialog-box-arrow.left')
       .should('have.css', 'border-width', '10px 17px 10px 0px')
@@ -53,12 +53,12 @@ describe('show tutorial', () => {
     cy.get('.ant-btn').contains('Yes').click();
     cy.contains('Camera Preview').should('not.exist');
 
-    openTutorial('Show Interface Introduction');
+    openTutorial('Interface Tour');
     cy.contains('Camera Preview').should('be.visible');
   });
 
   it('show interface introduction', () => {
-    openTutorial('Show Interface Introduction');
+    openTutorial('Interface Tour');
     checkInterfaceStep('1/17\nCamera PreviewNext');
     checkInterfaceStep('2/17\nSelect a machineNext');
     checkInterfaceStep('3/17\nFramingNext');

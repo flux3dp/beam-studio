@@ -43,7 +43,7 @@ describe('verify top bar behaviors under device disconnection', () => {
   });
 
   it('toturial is unable to start', () => {
-    cy.getMenuItem(['Help'], 'Show Start Tutorial').click();
+    cy.getMenuItem(['Help'], 'Getting Started Tutorial').click();
     cy.contains('Searching machine for tutorial...').should('exist');
     cy.contains('Searching machine for tutorial...').should('not.exist');
     cy.get('.ant-modal-content').should(

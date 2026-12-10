@@ -75,7 +75,7 @@ describe('test tutorials', () => {
     expect(onSkip).toHaveBeenCalledTimes(1);
     expect(mockPopUp).toHaveBeenCalledTimes(1);
     expect(mockPopUp).toHaveBeenCalledWith({
-      message: 'You have skipped the tutorial. You can always start tutorial by click "Help" > "Show Start Tutorial"',
+      message: 'You skipped the tutorial. You can start it later from Help > Getting Started Tutorial.',
     });
   });
 
