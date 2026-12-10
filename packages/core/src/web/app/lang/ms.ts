@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: 'Format fail ini tidak disokong',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: 'Fail sudah wujud, adakah anda mahu menggantikannya?',
     folder_item_name: '%s, folder',
     forceStop: 'Adakah anda mahu membatalkan tugas semasa?',

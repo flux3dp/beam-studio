@@ -1,5 +1,7 @@
 import AlertConstants from '@core/app/constants/alert-constants';
+import DeviceConstants from '@core/app/constants/device-constants';
 import { ItemType, Mode } from '@core/app/constants/monitor-constants';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import { MonitorContextProvider } from './MonitorContext';
 
@@ -7,14 +9,17 @@ jest.mock('@core/app/actions/beambox/export-funcs', () => ({ getConvertEngine: j
 jest.mock('@core/helpers/variableText', () => ({ withVariableTextOnly: jest.fn() }));
 jest.mock('@core/helpers/device/doZSpeedLimitTest', () => jest.fn());
 jest.mock('@core/app/actions/progress-caller', () => ({}));
-jest.mock('@core/app/stores/variableText', () => ({ setVariableTextState: jest.fn(), useVariableTextState: {} }));
+jest.mock('@core/app/stores/variableText', () => ({
+  setVariableTextState: jest.fn(),
+  useVariableTextState: { getState: () => ({ autoAdvance: false }) },
+}));
 jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: {} }));
 jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({}));
-jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({}));
-jest.mock('@core/helpers/device-error-handler', () => ({}));
-jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: jest.fn() }));
+jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({ setStatus: jest.fn() }));
+jest.mock('@core/helpers/device-error-handler', () => ({ escapeHtml: (s: string) => s }));
+jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (args: any) => args }));
 jest.mock('@core/helpers/output-error', () => ({}));
-jest.mock('@core/helpers/version-checker', () => jest.fn());
+jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: () => false }));
 
 const mockPopUp = jest.fn();
 
@@ -32,6 +37,10 @@ jest.mock('@core/app/actions/message-caller', () => ({
 
 const mockDownloadFile = jest.fn();
 const mockStop = jest.fn();
+const mockGo = jest.fn();
+const mockGoFromFile = jest.fn();
+const mockRestart = jest.fn();
+const mockResume = jest.fn();
 const mockDeleteFile = jest.fn();
 const mockFileInfo = jest.fn();
 
@@ -39,6 +48,10 @@ jest.mock('@core/helpers/device-master', () => ({
   deleteFile: (...args: any[]) => mockDeleteFile(...args),
   downloadFile: (...args: any[]) => mockDownloadFile(...args),
   fileInfo: (...args: any[]) => mockFileInfo(...args),
+  go: (...args: any[]) => mockGo(...args),
+  goFromFile: (...args: any[]) => mockGoFromFile(...args),
+  restart: (...args: any[]) => mockRestart(...args),
+  resume: (...args: any[]) => mockResume(...args),
   stop: (...args: any[]) => mockStop(...args),
 }));
 
@@ -203,5 +216,172 @@ describe('test MonitorContextProvider onStop', () => {
       level: 2,
     });
     expect(provider.setState).not.toHaveBeenCalled();
+  });
+});
+
+describe('test MonitorContextProvider onPlay', () => {
+  const { COMPLETED, IDLE, PAUSED_FROM_RUNNING } = DeviceConstants.status;
+  const monitorEmitter = eventEmitterFactory.createEventEmitter('monitor');
+  const onMonitorPlay = jest.fn();
+  const taskBlob = new Blob(['task']);
+  const previewTask = {
+    fcodeBlob: taskBlob,
+    fileName: 'canvas job',
+    metadata: {},
+    taskImageURL: 'blob:canvas',
+    taskTime: 120,
+  } as any;
+  const fileInfo = ['A.fc', { TIME_COST: 60 }, new Blob(['img'])];
+
+  const createPlayProvider = (state: Record<string, unknown>) => {
+    const provider = new MonitorContextProvider({
+      device: { model: 'fbm1', name: 'machine', serial: 'S1', uuid: 'uuid', version: '4.0.0' },
+      mode: Mode.PREVIEW,
+      previewTask,
+    } as any);
+
+    provider.state = { ...provider.state, ...state };
+    provider.setState = jest.fn((update: any) => {
+      provider.state = { ...provider.state, ...(typeof update === 'function' ? update(provider.state) : update) };
+    }) as any;
+
+    return provider;
+  };
+
+  beforeAll(() => {
+    monitorEmitter.on('PLAY', onMonitorPlay);
+    URL.createObjectURL = jest.fn(() => 'blob:file');
+  });
+  afterAll(() => monitorEmitter.off('PLAY', onMonitorPlay));
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('starts the canvas job with DeviceMaster.go when no machine file is previewed', async () => {
+    const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+    mockGo.mockResolvedValue(null);
+
+    await expect(provider.onPlay()).resolves.toBe(120);
+
+    expect(mockGo).toHaveBeenCalledTimes(1);
+    expect(mockGo).toHaveBeenCalledWith(taskBlob, expect.any(Function), 120, undefined);
+    expect(mockGoFromFile).not.toHaveBeenCalled();
+    expect(onMonitorPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not emit PLAY when the canvas job fails to start', async () => {
+    const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+    mockGo.mockRejectedValue(new Error('refused'));
+
+    await expect(provider.onPlay()).resolves.toBeNull();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(onMonitorPlay).not.toHaveBeenCalled();
+  });
+
+  it('restarts a completed job and resumes a paused one', async () => {
+    mockRestart.mockResolvedValue({});
+    await createPlayProvider({ mode: Mode.WORKING, report: { st_id: COMPLETED } }).onPlay();
+    expect(mockRestart).toHaveBeenCalledTimes(1);
+
+    await createPlayProvider({ mode: Mode.WORKING, report: { st_id: PAUSED_FROM_RUNNING } }).onPlay();
+    expect(mockResume).toHaveBeenCalledTimes(1);
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockGoFromFile).not.toHaveBeenCalled();
+  });
+
+  const openFile = async (path: string[], state: Record<string, unknown> = {}) => {
+    const provider = createPlayProvider({ currentPath: [...path], mode: Mode.FILE, report: { st_id: IDLE }, ...state });
+
+    await provider.onSelectFile('A.fc', fileInfo);
+
+    return provider;
+  };
+
+  it('starts the opened machine file after a trip to Camera', async () => {
+    const provider = await openFile(['SD', 'Recent']);
+
+    expect(provider.state.mode).toBe(Mode.FILE_PREVIEW);
+    provider.setMonitorMode(Mode.CAMERA);
+    // the Job tab key while a file is bound and the machine is idle (Monitor.tsx)
+    provider.setMonitorMode(Mode.FILE_PREVIEW);
+    mockGoFromFile.mockResolvedValue({ status: 'ok' });
+
+    await expect(provider.onPlay()).resolves.toBe(60);
+
+    expect(mockGoFromFile).toHaveBeenCalledTimes(1);
+    expect(mockGoFromFile).toHaveBeenCalledWith('SD/Recent', 'A.fc');
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(onMonitorPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('still starts the opened file after the File tab browsed elsewhere', async () => {
+    const provider = await openFile(['SD']);
+
+    provider.setMonitorMode(Mode.FILE);
+    provider.onSelectFolder('USB', true);
+    provider.setMonitorMode(Mode.FILE_PREVIEW);
+    mockGoFromFile.mockResolvedValue({ status: 'ok' });
+
+    await provider.onPlay();
+
+    expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'A.fc');
+  });
+
+  it('never sends the canvas job while a machine file is opened', async () => {
+    const provider = await openFile(['SD'], { previewTask });
+
+    provider.setMonitorMode(Mode.PREVIEW);
+    mockGoFromFile.mockResolvedValue({ status: 'ok' });
+
+    await provider.onPlay();
+    await provider.onPlay(true);
+
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockGoFromFile).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['rejects', () => mockGoFromFile.mockRejectedValue(new Error('timeout'))],
+    ['returns an error', () => mockGoFromFile.mockResolvedValue({ status: 'error' })],
+  ])('shows an error and starts nothing when the machine file %s', async (_, arrange) => {
+    const provider = await openFile(['SD']);
+
+    arrange();
+
+    await expect(provider.onPlay()).resolves.toBeNull();
+
+    expect(mockPopUp).toHaveBeenCalledWith({
+      message: "Couldn't start this machine file. Reopen it in File and try again.",
+      type: AlertConstants.SHOW_POPUP_ERROR,
+    });
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockRestart).not.toHaveBeenCalled();
+    expect(onMonitorPlay).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing in the file preview mode when no file is bound', async () => {
+    const provider = createPlayProvider({ fileInfo, mode: Mode.FILE_PREVIEW, report: { st_id: IDLE } });
+
+    await expect(provider.onPlay()).resolves.toBeNull();
+
+    expect(mockGoFromFile).not.toHaveBeenCalled();
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(onMonitorPlay).not.toHaveBeenCalled();
+  });
+
+  it('shows the opened file again, not the canvas job, when a job ends', async () => {
+    const provider = await openFile(['SD'], { previewTask });
+
+    provider.setState({ mode: Mode.WORKING });
+    provider.exitWorkingMode();
+
+    expect(provider.state.mode).toBe(Mode.FILE_PREVIEW);
+    expect(provider.state.totalTaskTime).toBe(60);
   });
 });

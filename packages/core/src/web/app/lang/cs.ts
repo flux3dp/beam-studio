@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: 'Tento formát souboru není podporován',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: 'Soubor již existuje, přejete si ho nahradit?',
     folder_item_name: '%s, folder',
     forceStop: 'Přejete si zrušit současnou úlohu?',

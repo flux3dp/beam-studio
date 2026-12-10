@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: 'Αυτή η μορφή αρχείου δεν υποστηρίζεται',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: 'Το αρχείο υπάρχει ήδη, θέλετε να το αντικαταστήσετε;',
     folder_item_name: '%s, folder',
     forceStop: 'Θέλετε να ακυρώσετε την τρέχουσα εργασία;',

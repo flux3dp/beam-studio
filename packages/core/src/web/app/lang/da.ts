@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: 'Dette filformat understøttes ikke',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: 'Filen findes allerede. Vil du erstatte den?',
     folder_item_name: '%s, folder',
     forceStop: 'Ønsker du at afbryde den igangværende opgave?',

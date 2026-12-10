@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: '上传文件不支持此文件格式',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: '文件已存在，是否要覆盖？',
     folder_item_name: '%s, folder',
     forceStop: '是否强制停止现在工作?',

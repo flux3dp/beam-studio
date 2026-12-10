@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: "Ce format de fichier n'est pas pris en charge",
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: 'Le fichier existe déjà, voulez-vous le remplacer ?',
     folder_item_name: '%s, folder',
     forceStop: 'Voulez-vous annuler la tâche en cours ?',

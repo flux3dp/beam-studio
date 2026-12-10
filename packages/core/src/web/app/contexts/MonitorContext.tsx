@@ -106,6 +106,14 @@ export interface VariableTextTask {
   taskCodeBlob: Blob;
 }
 
+/** The machine file opened in the Job tab: Start Job sends exactly this file, wherever the File tab has browsed since. */
+export interface FilePreviewTarget {
+  fileInfo: any[];
+  fileName: string;
+  path: string;
+  serial: string;
+}
+
 interface Props {
   autoStart?: boolean;
   children?: React.ReactNode;
@@ -121,6 +129,7 @@ interface State {
   currentPath: string[];
   downloadProgress: null | { left: number; size: number };
   fileInfo: any[] | null;
+  filePreviewTarget: FilePreviewTarget | null;
   highlightedItem: {
     name?: string;
     type?: ItemType;
@@ -197,6 +206,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       currentPath: [],
       downloadProgress: null,
       fileInfo: null,
+      filePreviewTarget: null,
       highlightedItem: {},
       isConnectionLost: false,
       listedFiles: [],
@@ -732,21 +742,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   exitWorkingMode = (): void => {
-    const { fileInfo, mode, previewTask } = this.state;
+    const { filePreviewTarget, mode, previewTask } = this.state;
 
-    console.warn(fileInfo);
-
-    if (previewTask) {
-      this.setState({
-        mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.PREVIEW,
-        taskImageURL: previewTask.taskImageURL,
-        taskTime: previewTask.taskTime,
-        totalTaskTime: previewTask.taskTime,
-      });
-      this.modeBeforeCamera = Mode.PREVIEW;
-    } else if (fileInfo) {
-      const { imageBlob, taskTime } = this.getTaskInfo(fileInfo);
-      const taskImageURL = URL.createObjectURL(imageBlob);
+    // an opened machine file stays the Job tab's task: Start sends it, so it is also what is shown
+    if (filePreviewTarget) {
+      const { imageBlob, taskTime } = this.getTaskInfo(filePreviewTarget.fileInfo);
+      const taskImageURL = imageBlob ? URL.createObjectURL(imageBlob) : null;
 
       this.setState({
         mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.FILE_PREVIEW,
@@ -755,6 +756,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         totalTaskTime: taskTime,
       });
       this.modeBeforeCamera = Mode.FILE_PREVIEW;
+    } else if (previewTask) {
+      this.setState({
+        mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.PREVIEW,
+        taskImageURL: previewTask.taskImageURL,
+        taskTime: previewTask.taskTime,
+        totalTaskTime: previewTask.taskTime,
+      });
+      this.modeBeforeCamera = Mode.PREVIEW;
     } else {
       this.setState({
         mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.FILE,
@@ -819,6 +828,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     console.log(info);
     this.setState({
       fileInfo: info,
+      filePreviewTarget: { fileInfo: info, fileName, path, serial: this.props.device.serial },
       mode: Mode.FILE_PREVIEW,
       taskImageURL,
       taskTime,
@@ -1002,10 +1012,35 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   private getTaskLens = (): JobLens | undefined =>
     this.isPromark ? getJobLens(this.props.device, { key: this.state.previewTask?.lensProfileKey }) : undefined;
 
+  /**
+   * Starts the machine file bound to the Job tab by `onSelectFile`, never the folder the File tab shows now.
+   * Resolves false, after telling the user, when there is no such file or the machine does not start it.
+   */
+  private startFilePreviewTarget = async (): Promise<boolean> => {
+    const { filePreviewTarget: target } = this.state;
+
+    try {
+      if (!target || target.serial !== this.props.device.serial) throw new Error('No machine file opened to start');
+
+      const res = await DeviceMaster.goFromFile(target.path, target.fileName);
+
+      if (String(res?.status ?? '').toLowerCase() === 'error') throw new Error(`Unable to start ${target.fileName}`);
+
+      return true;
+    } catch (error) {
+      console.error('Failed to start the machine file', error);
+      Alert.popUp({ message: LANG.monitor.file_start_failed, type: AlertConstants.SHOW_POPUP_ERROR });
+
+      return false;
+    }
+  };
+
   onPlay = async (forceResend = false): Promise<null | number> => {
     const { device } = this.props;
-    const { currentPath, fileInfo, mode, report } = this.state;
+    const { filePreviewTarget, mode, report } = this.state;
     let { totalTaskTime } = this.state;
+    // a machine file opened in the Job tab wins over the canvas job: Start sends what the tab shows
+    const startsMachineFile = mode === Mode.FILE_PREVIEW || (filePreviewTarget !== null && mode === Mode.PREVIEW);
 
     this.clearErrorPopup();
 
@@ -1019,7 +1054,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         await DeviceMaster.setOriginY(0);
       }
 
-      if (mode === Mode.PREVIEW || forceResend) {
+      if (!startsMachineFile && (mode === Mode.PREVIEW || forceResend)) {
         const { previewTask } = this.state;
         const { taskBlob, taskTime } = await this.getTaskWithVariableText();
 
@@ -1071,8 +1106,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           // nothing started: no PLAY / JobStarted, which the usage tracker counts as a real run
           return null;
         }
-      } else if (mode === Mode.FILE_PREVIEW) {
-        await DeviceMaster.goFromFile(currentPath.join('/'), fileInfo[0]);
+      } else if (startsMachineFile) {
+        // nothing started: no PLAY / JobStarted, and never a fallback to the canvas job or a restart
+        if (!(await this.startFilePreviewTarget())) return null;
       }
     } else if (MonitorStatus.isAbortedOrCompleted(report)) {
       try {

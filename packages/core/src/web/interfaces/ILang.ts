@@ -2540,6 +2540,7 @@ export interface ILang {
     extensionNotSupported: string;
     file_item_name: string;
     file_preview_failed: string;
+    file_start_failed: string;
     fileExistContinue: string;
     folder_item_name: string;
     forceStop: string;

@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: 'このファイル形式はサポートされていません',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: 'ファイルはすでに存在します。ファイルを置き換えますか？',
     folder_item_name: '%s, folder',
     forceStop: '現在のタスクをアボートしますか？',

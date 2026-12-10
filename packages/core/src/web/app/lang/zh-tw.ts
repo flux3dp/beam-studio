@@ -2643,6 +2643,7 @@ const lang: ILang = {
     extensionNotSupported: '上傳檔案不支援此檔案格式',
     file_item_name: '%s，檔案',
     file_preview_failed: '無法開啟檔案預覽，請重新選取檔案後再試一次。',
+    file_start_failed: '無法啟動這個機器檔案，請到「檔案」重新開啟後再試一次。',
     fileExistContinue: '檔案已存在，是否要覆蓋？',
     folder_item_name: '%s，資料夾',
     forceStop: '要停止這項已暫停的工作嗎？',

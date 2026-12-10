@@ -2642,6 +2642,7 @@ const lang: ILang = {
     extensionNotSupported: 'รูปแบบไฟล์ไม่รองรับ',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
+    file_start_failed: "Couldn't start this machine file. Reopen it in File and try again.",
     fileExistContinue: 'ไฟล์มีอยู่แล้ว ต้องการแทนที่หรือไม่',
     folder_item_name: '%s, folder',
     forceStop: 'ยกเลิกงานปัจจุบัน',
