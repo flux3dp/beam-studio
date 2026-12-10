@@ -35,8 +35,6 @@ $status-critical: #fe4348;
 $status-normal: #4fbb30;
 // Warning status indicator
 $status-warning: #faa22d;
-// Pressed editor tool
-$tool-pressed: #c9c9c9;
 
 // Semantic roles (PRD §7.3). Their colours follow the appearance on <html>, so Sass only sees var(--bs-*).
 $roles: (action, action-hover, action-pressed, brand, canvas-bed, canvas-surround, chrome, control-border, control-border-raised, danger, divider, focus, link, link-hover, link-pressed, on-action, on-brand, on-chrome, on-tooltip, scrim, success, surface-app, surface-hover, surface-panel, surface-raised, surface-selected, text, text-disabled, text-secondary, tooltip-surface, transparency-dark, transparency-light, warning);

@@ -116,7 +116,6 @@ export const compatColors = {
     value: '#4fbb30',
   },
   'status-warning': { sassVariable: '$status-warning', use: 'Warning status indicator', value: '#faa22d' },
-  'tool-pressed': { sassVariable: '$pressed-gray', use: 'Pressed editor tool', value: '#c9c9c9' },
 } as const satisfies Record<string, CompatEntry>;
 
 export type CompatColorName = keyof typeof compatColors;

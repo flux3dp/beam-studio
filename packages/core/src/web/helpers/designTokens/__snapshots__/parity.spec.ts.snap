@@ -136,6 +136,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
     "components": {
       "Button": {
         "borderRadius": 6,
+        "colorText": "#333333",
         "colorTextDisabled": "#B9B9B9",
         "controlHeight": 32,
         "defaultShadow": "none",
