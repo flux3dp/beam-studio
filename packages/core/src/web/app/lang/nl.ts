@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Type markering',
     mark_type_aruco: 'Gecodeerd vierkant',
     mark_type_dot: 'Stip',
+    mark_type_unsupported: 'Dit type markering vereist een nieuwere versie van de software.',
     no_content: 'Er staat geen inhoud in de UV-printlagen. Voeg je ontwerp toe aan een UV-printlaag voordat je Printen en snijden gebruikt.',
     no_layer_with_path: 'Geen enkele laserlaag bevat een vectorpad. Bereid een laserlaag met het snijpad voor om deze als contour te gebruiken.',
     no_uv_layer: 'Geen UV-printlaag gevonden. Wijzig de module van je ontwerplaag naar "UV-print" om Printen en snijden te gebruiken.',

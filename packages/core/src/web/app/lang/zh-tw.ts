@@ -2587,6 +2587,7 @@ const lang: ILang = {
     mark_type: '定位標記類型',
     mark_type_aruco: '定位方塊',
     mark_type_dot: '圓點',
+    mark_type_unsupported: '需要更新版本的軟體才能使用此定位標記類型。',
     no_content: 'UV 印刷圖層中沒有內容，請先將設計加入 UV 印刷圖層再使用精準對位。',
     no_layer_with_path: '沒有包含路徑的雷射圖層，請先準備含切割路徑的雷射圖層才能作為切割路徑使用。',
     no_uv_layer: '找不到 UV 印刷圖層，請先將設計圖層的模組切換為「UV 印刷」再使用精準對位。',

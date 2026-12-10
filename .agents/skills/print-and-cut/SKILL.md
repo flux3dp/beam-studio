@@ -86,14 +86,15 @@ PrintAndCut/
     ├── computeContourPathD.ts  # Raster → fluxghost image_contour → ClipperOffset → d
     ├── layout.ts            # Pure sheet geometry: computeFullBBox, marks, grid, content bbox, paper
     ├── measure.ts           # getPathBBox, measureWithLayersShown
-    ├── exportPdf.ts         # jsPDF export (marks incl. the base disc, see utils/markBase.ts)
+    ├── exportPdf.ts         # jsPDF export (marks from utils/markSvg.ts, base from utils/markBase.ts)
+    ├── markSvg.ts           # buildMarksSvg: the one drawing of the marks, for the PDF and the preview
     ├── rigidTransform.ts    # L0 pure math: Point/RigidTransform, 2D Kabsch fit (+ per-axis residual, diagnostic scale), match tolerance
     ├── align/               # Camera alignment, layered (each file imports only lower layers)
     │   ├── alignByCamera.ts     # L3 orchestrator: alignByCamera() = capture → refine → redetect → fit → calibration offset
     │   ├── capture.ts           # L2 captureWorkareaImage: full-area shot / smart sweep / region sweep → mark centers
     │   ├── smartMarkSweep.ts    # L2 mark-seeking regional sweep (stops when 4 marks found)
     │   ├── refineMarkPatches.ts # L2 per-mark centered retake, patch kept
-    │   ├── detectMarks.ts       # L1 detectMarkBlobs (fluxghost window) + findAlignment + detectFromBackground
+    │   ├── detectMarks.ts       # L1 detectMarkPoints (fluxghost blobs or tags) + findAlignment + detectFromBackground
     │   ├── previewSession.ts    # L1 supportsRegionPreview / ensurePreviewMode / ensureRegionPreview / endPreviewMode
     │   ├── alignProgress.ts     # reporter: phases → store alignProgress
     │   └── alignLog.ts          # leaf: Logger('print-and-cut') events + one failure-image slot → bug report section
@@ -187,7 +188,7 @@ callers only reset state, call, and apply the returned transform. Layers:
    drawer, `ensurePreviewMode` (setup awaited, so a full-area machine's own
    capture is not raced), then
    - regional machine: `runSmartMarkSweep` (serpentine tiles + per-tile
-     `detectMarkBlobs` + pair-lock/single-anchor hypotheses + targeted confirm
+     `detectMarkPoints` + pair-lock/single-anchor hypotheses + targeted confirm
      captures, budget 10, ESC/Stop stops it); a sweep that never locked on
      degrades to a plain `previewRegion` and `detectFromBackground` on the
      whole bed;
@@ -205,7 +206,7 @@ callers only reset state, call, and apply the returned transform. Layers:
    the readout.
 2. **refine** — `refineMarkPatches`: `ensureRegionPreview` (switches a
    dual-mode machine out of FULL_AREA), then per mark a centered retake of
-   which only a `REFINE_PATCH_SIZE_PX` patch is kept; machines without region
+   which only a `getRefinePatchSizePx(markType)` patch is kept; machines without region
    previews skip it. Then `detectFromBackground` again on the patched image.
 3. **fit** — the redetected fit, else `fitRigidTransform(expected, marks)`
    on the located centers; stored as `alignmentFit` (rotation / scale / fit
@@ -321,9 +322,30 @@ the canvas exists.)
 - The generated cut layer is excluded everywhere design content is gathered
   (`getContentsLayers`, raster, PDF, preview clone) — always via
   `PRINT_AND_CUT_LAYER_ATTR`, never by name.
-- `image_contour` / `detect_blobs` command strings are string-matched against
+- `image_contour` / `detect_blobs` / `detect_tags` command strings are string-matched against
   fluxghost `cmd_mapping` — never rename unilaterally; after backend changes run
   `uv run python tools/ws_smoke.py` in ../fluxghost (must end ALL PASS).
+- Mark type (`markType: 'dot' | 'aruco'`, `SheetSetupState`, picked in step 2,
+  default `'dot'`): unlike the base it belongs to the SHEET — a printed sheet
+  is only found by its own detector — so it is saved in the `.beam` config;
+  a config without the field resumes as `'dot'`. Spec:
+  `docs/prd/print-and-cut-aruco-marks.md`.
+  - `'aruco'` prints a 12 mm DICT_4X4_50 tag (`TAG_SIZE_MM`) with a one-cell
+    quiet zone (`TAG_QUIET_ZONE_MM`), drawn from the Promark calibration's
+    `TAG_PATHS` (black cells only: the white ones show the base or the
+    paper). Mark index = tag id (0 TL, 1 TR, 2 BL, 3 BR); printed sheets
+    depend on that mapping.
+  - Geometry reads the type through `getMarkHalfSizePx` (footprint: layout,
+    paper fit), `getMarkReachPx` (what a camera tile must contain) and
+    `getRefinePatchSizePx`; `computeMarkPositions` / `getContentBBox` default
+    to `'dot'` for the calibration sheet, which keeps dots.
+  - Detection: `detectMarkPoints` calls fluxghost `detect_tags` and returns
+    centers with `id`; `findAlignment` then fits the one assignment the ids
+    name (a missing or repeated id fails) — no orientation guess, so a sheet
+    turned 180° aligns turned. In the smart sweep a tag can only be the mark
+    it names and the upright-sheet angle limit is off.
+  - Step 2 disables the option until `checkOpenCvSupport('detectTags')`
+    passes (older fluxghost).
 - Marks: 6 mm black dot on a 12 mm base disc. The disc is a setting of the
   user's printer, not of one sheet (some UV printers print nothing for pure
   white), so it lives in the app storage, NOT in the dialog store or the

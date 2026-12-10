@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Markeringstyp',
     mark_type_aruco: 'Kodad fyrkant',
     mark_type_dot: 'Punkt',
+    mark_type_unsupported: 'Den här markeringstypen kräver en nyare version av programvaran.',
     no_content: 'Det finns inget innehåll i UV-utskriftslagren. Lägg till din design i ett UV-utskriftslager innan du använder Skriv ut och skär.',
     no_layer_with_path: 'Inget laserlager innehåller en vektorbana. Förbered ett laserlager med skärbanan för att använda det som kontur.',
     no_uv_layer: 'Inget UV-utskriftslager hittades. Ändra designlagrets modul till "UV-utskrift" för att använda Skriv ut och skär.',

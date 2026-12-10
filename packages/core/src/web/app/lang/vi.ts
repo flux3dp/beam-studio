@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Loại dấu',
     mark_type_aruco: 'Ô vuông mã hóa',
     mark_type_dot: 'Chấm',
+    mark_type_unsupported: 'Loại dấu này cần phiên bản phần mềm mới hơn.',
     no_content: 'Không có nội dung trong các lớp In UV. Vui lòng thêm thiết kế của bạn vào lớp In UV trước khi dùng In và cắt.',
     no_layer_with_path: 'Không có lớp laser nào chứa đường vector. Hãy chuẩn bị một lớp laser có đường cắt để dùng làm đường viền.',
     no_uv_layer: 'Không tìm thấy lớp In UV. Vui lòng đổi mô-đun của lớp thiết kế thành "In UV" để dùng In và cắt.',

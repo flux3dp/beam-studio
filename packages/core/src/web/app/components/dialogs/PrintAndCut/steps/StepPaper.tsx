@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { Alert, InputNumber, Radio } from 'antd';
 import { sprintf } from 'sprintf-js';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
 import Select from '@core/app/widgets/AntdSelect';
+import { checkOpenCvSupport } from '@core/helpers/api/open-cv';
 import useI18n from '@core/helpers/useI18n';
 
 import type { PaperSelection } from '../constants';
@@ -27,6 +28,13 @@ const StepPaper = (): React.JSX.Element => {
   const setMarkType = usePrintAndCutStore((state) => state.setMarkType);
   const setOrientation = usePrintAndCutStore((state) => state.setOrientation);
   const setPaperKey = usePrintAndCutStore((state) => state.setPaperKey);
+
+  // an older backend cannot find ArUco marks: the option stays off until the probe says otherwise
+  const [isArucoSupported, setIsArucoSupported] = useState(false);
+
+  useEffect(() => {
+    checkOpenCvSupport('detectTags').then(setIsArucoSupported);
+  }, []);
 
   const isPaperTooSmall = useMemo(() => {
     const contentBBox = getContentBBoxFromState({ fullBBox, markPositions, markType });
@@ -93,7 +101,12 @@ const StepPaper = (): React.JSX.Element => {
           onChange={(e) => setMarkType(e.target.value)}
           options={[
             { label: t.mark_type_dot, value: 'dot' },
-            { label: t.mark_type_aruco, value: 'aruco' },
+            {
+              disabled: !isArucoSupported && markType !== 'aruco',
+              label: t.mark_type_aruco,
+              title: isArucoSupported ? undefined : t.mark_type_unsupported,
+              value: 'aruco',
+            },
           ]}
           optionType="button"
           value={markType}

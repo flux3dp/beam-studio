@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Typ znacznika',
     mark_type_aruco: 'Kwadrat z kodem',
     mark_type_dot: 'Kropka',
+    mark_type_unsupported: 'Ten typ znacznika wymaga nowszej wersji oprogramowania.',
     no_content: 'Warstwy druku UV nie zawierają żadnej zawartości. Dodaj swój projekt do warstwy druku UV przed użyciem funkcji Drukuj i tnij.',
     no_layer_with_path: 'Żadna warstwa laserowa nie zawiera ścieżki wektorowej. Przygotuj warstwę laserową ze ścieżką cięcia, aby użyć jej jako konturu.',
     no_uv_layer: 'Nie znaleziono warstwy druku UV. Zmień moduł warstwy projektu na „Druk UV”, aby użyć funkcji Drukuj i tnij.',

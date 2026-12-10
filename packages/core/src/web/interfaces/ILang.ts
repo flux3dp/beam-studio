@@ -2484,6 +2484,7 @@ export interface ILang {
     mark_type: string;
     mark_type_aruco: string;
     mark_type_dot: string;
+    mark_type_unsupported: string;
     no_content: string;
     no_layer_with_path: string;
     no_uv_layer: string;

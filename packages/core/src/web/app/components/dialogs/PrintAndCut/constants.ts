@@ -67,11 +67,20 @@ export const getMarkHalfSizePx = (markType: MarkType): number =>
   markType === 'aruco' ? (TAG_SIZE_MM / 2 + TAG_QUIET_ZONE_MM) * dpmm : markBaseRadiusPx;
 
 /**
+ * How far the printed mark itself reaches from its center, in canvas px: a
+ * camera tile has to contain that much around a mark to detect it. A tag needs
+ * its quiet zone too.
+ */
+export const getMarkReachPx = (markType: MarkType): number =>
+  markType === 'aruco' ? getMarkHalfSizePx(markType) : markRadiusPx;
+
+/**
  * Side length of the background patch kept from a mark-centered retake, 2× the
- * mark diameter: the rest of the retaken tile is rolled back so its imprecise
+ * mark size: the rest of the retaken tile is rolled back so its imprecise
  * edges never overwrite neighboring marks or the surrounding image
  */
-export const REFINE_PATCH_SIZE_PX = 2 * MARK_DIAMETER_MM * dpmm;
+export const getRefinePatchSizePx = (markType: MarkType): number =>
+  2 * (markType === 'aruco' ? TAG_SIZE_MM : MARK_DIAMETER_MM) * dpmm;
 
 /** Floor of the mark fit tolerance, in mm */
 export const MATCH_TOLERANCE_MM = 2;

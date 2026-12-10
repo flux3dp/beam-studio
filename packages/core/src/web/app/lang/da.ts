@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Mærketype',
     mark_type_aruco: 'Kodet firkant',
     mark_type_dot: 'Prik',
+    mark_type_unsupported: 'Denne mærketype kræver en nyere version af softwaren.',
     no_content: 'Der er intet indhold i UV-printlagene. Tilføj dit design til et UV-printlag, før du bruger Print og skær.',
     no_layer_with_path: 'Intet laserlag indeholder en vektorsti. Forbered et laserlag med skærestien for at bruge det som kontur.',
     no_uv_layer: 'Der blev ikke fundet noget UV-printlag. Skift designlagets modul til "UV Print" for at bruge Print og skær.',

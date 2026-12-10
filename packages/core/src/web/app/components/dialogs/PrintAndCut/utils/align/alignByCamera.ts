@@ -51,7 +51,7 @@ const logAlignmentResult = (expected: Point[], transform: RigidTransform): void 
 
 /** Everything a failed run needs to be diagnosed from the bug report */
 const logRunContext = (expected: Point[]): void => {
-  const { contourSource, fullBBox, gridColumns, gridGapMm, gridRows, offsetDistance, orientation, paperKey } =
+  const { contourSource, fullBBox, gridColumns, gridGapMm, gridRows, markType, offsetDistance, orientation, paperKey } =
     usePrintAndCutStore.getState();
   const device = deviceMaster.currentDevice?.info;
   const tolerance = getMatchTolerance(expected);
@@ -67,6 +67,7 @@ const logRunContext = (expected: Point[]): void => {
       gridRows,
       // the current setting: a resumed sheet may have been printed with another
       markBaseColor: getMarkBaseColor(),
+      markType,
       offsetDistance,
       orientation,
       paperKey,
@@ -91,7 +92,8 @@ const logRunContext = (expected: Point[]): void => {
  */
 export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<null | RigidTransform> => {
   const t = i18n.lang.print_and_cut.alignment;
-  const { markPositions, setAlignmentFit, setCameraImageUrl, setDetectedMarkCenters } = usePrintAndCutStore.getState();
+  const { markPositions, markType, setAlignmentFit, setCameraImageUrl, setDetectedMarkCenters } =
+    usePrintAndCutStore.getState();
   const expected: Point[] = markPositions.map(({ cx, cy }) => ({ x: cx, y: cy }));
 
   if (expected.length === 0) return null;
@@ -105,7 +107,7 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
 
   try {
     // 1. capture + locate: the sweep is shown progressively while it runs
-    const capture = await captureWorkareaImage({ expectedMarks: expected, onProgress: setCameraImageUrl });
+    const capture = await captureWorkareaImage({ expectedMarks: expected, markType, onProgress: setCameraImageUrl });
 
     if (!capture) return null;
 
@@ -132,11 +134,11 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
     // 2. refine each mark up close, then redetect on the patched image
     let transform: null | RigidTransform = null;
 
-    if (await refineMarkPatches(markCenters, setCameraImageUrl)) {
+    if (await refineMarkPatches(markCenters, markType, setCameraImageUrl)) {
       // reported after `refine` so the tail phases stay in ascending order
       reportAlignProgress('completing');
 
-      const refined = await detectFromBackground(expected, 'refined');
+      const refined = await detectFromBackground(expected, 'refined', markType);
 
       setCameraImageUrl(refined.url);
       transform = refined.transform;

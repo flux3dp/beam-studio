@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Merkin tyyppi',
     mark_type_aruco: 'Koodattu neliö',
     mark_type_dot: 'Piste',
+    mark_type_unsupported: 'Tämä merkkityyppi vaatii ohjelmiston uudemman version.',
     no_content: 'UV-tulostustasoilla ei ole sisältöä. Lisää suunnitelmasi UV-tulostustasolle ennen Tulosta ja leikkaa -toiminnon käyttöä.',
     no_layer_with_path: 'Missään lasertasossa ei ole vektoripolkua. Valmistele lasertaso, jossa on leikkausreitti, jotta voit käyttää sitä ääriviivana.',
     no_uv_layer: 'UV-tulostustasoa ei löytynyt. Vaihda suunnittelutason moduuliksi "UV-tulostus" käyttääksesi Tulosta ja leikkaa -toimintoa.',

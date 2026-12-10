@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Tipo de marca',
     mark_type_aruco: 'Quadrado codificado',
     mark_type_dot: 'Ponto',
+    mark_type_unsupported: 'Este tipo de marca requer uma versão mais recente do software.',
     no_content: 'Não há conteúdo nas camadas de impressão UV. Adicione seu design a uma camada de impressão UV antes de usar Imprimir e cortar.',
     no_layer_with_path: 'Nenhuma camada a laser contém um caminho vetorial. Prepare uma camada a laser com o caminho de corte para usá-la como contorno.',
     no_uv_layer: 'Nenhuma camada de impressão UV encontrada. Altere o módulo da sua camada de design para "Impressão UV" para usar Imprimir e cortar.',

@@ -3,6 +3,7 @@ import previewModeController from '@core/app/actions/beambox/preview-mode-contro
 import workareaManager from '@core/app/svgedit/workarea';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
+import type { MarkType } from '../../constants';
 import type { Point, RigidTransform } from '../rigidTransform';
 
 import { logAlign, logAlignError } from './alignLog';
@@ -25,7 +26,7 @@ export interface CaptureResult {
 }
 
 /** Sweep the bed with region previews and locate the marks; null when a capture failed */
-const sweepRegion = async (expectedMarks: Point[]): Promise<null | Omit<CaptureResult, 'url'>> => {
+const sweepRegion = async (expectedMarks: Point[], markType: MarkType): Promise<null | Omit<CaptureResult, 'url'>> => {
   const { modelHeight, width } = workareaManager;
   const canSmartSweep = previewModeController.getRegionPreviewPoints(0, 0, width, modelHeight) !== null;
 
@@ -35,7 +36,7 @@ const sweepRegion = async (expectedMarks: Point[]): Promise<null | Omit<CaptureR
 
   if (canSmartSweep) {
     try {
-      const result = await runSmartMarkSweep(expectedMarks);
+      const result = await runSmartMarkSweep(expectedMarks, markType);
 
       if (result.failed) return null;
 
@@ -59,7 +60,7 @@ const sweepRegion = async (expectedMarks: Point[]): Promise<null | Omit<CaptureR
   // leaves the whole bed in the background: search it
   reportAlignProgress('detect');
 
-  const { closest, marks } = await detectFromBackground(expectedMarks, 'plain-sweep');
+  const { closest, marks } = await detectFromBackground(expectedMarks, 'plain-sweep', markType);
 
   logAlign('sweep', { located: Boolean(marks), mode: 'plain', stopped: false });
 
@@ -76,15 +77,18 @@ const sweepRegion = async (expectedMarks: Point[]): Promise<null | Omit<CaptureR
  * for the mark refinement that follows. The image stays in the background
  * drawer, where the detection and the refinement read it from.
  * @param expectedMarks designed mark positions [TL, TR, BL, BR] in canvas px
+ * @param markType what is printed at them, i.e. which detector to use
  * @param onProgress called with an intermediate image url each time a capture
  * is drawn, so a sweep can be shown while it runs
  * @returns null when a capture failed
  */
 export const captureWorkareaImage = async ({
   expectedMarks,
+  markType,
   onProgress,
 }: {
   expectedMarks: Point[];
+  markType: MarkType;
   onProgress?: (url: string) => void;
 }): Promise<CaptureResult | null> => {
   const originalIsPreviewMode = previewModeController.isPreviewMode;
@@ -110,7 +114,7 @@ export const captureWorkareaImage = async ({
 
       reportAlignProgress('detect');
 
-      const { closest, detectedCount, marks } = await detectFromBackground(expectedMarks, 'full-area');
+      const { closest, detectedCount, marks } = await detectFromBackground(expectedMarks, 'full-area', markType);
 
       result = { closestFit: marks ? null : closest, detectedMarks: marks, stopped: false };
 
@@ -118,10 +122,10 @@ export const captureWorkareaImage = async ({
       if (!marks && detectedCount > 0 && (await ensureRegionPreview())) {
         logAlign('dual-mode-fallback', { detectedCount });
         previewModeBackgroundDrawer.clear();
-        result = await sweepRegion(expectedMarks);
+        result = await sweepRegion(expectedMarks, markType);
       }
     } else {
-      result = await sweepRegion(expectedMarks);
+      result = await sweepRegion(expectedMarks, markType);
     }
 
     if (!result) return null;

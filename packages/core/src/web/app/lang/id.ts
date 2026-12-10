@@ -2586,6 +2586,7 @@ const lang: ILang = {
     mark_type: 'Jenis tanda',
     mark_type_aruco: 'Kotak berkode',
     mark_type_dot: 'Titik',
+    mark_type_unsupported: 'Jenis tanda ini memerlukan versi perangkat lunak yang lebih baru.',
     no_content: 'Tidak ada konten di lapisan Cetak UV. Tambahkan desain Anda ke lapisan Cetak UV sebelum menggunakan Cetak dan Potong.',
     no_layer_with_path: 'Tidak ada lapisan laser yang berisi jalur vektor. Siapkan lapisan laser dengan jalur potong untuk digunakan sebagai kontur.',
     no_uv_layer: 'Lapisan Cetak UV tidak ditemukan. Ubah modul lapisan desain Anda menjadi "Cetak UV" untuk menggunakan Cetak dan Potong.',

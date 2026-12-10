@@ -115,27 +115,28 @@ class OpenCVWebSocket extends EventEmitter {
     });
   }
 
-  async detectBlobs(
-    imgBlob: Blob,
-    params: { max_area?: number; min_area?: number; min_circularity?: number; min_convexity?: number } = {},
-  ): Promise<{ points: Array<[number, number]> }> {
+  /**
+   * A one-shot command that takes the image right after it: `<command> <byteLength> [<params>]`, then the bytes
+   * on `continue`. Resolves with the `ok` reply.
+   */
+  private async uploadCommand<T>(command: string, imgBlob: Blob, params?: object): Promise<T> {
     const data = await imgBlob.arrayBuffer();
 
     return this.enqueue(async () => {
       await this.waitForOpen();
 
-      return new Promise((resolve, reject) => {
+      return new Promise<T>((resolve, reject) => {
         this.removeCommandListeners();
         this.setDefaultErrorResponse(reject);
         this.setDefaultFatalResponse(reject);
-        this.on('message', (response: { points?: Array<[number, number]>; status: string }) => {
+        this.on('message', (response: T & { status: string }) => {
           const { status } = response;
 
           if (status === 'continue') {
             this.ws.send(data);
           } else if (status === 'ok') {
             this.removeCommandListeners();
-            resolve({ points: response.points ?? [] });
+            resolve(response);
             // 'Error' (capital) is fluxghost's undefined-command reply (BAD_PARAM_TYPE)
           } else if (['Error', 'fail', 'none'].includes(status)) {
             this.removeCommandListeners();
@@ -144,9 +145,31 @@ class OpenCVWebSocket extends EventEmitter {
             console.log('strange message from /ws/opencv', response);
           }
         });
-        this.ws.send(`detect_blobs ${data.byteLength} ${JSON.stringify(params)}`);
+        this.ws.send([command, data.byteLength, ...(params ? [JSON.stringify(params)] : [])].join(' '));
       });
     });
+  }
+
+  async detectBlobs(
+    imgBlob: Blob,
+    params: { max_area?: number; min_area?: number; min_circularity?: number; min_convexity?: number } = {},
+  ): Promise<{ points: Array<[number, number]> }> {
+    const { points } = await this.uploadCommand<{ points?: Array<[number, number]> }>('detect_blobs', imgBlob, params);
+
+    return { points: points ?? [] };
+  }
+
+  /**
+   * Detect printed ArUco tags (DICT_4X4_50, dark on bright). Every tag found is returned, a repeated id
+   * included; corners are in image pixel coordinates, clockwise from the tag's own top-left.
+   */
+  async detectTags(imgBlob: Blob): Promise<{ tags: Array<{ corners: Array<[number, number]>; id: number }> }> {
+    const { tags } = await this.uploadCommand<{ tags?: Array<{ corners: Array<[number, number]>; id: number }> }>(
+      'detect_tags',
+      imgBlob,
+    );
+
+    return { tags: tags ?? [] };
   }
 
   /**
@@ -162,34 +185,13 @@ class OpenCVWebSocket extends EventEmitter {
       threshold?: number;
     } = {},
   ): Promise<{ contours: Array<Array<[number, number]>> }> {
-    const data = await imgBlob.arrayBuffer();
+    const { contours } = await this.uploadCommand<{ contours?: Array<Array<[number, number]>> }>(
+      'image_contour',
+      imgBlob,
+      params,
+    );
 
-    return this.enqueue(async () => {
-      await this.waitForOpen();
-
-      return new Promise((resolve, reject) => {
-        this.removeCommandListeners();
-        this.setDefaultErrorResponse(reject);
-        this.setDefaultFatalResponse(reject);
-        this.on('message', (response: { contours?: Array<Array<[number, number]>>; status: string }) => {
-          const { status } = response;
-
-          if (status === 'continue') {
-            this.ws.send(data);
-          } else if (status === 'ok') {
-            this.removeCommandListeners();
-            resolve({ contours: response.contours ?? [] });
-            // 'Error' (capital) is fluxghost's undefined-command reply (BAD_PARAM_TYPE)
-          } else if (['Error', 'fail', 'none'].includes(status)) {
-            this.removeCommandListeners();
-            reject(response);
-          } else {
-            console.log('strange message from /ws/opencv', response);
-          }
-        });
-        this.ws.send(`image_contour ${data.byteLength} ${JSON.stringify(params)}`);
-      });
-    });
+    return { contours: contours ?? [] };
   }
 
   async sharpen(imgUrl: string, sharpness: number, radius: number): Promise<Blob> {
@@ -240,7 +242,7 @@ const getOpenCV = (): OpenCVWebSocket => {
   return singleton;
 };
 
-type ProbeableCommand = 'detectBlobs' | 'imageContour';
+type ProbeableCommand = 'detectBlobs' | 'detectTags' | 'imageContour';
 
 const supportChecks = new Map<ProbeableCommand, Promise<boolean>>();
 
@@ -266,6 +268,7 @@ export const checkOpenCvSupport = (command: ProbeableCommand): Promise<boolean> 
         if (!blob) throw new Error('Failed to create probe image');
 
         if (command === 'detectBlobs') await getOpenCV().detectBlobs(blob);
+        else if (command === 'detectTags') await getOpenCV().detectTags(blob);
         else await getOpenCV().imageContour(blob, { min_area: 1 });
 
         return true;
