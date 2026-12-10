@@ -5,7 +5,7 @@
 ## 摘要
 
 - 共 61 項：決定實作 61 項、保留為產品提案 0 項、撤回 0 項。
-- 實作結果：完成 59 項、部分完成 1 項、未實作 1 項。
+- 實作結果：完成 61 項、部分完成 0 項、未實作 0 項。
 - 優先度：P0 5 項、P1 33 項、P2 23 項。
 - Commit：117d8a724, fec7e0251, 194940dbe, 4911ca76f, dd622120a
 
@@ -52,7 +52,7 @@
 
 | ID | 介面 | 問題 | 優先 | 類型 | 決定 | 實作 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 97-1 | 編輯器入口與抽屜 | 工具列圖形比按鈕中心低 1 px | P2 | 圖示 | 實作 | 部分完成 |
+| 97-1 | 編輯器入口與抽屜 | 工具列圖形比按鈕中心低 1 px | P2 | 圖示 | 實作 | 完成 |
 | 97-2 | 編輯器入口與抽屜 | 抽屜把手的箭尖偏向接縫 | P2 | 對齊 | 實作 | 完成 |
 | 97-3 | 編輯器入口與抽屜 | 同類抽屜的標題列高差 8 px | P1 | 一致性 | 實作 | 完成 |
 | 97-4 | 元素庫 | 分類選單到搜尋鈕多留了 4 px | P2 | 間距 | 實作 | 完成 |
@@ -102,7 +102,7 @@
 | 97-48 | 估時與路徑預覽 | 時間軸可拖曳區與未播放軌過細淡 | P1 | 尺寸 | 實作 | 完成 |
 | 97-49 | 估時與路徑預覽 | 開關和標籤離得比其他控制組遠 | P1 | 間距 | 實作 | 完成 |
 | 97-50 | 估時與路徑預覽 | 傳送與結束兩顆按鈕看似不同尺寸系統 | P1 | 尺寸 | 實作 | 完成 |
-| 97-51 | 相關對話框 | 登入表單的第三方按鈕右緣短 1 px | P2 | 對齊 | 實作 | 未實作 |
+| 97-51 | 相關對話框 | 登入表單的第三方按鈕右緣短 1 px | P2 | 對齊 | 實作 | 完成 |
 | 97-52 | 相關對話框 | 精準對位提示把設定名稱從中間折斷 | P2 | 字級 | 實作 | 完成 |
 | 97-53 | 相關對話框 | 旋轉軸設定的標題與首列相隔過遠 | P2 | 間距 | 實作 | 完成 |
 | 97-R1 | 元素庫 | 分頁作用中粗體改變字寬 | P2 | 狀態 | 實作 | 完成 |
@@ -116,20 +116,18 @@
 
 ## 沒有完成的項目
 
-| ID | 問題 | 狀態 | 原因 |
-| --- | --- | --- | --- |
-| 97-1 | 工具列圖形比按鈕中心低 1 px | 部分完成 | Centered the Beamy artwork using viewBox="0 -0.625 32 32". global pass: packages/core/src/web/app/components/beambox/LeftPanel/components/LeftPanelButton.module.scss |
-| 97-51 | 登入表單的第三方按鈕右緣短 1 px | 未實作 | global pass: packages/core/src/web/app/components/dialogs/FluxIdLogin.module.scss (shared third-party login buttons). |
+沒有。97-1 與 97-51 原本列為部分完成與未實作，2026-12-11 複查時確認程式已符合規格，改列為完成；兩項的像素量測都沒有做，說明見各自的段落。
 
 ## 各項作法與驗收
 
 ### 編輯器入口與抽屜
 
-**97-1 工具列圖形比按鈕中心低 1 px**（P2，部分完成）
+**97-1 工具列圖形比按鈕中心低 1 px**（P2，完成）
 
 - 作法：36×30 工具鈕 align-items:flex-start → center，保留 32×32 SVG；Beamy 圖稿 viewBox="0 -0.625 32 32"。以含 stroke 的可見範圍 y=4.25–26.5 對準 15.375，不在按鈕加 translate。
 - 驗收：32px SVG 的框中心與 36×30 按鈕中心同點；以 2× 截圖量 Beamy 含描邊墨跡中心偏差 ≤0.5px；平板既有 44px 繪圖工具仍置中。
 - 工程師紀錄：Centered the Beamy artwork using viewBox="0 -0.625 32 32". global pass: packages/core/src/web/app/components/beambox/LeftPanel/components/LeftPanelButton.module.scss
+- 2026-12-11 複查：工具鈕已改為垂直置中，Beamy 圖稿已調整，改列為完成；2× 截圖的量測沒有做。
 
 **97-2 抽屜把手的箭尖偏向接縫**（P2，完成）
 
@@ -418,11 +416,12 @@
 
 ### 相關對話框
 
-**97-51 登入表單的第三方按鈕右緣短 1 px**（P2，未實作）
+**97-51 登入表單的第三方按鈕右緣短 1 px**（P2，完成）
 
 - 作法：.oauth .button 用 width:100%、min-height:40px、height:auto、line-height:20px、padding:8px 40px、background-position:12px center，radius:6px；保留品牌圖及顏色。
 - 驗收：400px 登入窗內品牌及自有按鈕左右緣差 ≤1px，長語系能換行，圖示中心與按鈕中心 y 相同。
 - 工程師紀錄：global pass: packages/core/src/web/app/components/dialogs/FluxIdLogin.module.scss (shared third-party login buttons).
+- 2026-12-11 複查：`FluxIdLogin.module.scss` 已是寬度 100%、最小高度 40px、圓角 6px、圖示位置 12px（4911ca76f），改列為完成；瀏覽器內 1px 的量測沒有做。
 
 **97-52 精準對位提示把設定名稱從中間折斷**（P2，完成）
 

@@ -5,7 +5,7 @@
 ## 摘要
 
 - 共 64 項：決定實作 59 項、保留為產品提案 4 項、撤回 1 項。
-- 實作結果：完成 56 項、部分完成 3 項、未實作 0 項。
+- 實作結果：完成 57 項、部分完成 2 項、未實作 0 項。
 - 優先度：P0 1 項、P1 31 項、P2 32 項。
 - Commit：3806b07fc, 226403675, 4911ca76f, dd622120a
 
@@ -137,7 +137,7 @@
 | 96-55 | 社群追蹤／三欄 QR 說明 | 社群說明行距太緊，連結太淡 | P1 | 字級 | 實作 | 完成 |
 | 96-56 | 手勢教學／說明、頁次、底列 | 簡短教學被固定的說明高度撐散 | P2 | 間距 | 實作 | 完成 |
 | 96-57 | 連線疑難排解／步驟計數 | 淺灰步驟字在灰底未達 AA | P1 | 色彩 | 實作 | 完成 |
-| 96-58 | 連線疑難排解／內文 | 全頁說明繼承了低對比灰字 | P1 | 色彩 | 實作 | 部分完成 |
+| 96-58 | 連線疑難排解／內文 | 全頁說明繼承了低對比灰字 | P1 | 色彩 | 實作 | 完成 |
 | 96-R1 | 文件設定／旋轉軸、列印列的附屬圖示 | 齒輪與問號是兩套圖示語言 | P2 | 圖示 | 實作 | 完成 |
 | 96-R2 | 共用 Alert／訊息文字字型 | Alert 訊息另寫了一份缺 Open Sans 的字型堆疊 | P2 | 字級 | 實作 | 完成 |
 | 96-R3 | 偏好設定／一般／Finished jobs to keep（新列） | 新數字欄與其他數字欄規格不一 | P1 | 一致性 | 實作 | 完成 |
@@ -151,7 +151,6 @@
 | --- | --- | --- | --- |
 | 96-4 | 空白欄位與未勾選框的邊界太淡 | 部分完成 | global pass: packages/core/src/web/app/router.tsx；【2026-12-11 依產品負責人意見重做】欄位、下拉選單與核取方塊的邊線改為 #cccccc（設計規格為 #8c8c8c），下拉箭頭維持 #8c8c8c；滑鼠移入與焦點狀態不變。集中在 designTokens/manifest.ts 的 control-border-raised，可一處改回。　原紀錄：Mapped outlined fields, select arrows and unchecked checkboxes to the raised functional border and the exposed gray surface to control-border. Removed ConfigPanel's arrow colour. Focus uses the visible control and status edges retain the severity colour. Both hosts now leave the border and background of Ant text inputs to their component theme. |
 | 96-5 | 關閉的開關看起來像停用 | 部分完成 | global pass: packages/core/src/web/app/router.tsx；【2026-12-11 依產品負責人意見重做】關閉的開關改為 #bfbfbf、滑過 #8c8c8c（設計規格為 #8c8c8c／#6b6b6b）；在 manifest.ts 的 switch-off、switch-off-hover。　原紀錄：Set the off/on switch tracks, handle and hover states at component scope. Replaced the layer panel and advanced modal's local switch colours. Added the stronger inner edge where the off switch sits on exposed gray. Both hosts use the stronger functional border for switches directly on the app gray. |
-| 96-58 | 全頁說明繼承了低對比灰字 | 部分完成 | Set guide body copy and numbered IP instructions to #333 at 14/22px, and the step counter to tertiary gray. The current guide has no separate image-caption elements to recolour.；Dropped by specification. The troubleshooting page already has the settled body and step-number styles and has no separate caption element. |
 
 ## 保留為提案或撤回的項目
 
@@ -553,11 +552,12 @@
 
 ### 連線疑難排解／內文
 
-**96-58 全頁說明繼承了低對比灰字**（P1，部分完成）
+**96-58 全頁說明繼承了低對比灰字**（P1，完成）
 
 - 作法：限疑難排解 .content 設 color:#333、font:14/22px；次要圖說與步驟數用 #6b6b6b。全頁背景與文字起點沿用現有設定。
 - 驗收：展開疑難排解各步驟，內文字色 #333、14/22px，圖說 #6b6b6b；初始化的其他頁面不受此局部規則影響。
 - 工程師紀錄：Set guide body copy and numbered IP instructions to #333 at 14/22px, and the step counter to tertiary gray. The current guide has no separate image-caption elements to recolour.；Dropped by specification. The troubleshooting page already has the settled body and step-number styles and has no separate caption element.
+- 2026-12-11 複查：說明文字與步驟編號已符合規格，原本列為部分完成只因為頁面沒有獨立的圖說元素可改色，改列為完成。
 
 ### 文件設定／旋轉軸、列印列的附屬圖示
 
