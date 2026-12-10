@@ -21,6 +21,7 @@ jest.mock('@core/app/stores/globalPreferenceStore', () => ({
 jest.mock('@core/app/stores/storageStore', () => ({ getStorage: jest.fn(), setStorage: jest.fn() }));
 jest.mock('@core/app/svgedit/text/textedit', () => ({ initCurText: jest.fn() }));
 jest.mock('@core/helpers/alert-helper', () => ({ registerAlertEvents: jest.fn() }));
+
 const mockAnnouncementInit = jest.fn();
 
 jest.mock('@core/helpers/announcement-helper', () => ({ init: (...args: any[]) => mockAnnouncementInit(...args) }));
@@ -46,6 +47,7 @@ jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({ regist
 jest.mock('@core/helpers/device/promark/registerPromarkInfoListener', () => jest.fn());
 jest.mock('@core/helpers/fonts/fontHelper', () => ({ refreshWebFontCatalog: jest.fn() }));
 jest.mock('@core/helpers/fonts/fontInitialization', () => ({ initializeAllFonts: jest.fn() }));
+
 const mockAskAndInitSentry = jest.fn();
 const mockShowUpdatePathEngineDialog = jest.fn();
 

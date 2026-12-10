@@ -127,7 +127,10 @@ describe('machine checklist progress', () => {
     )?.[1];
     const value = parseData({ machines: {}, v: 1 });
 
-    value.machines[KEY_A] = { identity: {}, tasks: { 'camera-basic': { at: '', rev: 1, source: 'operator', status: 'done' } } };
+    value.machines[KEY_A] = {
+      identity: {},
+      tasks: { 'camera-basic': { at: '', rev: 1, source: 'operator', status: 'done' } },
+    };
     handler({}, STORAGE_KEY, value);
 
     expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('done');
@@ -137,7 +140,10 @@ describe('machine checklist progress', () => {
   });
 
   test('reads ignore malformed and unknown-version values', () => {
-    storage.set(STORAGE_KEY, { machines: { [KEY_A]: { tasks: { 'camera-basic': { status: 'done' } } } }, v: 2 } as never);
+    storage.set(STORAGE_KEY, {
+      machines: { [KEY_A]: { tasks: { 'camera-basic': { status: 'done' } } } },
+      v: 2,
+    } as never);
     reloadMachineProgress();
     expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('todo');
 

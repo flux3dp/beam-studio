@@ -13,8 +13,8 @@ import { launchCalibration, openMaintenanceReview } from '../actions';
 import { showMachineChecklist } from '../showMachineChecklist';
 import { machineLabel, useChecklistMachine, useLiveChecklistDevices } from '../useChecklistMachine';
 import { useMachineChecklistStore } from '../useMachineChecklistStore';
-import { getPrimaryActionState } from '../utils/rowState';
 import { countRows, getChecklistRows } from '../utils/rows';
+import { getPrimaryActionState } from '../utils/rowState';
 
 import styles from './ChecklistBody.module.scss';
 import MachineHeader from './MachineHeader';

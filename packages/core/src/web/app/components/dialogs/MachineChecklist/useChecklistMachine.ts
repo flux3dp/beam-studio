@@ -35,7 +35,7 @@ const modelLabelOf = (model: string | undefined): string | undefined =>
 export const describeMachine = (
   key: string,
   liveDevice: IDeviceInfo | undefined,
-  stored: { model?: string; name?: string } | undefined,
+  stored: undefined | { model?: string; name?: string },
 ): Omit<ChecklistMachine, 'availability'> => {
   const model = liveDevice?.model || stored?.model;
   const address = liveDevice ? getDeviceIdentityParts(liveDevice).address : undefined;

@@ -30,7 +30,7 @@ export const isUuidKey = (key: string): boolean => key.startsWith(UUID_PREFIX);
  * UUID in its own namespace. Name, model and address never identify a machine, and a missing or
  * placeholder identity gives no key at all (the checklist then shows its empty state).
  */
-export const checklistKeyOf = (device: Pick<IDeviceInfo, 'serial' | 'uuid'> | null | undefined): null | string => {
+export const checklistKeyOf = (device: null | Pick<IDeviceInfo, 'serial' | 'uuid'> | undefined): null | string => {
   if (!device) return null;
 
   if (isMeaningfulSerial(device.serial)) return serialKey(device.serial);

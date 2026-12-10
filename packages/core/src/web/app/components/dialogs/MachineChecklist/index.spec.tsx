@@ -34,7 +34,12 @@ jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChec
 
 const mockGetDevice = jest.fn();
 
-jest.mock('@core/helpers/device/get-device', () => (...args: unknown[]) => mockGetDevice(...args));
+jest.mock(
+  '@core/helpers/device/get-device',
+  () =>
+    (...args: unknown[]) =>
+      mockGetDevice(...args),
+);
 
 const mockIsIdExist = jest.fn(() => false);
 const mockAddDialogComponent = jest.fn();

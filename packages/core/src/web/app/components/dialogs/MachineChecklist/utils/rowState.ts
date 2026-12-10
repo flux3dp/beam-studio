@@ -40,7 +40,9 @@ export const getPrimaryActionState = (
     .with('maintenance-review', (): PrimaryActionState => {
       const maintenanceKey = maintenanceKeyFor(machine.key, machine.liveDevice);
 
-      if (maintenanceKey && (machine.liveDevice || getRecord(maintenanceKey))) return { available: true, maintenanceKey };
+      if (maintenanceKey && (machine.liveDevice || getRecord(maintenanceKey))) {
+        return { available: true, maintenanceKey };
+      }
 
       return { available: false, reason: 'maintenance_offline' };
     })

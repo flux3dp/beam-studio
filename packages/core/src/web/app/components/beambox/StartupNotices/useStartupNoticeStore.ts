@@ -19,8 +19,7 @@ interface StartupNoticeState {
  * warning). Per renderer; a notice stays until dismissed.
  */
 export const useStartupNoticeStore = create<StartupNoticeState>((set) => ({
-  add: (notice) =>
-    set(({ notices }) => ({ notices: [...notices.filter(({ id }) => id !== notice.id), notice] })),
+  add: (notice) => set(({ notices }) => ({ notices: [...notices.filter(({ id }) => id !== notice.id), notice] })),
   notices: [],
   remove: (id) => set(({ notices }) => ({ notices: notices.filter((notice) => notice.id !== id) })),
 }));

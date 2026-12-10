@@ -1,6 +1,11 @@
 import { getApplicableTasks } from '@core/helpers/machineChecklist/applicability';
 import { resolveKey } from '@core/helpers/machineChecklist/progress';
-import type { ChecklistTask, MachineOnboardingData, TaskDecision, TaskStatus } from '@core/helpers/machineChecklist/types';
+import type {
+  ChecklistTask,
+  MachineOnboardingData,
+  TaskDecision,
+  TaskStatus,
+} from '@core/helpers/machineChecklist/types';
 
 export interface ChecklistRow {
   status: TaskStatus;

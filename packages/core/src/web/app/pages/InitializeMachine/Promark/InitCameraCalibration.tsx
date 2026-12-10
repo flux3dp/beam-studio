@@ -5,9 +5,9 @@ import type { RenderWrapper } from '@core/app/components/dialogs/camera/common/t
 import PromarkCalibration from '@core/app/components/dialogs/camera/PromarkCalibration';
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import { getSerial } from '@core/helpers/device/promark/promark-info';
+import deviceMaster from '@core/helpers/device-master';
 import { checklistKeyOf } from '@core/helpers/machineChecklist/identity';
 import { getTaskRevision, recordTaskResult, rememberMachine } from '@core/helpers/machineChecklist/progress';
-import deviceMaster from '@core/helpers/device-master';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import SetupPageLayout from '../Components/SetupPageLayout';

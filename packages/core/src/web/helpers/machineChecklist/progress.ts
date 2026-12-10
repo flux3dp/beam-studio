@@ -19,8 +19,8 @@ import { CHECKLIST_TASKS } from './types';
 
 export const STORAGE_KEY = 'machine-onboarding' as const;
 
-const STATUSES: readonly TaskStatus[] = ['done', 'skipped', 'todo'];
-const SOURCES: readonly TaskSource[] = ['calibration-result', 'first-project', 'operator'];
+const STATUSES: ReadonlyArray<TaskStatus> = ['done', 'skipped', 'todo'];
+const SOURCES: ReadonlyArray<TaskSource> = ['calibration-result', 'first-project', 'operator'];
 
 const emptyData = (): MachineOnboardingData => ({ aliases: {}, machines: {}, v: 1 });
 

@@ -113,7 +113,9 @@ describe('StartupNotices', () => {
     const dontShowAgain = jest.fn();
 
     renderNotices(null);
-    act(() => useStartupNoticeStore.getState().add({ id: 'os-version', message: 'Old OS', onDontShowAgain: dontShowAgain }));
+    act(() =>
+      useStartupNoticeStore.getState().add({ id: 'os-version', message: 'Old OS', onDontShowAgain: dontShowAgain }),
+    );
 
     expect(screen.getByTestId('startup-notice-os-version')).toHaveTextContent('Old OS');
 

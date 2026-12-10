@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Draft, awaiting product-owner review |
+| **Status** | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Rollout steps 1 and 2 are built; step 3 (the first project guide handoff) waits for that guide, see §10 |
 | **Author** | Product design (Codex, UI/UX designer role) |
 | **Created** | 2026-12-10 |
 | **Target product** | Beam Studio editor on Electron, web and mobile web |
 | **Owner area** | Machine selection, onboarding, first editor visit |
-| **Related code** | `packages/core/src/web/app/components/beambox/TopBar/SelectMachineButton.tsx`, `packages/core/src/web/app/actions/beambox/beambox-init.ts`, `packages/core/src/web/helpers/initialization/showFirstCalibrationDialog.ts`, `packages/core/src/web/app/components/dialogs/camera/index.tsx`, `packages/core/src/web/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist.tsx` |
+| **Related code** | Feature: `packages/core/src/web/helpers/machineChecklist/` (identity, applicability, local progress), `packages/core/src/web/app/components/dialogs/MachineChecklist/` (dialog), `packages/core/src/web/app/components/beambox/StartupNotices/` (first-editor link and inline first-visit notices). Touched: `packages/core/src/web/app/components/beambox/TopBar/SelectMachineButton.tsx`, `packages/core/src/web/app/actions/beambox/beambox-init.ts`, `apps/app/src/implementations/beamboxInit.ts`, `packages/core/src/web/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist.tsx`, `packages/core/src/web/app/pages/InitializeMachine/Promark/{PromarkSettings,InitCameraCalibration}.tsx`. Consumed: `packages/core/src/web/app/components/dialogs/camera/index.tsx`. Removed: `packages/core/src/web/helpers/initialization/showFirstCalibrationDialog.ts` |
 | **Source finding(s)** | [52-2, machine menu and maintenance](../../uiux_analytics/52-machine-menu-and-maintenance.md), [20-2, first editor visit](../../uiux_analytics/20-editor-layout-and-topbar.md), [62-1, startup prompts](../../uiux_analytics/62-alerts-errors-and-feedback.md), [disposition and commits](../../uiux_analytics/00-all-findings.md) |
 | **Companion PRD** | [First project guide](first-project-guide.md) owns making a piece. [Maintenance checklist](maintenance-checklist.md) owns service history and due dates. |
 | **External repos** | No changes required in fluxghost, Swiftray, firmware or FLUX ID. |
@@ -22,8 +22,8 @@ The list lives with the selected machine. The first connected editor visit gets 
 
 Paths starting with `app/`, `helpers/` or `interfaces/` below are relative to `packages/core/src/web/`. Current-state claims here are based on source inspection.
 
-- Audit 52-2 (P1, confidence 72, cost M) records a first-visit calibration question between other dialogs and a missing submenu in its directions. Commit `29f2e254e` added the Calibration level in **23 locale strings**. The actual path is **Machines → [machine] → Calibration → Calibrate Camera** in `app/components/beambox/TopBar/useMenuData.ts:146` and `apps/app/src/node/menu-manager.ts:139`. The English prompt still uses singular “Machine” (`app/lang/en.ts:3864`). That commit added no tracking.
-- `helpers/initialization/showFirstCalibrationDialog.ts:49` reads a single alert preference, waits briefly for discovery on web, and writes `done-first-cali` on answering, even on No. Commit `92193637d` removed the desktop new-user override. Setup sets the flag for Ador and Promark and clears it for beamo in `app/pages/InitializeMachine/ConnectMachineIp/utils/finishWithDevice.ts`. It cannot establish successful calibration of a named machine.
+- Audit 52-2 (P1, confidence 72, cost M) records a first-visit calibration question between other dialogs and a missing submenu in its directions. Commit `29f2e254e` added the Calibration level in **23 locale strings**. The actual path is **Machines → [machine] → Calibration → Calibrate Camera** in `app/components/beambox/TopBar/useMenuData.ts:146` and `apps/app/src/node/menu-manager.ts:139`. The English prompt (`tutorial.suggest_calibrate_camera_first` in `app/lang/en.ts`) still uses singular “Machine”. That commit added no tracking. *(Implemented: the prompt is no longer shown, see §7 Startup contract; the string stays in the language files.)*
+- `helpers/initialization/showFirstCalibrationDialog.ts:49` (removed by this feature) read a single alert preference, waits briefly for discovery on web, and writes `done-first-cali` on answering, even on No. Commit `92193637d` removed the desktop new-user override. Setup sets the flag for Ador and Promark and clears it for beamo in `app/pages/InitializeMachine/ConnectMachineIp/utils/finishWithDevice.ts`. It cannot establish successful calibration of a named machine.
 - There is a second, earlier place to account for on Promark. After saving lens settings, `app/pages/InitializeMachine/Promark/PromarkSettings.tsx:68–94` opens a full-page Skip/Next calibration question. `app/pages/InitializeMachine/Promark/InitCameraCalibration.tsx` completes setup on success and returns on cancel. Counting only editor modals would miss that question.
 - On entering the editor, `app/pages/Beambox.tsx:46` calls `showStartUpDialogs`. In `app/actions/beambox/beambox-init.ts:95–145` the sequence includes consent, touch-web gestures, calibration, non-phone tutorial and course offers, conditional changelog, path-engine handling, defaults and announcements. `69ed78d4b` removed the tutorial invitation's discovery race. `d00b46b79` already suppresses changelog without a previous version. A fixed four-dialog count would misdescribe this branch.
 - `helpers/initialization/askAndInitSentry.ts` specifically checks for a null preference and requires a button answer. `app/components/settings/categories/Privacy.tsx` also has a **separate** error-report upload preference. Moving either consent into onboarding is a privacy decision in audit 62-1.
@@ -76,6 +76,10 @@ Planned integration seams and their production consumers are below. New storage 
 | `app/actions/beambox/menuActions.ts` (new Help action) | `helpers/menubar/AbstractMenu.ts::initMenuEvents` — existing Help actions continue to launch the tour, course, gestures and maintenance through their current handlers. |
 | `interfaces/ILang.ts` and `app/lang/*.ts` (additive namespace) | `app/lang/index.ts` — every shipped locale still satisfies the contract, including the calibration path corrected in 29f2e254e. |
 | Same resources | Native menu and both editor menu renderers — localized native and renderer labels agree. |
+| `app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist.tsx` (optional `onClosed`, exported dialog id) | `TopBar/MaintenanceButton.tsx` — opens on the selected machine's key, as before. |
+| Same helper | `app/actions/beambox/menuDeviceActions.tsx::DEVICE_MAINTENANCE_CHECKLIST` and `menuActions.ts::MAINTENANCE_CHECKLIST` — open on that machine / without a key; a second open while it is open still does nothing. |
+| `interfaces/IStorage.d.ts`, `app/constants/storageConstants.ts` (new optional `machine-onboarding` key) | `app/stores/storageStore.ts` start-up load and web `LocalStorage.getStore` — every existing key loads as before. |
+| `helpers/initialization/index.ts` (drops `showFirstCalibrationDialog`) | `beambox-init.ts` — `askAndInitSentry`, `initializeDefaultFont` and `showUpdatePathEngineDialog` unchanged. |
 
 Do not repurpose `maintenance-records`, the maintenance badge or `did_gesture_tutorial`. Help-launched tutorials retain their own completion, skip and recovery paths. In particular, a canceled checklist item must not answer a consent question or dismiss another tutorial.
 
@@ -170,6 +174,20 @@ At desktop and tablet widths use a single-column dialog with the machine selecto
 
 **Keyboard and assistive technology.** Label the dialog by its title, describe it with machine identity and totals. Focus the heading on open. Use ordinary buttons and a disclosure with `aria-expanded`; expose the state as text beside each task. Tab cycles within the dialog, Escape closes the topmost panel, and focus returns to its opener. Announce user-caused status changes once, politely. When the last row collapses move focus to Show steps. Changing machines announces the new name before the new count.
 
+### Implementation notes (2026-12-10)
+
+Readings taken where this design left room; each is covered by the specs named in §13.
+
+- **Entries.** Selected-machine menu: after Machine Info (`SelectMachineButton.tsx`). Help: in the Learning group after Interface Tour, on web (`useMenuData.ts`) and native (`menu-manager.ts`); on phones, where the tutorials are hidden, it leads that group. It is editor-only (`MENU_ITEMS`, `enabled: false` in the native template), so Welcome keeps it disabled.
+- **Help without a selection.** A selected machine that is offline is found through the UUID alias this profile stored for it (`keyForUuid`), then the last opened list, then the empty state.
+- **Availability.** A machine missing from discovery reads “Looking for …” for 5 s after the list opens (`LOOKING_FOR_MS`), then offline. Only a live device with the same identity enables Calibrate Camera.
+- **Rows.** Done and Skipped rows keep their own action (for example a repeat calibration) and offer Mark as to do. Escape leaves the reading panel first, then closes the dialog; Close always closes.
+- **Maintenance handoff.** Allowed when the machine is live, or offline but already known to the maintenance checklist, under its serial (or the UUID of a live machine reporting no serial at all). A placeholder-serial machine is never handed off.
+- **First-editor link.** Pending when the editor starts with `new-user` set (after setup, with or without a machine); shown in the first editor whose document is untouched and whose selected machine is live; used up when shown, kept on screen in that editor until Dismiss.
+- **First visit.** `new-user` or no `last-installed-version`. The path-engine helper is called with “first visit”, so such a profile gets the new-user default without the question.
+- **Promark setup credit.** A completed setup calibration credits the serial's row in repeat setup too, not only the first one: it is the same evidence.
+- **First project guide.** Not in this branch: the test-engraving row offers View steps only and the empty state has no reading link. Code comments in `MachineChecklist/components/TestEngravingSteps.tsx` and `MachineChecklist/index.tsx` mark where Make your first project and Read the first project guide go.
+
 ### Startup contract shared with the project guide
 
 - Keep the existing explicit consent question at its present editor-entry boundary when unanswered. No preselection, implicit consent, account substitution or change to Preferences → Privacy. Known Yes/No is respected across routes. Neither setup nor the project guide asks again.
@@ -187,11 +205,11 @@ Promark Settings
 
 ## 8. Data contracts
 
-- Proposed local record address: `machine-onboarding/v1/<encoded physical key>/<task>`. Use separate keys for `camera-basic`, `test-engraving` and `maintenance-review`. A small identity entry stores last known display name and model for offline reading. Store a separate last-opened pointer and first-link dismissal. No IP, login, document contents or machine parameters are needed.
+- ~~Proposed local record address: `machine-onboarding/v1/<encoded physical key>/<task>`.~~ *Built with the app's existing storage helper (`@core/implementations/storage`, typed in `interfaces/IStorage.d.ts`) as one key, `machine-onboarding`, holding `{ v: 1, machines: { <key>: { identity: { name, model }, tasks: { camera-basic | test-engraving | maintenance-review: decision } } }, aliases, lastOpened, firstLink }` (`helpers/machineChecklist/types.ts`). Keys are `serial:<serial>` or `uuid:<uuid>`. Writes are still per item: each one merges a single task into the freshly read stored value (`helpers/machineChecklist/progress.ts::commit`), so items written by other tabs or windows survive.* A small identity entry stores last known display name and model for offline reading. Store a separate last-opened pointer and first-link state (`pending` after first-run setup, `consumed` once shown). No IP, login, document contents or machine parameters are stored.
 - Prefer a meaningful serial, otherwise namespace a genuine UUID separately. Reject missing and placeholder identities (the top bar already excludes serial `XXXXXXXXXX` when counting devices). If a device has only a placeholder and no reliable UUID, show the empty picker state. Never match on name, model or address. Promote UUID-only rows when the same live UUID later supplies a valid serial, fill missing serial rows only, and retain the alias so late writes resolve consistently.
-- A missing item means To do. A decision stores status `done | skipped | todo` and source `operator | calibration-result | first-project`. Resetting to To do writes an explicit decision. Reads ignore malformed or unknown-version values. Unsupported rows are excluded from totals and retain their data. A previously unknown supported machine starts fresh.
-- Use local per-item writes in the shared renderer profile (Web Storage is sufficient for storage). Subscribe to changes from sibling tabs and update the writing view immediately. Independent task writes survive concurrency. For the same item the last explicit choice wins. Serialize an automatic result with explicit edits for its task, checking the revision captured at launch. A later Skip/Undo wins over a stale calibration result. If a write fails, retain the edit in this tab with a persistent save-error label and Retry. Clear local records with the existing local reset in `app/components/settings/modal/SettingsModal.tsx`. Verify Electron tab sharing in packaging QA.
-- The guide calls a feature-owned idempotent completion API with the original physical key and an operator-confirmed result. Normal maintenance and FLUX 101 records are independent. Legacy calibration, new-user and skipped-tutorial flags provide **zero** evidence of completion. This design does not migrate those values.
+- A missing item means To do. A decision stores status `done | skipped | todo`, source `operator | calibration-result | first-project`, the time and a per-task revision `rev` that every write bumps. Resetting to To do writes an explicit decision. Reads ignore malformed or unknown-version values. Unsupported rows are excluded from totals and retain their data. A previously unknown supported machine starts fresh.
+- Use local per-item writes in the shared renderer profile (Web Storage is sufficient for storage). Subscribe to changes from sibling tabs and update the writing view immediately. Independent task writes survive concurrency. For the same item the last explicit choice wins. Serialize an automatic result with explicit edits for its task, checking the revision captured at launch (`getTaskRevision` / `recordTaskResult`). A later Skip/Undo wins over a stale calibration result. If a write fails, retain the edit in this tab with a persistent save-error label, a per-row “Not saved” and Retry (`retryUnsavedProgress`). Electron tabs receive each other's writes through `TabEvents.StorageValueChanged`; other browser windows of a web profile through the `storage` event. The existing local reset in `app/components/settings/modal/SettingsModal.tsx` (`storage.clearAllExceptIP()`) already clears the key; no change was needed there. Verify Electron tab sharing in packaging QA.
+- The guide calls a feature-owned idempotent completion API with the original physical key and an operator-confirmed result: `completeTestEngraving(key)` in `helpers/machineChecklist/progress.ts` (source `first-project`; returns false while the write could not be saved, and `retryUnsavedProgress` retries it). Normal maintenance and FLUX 101 records are independent. Legacy calibration, new-user and skipped-tutorial flags provide **zero** evidence of completion. This design does not migrate those values.
 
 ## 9. Performance / packaging
 
@@ -199,14 +217,14 @@ Read one machine's small records when opened. Reuse the editor's discovery state
 
 ## 10. Rollout
 
-1. Ship the manual machine-menu and Help entries, local state, three rows and the short test-engraving panel. This gives someone who dismissed the existing prompt a way back immediately.
-2. Ship the passive first-editor link and the coordinated startup change after product/privacy review. Release the one-prompt promise with this step. Validate a clean installation, a fresh browser for an existing account, a real upgrade and a second editor tab.
-3. Enable the guide handoff for each approved model. Keep the short reading panel for the others. A rollback of guide content does not erase any decision.
+1. Ship the manual machine-menu and Help entries, local state, three rows and the short test-engraving panel. This gives someone who dismissed the existing prompt a way back immediately. *Built 2026-12-10 (commit “Add a per-machine getting started checklist…”).*
+2. Ship the passive first-editor link and the coordinated startup change after product/privacy review. Release the one-prompt promise with this step. Validate a clean installation, a fresh browser for an existing account, a real upgrade and a second editor tab. *Built 2026-12-10 with the consent question unchanged (decision 1), including the Promark settings page; the listed validations still need a browser and packaging pass.*
+3. Enable the guide handoff for each approved model. Keep the short reading panel for the others. A rollback of guide content does not erase any decision. *Not built: the first project guide is not in this branch. Its seam is `completeTestEngraving` plus the two marked places in the dialog.*
 
 ## 11. Open decisions
 
-1. **Consent placement (product and privacy).** Keep the existing explicit question at editor entry, or move it into setup with a separate privacy review. Recommend keeping it. Deferring this decision holds PR 2; PR 1 can ship independently.
-2. **Who shares progress?** Use this local profile across FLUX IDs, or commission account/fleet sync. Recommend local machine records for this release and describe their scope in support material. Adding sync later requires ownership, merge and shared-school privacy decisions.
+1. ~~**Consent placement (product and privacy).** Keep the existing explicit question at editor entry, or move it into setup with a separate privacy review. Recommend keeping it. Deferring this decision holds PR 2; PR 1 can ship independently.~~ Built as recommended 2026-12-10; the product owner has not confirmed it yet. `askAndInitSentry` and every consent prompt are untouched.
+2. ~~**Who shares progress?** Use this local profile across FLUX IDs, or commission account/fleet sync. Recommend local machine records for this release and describe their scope in support material. Adding sync later requires ownership, merge and shared-school privacy decisions.~~ Built as recommended 2026-12-10; the product owner has not confirmed it yet. Progress is stored per machine in this profile only, signed in or not.
 
 ## 12. Risks & follow-ups
 
@@ -221,3 +239,15 @@ A self-reported task may be wrong. Undo is available per item, and these records
 | AC3, AC6 | Two same-name machines, rename, stable serial with new UUID, UUID fallback, repeated completion, skip/restore, concurrent edits, reload and local reset. Compare maintenance history before and after acknowledgment. |
 | AC4, AC6 | 375 px phone, 768 px tablet and desktop. Exercise empty, stale discovery, offline and denied storage. Use keyboard and a screen reader to return from a child dialog, collapse the last item and reopen without focus loss. |
 | AC7 | First-run and repeat Promark setup, lens validation failure, skip calibration, explicit calibration cancel/success. Count discretionary prompts across both setup and editor. Verify saved lens data and that an ordinary setup skip grants no calibration credit. |
+
+Unit coverage on this branch (no machine was available; machine steps use the existing mocks):
+
+| AC | Spec |
+|---|---|
+| AC1 | `app/actions/beambox/beambox-init.spec.ts` (only consent before the canvas, no gesture/calibration/tutorial/course/announcement), `app/components/beambox/StartupNotices/index.spec.tsx` (link once, no focus, not on a used document), `TopBar/SelectMachineButton.spec.tsx`, `TopBar/useMenuData.helpMenu.spec.tsx`, `apps/app/src/node/menu-manager.spec.ts`, `app/actions/beambox/menuActions.spec.ts` |
+| AC2 | `app/components/dialogs/MachineChecklist/index.spec.tsx` (cancel, success, failure, switch during launch, Skip during launch) |
+| AC3 | Same spec (two done + one skipped, Show steps, undo Skip, maintenance handoff without a service record, same-name machines), `helpers/machineChecklist/progress.spec.ts` (rename, UUID promotion and alias) |
+| AC4 | Same dialog spec (no machine, offline, another machine online, phone, unknown model), `helpers/machineChecklist/applicability.spec.ts`, `identity.spec.ts` |
+| AC5 | `beambox-init.spec.ts` (upgrade: no introduction, change log kept), dialog spec (result after switching machines) |
+| AC6 | `progress.spec.ts` (concurrent writes, Electron tab sync, malformed values, denied write and retry), dialog spec (Not saved + Try again) |
+| AC7 | `app/pages/InitializeMachine/Promark/PromarkSettings.spec.tsx`, `InitCameraCalibration.spec.tsx` |

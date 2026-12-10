@@ -85,7 +85,12 @@ export default function PromarkSettings(): React.JSX.Element {
     <SetupPageLayout
       buttons={[
         { disabled: isInvalid, label: lang.topbar.menu.calibrate_beambox_camera, onClick: handleCalibrate },
-        { disabled: isInvalid, label: t.connect_machine_ip.finish_setting, onClick: handleStartCreating, primary: true },
+        {
+          disabled: isInvalid,
+          label: t.connect_machine_ip.finish_setting,
+          onClick: handleStartCreating,
+          primary: true,
+        },
       ]}
       onBack={() => window.history.back()}
       step="promark"
