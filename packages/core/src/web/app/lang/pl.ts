@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Cięcie',
         layer_engraving: 'Grawerowanie',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Usuń warstwę',
           dupe: 'Zduplikuj warstwę',
           fullColor: 'Pełny kolor',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Przenieś elementy do:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Istnieje już warstwa o takiej nazwie!',
           enterNewLayerName: 'Wprowadź nową nazwę warstwy',
           enterUniqueLayerName: 'Wprowadź unikalną nazwę warstwy',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Należy pamiętać, że wykonanie tej procedury nie umożliwi przywrócenia pełnej warstwy koloru.',
           splitColorTitle: 'Rozwinąć wybraną warstwę na warstwy CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

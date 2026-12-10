@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: '절단',
         layer_engraving: '조각',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: '레이어 삭제',
           dupe: '레이어 복제',
           fullColor: '풀 컬러',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: '요소 이동:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: '해당 이름의 레이어가 이미 존재합니다!',
           enterNewLayerName: '새 레이어 이름을 입력하세요.',
           enterUniqueLayerName: '고유한 레이어 이름을 입력하세요.',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: '이 작업을 계속하면 원래의 색상 레이어로 돌아갈 수 없게 됩니다.',
           splitColorTitle: '선택한 레이어를 CMYK 레이어로 확장하시겠습니까?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

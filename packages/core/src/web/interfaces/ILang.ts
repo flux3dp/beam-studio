@@ -846,6 +846,8 @@ export interface ILang {
         layer_cutting: string;
         layer_engraving: string;
         layers: {
+          actions_for_layer: string;
+          actions_for_layers: string;
           del: string;
           dupe: string;
           fullColor: string;
@@ -869,6 +871,8 @@ export interface ILang {
         };
         move_elems_to: string;
         notification: {
+          deleted_layer: string;
+          deleted_layers: string;
           dupeLayerName: string;
           enterNewLayerName: string;
           enterUniqueLayerName: string;
@@ -886,6 +890,7 @@ export interface ILang {
           splitColorMsg: string;
           splitColorTitle: string;
         };
+        processing_order_hint: string;
       };
       object_panel: {
         actions_panel: {

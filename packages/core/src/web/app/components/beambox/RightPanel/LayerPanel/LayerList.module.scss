@@ -1,3 +1,6 @@
+@use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
+
 $active-color: #0091ff;
 
 .list {
@@ -6,6 +9,11 @@ $active-color: #0091ff;
   border-collapse: collapse;
   background-color: #ffffff;
   margin-left: 1px; // prevent left border of list item out of container
+
+  @include mixins.is-not-mobile {
+    // keep the last row's "⋯" button clear of the floating add-layer button
+    padding-bottom: 32px;
+  }
 
   .color {
     width: 24px;
@@ -58,7 +66,7 @@ $active-color: #0091ff;
       flex: 1;
       padding: 3px 0px;
       margin-left: 5px;
-      text-align: center;
+      text-align: start;
       cursor: pointer;
       line-break: anywhere;
 
@@ -79,7 +87,16 @@ $active-color: #0091ff;
       height: 25px;
       text-align: center;
       margin: 0 0 0 5px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
       cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid $active-color;
+        outline-offset: 1px;
+      }
 
       .icon {
         filter: brightness(0);
@@ -162,7 +179,58 @@ $active-color: #0091ff;
         display: block;
       }
     }
+
+    // "⋯" menu button: the slot is always reserved so the name and eye never shift
+    .menu {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      visibility: hidden;
+
+      .menu-button {
+        width: 28px;
+        height: 28px;
+        color: inherit;
+        font-size: 16px;
+      }
+
+      @media (hover: none) {
+        visibility: visible;
+      }
+    }
+
+    &.current .menu,
+    &.menu-open .menu,
+    &:hover .menu,
+    &:focus-within .menu {
+      visibility: visible;
+    }
+
+    // hidden layer: mute only the name, also on hover and touch press
+    .row .name.hidden {
+      color: variables.$primary-gray;
+      opacity: 0.75;
+    }
+
+    &.selected .row .name.hidden {
+      color: white;
+      opacity: 0.8;
+
+      @media screen and (max-width: 600px) {
+        opacity: 1;
+      }
+    }
   }
+}
+
+.order-hint {
+  padding: 4px 12px;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  font-weight: normal;
 }
 
 .drag-bar {

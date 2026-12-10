@@ -131,7 +131,7 @@ const Workarea = memo(({ className }: { className: string }) => {
           disabled: layerName === currentLayer,
           key: `layer_${layerName}`,
           label: layerName,
-          onClick: () => moveToOtherLayer(layerName, () => {}, false),
+          onClick: () => moveToOtherLayer(layerName, () => {}),
         })),
         disabled: !select,
         key: 'move_to_layer',

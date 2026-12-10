@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Leikkaus',
         layer_engraving: 'Kaiverrus',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Poista taso',
           dupe: 'Kopioi taso',
           fullColor: 'Täysväri',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Siirrä kuvio tasolle:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Samanniminen taso on jo olemassa!',
           enterNewLayerName: 'Anna uusi tason nimi',
           enterUniqueLayerName: 'Anna tasolle uniikki nimi',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Huomioi, että jos jatkat tätä toimintoa, et voi palata alkuperäisiin väritasoihin.',
           splitColorTitle: 'Haluatko laajentaa valitun tason CMYK-tasoiksi?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

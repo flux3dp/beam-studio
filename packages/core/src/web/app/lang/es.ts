@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Corte',
         layer_engraving: 'Grabado',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Eliminar capa',
           dupe: 'Duplicar capa',
           fullColor: 'A todo color',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Mover elementos a:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: '¡Ya existe una capa con ese nombre!',
           enterNewLayerName: 'Por favor, introduzca el nombre de la nueva capa.',
           enterUniqueLayerName: 'Por favor, introduzca un único nombre de capa.',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Si continúa con esta operación, no podrá volver a las capas de color originales.',
           splitColorTitle: '¿Desea expandir la capa seleccionada en capas CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Pemotongan',
         layer_engraving: 'Ukiran',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Padam Lapisan',
           dupe: 'Gandakan Lapisan',
           fullColor: 'Warna penuh',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Alihkan elemen ke:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Sudah ada lapisan dengan nama itu!',
           enterNewLayerName: 'Sila masukkan nama lapisan baru',
           enterUniqueLayerName: 'Sila masukkan nama lapisan unik',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Sila ambil perhatian bahawa jika anda teruskan dengan operasi ini, anda tidak akan dapat kembali ke lapisan warna asal.',
           splitColorTitle: 'Adakah anda mahu mengembangkan lapisan terpilih ke lapisan CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

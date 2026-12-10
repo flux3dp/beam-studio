@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Découpe',
         layer_engraving: 'Gravure',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Supprimer le calque',
           dupe: 'Dupliquer le calque',
           fullColor: 'Couleur complète',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Déplacer les éléments vers :',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Il existe déjà un calque avec ce nom !',
           enterNewLayerName: 'Veuillez saisir le nouveau nom de calque',
           enterUniqueLayerName: 'Veuillez saisir un nom de calque unique',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: "Veuillez noter que si vous poursuivez cette opération, vous ne pourrez pas revenir aux calques de couleur d'origine.",
           splitColorTitle: 'Voulez-vous décomposer le calque sélectionné en calques CMJN ?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

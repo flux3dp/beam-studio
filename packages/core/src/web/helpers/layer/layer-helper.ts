@@ -484,46 +484,60 @@ export const getLayerByName = (layerName: string): null | SVGGElement => {
   return layerManager.getLayerElementByName(layerName);
 };
 
-export const moveToOtherLayer = (destLayer: string, callback: () => void, showAlert = true): void => {
-  const moveToLayer = (ok: boolean) => {
-    if (!ok) {
-      return;
-    }
+/** Layers the selected elements currently belong to; temp-group members report their original layer. */
+const getSelectionSourceLayers = (): SVGGElement[] => {
+  const layers = new Set<SVGGElement>();
 
+  selectionManager.getSelectedElements().forEach((elem) => {
+    if (!elem) return;
+
+    const members =
+      elem.getAttribute('data-tempgroup') === 'true' ? (Array.from(elem.children) as SVGElement[]) : [elem];
+
+    members.forEach((member) => {
+      const layer = getObjectLayer(member)?.elem;
+
+      if (layer) layers.add(layer);
+    });
+  });
+
+  return [...layers];
+};
+
+/**
+ * Moves the selection to `destLayer` without asking, except when an element would cross between a printing
+ * and a non-printing layer: then the directional printing-conversion dialog asks once for the whole move.
+ */
+export const moveToOtherLayer = (destLayer: string, callback: () => void): void => {
+  const moveToLayer = () => {
     moveSelectedToLayer(destLayer);
     layerManager.setSelectedLayers([destLayer]);
     callback?.();
   };
-  const selectedElements = selectionManager.getSelectedElements();
-  const origLayer = getObjectLayer(selectedElements[0])?.elem;
-  const isPrintingLayer = origLayer && printingModules.has(getData(origLayer, 'module')!);
+  const isPrinting = (layer: SVGGElement) => printingModules.has(getData(layer, 'module')!);
   const isDestPrintingLayer = printingModules.has(getData(getLayerByName(destLayer)!, 'module')!);
-  const moveOutFromFullColorLayer = isPrintingLayer && !isDestPrintingLayer;
-  const moveInToFullColorLayer = !isPrintingLayer && isDestPrintingLayer;
+  const crossingLayers = getSelectionSourceLayers().filter((layer) => isPrinting(layer) !== isDestPrintingLayer);
+
+  if (crossingLayers.length === 0) {
+    moveToLayer();
+
+    return;
+  }
+
+  // crossing sources are printing when the destination is not, and the other way round
+  const moveOutFromFullColorLayer = !isDestPrintingLayer;
   const t = i18n.lang.beambox.right_panel.layer_panel.notification;
 
-  if (origLayer && (moveOutFromFullColorLayer || moveInToFullColorLayer)) {
-    alertCaller.popUp({
-      buttonType: alertConstants.CONFIRM_CANCEL,
-      caption: moveOutFromFullColorLayer
-        ? sprintf(t.moveElemFromPrintingLayerTitle, destLayer)
-        : sprintf(t.moveElemToPrintingLayerTitle, destLayer),
-      id: 'move layer',
-      message: moveOutFromFullColorLayer
-        ? sprintf(t.moveElemFromPrintingLayerMsg, destLayer)
-        : sprintf(t.moveElemToPrintingLayerMsg, destLayer),
-      messageIcon: 'notice',
-      onConfirm: () => moveToLayer(true),
-    });
-  } else if (showAlert) {
-    alertCaller.popUp({
-      buttonType: alertConstants.YES_NO,
-      id: 'move layer',
-      message: sprintf(t.QmoveElemsToLayer, destLayer),
-      messageIcon: 'notice',
-      onYes: moveToLayer,
-    });
-  } else {
-    moveToLayer(true);
-  }
+  alertCaller.popUp({
+    buttonType: alertConstants.CONFIRM_CANCEL,
+    caption: moveOutFromFullColorLayer
+      ? sprintf(t.moveElemFromPrintingLayerTitle, destLayer)
+      : sprintf(t.moveElemToPrintingLayerTitle, destLayer),
+    id: 'move layer',
+    message: moveOutFromFullColorLayer
+      ? sprintf(t.moveElemFromPrintingLayerMsg, destLayer)
+      : sprintf(t.moveElemToPrintingLayerMsg, destLayer),
+    messageIcon: 'notice',
+    onConfirm: moveToLayer,
+  });
 };

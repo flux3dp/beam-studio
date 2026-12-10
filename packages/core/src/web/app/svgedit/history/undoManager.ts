@@ -22,13 +22,16 @@ export class UndoManager implements IUndoManager {
     this.handler = historyEventHandler;
   }
 
-  /** Publishes whether undo()/redo() would do anything, for the Undo/Redo buttons. */
+  /**
+   * Publishes whether undo()/redo() would do anything, for the Undo/Redo buttons, and bumps the
+   * history version so listeners can tell that the history changed.
+   */
   private updateHistoryStore(): void {
     const canUndo = this.getUndoStackSize() > 0;
     const canRedo = this.getRedoStackSize() > 0;
-    const state = useHistoryStore.getState();
+    const { version } = useHistoryStore.getState();
 
-    if (state.canUndo !== canUndo || state.canRedo !== canRedo) useHistoryStore.setState({ canRedo, canUndo });
+    useHistoryStore.setState({ canRedo, canUndo, version: version + 1 });
   }
 
   resetUndoStack(): void {
@@ -43,6 +46,11 @@ export class UndoManager implements IUndoManager {
 
   getRedoStackSize(): number {
     return this.undoStack.length - this.undoStackPointer;
+  }
+
+  /** The command the next undo() would revert, if any. */
+  getNextUndoCommand(): BaseHistoryCommand | undefined {
+    return this.undoStackPointer > 0 ? this.undoStack[this.undoStackPointer - 1] : undefined;
   }
 
   getNextUndoCommandText(): string {

@@ -155,17 +155,9 @@ exports[`test LayerContextMenu should render correctly when multiselecting 1`] =
           </span>
         </li>
         <li
-          class="ant-dropdown-menu-item ant-dropdown-menu-item-only-child"
-          data-menu-id="rc-menu-uuid-test-deletelayer"
-          role="menuitem"
-          tabindex="-1"
-        >
-          <span
-            class="ant-dropdown-menu-title-content"
-          >
-            Delete Layer
-          </span>
-        </li>
+          class="ant-dropdown-menu-item-divider"
+          role="separator"
+        />
         <li
           aria-disabled="true"
           class="ant-dropdown-menu-item ant-dropdown-menu-item-disabled ant-dropdown-menu-item-only-child"
@@ -201,6 +193,22 @@ exports[`test LayerContextMenu should render correctly when multiselecting 1`] =
             class="ant-dropdown-menu-title-content"
           >
             Merge Selected Layers
+          </span>
+        </li>
+        <li
+          class="ant-dropdown-menu-item-divider"
+          role="separator"
+        />
+        <li
+          class="ant-dropdown-menu-item ant-dropdown-menu-item-danger ant-dropdown-menu-item-only-child"
+          data-menu-id="rc-menu-uuid-test-deletelayer"
+          role="menuitem"
+          tabindex="-1"
+        >
+          <span
+            class="ant-dropdown-menu-title-content"
+          >
+            Delete Layer
           </span>
         </li>
       </ul>
@@ -282,17 +290,9 @@ exports[`test LayerContextMenu should render correctly when selecting last 1`] =
           </span>
         </li>
         <li
-          class="ant-dropdown-menu-item ant-dropdown-menu-item-only-child"
-          data-menu-id="rc-menu-uuid-test-deletelayer"
-          role="menuitem"
-          tabindex="-1"
-        >
-          <span
-            class="ant-dropdown-menu-title-content"
-          >
-            Delete Layer
-          </span>
-        </li>
+          class="ant-dropdown-menu-item-divider"
+          role="separator"
+        />
         <li
           aria-disabled="true"
           class="ant-dropdown-menu-item ant-dropdown-menu-item-disabled ant-dropdown-menu-item-only-child"
@@ -328,6 +328,22 @@ exports[`test LayerContextMenu should render correctly when selecting last 1`] =
             class="ant-dropdown-menu-title-content"
           >
             Merge Selected Layers
+          </span>
+        </li>
+        <li
+          class="ant-dropdown-menu-item-divider"
+          role="separator"
+        />
+        <li
+          class="ant-dropdown-menu-item ant-dropdown-menu-item-danger ant-dropdown-menu-item-only-child"
+          data-menu-id="rc-menu-uuid-test-deletelayer"
+          role="menuitem"
+          tabindex="-1"
+        >
+          <span
+            class="ant-dropdown-menu-title-content"
+          >
+            Delete Layer
           </span>
         </li>
       </ul>
@@ -409,17 +425,9 @@ exports[`test LayerContextMenu should render correctly when selecting printing l
           </span>
         </li>
         <li
-          class="ant-dropdown-menu-item ant-dropdown-menu-item-only-child"
-          data-menu-id="rc-menu-uuid-test-deletelayer"
-          role="menuitem"
-          tabindex="-1"
-        >
-          <span
-            class="ant-dropdown-menu-title-content"
-          >
-            Delete Layer
-          </span>
-        </li>
+          class="ant-dropdown-menu-item-divider"
+          role="separator"
+        />
         <li
           aria-disabled="true"
           class="ant-dropdown-menu-item ant-dropdown-menu-item-disabled ant-dropdown-menu-item-only-child"
@@ -479,6 +487,22 @@ exports[`test LayerContextMenu should render correctly when selecting printing l
             class="ant-dropdown-menu-title-content"
           >
             Expand Layer
+          </span>
+        </li>
+        <li
+          class="ant-dropdown-menu-item-divider"
+          role="separator"
+        />
+        <li
+          class="ant-dropdown-menu-item ant-dropdown-menu-item-danger ant-dropdown-menu-item-only-child"
+          data-menu-id="rc-menu-uuid-test-deletelayer"
+          role="menuitem"
+          tabindex="-1"
+        >
+          <span
+            class="ant-dropdown-menu-title-content"
+          >
+            Delete Layer
           </span>
         </li>
       </ul>

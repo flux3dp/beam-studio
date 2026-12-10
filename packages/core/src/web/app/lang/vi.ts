@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Cắt',
         layer_engraving: 'Khắc',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Xóa lớp',
           dupe: 'Nhân đôi lớp',
           fullColor: 'Màu đầy đủ',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Di chuyển các phần tử đến:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Đã có một lớp trùng tên!',
           enterNewLayerName: 'Vui lòng nhập tên lớp mới',
           enterUniqueLayerName: 'Vui lòng nhập tên lớp duy nhất',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Lưu ý rằng nếu tiếp tục thao tác này, bạn sẽ không thể quay lại các lớp màu ban đầu.',
           splitColorTitle: 'Bạn có muốn mở rộng lớp đã chọn thành các lớp CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

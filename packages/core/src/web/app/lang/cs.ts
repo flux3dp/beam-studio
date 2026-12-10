@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Řezání',
         layer_engraving: 'Gravírování',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Smazat vrstvu',
           dupe: 'Duplikovat vrstvu',
           fullColor: 'Barevné',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Přesunout prvky do:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Tak už se nějaká vrstva jmenuje!',
           enterNewLayerName: 'Zadejte prosím nové jméno pro vrstvu',
           enterUniqueLayerName: 'Zadejte prosím unikátní jméno pro vrstvu',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Pozor: Pokud budete s touto operací pokračovat, nebudete se moci vrátit k původním barevným vrstvám.',
           splitColorTitle: 'Přejete si rozšířit vybranou vrstvu do vrstev CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

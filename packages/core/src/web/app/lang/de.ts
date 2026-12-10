@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Schneiden',
         layer_engraving: 'Gravur',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Ebene löschen',
           dupe: 'Ebene duplizieren',
           fullColor: 'Vollfarbe',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Verschiebe ausgewählte Objekte:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'TEine Ebene hat bereits diesen Namen',
           enterNewLayerName: 'Geben Sie bitte einen neuen Namen für die Ebene ein',
           enterUniqueLayerName: 'Verwenden Sie einen eindeutigen Namen für die Ebene',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Bitte beachten Sie, dass Sie nach Fortsetzung dieser Operation nicht mehr zu den ursprünglichen Farbschichten zurückkehren können.',
           splitColorTitle: 'Die ausgewählte Ebene in CMYK-Ebenen erweitern?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

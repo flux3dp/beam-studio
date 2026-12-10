@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'ตัด',
         layer_engraving: 'การแกะสลัก',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'ลบชั้น',
           dupe: 'ทําสําเนาชั้น',
           fullColor: 'สีเต็มรูปแบบ',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'ย้ายองค์ประกอบไปยัง:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'มีชื่อชั้นนี้อยู่แล้ว!',
           enterNewLayerName: 'โปรดป้อนชื่อชั้นใหม่',
           enterUniqueLayerName: 'โปรดป้อนชื่อชั้นใหม่',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'โปรดทราบว่าหากดําเนินการต่อ คุณจะไม่สามารถกลับไปใช้ชั้นสีเดิมได้',
           splitColorTitle: 'คุณต้องการขยายชั้นที่เลือกเป็นชั้น CMYK หรือไม่?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

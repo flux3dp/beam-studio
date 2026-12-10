@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Kutting',
         layer_engraving: 'Gravering',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Slett lag',
           dupe: 'Dupliser lag',
           fullColor: 'Fullfarge',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Flytt element til:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Det finnes allerede et lag med det navnet!',
           enterNewLayerName: 'Vennligst skriv inn det nye lagnavnet',
           enterUniqueLayerName: 'Vennligst skriv inn et unikt lagnavn',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Vær oppmerksom på at hvis du fortsetter med denne operasjonen, vil du ikke kunne gå tilbake til de opprinnelige fargelagene.',
           splitColorTitle: 'Vil du utvide det valgte laget til CMYK-lag?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

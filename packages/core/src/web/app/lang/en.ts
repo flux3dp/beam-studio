@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Cutting',
         layer_engraving: 'Engraving',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Delete Layer',
           dupe: 'Duplicate Layer',
           fullColor: 'Full color',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Move elements to:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'There is already a layer named that!',
           enterNewLayerName: 'Please enter the new layer name',
           enterUniqueLayerName: 'Please enter a unique layer name',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Please notice that if you continue with this operation, you will not be able to fall back to the original color layers.',
           splitColorTitle: 'Do you want to expand the selected layer into CMYK layers?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

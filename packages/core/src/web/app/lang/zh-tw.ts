@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: '切割圖層',
         layer_engraving: '雕刻圖層',
         layers: {
+          actions_for_layer: '圖層「%s」的操作',
+          actions_for_layers: '所選 %d 個圖層的操作',
           del: '刪除圖層',
           dupe: '複製圖層',
           fullColor: '全彩',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: '移動到：',
         notification: {
+          deleted_layer: '已刪除圖層「%s」',
+          deleted_layers: '已刪除 %d 個圖層',
           dupeLayerName: '圖層名稱與現有圖層重複，請使用別的名稱。',
           enterNewLayerName: '請輸入新圖層的名稱',
           enterUniqueLayerName: '請輸入一個不重複的名稱',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: '請注意，如果您完成此操作，展開的圖層將無法重新合併。',
           splitColorTitle: '您是否要將所選圖層展開為 CMYK 圖層？',
         },
+        processing_order_hint: '圖層通常由上到下依序加工',
       },
       object_panel: {
         actions_panel: {

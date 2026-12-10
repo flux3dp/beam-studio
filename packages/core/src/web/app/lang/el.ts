@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Κοπή',
         layer_engraving: 'Χάραξη',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Διαγραφή Στρώματος',
           dupe: 'Διπλασιασμός Στρώματος',
           fullColor: 'Πλήρες χρώμα',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Μετακίνηση στοιχείων σε:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Υπάρχει ήδη ένα στρώμα με αυτό το όνομα!',
           enterNewLayerName: 'Παρακαλώ εισάγετε το νέο όνομα στρώματος',
           enterUniqueLayerName: 'Παρακαλώ εισάγετε ένα μοναδικό όνομα στρώματος',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Λάβετε υπόψη ότι αν συνεχίσετε με αυτήν τη λειτουργία, δεν θα μπορείτε να επιστρέψετε στα αρχικά στρώματα χρωμάτων.',
           splitColorTitle: 'Θέλετε να επεκτείνετε το επιλεγμένο στρώμα σε στρώματα CMYK;',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

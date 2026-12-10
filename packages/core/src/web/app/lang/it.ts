@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Taglio',
         layer_engraving: 'Incisione',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Elimina livello',
           dupe: 'Duplica livello',
           fullColor: 'Colori completi',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Sposta elementi a:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Esiste già un livello con quel nome!',
           enterNewLayerName: 'Inserisci il nuovo nome del livello',
           enterUniqueLayerName: 'Inserisci un nome di livello univoco',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Si prega di notare che se si prosegue con questa operazione, non sarà possibile tornare agli originali livelli colore.',
           splitColorTitle: 'Vuoi espandere il livello selezionato nei livelli CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

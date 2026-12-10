@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: '切る',
         layer_engraving: '彫る',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'レイヤの削除',
           dupe: 'レイヤーを複製',
           fullColor: 'フルカラー',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: '移動先レイヤ:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: '同名のレイヤーが既に存在します。',
           enterNewLayerName: 'レイヤの新しい名前を入力してください。',
           enterUniqueLayerName: '新規レイヤの一意な名前を入力してください。',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'この操作を続行すると、元のカラーレイヤに戻ることはできなくなります。',
           splitColorTitle: '選択したレイヤーを CMYK レイヤーに展開しますか？',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

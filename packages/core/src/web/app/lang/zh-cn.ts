@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: '切割图层',
         layer_engraving: '雕刻图层',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: '删除图层',
           dupe: '复制图层',
           fullColor: '全彩',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: '移动到：',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: '图层名称与现有图层重复，请使用别的名称。',
           enterNewLayerName: '请输入新的图层名称',
           enterUniqueLayerName: '请输入一个唯一的图层名称',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: '请注意，如果您完成此操作，展开的图层将无法重新合并。',
           splitColorTitle: '您是否要将所选图层展开为 CMYK 图层？',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

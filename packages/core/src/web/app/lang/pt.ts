@@ -844,6 +844,8 @@ const lang: ILang = {
         layer_cutting: 'Corte',
         layer_engraving: 'Gravação',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Excluir camada',
           dupe: 'Duplicar camada',
           fullColor: 'Cores completas',
@@ -867,6 +869,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Mover elementos para:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Já existe uma camada com esse nome!',
           enterNewLayerName: 'Insira o novo nome da camada',
           enterUniqueLayerName: 'Insira um nome de camada exclusivo',
@@ -884,6 +888,7 @@ const lang: ILang = {
           splitColorMsg: 'Observe que se continuar com esta operação, não poderá voltar às camadas de cor originais.',
           splitColorTitle: 'Deseja expandir a camada selecionada em camadas CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {
