@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: 'Lilitan',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: 'Perluaskan kawasan kerja',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'Cermin',
     object_diameter: 'Diameter Objek',
     overlap_size: 'Saiz pertindihan',

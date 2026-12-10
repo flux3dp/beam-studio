@@ -2898,7 +2898,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: '圓周',
+    enable_rotary_hint: '開啟旋轉軸後即可編輯這些設定。',
     extend_workarea: '擴展工作範圍',
+    measurement_type_hint: '選取「%s」即可輸入物件直徑或圓周。',
     mirror: '鏡像',
     object_diameter: '物件直徑',
     overlap_size: '重疊大小',

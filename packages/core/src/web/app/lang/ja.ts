@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: '円周',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: '作業エリアを拡張する',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'ミラー',
     object_diameter: 'オブジェクトの直径',
     overlap_size: 'オーバーラップサイズ',

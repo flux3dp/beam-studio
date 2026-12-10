@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: 'Circonférence',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: 'Étendre la zone de travail',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'Miroir',
     object_diameter: "Diamètre de l'Objet",
     overlap_size: 'Taille du chevauchement',

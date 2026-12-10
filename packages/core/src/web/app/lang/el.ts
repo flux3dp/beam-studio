@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: 'Περιφέρεια',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: 'Επέκταση περιοχής εργασίας',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'Κατοπτρισμός',
     object_diameter: 'Διάμετρος Αντικειμένου',
     overlap_size: 'Μέγεθος επικάλυψης',

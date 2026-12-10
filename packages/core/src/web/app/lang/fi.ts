@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: 'Ympärysmitta',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: 'Laajenna työaluetta',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'Peilaus',
     object_diameter: 'Kohteen Halkaisija',
     overlap_size: 'Päällekkäisyyden koko',

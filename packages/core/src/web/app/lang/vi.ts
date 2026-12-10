@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: 'Chu Vi',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: 'Mở rộng khu vực làm việc',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'Gương',
     object_diameter: 'Đường Kính Vật Thể',
     overlap_size: 'Kích thước chồng lấp',

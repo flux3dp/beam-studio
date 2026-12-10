@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: 'Omkreds',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: 'Udvid arbejdsområdet',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'Spejling',
     object_diameter: 'Objekt Diameter',
     overlap_size: 'Overlapningsstørrelse',

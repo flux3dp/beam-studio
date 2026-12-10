@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: '원주',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: '작업 영역 확장',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: '미러',
     object_diameter: '물체 직경',
     overlap_size: '겹침 크기',

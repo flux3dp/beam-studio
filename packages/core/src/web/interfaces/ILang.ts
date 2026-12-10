@@ -2788,7 +2788,9 @@ export interface ILang {
   };
   rotary_settings: {
     circumference: string;
+    enable_rotary_hint: string;
     extend_workarea: string;
+    measurement_type_hint: string;
     mirror: string;
     // roller: string;
     // chuck: string;

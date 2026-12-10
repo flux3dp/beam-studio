@@ -2897,7 +2897,9 @@ const lang: ILang = {
   },
   rotary_settings: {
     circumference: 'เส้นรอบวง',
+    enable_rotary_hint: 'Turn on Rotary to edit these settings.',
     extend_workarea: 'ขยายพื้นที่ทำงาน',
+    measurement_type_hint: 'Select %s to enter the object diameter or circumference.',
     mirror: 'กระจก',
     object_diameter: 'เส้นผ่านศูนย์กลางของวัตถุ',
     overlap_size: 'ขนาดการทับซ้อน',
