@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Gerar',
         laser_friendly: 'Amigável para laser',
         laser_friendly_hint: 'Gera imagens em preto e branco, de alto contraste e sem degradês, prontas para gravar.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Histórico',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Por favor, forneça uma descrição ou envie pelo menos uma imagem',
         field_exceeds_max_length: '"%s" excede o comprimento máximo de %s caracteres.',
         field_required: '"%s" é obrigatório. Por favor, preencha este campo.',
-        login_required: 'Por favor, faça login para usar a geração de IA.',
         max_images: 'Máximo de %s imagens permitidas',
       },
     },

@@ -112,6 +112,7 @@ export interface ILang {
         generate: string;
         laser_friendly: string;
         laser_friendly_hint: string;
+        sign_in_to_generate: string;
       };
       header: {
         history_tooltip: string;
@@ -169,7 +170,6 @@ export interface ILang {
         description_or_image_required: string;
         field_exceeds_max_length: string;
         field_required: string;
-        login_required: string;
         max_images: string;
       };
     };

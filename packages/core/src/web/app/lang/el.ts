@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Δημιουργία',
         laser_friendly: 'Φιλικό προς λέιζερ',
         laser_friendly_hint: 'Δημιουργεί ασπρόμαυρες εικόνες υψηλής αντίθεσης χωρίς διαβαθμίσεις, έτοιμες για χάραξη.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Ιστορικό',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Παρακαλώ δώστε μια περιγραφή ή ανεβάστε τουλάχιστον μία εικόνα',
         field_exceeds_max_length: 'Το "%s" υπερβαίνει το μέγιστο μήκος %s χαρακτήρων.',
         field_required: 'Το "%s" είναι υποχρεωτικό. Παρακαλώ συμπληρώστε αυτό το πεδίο.',
-        login_required: 'Παρακαλώ συνδεθείτε για να χρησιμοποιήσετε τη δημιουργία AI.',
         max_images: 'Επιτρέπονται έως %s εικόνες',
       },
     },

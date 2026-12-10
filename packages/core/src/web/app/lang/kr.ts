@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: '생성',
         laser_friendly: '레이저 친화적',
         laser_friendly_hint: '그라데이션이 없는 고대비 흑백 이미지를 생성하여 바로 각인할 수 있습니다.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: '기록',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: '프롬프트 설명을 입력하거나 최소 1개의 이미지를 업로드하세요',
         field_exceeds_max_length: '"%s"이(가) 최대 %s자를 초과했습니다.',
         field_required: '"%s"은(는) 필수입니다. 이 필드를 입력하세요.',
-        login_required: 'AI 생성을 사용하려면 로그인하세요.',
         max_images: '최대 %s개의 이미지가 허용됩니다',
       },
     },

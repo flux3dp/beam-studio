@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Generovat',
         laser_friendly: 'Vhodné pro laser',
         laser_friendly_hint: 'Vytvoří černobílý obrázek s vysokým kontrastem a bez přechodů, připravený ke gravírování.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Historie',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Zadejte popis nebo nahrajte alespoň jeden obrázek',
         field_exceeds_max_length: '„%s" překračuje maximální délku %s znaků.',
         field_required: '„%s" je povinné. Vyplňte prosím toto pole.',
-        login_required: 'Pro použití AI generování se prosím přihlaste.',
         max_images: 'Maximálně %s obrázků povoleno',
       },
     },

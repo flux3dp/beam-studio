@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Genereren',
         laser_friendly: 'Laservriendelijk',
         laser_friendly_hint: 'Genereert zwart-witafbeeldingen met hoog contrast en zonder kleurverlopen, klaar om te graveren.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Geschiedenis',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Geef een beschrijving of upload minimaal één afbeelding',
         field_exceeds_max_length: '"%s" overschrijdt de maximale lengte van %s tekens.',
         field_required: '"%s" is verplicht. Vul dit veld in.',
-        login_required: 'Log in om AI-generatie te gebruiken.',
         max_images: 'Maximaal %s afbeeldingen toegestaan',
       },
     },

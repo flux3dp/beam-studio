@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Generate',
         laser_friendly: 'Laser-Friendly',
         laser_friendly_hint: 'Generates black-and-white, high-contrast art without gradients, ready to engrave.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'History',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Please provide a prompt description or upload at least one image',
         field_exceeds_max_length: '"%s" exceeds maximum length of %s characters.',
         field_required: '"%s" is required. Please fill in this field.',
-        login_required: 'Please sign in to use AI generation.',
         max_images: 'Maximum %s images allowed',
       },
     },

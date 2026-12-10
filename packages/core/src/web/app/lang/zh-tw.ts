@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: '生成',
         laser_friendly: '雷射友善',
         laser_friendly_hint: '產生黑白、高對比、無漸層的圖，適合直接雕刻。',
+        sign_in_to_generate: '登入後生成',
       },
       header: {
         history_tooltip: '歷史',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: '請提供提示描述或上傳至少一張圖片',
         field_exceeds_max_length: '「%s」超過最大長度 %s 個字元。',
         field_required: '「%s」為必填欄位，請填寫此欄位。',
-        login_required: '請登入以使用 AI 生成功能。',
         max_images: '最多允許 %s 張圖片',
       },
     },

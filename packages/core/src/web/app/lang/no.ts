@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Generer',
         laser_friendly: 'Laservennlig',
         laser_friendly_hint: 'Genererer svart-hvitt-bilder med høy kontrast og uten fargeoverganger, klare til gravering.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Historikk',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Vennligst oppgi en beskrivelse eller last opp minst ett bilde',
         field_exceeds_max_length: '"%s" overskrider maksimal lengde på %s tegn.',
         field_required: '"%s" er påkrevd. Vennligst fyll ut dette feltet.',
-        login_required: 'Vennligst logg inn for å bruke AI-generering.',
         max_images: 'Maksimalt %s bilder tillatt',
       },
     },

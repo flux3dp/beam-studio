@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: '生成',
         laser_friendly: '适合激光',
         laser_friendly_hint: '生成黑白、高对比度、无渐变的图像，适合直接雕刻。',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: '历史',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: '请提供提示描述或上传至少一张图片',
         field_exceeds_max_length: '「%s」超过最大长度 %s 个字符。',
         field_required: '「%s」为必填字段，请填写此字段。',
-        login_required: '请登录以使用 AI 生成功能。',
         max_images: '最多允许 %s 张图片',
       },
     },

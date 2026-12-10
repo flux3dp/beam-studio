@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Generar',
         laser_friendly: 'Apte per a làser',
         laser_friendly_hint: "Genera imatges en blanc i negre, d'alt contrast i sense degradats, a punt per gravar.",
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Historial',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Si us plau, proporciona una descripció o puja almenys una imatge',
         field_exceeds_max_length: '"%s" supera la longitud màxima de %s caràcters.',
         field_required: '"%s" és obligatori. Si us plau, omple aquest camp.',
-        login_required: 'Si us plau, inicia sessió per utilitzar la generació IA.',
         max_images: 'Màxim %s imatges permeses',
       },
     },

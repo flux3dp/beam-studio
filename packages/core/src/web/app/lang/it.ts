@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Genera',
         laser_friendly: 'Compatibile con laser',
         laser_friendly_hint: "Genera immagini in bianco e nero, ad alto contrasto e senza sfumature, pronte per l'incisione.",
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Cronologia',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: "Fornisci una descrizione o carica almeno un'immagine",
         field_exceeds_max_length: '"%s" supera la lunghezza massima di %s caratteri.',
         field_required: '"%s" è obbligatorio. Compila questo campo.',
-        login_required: 'Accedi per utilizzare la generazione AI.',
         max_images: 'Massimo %s immagini consentite',
       },
     },

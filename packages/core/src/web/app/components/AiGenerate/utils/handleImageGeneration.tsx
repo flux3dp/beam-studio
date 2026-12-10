@@ -21,17 +21,14 @@ export interface ImageGenerationParams {
   user: IUser | null;
 }
 
-const validateRequest = ({ style, styles, user }: ImageGenerationParams): null | string => {
+const validateRequest = ({ style, styles }: ImageGenerationParams): null | string => {
   const t = i18n.lang.beambox.ai_generate;
   const { imageInputs, inputFields } = useAiGenerateStore.getState();
 
-  // 1. Validate User
-  if (!user) return t.validation.login_required;
-
-  // 2. Validate Image Count
+  // 1. Validate Image Count
   if (imageInputs.length > 10) return sprintf(t.validation.max_images, 10);
 
-  // 3. Validate Required Fields
+  // 2. Validate Required Fields
   const fieldDefs = getInputFieldsForStyle(style, styles);
 
   // Fallback: simple description check if no fields defined
@@ -72,8 +69,10 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
     updateHistoryItem,
   } = useAiGenerateStore.getState();
 
+  // The footer asks to sign in while signed out; this covers a session that expired meanwhile.
+  // Silent: no account dialog afterwards, and no generation until Generate is pressed again.
   if (!user) {
-    dialogCaller.showLoginDialog();
+    dialogCaller.showLoginDialog(undefined, true);
 
     return;
   }

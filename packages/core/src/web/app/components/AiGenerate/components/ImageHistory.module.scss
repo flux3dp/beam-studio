@@ -21,6 +21,13 @@
   color: $text-primary;
 }
 
+// Wraps the changing history content so loading and its outcome are announced
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
 .loading {
   display: flex;
   align-items: center;

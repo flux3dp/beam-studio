@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Jana',
         laser_friendly: 'Mesra Laser',
         laser_friendly_hint: 'Menjana imej hitam putih berkontras tinggi tanpa gradien, sedia untuk diukir.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Sejarah',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Sila berikan penerangan atau muat naik sekurang-kurangnya satu imej',
         field_exceeds_max_length: '"%s" melebihi panjang maksimum %s aksara.',
         field_required: '"%s" diperlukan. Sila isi medan ini.',
-        login_required: 'Sila log masuk untuk menggunakan penjanaan AI.',
         max_images: 'Maksimum %s imej dibenarkan',
       },
     },

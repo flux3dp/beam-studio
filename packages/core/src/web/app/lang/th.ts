@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'สร้าง',
         laser_friendly: 'เหมาะสำหรับเลเซอร์',
         laser_friendly_hint: 'สร้างภาพขาวดําคอนทราสต์สูงแบบไม่มีการไล่ระดับสี พร้อมสําหรับการแกะสลัก',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'ประวัติ',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'กรุณาระบุคำอธิบายหรืออัปโหลดรูปภาพอย่างน้อยหนึ่งรูป',
         field_exceeds_max_length: '"%s" เกินความยาวสูงสุด %s ตัวอักษร',
         field_required: '"%s" เป็นข้อมูลจำเป็น กรุณากรอกข้อมูลในช่องนี้',
-        login_required: 'กรุณาเข้าสู่ระบบเพื่อใช้การสร้าง AI',
         max_images: 'อนุญาตสูงสุด %s รูปภาพ',
       },
     },

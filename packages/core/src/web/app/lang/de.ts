@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Generieren',
         laser_friendly: 'Laserfreundlich',
         laser_friendly_hint: 'Erzeugt kontrastreiche Schwarz-Weiß-Motive ohne Farbverläufe, die sich direkt gravieren lassen.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Verlauf',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Bitte geben Sie eine Beschreibung ein oder laden Sie mindestens ein Bild hoch',
         field_exceeds_max_length: '„%s" überschreitet die maximale Länge von %s Zeichen.',
         field_required: '„%s" ist erforderlich. Bitte füllen Sie dieses Feld aus.',
-        login_required: 'Bitte melden Sie sich an, um AI-Generierung zu nutzen.',
         max_images: 'Maximal %s Bilder erlaubt',
       },
     },

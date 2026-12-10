@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Generuj',
         laser_friendly: 'Przyjazny dla lasera',
         laser_friendly_hint: 'Generuje czarno-białe obrazy o wysokim kontraście, bez gradientów, gotowe do grawerowania.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Historia',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Podaj opis lub prześlij co najmniej jeden obraz',
         field_exceeds_max_length: '„%s" przekracza maksymalną długość %s znaków.',
         field_required: '„%s" jest wymagane. Wypełnij to pole.',
-        login_required: 'Zaloguj się, aby korzystać z generowania AI.',
         max_images: 'Maksymalnie %s obrazów dozwolonych',
       },
     },

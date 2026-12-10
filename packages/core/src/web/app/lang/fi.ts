@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Luo',
         laser_friendly: 'Laser-ystävällinen',
         laser_friendly_hint: 'Luo mustavalkoisen, suurikontrastisen kuvan ilman liukuvärejä, valmiina kaiverrettavaksi.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Historia',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Anna kuvaus tai lataa vähintään yksi kuva',
         field_exceeds_max_length: '"%s" ylittää enimmäispituuden %s merkkiä.',
         field_required: '"%s" on pakollinen. Täytä tämä kenttä.',
-        login_required: 'Kirjaudu sisään käyttääksesi AI-luontia.',
         max_images: 'Korkeintaan %s kuvaa sallittu',
       },
     },

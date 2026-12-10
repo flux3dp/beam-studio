@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Tạo',
         laser_friendly: 'Thân thiện với laser',
         laser_friendly_hint: 'Tạo hình ảnh đen trắng, độ tương phản cao, không có chuyển màu, sẵn sàng để khắc.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Lịch sử',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Vui lòng cung cấp mô tả hoặc tải lên ít nhất một hình ảnh',
         field_exceeds_max_length: '"%s" vượt quá độ dài tối đa %s ký tự.',
         field_required: '"%s" là bắt buộc. Vui lòng điền vào trường này.',
-        login_required: 'Vui lòng đăng nhập để sử dụng tạo AI.',
         max_images: 'Tối đa %s hình ảnh được phép',
       },
     },

@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: '生成',
         laser_friendly: 'レーザーフレンドリー',
         laser_friendly_hint: 'グラデーションのない高コントラストの白黒画像を生成します。そのまま彫刻に使えます。',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: '履歴',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'プロンプトの説明を入力するか、少なくとも1枚の画像をアップロードしてください',
         field_exceeds_max_length: '「%s」は最大%s文字を超えています。',
         field_required: '「%s」は必須です。このフィールドを入力してください。',
-        login_required: 'AI生成を使用するにはログインしてください。',
         max_images: '最大%s枚の画像が許可されています',
       },
     },

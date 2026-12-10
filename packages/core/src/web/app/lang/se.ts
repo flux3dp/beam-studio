@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Generera',
         laser_friendly: 'Laservänlig',
         laser_friendly_hint: 'Genererar svartvita bilder med hög kontrast och utan toningar, redo att gravera.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Historik',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Ange en beskrivning eller ladda upp minst en bild',
         field_exceeds_max_length: '"%s" överskrider den maximala längden på %s tecken.',
         field_required: '"%s" krävs. Fyll i detta fält.',
-        login_required: 'Logga in för att använda AI-generering.',
         max_images: 'Högst %s bilder tillåtna',
       },
     },

@@ -110,6 +110,7 @@ const lang: ILang = {
         generate: 'Buat',
         laser_friendly: 'Ramah Laser',
         laser_friendly_hint: 'Menghasilkan gambar hitam-putih berkontras tinggi tanpa gradasi, siap untuk diukir.',
+        sign_in_to_generate: 'Sign in to generate',
       },
       header: {
         history_tooltip: 'Riwayat',
@@ -167,7 +168,6 @@ const lang: ILang = {
         description_or_image_required: 'Berikan deskripsi atau unggah setidaknya satu gambar',
         field_exceeds_max_length: '"%s" melebihi panjang maksimal %s karakter.',
         field_required: '"%s" wajib diisi. Silakan isi bidang ini.',
-        login_required: 'Silakan masuk untuk menggunakan pembuatan AI.',
         max_images: 'Maksimal %s gambar diizinkan',
       },
     },

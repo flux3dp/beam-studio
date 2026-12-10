@@ -21,6 +21,7 @@
   flex-direction: column;
   padding: 16px;
 
+  // fallback until the fixed footer is measured (MobileAiGenerate sets footer height + 32px)
   &.with-footer {
     padding-bottom: 140px;
   }
