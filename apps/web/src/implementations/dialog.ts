@@ -137,7 +137,8 @@ export default {
       if (extension && extension !== '*') {
         if (extension in mimetypeMap) {
           dataType = mimetypeMap[extension];
-        } else if (!fileName.includes('.')) {
+        } else if (!fileName.toLowerCase().endsWith(`.${extension.toLowerCase()}`)) {
+          // look at the actual extension: a name with inner dots ("coaster.v2") still needs it
           fileName = `${fileName}.${extension}`;
         }
       }

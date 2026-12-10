@@ -5,6 +5,7 @@ import { fireEvent, render } from '@testing-library/react';
 import SaveFileModal from './SaveFileModal';
 
 jest.mock('@core/helpers/useI18n', () => () => ({
+  alert: { cancel: 'Cancel' },
   my_cloud: {
     save_file: {
       choose_action: 'Save File',
@@ -84,6 +85,88 @@ describe('test SaveFileModal', () => {
 
     fireEvent.click(baseElement.querySelector('.anticon-close'));
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(mockOnClose).toHaveBeenCalledWith(null, true);
+  });
+});
+
+describe('SaveFileModal naming a download', () => {
+  const renderDownloadName = () =>
+    render(
+      <SaveFileModal
+        fieldLabel="File name"
+        hint="Each save downloads a new copy."
+        okText="Download"
+        onClose={mockOnClose}
+        separators={['/', '\\']}
+        suffix=".beam"
+        title="Save"
+      />,
+    );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetName.mockReturnValue('杯墊.v2');
+  });
+
+  test('shows the title, labelled field, fixed suffix and hint, prefilled with the name', () => {
+    const { getByLabelText, getByRole, getByText } = renderDownloadName();
+    const input = getByLabelText('File name');
+
+    expect(getByText('Save')).toBeInTheDocument();
+    expect(input).toHaveValue('杯墊.v2');
+    expect(getByText('.beam')).toBeInTheDocument();
+    expect(input.getAttribute('aria-describedby')).toContain(getByText('Each save downloads a new copy.').id);
+    expect(getByRole('button', { name: 'Download' })).toBeEnabled();
+  });
+
+  test('trims the name and drops a typed .beam suffix', () => {
+    const { getByLabelText, getByRole } = renderDownloadName();
+
+    fireEvent.change(getByLabelText('File name'), { target: { value: '  coaster.BEAM ' } });
+    fireEvent.click(getByRole('button', { name: 'Download' }));
+
+    expect(mockOnClose).toHaveBeenCalledWith('coaster');
+  });
+
+  test.each(['a/b', 'a\\b', '  ', '.beam'])('does not accept %j', (value) => {
+    const { getByLabelText, getByRole } = renderDownloadName();
+    const input = getByLabelText('File name');
+
+    fireEvent.change(input, { target: { value } });
+
+    expect(getByRole('button', { name: 'Download' })).toBeDisabled();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.keyDown(input, { code: 'Enter', key: 'Enter', keyCode: 13 });
+    expect(mockOnClose).not.toHaveBeenCalled();
+  });
+
+  test('lists both separators in the error', () => {
+    const { getByLabelText, getByText } = renderDownloadName();
+
+    fireEvent.change(getByLabelText('File name'), { target: { value: 'a/b' } });
+
+    const error = getByText('Invalid characters:', { exact: false });
+
+    expect(error).toHaveTextContent('Invalid characters: / \\');
+  });
+
+  test('confirms with Enter, but not while an IME is composing', () => {
+    const { getByLabelText } = renderDownloadName();
+    const input = getByLabelText('File name');
+
+    fireEvent.keyDown(input, { code: 'Enter', isComposing: true, key: 'Enter', keyCode: 13 });
+    fireEvent.keyUp(input, { code: 'Enter', key: 'Enter', keyCode: 13 });
+    expect(mockOnClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { code: 'Enter', key: 'Enter', keyCode: 13 });
+    expect(mockOnClose).toHaveBeenCalledWith('杯墊.v2');
+  });
+
+  test('reports a cancel', () => {
+    const { getByRole } = renderDownloadName();
+
+    fireEvent.click(getByRole('button', { name: 'Cancel' }));
+
     expect(mockOnClose).toHaveBeenCalledWith(null, true);
   });
 });

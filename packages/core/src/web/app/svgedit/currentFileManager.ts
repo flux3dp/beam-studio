@@ -6,6 +6,12 @@ import type { IFile } from '@core/interfaces/IMyCloud';
 
 class CurrentFileManager {
   isCloudFile = false;
+  /**
+   * Web only: the user has named this document's download once (first Save), so later Saves
+   * download another copy under the same name without asking. Per document: reset whenever another
+   * document is opened, created or bound to a path / cloud file.
+   */
+  hasConfirmedLocalName = false;
   private name: null | string = null;
   private path: null | string = null;
   private hasUnsavedChanges = false;
@@ -15,6 +21,10 @@ class CurrentFileManager {
   getPath = (): null | string => this.path;
 
   getHasUnsavedChanges = (): boolean => this.hasUnsavedChanges;
+
+  setHasConfirmedLocalName = (val: boolean) => {
+    this.hasConfirmedLocalName = val;
+  };
 
   setHasUnsavedChanges = (val: boolean, shouldClearTimeEst = true) => {
     this.hasUnsavedChanges = val;
@@ -57,6 +67,7 @@ class CurrentFileManager {
     this.name = fileName;
     this.path = filepath;
     this.isCloudFile = false;
+    this.hasConfirmedLocalName = false;
     this.updateTitle();
   };
 
@@ -64,6 +75,7 @@ class CurrentFileManager {
     this.name = file.name;
     this.path = file.uuid;
     this.isCloudFile = true;
+    this.hasConfirmedLocalName = false;
     this.updateTitle();
   };
 
@@ -78,6 +90,7 @@ class CurrentFileManager {
     this.name = null;
     this.path = null;
     this.isCloudFile = false;
+    this.hasConfirmedLocalName = false;
     this.updateTitle();
     this.setHasUnsavedChanges(false);
   };

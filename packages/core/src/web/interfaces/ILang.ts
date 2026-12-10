@@ -2405,6 +2405,8 @@ export interface ILang {
     enteringRedLaserMeasureMode: string;
     example_download_failed: string;
     exitingRotaryMode: string;
+    file_download_failed: string;
+    file_download_requested: string;
     getProbePosition: string;
     gettingLaserSpeed: string;
     homing: string;
@@ -3399,8 +3401,10 @@ export interface ILang {
       all_files: string;
       clear_recent: string;
       converting: string;
+      download_copy_hint: string;
       export_bvg: string;
       fcode_files: string;
+      file_name: string;
       import: string;
       importable_artwork: string;
       jpg_files: string;
