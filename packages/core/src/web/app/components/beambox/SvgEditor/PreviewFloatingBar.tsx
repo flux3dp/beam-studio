@@ -1,4 +1,4 @@
-import { memo, type ReactNode, useMemo } from 'react';
+import React, { memo, type ReactNode, useMemo } from 'react';
 
 import { CloseOutlined } from '@ant-design/icons';
 import { Tooltip } from 'antd';
@@ -185,9 +185,15 @@ export const PreviewFloatingBar = memo((): ReactNode => {
         </Button>
         <div className={styles.separator} />
         <Tooltip placement="bottom" title={lang.label.end_preview}>
-          <div className={classNames(styles.button, styles.close)} id="end-preview-mode" onClick={endPreviewMode}>
-            <CloseOutlined />
-          </div>
+          <button
+            aria-label={lang.label.end_preview}
+            className={classNames(styles.button, styles.close)}
+            id="end-preview-mode"
+            onClick={endPreviewMode}
+            type="button"
+          >
+            <CloseOutlined aria-hidden />
+          </button>
         </Tooltip>
       </div>
     </div>

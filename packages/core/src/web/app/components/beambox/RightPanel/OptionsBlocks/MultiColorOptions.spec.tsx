@@ -44,10 +44,11 @@ jest.mock('@core/app/widgets/ColorPickerMobile', () => ({ color, onChange, onClo
   </div>
 ));
 
-jest.mock('@core/app/widgets/FloatingPanel', () => ({ children, onClose, title }: any) => (
+jest.mock('@core/app/widgets/FloatingPanel', () => ({ children, fixedContent, onClose, title }: any) => (
   <div>
     Mock Floating Panel
     <p>title: {title}</p>
+    {fixedContent}
     <button onClick={onClose} type="button">
       onClose
     </button>
@@ -126,6 +127,7 @@ jest.mock('@core/helpers/useI18n', () => () => ({
       },
     },
   },
+  buttons: { back: 'Back' },
 }));
 
 const mockUseElem = document.createElement('use');
@@ -286,5 +288,26 @@ describe('test MultiColorOptions mobile', () => {
     expect(mockReRenderImageSymbolArray).toHaveBeenLastCalledWith(expect.anything(), {
       force: true,
     });
+  });
+
+  test('back button ends the colour preview', () => {
+    const { container, getByRole, getByText, queryByRole } = render(
+      <CanvasContext value={{ isColorPreviewing: false, setIsColorPreviewing: mockSetIsColorPreviewing } as any}>
+        <MultiColorOptions elem={document.createElement('rect')} />
+      </CanvasContext>,
+    );
+
+    act(() => {
+      fireEvent.click(getByText('Color'));
+    });
+    expect(queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+    act(() => {
+      fireEvent.click(container.querySelector('div.color.large>div'));
+    });
+    act(() => {
+      fireEvent.click(getByRole('button', { name: 'Back' }));
+    });
+    expect(mockSetMouseMode).toHaveBeenLastCalledWith('select');
+    expect(queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
   });
 });

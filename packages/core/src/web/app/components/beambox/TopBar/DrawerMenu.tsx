@@ -24,7 +24,8 @@ const ROOT_TITLE = 'Beam Studio';
 export default function DrawerMenu({ email }: Props): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const menuData = useMenuData(email);
-  const menuCms = useI18n().topbar.menu;
+  const lang = useI18n();
+  const menuCms = lang.topbar.menu;
   const [navStack, setNavStack] = useState<number[]>([]);
   const pendingAction = useRef<null | { device?: IDeviceInfo; id: string }>(null);
 
@@ -109,8 +110,14 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
 
   return (
     <>
-      <button className={styles.trigger} data-testid="drawer-menu-trigger" onClick={open} type="button">
-        <img className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
+      <button
+        aria-label={menuCms.main_menu}
+        className={styles.trigger}
+        data-testid="drawer-menu-trigger"
+        onClick={open}
+        type="button"
+      >
+        <img alt="" className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
         <span className={styles['trigger-hamburger']}>
           <span />
           <span />
@@ -134,8 +141,8 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
             ) : (
               <span className={styles.title}>{currentTitle}</span>
             )}
-            <button className={styles['close-button']} onClick={close} type="button">
-              <CloseOutlined />
+            <button aria-label={lang.alert.close} className={styles['close-button']} onClick={close} type="button">
+              <CloseOutlined aria-hidden />
             </button>
           </div>
         }

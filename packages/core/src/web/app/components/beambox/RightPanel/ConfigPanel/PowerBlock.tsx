@@ -141,9 +141,15 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       <span className={styles.title}>
         {t.strength}
         {type !== 'panel-item' && hasPwmImages && (
-          <span className={styles.icon} onClick={openModal} title={t.pwm_advanced_setting}>
-            <ConfigPanelIcons.ColorAdjustment />
-          </span>
+          <button
+            aria-label={t.pwm_advanced_setting}
+            className={styles.icon}
+            onClick={openModal}
+            title={t.pwm_advanced_setting}
+            type="button"
+          >
+            <ConfigPanelIcons.ColorAdjustment aria-hidden />
+          </button>
         )}
       </span>
       <ConfigValueDisplay

@@ -9,12 +9,16 @@ exports[`test InkBlock should render correctly 1`] = `
       class="title"
     >
       Saturation
-      <span
+      <button
+        aria-label="Channel Adjustment"
         class="icon"
         title="Channel Adjustment"
+        type="button"
       >
-        <svgr-url />
-      </span>
+        <svgr-url
+          aria-hidden=""
+        />
+      </button>
     </span>
     <div>
       MockConfigValueDisplay

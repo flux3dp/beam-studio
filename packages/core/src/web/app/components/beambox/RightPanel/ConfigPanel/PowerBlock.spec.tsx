@@ -205,11 +205,10 @@ describe('test PowerBlock', () => {
   it('should render correctly when hasPwmImages is true', () => {
     mockCheckPwmImages.mockReturnValue(true);
 
-    const { container, getByText } = render(<PowerBlock />);
-    const icon = container.querySelector('.icon');
+    const { getByRole, getByText } = render(<PowerBlock />);
 
-    expect(icon).not.toBeNull();
-    fireEvent.click(icon);
+    // a real button, so it is reachable by keyboard and announced by name
+    fireEvent.click(getByRole('button', { name: 'Depth Mode Power Settings' }));
     expect(getByText('MockAdvancedPowerPanel')).toBeInTheDocument();
   });
 
