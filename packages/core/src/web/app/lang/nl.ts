@@ -378,7 +378,7 @@ const lang: ILang = {
       ribbon: 'Lint',
       sea: 'Zeedieren',
       search_category_empty: 'Geen ingebouwde iconen in “%s”. Probeer een Engels trefwoord.',
-      search_examples: 'Voorbeeld',
+      search_examples: 'Voorbeelden:',
       search_invalid_characters: 'Geen ingebouwde iconen gevonden voor “%s”. Probeer een ander woord, of een Engels trefwoord zoals flower.',
       search_no_results: 'Geen resultaten voor "%s". Probeer een ander trefwoord.',
       search_no_results_signed_out: 'Geen ingebouwde iconen gevonden voor "%s". Log in om meer iconen te zoeken.',
