@@ -1064,7 +1064,7 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
       cleanUpRubberBox();
       setMouseMode('select');
 
-      if (currentMode === 'pre_preview') setupPreviewMode({ callback: () => doPreview() });
+      if (currentMode === 'pre_preview') setupPreviewMode({ callback: () => doPreview(), fromCanvas: true });
       else doPreview();
 
       return;

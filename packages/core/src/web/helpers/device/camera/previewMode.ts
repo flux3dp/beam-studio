@@ -1,3 +1,4 @@
+import alertCaller from '@core/app/actions/alert-caller';
 import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-background-drawer';
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
@@ -5,15 +6,20 @@ import { getWideAngleCameraData } from '@core/app/actions/camera/preview-helper/
 import handlePreviewSetupError from '@core/app/actions/camera/preview-helper/handlePreviewSetupError';
 import tutorialController from '@core/app/components/tutorials/tutorialController';
 import { PreviewMode } from '@core/app/constants/cameraConstants';
+import DeviceConstants from '@core/app/constants/device-constants';
 import tutorialConstants from '@core/app/constants/tutorial-constants';
 import { setCameraPreviewState, useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { discoverManager } from '@core/helpers/api/discover';
 import showResizeAlert from '@core/helpers/device/fit-device-workarea-alert';
 import getDevice from '@core/helpers/device/get-device';
 import deviceMaster from '@core/helpers/device-master';
+import i18n from '@core/helpers/i18n';
 import versionChecker from '@core/helpers/version-checker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+import openDashboard from './openDashboard';
 
 export const endPreviewMode = (): void => {
   try {
@@ -33,6 +39,51 @@ export const endPreviewMode = (): void => {
 };
 
 let isSettingUpPreview = false;
+
+const JOB_ACTIVE_STATUSES = new Set<number>([
+  DeviceConstants.status.RUNNING,
+  DeviceConstants.status.PAUSED,
+  DeviceConstants.status.PAUSED_FROM_STARTING,
+  DeviceConstants.status.PAUSED_FROM_RUNNING,
+  DeviceConstants.status.PAUSING_FROM_STARTING,
+  DeviceConstants.status.PAUSING_FROM_RUNNING,
+]);
+
+/**
+ * Camera preview must never offer to abort a job: when the machine is running, pausing or paused (per its latest
+ * discovery status), show a notice with OK / Open Dashboard instead. Reads discovery only; sends nothing to the
+ * machine and leaves the job untouched.
+ * @returns true when the preview request is blocked (the caller must stop)
+ */
+export const blockPreviewIfJobActive = async (device: IDeviceInfo): Promise<boolean> => {
+  const latestDevice = discoverManager.getLatestDeviceInfo(device.uuid) ?? device;
+
+  if (!JOB_ACTIVE_STATUSES.has(latestDevice.st_id)) return false;
+
+  const { lang } = i18n;
+  const shouldOpenDashboard = await new Promise<boolean>((resolve) => {
+    alertCaller.popUp({
+      buttons: [
+        { autoFocus: true, isDismiss: true, label: lang.alert.ok, onClick: () => resolve(false), type: 'primary' },
+        { label: lang.message.preview.open_dashboard, onClick: () => resolve(true) },
+      ],
+      caption: lang.beambox.left_panel.label.preview,
+      id: 'camera-preview-job-in-progress',
+      message: lang.message.preview.job_in_progress,
+      onClose: () => resolve(false),
+    });
+  });
+
+  if (shouldOpenDashboard) void openDashboard(latestDevice);
+
+  return true;
+};
+
+/** end a blocked preview request: back to the select tool with no pending mode or canvas gesture */
+const cancelPreviewRequest = () => {
+  setCameraPreviewState({ pendingPreviewMode: undefined });
+  setMouseMode('select');
+};
 
 export const checkCameraOblique = async (device: IDeviceInfo): Promise<boolean> => {
   if (device.model === 'fhx2rf') return true;
@@ -92,6 +143,12 @@ export const handlePreviewClick = async ({ showModal = false }: { showModal?: bo
 
   if (!isWorkareaMatched && !(await showResizeAlert(device!))) return false;
 
+  if (await blockPreviewIfJobActive(device)) {
+    cancelPreviewRequest();
+
+    return false;
+  }
+
   const { canPreview, hasWideAngleCamera } = await getWideAngleCameraData(device);
   const isCameraOblique = await checkCameraOblique(device);
 
@@ -112,14 +169,28 @@ export const handlePreviewClick = async ({ showModal = false }: { showModal?: bo
 
 export const setupPreviewMode = async ({
   callback,
+  fromCanvas = false,
   showModal,
   waitForFullAreaCapture = false,
-}: { callback?: () => void; showModal?: boolean; waitForFullAreaCapture?: boolean } = {}) => {
+}: {
+  callback?: () => void;
+  /** started by a canvas gesture (pre_preview): a running or paused job blocks it with a notice */
+  fromCanvas?: boolean;
+  showModal?: boolean;
+  waitForFullAreaCapture?: boolean;
+} = {}) => {
   if (isSettingUpPreview) return;
 
   isSettingUpPreview = true;
 
   const { device, isWorkareaMatched } = await getDevice(showModal);
+
+  if (fromCanvas && device && (await blockPreviewIfJobActive(device))) {
+    cancelPreviewRequest();
+    isSettingUpPreview = false;
+
+    return;
+  }
 
   if (!(await previewModeController.checkDevice(device))) {
     isSettingUpPreview = false;

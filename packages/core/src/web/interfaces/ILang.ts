@@ -2462,19 +2462,21 @@ export interface ILang {
     objects_detected: string;
     please_enter_dpi: string;
     preview: {
-      stopping_after_photo: string;
-      stop_after_photo: string;
-      capturing_photo_count: string;
       adjust: string;
       adjust_height_tooltip: string;
       already_performed_auto_focus: string;
       camera_preview: string;
       capturing_image: string;
+      capturing_photo_count: string;
       enter_manually: string;
       getting_focal_distance: string;
+      job_in_progress: string;
       moving_to_preview_position: string;
+      open_dashboard: string;
       please_enter_height: string;
       please_focus_before_preview: string;
+      stop_after_photo: string;
+      stopping_after_photo: string;
       succeeded: string;
     };
     promark_disconnected: string;

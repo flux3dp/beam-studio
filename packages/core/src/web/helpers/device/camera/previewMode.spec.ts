@@ -1,0 +1,226 @@
+import DeviceConstants from '@core/app/constants/device-constants';
+import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+
+import { handlePreviewClick, setupPreviewMode } from './previewMode';
+
+const mockPopUp = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: (...args: any[]) => mockPopUp(...args),
+}));
+
+jest.mock('@core/app/actions/beambox/preview-mode-background-drawer', () => ({
+  clearBoundary: jest.fn(),
+  resetBoundary: jest.fn(),
+}));
+
+const mockController = {
+  checkDevice: jest.fn(),
+  end: jest.fn(),
+  isDrawing: false,
+  isFullArea: false,
+  isPreviewMode: false,
+  isStarting: false,
+  previewFullWorkarea: jest.fn(),
+  previewManager: null,
+  start: jest.fn(),
+  switchPreviewMode: jest.fn(),
+};
+
+jest.mock('@core/app/actions/beambox/preview-mode-controller', () => ({
+  get checkDevice() {
+    return mockController.checkDevice;
+  },
+  get isDrawing() {
+    return mockController.isDrawing;
+  },
+  get isPreviewMode() {
+    return mockController.isPreviewMode;
+  },
+  get isStarting() {
+    return mockController.isStarting;
+  },
+  get start() {
+    return mockController.start;
+  },
+}));
+
+jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({ useSelectTool: jest.fn() }));
+
+const mockGetWideAngleCameraData = jest.fn();
+
+jest.mock('@core/app/actions/camera/preview-helper/getWideAngleCameraData', () => ({
+  getWideAngleCameraData: (...args: any[]) => mockGetWideAngleCameraData(...args),
+}));
+
+const mockHandlePreviewSetupError = jest.fn();
+
+jest.mock(
+  '@core/app/actions/camera/preview-helper/handlePreviewSetupError',
+  () =>
+    (...args: any[]) =>
+      mockHandlePreviewSetupError(...args),
+);
+
+jest.mock('@core/app/components/tutorials/tutorialController', () => ({
+  getNextStepRequirement: () => null,
+  handleNextStep: jest.fn(),
+}));
+
+jest.mock('@core/app/stores/canvas/canvasStore', () => ({
+  useCanvasStore: { subscribe: jest.fn() },
+}));
+
+const mockSetMouseMode = jest.fn();
+
+jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({
+  setMouseMode: (...args: any[]) => mockSetMouseMode(...args),
+}));
+
+const mockGetLatestDeviceInfo = jest.fn();
+
+jest.mock('@core/helpers/api/discover', () => ({
+  discoverManager: { getLatestDeviceInfo: (...args: any[]) => mockGetLatestDeviceInfo(...args) },
+}));
+
+jest.mock('@core/helpers/device/fit-device-workarea-alert', () => jest.fn());
+
+const mockGetDevice = jest.fn();
+
+jest.mock(
+  '@core/helpers/device/get-device',
+  () =>
+    (...args: any[]) =>
+      mockGetDevice(...args),
+);
+
+jest.mock('@core/helpers/device-master', () => ({ getDeviceSetting: jest.fn() }));
+
+jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: () => false }));
+
+const mockDashboard = jest.fn();
+
+jest.mock(
+  './openDashboard',
+  () =>
+    (...args: any[]) =>
+      mockDashboard(...args),
+);
+
+const { status } = DeviceConstants;
+const makeDevice = (model: string, stId: number) =>
+  ({ model, name: 'My Machine', st_id: stId, uuid: `uuid-${model}` }) as any;
+
+/** answer the job notice with its button at `index` (0 OK, 1 Open Dashboard), or Esc when index is null */
+const answerNotice = (index: null | number) => {
+  mockPopUp.mockImplementationOnce((args) => {
+    if (index === null) args.onClose();
+    else args.buttons[index].onClick();
+  });
+};
+
+describe('test previewMode job-in-progress notice', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockController.isPreviewMode = false;
+    mockController.isStarting = false;
+    mockController.isDrawing = false;
+    mockGetLatestDeviceInfo.mockReturnValue(null);
+    mockGetWideAngleCameraData.mockResolvedValue({ canPreview: false, hasWideAngleCamera: false });
+    mockController.checkDevice.mockResolvedValue(false);
+    useCameraPreviewStore.setState({ pendingPreviewMode: undefined });
+  });
+
+  test.each([
+    ['RUNNING', status.RUNNING],
+    ['PAUSED_FROM_RUNNING', status.PAUSED_FROM_RUNNING],
+    ['PAUSING_FROM_STARTING', status.PAUSING_FROM_STARTING],
+  ])('handlePreviewClick shows the notice and stops when %s', async (_, stId) => {
+    const device = makeDevice('fbm1', stId);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    useCameraPreviewStore.setState({ pendingPreviewMode: 1 });
+    answerNotice(0);
+
+    expect(await handlePreviewClick()).toBe(false);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+    const { buttons, caption, message } = mockPopUp.mock.calls[0][0];
+
+    expect(caption).toBe('Camera Preview');
+    expect(message).toBe('Camera Preview is unavailable while a job is running or paused.');
+    expect(buttons.map(({ label }) => label)).toEqual(['OK', 'Open Dashboard']);
+    expect(buttons[0]).toMatchObject({ autoFocus: true, isDismiss: true, type: 'primary' });
+    expect(mockGetWideAngleCameraData).not.toHaveBeenCalled();
+    expect(mockController.checkDevice).not.toHaveBeenCalled();
+    expect(mockController.start).not.toHaveBeenCalled();
+    expect(mockDashboard).not.toHaveBeenCalled();
+    expect(mockSetMouseMode).toHaveBeenCalledWith('select');
+    expect(useCameraPreviewStore.getState().pendingPreviewMode).toBeUndefined();
+  });
+
+  test('uses the latest discovery status of the device', async () => {
+    const device = makeDevice('fbm1', status.IDLE);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    mockGetLatestDeviceInfo.mockReturnValue({ ...device, st_id: status.PAUSED });
+    answerNotice(null);
+
+    expect(await handlePreviewClick()).toBe(false);
+    expect(mockGetLatestDeviceInfo).toHaveBeenCalledWith('uuid-fbm1');
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockGetWideAngleCameraData).not.toHaveBeenCalled();
+  });
+
+  test('Open Dashboard opens the dashboard for the device and takes no photo', async () => {
+    const device = makeDevice('fbm2', status.RUNNING);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    answerNotice(1);
+
+    expect(await handlePreviewClick()).toBe(false);
+    expect(mockDashboard).toHaveBeenCalledWith(device);
+    expect(mockController.checkDevice).not.toHaveBeenCalled();
+    expect(mockController.start).not.toHaveBeenCalled();
+  });
+
+  test('an idle region-first machine proceeds as before', async () => {
+    const device = makeDevice('fbm1', status.IDLE);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+
+    expect(await handlePreviewClick()).toBe(true);
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockGetWideAngleCameraData).toHaveBeenCalledWith(device);
+    expect(mockSetMouseMode).toHaveBeenCalledWith('pre_preview');
+  });
+
+  test('setupPreviewMode from a canvas gesture is blocked while a job runs', async () => {
+    const device = makeDevice('fbm1', status.RUNNING);
+    const callback = jest.fn();
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    answerNotice(0);
+
+    await setupPreviewMode({ callback, fromCanvas: true });
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockController.checkDevice).not.toHaveBeenCalled();
+    expect(callback).not.toHaveBeenCalled();
+    expect(mockSetMouseMode).toHaveBeenCalledWith('select');
+
+    // the guard was released: the next request runs again
+    mockGetDevice.mockResolvedValue({ device: makeDevice('fbm1', status.IDLE), isWorkareaMatched: true });
+    await setupPreviewMode({ fromCanvas: true });
+    expect(mockController.checkDevice).toHaveBeenCalledTimes(1);
+  });
+
+  test('setupPreviewMode without fromCanvas keeps its current behaviour', async () => {
+    const device = makeDevice('fbm1', status.RUNNING);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+
+    await setupPreviewMode();
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockController.checkDevice).toHaveBeenCalledWith(device);
+  });
+});
