@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Riprova',
     save: 'Salva',
     stop: 'Interrompi',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'ATTENZIONE',
     yes: 'Sì',
   },

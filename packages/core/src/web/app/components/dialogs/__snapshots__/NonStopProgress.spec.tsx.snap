@@ -39,9 +39,14 @@ exports[`test NonStopProgress should render correctly 1`] = `
                     </div>
                   </div>
                   <div
-                    class="caption"
+                    aria-live="polite"
+                    role="status"
                   >
-                    Hello World
+                    <div
+                      class="caption"
+                    >
+                      Hello World
+                    </div>
                   </div>
                 </div>
               </div>

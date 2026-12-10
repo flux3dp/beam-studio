@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 
 import type { IProgressDialog } from '@core/interfaces/IProgress';
 
@@ -17,6 +17,7 @@ jest.mock('@core/app/contexts/AlertProgressContext', () => ({
 jest.mock('@core/helpers/useI18n', () => () => ({
   alert: {
     cancel: 'Cancel',
+    taking_longer_than_usual: 'This is taking longer than usual…',
   },
 }));
 
@@ -39,5 +40,33 @@ describe('test NonStopProgress', () => {
     const { baseElement } = render(<NonStopProgress data={mockData as IProgressDialog} />);
 
     expect(baseElement).toMatchSnapshot();
+  });
+
+  describe('slow hint', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('should show the hint after 10 seconds', () => {
+      const { queryByText } = render(<NonStopProgress data={{ ...mockData, timeout: undefined } as IProgressDialog} />);
+
+      act(() => jest.advanceTimersByTime(9999));
+      expect(queryByText('This is taking longer than usual…')).not.toBeInTheDocument();
+
+      act(() => jest.advanceTimersByTime(1));
+      expect(queryByText('This is taking longer than usual…')).toBeInTheDocument();
+      expect(queryByText('This is taking longer than usual…').parentElement).toHaveAttribute('aria-live', 'polite');
+    });
+
+    it('should clear the timer on unmount', () => {
+      const { unmount } = render(<NonStopProgress data={{ ...mockData, timeout: undefined } as IProgressDialog} />);
+
+      unmount();
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });

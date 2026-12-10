@@ -24,6 +24,7 @@ export interface ILang {
     retry: string;
     save: string;
     stop: string;
+    taking_longer_than_usual: string;
     warning: string;
     yes: string;
   };

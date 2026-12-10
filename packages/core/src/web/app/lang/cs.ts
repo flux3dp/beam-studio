@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Opakovat',
     save: 'Uložit',
     stop: 'Zastavit',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'VAROVÁNÍ',
     yes: 'Ano',
   },

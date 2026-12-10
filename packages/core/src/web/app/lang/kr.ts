@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: '재시도',
     save: '저장',
     stop: '정지',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: '경고',
     yes: '예',
   },

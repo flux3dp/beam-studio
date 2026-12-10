@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Επανάληψη',
     save: 'Αποθήκευση',
     stop: 'Σταματήστε',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'ΠΡΟΕΙΔΟΠΟΙΗΣΗ',
     yes: 'Ναι',
   },
