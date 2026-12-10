@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft, awaiting product-owner review |
+| Status | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Built: the catalog, Welcome > Templates and Elements > Templates with the machine examples that ship today, the shared detail view, the independent project launch (new desktop tab, new browser tab, Welcome hand-off) and the catalog publication check. Not built: the two authored pilot templates (Leaf bookmark, Geometric gift tag), which need artwork rights and a machine QA sign-off per model and material; the catalog takes them as data (see Implementation status). |
 | Author | Product design (Codex, UI/UX designer role) |
 | Created | 2026-12-10 |
 | Target product | Beam Studio Welcome and 2D editor, Electron and web including phone |
 | Owner area | Welcome, Elements and FLUX design content, with application engineering and machine QA |
-| Related code | `packages/core/src/web/app/pages/Welcome.tsx`, `packages/core/src/web/app/components/welcome/StartSection.tsx`, `packages/core/src/web/helpers/menubar/exampleFiles.ts`, `packages/core/src/web/app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, `apps/app/public/examples/` |
+| Related code | `packages/core/src/web/app/pages/Welcome.tsx`, `packages/core/src/web/app/components/welcome/StartSection.tsx`, `packages/core/src/web/helpers/menubar/exampleFiles.ts`, `packages/core/src/web/app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, `apps/app/public/examples/`; built: `packages/core/src/web/helpers/projectTemplates/` (catalog, launch, open, publication check), `packages/core/src/web/app/components/ProjectTemplates/` (browser, list, card, detail, Welcome and drawer entries), `packages/core/src/web/app/components/dialogs/ElementPanel/SectionTabs.tsx` |
 | Source finding(s) | [40-M1, Elements](../../uiux_analytics/40-elements-library.md), [10-M1, Welcome](../../uiux_analytics/10-welcome-page.md), [21-6, menus](../../uiux_analytics/21-main-menu-and-shortcuts.md), [81-4(a), opportunities](../../uiux_analytics/81-missing-features-and-opportunities.md), [implementation index](../../uiux_analytics/00-all-findings.md) |
 | Companion PRDs | [Beginner generators](beginner-generators.md) for parameterized artwork, [Favorites and My Assets](favorites-and-my-assets.md) for personal artwork in the same drawer |
 | External repos | None for a bundled catalog. Content design and physical validation are release dependencies. |
@@ -94,10 +94,13 @@ In `apps/app/public/examples/badge.bvg` the actual layer titles are Cutting and 
 | `app/components/beambox/SvgEditor/SvgEditor.tsx`, consume explicit gallery launch on fresh web entry | `app/pages/Beambox.tsx` — ordinary editor startup, explicit file handoff and reload recovery keep their precedence. Consume a gallery launch once after initialization. |
 | `helpers/fileImportHelper.ts`, tab handoff | `apps/app/src/implementations/recentMenuUpdater.ts` — an existing desktop recent opened from Welcome still reaches another tab. |
 | `interfaces/ILang.ts` and `app/lang/*.ts` | `app/lang/createI18n.ts` — existing menu and example labels resolve in all supported locales. |
+| `helpers/menubar/exampleFiles.ts`, optional `{ workarea }` on `loadExampleFile` (built 2026-12-10) | `app/components/welcome/StartSection.tsx` — Open an Example still opens the preference model's starter in one activation. `helpers/menubar/AbstractMenu.ts` — File > Examples still resolves the file against the document's work area, keeps its retry and its names. `helpers/fileImportHelper.ts` — an `example` request still opens unchanged. Without the option nothing changes; with it, the work area changes only once the bytes have arrived. |
+| `app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, optional `sections` (built 2026-12-10) | `app/widgets/ElementPicker/index.tsx` passes none: no tabs, the existing DOM and snapshots unchanged. |
+| `app/pages/Welcome.tsx` snapshots | `app/pages/__snapshots__/Welcome.spec.tsx.snap` gains the Templates menu item only. |
 
-For web startup, evaluate an explicit gallery request alongside the existing pending-file handoff. A valid explicit request takes precedence over a draft suggestion, and a stale request never deletes a draft.
+For web startup, evaluate an explicit gallery request alongside the existing pending-file handoff. A valid explicit request takes precedence over a draft suggestion, and a stale request never deletes a draft. As built, `SvgEditor.tsx` turns the address request into `window.importingFile` (`takeTemplateLaunchFromLocation`) right before the existing hand-off runs, so whatever decides on a draft suggestion at editor start can treat both the same way; the request never touches stored drafts.
 
-The catalog supplies its own metadata, loading and UI. Reuse `getStarterExampleKey`, `getExampleLabel` and the ordinary scene reader as consumers. No changes are required to legacy source files, native File menus, machine dispatch or the generator dialogs.
+The catalog supplies its own metadata, loading and UI. Reuse `getStarterExampleKey`, `getExampleLabel` and the ordinary scene reader as consumers. No changes are required to legacy source files, native File menus, machine dispatch or the generator dialogs. As built, the one change to an existing helper is the optional work area of `loadExampleFile`, listed above; the example files and the File menu are untouched.
 
 ## Design
 
@@ -190,12 +193,31 @@ Use the shared assets copy already configured in `apps/app/webpack.config.js` an
 
 ## Open decisions
 
-1. **Content capacity.** Fund two pilot subjects on beamo/Beambox II, or commission the audit's 20–30 at once. Recommend two, adding only combinations with signed-off samples. A late expansion affects localization, previews, physical tests and release size.
-2. **Publication owner.** Give FLUX content design responsibility for the manifest and require machine QA sign-off per variant, or give one team both duties. Recommend named content and QA owners. Delaying assignment leaves no one accountable for retesting revised stock or files.
+1. **Content capacity.** Fund two pilot subjects on beamo/Beambox II, or commission the audit's 20–30 at once. Recommend two, adding only combinations with signed-off samples. A late expansion affects localization, previews, physical tests and release size. Still open: engineering built a catalog that takes any number of variants as data; no subject is funded or drawn yet.
+2. **Publication owner.** Give FLUX content design responsibility for the manifest and require machine QA sign-off per variant, or give one team both duties. Recommend named content and QA owners. Delaying assignment leaves no one accountable for retesting revised stock or files. Still open: the manifest records a maintainer and a QA sign-off per variant, but who fills them is not decided.
+3. ~~**Where a web launch request travels.**~~ Built 2026-12-10; the product owner has not confirmed it yet. In the editor hash (`#/studio/beambox?template-example=…&template-workarea=…`, or `template-id`/`template-revision`/`template-variant`), taken and removed with `history.replaceState` when the editor starts, before any exact-hash check runs. Not in the page query: the web service worker precaches the bare page URL only, so a query string would break an offline launch.
+4. ~~**Geometry mismatch in the publication check.**~~ Built 2026-12-10; the product owner has not confirmed it yet. The check compares the card's finished size with QA's measured sample (±0.5 mm) and requires a layer for every operation on the card. Reading bounds out of the scene itself is left to QA's card/detail/canvas comparison in P4.1.
+5. ~~**Desktop tab limit.**~~ Built 2026-12-10; the product owner has not confirmed it yet. The detail view says "Tab count limit reached" in place, instead of the generic alert `checkTabCount` raises, and keeps the detail open.
 
 ## Risks & follow-ups
 
 No cut, stock, module compatibility, content rights, staffing or live example URL was verified for the proposed items. A store integration would separately need catalog/search, entitlement verification, licensed download and revocation from Design Market. There is no such dependency in this release. If trial participants need a size or name field before opening the file, route that evidence to the beginner generator brief.
+
+## Implementation status (2026-12-10)
+
+| Item | State | Where |
+| --- | --- | --- |
+| Catalog: machine examples from `getStarterExampleKey`, authored variants by model, launch request resolution that fails closed | Built | `helpers/projectTemplates/catalog.ts`, `catalog.spec.ts` |
+| Publication check (draft, missing thumbnail/source, duplicate id, unsupported operation, size mismatch, changed bytes, no sign-off, external references) | Built; runs on the shipped catalog in `catalog.spec.ts` | `helpers/projectTemplates/validateCatalog.ts`, `validateCatalog.spec.ts` |
+| Welcome > Templates (after My Cloud), model filter, cards, detail, Open example | Built | `app/components/ProjectTemplates/`, `TemplateBrowser.spec.tsx`, `entryPoints.spec.tsx`, `app/pages/Welcome.spec.tsx` |
+| Elements > Icons / Templates tabs on the canvas drawer and the phone sheet; none in the generators' picker or an inner engraving document | Built | `ElementPanel/SectionTabs.tsx`, `ElementPanelContent.spec.tsx`, `ElementPanel.spec.tsx`, `SectionTabs.spec.tsx`, `widgets/ElementPicker/index.spec.tsx` |
+| Launch: Welcome hand-off (web same tab, desktop new tab), editor → new desktop tab with tab-count guard, editor → new browser tab with blocked-tab message, double-activation guard | Built | `helpers/projectTemplates/launch.ts`, `launch.spec.ts` |
+| Destination: resolve again, set the selected work area once the bytes are in, fresh named copy without path or cloud link; authored scenes checked against their checksum | Built | `helpers/projectTemplates/openTemplate.ts`, `openTemplate.spec.ts`, `helpers/menubar/exampleFiles.spec.ts`, `helpers/fileImportHelper.spec.ts` |
+| Leaf bookmark and Geometric gift tag artwork, thumbnails, `project_templates.items` titles, QA sign-offs | Not built: needs artwork rights and a physical test per model/material | add entries to `projectTemplates` in `catalog.ts` and files to `packages/core/src/web/assets/assets/project-templates/` |
+| Reserved loading rows, "This project isn't available offline yet." | Not built: the catalog is bundled and synchronous, so nothing loads; machine examples keep their existing download path and retry alert | — |
+| Moderated trial (rollout step 3) | Not built: product research | — |
+
+Acceptance criteria that need the authored pilot (P1.1–P1.3, P2.1–P2.2 as written, P4.1) can only be checked once a variant ships; their machine-example counterparts (P1.4, P2.3–P2.4, P3, P4.2–P4.3 through the check) are covered by the specs above.
 
 ## Test plan
 
