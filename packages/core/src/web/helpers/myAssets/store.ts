@@ -135,9 +135,7 @@ export const toggleFavorite = (target: FavoriteTarget): boolean => {
 export const removeFavorite = (favorite: FavoriteRecord): void => {
   const target: FavoriteTarget = favorite.kind === 'builtin' ? favorite : { id: favorite.id, kind: 'np' };
   const favorites = readFavorites();
-  const next = favorites.filter(
-    (item) => !matches(item, target, favorite.kind === 'np' ? favorite.bucket : null),
-  );
+  const next = favorites.filter((item) => !matches(item, target, favorite.kind === 'np' ? favorite.bucket : null));
 
   writeFavorites(next);
   useMyAssetsStore.setState({ favorites: next });

@@ -6,7 +6,7 @@
  */
 import NS from '@core/app/constants/namespaces';
 
-const SHAPE_ATTRIBUTES: Record<string, readonly string[]> = {
+const SHAPE_ATTRIBUTES: Record<string, ReadonlyArray<string>> = {
   circle: ['cx', 'cy', 'r'],
   ellipse: ['cx', 'cy', 'rx', 'ry'],
   g: [],
@@ -50,7 +50,12 @@ const PRESENTATION_VALIDATORS: Record<string, (value: string) => boolean> = {
   'fill-rule': (value) => /^(nonzero|evenodd)$/.test(value),
   opacity: isNumber,
   stroke: (value) => COLOR.test(value.trim()),
-  'stroke-dasharray': (value) => value === 'none' || value.split(/[\s,]+/).filter(Boolean).every(isNumber),
+  'stroke-dasharray': (value) =>
+    value === 'none' ||
+    value
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .every(isNumber),
   'stroke-dashoffset': isNumber,
   'stroke-linecap': (value) => /^(butt|round|square)$/.test(value),
   'stroke-linejoin': (value) => /^(miter|round|bevel|arcs|miter-clip)$/.test(value),
@@ -64,7 +69,12 @@ const PRESENTATION_VALIDATORS: Record<string, (value: string) => boolean> = {
 const GEOMETRY_VALIDATORS: Record<string, (value: string) => boolean> = {
   // path commands and numbers only: no NaN, no Infinity, no references
   d: (value) => /^[MmZzLlHhVvCcSsQqTtAa\d\s.,eE+-]*$/.test(value) && /\d/.test(value),
-  points: (value) => /^[\d\s.,eE+-]*$/.test(value) && value.split(/[\s,]+/).filter(Boolean).every(isNumber),
+  points: (value) =>
+    /^[\d\s.,eE+-]*$/.test(value) &&
+    value
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .every(isNumber),
 };
 
 const isValidAttribute = (tag: string, name: string, value: string): boolean => {

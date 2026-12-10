@@ -31,7 +31,12 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
 
 const mockPlaceNewContent = jest.fn();
 
-jest.mock('@core/app/svgedit/operations/placeNewContent', () => (...args: any[]) => mockPlaceNewContent(...args));
+jest.mock(
+  '@core/app/svgedit/operations/placeNewContent',
+  () =>
+    (...args: any[]) =>
+      mockPlaceNewContent(...args),
+);
 
 const mockSelectOnly = jest.fn();
 
@@ -40,7 +45,12 @@ jest.mock('@core/app/svgedit/workarea', () => ({ height: 2100, width: 3000 }));
 
 const mockUpdateElementColor = jest.fn();
 
-jest.mock('@core/helpers/color/updateElementColor', () => (...args: any[]) => mockUpdateElementColor(...args));
+jest.mock(
+  '@core/helpers/color/updateElementColor',
+  () =>
+    (...args: any[]) =>
+      mockUpdateElementColor(...args),
+);
 
 let mockNextId = 0;
 

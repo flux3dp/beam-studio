@@ -14,7 +14,12 @@ jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => 
 
 const mockImportIcon = jest.fn();
 
-jest.mock('../Element/importIcon', () => (...args: any[]) => mockImportIcon(...args));
+jest.mock(
+  '../Element/importIcon',
+  () =>
+    (...args: any[]) =>
+      mockImportIcon(...args),
+);
 
 const mockImportElementToCanvas = jest.fn();
 
@@ -76,7 +81,9 @@ let mockHistoryIcons: any[] = [];
 const renderMyAssets = () =>
   render(
     <ElementPanelContext
-      value={{ addToHistory: mockAddToHistory, historyIcons: mockHistoryIcons, selectElement: mockSelectElement } as any}
+      value={
+        { addToHistory: mockAddToHistory, historyIcons: mockHistoryIcons, selectElement: mockSelectElement } as any
+      }
     >
       <ElementLibraryContext value={{ insertAsset: mockInsertAsset } as any}>
         <MyAssets />
@@ -116,7 +123,10 @@ describe('My Assets: favorites', () => {
 
     expect(mockSelectElement).toHaveBeenCalledWith('basic/icon-circle', expect.any(Function));
     expect(mockImportElementToCanvas).toHaveBeenCalledWith('basic/icon-circle', { coveredBy: null });
-    expect(mockAddToHistory).toHaveBeenCalledWith({ path: { fileName: 'icon-circle', folder: 'basic' }, type: 'builtin' });
+    expect(mockAddToHistory).toHaveBeenCalledWith({
+      path: { fileName: 'icon-circle', folder: 'basic' },
+      type: 'builtin',
+    });
   });
 
   test('a failed insert keeps the row, says so, offers Retry and touches no history', async () => {
@@ -176,7 +186,10 @@ describe('My Assets: favorites', () => {
   test('Clear library asks first and removes everything of this profile, hidden references included', async () => {
     localStorage.setItem(
       FAVORITES_STORAGE_KEY,
-      JSON.stringify([builtin('basic/icon-circle'), { addedAt: 1, bucket: 'someone-else', id: '7', kind: 'np', version: 1 }]),
+      JSON.stringify([
+        builtin('basic/icon-circle'),
+        { addedAt: 1, bucket: 'someone-else', id: '7', kind: 'np', version: 1 },
+      ]),
     );
     localStorage.setItem('elements-history', '[]');
 
@@ -269,7 +282,9 @@ describe('My Assets: saved artwork', () => {
   const group = document.createElementNS(SVG, 'g');
 
   const select = (element: Element | null) =>
-    act(() => useSelectedElementStore.setState({ selectedElement: element, selectedElements: element ? [element] : [] }));
+    act(() =>
+      useSelectedElementStore.setState({ selectedElement: element, selectedElements: element ? [element] : [] }),
+    );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -511,7 +526,8 @@ describe('My Assets: online favorites', () => {
       eventEmitterFactory.createEventEmitter('flux-id').emit('update-user', user);
     });
 
-  const setOnline = (onLine: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, value: onLine });
+  const setOnline = (onLine: boolean) =>
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: onLine });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -555,7 +571,11 @@ describe('My Assets: online favorites', () => {
     });
 
     expect(mockImportElementToCanvas).toHaveBeenCalledTimes(1);
-    expect(mockImportElementToCanvas).toHaveBeenCalledWith('np/12345', { coveredBy: null }, { authorize: expect.any(Function) });
+    expect(mockImportElementToCanvas).toHaveBeenCalledWith(
+      'np/12345',
+      { coveredBy: null },
+      { authorize: expect.any(Function) },
+    );
     expect(mockImportElementToCanvas.mock.calls[0][2].authorize()).toBe(true);
     expect(mockAddToHistory).toHaveBeenCalledWith(mockHistoryIcons[0]);
     mockHistoryIcons = [];

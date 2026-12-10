@@ -86,11 +86,12 @@ const MyAssets = (): ReactNode => {
   const [announcement, setAnnouncement] = useState('');
   const insertingRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const pendingFocusRef = useRef<{ index: number; list: ListName } | null>(null);
+  const pendingFocusRef = useRef<null | { index: number; list: ListName }>(null);
   const [saving, setSaving] = useState<null | { defaultName: string; snapshot: SelectionSnapshot }>(null);
   const [saveIssue, setSaveIssue] = useState<null | SelectionIssue>(null);
   const selectedElement = useSelectedElementStore((state) => state.selectedElement);
   const selectedElements = useSelectedElementStore((state) => state.selectedElements);
+
   // re-render when the work area changes: oversize artwork waits for a larger one
   useDocumentStore((state) => state.workarea);
 
@@ -108,7 +109,7 @@ const MyAssets = (): ReactNode => {
   }, []);
 
   const announce = useCallback((text: string) => {
-    setAnnouncement((previous) => (previous === text ? `${text} ` : text));
+    setAnnouncement((previous) => (previous === text ? `${text}\u00A0` : text));
   }, []);
 
   const setRowError = (key: string, error: null | RowError) =>
@@ -137,7 +138,8 @@ const MyAssets = (): ReactNode => {
 
     const list = containerRef.current?.querySelector(`[data-list="${pending.list}"]`);
     const rows = Array.from(list?.querySelectorAll<HTMLElement>('[data-asset-row]') ?? []);
-    const target = rows[pending.index] ?? containerRef.current?.querySelector<HTMLElement>(`#my-assets-${pending.list}`);
+    const target =
+      rows[pending.index] ?? containerRef.current?.querySelector<HTMLElement>(`#my-assets-${pending.list}`);
 
     target?.focus();
   }, [favorites, artwork]);
@@ -255,7 +257,9 @@ const MyAssets = (): ReactNode => {
   const removeSaved = async (record: ArtworkRecord, index: number) => {
     const key = `asset/${record.id}`;
 
-    if (!(await confirmDestructive({ caption: sprintf(lang.remove_confirm, record.name), confirmLabel: lang.remove }))) {
+    if (
+      !(await confirmDestructive({ caption: sprintf(lang.remove_confirm, record.name), confirmLabel: lang.remove }))
+    ) {
       return;
     }
 

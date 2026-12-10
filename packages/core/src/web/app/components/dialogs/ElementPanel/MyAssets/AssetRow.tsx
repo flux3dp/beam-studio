@@ -59,7 +59,13 @@ const AssetRow = ({ blockedReason, error, meta, name, onInsert, onRemove, thumbn
           </span>
         )}
       </button>
-      <Button aria-label={sprintf(lang.remove_named, name)} className={styles['row-remove']} onClick={onRemove} size="small" type="text">
+      <Button
+        aria-label={sprintf(lang.remove_named, name)}
+        className={styles['row-remove']}
+        onClick={onRemove}
+        size="small"
+        type="text"
+      >
         {lang.remove}
       </Button>
       <span className={styles['visually-hidden']} id={detailId}>

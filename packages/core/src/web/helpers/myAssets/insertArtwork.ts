@@ -13,8 +13,8 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
-import { isUsableLaserLayer } from './layers';
 import { parseFragment } from './fragment';
+import { isUsableLaserLayer } from './layers';
 import type { ArtworkBounds, ArtworkRecord } from './types';
 
 let svgCanvas: ISVGCanvas;

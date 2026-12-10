@@ -54,7 +54,9 @@ describe('Save selection capture', () => {
     });
 
     test('accepts shapes and groups on one visible, unlocked laser layer', () => {
-      setCanvas(`<g class="layer" data-name="L"><g id="g"><path d="M0 0L1 1"/><ellipse rx="1" ry="1"/></g><rect id="r"/></g>`);
+      setCanvas(
+        `<g class="layer" data-name="L"><g id="g"><path d="M0 0L1 1"/><ellipse rx="1" ry="1"/></g><rect id="r"/></g>`,
+      );
 
       expect(checkSelection([byId('g')])).toBeNull();
       expect(checkSelection([byId('g'), byId('r')])).toBeNull();
@@ -63,7 +65,10 @@ describe('Save selection capture', () => {
     test.each([
       ['the shape itself', '<g class="layer" data-name="L"><path id="x" data-np="1" d="M0 0L1 1"/></g>'],
       ['an ancestor group', '<g class="layer" data-name="L"><g data-np="1"><path id="x" d="M0 0L1 1"/></g></g>'],
-      ['a descendant (a disassembled icon in a group)', '<g class="layer" data-name="L"><g id="x"><path data-np="1" d="M0 0L1 1"/></g></g>'],
+      [
+        'a descendant (a disassembled icon in a group)',
+        '<g class="layer" data-name="L"><g id="x"><path data-np="1" d="M0 0L1 1"/></g></g>',
+      ],
     ])('refuses protected artwork marked on %s', (_, markup) => {
       setCanvas(markup);
 
@@ -117,8 +122,7 @@ describe('Save selection capture', () => {
       expect(result).toEqual({
         snapshot: {
           bounds: { height: 180, width: 350, x: 100, y: 200 },
-          markup:
-            `<g xmlns="${SVG}"><path d="M0 0H350V180H0Z M100 50V130H250V50Z" fill-rule="evenodd" fill="#333" transform="rotate(15 175 90)"/></g>`,
+          markup: `<g xmlns="${SVG}"><path d="M0 0H350V180H0Z M100 50V130H250V50Z" fill-rule="evenodd" fill="#333" transform="rotate(15 175 90)"/></g>`,
         },
       });
       expect(mockGetBBox).toHaveBeenCalledWith(byId('seal'), { ignoreRotation: false });

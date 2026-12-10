@@ -28,4 +28,3 @@ export interface ElementLibraryContextType {
  * provider: null there means no choose-favorites mode and no My Assets.
  */
 export const ElementLibraryContext = createContext<ElementLibraryContextType | null>(null);
-

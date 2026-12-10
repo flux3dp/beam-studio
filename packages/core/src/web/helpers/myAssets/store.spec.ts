@@ -159,11 +159,12 @@ describe('My Assets store: saved artwork', () => {
 
   test('saves under a trimmed, normalized name, newest first', () => {
     saveArtwork({ bounds, markup, name: 'Shop seal' });
+
     // "é" typed as e + combining accent is stored composed
     const second = saveArtwork({ bounds, markup, name: '  Cafe\u0301 logo ' });
 
-    expect(second).toMatchObject({ bounds, markup, name: 'Caf\u00e9 logo', nameKey: 'caf\u00e9 logo', version: 1 });
-    expect(readArtwork().map(({ name }) => name)).toEqual(['Caf\u00e9 logo', 'Shop seal']);
+    expect(second).toMatchObject({ bounds, markup, name: 'Caf\u00E9 logo', nameKey: 'caf\u00E9 logo', version: 1 });
+    expect(readArtwork().map(({ name }) => name)).toEqual(['Caf\u00E9 logo', 'Shop seal']);
     expect(useMyAssetsStore.getState().artwork).toHaveLength(2);
     expect(second.id).toMatch(/^[\da-f]{32}$/);
   });
@@ -183,7 +184,9 @@ describe('My Assets store: saved artwork', () => {
     // this tab has not seen the other tab's save
     writeArtwork([{ bounds, createdAt: 1, id: 'other', markup, name: 'Logo', nameKey: 'logo', version: 1 }]);
 
-    expect(() => saveArtwork({ bounds, markup, name: 'logo' })).toThrow(expect.objectContaining({ code: 'name_taken' }));
+    expect(() => saveArtwork({ bounds, markup, name: 'logo' })).toThrow(
+      expect.objectContaining({ code: 'name_taken' }),
+    );
   });
 
   test.each([
@@ -223,7 +226,9 @@ describe('My Assets store: saved artwork', () => {
       throw new DOMException('full', 'QuotaExceededError');
     });
 
-    expect(() => saveArtwork({ bounds, markup, name: 'Shop seal' })).toThrow(expect.objectContaining({ code: 'quota' }));
+    expect(() => saveArtwork({ bounds, markup, name: 'Shop seal' })).toThrow(
+      expect.objectContaining({ code: 'quota' }),
+    );
     expect(readArtwork()).toEqual([]);
     expect(useMyAssetsStore.getState().artwork).toEqual([]);
 
@@ -280,7 +285,13 @@ describe('My Assets store: online favorites', () => {
 
     expect(getNPIconByID).not.toHaveBeenCalled();
     expect(readFavorites()).toEqual([
-      { addedAt: expect.any(Number), bucket: expect.stringMatching(/^[\da-f]{16}$/), id: '12345', kind: 'np', version: 1 },
+      {
+        addedAt: expect.any(Number),
+        bucket: expect.stringMatching(/^[\da-f]{16}$/),
+        id: '12345',
+        kind: 'np',
+        version: 1,
+      },
     ]);
     expect(JSON.stringify(localStorage)).not.toContain('example.test');
   });

@@ -68,6 +68,7 @@ export class LibraryError extends Error {
 
   constructor(code: LibraryErrorCode) {
     super(`My Assets library: ${code}`);
+    this.name = 'LibraryError';
     this.code = code;
   }
 }

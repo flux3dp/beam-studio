@@ -4,7 +4,13 @@ import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
-import { favoriteTileKey, loadLibrary, selectVisibleFavorites, toggleFavorite, useMyAssetsStore } from '@core/helpers/myAssets/store';
+import {
+  favoriteTileKey,
+  loadLibrary,
+  selectVisibleFavorites,
+  toggleFavorite,
+  useMyAssetsStore,
+} from '@core/helpers/myAssets/store';
 import type { FavoriteTarget } from '@core/helpers/myAssets/types';
 import { LibraryError } from '@core/helpers/myAssets/types';
 import useI18n from '@core/helpers/useI18n';
