@@ -31,6 +31,15 @@ exports[`test MultiColorOptions mobile should render correctly 1`] = `
       Color
     </p>
     <button
+      aria-label="Back"
+      class="back"
+      type="button"
+    >
+      <svgr-url
+        aria-hidden=""
+      />
+    </button>
+    <button
       type="button"
     >
       onClose

@@ -55,6 +55,14 @@
       line-height: 16px;
       height: 16px;
       margin: 0 6px;
+
+      // icon buttons (depth-mode power, channel adjustment): no native button look
+      &:is(button) {
+        padding: 0;
+        border: none;
+        background: none;
+        color: inherit;
+      }
     }
   }
 

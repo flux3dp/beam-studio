@@ -93,7 +93,8 @@ const SvgEditor = (): ReactNode => {
         </div>
         <div className={styles['invisible-tools']}>
           <div id="tool_import" style={{ display: 'none' }} />
-          <input id="text" size={32} type="text" />
+          {/* focused by text editing (textactions); kept out of the Tab order so Tab never lands off-screen */}
+          <input id="text" size={32} tabIndex={-1} type="text" />
         </div>
 
         {mode !== CanvasMode.PathPreview && (

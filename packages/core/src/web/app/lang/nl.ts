@@ -1023,6 +1023,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Verdeel',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Spiegelen',
         group: 'Groep',
         hdist: 'Horizontaal verdelen',
@@ -3448,6 +3449,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Time-out opgetreden bij het starten van de voorbeeldmodus. Start uw machine of Beam Studio opnieuw op. Als deze fout zich blijft voordoen, volg dan <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">deze handleiding</a>.',
       variable_text_warning: 'Deze taak bevat variabele tekst. Het systeem zal eerst de variabele tekst graveren en volgt niet de laagvolgorde.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Huidige machine: %s (klik om te wisselen)',
     frame_task: 'Kadrering',
     hint: {
@@ -3658,6 +3660,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automatisch aanpassen aan venster',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Tab hernoemen',
     select_machine: 'Selecteer een machine',
     select_machine_tooltip: 'Kies de machine waarmee je wilt werken',

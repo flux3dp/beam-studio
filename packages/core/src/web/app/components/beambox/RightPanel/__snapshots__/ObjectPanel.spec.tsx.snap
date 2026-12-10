@@ -778,7 +778,13 @@ exports[`should render correctly no elements 1`] = `
   <div
     class="container"
     id="object-panel"
-  />
+  >
+    <p
+      class="empty-hint"
+    >
+      Select an object on the canvas to see its properties and actions.
+    </p>
+  </div>
 </div>
 `;
 

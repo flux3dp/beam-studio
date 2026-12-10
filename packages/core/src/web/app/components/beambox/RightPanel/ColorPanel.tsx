@@ -192,9 +192,14 @@ const ColorPanel = ({ elem }: Props): React.JSX.Element => {
     }
 
     return (
-      <div className={styles.back} onClick={() => endPreviewMode(EditStep.Color)}>
-        <OptionPanelIcons.Left />
-      </div>
+      <button
+        aria-label={lang.buttons.back}
+        className={styles.back}
+        onClick={() => endPreviewMode(EditStep.Color)}
+        type="button"
+      >
+        <OptionPanelIcons.Left aria-hidden />
+      </button>
     );
   };
 

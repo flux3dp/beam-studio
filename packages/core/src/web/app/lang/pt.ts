@@ -1023,6 +1023,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Distribuir',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Inverter',
         group: 'Grupo',
         hdist: 'Distribuição horizontal',
@@ -3448,6 +3449,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 O tempo limite ocorreu ao iniciar o modo de visualização. Reinicie seu computador ou o Beam Studio. Se este erro persistir, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">este guia</a>.',
       variable_text_warning: 'Este trabalho contém texto variável. O sistema priorizará a gravação do conteúdo de texto variável e não seguirá a ordem das camadas.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Máquina atual: %s (clique para trocar)',
     frame_task: 'Enquadramento',
     hint: {
@@ -3658,6 +3660,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Ajuste Automático à Janela',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Renomear aba',
     select_machine: 'Selecionar uma máquina',
     select_machine_tooltip: 'Escolha a máquina com a qual trabalhar',

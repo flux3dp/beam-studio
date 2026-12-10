@@ -61,9 +61,14 @@ const WhiteInkCheckbox = ({ type = 'default' }: Props): ReactNode => {
             <div className={styles.title}>{t.white_ink}</div>
           </Checkbox>
           {value > 0 && (
-            <div className={styles.setting} onClick={() => setShowModal(true)}>
-              <ConfigPanelIcons.Settings />
-            </div>
+            <button
+              aria-label={t.white_ink_settings}
+              className={styles.setting}
+              onClick={() => setShowModal(true)}
+              type="button"
+            >
+              <ConfigPanelIcons.Settings aria-hidden />
+            </button>
           )}
         </div>
       ) : (

@@ -67,7 +67,7 @@ describe('group tools', () => {
     cy.getElementTitle().should('have.text', 'Layer 1 > Group');
     cy.get('button#ungroup').click();
     cy.clickToolBtn('Cursor');
-    cy.contains('No Selection').should('exist');
+    cy.getElementTitle().should('not.exist');
     cy.get('#svg_1').should('have.attr', 'data-original-layer').and('eq', 'Layer 1');
     cy.get('#svg_2').should('have.attr', 'data-original-layer').and('eq', 'Layer 1');
     cy.get('#svg_3').should('have.attr', 'data-original-layer').and('eq', 'Layer 1');
@@ -87,7 +87,7 @@ describe('group tools', () => {
     cy.getElementTitle().should('have.text', 'Layer 3 > Group');
     cy.get('button#ungroup').click();
     cy.clickToolBtn('Cursor');
-    cy.contains('No Selection').should('exist');
+    cy.getElementTitle().should('not.exist');
     cy.get('#svg_1').should('have.attr', 'data-original-layer').and('eq', 'Layer 1');
     cy.get('#svg_2').should('have.attr', 'data-original-layer').and('eq', 'Layer 2');
     cy.get('#svg_3').should('have.attr', 'data-original-layer').and('eq', 'Layer 3');

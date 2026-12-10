@@ -1023,6 +1023,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Sebar',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Balik',
         group: 'Kelompok',
         hdist: 'Sebar Horizontal',
@@ -3448,6 +3449,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout telah terjadi saat memulai mode pratinjau. Harap mulai ulang mesin Anda atau Beam Studio. Jika kesalahan ini berlanjut, ikuti <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">panduan ini</a>.',
       variable_text_warning: 'Pekerjaan ini berisi teks variabel. Sistem akan memprioritaskan pengukiran isi teks variabel dan tidak mengikuti urutan lapisan.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Mesin saat ini: %s (klik untuk mengganti)',
     frame_task: 'Pembingkaian',
     hint: {
@@ -3658,6 +3660,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Otomatis Sesuaikan Ukuran Jendela',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Ganti nama tab',
     select_machine: 'Pilih mesin',
     select_machine_tooltip: 'Pilih mesin yang akan digunakan',

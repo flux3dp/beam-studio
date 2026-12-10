@@ -1023,6 +1023,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Fordel',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Vend',
         group: 'Gruppér',
         hdist: 'Fordel vandret',
@@ -3448,6 +3449,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout opstod ved start af forhåndsvisning. Genstart maskinen eller Beam Studio. Hvis fejlen fortsætter, se <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">denne vejledning</a>.',
       variable_text_warning: 'Dette job indeholder variabel tekst. Systemet vil prioritere gravering af den variable tekst og vil ikke følge lagrækkefølgen.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Aktuel maskine: %s (klik for at skifte)',
     frame_task: 'Indramning',
     hint: {
@@ -3658,6 +3660,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Auto tilpas til vinduestørrelse',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Omdøb fane',
     select_machine: 'Vælg en maskine',
     select_machine_tooltip: 'Vælg den maskine, du vil arbejde med',

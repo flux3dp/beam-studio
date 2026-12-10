@@ -1025,6 +1025,7 @@ export interface ILang {
           y2: string;
         };
         distribute: string;
+        empty_hint: string;
         flip: string;
         group: string;
         hdist: string;
@@ -3341,6 +3342,7 @@ export interface ILang {
       start_preview_timeout: string;
       variable_text_warning: string;
     };
+    close_tab: string;
     current_machine_tooltip: string;
     frame_task: string;
     hint: {
@@ -3551,6 +3553,7 @@ export interface ILang {
       zoom_to_selection: string;
       zoom_with_window: string;
     };
+    new_tab: string;
     rename_tab: string;
     select_machine: string;
     select_machine_tooltip: string;

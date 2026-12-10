@@ -1023,6 +1023,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Phân bố',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Lật',
         group: 'Nhóm',
         hdist: 'Phân bố theo chiều ngang',
@@ -3448,6 +3449,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Đã xảy ra lỗi khi bắt đầu chế độ xem trước. Vui lòng khởi động lại máy hoặc Beam Studio. Nếu lỗi này vẫn xảy ra, vui lòng làm theo <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">hướng dẫn này</a>.',
       variable_text_warning: 'Công việc này có chứa văn bản biến đổi. Hệ thống sẽ ưu tiên khắc nội dung văn bản biến đổi và không theo thứ tự lớp.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Máy hiện tại: %s (nhấp để chuyển)',
     frame_task: 'Đóng khung',
     hint: {
@@ -3658,6 +3660,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Tự động vừa với kích thước cửa sổ',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Đổi tên tab',
     select_machine: 'Chọn máy',
     select_machine_tooltip: 'Chọn máy để làm việc',

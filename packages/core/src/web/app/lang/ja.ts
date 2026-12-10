@@ -1023,6 +1023,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: '配置',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'フリップ',
         group: 'グループ化',
         hdist: '水平配置',
@@ -3448,6 +3449,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 プレビューモードの開始時にタイムアウトが発生しました。マシンまたはBeam Studioを再起動してください。このエラーが続く場合は、この<a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">ガイド</a>に従ってください。',
       variable_text_warning: 'このジョブには可変テキストが含まれています。システムは可変テキストの内容を優先的に彫刻し、レイヤーの順序には従いません。',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: '現在のマシン：%s（クリックで切り替え）',
     frame_task: 'フレーミング',
     hint: {
@@ -3658,6 +3660,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: '自動的にウィンドウサイズに合わせる',
     },
+    new_tab: 'New Tab',
     rename_tab: 'タブの名前を変更',
     select_machine: 'マシンの選択',
     select_machine_tooltip: '使用するマシンを選択',

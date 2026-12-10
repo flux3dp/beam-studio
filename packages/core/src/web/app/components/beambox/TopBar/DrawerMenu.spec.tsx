@@ -126,6 +126,15 @@ describe('DrawerMenu accessibility', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });
 
+  test('the trigger keeps its test id and its logo is decorative', () => {
+    render(<DrawerMenu />);
+
+    const trigger = screen.getByRole('button', { name: 'Main menu' });
+
+    expect(trigger).toBe(screen.getByTestId('drawer-menu-trigger'));
+    expect(trigger.querySelector('img')).toHaveAttribute('alt', '');
+  });
+
   test('rows are buttons, disabled ones are disabled, and the close button is named', () => {
     useMenuItemStatusStore.getState().disable(['DUPLICATE']);
     openDrawer();

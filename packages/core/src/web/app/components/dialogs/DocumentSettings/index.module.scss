@@ -95,6 +95,19 @@
         .icon {
           margin-left: 8px;
         }
+
+        // a settings gear that is a native button: looks like the bare icon it replaced
+        .icon-button {
+          display: inline-flex;
+          align-items: center;
+          margin-left: 8px;
+          padding: 0;
+          border: none;
+          background: none;
+          color: inherit;
+          font: inherit;
+          cursor: pointer;
+        }
       }
 
       .control {

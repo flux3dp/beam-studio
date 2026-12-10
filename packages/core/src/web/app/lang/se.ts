@@ -1023,6 +1023,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Distribuera',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Vänd',
         group: 'Gruppera',
         hdist: 'Distribuera horisontellt',
@@ -3448,6 +3449,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout uppstod när förhandsgranskningsläget startades. Starta om din dator eller Beam Studio. Om felet kvarstår, följ <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">denna guide</a>.',
       variable_text_warning: 'Det här jobbet innehåller variabel text. Systemet prioriterar att gravera den variabla texten och följer inte lagerordningen.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Aktuell maskin: %s (klicka för att byta)',
     frame_task: 'Bildkomposition',
     hint: {
@@ -3658,6 +3660,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Autoanpassa till fönster',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Byt namn på flik',
     select_machine: 'Välj en maskin',
     select_machine_tooltip: 'Välj maskinen du vill arbeta med',
