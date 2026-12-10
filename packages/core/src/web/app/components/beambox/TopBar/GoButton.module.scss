@@ -25,53 +25,71 @@
     }
   }
 
-  // Unavailable but still focusable and hoverable, so it can say why (DisabledReasonTooltip). The glyph and
-  // label fade instead of the whole button, so the keyboard focus ring keeps its full strength.
+  .icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    svg {
+      flex: none;
+    }
+  }
+
   &.disabled {
     pointer-events: auto;
     cursor: not-allowed;
     opacity: 1;
-
-    svg,
-    .label {
-      opacity: 0.2;
+    color: #a6a6a6;
+    &:focus-visible {
+      outline: 2px solid white;
+      outline-offset: -2px;
     }
   }
 
-  // Shown only on windows wide enough for it (below); narrower ones keep the bare play icon
   .label {
     display: none;
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  // 1024 px and wider: a filled blue button with its label, in every language (never wrapped or cut)
   @media screen and (min-width: 1024px) {
     & {
+      box-sizing: border-box;
+      flex: none;
+      width: 92px;
+      height: 30px;
+      justify-content: center;
       gap: 4px;
-      padding: 0 8px;
+      padding: 0 10px 0 6px;
       border-radius: 4px;
-      background-color: variables.$primary-blue;
+      background-color: variables.$job-button-yellow;
       color: variables.$primary-gray;
       opacity: 1;
     }
 
     &:hover:not(.disabled) {
-      background-color: variables.$primary-blue-hover;
+      background-color: #ffd45c;
     }
-
-    &:active:not(.disabled),
+    &:active:not(.disabled) {
+      background-color: #dba517;
+    }
     &:focus-visible:not(.disabled) {
-      background-color: variables.$primary-blue;
+      background-color: variables.$job-button-yellow;
+      outline: 2px solid white;
+      outline-offset: 0;
+      box-shadow: inset 0 0 0 2px variables.$primary-gray;
     }
 
-    // Same size and label as enabled, without the fill, faded like the other top-bar buttons (above)
     &.disabled {
-      background-color: transparent;
-      color: #ffffff;
+      background-color: #333;
     }
-
+    .icon {
+      width: 20px;
+    }
     .label {
       display: inline;
     }

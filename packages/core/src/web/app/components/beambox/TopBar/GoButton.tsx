@@ -82,7 +82,9 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
           title={isDisabled ? undefined : `${lang.tutorial.newInterface.start_work} (F2)`}
           type="button"
         >
-          <TopBarIcons.Go />
+          <span aria-hidden className={styles.icon}>
+            <TopBarIcons.Go />
+          </span>
           <span className={styles.label}>{lang.tutorial.newInterface.start_work}</span>
         </button>
       )}
