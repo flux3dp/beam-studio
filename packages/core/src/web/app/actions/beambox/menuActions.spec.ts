@@ -188,6 +188,12 @@ jest.mock('@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup', () =
   openMachineSetup: (...args: unknown[]) => mockOpenMachineSetup(...args),
 }));
 
+const mockOpenJobHistory = jest.fn();
+
+jest.mock('@core/app/components/JobHistory/open', () => ({
+  openJobHistory: (...args: unknown[]) => mockOpenJobHistory(...args),
+}));
+
 import menuActions from './menuActions';
 
 describe('export menu actions', () => {
@@ -272,6 +278,12 @@ describe('SELECT_ALL', () => {
     expect(execCommand).not.toHaveBeenCalled();
     expect(mockSelectAll).not.toHaveBeenCalled();
   });
+});
+
+test('WORK_MANAGER opens the job history of all machines', () => {
+  menuActions.WORK_MANAGER();
+
+  expect(mockOpenJobHistory).toHaveBeenCalledWith();
 });
 
 test('ZOOM_TO_SELECTION zooms to the selection', () => {

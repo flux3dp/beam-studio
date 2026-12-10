@@ -52,5 +52,19 @@ describe('useMenuData File menu', () => {
 
     expect(items.find((item) => item.id === 'OPEN')?.disabled).toBe(false);
     expect(items.find((item) => item.id === 'IMPORT')?.disabled).toBe(true);
+    // local job history needs no document, machine or account
+    expect(items.find((item) => item.id === 'WORK_MANAGER')?.disabled).toBe(false);
+  });
+
+  it('offers Work Manager… between Export and Preferences, on phones too', () => {
+    mockUseIsMobile.mockReturnValue(true);
+    useMenuItemStatusStore.setState({ disabledKeys: new Set() });
+
+    const { result } = renderHook(() => useMenuData());
+    const ids = getFileItems(result.current).map((item) => item.id ?? item.type);
+    const index = ids.indexOf('WORK_MANAGER');
+
+    expect(getFileItems(result.current)[index]).toMatchObject({ label: 'Work Manager…', type: 'item' });
+    expect(ids.slice(index - 2, index + 3)).toEqual(['EXPORT_TO', 'divider', 'WORK_MANAGER', 'divider', 'PREFERENCE']);
   });
 });

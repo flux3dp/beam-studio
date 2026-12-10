@@ -146,6 +146,7 @@ test('test beambox-preference', () => {
     use_ga_reorder: true,
     use_layer_color: true,
     vector_speed_constraint: true,
+    work_manager_max_files: 30,
     workarea: 'fbb1b',
     'workarea-annotation': {},
     zoom_with_window: false,

@@ -572,6 +572,9 @@ const useMenuData = (email?: string): MenuNode[] => {
         type: 'submenu',
       },
       divider,
+      // local job history: reachable without a machine or an account
+      { id: 'WORK_MANAGER', label: lang.job_history.work_manager_menu, type: 'item' },
+      divider,
       { hotkey: 'preferences', id: 'PREFERENCE', type: 'item' },
     ],
     label: menuCms.file,

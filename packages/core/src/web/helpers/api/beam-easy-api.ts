@@ -9,6 +9,7 @@ import { discoverManager } from '@core/helpers/api/discover';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import DeviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { stageDispatch } from '@core/helpers/job-history/capture';
 import { beginRun as beginMaintenanceRun } from '@core/helpers/maintenance/runTracker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -201,17 +202,27 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
     }
 
     let isSuc = false;
+    // job history records the start like any other; it never throws into it
+    const dispatch = await stageDispatch({
+      bytes: this.taskCodeBlob,
+      device: this.device,
+      kind: 'job',
+      name: '',
+      origin: 'api',
+    });
 
     try {
       await DeviceMaster.go(this.taskCodeBlob, (progress) => {
         this.emit('UPLOADING', { detail: { progress } });
       });
+      void dispatch.accept();
       isSuc = true;
       this.isWorking = true;
       deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, this.device);
       // an accepted Easy start is an attributed run; discovery confirms its end (maintenance usage)
       beginMaintenanceRun(this.device);
     } catch (error) {
+      void dispatch.fail(error);
       this.emit('ERROR', { detail: { error } });
       isSuc = false;
     }

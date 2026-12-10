@@ -20,6 +20,7 @@ import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showPrintAndCut } from '@core/app/components/dialogs/PrintAndCut';
 import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
 import { getGenerators } from '@core/app/components/Generators/generators.config';
+import { openJobHistory } from '@core/app/components/JobHistory/open';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
 import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
@@ -306,6 +307,8 @@ export default {
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
   UNDO: (): void => historyUtils.undo(),
   UNGROUP: () => svgCanvas.ungroupSelectedElement(),
+  // all machines; an open manager is focused rather than opened twice
+  WORK_MANAGER: (): Promise<void> => openJobHistory(),
   ZOOM_IN: (): void => workareaManager.zoomIn(),
   ZOOM_OUT: (): void => workareaManager.zoomOut(),
   ZOOM_TO_SELECTION: (): void => zoomToSelection(),

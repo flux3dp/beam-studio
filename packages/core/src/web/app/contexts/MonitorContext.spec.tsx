@@ -56,6 +56,25 @@ jest.mock('@core/helpers/device-master', () => ({
   stop: (...args: any[]) => mockStop(...args),
 }));
 
+const mockAccept = jest.fn();
+const mockFail = jest.fn();
+const dispatchHandle = async () => ({ accept: mockAccept, fail: mockFail, id: 'HOST-run' });
+const mockStagePreviewTaskSend = jest.fn(dispatchHandle);
+const mockStageMachineFileStart = jest.fn(dispatchHandle);
+const mockStageRestart = jest.fn(dispatchHandle);
+
+jest.mock('@core/helpers/job-history/dashboardCapture', () => ({
+  stageMachineFileStart: (...args: any[]) => mockStageMachineFileStart(...args),
+  stagePreviewTaskSend: (...args: any[]) => mockStagePreviewTaskSend(...args),
+  stageRestart: (...args: any[]) => mockStageRestart(...args),
+}));
+
+const mockObserveJobRun = jest.fn();
+
+jest.mock('@core/helpers/job-history/observer', () => ({
+  observe: (...args: any[]) => mockObserveJobRun(...args),
+}));
+
 const mockBeginRun = jest.fn();
 const mockObserveReport = jest.fn();
 const mockDetachObserver = jest.fn();
@@ -501,6 +520,109 @@ describe('test MonitorContextProvider onPlay', () => {
 
     it('gives every Dashboard its own observer id', () => {
       expect(createPlayProvider({}).maintenanceObserverId).not.toBe(createPlayProvider({}).maintenanceObserverId);
+    });
+  });
+
+  describe('job history', () => {
+    it('stages the exact bytes before sending and publishes the run once accepted', async () => {
+      const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+      mockGo.mockResolvedValue(null);
+      await provider.onPlay();
+
+      expect(mockStagePreviewTaskSend).toHaveBeenCalledWith(provider.props.device, previewTask, {
+        lens: undefined,
+        taskBlob,
+        taskTime: 120,
+      });
+      expect(mockStagePreviewTaskSend.mock.invocationCallOrder[0]).toBeLessThan(mockGo.mock.invocationCallOrder[0]);
+      expect(mockAccept).toHaveBeenCalledTimes(1);
+      expect(mockFail).not.toHaveBeenCalled();
+    });
+
+    it('hands a failed start to history to tell a refusal from a lost answer', async () => {
+      const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+      const error = { error: 'TIMEOUT', status: 'error' };
+
+      mockGo.mockRejectedValue(error);
+      await provider.onPlay();
+
+      expect(mockFail).toHaveBeenCalledWith(error);
+      expect(mockAccept).not.toHaveBeenCalled();
+      // the Dashboard's own error feedback is unchanged
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+    });
+
+    it('records a machine file start as a receipt, and a refused one not at all', async () => {
+      const provider = await openFile(['SD']);
+
+      mockGoFromFile.mockResolvedValue({ status: 'ok' });
+      await provider.onPlay();
+      expect(mockStageMachineFileStart).toHaveBeenCalledWith(provider.props.device, {
+        fileName: 'A.fc',
+        imageUrl: 'blob:file',
+        taskTime: 60,
+      });
+      expect(mockAccept).toHaveBeenCalledTimes(1);
+
+      mockGoFromFile.mockResolvedValue({ status: 'error' });
+      await provider.onPlay();
+      expect(mockFail).toHaveBeenCalledTimes(1);
+    });
+
+    it('records a restart as a new run and a resume not at all', async () => {
+      setJobRunInfo('uuid', { fileName: 'Sign', startedAt: 1000 });
+      mockRestart.mockResolvedValue({});
+      await createPlayProvider({ mode: Mode.WORKING, report: { st_id: COMPLETED }, totalTaskTime: 400 }).onPlay();
+      // the image the Dashboard shows for the machine's job
+      expect(mockStageRestart).toHaveBeenCalledWith(expect.anything(), {
+        fileName: 'Sign',
+        imageUrl: 'blob:canvas',
+        taskTime: 400,
+      });
+      expect(mockAccept).toHaveBeenCalledTimes(1);
+
+      await createPlayProvider({ mode: Mode.WORKING, report: { st_id: PAUSED_FROM_RUNNING } }).onPlay();
+      expect(mockStageRestart).toHaveBeenCalledTimes(1);
+      expect(mockStagePreviewTaskSend).not.toHaveBeenCalled();
+      clearJobRunInfo('uuid');
+    });
+
+    it('passes every report to the run observer of this machine', async () => {
+      const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+      const report = { error: [], prog: 1, st_id: IDLE } as any;
+
+      await provider.processReport(report);
+
+      expect(mockObserveJobRun).toHaveBeenCalledWith('uuid', report, 'monitor');
+    });
+  });
+
+  describe('both run observers', () => {
+    it('hands every report to the usage counter first, then to job history', async () => {
+      const provider = createPlayProvider({ mode: Mode.WORKING, report: { st_id: IDLE } });
+      const report = { error: [], prog: 0.5, st_id: DeviceConstants.status.RUNNING } as any;
+
+      await provider.processReport(report);
+
+      expect(mockObserveReport).toHaveBeenCalledWith(
+        provider.props.device,
+        DeviceConstants.status.RUNNING,
+        provider.maintenanceObserverId,
+      );
+      expect(mockObserveJobRun).toHaveBeenCalledWith('uuid', report, 'monitor');
+      expect(mockObserveReport.mock.invocationCallOrder[0]).toBeLessThan(mockObserveJobRun.mock.invocationCallOrder[0]);
+    });
+
+    it('publishes an accepted start to job history and begins one usage run for it', async () => {
+      const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+      mockGo.mockResolvedValue(null);
+      await provider.onPlay();
+
+      expect(mockAccept).toHaveBeenCalledTimes(1);
+      expect(mockBeginRun).toHaveBeenCalledTimes(1);
+      expect(mockBeginRun).toHaveBeenCalledWith(provider.props.device, provider.maintenanceObserverId);
     });
   });
 

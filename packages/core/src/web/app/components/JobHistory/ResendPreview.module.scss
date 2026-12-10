@@ -1,0 +1,120 @@
+@use '@core/styles/variables' as variables;
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-right: 32px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+}
+
+.machine {
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.body {
+  min-height: 120px;
+}
+
+.summary {
+  display: flex;
+  gap: 16px;
+
+  @media screen and (max-width: 600px) {
+    flex-direction: column;
+  }
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+}
+
+.labels {
+  align-self: flex-start;
+  padding: 0 8px;
+  border-radius: 4px;
+  background-color: rgba(variables.$status-warning, 0.16);
+  font-size: 12px;
+}
+
+.notes {
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.reason {
+  color: variables.$status-critical;
+}
+
+.hint {
+  color: variables.$tertiary-gray;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+
+  :global(.ant-btn) {
+    margin-inline-start: 0 !important;
+  }
+}

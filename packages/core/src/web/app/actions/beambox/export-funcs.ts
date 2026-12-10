@@ -23,6 +23,7 @@ import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
 import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
+import { getPreparedJobSource } from '@core/helpers/job-history/preparedJob';
 import annotatePrintingColor from '@core/helpers/layer/annotatePrintingColor';
 import convertShapeToBitmap from '@core/helpers/layer/convertShapeToBitmap';
 import { tempSplitFullColorLayers } from '@core/helpers/layer/full-color/splitFullColorLayer';
@@ -555,10 +556,13 @@ const openTaskInDeviceMonitor = async (
   },
   {
     autoStart = false,
+    jobKind = 'job',
     vtElemHandler,
     vtTaskTinfo,
   }: {
     autoStart?: boolean;
+    /** job history: a remaining path from Path Preview is labeled and never started again from history */
+    jobKind?: 'job' | 'remaining-path';
     vtElemHandler?: VariableTextElemHandler;
     vtTaskTinfo?: VariableTextTask;
   } = {},
@@ -567,6 +571,7 @@ const openTaskInDeviceMonitor = async (
   const task: PreviewTask = {
     fcodeBlob: taskInfo.blob,
     fileName,
+    jobSource: getPreparedJobSource(jobKind),
     metadata: taskInfo.metadata ?? ({} as TaskMetaData),
     taskImageURL: taskInfo.thumbnailUrl,
     taskTime: taskInfo.taskTime,

@@ -15,6 +15,10 @@ jest.mock('./MonitorFilelist', () => ({ path }: any) => <div>Dummy MonitorFileli
 jest.mock('./MonitorTabExtraContent', () => () => <div>Dummy MonitorTabExtraContent</div>);
 jest.mock('./MonitorTask', () => () => <div>Dummy MonitorTask</div>);
 
+const mockDashboardJobActions = jest.fn((_props: any) => null);
+
+jest.mock('@core/app/components/JobHistory/DashboardJobActions', () => (props: any) => mockDashboardJobActions(props));
+
 jest.mock('@core/helpers/useI18n', () => () => ({
   beambox: {
     popup: {
@@ -79,6 +83,8 @@ describe('test Monitor', () => {
     expect(baseElement).toMatchSnapshot();
     expect(mockGetDisplayStatus).toHaveBeenCalledTimes(1);
     expect(mockGetDisplayStatus).toHaveBeenLastCalledWith(mockContext.report.st_label);
+    // the job history actions of this machine, whatever the Job tab holds
+    expect(mockDashboardJobActions).toHaveBeenCalledWith({ device: { name: 'device' } });
   });
 
   it('should render correctly when isNorthAmerica', () => {

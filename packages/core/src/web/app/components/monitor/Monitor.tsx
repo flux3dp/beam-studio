@@ -5,6 +5,7 @@ import { Tabs } from 'antd';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import DashboardJobActions from '@core/app/components/JobHistory/DashboardJobActions';
 import deviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
@@ -138,6 +139,7 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
         onChange={setMonitorMode as any}
         tabBarExtraContent={isPromark || isMobile ? null : <MonitorTabExtraContent />}
       />
+      <DashboardJobActions device={device} />
     </DraggableModal>
   );
 };

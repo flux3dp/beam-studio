@@ -23,6 +23,10 @@ import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
+import type { DispatchHandle } from '@core/helpers/job-history/capture';
+import { stageMachineFileStart, stagePreviewTaskSend, stageRestart } from '@core/helpers/job-history/dashboardCapture';
+import { observe as observeJobRun } from '@core/helpers/job-history/observer';
+import type { PreparedJobSource } from '@core/helpers/job-history/types';
 import {
   beginRun as beginMaintenanceRun,
   breakObservation as breakMaintenanceObservation,
@@ -102,6 +106,8 @@ const reportStates = new Set([
 export interface PreviewTask {
   fcodeBlob: Blob;
   fileName: string;
+  /** Job history: what Go or Path Preview prepared (layers, source); absent for a cached task */
+  jobSource?: PreparedJobSource;
   /** Promark: the lens the task was generated for */
   lensProfileKey?: LensProfileKey;
   metadata: TaskMetaData;
@@ -503,7 +509,10 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     const { isConnectionLost, mode, report: currentReport } = this.state;
 
     // every report here is a fresh answer from the machine: the usage counter's only time source
+    // (first: it never throws, so the job history observer below cannot keep a report from it)
     observeMaintenanceReport(this.props.device, report.st_id, this.maintenanceObserverId);
+    // job history follows the runs this tab started on this machine
+    observeJobRun(this.props.device.uuid, report, 'monitor');
 
     if (isConnectionLost) this.setState({ isConnectionLost: false });
 
@@ -1040,7 +1049,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
    * Starts the machine file bound to the Job tab by `onSelectFile`, never the folder the File tab shows now.
    * Resolves false, after telling the user, when there is no such file or the machine does not start it.
    */
-  private startFilePreviewTarget = async (): Promise<boolean> => {
+  private startFilePreviewTarget = async (dispatch?: DispatchHandle): Promise<boolean> => {
     const { filePreviewTarget: target } = this.state;
 
     try {
@@ -1050,8 +1059,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
       if (String(res?.status ?? '').toLowerCase() === 'error') throw new Error(`Unable to start ${target.fileName}`);
 
+      void dispatch?.accept();
+
       return true;
     } catch (error) {
+      void dispatch?.fail(error);
       console.error('Failed to start the machine file', error);
       Alert.popUp({ message: LANG.monitor.file_start_failed, type: AlertConstants.SHOW_POPUP_ERROR });
 
@@ -1108,6 +1120,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         totalTaskTime = taskTime;
         this.setState({ totalTaskTime });
+
+        // job history: staged with the exact bytes before any of them leaves
+        const dispatch = await stagePreviewTaskSend(device, previewTask!, {
+          lens: this.getTaskLens(),
+          taskBlob,
+          taskTime,
+        });
+
         try {
           await this.applyTaskLens();
           await DeviceMaster.go(
@@ -1118,6 +1138,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             totalTaskTime,
             this.getTaskLens(),
           );
+          void dispatch.accept();
 
           const { advanceBy, autoAdvance, current } = useVariableTextState.getState();
 
@@ -1126,6 +1147,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           this.setState({ uploadProgress: null });
           setTimeout(() => promarkButtonHandler.setStatus('listening'), 1000);
         } catch (error) {
+          void dispatch.fail(error);
           this.setState({ uploadProgress: null });
           Alert.popUp(
             withErrorReportConsent(
@@ -1147,16 +1169,31 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         this.recordNewRun(previewTask?.fileName, totalTaskTime);
       } else if (startsMachineFile) {
+        const dispatch = await stageMachineFileStart(device, {
+          fileName: filePreviewTarget?.fileName ?? '',
+          imageUrl: this.state.taskImageURL,
+          taskTime: totalTaskTime,
+        });
+
         // nothing started: no PLAY / JobStarted, and never a fallback to the canvas job or a restart
-        if (!(await this.startFilePreviewTarget())) return null;
+        if (!(await this.startFilePreviewTarget(dispatch))) return null;
 
         this.recordNewRun(filePreviewTarget?.fileName, totalTaskTime);
       }
     } else if (MonitorStatus.isAbortedOrCompleted(report)) {
+      // a restart is a new run of whatever job the machine holds: recorded without bytes of its own
+      const dispatch = await stageRestart(device, {
+        fileName: getJobRunInfo(device.uuid)?.fileName,
+        imageUrl: this.state.taskImageURL,
+        taskTime: totalTaskTime,
+      });
+
       try {
         await this.applyTaskLens();
         await DeviceMaster.restart(this.getTaskLens());
+        void dispatch.accept();
       } catch (error) {
+        void dispatch.fail(error);
         // never rerun on whatever lens happens to be on the machine
         console.error('Failed to rerun the task with its lens', error);
         Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });

@@ -135,6 +135,8 @@ export type GlobalPreference = {
   use_ga_reorder: boolean;
   use_layer_color: boolean;
   vector_speed_constraint: boolean;
+  /** Job history: finished runs kept across machines, 0–1000; 0 turns history off */
+  work_manager_max_files: number;
   zoom_with_window: boolean;
 };
 export type GlobalPreferenceKey = keyof GlobalPreference;

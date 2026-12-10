@@ -1,0 +1,47 @@
+@use '@core/styles/variables' as variables;
+@use '../beambox/TopBar/_mixins.scss' as mixins;
+
+// the disclosure next to Prepare Job File, in its colours on wide screens
+.button {
+  @include mixins.button-reset();
+  @include mixins.button();
+
+  & {
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    font-size: 12px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
+  }
+
+  @media screen and (min-width: 1024px) {
+    & {
+      box-sizing: border-box;
+      flex: none;
+      width: 24px;
+      height: 30px;
+      border-radius: 4px;
+      background-color: variables.$job-button-yellow;
+      color: variables.$primary-gray;
+      opacity: 1;
+    }
+
+    &:hover {
+      background-color: #ffd45c;
+    }
+
+    &:active {
+      background-color: #dba517;
+    }
+
+    &:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 0;
+      box-shadow: inset 0 0 0 2px variables.$primary-gray;
+    }
+  }
+}

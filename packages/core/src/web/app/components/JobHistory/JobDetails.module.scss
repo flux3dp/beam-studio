@@ -1,0 +1,92 @@
+@use '@core/styles/variables' as variables;
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+
+  @media screen and (max-width: 600px) {
+    flex-direction: column;
+  }
+}
+
+.layers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.layer-names {
+  overflow-wrap: anywhere;
+}
+
+.labels {
+  align-self: flex-start;
+  padding: 0 8px;
+  border-radius: 4px;
+  background-color: rgba(variables.$status-warning, 0.16);
+  font-size: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+
+  @media screen and (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cell {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+
+  dt {
+    color: variables.$tertiary-gray;
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.note {
+  margin: 0;
+  color: variables.$tertiary-gray;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

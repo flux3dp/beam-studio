@@ -8,7 +8,7 @@
 | **Target product** | Beam Studio (desktop Electron + web) |
 | **Owner area** | TopBar Go flow, Monitor, device connection, multi-tab |
 | **Scope** | **Software (Beam Studio) only.** Compatible with **old and new firmware** — it reads the firmware version/capability and adapts (Tier 1 app-side on old firmware; Tier 2 machine-backed where the queue contract exists). |
-| **Companion PRD** | [Machine Task Queue — firmware contract](machine-task-queue-firmware.md) (the minimal firmware side this consumes; owned by the firmware team) · [job-history-and-resend.md](job-history-and-resend.md) — local job history and preview-first resend on existing firmware (draft, awaiting product-owner review) |
+| **Companion PRD** | [Machine Task Queue — firmware contract](machine-task-queue-firmware.md) (the minimal firmware side this consumes; owned by the firmware team) · [job-history-and-resend.md](job-history-and-resend.md) — local job history and preview-first resend on existing firmware (rollouts 1a/1b implemented 2026-12-10, awaiting product-owner review) |
 | **Related code** | `packages/core/src/web/app/components/beambox/TopBar/GoButton.tsx`, `packages/core/src/web/app/actions/beambox/export/GoButton/handleExportClick.ts`, `packages/core/src/web/app/actions/beambox/export-funcs.ts`, `packages/core/src/web/app/contexts/MonitorContext.tsx`, `packages/core/src/web/app/components/monitor/Monitor.tsx`, `packages/core/src/web/helpers/check-device-status.ts`, `packages/core/src/web/helpers/device/framing.ts`, `packages/core/src/web/app/constants/ipcEvents.ts` |
 
 ---

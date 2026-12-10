@@ -1,0 +1,40 @@
+@use '@core/styles/variables' as variables;
+
+.thumbnail {
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 4px;
+  background-color: #fff;
+  object-fit: contain;
+
+  &.large {
+    width: 160px;
+    height: 120px;
+  }
+
+  &.small {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background-color: variables.$backgroundColor;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  text-align: center;
+
+  &.large {
+    font-size: 24px;
+
+    span {
+      font-size: 12px;
+    }
+  }
+}

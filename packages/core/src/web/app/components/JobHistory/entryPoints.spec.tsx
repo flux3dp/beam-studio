@@ -1,0 +1,82 @@
+import React from 'react';
+
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { useScreenStore } from '@core/app/stores/screenStore';
+
+const mockOpenJobHistory = jest.fn();
+const mockOpenResendLastJob = jest.fn();
+const mockSetOpenDashboardMachine = jest.fn();
+
+jest.mock('./open', () => ({
+  openJobHistory: (...args: unknown[]) => mockOpenJobHistory(...args),
+  openResendLastJob: (...args: unknown[]) => mockOpenResendLastJob(...args),
+  setOpenDashboardMachine: (...args: unknown[]) => mockSetOpenDashboardMachine(...args),
+}));
+
+import DashboardJobActions from './DashboardJobActions';
+import JobActionsButton from './JobActionsButton';
+
+const benchB = { model: 'fbb2', name: 'Bench B', serial: 'FAKESERIAL01', uuid: 'fake-uuid-01' } as any;
+
+describe('job history entry points', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useScreenStore.setState({ isMobile: false });
+  });
+
+  describe('Prepare Job File ▾', () => {
+    const renderButton = (selectedDevice: any) =>
+      render(
+        <CanvasContext value={{ selectedDevice } as any}>
+          <JobActionsButton />
+        </CanvasContext>,
+      );
+
+    test('offers the last job of the selected machine and its history', async () => {
+      renderButton(benchB);
+
+      const trigger = screen.getByRole('button', { name: 'Job actions' });
+
+      expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+      fireEvent.click(trigger);
+      fireEvent.click(await screen.findByText('Resend last job…'));
+      expect(mockOpenResendLastJob).toHaveBeenCalledWith(benchB);
+
+      fireEvent.click(trigger);
+      fireEvent.click(await screen.findByText('Job history'));
+      expect(mockOpenJobHistory).toHaveBeenCalledWith({ machine: benchB });
+    });
+
+    test('without a selected machine, offers the list of all machines only', async () => {
+      renderButton(null);
+      fireEvent.click(screen.getByRole('button', { name: 'Job actions' }));
+
+      expect(screen.queryByText('Resend last job…')).not.toBeInTheDocument();
+      fireEvent.click(await screen.findByText('Job history'));
+      expect(mockOpenJobHistory).toHaveBeenCalledWith({ machine: undefined });
+    });
+
+    test('phones use File → Work Manager… and the Dashboard instead', () => {
+      useScreenStore.setState({ isMobile: true });
+      renderButton(benchB);
+
+      expect(screen.queryByRole('button', { name: 'Job actions' })).not.toBeInTheDocument();
+    });
+  });
+
+  test('the Dashboard offers both for its machine and says which machine is open', () => {
+    const { unmount } = render(<DashboardJobActions device={benchB} />);
+
+    expect(mockSetOpenDashboardMachine).toHaveBeenLastCalledWith('FAKESERIAL01');
+
+    fireEvent.click(screen.getByRole('button', { name: /Resend last job…/ }));
+    expect(mockOpenResendLastJob).toHaveBeenCalledWith(benchB);
+    fireEvent.click(screen.getByRole('button', { name: /Job history/ }));
+    expect(mockOpenJobHistory).toHaveBeenCalledWith({ machine: benchB });
+
+    unmount();
+    expect(mockSetOpenDashboardMachine).toHaveBeenLastCalledWith(null);
+  });
+});

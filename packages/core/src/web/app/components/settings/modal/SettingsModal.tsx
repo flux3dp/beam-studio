@@ -6,14 +6,17 @@ import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import { confirmRetentionChange } from '@core/app/components/JobHistory/actions';
 import alertConstants from '@core/app/constants/alert-constants';
 import { supportedLangs } from '@core/app/lang';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import autoSaveHelper from '@core/helpers/auto-save-helper';
 import { eraseForReset } from '@core/helpers/browserCopies/service';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
+import { destroyJobHistory } from '@core/helpers/job-history/repository';
 import storage from '@core/implementations/storage';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 import type { ILang } from '@core/interfaces/ILang';
@@ -71,7 +74,8 @@ const SettingsModal = ({
   const previousActiveLang = useMemo(() => i18n.getActiveLang(), []);
 
   const [applyFailed, setApplyFailed] = useState(false);
-  const { getConfig, hasChanges, resetChanges, updateToStorage } = useSettingStore();
+  const { beamboxPreferenceChanges, getConfig, hasChanges, resetChanges, setPreference, updateToStorage } =
+    useSettingStore();
   const { token } = theme.useToken();
   const defaultUnit = getConfig('default-units');
 
@@ -124,6 +128,8 @@ const SettingsModal = ({
 
         storage.clearAllExceptIP();
         localStorage.clear();
+        // local job history goes with the profile (saved design files are never touched)
+        await destroyJobHistory().catch((error) => console.error('Failed to clear job history', error));
         await autoSaveHelper.applyDefaultConfig();
         onClose();
         window.location.hash = '#';
@@ -141,10 +147,7 @@ const SettingsModal = ({
   const handleApplyPointerDown = (): void => useApplyGuardStore.getState().markApplyPressed();
   const handleApplyPointerCancel = (): void => useApplyGuardStore.getState().reset();
 
-  const handleApply = (): void => {
-    // the corrected field is on screen with its note; the next Apply saves
-    if (useApplyGuardStore.getState().consumeApplyClick()) return;
-
+  const applyStaged = (): void => {
     const { failedKeys } = updateToStorage();
     let isAutoSaveFailed = false;
 
@@ -167,6 +170,26 @@ const SettingsModal = ({
     setApplyFailed(false);
     resetChanges();
     onClose();
+  };
+
+  const handleApply = (): void => {
+    // the corrected field is on screen with its note; the next Apply saves
+    if (useApplyGuardStore.getState().consumeApplyClick()) return;
+
+    const savedLimit = useGlobalPreferenceStore.getState().work_manager_max_files;
+    const stagedLimit = beamboxPreferenceChanges?.work_manager_max_files;
+
+    // a lower job history limit deletes saved jobs: confirmed first; Cancel keeps the limit and the jobs
+    if (stagedLimit !== undefined && stagedLimit < savedLimit) {
+      void confirmRetentionChange(stagedLimit).then((confirmed) => {
+        if (confirmed) applyStaged();
+        else setPreference('work_manager_max_files', savedLimit);
+      });
+
+      return;
+    }
+
+    applyStaged();
   };
 
   const handleCancel = (): void => {

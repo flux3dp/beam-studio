@@ -173,6 +173,8 @@ describe('export-funcs', () => {
         {
           fcodeBlob: taskCodeBlob,
           fileName: 'file-name',
+          // job history: what the send records about the prepared job
+          jobSource: { kind: 'job', layers: undefined, rotary: undefined, sourceKey: undefined },
           metadata,
           taskImageURL: 'blob:thumbnail',
           taskTime: 12,
@@ -200,5 +202,27 @@ describe('export-funcs', () => {
         expect.objectContaining({ id: 'menu-item', message: '#807 Error: &lt;broken&gt;' }),
       );
     });
+  });
+
+  test('a remaining path from Path Preview is labeled as such for job history', async () => {
+    const device = { model: 'fbb2', serial: 'serial-remaining' } as any;
+
+    await exportFuncs.openTaskInDeviceMonitor(
+      device,
+      { blob: taskCodeBlob, taskTime: 30, thumbnailUrl: 'blob:remaining' },
+      { jobKind: 'remaining-path' },
+    );
+
+    expect(mockShowMonitor).toHaveBeenCalledWith(
+      device,
+      Mode.PREVIEW,
+      expect.objectContaining({
+        fcodeBlob: taskCodeBlob,
+        jobSource: expect.objectContaining({ kind: 'remaining-path' }),
+      }),
+      false,
+      undefined,
+      undefined,
+    );
   });
 });
