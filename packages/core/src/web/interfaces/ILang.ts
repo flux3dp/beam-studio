@@ -1628,6 +1628,13 @@ export interface ILang {
   };
   google_font_panel: {
     all_languages: string;
+    categories: {
+      display: string;
+      handwriting: string;
+      monospace: string;
+      'sans-serif': string;
+      serif: string;
+    };
     category: string;
     language_label: string;
     language_placeholder: string;
@@ -1641,6 +1648,8 @@ export interface ILang {
     search_placeholder: string;
     search_unavailable_offline: string;
     selected_prefix: string;
+    style_count_one: string;
+    style_count_other: string;
     title: string;
     unavailable_message: string;
   };

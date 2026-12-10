@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: '모든 언어',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: '카테고리',
     language_label: '언어',
     language_placeholder: '언어',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: '글꼴 검색...',
     search_unavailable_offline: '검색 기능이 오프라인에서 사용할 수 없음',
     selected_prefix: '선택됨:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts를 현재 사용할 수 없습니다. 인터넷 연결을 확인하거나 관리자에게 문의하세요.',
   },

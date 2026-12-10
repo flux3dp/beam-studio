@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Semua bahasa',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Kategori',
     language_label: 'Bahasa',
     language_placeholder: 'Bahasa',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Cari fon...',
     search_unavailable_offline: 'Carian tidak tersedia secara luar talian',
     selected_prefix: 'Dipilih:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts tidak tersedia pada masa ini. Sila semak sambungan internet anda atau hubungi pentadbir anda.',
   },

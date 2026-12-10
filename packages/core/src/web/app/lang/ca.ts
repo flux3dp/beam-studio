@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Tots els idiomes',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Categoria',
     language_label: 'Idioma',
     language_placeholder: 'Idioma',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Cercar fonts...',
     search_unavailable_offline: 'Cerca no disponible fora de línia',
     selected_prefix: 'Seleccionat:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Fonts de Google',
     unavailable_message: 'Les fonts de Google no estan disponibles actualment. Si us plau, comprova la teva connexió a internet o contacta amb el teu administrador.',
   },

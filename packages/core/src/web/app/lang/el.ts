@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Όλες οι γλώσσες',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Κατηγορία',
     language_label: 'Γλώσσα',
     language_placeholder: 'Γλώσσα',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Αναζήτηση γραμματοσειρών...',
     search_unavailable_offline: 'Αναζήτηση μη διαθέσιμη εκτός σύνδεσης',
     selected_prefix: 'Επιλεγμένο:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Τα Google Fonts δεν είναι διαθέσιμα αυτή τη στιγμή. Ελέγξτε τη σύνδεσή σας στο διαδίκτυο ή επικοινωνήστε με τον διαχειριστή σας.',
   },

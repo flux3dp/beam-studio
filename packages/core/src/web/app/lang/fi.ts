@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Kaikki kielet',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Luokka',
     language_label: 'Kieli',
     language_placeholder: 'Kieli',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Etsi fontteja...',
     search_unavailable_offline: 'Haku ei saatavilla offline-tilassa',
     selected_prefix: 'Valittu:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts ei ole tällä hetkellä saatavilla. Tarkista internet-yhteytesi tai ota yhteyttä järjestelmänvalvojaan.',
   },

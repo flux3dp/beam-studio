@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Alle språk',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Kategori',
     language_label: 'Språk',
     language_placeholder: 'Språk',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Søk skrifttyper...',
     search_unavailable_offline: 'Søk ikke tilgjengelig offline',
     selected_prefix: 'Valgt:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts er for øyeblikket ikke tilgjengelig. Sjekk internettforbindelsen din eller kontakt administratoren din.',
   },

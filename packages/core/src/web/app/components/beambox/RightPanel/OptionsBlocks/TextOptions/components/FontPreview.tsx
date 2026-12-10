@@ -1,8 +1,10 @@
 import React from 'react';
 
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
 import type { GoogleFontItem as CachedGoogleFontItem } from '@core/helpers/fonts/googleFontsApiCache';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './GoogleFontsPanel.module.scss';
 
@@ -24,7 +26,11 @@ interface FontPreviewProps {
 }
 
 const FontPreview = ({ font, isSelected, onClick, ref }: FontPreviewProps) => {
+  const { google_font_panel: t } = useI18n();
   const previewText = getSampleText(font.family);
+  const styleCount = font.variants?.length || 0;
+  const styleCountText = sprintf(styleCount === 1 ? t.style_count_one : t.style_count_other, styleCount);
+  const categoryText = t.categories[font.category as keyof typeof t.categories] ?? font.category ?? '';
 
   return (
     <div
@@ -45,7 +51,7 @@ const FontPreview = ({ font, isSelected, onClick, ref }: FontPreviewProps) => {
         <div className={styles.fontTitle}>
           <span className={styles.fontName}>{font.family}</span>
           <span className={styles.fontMeta}>
-            {font.variants?.length || 0} style{(font.variants?.length || 0) !== 1 ? 's' : ''} | {font.category || ''}
+            {styleCountText} | {categoryText}
           </span>
         </div>
       </div>

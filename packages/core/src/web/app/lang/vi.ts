@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Tất cả ngôn ngữ',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Danh mục',
     language_label: 'Ngôn ngữ',
     language_placeholder: 'Ngôn ngữ',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Tìm kiếm phông chữ...',
     search_unavailable_offline: 'Tìm kiếm không khả dụng khi ngoại tuyến',
     selected_prefix: 'Đã chọn:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts hiện không khả dụng. Vui lòng kiểm tra kết nối internet của bạn hoặc liên hệ với quản trị viên của bạn.',
   },

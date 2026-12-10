@@ -5,6 +5,7 @@ import {
   type GoogleFontItem as CachedGoogleFontItem,
   googleFontsApiCache,
 } from '@core/helpers/fonts/googleFontsApiCache';
+import useI18n from '@core/helpers/useI18n';
 
 interface UseGoogleFontDataReturn {
   categoryOptions: Array<{ label: string; value: string }>;
@@ -16,7 +17,7 @@ interface UseGoogleFontDataReturn {
   loadFontForTextEditing: (fontFamily: string) => Promise<void>;
 }
 
-const CATEGORIES = ['serif', 'sans-serif', 'display', 'handwriting', 'monospace'];
+const CATEGORIES = ['serif', 'sans-serif', 'display', 'handwriting', 'monospace'] as const;
 
 /**
  * Custom hook for managing Google Font data and font loading
@@ -27,6 +28,9 @@ export const useGoogleFontData = (): UseGoogleFontDataReturn => {
   const [isLoading, setIsLoading] = useState(false);
   const loadGoogleFontForPreview = useGoogleFontStore((state) => state.loadGoogleFontForPreview);
   const loadGoogleFont = useGoogleFontStore((state) => state.loadGoogleFont);
+  const {
+    google_font_panel: { categories: tCategories },
+  } = useI18n();
 
   // Fetch Google Fonts from API
   const fetchGoogleFonts = useCallback(async () => {
@@ -65,8 +69,8 @@ export const useGoogleFontData = (): UseGoogleFontDataReturn => {
   );
 
   const categoryOptions = useMemo(
-    () => CATEGORIES.map((cat) => ({ label: cat.charAt(0).toUpperCase() + cat.slice(1), value: cat })),
-    [],
+    () => CATEGORIES.map((cat) => ({ label: tCategories[cat], value: cat })),
+    [tCategories],
   );
 
   const languageOptions = useMemo(() => {

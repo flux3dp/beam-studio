@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'すべての言語',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'カテゴリ',
     language_label: '言語',
     language_placeholder: '言語',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'フォントを検索...',
     search_unavailable_offline: '検索機能はオフラインでは使用できません',
     selected_prefix: '選択済み：',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts は現在ご利用いただけません。インターネット接続を確認するか、管理者にお問い合わせください。',
   },

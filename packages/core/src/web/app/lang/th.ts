@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'ทุกภาษา',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'หมวดหมู่',
     language_label: 'ภาษา',
     language_placeholder: 'ภาษา',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'ค้นหาฟอนต์...',
     search_unavailable_offline: 'การค้นหาไม่พร้อมใช้งานออฟไลน์',
     selected_prefix: 'เลือกแล้ว:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts ไม่พร้อมใช้งานในขณะนี้ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตของคุณหรือติดต่อผู้ดูแลระบบของคุณ',
   },

@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Wszystkie języki',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Kategoria',
     language_label: 'Język',
     language_placeholder: 'Język',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Szukaj czcionek...',
     search_unavailable_offline: 'Wyszukiwanie niedostępne offline',
     selected_prefix: 'Wybrano:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts są obecnie niedostępne. Sprawdź połączenie internetowe lub skontaktuj się z administratorem.',
   },

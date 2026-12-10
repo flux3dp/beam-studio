@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Všechny jazyky',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Kategorie',
     language_label: 'Jazyk',
     language_placeholder: 'Jazyk',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Hledat písma...',
     search_unavailable_offline: 'Vyhledávání offline nedostupné',
     selected_prefix: 'Vybráno:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts jsou momentálně nedostupné. Zkontrolujte prosím své internetové připojení nebo kontaktujte správce.',
   },

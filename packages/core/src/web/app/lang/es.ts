@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: 'Todos los idiomas',
+    categories: {
+      display: 'Display',
+      handwriting: 'Handwriting',
+      monospace: 'Monospace',
+      'sans-serif': 'Sans-serif',
+      serif: 'Serif',
+    },
     category: 'Categoría',
     language_label: 'Idioma',
     language_placeholder: 'Idioma',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: 'Buscar fuentes...',
     search_unavailable_offline: 'Búsqueda no disponible sin conexión',
     selected_prefix: 'Seleccionada:',
+    style_count_one: '%d style',
+    style_count_other: '%d styles',
     title: 'Fuentes de Google',
     unavailable_message: 'Las fuentes de Google no están disponibles actualmente. Compruebe su conexión a Internet o contacte con su administrador.',
   },

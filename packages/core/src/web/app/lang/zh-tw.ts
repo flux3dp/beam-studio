@@ -1665,6 +1665,13 @@ const lang: ILang = {
   },
   google_font_panel: {
     all_languages: '所有語言',
+    categories: {
+      display: '展示',
+      handwriting: '手寫',
+      monospace: '等寬',
+      'sans-serif': '無襯線',
+      serif: '襯線',
+    },
     category: '類別',
     language_label: '語言',
     language_placeholder: '語言',
@@ -1678,6 +1685,8 @@ const lang: ILang = {
     search_placeholder: '搜尋字型…',
     search_unavailable_offline: '搜尋功能離線時不可用',
     selected_prefix: '已選擇：',
+    style_count_one: '%d 種樣式',
+    style_count_other: '%d 種樣式',
     title: 'Google Fonts',
     unavailable_message: 'Google Fonts 目前無法使用。請檢查您的網路連線或聯絡系統管理員。',
   },
