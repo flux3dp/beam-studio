@@ -1,0 +1,24 @@
+.open-folder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 360px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #333;
+  text-align: left;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}

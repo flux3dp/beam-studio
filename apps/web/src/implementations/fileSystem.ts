@@ -24,6 +24,10 @@ const fileSystem: IFileSystem = {
   async mkdir(path: string, isRecursive: boolean): Promise<string | undefined> {
     return undefined;
   },
+  // The Auto Save category that uses this is hidden on web
+  async openFolder(path: string): Promise<boolean> {
+    return false;
+  },
   readdirSync(path: string): string[] {
     return [];
   },

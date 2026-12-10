@@ -12,6 +12,7 @@ import { discoverManager } from '@core/helpers/api/discover';
 import { checkBM24C } from '@core/helpers/checkFeature';
 import isWeb from '@core/helpers/is-web';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
+import { getExampleLabel } from '@core/helpers/menubar/exampleLabels';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -289,21 +290,33 @@ const useMenuData = (email?: string): MenuNode[] => {
         children: [
           {
             children: [
-              { id: 'IMPORT_EXAMPLE', label: menuCms.import_hello_beamo, type: 'item' },
-              { id: 'IMPORT_HELLO_BEAMBOX', label: menuCms.import_hello_beambox, type: 'item' },
-              { id: 'IMPORT_EXAMPLE_HEXA', label: menuCms.import_hexa_example, type: 'item' as const },
-              { id: 'IMPORT_EXAMPLE_HEXA_RF', label: menuCms.import_hexa_rf_example, type: 'item' as const },
+              { id: 'IMPORT_EXAMPLE', label: getExampleLabel('IMPORT_EXAMPLE', menuCms), type: 'item' },
+              { id: 'IMPORT_HELLO_BEAMBOX', label: getExampleLabel('IMPORT_HELLO_BEAMBOX', menuCms), type: 'item' },
+              {
+                id: 'IMPORT_EXAMPLE_HEXA',
+                label: getExampleLabel('IMPORT_EXAMPLE_HEXA', menuCms),
+                type: 'item' as const,
+              },
+              {
+                id: 'IMPORT_EXAMPLE_HEXA_RF',
+                label: getExampleLabel('IMPORT_EXAMPLE_HEXA_RF', menuCms),
+                type: 'item' as const,
+              },
               {
                 children: [
-                  { id: 'IMPORT_EXAMPLE_ADOR_LASER', label: menuCms.import_ador_laser_example, type: 'item' },
+                  {
+                    id: 'IMPORT_EXAMPLE_ADOR_LASER',
+                    label: getExampleLabel('IMPORT_EXAMPLE_ADOR_LASER', menuCms),
+                    type: 'item',
+                  },
                   {
                     id: 'IMPORT_EXAMPLE_ADOR_PRINT_SINGLE',
-                    label: menuCms.import_ador_printing_example_single,
+                    label: getExampleLabel('IMPORT_EXAMPLE_ADOR_PRINT_SINGLE', menuCms),
                     type: 'item',
                   },
                   {
                     id: 'IMPORT_EXAMPLE_ADOR_PRINT_FULL',
-                    label: menuCms.import_ador_printing_example_full,
+                    label: getExampleLabel('IMPORT_EXAMPLE_ADOR_PRINT_FULL', menuCms),
                     type: 'item',
                   },
                 ],
@@ -314,19 +327,19 @@ const useMenuData = (email?: string): MenuNode[] => {
                 children: [
                   {
                     id: 'IMPORT_EXAMPLE_BEAMO_2_LASER',
-                    label: menuCms.import_beamo_2_laser_example,
+                    label: getExampleLabel('IMPORT_EXAMPLE_BEAMO_2_LASER', menuCms),
                     type: 'item' as const,
                   },
                   ...(checkBM24C()
                     ? [
                         {
                           id: 'IMPORT_EXAMPLE_BEAMO_2_PRINT',
-                          label: menuCms.import_beamo_2_printing_example,
+                          label: getExampleLabel('IMPORT_EXAMPLE_BEAMO_2_PRINT', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_BEAMO_2_PRINT_TEST',
-                          label: menuCms.import_beamo_2_printing_test,
+                          label: getExampleLabel('IMPORT_EXAMPLE_BEAMO_2_PRINT_TEST', menuCms),
                           type: 'item' as const,
                         },
                       ]
@@ -335,20 +348,28 @@ const useMenuData = (email?: string): MenuNode[] => {
                 label: 'beamo II',
                 type: 'submenu' as const,
               },
-              { id: 'IMPORT_EXAMPLE_BEAMBOX_2', label: menuCms.import_beambox_2_example, type: 'item' },
+              {
+                id: 'IMPORT_EXAMPLE_BEAMBOX_2',
+                label: getExampleLabel('IMPORT_EXAMPLE_BEAMBOX_2', menuCms),
+                type: 'item',
+              },
               ...(!isWeb()
                 ? [
                     {
                       children: [
-                        { id: 'IMPORT_EXAMPLE_PROMARK', label: menuCms.import_promark_example, type: 'item' as const },
+                        {
+                          id: 'IMPORT_EXAMPLE_PROMARK',
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK', menuCms),
+                          type: 'item' as const,
+                        },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_ENGRAVING_1',
-                          label: menuCms.import_promark_engraving_example_1,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_ENGRAVING_1', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_ENGRAVING_2',
-                          label: menuCms.import_promark_engraving_example_2,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_ENGRAVING_2', menuCms),
                           type: 'item' as const,
                         },
                       ],
@@ -357,40 +378,44 @@ const useMenuData = (email?: string): MenuNode[] => {
                     },
                     {
                       children: [
-                        { id: 'IMPORT_EXAMPLE_PROMARK', label: menuCms.import_promark_example, type: 'item' as const },
+                        {
+                          id: 'IMPORT_EXAMPLE_PROMARK',
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK', menuCms),
+                          type: 'item' as const,
+                        },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_ENGRAVING_1',
-                          label: menuCms.import_promark_engraving_example_1,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_ENGRAVING_1', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_ENGRAVING_2',
-                          label: menuCms.import_promark_engraving_example_2,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_ENGRAVING_2', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_MOPA_20W_COLOR',
-                          label: menuCms.import_promark_mopa_20w_color,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_20W_COLOR', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR',
-                          label: menuCms.import_promark_mopa_60w_color,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR_2',
-                          label: `${menuCms.import_promark_mopa_60w_color} - 2`,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR_2', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR',
-                          label: menuCms.import_promark_mopa_100w_color,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR', menuCms),
                           type: 'item' as const,
                         },
                         {
                           id: 'IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR_2',
-                          label: `${menuCms.import_promark_mopa_100w_color} - 2`,
+                          label: getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR_2', menuCms),
                           type: 'item' as const,
                         },
                       ],
@@ -405,24 +430,52 @@ const useMenuData = (email?: string): MenuNode[] => {
           },
           {
             children: [
-              { id: 'IMPORT_MATERIAL_TESTING_ENGRAVE', label: menuCms.import_material_testing_engrave, type: 'item' },
-              { id: 'IMPORT_MATERIAL_TESTING_OLD', label: menuCms.import_material_testing_old, type: 'item' },
-              { id: 'IMPORT_MATERIAL_TESTING_CUT', label: menuCms.import_material_testing_cut, type: 'item' },
               {
-                id: 'IMPORT_MATERIAL_TESTING_SIMPLECUT',
-                label: menuCms.import_material_testing_simple_cut,
+                id: 'IMPORT_MATERIAL_TESTING_ENGRAVE',
+                label: getExampleLabel('IMPORT_MATERIAL_TESTING_ENGRAVE', menuCms),
                 type: 'item',
               },
-              { id: 'IMPORT_MATERIAL_TESTING_LINE', label: menuCms.import_material_testing_line, type: 'item' },
-              { id: 'IMPORT_MATERIAL_TESTING_PRINT', label: menuCms.import_material_printing_test, type: 'item' },
+              {
+                id: 'IMPORT_MATERIAL_TESTING_OLD',
+                label: getExampleLabel('IMPORT_MATERIAL_TESTING_OLD', menuCms),
+                type: 'item',
+              },
+              {
+                id: 'IMPORT_MATERIAL_TESTING_CUT',
+                label: getExampleLabel('IMPORT_MATERIAL_TESTING_CUT', menuCms),
+                type: 'item',
+              },
+              {
+                id: 'IMPORT_MATERIAL_TESTING_SIMPLECUT',
+                label: getExampleLabel('IMPORT_MATERIAL_TESTING_SIMPLECUT', menuCms),
+                type: 'item',
+              },
+              {
+                id: 'IMPORT_MATERIAL_TESTING_LINE',
+                label: getExampleLabel('IMPORT_MATERIAL_TESTING_LINE', menuCms),
+                type: 'item',
+              },
+              {
+                id: 'IMPORT_MATERIAL_TESTING_PRINT',
+                label: getExampleLabel('IMPORT_MATERIAL_TESTING_PRINT', menuCms),
+                type: 'item',
+              },
             ],
             label: menuCms.material_test,
             type: 'submenu',
           },
           {
             children: [
-              { id: 'IMPORT_ACRYLIC_FOCUS_PROBE', label: menuCms.import_acrylic_focus_probe, type: 'item' },
-              { id: 'IMPORT_BEAMBOX_2_FOCUS_PROBE', label: menuCms.import_beambox_2_focus_probe, type: 'item' },
+              {
+                id: 'IMPORT_ACRYLIC_FOCUS_PROBE',
+                label: getExampleLabel('IMPORT_ACRYLIC_FOCUS_PROBE', menuCms),
+                type: 'item',
+              },
+              {
+                id: 'IMPORT_BEAMBOX_2_FOCUS_PROBE',
+                label: getExampleLabel('IMPORT_BEAMBOX_2_FOCUS_PROBE', menuCms),
+                type: 'item',
+              },
             ],
             label: menuCms.accessories,
             type: 'submenu',

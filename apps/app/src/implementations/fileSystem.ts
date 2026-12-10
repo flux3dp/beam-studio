@@ -32,6 +32,16 @@ const fileSystem: IFileSystem = {
   async mkdir(path: string, isRecursive: boolean): Promise<string | undefined> {
     return fs.mkdirSync(path, { recursive: isRecursive });
   },
+  async openFolder(folderPath: string): Promise<boolean> {
+    if (!folderPath || !fs.existsSync(folderPath)) return false;
+
+    try {
+      // openPath resolves an empty string on success and an error message otherwise
+      return (await electron.shell.openPath(folderPath)) === '';
+    } catch {
+      return false;
+    }
+  },
   readdirSync(path: Path): string[] {
     return fs.readdirSync(path);
   },

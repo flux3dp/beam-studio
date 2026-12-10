@@ -19,6 +19,10 @@ import { getAllLayers } from '@core/helpers/layer/layer-helper';
 
 import { checkBM24C } from '../checkFeature';
 
+import { getExampleLabel } from './exampleLabels';
+
+export { getExampleLabel };
+
 export const exampleFileKeys = [
   // FOCUS PROBE
   'IMPORT_ACRYLIC_FOCUS_PROBE',
@@ -279,6 +283,10 @@ const downloadExampleFile = (key: ExampleFileKey, path: string): void => {
       applyPromarkExampleParams();
     }
 
+    // A loaded example is a new document: drop the previous file's path, cloud link and name,
+    // and name it after the menu item the user picked
+    currentFileManager.clear();
+    currentFileManager.setFileName(getExampleLabel(key));
     // A freshly opened example has nothing to save yet
     currentFileManager.setHasUnsavedChanges(false);
   };

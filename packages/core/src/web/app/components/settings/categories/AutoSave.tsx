@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
+
+import { Button } from 'antd';
 
 import PathInput, { InputType } from '@core/app/widgets/PathInput';
+import autoSaveHelper from '@core/helpers/auto-save-helper';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
+import fileSystem from '@core/implementations/fileSystem';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 
 import { SettingFormItem, SettingSwitch, SettingUnitInput } from '../shared';
+
+import styles from './AutoSave.module.scss';
 
 interface Props {
   editingAutosaveConfig: AutoSaveConfig;
@@ -21,8 +27,26 @@ function AutoSave({
   warnings,
 }: Props): null | React.JSX.Element {
   const lang = useI18n();
+  const [isOpeningFolder, setIsOpeningFolder] = useState(false);
+  const [cannotOpenFolder, setCannotOpenFolder] = useState(false);
 
   if (isWeb()) return null;
+
+  // Opens the applied folder, not an unapplied edit of the location field; never changes preferences
+  const openCurrentFolder = async () => {
+    setIsOpeningFolder(true);
+    setCannotOpenFolder(false);
+
+    try {
+      const isOpened = await fileSystem.openFolder(autoSaveHelper.getConfig().directory);
+
+      setCannotOpenFolder(!isOpened);
+    } catch {
+      setCannotOpenFolder(true);
+    } finally {
+      setIsOpeningFolder(false);
+    }
+  };
 
   const renderFormItems = (): React.ReactNode => {
     if (!editingAutosaveConfig.enabled) return null;
@@ -86,6 +110,19 @@ function AutoSave({
         label={lang.settings.autosave_enabled}
         onChange={(enabled) => setEditingAutosaveConfig({ ...editingAutosaveConfig, enabled })}
       />
+      <SettingFormItem id="open-auto-save-folder-label" label="">
+        <div className={styles['open-folder']}>
+          <Button id="open-auto-save-folder" loading={isOpeningFolder} onClick={openCurrentFolder}>
+            {lang.autosave.open_current_folder}
+          </Button>
+          {cannotOpenFolder && (
+            <div className={styles.error}>
+              <img alt="" className={styles.icon} src="core-img/warning.svg" />
+              <span role="alert">{lang.autosave.cannot_open_folder}</span>
+            </div>
+          )}
+        </div>
+      </SettingFormItem>
       {renderFormItems()}
     </>
   );

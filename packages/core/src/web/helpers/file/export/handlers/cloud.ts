@@ -1,4 +1,5 @@
 import { pipe, prop } from 'remeda';
+import { sprintf } from 'sprintf-js';
 
 import Alert from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
@@ -32,6 +33,17 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
     return false;
   }
 
+  let fileName: string | undefined;
+
+  // A new cloud file is named before the progress opens, so the progress never sits behind the dialog
+  if (!uuid) {
+    const res = await dialogCaller.saveToCloud();
+
+    if (res.isCancelled || !res.fileName) return false;
+
+    fileName = res.fileName;
+  }
+
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
   await Progress.openNonstopProgress({ id });
@@ -57,13 +69,7 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
         withCredentials: true,
       });
     } else {
-      const { fileName, isCancelled } = await dialogCaller.saveToCloud();
-
-      if (isCancelled || !fileName) {
-        return false;
-      }
-
-      currentFileManager.setFileName(fileName);
+      currentFileManager.setFileName(fileName!);
       form.append('type', 'file');
       resp = await axiosFluxId.post(`/api/beam-studio/cloud/add/${fileName}`, form, {
         headers: getDefaultHeader(),
@@ -117,12 +123,12 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
       return true;
     }
 
-    Alert.popUpError({ message: `Server Error: ${respStatus} ${info}` });
+    Alert.popUpError({ message: sprintf(lang.my_cloud.save_file.server_error, `${respStatus} ${info ?? ''}`.trim()) });
 
     return false;
   } catch (error) {
     console.error(error);
-    Alert.popUpError({ message: `Error: ${lang.topbar.menu.save_to_cloud}` });
+    Alert.popUpError({ message: lang.my_cloud.save_file.failed });
 
     return false;
   } finally {

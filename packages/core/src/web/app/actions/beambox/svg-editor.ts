@@ -51,6 +51,12 @@ import textEdit from '@core/app/svgedit/text/textedit';
 import workareaManager from '@core/app/svgedit/workarea';
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
+import {
+  clearFileDrag,
+  handleFileDragEnter,
+  handleFileDragLeave,
+  handleFileDragOver,
+} from '@core/app/components/beambox/SvgEditor/useFileDragStore';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import BeamFileHelper from '@core/helpers/beam-file-helper';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -857,16 +863,17 @@ const svgEditor = (window['svgEditor'] = (function () {
 
     function onDragEnter(e) {
       e.preventDefault();
-      // and indicator should be displayed here, such as "drop files here"
+      handleFileDragEnter(e);
     }
 
     function onDragOver(e) {
       e.preventDefault();
+      handleFileDragOver(e);
     }
 
     function onDragLeave(e) {
       e.preventDefault();
-      // hypothetical indicator should be removed here
+      handleFileDragLeave(e);
     }
 
     // Use HTML5 File API: http://www.w3.org/TR/FileAPI/
@@ -956,6 +963,8 @@ const svgEditor = (window['svgEditor'] = (function () {
       };
 
       var importImage = function (e) {
+        // Remove the drop outline before any unsaved-changes prompt, progress or error appears
+        clearFileDrag();
         e.preventDefault();
         $('#workarea').removeAttr('style');
 

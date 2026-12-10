@@ -14,6 +14,8 @@ export interface IFileSystem {
   isFile(input: string): boolean;
   join(...paths: string[]): string;
   mkdir(path: string, isRecursive: boolean): Promise<string | undefined>;
+  /** Open a folder in the system file manager; resolves false when it is missing or cannot be opened. */
+  openFolder(path: string): Promise<boolean>;
   readdirSync(path: string): string[];
   readFile(filePath: string, encoding?: BufferEncoding): Buffer | string;
   statSync(filePath: string): { mtime: string; size: number };

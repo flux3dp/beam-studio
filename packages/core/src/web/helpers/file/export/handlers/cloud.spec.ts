@@ -158,6 +158,20 @@ describe('saveToCloud', () => {
     expect(mockPut).not.toHaveBeenCalled();
     expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
     expect(result).toBe(false);
+    // Naming comes first, so a cancelled name never opens the progress
+    expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+    expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+  });
+
+  test('a new cloud file is named before the progress opens', async () => {
+    mockSaveToCloudDialog.mockResolvedValueOnce({ fileName: 'new-scene', isCancelled: false });
+    mockPost.mockResolvedValueOnce({ data: { new_file: 'uuid-new', status: 'ok' }, status: 200 });
+
+    await saveToCloud();
+
+    expect(mockSaveToCloudDialog.mock.invocationCallOrder[0]).toBeLessThan(
+      mockOpenNonstopProgress.mock.invocationCallOrder[0],
+    );
     expect(mockPopById).toHaveBeenCalledWith('upload-cloud-file');
   });
 
@@ -235,9 +249,21 @@ describe('saveToCloud', () => {
 
     const result = await saveToCloud('uuid-1');
 
-    expect(mockPopUpError).toHaveBeenCalledWith({ message: 'Server Error: 200 WEIRD' });
+    expect(mockPopUpError).toHaveBeenCalledWith({
+      message: "Couldn't save to the cloud (200 WEIRD). Please try again later.",
+    });
     expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
     expect(result).toBe(false);
+  });
+
+  test('non-ok server status without info leaves no trailing gap', async () => {
+    mockPut.mockResolvedValueOnce({ data: { status: 'error' }, status: 500 });
+
+    await saveToCloud('uuid-1');
+
+    expect(mockPopUpError).toHaveBeenCalledWith({
+      message: "Couldn't save to the cloud (500). Please try again later.",
+    });
   });
 
   test('thrown error surfaces save_to_cloud alert and closes progress', async () => {
@@ -246,7 +272,7 @@ describe('saveToCloud', () => {
 
     const result = await saveToCloud('uuid-1');
 
-    expect(mockPopUpError).toHaveBeenCalledWith({ message: `Error: ${langEn.topbar.menu.save_to_cloud}` });
+    expect(mockPopUpError).toHaveBeenCalledWith({ message: langEn.my_cloud.save_file.failed });
     expect(result).toBe(false);
     expect(mockPopById).toHaveBeenCalledWith('upload-cloud-file');
   });

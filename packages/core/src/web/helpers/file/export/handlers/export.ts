@@ -4,7 +4,6 @@ import { match } from 'ts-pattern';
 
 import Progress from '@core/app/actions/progress-caller';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
-import currentFileManager from '@core/app/svgedit/currentFileManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -54,15 +53,14 @@ export const exportAsBVG = async (): Promise<boolean> => {
         }
       }),
     );
-  const newFilePath = await dialog.writeFileDialog(getContent, langFile.save_scene, defaultFileName, [
+  const newFilePath = await dialog.writeFileDialog(getContent, langFile.export_bvg, defaultFileName, [
     { extensions: ['bvg'], name: isMac() ? `${langFile.scene_files} (*.bvg)` : langFile.scene_files },
     { extensions: ['*'], name: langFile.all_files },
   ]);
 
+  // Exporting writes a copy: the open document keeps its name, location and unsaved state
   if (newFilePath) {
-    currentFileManager.setLocalFile(newFilePath);
     updateRecentFiles(newFilePath);
-    currentFileManager.setHasUnsavedChanges(false, false);
 
     return true;
   }

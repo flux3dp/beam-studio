@@ -62,6 +62,8 @@ export interface ILang {
     warning_retake_preview: string;
   };
   autosave: {
+    cannot_open_folder: string;
+    open_current_folder: string;
     open_settings: string;
     path_not_correct: string;
     path_not_correct_desc: string;
@@ -536,6 +538,7 @@ export interface ILang {
         };
         file_size_warning: string;
         intro_message: string;
+        parse_error: string;
         path_d_command_count_warning: string;
         title: string;
       };
@@ -571,6 +574,7 @@ export interface ILang {
       reach_tab_count_limit: string;
       recommend_downgrade_software: string;
       recommend_upgrade_firmware: string;
+      save_changes_title: string;
       save_unsave_changed: string;
       select_at_least_two: string;
       select_first: string;
@@ -1008,6 +1012,8 @@ export interface ILang {
       };
     };
     svg_editor: {
+      drop_first_file_only: string;
+      drop_one_file: string;
       unable_to_fetch_clipboard_img: string;
       unnsupported_file_type: string;
     };
@@ -2527,10 +2533,12 @@ export interface ILang {
     not_login_title: string;
     save_file: {
       choose_action: string;
+      failed: string;
       input_file_name: string;
       invalid_char: string;
       save: string;
       save_new: string;
+      server_error: string;
       storage_limit_exceeded: string;
     };
     sort: {
@@ -3370,6 +3378,7 @@ export interface ILang {
       all_files: string;
       clear_recent: string;
       converting: string;
+      export_bvg: string;
       fcode_files: string;
       import: string;
       jpg_files: string;

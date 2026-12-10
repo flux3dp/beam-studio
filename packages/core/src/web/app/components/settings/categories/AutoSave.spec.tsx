@@ -1,6 +1,6 @@
 import React from 'react';
 import { create } from 'zustand';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 jest.mock('@core/app/widgets/PathInput', () => ({
   __esModule: true,
@@ -44,6 +44,18 @@ jest.mock('@core/app/components/settings/shared/hooks/useSettingStore', () => ({
 jest.mock('../shared/components/SettingSelect');
 jest.mock('../shared/components/SettingFormItem');
 jest.mock('../shared/components/SettingSwitch');
+
+const mockGetConfig = jest.fn();
+
+jest.mock('@core/helpers/auto-save-helper', () => ({
+  getConfig: () => mockGetConfig(),
+}));
+
+const mockOpenFolder = jest.fn();
+
+jest.mock('@core/implementations/fileSystem', () => ({
+  openFolder: (...args: unknown[]) => mockOpenFolder(...args),
+}));
 
 const mockIsWeb = jest.fn();
 
@@ -173,5 +185,71 @@ describe('should render correctly', () => {
     );
 
     expect(container).toMatchSnapshot();
+  });
+
+  describe('open current Auto Save folder', () => {
+    const renderAutoSave = (enabled = true) =>
+      render(
+        <AutoSave
+          editingAutosaveConfig={{ directory: '/MyDocuments', enabled, fileNumber: 5, timeInterval: 10 }}
+          setEditingAutosaveConfig={jest.fn()}
+          setWarnings={jest.fn()}
+          warnings={{}}
+        />,
+      );
+
+    beforeEach(() => {
+      mockGetConfig.mockReturnValue({ directory: '/Applied', enabled: true, fileNumber: 5, timeInterval: 10 });
+    });
+
+    test('opens the applied folder, not the edited one, even when Auto Save is off', async () => {
+      mockOpenFolder.mockResolvedValue(true);
+
+      const { getByRole, queryByRole } = renderAutoSave(false);
+
+      await act(async () => {
+        fireEvent.click(getByRole('button', { name: 'Open current Auto Save folder' }));
+      });
+
+      expect(mockOpenFolder).toHaveBeenCalledTimes(1);
+      expect(mockOpenFolder).toHaveBeenCalledWith('/Applied');
+      expect(queryByRole('alert')).toBeNull();
+    });
+
+    test('shows an inline error when the folder cannot be opened', async () => {
+      mockOpenFolder.mockResolvedValue(false);
+
+      const { getByRole } = renderAutoSave();
+      const button = getByRole('button', { name: 'Open current Auto Save folder' });
+
+      button.focus();
+      await act(async () => {
+        fireEvent.click(button);
+      });
+
+      expect(getByRole('alert')).toHaveTextContent(
+        "Couldn't open the Auto Save folder. Check its location and permissions.",
+      );
+      expect(document.activeElement).toBe(button);
+    });
+
+    test('ignores more clicks while the folder is opening', async () => {
+      let resolveOpen: (value: boolean) => void = () => {};
+
+      mockOpenFolder.mockReturnValue(new Promise<boolean>((resolve) => (resolveOpen = resolve)));
+
+      const { getByRole } = renderAutoSave();
+      const button = getByRole('button', { name: /Open current Auto Save folder/ });
+
+      act(() => {
+        fireEvent.click(button);
+      });
+      expect(button).toHaveClass('ant-btn-loading');
+      fireEvent.click(button);
+      expect(mockOpenFolder).toHaveBeenCalledTimes(1);
+
+      await act(async () => resolveOpen(true));
+      expect(button).not.toHaveClass('ant-btn-loading');
+    });
   });
 });
