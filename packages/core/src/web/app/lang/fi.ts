@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Tehtävä',
     temperature: 'Lämpötila',
     time_left: 'Jäljellä %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Lataa',
     USER_OPERATION: 'Noudata laitteen paneelissa olevia ohjeita jatkaaksesi.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Kasetti tyhjä\nKasetin muste on loppunut. Vaihda kasetti jatkaaksesi tulostamista.',

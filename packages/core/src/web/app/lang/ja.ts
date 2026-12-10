@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'タスク',
     temperature: '温度',
     time_left: '残り %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'アップロード',
     USER_OPERATION: '続行するためには、デバイスパネルの指示に従ってください。',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'カートリッジ空\nカートリッジのインクがありません。続行するには交換してください。',

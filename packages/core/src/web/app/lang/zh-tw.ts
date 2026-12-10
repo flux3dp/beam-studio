@@ -2560,6 +2560,7 @@ const lang: ILang = {
     taskTab: '工作',
     temperature: '溫度',
     time_left: '剩餘 %s',
+    unknown_machine_error: '機器回報了未知的錯誤（%s）。請聯絡 FLUX 客服並提供此錯誤代碼。',
     upload: '上傳',
     USER_OPERATION: '請依照機器面板上的指示操作。',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: '墨匣無墨\n墨匣已無墨水。請更換後繼續列印。',

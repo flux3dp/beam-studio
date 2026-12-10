@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Úloha',
     temperature: 'Teplota',
     time_left: 'Zbývá %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Nahrát',
     USER_OPERATION: 'Pro pokračování prosím následujte instrukce na panelu zařízení.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Prázdná kazeta\nV kazetě došel inkoust. Vyměňte kazetu, abyste mohli pokračovat v tisku.',

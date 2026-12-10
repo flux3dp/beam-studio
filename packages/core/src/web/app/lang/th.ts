@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'งาน',
     temperature: 'อุณหภูมิ',
     time_left: 'เหลือ %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'อัปโหลด',
     USER_OPERATION: 'กรุณาทำตามคำแนะนำในพาเนลของอุปกรณ์เพื่อดำเนินการต่อ',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'ตลับหมึกว่างเปล่า\nตลับหมึกหมด กรุณาเปลี่ยนตลับหมึกเพื่อพิมพ์ต่อ',

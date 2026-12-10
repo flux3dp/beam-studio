@@ -2457,6 +2457,7 @@ export interface ILang {
     taskTab: string;
     temperature: string;
     time_left: string;
+    unknown_machine_error: string;
     upload: string;
     USER_OPERATION: string;
     USER_OPERATION_CARTRIDGE_INK_EMPTY: string;

@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Attività',
     temperature: 'Temperatura',
     time_left: 'Tempo rimanente: %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Carica',
     USER_OPERATION: 'Si prega di seguire le istruzioni sul pannello del dispositivo per continuare.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Cartuccia vuota\nLa cartuccia è esaurita. Sostituire la cartuccia per continuare la stampa.',

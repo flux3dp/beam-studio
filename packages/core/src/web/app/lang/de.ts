@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Datei',
     temperature: 'Temperatur',
     time_left: 'Noch %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Hochladen',
     USER_OPERATION: 'Befolgen Sie bitte die Anweisungen auf dem Gerätepanel, um fortzufahren.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Cartridge leer\nDas Cartridge ist leer. Bitte ersetzen, um den Druck fortzusetzen.',

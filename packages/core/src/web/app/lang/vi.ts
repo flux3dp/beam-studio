@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Nhiệm vụ',
     temperature: 'Nhiệt độ',
     time_left: 'Còn lại %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Tải lên',
     USER_OPERATION: 'Vui lòng tuân theo hướng dẫn trên bảng điều khiển của thiết bị để tiếp tục.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Hộp mực trống\nHộp mực đã hết mực. Vui lòng thay hộp mực để tiếp tục in.',

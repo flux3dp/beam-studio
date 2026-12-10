@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Tarefa',
     temperature: 'Temperatura',
     time_left: 'Tempo restante: %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Enviar',
     USER_OPERATION: 'Por favor, siga as instruções no painel do dispositivo para continuar.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Cartucho vazio\nO cartucho está sem tinta. Substitua-o para continuar a imprimir.',

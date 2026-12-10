@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Tugas',
     temperature: 'Suhu',
     time_left: 'Sisa waktu: %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Unggah',
     USER_OPERATION: 'Silakan ikuti petunjuk di panel perangkat untuk melanjutkan.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Kartrid Kosong\nKartrid kehabisan tinta. Ganti kartrid untuk melanjutkan pencetakan.',

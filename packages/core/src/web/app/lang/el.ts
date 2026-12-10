@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Εργασία',
     temperature: 'Θερμοκρασία',
     time_left: 'Απομένουν %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Μεταφόρτωση',
     USER_OPERATION: 'Ακολουθήστε τις οδηγίες στο πίνακα της συσκευής για να συνεχίσετε.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Κενή κασέτα\nΗ κασέτα δεν έχει μελάνι. Αντικαταστήστε την κασέτα για να συνεχίσετε την εκτύπωση.',

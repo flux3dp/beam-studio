@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Opgave',
     temperature: 'Temperatur',
     time_left: '%s tilbage',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Upload',
     USER_OPERATION: 'Følg venligst instruktionerne på enhedspanelet for at fortsætte.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Patron tom\nPatronen er løbet tør for blæk. Udskift patronen for at fortsætte udskrivningen.',

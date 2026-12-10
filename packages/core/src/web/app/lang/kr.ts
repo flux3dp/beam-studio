@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: '작업',
     temperature: '온도',
     time_left: '%s 남음',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: '업로드',
     USER_OPERATION: '계속하려면 장치 패널의 지시 사항을 따르세요.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: '카트리지 비어 있음\n카트리지 잉크가 없습니다. 교체 후 인쇄를 계속하세요.',

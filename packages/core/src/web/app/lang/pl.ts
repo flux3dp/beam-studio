@@ -2559,6 +2559,7 @@ const lang: ILang = {
     taskTab: 'Zadanie',
     temperature: 'Temperatura',
     time_left: 'Pozostało %s',
+    unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Wgraj',
     USER_OPERATION: 'Aby kontynuować, postępuj zgodnie z instrukcjami na panelu urządzenia.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Pusty wkład\nWe wkładzie skończył się atrament. Wymień wkład, aby kontynuować drukowanie.',
