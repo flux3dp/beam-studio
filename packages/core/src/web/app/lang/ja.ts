@@ -3208,7 +3208,11 @@ const lang: ILang = {
     current_machine_tooltip: '現在のマシン：%s（クリックで切り替え）',
     frame_task: 'フレーミング',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: '+ / - キーを押して、辺を増減します。',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: 'このマシンが見つかりません。クリックして別のマシンを選択してください。',
     menu: {

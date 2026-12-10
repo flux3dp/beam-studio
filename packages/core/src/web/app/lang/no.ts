@@ -3208,7 +3208,11 @@ const lang: ILang = {
     current_machine_tooltip: 'Gjeldende maskin: %s (klikk for å bytte)',
     frame_task: 'Innramming',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Trykk + / -tasten for å øke / redusere sider.',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: 'Finner ikke denne maskinen. Klikk for å velge en annen.',
     menu: {

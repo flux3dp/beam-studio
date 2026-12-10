@@ -3208,7 +3208,11 @@ const lang: ILang = {
     current_machine_tooltip: '当前机器：%s（点击可切换）',
     frame_task: '外框预览',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: '按下 + / - 键以增加 / 减少边数。',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: '找不到这台机器，请点击此处重新选择。',
     menu: {

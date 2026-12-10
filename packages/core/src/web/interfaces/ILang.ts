@@ -3101,7 +3101,11 @@ export interface ILang {
     current_machine_tooltip: string;
     frame_task: string;
     hint: {
+      pen: string;
+      pen_touch: string;
       polygon: string;
+      polygon_draw: string;
+      polygon_draw_touch: string;
     };
     machine_offline_hint: string;
     menu: {

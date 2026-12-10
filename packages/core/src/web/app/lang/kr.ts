@@ -3208,7 +3208,11 @@ const lang: ILang = {
     current_machine_tooltip: '현재 기계: %s (클릭하여 전환)',
     frame_task: '프레이밍',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: '늘리기 / 줄이기를 위해 + /- 키를 누르세요.',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: '이 기계를 찾을 수 없습니다. 클릭하여 다른 기계를 선택하세요.',
     menu: {
