@@ -1,6 +1,6 @@
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ConfigProvider, Modal } from 'antd';
+import { Button, ConfigProvider, Modal } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
@@ -8,6 +8,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import dialogCaller from '@core/app/actions/dialog-caller';
+import showMaterialTestGenerator from '@core/app/components/Generators/showMaterialTestGenerator';
 import tutorialController from '@core/app/components/tutorials/tutorialController';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { CAP_INTERVAL_LIMIT, LAYER_SPACING_LIMIT, POINT_SPACING_LIMIT } from '@core/app/constants/innerEngraving';
@@ -120,6 +121,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
   const state = getState();
   const watt = useCanvasStore((s) => s.watt);
   const isDiodeEnabled = useDocumentStore((s) => !!s['enable-diode']);
+  const generatorLinkRef = useRef<HTMLButtonElement>(null);
 
   // fhx2rf presets depend on the machine watt, which is set in Document Settings
   useEffect(() => {
@@ -348,6 +350,18 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       label
     );
   const displayName = selectedLayers.length === 1 ? selectedLayers[0] : lang.multi_layer;
+  // the merged module is the current layer's: with a mixed selection, check every layer
+  const isAllLaser = module.hasMultiValue
+    ? selectedLayers.every((name) => {
+        const layer = layerManager.getLayerElementByName(name);
+
+        return !layer || laserModules.has(getData(layer, 'module') as LayerModuleType);
+      })
+    : isLaser;
+  const openMaterialTestGenerator = () =>
+    showMaterialTestGenerator(isInnerEngraving, () => {
+      if (generatorLinkRef.current?.isConnected) generatorLinkRef.current.focus();
+    });
 
   const commonContent = (
     <>
@@ -448,6 +462,16 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                       value={dropdownValue}
                     />
                   </div>
+                  {isAllLaser && (
+                    <Button
+                      className={styles['generator-link']}
+                      onClick={openMaterialTestGenerator}
+                      ref={generatorLinkRef}
+                      type="link"
+                    >
+                      {fullLang.generators.material_test_generator}
+                    </Button>
+                  )}
                 </div>
                 {commonContent}
               </div>

@@ -7,6 +7,15 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
 jest.mock('@core/app/actions/canvas/prespray-area', () => ({ togglePresprayArea: jest.fn() }));
 jest.mock('@core/app/actions/dialog-caller', () => ({ popDialogById: jest.fn() }));
+
+const mockShowMaterialTestGenerator = jest.fn();
+
+jest.mock(
+  '@core/app/components/Generators/showMaterialTestGenerator',
+  () =>
+    (...args: any[]) =>
+      mockShowMaterialTestGenerator(...args),
+);
 jest.mock('@core/app/components/tutorials/tutorialController', () => ({ getNextStepRequirement: jest.fn() }));
 
 const mockState: Record<string, { hasMultiValue?: boolean; value: any }> = {};
@@ -187,5 +196,41 @@ describe('ConfigPanel preset dropdown: the diode preset', () => {
     expect(mockChange).not.toHaveBeenCalled();
     expect(mockApplyPreset).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+});
+
+describe('ConfigPanel: Material Test Generator link', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useDocumentStore.setState({ workarea: 'fbm1' });
+    setPanelState({ value: 0 });
+  });
+
+  test('sits under the preset dropdown for laser layers and opens the generator', () => {
+    render(<ConfigPanel />);
+
+    const link = screen.getByRole('button', { name: 'Material Test Generator' });
+
+    expect(document.querySelector('.preset-dropdown-container')!.nextElementSibling).toBe(link);
+    fireEvent.click(link);
+    expect(mockShowMaterialTestGenerator).toHaveBeenCalledWith(false, expect.any(Function));
+    // closing returns focus to the link
+    mockShowMaterialTestGenerator.mock.calls[0][1]();
+    expect(link).toHaveFocus();
+  });
+
+  test('is absent for printing layers', () => {
+    mockState.module = { value: 5 };
+    render(<ConfigPanel />);
+
+    expect(screen.queryByRole('button', { name: 'Material Test Generator' })).toBeNull();
+  });
+
+  test('is absent in the modal and on mobile', () => {
+    const { rerender } = render(<ConfigPanel UIType="modal" />);
+
+    expect(screen.queryByRole('button', { name: 'Material Test Generator' })).toBeNull();
+    rerender(<ConfigPanel UIType="panel-item" />);
+    expect(screen.queryByRole('button', { name: 'Material Test Generator' })).toBeNull();
   });
 });

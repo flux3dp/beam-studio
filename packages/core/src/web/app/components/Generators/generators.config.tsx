@@ -10,6 +10,8 @@ import { showKeyChainGenerator } from '../dialogs/KeyChainGenerator';
 import { showPuzzleGenerator } from '../dialogs/PuzzleGenerator';
 import { showStampGenerator } from '../dialogs/StampGenerator';
 
+import showMaterialTestGenerator from './showMaterialTestGenerator';
+
 export interface GeneratorConfig {
   icon: React.ReactNode;
   id: string;
@@ -35,7 +37,7 @@ export const getGenerators = ({
       {
         icon: <GeneratorIcons.Material />,
         id: 'material-test',
-        onClick: () => dialogCaller.showInnerEngravingMaterialTestGenerator(),
+        onClick: () => showMaterialTestGenerator(true),
         titleKey: 'material_test_generator',
       },
     ];
@@ -75,7 +77,7 @@ export const getGenerators = ({
     {
       icon: <GeneratorIcons.Material />,
       id: 'material-test',
-      onClick: () => dialogCaller.showMaterialTestGenerator(),
+      onClick: () => showMaterialTestGenerator(false),
       titleKey: 'material_test_generator',
       visible: !isMobile,
     } as const,

@@ -35,6 +35,7 @@ import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import { useHighPowerWarning } from './highPowerWarning';
 import initState from './initState';
+import ParameterHelp, { ParameterDescription } from './ParameterHelp';
 import { clearMinPower } from './sideEffects';
 import usePromarkLimit, { useIsPromarkUV } from './usePromarkLimit';
 import useRangeNotice from './useRangeNotice';
@@ -148,19 +149,26 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     unit: '%',
     value: power.value,
   });
+  const helpText = isPromarkUV ? t.frequency_hint_uv : t.power_desc;
+  // on mobile the help text sits in the open editor instead of behind a button
+  const helpTextId = useId();
   const describedBy =
-    [warningText ? warningId : undefined, rangeNotice.describedBy].filter(Boolean).join(' ') || undefined;
+    [type === 'panel-item' ? helpTextId : undefined, warningText ? warningId : undefined, rangeNotice.describedBy]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>
         {t.strength}
+        {type !== 'panel-item' && <ParameterHelp description={helpText} title={t.strength} />}
         {type !== 'panel-item' && hasPwmImages && (
           <span className={styles.icon} onClick={openModal} title={t.pwm_advanced_setting}>
             <ConfigPanelIcons.ColorAdjustment />
           </span>
         )}
       </span>
+      {type === 'panel-item' && <ParameterDescription id={helpTextId}>{helpText}</ParameterDescription>}
       <ConfigValueDisplay
         ariaDescribedBy={describedBy}
         ariaLabel={t.strength}

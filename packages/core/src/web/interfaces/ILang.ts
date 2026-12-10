@@ -649,6 +649,7 @@ export interface ILang {
         adjust_min_overscanning_desc: string;
         advanced: string;
         air_assist: string;
+        air_assist_desc: string;
         am_density: string;
         backlash: string;
         bi_directional: string;
@@ -666,6 +667,7 @@ export interface ILang {
         diode_required_layer: string;
         do_not_adjust_default_para: string;
         dottingTime: string;
+        dpi_desc: string;
         dropdown: {
           materials: {
             acrylic: string;
@@ -776,8 +778,10 @@ export interface ILang {
         one_way_engraving_desc: string;
         override_auto: string;
         para_in_use: string;
+        parameter_help: string;
         parameters: string;
         parameters_for_layers: string;
+        power_desc: string;
         preset_management: {
           add_new: string;
           copy_fixed_values: string;
@@ -806,6 +810,7 @@ export interface ILang {
         preset_setting_title: string;
         presets: string;
         print_multipass: string;
+        print_speed_desc: string;
         promark_speed_desc: string;
         pulse_width: string;
         pwm_advanced_desc: string;
@@ -815,6 +820,7 @@ export interface ILang {
         refresh_interval: string;
         refresh_printer: string;
         repeat: string;
+        repeat_desc: string;
         reverse: string;
         single_color: string;
         single_color_desc: string;
@@ -834,11 +840,13 @@ export interface ILang {
         speed_constrain_warning_auto_feeder: string;
         speed_constrain_warning_curve_engraving: string;
         speed_constrain_warning_module_addon: string;
+        speed_desc: string;
         stepwise_focusing: string;
         stepwise_focusing_desc: string;
         strength: string;
         texture: string;
         texture_angle: string;
+        texture_desc: string;
         texture_intensity: string;
         texture_interval: string;
         texture_random: string;

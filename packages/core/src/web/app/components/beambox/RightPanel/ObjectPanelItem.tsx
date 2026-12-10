@@ -155,7 +155,11 @@ const ObjectPanelNumber = ({
   };
   const NumberKeyboard = () => (
     <>
-      {hint && <div className={styles.hint}>{hint}</div>}
+      {hint && (
+        <div className={styles.hint} id={`${id}-hint`}>
+          {hint}
+        </div>
+      )}
       <div className={styles['input-keys']}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map((key) => (
           <Button
@@ -210,6 +214,7 @@ const ObjectPanelNumber = ({
         autoClose={false}
         content={
           <Button
+            aria-describedby={hint ? `${id}-hint` : undefined}
             aria-label={accessibleName}
             className={styles['number-item']}
             fill="outline"
@@ -295,6 +300,8 @@ const ObjectPanelActionList = ({ actions, content, disabled, id, label }: Action
 };
 
 type SelectProps<T extends number | string> = {
+  /** Opt-in text above the first option while the list is open, read as the button's description */
+  description?: React.ReactNode;
   id: string;
   label?: string;
   onChange: (val: T, option: any) => Promise<void> | void;
@@ -317,6 +324,7 @@ type SelectProps<T extends number | string> = {
 };
 
 const ObjectPanelSelect = <T extends number | string>({
+  description,
   id,
   label,
   onChange,
@@ -329,6 +337,11 @@ const ObjectPanelSelect = <T extends number | string>({
   const ref = useRef(null);
   const SelectOptions = () => (
     <div className={styles['select-options']} id={`${id}-options`}>
+      {description && (
+        <div className={styles.description} id={`${id}-description`}>
+          {description}
+        </div>
+      )}
       {options.map((option, index) => {
         if ('type' in option) {
           if (option.type === 'divider') {
@@ -392,7 +405,13 @@ const ObjectPanelSelect = <T extends number | string>({
       <ObjectPanelItem
         autoClose={false}
         content={
-          <Button className={styles['select-button']} fill="outline" shape="rounded" size="mini">
+          <Button
+            aria-describedby={description ? `${id}-description` : undefined}
+            className={styles['select-button']}
+            fill="outline"
+            shape="rounded"
+            size="mini"
+          >
             <div className={styles['selected-content']}>
               {selected?.label || ''}
               <DownOutlined />

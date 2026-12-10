@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 
@@ -152,6 +152,8 @@ jest.mock('./usePromarkLimit', () => ({
   useIsPromarkUV: () => mockUseIsPromarkUV(),
 }));
 
+import { ObjectPanelContext } from '../contexts/ObjectPanelContext';
+
 import PowerBlock from './PowerBlock';
 
 const mockUseConfigPanelStore = jest.fn();
@@ -216,7 +218,8 @@ describe('test PowerBlock', () => {
     mockCheckPwmImages.mockReturnValue(true);
 
     const { container, getByText } = render(<PowerBlock />);
-    const icon = container.querySelector('.icon');
+    // the PWM icon, not the help button's icon
+    const icon = container.querySelector('.title > span.icon');
 
     expect(icon).not.toBeNull();
     fireEvent.click(icon);
@@ -485,5 +488,49 @@ describe('test PowerBlock', () => {
 
     fireEvent.click(getByText('MockTypeAboveMax'));
     expect(getByText('Power unchanged. Enter a value within 15.6–100%.')).toBeInTheDocument();
+  });
+
+  describe('help', () => {
+    test('a help button after the title explains power', async () => {
+      const { getByRole } = render(<PowerBlock />);
+      const button = getByRole('button', { name: 'About Power' });
+
+      expect(button.closest('.title')).toHaveTextContent('Power');
+      fireEvent.click(button);
+      await waitFor(() =>
+        expect(document.querySelector('[id$="-popover"]')).toHaveTextContent(
+          'Sets the laser output. Higher power can make a mark darker or deeper.',
+        ),
+      );
+    });
+
+    test('Promark UV reuses the frequency hint', () => {
+      mockUseIsPromarkUV.mockReturnValue(true);
+      mockUsePromarkLimit.mockReturnValue({ power: { max: 100, min: 15.5 } });
+      mockUseConfigPanelStore.mockReturnValue({
+        change: mockChange,
+        frequency: { hasMultiValue: false, value: 120 },
+        power: { hasMultiValue: false, value: 87 },
+        update: mockUpdate,
+      });
+
+      const { getByRole } = render(<PowerBlock />);
+
+      expect(getByRole('button', { name: 'About Power' })).toHaveAccessibleDescription(
+        expect.stringContaining('UV power is set by the frequency'),
+      );
+    });
+
+    test('on mobile the text is in the open editor and describes the input', () => {
+      const { getByTestId, getByText, queryByRole } = render(
+        <ObjectPanelContext value={{ activeKey: 'power' } as any}>
+          <PowerBlock type="panel-item" />
+        </ObjectPanelContext>,
+      );
+      const text = getByText('Sets the laser output. Higher power can make a mark darker or deeper.');
+
+      expect(queryByRole('button', { name: 'About Power' })).toBeNull();
+      expect(getByTestId('mock-value-display').getAttribute('aria-describedby')).toContain(text.id);
+    });
   });
 });

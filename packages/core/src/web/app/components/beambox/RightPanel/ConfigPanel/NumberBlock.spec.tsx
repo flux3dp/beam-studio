@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { setStorage } from '@mocks/@core/app/stores/storageStore';
 
@@ -59,6 +59,8 @@ const mockGetSelectedLayers = jest.fn();
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getSelectedLayers: () => mockGetSelectedLayers(),
 }));
+
+import { ObjectPanelContext } from '../contexts/ObjectPanelContext';
 
 import NumberBlock from './NumberBlock';
 
@@ -235,5 +237,74 @@ describe('test NumberBlock', () => {
     expect(note).toHaveClass('warning');
     expect(note.id).toBeTruthy();
     expect(note.parentElement).toHaveAttribute('aria-live', 'polite');
+  });
+
+  describe('help', () => {
+    const renderBlock = (props: Partial<React.ComponentProps<typeof NumberBlock>> = {}) =>
+      render(
+        <NumberBlock
+          configKey="speed"
+          id="id"
+          max={100}
+          min={0}
+          title="Pass Count"
+          tooltip="How many times"
+          type="default"
+          unit="mm"
+          {...props}
+        />,
+      );
+
+    it('is a button named after the title that opens on click and closes on Escape', async () => {
+      const { getByRole, queryByRole } = renderBlock();
+      const button = getByRole('button', { name: 'About Pass Count' });
+
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(button);
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+      await waitFor(() => expect(document.querySelector('[id$="-popover"]')).toHaveTextContent('How many times'));
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(queryByRole('button', { name: 'About Pass Count' })).toBe(button);
+    });
+
+    it('is the same in the modal and writes nothing', () => {
+      const { getByRole } = renderBlock({ type: 'modal' });
+
+      fireEvent.click(getByRole('button', { name: 'About Pass Count' }));
+      expect(mockChange).not.toHaveBeenCalled();
+      expect(mockWriteDataLayer).not.toHaveBeenCalled();
+    });
+
+    it('is plain text in the open mobile editor, read as the input description', () => {
+      const { getByText, queryByRole } = render(
+        <ObjectPanelContext value={{ activeKey: 'speed' } as any}>
+          <NumberBlock configKey="speed" title="Pass Count" tooltip="How many times" type="panel-item" unit="mm" />
+        </ObjectPanelContext>,
+      );
+
+      expect(queryByRole('button', { name: 'About Pass Count' })).toBeNull();
+      expect(getByText('How many times')).toHaveClass('description');
+    });
+
+    it('sits above the keypad of a mobile number button, read as its description', () => {
+      const { getByText, queryByRole } = render(
+        <ObjectPanelContext value={{ activeKey: 'repeat' } as any}>
+          <NumberBlock
+            configKey="speed"
+            id="repeat"
+            panelType="button"
+            title="Pass Count"
+            tooltip="How many times"
+            type="panel-item"
+            unit="mm"
+          />
+        </ObjectPanelContext>,
+      );
+      const text = getByText('How many times');
+
+      expect(queryByRole('button', { name: 'About Pass Count' })).toBeNull();
+      expect(document.querySelector(`button[aria-describedby="${text.id}"]`)).not.toBeNull();
+    });
   });
 });
