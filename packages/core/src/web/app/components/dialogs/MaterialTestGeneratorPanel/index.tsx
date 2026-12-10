@@ -340,7 +340,8 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       onCancel={handleCancel}
       open
       scrollableContent
-      title={t.material_test_generator.title}
+      // one line even when the dialog shrinks to its content, see width below
+      title={<span className={styles['modal-title']}>{t.material_test_generator.title}</span>}
       // reduced to its title and Back to settings while the canvas is inspected
       width={collapsed ? 0 : 520}
       wrapClassName={styles['modal-wrap']}

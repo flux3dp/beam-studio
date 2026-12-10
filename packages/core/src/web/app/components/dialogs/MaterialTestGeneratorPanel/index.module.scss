@@ -54,3 +54,10 @@
 .collapsed {
   margin-bottom: 0;
 }
+
+// the collapsed dialog is as wide as its content: keep the title whole and clear of the close button
+.modal-title {
+  display: inline-block;
+  padding-inline-end: 28px;
+  white-space: nowrap;
+}
