@@ -341,8 +341,8 @@ class MenuManager extends EventEmitter {
   }
 
   /**
-   * Rebuild the machine rows of the Machines menu: the machine selected in the focused tab first and
-   * marked, the others sorted by name, after a separator. Add or Set Up a Machine and Network Test
+   * Rebuild the machine rows of the Machines menu: every machine sorted by name after a separator,
+   * with the machine selected in the focused tab marked in place. Add or Set Up a Machine and Network Test
    * keep their instances, so their enabled state is kept.
    */
   private rebuildDeviceMenu({ shouldApply = true }: { shouldApply?: boolean } = {}): void {

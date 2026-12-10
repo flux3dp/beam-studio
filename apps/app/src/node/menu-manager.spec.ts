@@ -88,7 +88,7 @@ describe('MenuManager machines menu', () => {
     expect(summarize(getMachinesMenu(manager))).toEqual(['ADD_NEW_MACHINE', 'NETWORK_TESTING']);
   });
 
-  test('selected machine first and marked, the others by name, after a separator', () => {
+  test('selected machine marked in place, every machine by name, after a separator', () => {
     const manager = new MenuManager();
     const devices = [
       makeDevice({ name: 'Zulu', serial: 'SZ', uuid: 'uz' }),
@@ -112,7 +112,7 @@ describe('MenuManager machines menu', () => {
       getMachinesMenu(manager)
         .slice(3)
         .map((item) => item.label),
-    ).toEqual(['Mike (selected)', 'Alpha', 'Zulu']);
+    ).toEqual(['Alpha', 'Mike (selected)', 'Zulu']);
 
     manager.setSelectedDevice(null);
     expect(
@@ -132,8 +132,8 @@ describe('MenuManager machines menu', () => {
     const rows = getMachinesMenu(manager).slice(3);
 
     expect(rows.map((item) => [item.id, item.label])).toEqual([
-      ['device:h2h:u1', 'A (selected)'],
       ['device:lan:u1', 'A'],
+      ['device:h2h:u1', 'A (selected)'],
     ]);
   });
 

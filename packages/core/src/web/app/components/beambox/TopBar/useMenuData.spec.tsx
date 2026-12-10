@@ -142,7 +142,7 @@ describe('useMenuData machines menu', () => {
     expect(summarize(machinesMenu.children!)).toEqual(['ADD_NEW_MACHINE', 'NETWORK_TESTING']);
   });
 
-  test('selected machine comes first with the suffix, the rest by name', () => {
+  test('selected machine keeps its place by name and gets the suffix', () => {
     const devices = [
       makeDevice({ name: 'Alpha', serial: 'SA', uuid: 'ua' }),
       makeDevice({ name: 'Zulu', serial: 'SZ', uuid: 'uz' }),
@@ -152,9 +152,9 @@ describe('useMenuData machines menu', () => {
 
     expect(machinesMenu.children!.slice(2).map((node) => node.label ?? '---')).toEqual([
       '---',
-      'Zulu (selected)',
       'Alpha',
       'Mike',
+      'Zulu (selected)',
     ]);
   });
 
@@ -167,8 +167,8 @@ describe('useMenuData machines menu', () => {
     const rows = machinesMenu.children!.slice(3);
 
     expect(rows.map((node) => [node.id, node.label])).toEqual([
-      ['S2', 'Same (selected)'],
       ['S1', 'Same'],
+      ['S2', 'Same (selected)'],
     ]);
   });
 

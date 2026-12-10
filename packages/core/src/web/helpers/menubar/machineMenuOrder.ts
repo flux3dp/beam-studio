@@ -1,7 +1,7 @@
 /**
  * Order of the machines in the Machines menu, shared by the web menu (TopBar/useMenuData.ts) and
- * the Electron native menu (apps/app/src/node/menu-manager.ts): the machine selected in the tab
- * comes first, the others follow sorted by their displayed name.
+ * the Electron native menu (apps/app/src/node/menu-manager.ts): every machine is sorted by its
+ * displayed name and keeps its place; the machine selected in the tab is only marked, never moved.
  */
 export interface MenuDeviceRef {
   name: string;
@@ -34,7 +34,5 @@ export const orderMenuDevices = <T extends MenuDeviceRef>(
   const sorted = [...devices].sort(compareDeviceNames);
   const selectedDevice = sorted.find((device) => isSelectedDevice(device, selected)) ?? null;
 
-  if (!selectedDevice) return { ordered: sorted, selectedDevice: null };
-
-  return { ordered: [selectedDevice, ...sorted.filter((device) => device !== selectedDevice)], selectedDevice };
+  return { ordered: sorted, selectedDevice };
 };
