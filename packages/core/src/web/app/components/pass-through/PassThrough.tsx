@@ -13,6 +13,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import Canvas from './Canvas';
 import Controls from './Controls';
+import styles from './PassThrough.module.scss';
 import { PassThroughContext } from './PassThroughContext';
 
 const PassThrough = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
@@ -21,8 +22,10 @@ const PassThrough = ({ onClose }: { onClose: () => void }): React.JSX.Element =>
   const tPassThrough = useI18n().pass_through;
   const { handleExport } = use(PassThroughContext);
 
+  const exportHintId = 'pass-through-export-hint';
   const button = (
     <Button
+      aria-describedby={exportHintId}
       onClick={async () => {
         await handleExport();
         onClose?.();
@@ -31,6 +34,16 @@ const PassThrough = ({ onClose }: { onClose: () => void }): React.JSX.Element =>
     >
       {tPassThrough.export}
     </Button>
+  );
+  const footer = (
+    <Footer>
+      <div className={styles['footer-content']}>
+        <div className={styles['export-hint']} id={exportHintId}>
+          {tPassThrough.export_hint}
+        </div>
+        {button}
+      </div>
+    </Footer>
   );
 
   return (
@@ -43,7 +56,7 @@ const PassThrough = ({ onClose }: { onClose: () => void }): React.JSX.Element =>
             <BackButton onClose={onClose}>{lang.buttons.back_to_beam_studio}</BackButton>
             <Header icon={<LeftPanelIcons.PassThrough />} title={tPassThrough.title} />
             <Controls />
-            <Footer>{button}</Footer>
+            {footer}
           </Sider>
           {!isMobile && <Canvas />}
         </>
@@ -51,7 +64,7 @@ const PassThrough = ({ onClose }: { onClose: () => void }): React.JSX.Element =>
       renderMobileContents={() => (
         <>
           <Controls />
-          <Footer>{button}</Footer>
+          {footer}
         </>
       )}
       renderMobileFixedContent={() => <Canvas />}

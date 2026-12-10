@@ -51,9 +51,18 @@
 
       > .cell {
         display: table-cell;
+        vertical-align: top;
 
         .hint {
           margin-left: 12px;
+        }
+
+        // explanation directly under its switch
+        .description {
+          max-width: 320px;
+          margin-top: 4px;
+          margin-left: 0;
+          line-height: normal;
         }
       }
 
@@ -61,6 +70,15 @@
         text-align: right;
       }
     }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .input {
@@ -103,4 +121,18 @@
 
 .tooltip {
   white-space: pre-line;
+}
+
+.footer-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+
+  .export-hint {
+    align-self: stretch;
+    color: variables.$secondary-gray;
+    font-size: 12px;
+  }
 }

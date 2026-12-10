@@ -1,0 +1,397 @@
+import React from 'react';
+
+import { act, fireEvent, render } from '@testing-library/react';
+
+import { setStorage } from '@core/app/stores/storageStore';
+
+const mockGetSelectedElements = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({
+  getSelectedElements: (...args: any[]) => mockGetSelectedElements(...args),
+}));
+
+const mockGetBBoxFromElements = jest.fn();
+
+jest.mock('@core/app/svgedit/utils/getBBox', () => ({
+  getBBoxFromElements: (...args: any[]) => mockGetBBoxFromElements(...args),
+}));
+
+const mockGenerateSelectedElementArray = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/clipboard', () => ({
+  generateSelectedElementArray: (...args: any[]) => mockGenerateSelectedElementArray(...args),
+}));
+
+const mockHandlePreview = jest.fn();
+const mockCommitPreview = jest.fn();
+const mockCancelPreview = jest.fn();
+const mockSetPreviewEnabled = jest.fn();
+const mockPreviewOptions = jest.fn();
+
+jest.mock('@core/helpers/hooks/usePreviewModal', () => (options: any) => {
+  mockPreviewOptions(options);
+
+  return {
+    batchCmd: { current: null },
+    cancelPreview: mockCancelPreview,
+    commitPreview: mockCommitPreview,
+    handlePreview: mockHandlePreview,
+    previewEnabled: true,
+    setPreviewEnabled: mockSetPreviewEnabled,
+  };
+});
+
+jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => jest.fn());
+
+const mockDraggableModalProps = jest.fn();
+
+jest.mock('@core/app/widgets/DraggableModal', () => (props: any) => {
+  mockDraggableModalProps(props);
+
+  return (
+    <div>
+      <h1>{props.title}</h1>
+      {props.children}
+      {props.footer}
+    </div>
+  );
+});
+
+const mockPopUp = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: (...args: any[]) => mockPopUp(...args),
+}));
+
+const mockOpenSteppingProgress = jest.fn();
+const mockUpdateProgress = jest.fn();
+const mockPopById = jest.fn();
+
+jest.mock('@core/app/actions/progress-caller', () => ({
+  openSteppingProgress: (...args: any[]) => mockOpenSteppingProgress(...args),
+  popById: (...args: any[]) => mockPopById(...args),
+  update: (...args: any[]) => mockUpdateProgress(...args),
+}));
+
+jest.mock('@core/app/svgedit/workarea', () => ({
+  boundary: { maxX: 3000, maxY: 2100, minX: 0, minY: 0 },
+}));
+
+jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => false }));
+
+jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ setMouseMode: jest.fn() }));
+
+const mockAddCommandToHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: any[]) => mockAddCommandToHistory(...args),
+}));
+
+const mockSetHasUnsavedChanges = jest.fn();
+
+jest.mock('@core/app/svgedit/currentFileManager', () => ({
+  setHasUnsavedChanges: (...args: any[]) => mockSetHasUnsavedChanges(...args),
+}));
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  addDialogComponent: jest.fn(),
+  isIdExist: jest.fn(),
+  popDialogById: jest.fn(),
+}));
+
+import ArrayModal, { resetArraySessionConfig } from './ArrayModal';
+
+const getValue = (container: HTMLElement, key: string) =>
+  (container.querySelector(`[data-testid="${key}"]`) as HTMLInputElement).value;
+
+const setValue = (container: HTMLElement, key: string, value: string) =>
+  fireEvent.change(container.querySelector(`[data-testid="${key}"]`), { target: { value } });
+
+const getConfirmButton = (getByText: (text: string) => HTMLElement) =>
+  getByText('Create').closest('button') as HTMLButtonElement;
+
+const getLatestGeneratePreview = () => mockPreviewOptions.mock.calls.at(-1)[0].generatePreview;
+
+describe('ArrayModal', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    resetArraySessionConfig();
+    setStorage('default-units', 'mm');
+    mockGetSelectedElements.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'rect')]);
+    mockGetBBoxFromElements.mockReturnValue({ height: 580, width: 1020, x: 100, y: 100 });
+  });
+
+  afterAll(() => {
+    setStorage('default-units', 'mm');
+  });
+
+  describe('default spacing', () => {
+    test('starts at the selection size plus 2 mm', () => {
+      const { container } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(mockGetSelectedElements).toHaveBeenCalledWith(true);
+      expect(mockGetBBoxFromElements).toHaveBeenCalledWith(expect.any(Array), { ignoreRotation: false });
+      expect(getValue(container, 'column')).toBe('3');
+      expect(getValue(container, 'row')).toBe('3');
+      expect(getValue(container, 'dx')).toBe('104');
+      expect(getValue(container, 'dy')).toBe('60');
+    });
+
+    test('converts to inch and rounds up to two decimals', () => {
+      setStorage('default-units', 'inches');
+
+      const { container } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getValue(container, 'dx')).toBe('4.1');
+      expect(getValue(container, 'dy')).toBe('2.37');
+    });
+
+    test('follows the rotated bbox', () => {
+      mockGetBBoxFromElements.mockReturnValue({ height: 1020, width: 580, x: 100, y: 100 });
+
+      const { container } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getValue(container, 'dx')).toBe('60');
+      expect(getValue(container, 'dy')).toBe('104');
+    });
+
+    test('gives a zero-width line just the 2 mm gap on that axis', () => {
+      mockGetBBoxFromElements.mockReturnValue({ height: 300, width: 0, x: 100, y: 100 });
+
+      const { container } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getValue(container, 'dx')).toBe('2');
+      expect(getValue(container, 'dy')).toBe('32');
+    });
+
+    test('falls back to 20 mm when the bbox cannot be measured', () => {
+      mockGetBBoxFromElements.mockReturnValue({ height: Number.NaN, width: Number.NaN, x: 0, y: 0 });
+
+      const { container } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getValue(container, 'dx')).toBe('20');
+      expect(getValue(container, 'dy')).toBe('20');
+    });
+
+    test('keeps values typed earlier in the session, including 0', () => {
+      const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
+
+      fireEvent.change(container.querySelector('[data-testid="dx"]'), { target: { value: '0' } });
+      fireEvent.change(container.querySelector('[data-testid="dy"]'), { target: { value: '10' } });
+      unmount();
+
+      mockGetBBoxFromElements.mockReturnValue({ height: 50, width: 50, x: 0, y: 0 });
+
+      const { container: reopened } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getValue(reopened, 'dx')).toBe('0');
+      expect(getValue(reopened, 'dy')).toBe('10');
+    });
+
+    test('derives fresh values when the unit changed since', () => {
+      const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
+
+      fireEvent.change(container.querySelector('[data-testid="dx"]'), { target: { value: '0' } });
+      unmount();
+      setStorage('default-units', 'inches');
+
+      const { container: reopened } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getValue(reopened, 'dx')).toBe('4.1');
+    });
+  });
+
+  test('labels the spacing inputs', () => {
+    const { getByLabelText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    expect(getByLabelText('X')).toHaveAttribute('data-testid', 'dx');
+    expect(getByLabelText('Y')).toHaveAttribute('data-testid', 'dy');
+  });
+
+  test('passes the spacing to the array in canvas units', async () => {
+    render(<ArrayModal onClose={jest.fn()} />);
+
+    const { generatePreview } = mockPreviewOptions.mock.calls.at(-1)[0];
+
+    await generatePreview();
+    expect(mockGenerateSelectedElementArray).toHaveBeenCalledWith(
+      { dx: 1040, dy: 600 },
+      { column: 3, row: 3 },
+      { addToHistory: false, onProgress: undefined },
+    );
+  });
+
+  describe('total size and limits', () => {
+    beforeEach(() => {
+      // a 66 x 20 mm selection at (10 mm, 10 mm)
+      mockGetBBoxFromElements.mockReturnValue({ height: 200, width: 660, x: 100, y: 100 });
+    });
+
+    test('shows the total size of the default array', () => {
+      const { getByTestId, queryByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getByTestId('array-status')).toHaveTextContent('Total size 202.00 × 64.00 mm');
+      expect(getByTestId('array-status')).toHaveAttribute('aria-live', 'polite');
+      expect(queryByText('Part of the array is outside the work area.')).not.toBeInTheDocument();
+    });
+
+    test('updates the total size with the counts and spacing', () => {
+      const { container, getByTestId } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '2');
+      setValue(container, 'dx', '100');
+
+      expect(getByTestId('array-status')).toHaveTextContent('Total size 166.00 × 64.00 mm');
+    });
+
+    test('warns when the array leaves the work area but keeps Confirm enabled', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '5');
+      setValue(container, 'dx', '80');
+
+      expect(getByText('Part of the array is outside the work area.')).toBeInTheDocument();
+      expect(getByText(/^Total size/)).toHaveClass('error');
+      expect(getConfirmButton(getByText)).not.toBeDisabled();
+    });
+
+    test('pauses the preview for an invalid count and disables Confirm', async () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'row', '');
+
+      expect(getByText('Enter a whole number of 1 or more.')).toBeInTheDocument();
+      expect(container.querySelector('#array-row-error')).toBeInTheDocument();
+      expect(getConfirmButton(getByText)).toBeDisabled();
+      expect(await getLatestGeneratePreview()()).toBeNull();
+      expect(mockGenerateSelectedElementArray).not.toHaveBeenCalled();
+    });
+
+    test('pauses the preview and asks before creating more than 500 new objects', async () => {
+      const cmd = { isEmpty: () => false };
+
+      mockCommitPreview.mockImplementation(() => getLatestGeneratePreview()());
+      mockGenerateSelectedElementArray.mockResolvedValue(cmd);
+
+      const onClose = jest.fn();
+      const { container, getByText } = render(<ArrayModal onClose={onClose} />);
+
+      setValue(container, 'column', '502');
+      setValue(container, 'row', '1');
+
+      expect(getByText('Preview is paused for large arrays.')).toBeInTheDocument();
+      expect(await getLatestGeneratePreview()()).toBeNull();
+      expect(mockGenerateSelectedElementArray).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(getByText('Create'));
+      });
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({ buttonType: 'CONFIRM_CANCEL', message: 'Create 501 copies? This may take a while.' }),
+      );
+      expect(mockCommitPreview).not.toHaveBeenCalled();
+
+      await act(async () => {
+        mockPopUp.mock.calls[0][0].onConfirm();
+      });
+      expect(mockOpenSteppingProgress).toHaveBeenCalledWith(expect.objectContaining({ id: 'array-progress' }));
+      expect(mockGenerateSelectedElementArray).toHaveBeenCalledWith(
+        { dx: 680, dy: 220 },
+        { column: 502, row: 1 },
+        { addToHistory: false, onProgress: expect.any(Function) },
+      );
+
+      mockGenerateSelectedElementArray.mock.calls[0][2].onProgress(250, 501);
+      expect(mockUpdateProgress).toHaveBeenCalledWith('array-progress', { percentage: 50 });
+      expect(mockAddCommandToHistory).toHaveBeenCalledWith(cmd);
+      expect(mockPopById).toHaveBeenCalledWith('array-progress');
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    test('creates nothing when the large-array question is cancelled', async () => {
+      const onClose = jest.fn();
+      const { container, getByText } = render(<ArrayModal onClose={onClose} />);
+
+      setValue(container, 'column', '502');
+      setValue(container, 'row', '1');
+
+      await act(async () => {
+        fireEvent.click(getByText('Create'));
+      });
+      await act(async () => {
+        mockPopUp.mock.calls[0][0].onCancel();
+      });
+
+      expect(mockCommitPreview).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(getConfirmButton(getByText)).not.toBeDisabled();
+    });
+
+    test('counts every selected object', () => {
+      mockGetSelectedElements.mockReturnValue([1, 2, 3].map(() => document.createElement('div')));
+
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      // 3 objects x (13 x 13 - 1) = 504 new objects
+      setValue(container, 'column', '13');
+      setValue(container, 'row', '13');
+
+      expect(getByText('Preview is paused for large arrays.')).toBeInTheDocument();
+    });
+
+    test('disables Confirm above 10,000 new objects and restores it below', () => {
+      const { container, getByText, queryByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '300');
+      setValue(container, 'row', '300');
+
+      expect(getByText('Reduce the array to 10,000 new objects or fewer.')).toBeInTheDocument();
+      expect(getConfirmButton(getByText)).toBeDisabled();
+
+      setValue(container, 'column', '3');
+      setValue(container, 'row', '3');
+
+      expect(queryByText('Reduce the array to 10,000 new objects or fewer.')).not.toBeInTheDocument();
+      expect(getConfirmButton(getByText)).not.toBeDisabled();
+    });
+
+    test('checks remembered values on reopen', () => {
+      const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '300');
+      setValue(container, 'row', '300');
+      unmount();
+
+      const { getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getConfirmButton(getByText)).toBeDisabled();
+    });
+  });
+
+  test('commits with the Create button', async () => {
+    const cmd = { isEmpty: () => false };
+    const onClose = jest.fn();
+
+    mockCommitPreview.mockResolvedValue(cmd);
+
+    const { getByText } = render(<ArrayModal onClose={onClose} />);
+
+    expect(getByText('Create').closest('button')).toHaveClass('ant-btn-primary');
+    await act(async () => {
+      fireEvent.click(getByText('Create'));
+    });
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockCommitPreview).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).toHaveBeenCalledWith(cmd);
+    expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(true);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  test('keeps the canvas visible behind a click-blocking backdrop', () => {
+    render(<ArrayModal onClose={jest.fn()} />);
+
+    expect(mockDraggableModalProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mask: true, maskClosable: false, styles: { mask: { background: 'transparent' } } }),
+    );
+  });
+});

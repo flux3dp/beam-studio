@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { Checkbox, Segmented, Switch } from 'antd';
+import { sprintf } from 'sprintf-js';
 
 import { switchInnerEngravingMode } from '@core/app/actions/canvas/innerEngravingMode';
 import rotaryAxis from '@core/app/actions/canvas/rotary-axis';
@@ -139,7 +140,17 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
   };
 
   const rotaryDisabled = !rotaryMode;
-  const chuckOptionDisabled = rotaryDisabled || !addOnInfo.rotary?.chuck || rotaryType !== RotaryType.Chuck;
+  const hasRotary = Boolean(addOnInfo.rotary);
+  const hasChuck = Boolean(addOnInfo.rotary?.chuck);
+  const chuckOptionDisabled = rotaryDisabled || !hasChuck || rotaryType !== RotaryType.Chuck;
+  // Roller and Chuck stay literal English names until the product owner decides their translation
+  const chuckLabel = 'Chuck';
+  let typeHint: null | string = null;
+
+  if (hasChuck && rotaryDisabled) typeHint = t.enable_rotary_hint;
+  else if (hasChuck && rotaryType !== RotaryType.Chuck) typeHint = sprintf(t.measurement_type_hint, chuckLabel);
+
+  const typeHintId = typeHint ? 'rotary_type_hint' : undefined;
 
   return (
     <DraggableModal
@@ -163,77 +174,103 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
               onChange={() => setRotaryMode((cur) => !cur)}
             />
           </div>
-          <div className={styles.title}>
-            <label htmlFor="rotary_type">{t.type}</label>
-          </div>
-          <div>
-            <Segmented
-              disabled={rotaryDisabled || !addOnInfo.rotary?.chuck}
-              id="rotary_type"
-              onChange={(val: RotaryType) => setRotaryType(val)}
-              options={[
-                {
-                  label: (
-                    <div className={styles.seg}>
-                      <RotaryIcons.Roller />
-                      <div>Roller</div>
-                    </div>
-                  ),
-                  value: RotaryType.Roller,
-                },
-                {
-                  label: (
-                    <div className={styles.seg}>
-                      <RotaryIcons.Chuck />
-                      <div>Chuck</div>
-                    </div>
-                  ),
-                  value: RotaryType.Chuck,
-                },
-              ]}
-              value={addOnInfo.rotary?.chuck ? rotaryType : RotaryType.Roller}
-            />
-          </div>
-          <div className={styles.title}>
-            <label htmlFor="object_diameter">{t.object_diameter}</label>
-          </div>
-          <div>
-            <UnitInput
-              addonAfter={isInch ? 'in' : 'mm'}
-              className={styles.input}
-              disabled={chuckOptionDisabled}
-              id="object_diameter"
-              isInch={isInch}
-              min={0}
-              onChange={(val) => {
-                if (val) {
-                  setDiaMeter(val);
-                }
-              }}
-              precision={isInch ? 4 : 2}
-              value={diameter}
-            />
-          </div>
-          <div className={styles.title}>
-            <label htmlFor="circumference">{t.circumference}</label>
-          </div>
-          <div>
-            <UnitInput
-              addonAfter={isInch ? 'in' : 'mm'}
-              className={styles.input}
-              disabled={chuckOptionDisabled}
-              id="circumference"
-              isInch={isInch}
-              min={0}
-              onChange={(val) => {
-                if (val) {
-                  setDiaMeter(val / Math.PI);
-                }
-              }}
-              precision={isInch ? 6 : 4}
-              value={diameter * Math.PI}
-            />
-          </div>
+          {hasRotary && !hasChuck && (
+            <>
+              <div className={styles.title} id="rotary_type_label">
+                {t.type}
+              </div>
+              <div aria-labelledby="rotary_type_label" className={styles['static-type']} id="rotary_type" role="group">
+                <RotaryIcons.Roller />
+                <div>Roller</div>
+              </div>
+            </>
+          )}
+          {hasChuck && (
+            <>
+              <div className={styles.title}>
+                <label htmlFor="rotary_type" id="rotary_type_label">
+                  {t.type}
+                </label>
+              </div>
+              <div>
+                <Segmented
+                  aria-describedby={typeHintId}
+                  aria-labelledby="rotary_type_label"
+                  disabled={rotaryDisabled}
+                  id="rotary_type"
+                  onChange={(val: RotaryType) => setRotaryType(val)}
+                  options={[
+                    {
+                      label: (
+                        <div className={styles.seg}>
+                          <RotaryIcons.Roller />
+                          <div>Roller</div>
+                        </div>
+                      ),
+                      value: RotaryType.Roller,
+                    },
+                    {
+                      label: (
+                        <div className={styles.seg}>
+                          <RotaryIcons.Chuck />
+                          <div>{chuckLabel}</div>
+                        </div>
+                      ),
+                      value: RotaryType.Chuck,
+                    },
+                  ]}
+                  value={rotaryType}
+                />
+              </div>
+              {typeHint && (
+                <div className={styles.hint} id={typeHintId}>
+                  {typeHint}
+                </div>
+              )}
+              <div className={styles.title}>
+                <label htmlFor="object_diameter">{t.object_diameter}</label>
+              </div>
+              <div>
+                <UnitInput
+                  addonAfter={isInch ? 'in' : 'mm'}
+                  aria-describedby={typeHintId}
+                  className={styles.input}
+                  disabled={chuckOptionDisabled}
+                  id="object_diameter"
+                  isInch={isInch}
+                  min={0}
+                  onChange={(val) => {
+                    if (val) {
+                      setDiaMeter(val);
+                    }
+                  }}
+                  precision={isInch ? 4 : 2}
+                  value={diameter}
+                />
+              </div>
+              <div className={styles.title}>
+                <label htmlFor="circumference">{t.circumference}</label>
+              </div>
+              <div>
+                <UnitInput
+                  addonAfter={isInch ? 'in' : 'mm'}
+                  aria-describedby={typeHintId}
+                  className={styles.input}
+                  disabled={chuckOptionDisabled}
+                  id="circumference"
+                  isInch={isInch}
+                  min={0}
+                  onChange={(val) => {
+                    if (val) {
+                      setDiaMeter(val / Math.PI);
+                    }
+                  }}
+                  precision={isInch ? 6 : 4}
+                  value={diameter * Math.PI}
+                />
+              </div>
+            </>
+          )}
           <div className={styles.title}>
             <label htmlFor="scale">{t.rotary_scale}</label>
           </div>

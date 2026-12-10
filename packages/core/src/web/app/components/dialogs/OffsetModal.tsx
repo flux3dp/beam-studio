@@ -123,10 +123,12 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
           >
             {tGlobal.preview}
           </Checkbox>
-          <Button onClick={handleCancel}>{lang.cancel}</Button>
-          <Button onClick={onOk} type="primary">
-            {lang.confirm}
-          </Button>
+          <div className={styles.buttons}>
+            <Button onClick={handleCancel}>{lang.cancel}</Button>
+            <Button onClick={onOk} type="primary">
+              {lang.create}
+            </Button>
+          </div>
         </div>
       }
       maskClosable={false}

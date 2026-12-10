@@ -115,6 +115,10 @@ const Controls = (): React.JSX.Element => {
     };
   }, [isInch]);
 
+  const heightDescription = `${lang.height_desc}\n(${
+    isInch ? `${(min / 25.4).toFixed(2)}' ~ ${(max / 25.4).toFixed(2)}'` : `${min}mm ~ ${max}mm`
+  })`;
+
   return (
     <div className={styles.controls}>
       {lang.help_links[workarea as keyof typeof lang.help_links] && (
@@ -133,57 +137,74 @@ const Controls = (): React.JSX.Element => {
           </span>
         </div>
         <div>
-          {lang.workarea_height}
+          <label htmlFor="pass-through-height">{lang.workarea_height}</label>
           <UnitInput
             addonAfter={isInch ? 'in' : 'mm'}
+            aria-describedby="pass-through-height-desc"
             className={styles.input}
             controls={false}
+            id="pass-through-height"
             isInch={isInch}
             max={max}
             min={min}
             onChange={handleWorkareaHeightChange}
             value={passThroughHeight}
           />
-          <Tooltip
-            className={styles.tooltip}
-            title={`${lang.height_desc}\n(${
-              isInch ? `${(min / 25.4).toFixed(2)}' ~ ${(max / 25.4).toFixed(2)}'` : `${min}mm ~ ${max}mm`
-            })`}
-          >
+          <Tooltip className={styles.tooltip} title={heightDescription}>
             <QuestionCircleOutlined className={styles.hint} />
           </Tooltip>
+          <span className={styles['visually-hidden']} id="pass-through-height-desc">
+            {heightDescription}
+          </span>
         </div>
       </div>
       <div className={styles.options}>
         <div className={styles.row}>
-          <div className={classNames(styles.cell, styles.title)}>{lang.ref_layer}</div>
+          <div className={classNames(styles.cell, styles.title)} id="pass-through-ref-layer-label">
+            {lang.ref_layer}
+          </div>
           <div className={styles.cell}>
             <Switch
+              aria-describedby="pass-through-ref-layer-desc"
+              aria-labelledby="pass-through-ref-layer-label"
               checked={referenceLayer}
               disabled={objectSize.width === 0 || objectSize.height === 0}
               onChange={() => setReferenceLayer((val) => !val)}
             />
+            <div className={classNames(styles.hint, styles.description)} id="pass-through-ref-layer-desc">
+              {lang.ref_layer_desc}
+            </div>
           </div>
         </div>
         <div className={styles.row}>
-          <div className={classNames(styles.cell, styles.title)}>{lang.guide_mark}</div>
+          <div className={classNames(styles.cell, styles.title)} id="pass-through-guide-mark-label">
+            {lang.guide_mark}
+          </div>
           <div className={styles.cell}>
             <Switch
+              aria-describedby="pass-through-guide-mark-desc"
+              aria-labelledby="pass-through-guide-mark-label"
               checked={show}
               disabled={objectSize.width === 0 || objectSize.height === 0}
               onChange={(val) => setGuideMark((cur) => ({ ...cur, show: val }))}
             />
+            <div className={classNames(styles.hint, styles.description)} id="pass-through-guide-mark-desc">
+              {lang.guide_mark_desc}
+            </div>
           </div>
         </div>
         {show && (
           <>
             <div className={styles.row}>
-              <div className={classNames(styles.cell, styles.title)}>{lang.guide_mark_length}</div>
+              <div className={classNames(styles.cell, styles.title)}>
+                <label htmlFor="pass-through-guide-mark-length">{lang.guide_mark_length}</label>
+              </div>
               <div className={styles.cell}>
                 <UnitInput
                   addonAfter={isInch ? 'in' : 'mm'}
                   className={styles.input}
                   controls={false}
+                  id="pass-through-guide-mark-length"
                   isInch={isInch}
                   max={widthMax}
                   min={0}
@@ -193,12 +214,15 @@ const Controls = (): React.JSX.Element => {
               </div>
             </div>
             <div className={styles.row}>
-              <div className={classNames(styles.cell, styles.title)}>{lang.guide_mark_x}</div>
+              <div className={classNames(styles.cell, styles.title)}>
+                <label htmlFor="pass-through-guide-mark-x">{lang.guide_mark_x}</label>
+              </div>
               <div className={styles.cell}>
                 <UnitInput
                   addonAfter={isInch ? 'in' : 'mm'}
                   className={styles.input}
                   controls={false}
+                  id="pass-through-guide-mark-x"
                   isInch={isInch}
                   max={xMax}
                   min={xMin}
@@ -209,11 +233,6 @@ const Controls = (): React.JSX.Element => {
             </div>
           </>
         )}
-      </div>
-      <div className={styles.hint}>
-        <div>1. {lang.ref_layer_desc}</div>
-        <br />
-        <div>2. {lang.guide_mark_desc}</div>
       </div>
     </div>
   );

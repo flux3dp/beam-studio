@@ -64,7 +64,7 @@ describe('translateErrorMessage', () => {
     expect(res.code).toBeNull();
     expect(res.link).toBeUndefined();
     // en.ts curve_engraving.err_object_over_range
-    expect(res.message).toBe('The object exceeds the measurment range.');
+    expect(res.message).toBe('The object exceeds the measurement range.');
     expect(mockGetHelpCenterURL).not.toHaveBeenCalled();
   });
 

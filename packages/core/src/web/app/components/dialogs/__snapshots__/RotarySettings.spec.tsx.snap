@@ -123,13 +123,16 @@ exports[`test RotarySettings promark rotary settings 1`] = `
                       >
                         <label
                           for="rotary_type"
+                          id="rotary_type_label"
                         >
                           Type
                         </label>
                       </div>
                       <div>
                         <div
+                          aria-describedby="rotary_type_hint"
                           aria-label="segmented control"
+                          aria-labelledby="rotary_type_label"
                           class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-hash"
                           id="rotary_type"
                           role="radiogroup"
@@ -186,6 +189,12 @@ exports[`test RotarySettings promark rotary settings 1`] = `
                             </label>
                           </div>
                         </div>
+                      </div>
+                      <div
+                        class="hint"
+                        id="rotary_type_hint"
+                      >
+                        Turn on Rotary to edit these settings.
                       </div>
                       <div
                         class="title"
@@ -623,13 +632,16 @@ exports[`test RotarySettings should render correctly 1`] = `
                       >
                         <label
                           for="rotary_type"
+                          id="rotary_type_label"
                         >
                           Type
                         </label>
                       </div>
                       <div>
                         <div
+                          aria-describedby="rotary_type_hint"
                           aria-label="segmented control"
+                          aria-labelledby="rotary_type_label"
                           class="ant-segmented ant-segmented-disabled css-dev-only-do-not-override-hash"
                           id="rotary_type"
                           role="radiogroup"
@@ -686,6 +698,12 @@ exports[`test RotarySettings should render correctly 1`] = `
                             </label>
                           </div>
                         </div>
+                      </div>
+                      <div
+                        class="hint"
+                        id="rotary_type_hint"
+                      >
+                        Turn on Rotary to edit these settings.
                       </div>
                       <div
                         class="title"

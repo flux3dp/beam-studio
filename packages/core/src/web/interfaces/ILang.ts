@@ -1056,10 +1056,13 @@ export interface ILang {
     };
     tool_panels: {
       _nest: {
+        allow_rotation: string;
         end: string;
+        invalid_spacing: string;
         no_element: string;
         rotations: string;
         spacing: string;
+        start_failed: string;
         start_nest: string;
         stop_nest: string;
       };
@@ -1076,11 +1079,18 @@ export interface ILang {
         sharp: string;
         shrink: string;
       };
+      array_confirm_copies: string;
+      array_copy_limit: string;
+      array_count_invalid: string;
       array_dimension: string;
       array_interval: string;
+      array_outside_workarea: string;
+      array_preview_limit: string;
+      array_total_size: string;
       cancel: string;
       columns: string;
       confirm: string;
+      create: string;
       dx: string;
       dy: string;
       grid_array: string;
@@ -1460,16 +1470,16 @@ export interface ILang {
     '921': string;
     '922': string;
     amount: string;
-    apply_arkwork: string;
+    apply_artwork: string;
     apply_camera: string;
     click_to_select_point: string;
-    coloumns: string;
     column_gap: string;
+    columns: string;
     err_object_over_range: string;
     failed_to_take_reference: string;
     gap: string;
     help_center_url: string;
-    measure_audofocus_area: string;
+    measure_autofocus_area: string;
     preview_3d_curve: string;
     remeasure: string;
     remeasuring_points: string;
@@ -2615,6 +2625,7 @@ export interface ILang {
   };
   pass_through: {
     export: string;
+    export_hint: string;
     exporting: string;
     guide_mark: string;
     guide_mark_desc: string;
@@ -2864,7 +2875,9 @@ export interface ILang {
   };
   rotary_settings: {
     circumference: string;
+    enable_rotary_hint: string;
     extend_workarea: string;
+    measurement_type_hint: string;
     mirror: string;
     // roller: string;
     // chuck: string;
