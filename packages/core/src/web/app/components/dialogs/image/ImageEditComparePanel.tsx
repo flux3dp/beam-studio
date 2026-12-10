@@ -57,7 +57,7 @@ export const ImageEditComparePanel = ({
     <CompareButton
       key="preview"
       onChange={(showOriginal) => setState({ isShowingOriginal: showOriginal })}
-      pressed={isShowingOriginal}
+      pressed={isShowingOriginal ?? false}
     />
   );
   const footer = [
