@@ -3017,6 +3017,7 @@ const lang: ILang = {
     module_offset_printer: '列印模組偏移',
     none: '無',
     normal: '正常',
+    notification_blocked: '瀏覽器已封鎖此網站的通知。請先在瀏覽器設定中允許通知，再開啟此選項。',
     notification_off: '關閉',
     notification_on: '開啟',
     notifications: '通知',

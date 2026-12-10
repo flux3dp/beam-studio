@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: '打印偏移',
     none: '无',
     normal: '正常',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: '关闭',
     notification_on: '开启',
     notifications: '显示桌面通知',

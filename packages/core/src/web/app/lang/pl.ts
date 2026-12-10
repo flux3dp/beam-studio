@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Przesunięcie drukarki',
     none: 'Żaden',
     normal: 'Normalny',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Nie',
     notification_on: 'Tak',
     notifications: 'Powiadomienia na komputerze',

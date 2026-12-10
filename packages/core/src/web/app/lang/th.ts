@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'ชดเชยตัวพิมพ์',
     none: 'ไม่มี',
     normal: 'สูง',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'ปิด',
     notification_on: 'เปิด',
     notifications: 'การแจ้งเตือนบนเดสก์ท็อป',

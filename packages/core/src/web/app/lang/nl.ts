@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Printer offset',
     none: 'Geen',
     normal: 'Normaal',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Uit',
     notification_on: 'Aan',
     notifications: 'Bureaubladmeldingen',

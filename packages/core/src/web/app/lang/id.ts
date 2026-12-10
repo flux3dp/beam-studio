@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Offset Printer',
     none: 'Tidak Ada',
     normal: 'Tinggi',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Mati',
     notification_on: 'Menyala',
     notifications: 'Notifikasi Desktop',

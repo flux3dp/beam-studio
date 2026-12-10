@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Ofset tiskárny',
     none: 'Žádné',
     normal: 'Normální',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Vyp',
     notification_on: 'Zap',
     notifications: 'Oznámení na ploše',

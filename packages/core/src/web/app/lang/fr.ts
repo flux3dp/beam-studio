@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: "Décalage de l'imprimante",
     none: 'Aucun',
     normal: 'Normal',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Désactivé',
     notification_on: 'Activé',
     notifications: 'Notifications de bureau',

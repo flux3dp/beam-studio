@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Ofset Pencetak',
     none: 'Tiada',
     normal: 'Tinggi',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Mati',
     notification_on: 'Hidup',
     notifications: 'Pemberitahuan Meja',

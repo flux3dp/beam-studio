@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Druckerversatz',
     none: 'Keiner',
     normal: 'Normal',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Aus',
     notification_on: 'An',
     notifications: 'Desktop-Benachrichtigungen',

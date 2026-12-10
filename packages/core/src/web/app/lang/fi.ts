@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Tulostimen siirtymä',
     none: 'Ei mitään',
     normal: 'Normaali',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Pois päältä',
     notification_on: 'Päällä',
     notifications: 'Työpöytäilmoitukset',

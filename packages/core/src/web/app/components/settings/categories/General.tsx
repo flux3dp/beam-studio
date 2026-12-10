@@ -1,5 +1,6 @@
 import React from 'react';
 
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
@@ -30,7 +31,12 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
     try {
       const permission = await Notification.requestPermission();
 
-      if (permission === 'granted') setConfig('notification', true);
+      if (permission === 'granted') {
+        setConfig('notification', true);
+      } else {
+        // denied before or just now: the switch stays off, so say why instead of doing nothing
+        MessageCaller.openMessage({ content: lang.settings.notification_blocked, level: MessageLevel.WARNING });
+      }
     } catch (error) {
       console.error('Failed to request notification permission', error);
     }

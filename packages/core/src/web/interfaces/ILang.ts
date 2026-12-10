@@ -2909,6 +2909,7 @@ export interface ILang {
     module_offset_printer: string;
     none: string;
     normal: string;
+    notification_blocked: string;
     notification_off: string;
     notification_on: string;
     notifications: string;

@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Αντιστάθμιση εκτυπωτή',
     none: 'Κανένα',
     normal: 'Υψηλό',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Απενεργοποίηση',
     notification_on: 'Ενεργοποίηση',
     notifications: 'Ειδοποιήσεις επιφάνειας εργασίας',

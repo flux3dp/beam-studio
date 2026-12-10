@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Bù đắp Máy in',
     none: 'Không có',
     normal: 'Cao',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Tắt',
     notification_on: 'Bật',
     notifications: 'Thông báo trên màn hình',

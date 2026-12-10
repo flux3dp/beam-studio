@@ -3016,6 +3016,7 @@ const lang: ILang = {
     module_offset_printer: 'Deslocamento da impressora',
     none: 'Nenhum',
     normal: 'Alto',
+    notification_blocked: 'Notifications are blocked for this site. Allow them in your browser settings, then turn this on again.',
     notification_off: 'Desligado',
     notification_on: 'Ligado',
     notifications: 'Notificações na área de trabalho',

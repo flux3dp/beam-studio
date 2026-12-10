@@ -26,6 +26,14 @@ const mockIsWeb = jest.fn();
 
 jest.mock('@core/helpers/is-web', () => mockIsWeb);
 
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { WARNING: 'WARNING' },
+}));
+
 jest.mock('@core/helpers/system-helper', () => ({
   getArchDisplayName: () => 'Apple Silicon',
 }));
@@ -138,13 +146,18 @@ describe('should render correctly', () => {
 
     fireEvent.click(container.querySelector('#set-notifications'));
     await waitFor(() => expect(mockRequestPermission).toHaveBeenCalledTimes(1));
-    await Promise.resolve();
+    // a blocked permission leaves the switch off and says why
+    await waitFor(() => expect(mockOpenMessage).toHaveBeenCalledTimes(1));
+    expect(mockOpenMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.stringContaining('blocked'), level: 'WARNING' }),
+    );
     expect(mockSetConfig).not.toHaveBeenCalledWith('notification', true);
 
     mockRequestPermission.mockResolvedValue('granted');
     fireEvent.click(container.querySelector('#set-notifications'));
     await waitFor(() => expect(mockSetConfig).toHaveBeenCalledWith('notification', true));
     expect(mockRequestPermission).toHaveBeenCalledTimes(2);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
   });
 
   test('turning notifications off stores false without asking', () => {
