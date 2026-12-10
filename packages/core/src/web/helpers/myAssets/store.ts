@@ -8,16 +8,19 @@ import { create } from 'zustand';
 
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
-import { MAX_FAVORITES } from './constants';
+import { MAX_ARTWORK, MAX_FAVORITES, MAX_FRAGMENT_BYTES, MAX_LIBRARY_BYTES } from './constants';
+import { utf8Length } from './fragment';
 import {
   clearLibraryStorage,
   isLibraryStorageKey,
   readArtwork,
   readFavorites,
+  writeArtwork,
   writeFavorites,
 } from './libraryStorage';
+import { getNameKey, isNameLengthValid, normalizeName } from './names';
 import { getPrincipalBucket } from './principal';
-import type { ArtworkRecord, FavoriteRecord, FavoriteTarget } from './types';
+import type { ArtworkBounds, ArtworkRecord, FavoriteRecord, FavoriteTarget } from './types';
 import { LIBRARY_SCHEMA_VERSION, LibraryError } from './types';
 
 interface MyAssetsState {
@@ -138,6 +141,78 @@ export const removeFavorite = (favorite: FavoriteRecord): void => {
 
   writeFavorites(next);
   useMyAssetsStore.setState({ favorites: next });
+};
+
+const createId = (): string => {
+  const bytes = new Uint8Array(16);
+
+  crypto.getRandomValues(bytes);
+
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
+
+/** Whether a saved artwork already uses this name: case-insensitive, after trimming and normalizing */
+export const isArtworkNameTaken = (name: string, artwork = useMyAssetsStore.getState().artwork): boolean => {
+  const key = getNameKey(name);
+
+  return artwork.some((item) => item.nameKey === key);
+};
+
+/**
+ * Saves a captured selection under a personal name. The name, the count and the budgets are
+ * checked again against what is stored right now, so two tabs saving at once cannot both take
+ * one name.
+ * @throws LibraryError (`name_length`, `name_taken`, `full`, `oversize`, `quota`, `unavailable`);
+ * nothing is stored then
+ */
+export const saveArtwork = ({
+  bounds,
+  markup,
+  name,
+}: {
+  bounds: ArtworkBounds;
+  markup: string;
+  name: string;
+}): ArtworkRecord => {
+  if (!isNameLengthValid(name)) throw new LibraryError('name_length');
+
+  const size = utf8Length(markup);
+
+  if (size > MAX_FRAGMENT_BYTES) throw new LibraryError('oversize');
+
+  const artwork = readArtwork();
+
+  if (isArtworkNameTaken(name, artwork)) throw new LibraryError('name_taken');
+
+  if (artwork.length >= MAX_ARTWORK) throw new LibraryError('full');
+
+  if (artwork.reduce((total, item) => total + utf8Length(item.markup), size) > MAX_LIBRARY_BYTES) {
+    throw new LibraryError('full');
+  }
+
+  const record: ArtworkRecord = {
+    bounds,
+    createdAt: Date.now(),
+    id: createId(),
+    markup,
+    name: normalizeName(name),
+    nameKey: getNameKey(name),
+    version: LIBRARY_SCHEMA_VERSION,
+  };
+  const next = [record, ...artwork];
+
+  writeArtwork(next);
+  useMyAssetsStore.setState({ artwork: next, unavailable: false });
+
+  return record;
+};
+
+/** @throws LibraryError (`quota`, `unavailable`) */
+export const removeArtwork = (id: string): void => {
+  const next = readArtwork().filter((item) => item.id !== id);
+
+  writeArtwork(next);
+  useMyAssetsStore.setState({ artwork: next });
 };
 
 /**

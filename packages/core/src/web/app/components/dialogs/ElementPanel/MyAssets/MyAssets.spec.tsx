@@ -22,6 +22,36 @@ jest.mock('../utils/importElement', () => ({
   importElementToCanvas: (...args: any[]) => mockImportElementToCanvas(...args),
 }));
 
+const mockCheckSelection = jest.fn();
+const mockCaptureSelection = jest.fn();
+
+jest.mock('@core/helpers/myAssets/capture', () => ({
+  captureSelection: (...args: any[]) => mockCaptureSelection(...args),
+  checkSelection: (...args: any[]) => mockCheckSelection(...args),
+  getSelectionMembers: (selected: Element | null) => (selected ? [selected] : []),
+}));
+
+const mockCanInsertIntoCurrentLayer = jest.fn();
+const mockInsertArtwork = jest.fn();
+const mockIsLargerThanWorkarea = jest.fn();
+
+jest.mock('@core/helpers/myAssets/insertArtwork', () => ({
+  canInsertIntoCurrentLayer: () => mockCanInsertIntoCurrentLayer(),
+  insertArtwork: (...args: any[]) => mockInsertArtwork(...args),
+  isLargerThanWorkarea: (...args: any[]) => mockIsLargerThanWorkarea(...args),
+}));
+
+jest.mock('@core/app/stores/selectedElementStore', () => {
+  const { create } = jest.requireActual('zustand');
+
+  return {
+    useSelectedElementStore: create(() => ({ selectedElement: null, selectedElements: [] })),
+  };
+});
+
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { readArtwork } from '@core/helpers/myAssets/libraryStorage';
+
 import { ElementLibraryContext } from './ElementLibraryContext';
 import MyAssets from './MyAssets';
 
@@ -54,6 +84,9 @@ describe('My Assets: favorites', () => {
     localStorage.clear();
     useMyAssetsStore.setState({ artwork: [], bucket: null, favorites: [], loaded: false, unavailable: false });
     mockImportIcon.mockResolvedValue(() => 'svg');
+    mockCheckSelection.mockReturnValue('empty');
+    mockCanInsertIntoCurrentLayer.mockReturnValue(true);
+    mockIsLargerThanWorkarea.mockReturnValue(false);
     mockImportElementToCanvas.mockResolvedValue(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
   });
 
@@ -217,5 +250,244 @@ describe('My Assets: favorites', () => {
     fireEvent.click(getByRole('button', { name: 'Retry' }));
 
     expect(getByRole('heading', { name: 'Favorites' })).toBeInTheDocument();
+  });
+});
+
+describe('My Assets: saved artwork', () => {
+  const SVG = 'http://www.w3.org/2000/svg';
+  const snapshot = {
+    bounds: { height: 180, width: 350, x: 100, y: 200 },
+    markup: `<g xmlns="${SVG}"><path d="M0 0L10 10"/></g>`,
+  };
+  const group = document.createElementNS(SVG, 'g');
+
+  const select = (element: Element | null) =>
+    act(() => useSelectedElementStore.setState({ selectedElement: element, selectedElements: element ? [element] : [] }));
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    localStorage.clear();
+    useMyAssetsStore.setState({ artwork: [], bucket: null, favorites: [], loaded: false, unavailable: false });
+    useSelectedElementStore.setState({ selectedElement: null, selectedElements: [] });
+    mockCheckSelection.mockImplementation((members: Element[]) => (members.length ? null : 'empty'));
+    mockCaptureSelection.mockReturnValue({ snapshot });
+    mockCanInsertIntoCurrentLayer.mockReturnValue(true);
+    mockIsLargerThanWorkarea.mockReturnValue(false);
+    mockInsertArtwork.mockReturnValue(document.createElementNS(SVG, 'g'));
+  });
+
+  test('without a selection, Save selection is off and says what to do; a fresh library shows both instructions', () => {
+    const { getAllByText, getByRole, getByText } = renderMyAssets();
+
+    expect(getByRole('button', { name: 'Save selection' })).toBeDisabled();
+    expect(getByRole('button', { name: 'Save selection' })).toHaveAccessibleDescription(
+      'Select artwork on the canvas to save it here.',
+    );
+    expect(getAllByText('Select artwork on the canvas to save it here.')).toHaveLength(2);
+    expect(getByText('No favorites yet. Choose favorites in Icons.')).toBeInTheDocument();
+  });
+
+  test.each([
+    ['text', 'Convert a copy of your text to paths first.'],
+    ['layer', 'Choose vector shapes from one laser layer.'],
+    ['unsupported', 'Choose vector shapes from one laser layer.'],
+    ['protected', 'This selection contains protected artwork. Save the icon in Favorites instead.'],
+  ])('a %s selection cannot be saved and says why', (issue, reason) => {
+    mockCheckSelection.mockReturnValue(issue);
+
+    const { getByRole, getByText } = renderMyAssets();
+
+    select(group);
+
+    expect(getByRole('button', { name: 'Save selection' })).toBeDisabled();
+    expect(getByText(reason)).toBeInTheDocument();
+  });
+
+  test('a supported group enables it; the next default name is offered, selected; Cancel saves nothing', () => {
+    const { getByRole } = renderMyAssets();
+
+    select(group);
+    fireEvent.click(getByRole('button', { name: 'Save selection' }));
+
+    // the selection is read again on activation
+    expect(mockCaptureSelection).toHaveBeenCalledWith(group, [group]);
+
+    const name = getByRole('textbox', { name: 'Name' }) as HTMLInputElement;
+
+    expect(name).toHaveValue('Artwork 1');
+    expect(name).toHaveFocus();
+    expect([name.selectionStart, name.selectionEnd]).toEqual([0, 'Artwork 1'.length]);
+    expect(getByRole('group', { name: 'Save selection' })).toHaveTextContent('35 × 18 mm');
+
+    fireEvent.click(getByRole('button', { name: 'Cancel' }));
+
+    expect(readArtwork()).toEqual([]);
+    expect(getByRole('button', { name: 'Save selection' })).toHaveFocus();
+  });
+
+  test('a selection found too large on activation says so and opens no form', () => {
+    mockCaptureSelection.mockReturnValue({ issue: 'too_large' });
+
+    const { getByRole, getByText, queryByRole } = renderMyAssets();
+
+    select(group);
+    fireEvent.click(getByRole('button', { name: 'Save selection' }));
+
+    expect(getByText('This selection exceeds 1 MiB. Choose a smaller selection.')).toBeInTheDocument();
+    expect(queryByRole('textbox', { name: 'Name' })).toBeNull();
+  });
+
+  test('saves under a name typed with an input method only once composition is over', () => {
+    const { getByRole, getByText } = renderMyAssets();
+
+    select(group);
+    fireEvent.click(getByRole('button', { name: 'Save selection' }));
+
+    const name = getByRole('textbox', { name: 'Name' });
+
+    fireEvent.compositionStart(name);
+    fireEvent.change(name, { target: { value: '店章' } });
+    fireEvent.keyDown(name, { isComposing: true, key: 'Enter', keyCode: 229 });
+
+    expect(readArtwork()).toEqual([]);
+
+    fireEvent.compositionEnd(name);
+    fireEvent.keyDown(name, { key: 'Enter', keyCode: 13 });
+
+    expect(readArtwork()).toEqual([expect.objectContaining({ ...snapshot, name: '店章' })]);
+    expect(getByText('店章')).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Insert 店章' })).toHaveAccessibleDescription('35 × 18 mm');
+    expect(getByRole('button', { name: 'Insert 店章' })).toHaveFocus();
+    expect(getByRole('status')).toHaveTextContent('Asset saved');
+  });
+
+  test('a name in use is refused in the form, which keeps the first logo', () => {
+    const { getByRole } = renderMyAssets();
+
+    select(group);
+    fireEvent.click(getByRole('button', { name: 'Save selection' }));
+    fireEvent.change(getByRole('textbox', { name: 'Name' }), { target: { value: 'Shop seal' } });
+    fireEvent.click(getByRole('button', { name: 'Save asset' }));
+    fireEvent.click(getByRole('button', { name: 'Save selection' }));
+    fireEvent.change(getByRole('textbox', { name: 'Name' }), { target: { value: 'shop SEAL ' } });
+    fireEvent.click(getByRole('button', { name: 'Save asset' }));
+
+    expect(getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription(
+      'This name is in use. Choose another name.',
+    );
+    expect(readArtwork()).toHaveLength(1);
+
+    fireEvent.change(getByRole('textbox', { name: 'Name' }), { target: { value: '   ' } });
+    fireEvent.click(getByRole('button', { name: 'Save asset' }));
+
+    expect(getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription('Enter a name of 1–60 characters.');
+  });
+
+  test('a storage failure keeps the form and the name; one retry after freeing space saves exactly one item', () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { getByRole } = renderMyAssets();
+
+    select(group);
+    fireEvent.click(getByRole('button', { name: 'Save selection' }));
+    fireEvent.change(getByRole('textbox', { name: 'Name' }), { target: { value: 'Shop seal' } });
+
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    fireEvent.click(getByRole('button', { name: 'Save asset' }));
+
+    expect(getByRole('textbox', { name: 'Name' })).toHaveValue('Shop seal');
+    expect(getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription("Couldn't save. Try again.");
+
+    setItem.mockRestore();
+    fireEvent.click(getByRole('button', { name: 'Save asset' }));
+
+    expect(readArtwork()).toHaveLength(1);
+  });
+
+  describe('with a saved item', () => {
+    const saved = {
+      bounds: snapshot.bounds,
+      createdAt: 1,
+      id: 'seal-id',
+      markup: snapshot.markup,
+      name: 'Shop seal',
+      nameKey: 'shop seal',
+      version: 1,
+    };
+
+    beforeEach(() => {
+      localStorage.setItem('beam-studio-library/artwork', JSON.stringify([saved]));
+    });
+
+    test('inserts at its saved size through its own inserter, not the icon importer, and adds no Recently Used entry', async () => {
+      const { getByRole } = renderMyAssets();
+
+      expect(getByRole('button', { name: 'Insert Shop seal' })).toHaveAccessibleDescription('35 × 18 mm');
+
+      await act(async () => {
+        fireEvent.click(getByRole('button', { name: 'Insert Shop seal' }));
+      });
+
+      expect(mockSelectElement).toHaveBeenCalledWith('asset/seal-id', expect.any(Function));
+      expect(mockInsertArtwork).toHaveBeenCalledWith(saved, { coveredBy: null });
+      expect(mockImportElementToCanvas).not.toHaveBeenCalled();
+      expect(mockAddToHistory).not.toHaveBeenCalled();
+    });
+
+    test('refuses an unusable target layer before adding anything', async () => {
+      mockCanInsertIntoCurrentLayer.mockReturnValue(false);
+
+      const { getByRole } = renderMyAssets();
+
+      await act(async () => {
+        fireEvent.click(getByRole('button', { name: 'Insert Shop seal' }));
+      });
+
+      expect(getByRole('alert')).toHaveTextContent('Choose a visible, editable laser layer to insert here.');
+      expect(mockInsertArtwork).not.toHaveBeenCalled();
+    });
+
+    test('artwork larger than the work area keeps its size and waits for a larger one', () => {
+      mockIsLargerThanWorkarea.mockReturnValue(true);
+
+      const { getByRole, getByText } = renderMyAssets();
+
+      expect(getByText('This artwork is larger than the work area.')).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Insert Shop seal' })).toHaveAttribute('aria-disabled', 'true');
+
+      fireEvent.click(getByRole('button', { name: 'Insert Shop seal' }));
+
+      expect(mockSelectElement).not.toHaveBeenCalled();
+    });
+
+    test('filters by a part of the personal name, and Clear filter brings it back', () => {
+      const { getByRole, getByText, queryByRole } = renderMyAssets();
+      const filter = getByRole('searchbox', { name: 'Filter my assets' });
+
+      fireEvent.change(filter, { target: { value: 'sea' } });
+      expect(getByRole('button', { name: 'Insert Shop seal' })).toBeInTheDocument();
+
+      fireEvent.change(filter, { target: { value: 'logo' } });
+      expect(queryByRole('button', { name: 'Insert Shop seal' })).toBeNull();
+      expect(getByText('No matching assets.')).toBeInTheDocument();
+
+      fireEvent.click(getByRole('button', { name: 'Clear filter' }));
+      expect(getByRole('button', { name: 'Insert Shop seal' })).toBeInTheDocument();
+    });
+
+    test('Remove asks first and leaves the documents alone', async () => {
+      const { getByRole } = renderMyAssets();
+
+      fireEvent.click(getByRole('button', { name: 'Remove Shop seal' }));
+      answerConfirm('Remove');
+
+      await waitFor(() => expect(readArtwork()).toEqual([]));
+      expect(getByRole('heading', { name: 'Saved artwork' })).toHaveFocus();
+      expect(getByRole('status')).toHaveTextContent('“Shop seal” removed');
+    });
   });
 });

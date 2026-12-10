@@ -1,9 +1,12 @@
-import { FAVORITES_STORAGE_KEY, MAX_FAVORITES } from './constants';
-import { readFavorites, writeFavorites } from './libraryStorage';
+import { FAVORITES_STORAGE_KEY, MAX_ARTWORK, MAX_FAVORITES, MAX_FRAGMENT_BYTES } from './constants';
+import { readArtwork, readFavorites, writeArtwork, writeFavorites } from './libraryStorage';
 import {
   clearLibrary,
+  isArtworkNameTaken,
   loadLibrary,
+  removeArtwork,
   removeFavorite,
+  saveArtwork,
   selectHasAnything,
   selectVisibleFavorites,
   toggleFavorite,
@@ -138,5 +141,110 @@ describe('My Assets store: built-in favorites', () => {
 
   test('shows built-in favorites signed out', () => {
     expect(selectVisibleFavorites({ bucket: null, favorites: [builtin('basic/icon-star')] })).toHaveLength(1);
+  });
+});
+
+describe('My Assets store: saved artwork', () => {
+  const bounds = { height: 180, width: 350, x: 0, y: 0 };
+  const markup = '<path xmlns="http://www.w3.org/2000/svg" d="M0 0L10 10"/>';
+
+  beforeEach(() => {
+    localStorage.clear();
+    jest.restoreAllMocks();
+    useMyAssetsStore.setState({ artwork: [], bucket: null, favorites: [], loaded: false, unavailable: false });
+  });
+
+  test('saves under a trimmed, normalized name, newest first', () => {
+    saveArtwork({ bounds, markup, name: 'Shop seal' });
+    // "é" typed as e + combining accent is stored composed
+    const second = saveArtwork({ bounds, markup, name: '  Cafe\u0301 logo ' });
+
+    expect(second).toMatchObject({ bounds, markup, name: 'Caf\u00e9 logo', nameKey: 'caf\u00e9 logo', version: 1 });
+    expect(readArtwork().map(({ name }) => name)).toEqual(['Caf\u00e9 logo', 'Shop seal']);
+    expect(useMyAssetsStore.getState().artwork).toHaveLength(2);
+    expect(second.id).toMatch(/^[\da-f]{32}$/);
+  });
+
+  test('refuses a name in use, whatever its case or composition, and keeps the first item', () => {
+    saveArtwork({ bounds, markup, name: 'Shop seal' });
+
+    expect(isArtworkNameTaken(' SHOP SEAL')).toBe(true);
+    expect(() => saveArtwork({ bounds, markup: `${markup} `, name: ' SHOP seal ' })).toThrow(
+      expect.objectContaining({ code: 'name_taken' }),
+    );
+    expect(readArtwork()).toHaveLength(1);
+    expect(readArtwork()[0].markup).toBe(markup);
+  });
+
+  test('checks the name against what another tab saved a moment ago', () => {
+    // this tab has not seen the other tab's save
+    writeArtwork([{ bounds, createdAt: 1, id: 'other', markup, name: 'Logo', nameKey: 'logo', version: 1 }]);
+
+    expect(() => saveArtwork({ bounds, markup, name: 'logo' })).toThrow(expect.objectContaining({ code: 'name_taken' }));
+  });
+
+  test.each([
+    ['empty', '   ', false],
+    ['60 Chinese characters', '印'.repeat(60), true],
+    ['61 characters', 'a'.repeat(61), false],
+    ['emoji counted as one each', '👍🏽'.repeat(60), true],
+    ['right-to-left text', 'שלט החנות', true],
+  ])('accepts names of 1–60 characters: %s', (_, name, valid) => {
+    if (valid) expect(saveArtwork({ bounds, markup, name }).name).toBe(name.trim());
+    else expect(() => saveArtwork({ bounds, markup, name })).toThrow(expect.objectContaining({ code: 'name_length' }));
+  });
+
+  test('refuses a fragment over 1 MiB and a library at its count limit, without evicting', () => {
+    expect(() => saveArtwork({ bounds, markup: 'x'.repeat(MAX_FRAGMENT_BYTES + 1), name: 'Big' })).toThrow(
+      expect.objectContaining({ code: 'oversize' }),
+    );
+
+    writeArtwork(
+      Array.from({ length: MAX_ARTWORK }, (_, i) => ({
+        bounds,
+        createdAt: i,
+        id: `id-${i}`,
+        markup,
+        name: `Item ${i}`,
+        nameKey: `item ${i}`,
+        version: 1 as const,
+      })),
+    );
+
+    expect(() => saveArtwork({ bounds, markup, name: 'One more' })).toThrow(expect.objectContaining({ code: 'full' }));
+    expect(readArtwork()).toHaveLength(MAX_ARTWORK);
+  });
+
+  test('a storage failure saves nothing; once space is freed, one retry saves exactly one item', () => {
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    expect(() => saveArtwork({ bounds, markup, name: 'Shop seal' })).toThrow(expect.objectContaining({ code: 'quota' }));
+    expect(readArtwork()).toEqual([]);
+    expect(useMyAssetsStore.getState().artwork).toEqual([]);
+
+    setItem.mockRestore();
+    saveArtwork({ bounds, markup, name: 'Shop seal' });
+
+    expect(readArtwork()).toHaveLength(1);
+  });
+
+  test('removes one saved item', () => {
+    const kept = saveArtwork({ bounds, markup, name: 'Keep' });
+    const gone = saveArtwork({ bounds, markup, name: 'Gone' });
+
+    removeArtwork(gone.id);
+
+    expect(readArtwork()).toEqual([kept]);
+  });
+
+  test('clear library takes saved artwork too', () => {
+    saveArtwork({ bounds, markup, name: 'Shop seal' });
+
+    clearLibrary();
+
+    expect(readArtwork()).toEqual([]);
+    expect(useMyAssetsStore.getState().artwork).toEqual([]);
   });
 });

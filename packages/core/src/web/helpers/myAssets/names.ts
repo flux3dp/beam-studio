@@ -1,3 +1,5 @@
+import { sprintf } from 'sprintf-js';
+
 import { MAX_NAME_LENGTH } from './constants';
 
 /** Trimmed and NFC-normalized: the stored form of a personal name */
@@ -29,4 +31,14 @@ export const matchesFilter = (name: string, filter: string): boolean => {
   const query = getNameKey(filter);
 
   return !query || getNameKey(name).includes(query);
+};
+
+/** The first free localized default name ("Artwork 3") among the given names */
+export const getDefaultName = (template: string, names: string[]): string => {
+  const taken = new Set(names.map(getNameKey));
+  let index = 1;
+
+  while (taken.has(getNameKey(sprintf(template, index)))) index += 1;
+
+  return sprintf(template, index);
 };
