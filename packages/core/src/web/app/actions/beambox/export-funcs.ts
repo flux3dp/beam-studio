@@ -18,6 +18,7 @@ import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { hasSwiftray, swiftrayClient } from '@core/helpers/api/swiftray-client';
 import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profiles';
 import deviceMaster from '@core/helpers/device-master';
+import { formatCodedMessage } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
@@ -257,7 +258,11 @@ const fetchTaskCode = async (
     popProgress('upload-scene');
     Alert.popUp(
       withErrorReportConsent(
-        { id: 'get-taskcode-error', message: `#806 ${uploadRes.message}`, type: AlertConstants.SHOW_POPUP_ERROR },
+        {
+          id: 'get-taskcode-error',
+          message: formatCodedMessage('#806', uploadRes.message),
+          type: AlertConstants.SHOW_POPUP_ERROR,
+        },
         { device: null, errorCode: '#806', scene: () => ({ content: svgCanvas.getSvgString(), name: 'output.bvg' }) },
       ),
     );
@@ -310,7 +315,11 @@ const fetchTaskCode = async (
           popProgress('fetch-task');
           Alert.popUp(
             withErrorReportConsent(
-              { id: 'get-taskcode-error', message: `#806 ${message}`, type: AlertConstants.SHOW_POPUP_ERROR },
+              {
+                id: 'get-taskcode-error',
+                message: formatCodedMessage('#806', message),
+                type: AlertConstants.SHOW_POPUP_ERROR,
+              },
               {
                 device: null,
                 errorCode: '#806',
@@ -407,7 +416,7 @@ const fetchBeamo24CCalibrationTaskCode = async (limitPosition: string) => {
     Alert.popUp({
       buttonType: AlertConstants.INFO,
       id: 'get-taskcode-error',
-      message: `#806 ${uploadRes.message}`,
+      message: formatCodedMessage('#806', uploadRes.message),
       type: AlertConstants.SHOW_POPUP_ERROR,
     });
 
@@ -441,7 +450,7 @@ const fetchBeamo24CCalibrationTaskCode = async (limitPosition: string) => {
         Alert.popUp({
           buttonType: AlertConstants.INFO,
           id: 'get-taskcode-error',
-          message: `#806 ${message}`,
+          message: formatCodedMessage('#806', message),
           type: AlertConstants.SHOW_POPUP_ERROR,
         });
         didErrorOccur = true;
@@ -497,7 +506,11 @@ const fetchTransferredFcode = async (gcodeString: string, thumbnail: string) => 
           Progress.popById('fetch-task');
           Alert.popUp(
             withErrorReportConsent(
-              { id: 'get-taskcode-error', message: `#806 ${message}`, type: AlertConstants.SHOW_POPUP_ERROR },
+              {
+                id: 'get-taskcode-error',
+                message: formatCodedMessage('#806', message),
+                type: AlertConstants.SHOW_POPUP_ERROR,
+              },
               {
                 device: null,
                 errorCode: '#806',
@@ -772,7 +785,7 @@ export default {
       // TODO: handle err message
       Alert.popUp(
         withErrorReportConsent(
-          { id: 'menu-item', message: `#807 ${errMsg}`, type: AlertConstants.SHOW_POPUP_ERROR },
+          { id: 'menu-item', message: formatCodedMessage('#807', errMsg), type: AlertConstants.SHOW_POPUP_ERROR },
           { device, errorCode: '#807' },
         ),
       );

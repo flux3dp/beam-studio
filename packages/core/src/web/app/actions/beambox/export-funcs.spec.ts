@@ -113,6 +113,35 @@ describe('export-funcs', () => {
     });
   });
 
+  describe('task code errors', () => {
+    const svgString = '<svg />';
+
+    beforeEach(() => {
+      mockUploadToSvgeditorAPI.mockResolvedValue({ res: true });
+    });
+
+    test('shows the backend text of #806 literally', async () => {
+      mockGetTaskCode.mockImplementation((_names, { onError }) => onError('bad <svg> path_1'));
+
+      const res = await exportFuncs.getFcodeFromSvgString(svgString, 'upload', { onProgress: jest.fn() });
+
+      expect(res).toBeUndefined();
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'get-taskcode-error', message: '#806 bad &lt;svg&gt; path_1' }),
+      );
+    });
+
+    test('shows the code alone when the upload fails without text', async () => {
+      mockUploadToSvgeditorAPI.mockResolvedValue({ res: false });
+
+      await exportFuncs.getFcodeFromSvgString(svgString, 'upload', { onProgress: jest.fn() });
+
+      expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'get-taskcode-error', message: '#806' }));
+      expect(mockGetTaskCode).not.toHaveBeenCalled();
+    });
+  });
+
   describe('uploadFcode', () => {
     const device = { model: 'fpm1', serial: 'serial-failed', source: 'swiftray' } as any;
 
@@ -161,6 +190,15 @@ describe('export-funcs', () => {
         taskTime: 12,
         vtTaskTime: undefined,
       });
+    });
+
+    test('shows an exception while opening the dashboard literally as #807', async () => {
+      mockSelect.mockResolvedValue({ success: true });
+      mockShowMonitor.mockRejectedValueOnce(new Error('<broken>'));
+      await exportFuncs.uploadFcode({ ...device, serial: 'serial-error' });
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'menu-item', message: '#807 Error: &lt;broken&gt;' }),
+      );
     });
   });
 });

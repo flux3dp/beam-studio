@@ -425,6 +425,17 @@ describe('test Alert', () => {
       expect(messageEl.innerHTML).toBe('連線逾時<br>請參考<a href="https://x">此指南</a>');
     });
 
+    it('shows escaped backend text literally next to the code', () => {
+      const { baseElement, getByText } = render(
+        <Alert data={{ ...plain, message: '#806 bad &lt;svg&gt; path_1 &amp; more' }} />,
+      );
+      const messageEl = baseElement.querySelector('.message')!;
+
+      expect(messageEl).toHaveTextContent(/^bad <svg> path_1 & more$/);
+      expect(messageEl.querySelector('svg')).toBeNull();
+      expect(getByText('Error code 806')).toBeInTheDocument();
+    });
+
     it('keeps custom links instead of automatic help but still shows the code', () => {
       mockGetHelpCenterURL.mockReturnValue('https://help/805');
 
