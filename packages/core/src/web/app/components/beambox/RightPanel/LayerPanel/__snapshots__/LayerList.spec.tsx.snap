@@ -69,14 +69,17 @@ exports[`test LayerList should render correctly 1`] = `
         >
           layer2
         </div>
-        <div
-          aria-label="Show/Hide layer"
+        <button
+          aria-label="Show/Hide layer layer2"
+          aria-pressed="true"
           class="vis"
           id="layervis-1"
-          role="button"
+          type="button"
         >
-          <svgr-url />
-        </div>
+          <svgr-url
+            aria-hidden=""
+          />
+        </button>
         <div
           aria-label="Unlock"
           class="lock"
@@ -146,19 +149,22 @@ exports[`test LayerList should render correctly 1`] = `
           <svgr-url />
         </div>
         <div
-          class="name"
+          class="name hidden"
           id="layerdoubleclick-0"
         >
           layer1
         </div>
-        <div
-          aria-label="Show/Hide layer"
+        <button
+          aria-label="Show/Hide layer layer1"
+          aria-pressed="false"
           class="vis"
           id="layervis-0"
-          role="button"
+          type="button"
         >
-          <svgr-url />
-        </div>
+          <svgr-url
+            aria-hidden=""
+          />
+        </button>
         <div
           aria-label="Unlock"
           class="lock"
@@ -286,14 +292,17 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                     src="img/right-panel/icon-layerlock.svg"
                   />
                 </div>
-                <div
-                  aria-label="Show/Hide layer"
+                <button
+                  aria-label="Show/Hide layer layer2"
+                  aria-pressed="true"
                   class="vis"
                   id="layervis-1"
-                  role="button"
+                  type="button"
                 >
-                  <svgr-url />
-                </div>
+                  <svgr-url
+                    aria-hidden=""
+                  />
+                </button>
                 <div>
                   <svgr-url />
                 </div>
@@ -398,7 +407,7 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                   <svgr-url />
                 </div>
                 <div
-                  class="name"
+                  class="name hidden"
                   id="layerdoubleclick-0"
                 >
                   layer1
@@ -414,14 +423,17 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                     src="img/right-panel/icon-layerlock.svg"
                   />
                 </div>
-                <div
-                  aria-label="Show/Hide layer"
+                <button
+                  aria-label="Show/Hide layer layer1"
+                  aria-pressed="false"
                   class="vis"
                   id="layervis-0"
-                  role="button"
+                  type="button"
                 >
-                  <svgr-url />
-                </div>
+                  <svgr-url
+                    aria-hidden=""
+                  />
+                </button>
                 <div>
                   <svgr-url />
                 </div>

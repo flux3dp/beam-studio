@@ -81,7 +81,16 @@ $active-color: #0091ff;
       height: 25px;
       text-align: center;
       margin: 0 0 0 5px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
       cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid $active-color;
+        outline-offset: 1px;
+      }
 
       .icon {
         filter: brightness(0);
@@ -162,6 +171,21 @@ $active-color: #0091ff;
     &.locked .lock {
       img {
         display: block;
+      }
+    }
+
+    // hidden layer: mute only the name, also on hover and touch press
+    .row .name.hidden {
+      color: variables.$primary-gray;
+      opacity: 0.75;
+    }
+
+    &.selected .row .name.hidden {
+      color: white;
+      opacity: 0.8;
+
+      @media screen and (max-width: 600px) {
+        opacity: 1;
       }
     }
   }

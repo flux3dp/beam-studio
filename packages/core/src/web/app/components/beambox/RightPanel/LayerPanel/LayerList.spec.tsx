@@ -369,7 +369,7 @@ describe('test LayerList', () => {
       selectedLayers: [],
     });
 
-    const { getAllByLabelText, getAllByRole, getByLabelText } = render(
+    const { getAllByLabelText, getAllByRole, getByLabelText, getByRole } = render(
       <LayerList
         draggingDestIndex={null}
         highlightLayer={mockHighlightLayer}
@@ -388,7 +388,8 @@ describe('test LayerList', () => {
       />,
     );
 
-    expect(getAllByRole('button', { name: 'Show/Hide layer' })).toHaveLength(2);
+    expect(getByRole('button', { name: 'Show/Hide layer layer1' })).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Show/Hide layer layer2' })).toBeInTheDocument();
     expect(getAllByRole('button', { name: 'Unlock' })).toHaveLength(2);
     expect(getByLabelText('Layer color')).toBeInTheDocument();
     expect(getByLabelText('Full color')).toBeInTheDocument();
@@ -431,6 +432,57 @@ describe('test LayerList', () => {
 
     expect(getByRole('img', { name: 'Reference Layer' })).toBeInTheDocument();
   });
+  test('hidden layer is muted and the eye is a toggle button', () => {
+    const mockLayer1 = { getAttribute: jest.fn().mockReturnValue('false') };
+    const mockLayer2 = { getAttribute: jest.fn().mockReturnValue('false') };
+    const mockLayerObject1 = { getGroup: () => mockLayer1, getName: () => 'Layer 1', isVisible: () => false };
+    const mockLayerObject2 = { getGroup: () => mockLayer2, getName: () => 'Layer 2', isVisible: () => true };
+
+    mockGetData.mockReturnValue(undefined);
+    useLayerStore.setState({
+      layers: [mockLayerObject1, mockLayerObject2] as unknown as Layer[],
+      selectedLayers: [],
+    });
+
+    const { getByRole, getByText } = render(
+      <LayerList
+        draggingDestIndex={null}
+        highlightLayer={mockHighlightLayer}
+        onLayerCenterDragEnter={mockOnLayerCenterDragEnter}
+        onLayerClick={mockOnLayerClick}
+        onLayerColorChange={mockOnLayerColorChange}
+        onLayerDoubleClick={mockOnLayerDoubleClick}
+        onLayerDragEnd={mockOnLayerDragEnd}
+        onLayerDragStart={mockOnLayerDragStart}
+        onLayerTouchEnd={mockOnLayerTouchEnd}
+        onLayerTouchMove={mockOnLayerTouchMove}
+        onLayerTouchStart={mockOnLayerTouchStart}
+        onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        setLayerVisibility={mockSetLayerVisibility}
+        unLockLayers={mockUnLockLayers}
+      />,
+    );
+
+    expect(getByText('Layer 1')).toHaveClass('hidden');
+    expect(getByText('Layer 2')).not.toHaveClass('hidden');
+
+    const hiddenEye = getByRole('button', { name: 'Show/Hide layer Layer 1' });
+    const visibleEye = getByRole('button', { name: 'Show/Hide layer Layer 2' });
+
+    expect(hiddenEye.tagName).toBe('BUTTON');
+    expect(hiddenEye).toHaveAttribute('type', 'button');
+    expect(hiddenEye).toHaveAttribute('aria-pressed', 'false');
+    expect(visibleEye).toHaveAttribute('aria-pressed', 'true');
+
+    // a native button turns Enter/Space into a click; the row must not see it
+    hiddenEye.focus();
+    fireEvent.click(hiddenEye);
+    expect(mockSetLayerVisibility).toHaveBeenCalledTimes(1);
+    expect(mockSetLayerVisibility).toHaveBeenLastCalledWith('Layer 1');
+    expect(mockOnLayerClick).not.toHaveBeenCalled();
+    expect(hiddenEye).toHaveFocus();
+  });
+
   describe('processing order hint', () => {
     const renderList = (count: number) => {
       const layerObjects = Array.from({ length: count }, (_, i) => ({

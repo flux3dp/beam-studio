@@ -103,6 +103,7 @@ const LayerList = ({
       const isFullColor = getData(layer, 'fullcolor');
       const color = getData(layer, 'color') ?? '#333333';
       const isSelected = selectedLayers.includes(layerName);
+      const isVisible = layerObject.isVisible();
       const layerModule = getData(layer, 'module');
       const isPrinting = printingModules.has(layerModule!);
       const colorPresets = match<LayerModuleType | undefined, 'cmyk' | 'cmykw' | undefined>(layerModule)
@@ -175,6 +176,7 @@ const LayerList = ({
             )}
             <div
               className={classNames(styles.name, {
+                [styles.hidden]: !isVisible,
                 [styles['with-module']]: shouldShowModuleIcon,
               })}
               id={`layerdoubleclick-${i}`}
@@ -204,19 +206,20 @@ const LayerList = ({
                 </div>
               </Tooltip>
             )}
-            <Tooltip title={tLayers.toggle_visibility}>
-              <div
-                aria-label={tLayers.toggle_visibility}
+            <Tooltip title={tLayers.toggle_visibility} trigger={['hover', 'focus']}>
+              <button
+                aria-label={`${tLayers.toggle_visibility} ${layerName}`}
+                aria-pressed={isVisible}
                 className={styles.vis}
                 id={`layervis-${i}`}
                 onClick={(e: React.MouseEvent) => {
                   e.stopPropagation();
                   setLayerVisibility(layerName);
                 }}
-                role="button"
+                type="button"
               >
-                {layerObject?.isVisible() ? <LayerPanelIcons.Visible /> : <LayerPanelIcons.Invisible />}
-              </div>
+                {isVisible ? <LayerPanelIcons.Visible aria-hidden /> : <LayerPanelIcons.Invisible aria-hidden />}
+              </button>
             </Tooltip>
             {isMobile && (
               <div>
