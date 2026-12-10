@@ -12,7 +12,11 @@
     bottom: 15px;
   }
 
+  // .btn and .ratio are <button>s: strip the native look so they render as the <div>s they replaced
   .btn {
+    padding: 0;
+    border: none;
+    background: none;
     cursor: pointer;
     display: inline-flex;
     width: 20px;
@@ -29,6 +33,10 @@
   }
 
   .ratio {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
     cursor: pointer;
     line-height: 20px;
     margin: 0 10px;

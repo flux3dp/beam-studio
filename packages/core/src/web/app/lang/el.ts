@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'Αποσύνδεση',
       machine_info: 'Πληροφορίες μηχανήματος',
       machines: 'Μηχανές',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Λίστα συντήρησης',
       manage_account: 'Διαχείριση λογαριασμού',
       manual_configuration: 'Χειροκίνητη ρύθμιση',

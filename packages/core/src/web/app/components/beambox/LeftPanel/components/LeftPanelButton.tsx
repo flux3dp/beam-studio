@@ -31,12 +31,14 @@ function LeftPanelButton({
   title,
 }: Props): React.JSX.Element {
   return (
-    <div
+    <button
       className={classNames(styles.container, { [styles.active]: active, [styles.disabled]: disabled }, className)}
+      disabled={disabled}
       id={id}
       onClick={disabled ? undefined : onClick}
       style={style}
       title={title}
+      type="button"
     >
       <Badge
         className={styles.badge}
@@ -45,7 +47,7 @@ function LeftPanelButton({
       >
         {icon}
       </Badge>
-    </div>
+    </button>
   );
 }
 

@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'Sair',
       machine_info: 'Informações da Máquina',
       machines: 'Máquinas',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Lista de Manutenção',
       manage_account: 'Gerenciar minha conta',
       manual_configuration: 'Configuração manual',

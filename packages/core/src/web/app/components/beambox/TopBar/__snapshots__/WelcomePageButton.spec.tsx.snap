@@ -2,8 +2,9 @@
 
 exports[`test WelcomePageButton should render correctly 1`] = `
 <div>
-  <div
+  <button
     class="button"
+    type="button"
   >
     <span
       aria-label="home"
@@ -24,6 +25,6 @@ exports[`test WelcomePageButton should render correctly 1`] = `
         />
       </svg>
     </span>
-  </div>
+  </button>
 </div>
 `;

@@ -2,8 +2,9 @@
 
 exports[`test UserAvatar no user 1`] = `
 <div>
-  <div
+  <button
     class="user-avatar"
+    type="button"
   >
     <span
       class="ant-badge css-dev-only-do-not-override-hash"
@@ -17,14 +18,15 @@ exports[`test UserAvatar no user 1`] = `
         />
       </span>
     </span>
-  </div>
+  </button>
 </div>
 `;
 
 exports[`test UserAvatar with subscription 1`] = `
 <div>
-  <div
+  <button
     class="user-avatar"
+    type="button"
   >
     <span
       class="ant-badge css-dev-only-do-not-override-hash"
@@ -42,14 +44,15 @@ exports[`test UserAvatar with subscription 1`] = `
         style="margin-top: 4px; right: 4px;"
       />
     </span>
-  </div>
+  </button>
 </div>
 `;
 
 exports[`test UserAvatar with user avatar 1`] = `
 <div>
-  <div
+  <button
     class="user-avatar"
+    type="button"
   >
     <span
       class="ant-badge css-dev-only-do-not-override-hash"
@@ -64,6 +67,6 @@ exports[`test UserAvatar with user avatar 1`] = `
         />
       </span>
     </span>
-  </div>
+  </button>
 </div>
 `;

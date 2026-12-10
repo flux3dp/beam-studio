@@ -1,4 +1,14 @@
 .container {
+  // Strips the native <button> look so the control renders as the <div> it replaced. `display: flex`
+  // keeps the icon at the top, where the old line box put it, instead of the button centring it.
+  // `font: inherit` comes before the font-size and line-height below, which it would otherwise reset.
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
   text-align: center;
   line-height: 24px;
   margin: 0 6px 0 7px;

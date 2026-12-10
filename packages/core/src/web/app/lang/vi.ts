@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'Đăng xuất',
       machine_info: 'Thông tin máy in',
       machines: 'Máy in',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Danh sách bảo trì',
       manage_account: 'Quản lý tài khoản của tôi',
       manual_configuration: 'Cấu hình thủ công',

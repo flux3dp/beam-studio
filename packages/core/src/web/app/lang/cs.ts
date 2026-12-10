@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'Odhlásit se',
       machine_info: 'Informace o přístroji',
       machines: 'Přístroje',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Kontrolní seznam údržby',
       manage_account: 'Nastavit Můj účet',
       manual_configuration: 'Ruční nastavení',

@@ -29,13 +29,15 @@ const FrameButton = (): React.JSX.Element => {
   }, [isDisabled]);
 
   return (
-    <div
+    <button
       className={classNames(styles.button, { [styles.disabled]: isDisabled })}
+      disabled={isDisabled}
       onClick={() => showFramingModal()}
       title={lang.topbar.frame_task}
+      type="button"
     >
       <TopBarIcons.Frame />
-    </div>
+    </button>
   );
 };
 

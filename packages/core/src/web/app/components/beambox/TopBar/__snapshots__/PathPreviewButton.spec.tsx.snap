@@ -2,23 +2,26 @@
 
 exports[`test PathPreviewButton has WebGL no devices connected in desktop version 1`] = `
 <div>
-  <div
+  <button
     class="button highlighted"
     title="Path Preview"
+    type="button"
   >
     <svgr-url />
-  </div>
+  </button>
 </div>
 `;
 
 exports[`test PathPreviewButton has WebGL no devices connected in web version 1`] = `
 <div>
-  <div
+  <button
     class="button disabled highlighted"
+    disabled=""
     title="Path Preview"
+    type="button"
   >
     <svgr-url />
-  </div>
+  </button>
 </div>
 `;
 

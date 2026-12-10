@@ -2,6 +2,8 @@
 @use './_mixins.scss' as mixins;
 
 .user-avatar {
+  @include mixins.button-reset();
+
   cursor: pointer;
   display: flex;
   align-items: center;

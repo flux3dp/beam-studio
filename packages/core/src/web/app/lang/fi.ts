@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'Kirjaudu ulos',
       machine_info: 'Koneen tiedot',
       machines: 'Koneet',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Huoltolista',
       manage_account: 'Hallitse tiliäni',
       manual_configuration: 'Manuaalinen määritys',

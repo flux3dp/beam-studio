@@ -3273,6 +3273,7 @@ const lang: ILang = {
       logout: 'Cerrar sesión',
       machine_info: 'Información de la máquina',
       machines: 'Máquinas',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Lista de mantenimiento',
       manage_account: 'Administrar mi cuenta',
       manual_configuration: 'Configuración manual',

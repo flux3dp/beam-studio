@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'ออกจากระบบ',
       machine_info: 'ข้อมูลเครื่อง',
       machines: 'เครื่อง',
+      main_menu: 'Main menu',
       maintenance_checklist: 'รายการตรวจสอบการบำรุงรักษา',
       manage_account: 'จัดการบัญชี',
       manual_configuration: 'ตั้งค่าด้วยตนเอง',

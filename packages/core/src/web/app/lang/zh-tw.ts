@@ -3275,6 +3275,7 @@ const lang: ILang = {
       logout: '登出',
       machine_info: '機器資訊',
       machines: '機器',
+      main_menu: '主選單',
       maintenance_checklist: '維護檢查表',
       manage_account: '管理我的帳號',
       manual_configuration: '手動輸入',

@@ -242,15 +242,17 @@ const ZoomBlock = ({ className, getZoom, ratioClassName, resetView, setZoom }: P
 
   return (
     <div className={classNames(styles.container, { [styles.mobile]: isMobile }, className)}>
-      <div className={styles.btn} onClick={() => zoomOut(displayRatio)}>
+      <button className={styles.btn} onClick={() => zoomOut(displayRatio)} type="button">
         <img src="img/icon-minus.svg" />
-      </div>
+      </button>
       <ContextMenu items={zoomMenuItems} onClick={handleMenuClick} trigger={['contextMenu', 'click']}>
-        <div className={classNames(styles.ratio, ratioClassName)}>{`${Math.round(displayRatio * 100)}%`}</div>
+        <button className={classNames(styles.ratio, ratioClassName)} type="button">
+          {`${Math.round(displayRatio * 100)}%`}
+        </button>
       </ContextMenu>
-      <div className={styles.btn} onClick={() => zoomIn(displayRatio)}>
+      <button className={styles.btn} onClick={() => zoomIn(displayRatio)} type="button">
         <img src="img/icon-plus.svg" />
-      </div>
+      </button>
     </div>
   );
 };

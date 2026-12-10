@@ -56,14 +56,14 @@ describe('test SelectMachineButton', () => {
   });
 
   test('should render correctly', () => {
-    const { container } = render(
+    const { container, getByRole } = render(
       <CanvasContext value={{ selectedDevice: null } as any}>
         <SelectMachineButton />
       </CanvasContext>,
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('div[class*="button"]'));
+    fireEvent.click(getByRole('button', { name: 'Select a machine' }));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
@@ -78,7 +78,7 @@ describe('test SelectMachineButton', () => {
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('div[class*="button"]'));
+    fireEvent.click(container.querySelector('button[class*="button"]'));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
@@ -91,7 +91,7 @@ describe('test SelectMachineButton', () => {
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('div[class*="button"]'));
+    fireEvent.click(container.querySelector('button[class*="button"]'));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
@@ -105,7 +105,7 @@ describe('test SelectMachineButton', () => {
       </CanvasContext>,
     );
 
-    await act(() => fireEvent.click(container.querySelector('div[class*="button"]')));
+    await act(() => fireEvent.click(container.querySelector('button[class*="button"]')));
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
     expect(mockSetMouseMode).toHaveBeenCalledWith('select');
   });
@@ -120,7 +120,7 @@ describe('test SelectMachineButton', () => {
     );
 
     expect(container).toMatchSnapshot();
-    await act(() => fireEvent.click(container.querySelector('div[class*="button"]')));
+    await act(() => fireEvent.click(container.querySelector('button[class*="button"]')));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
   });

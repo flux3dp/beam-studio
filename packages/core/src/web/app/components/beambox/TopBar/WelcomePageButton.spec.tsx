@@ -32,7 +32,9 @@ describe('test WelcomePageButton', () => {
 
     expect(container).toMatchSnapshot();
 
-    const button = container.querySelector('.button');
+    const button = container.querySelector('button.button');
+
+    expect(button).toHaveAttribute('type', 'button');
 
     mockToggleUnsavedChangedDialog.mockResolvedValue(false);
     await act(() => fireEvent.click(button));

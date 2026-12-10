@@ -36,15 +36,22 @@ function PathPreviewButton({ isDeviceConnected }: Props): ReactNode {
       togglePathPreview();
     }
   };
+  const isDisabled = !isDeviceConnected && isWeb();
   const className = classNames(styles.button, {
-    [styles.disabled]: !isDeviceConnected && isWeb(),
+    [styles.disabled]: isDisabled,
     [styles.highlighted]: mode === CanvasMode.PathPreview,
   });
 
   return (
-    <div className={className} onClick={changeToPathPreviewMode} title={lang.task_preview}>
+    <button
+      className={className}
+      disabled={isDisabled}
+      onClick={changeToPathPreviewMode}
+      title={lang.task_preview}
+      type="button"
+    >
       <TopBarIcons.PathPreview />
-    </div>
+    </button>
   );
 }
 

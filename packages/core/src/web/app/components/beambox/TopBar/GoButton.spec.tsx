@@ -135,7 +135,7 @@ describe('test GoButton', () => {
 
     mockHandleExportClick.mockReturnValue(mockExport);
 
-    const { container } = render(
+    const { container, getByRole } = render(
       <CanvasContext value={{ selectedDevice: mockDevice } as any}>
         <GoButton hasDiscoverdMachine={false} />
       </CanvasContext>,
@@ -146,8 +146,28 @@ describe('test GoButton', () => {
     expect(mockSetDevice).toHaveBeenCalledTimes(1);
     expect(mockSetDevice).toHaveBeenCalledWith(mockDevice);
 
+    // Without a discovered machine the button is disabled and ignores clicks
+    const button = getByRole('button', { name: 'Start Job' });
+
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
     expect(mockExport).not.toHaveBeenCalled();
-    fireEvent.click(container.querySelector('.button'));
+  });
+
+  test('click when a machine is discovered', () => {
+    const mockExport = jest.fn();
+
+    mockHandleExportClick.mockReturnValue(mockExport);
+
+    const { getByRole } = render(
+      <CanvasContext value={{ selectedDevice: null } as any}>
+        <GoButton hasDiscoverdMachine />
+      </CanvasContext>,
+    );
+    const button = getByRole('button', { name: 'Start Job' });
+
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
     expect(mockExport).toHaveBeenCalledTimes(1);
   });
 });

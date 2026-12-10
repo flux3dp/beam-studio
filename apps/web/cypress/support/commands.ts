@@ -359,20 +359,20 @@ Cypress.Commands.add('go2Preference', () => {
 });
 
 Cypress.Commands.add('checkToolBtnActive', (id: string, active = true) => {
-  cy.get(`div#left-${id}`).should('exist');
-  cy.get(`div#left-${id}[class*='LeftPanelButton-module__active']`).should(active ? 'exist' : 'not.exist');
+  cy.get(`#left-${id}`).should('exist');
+  cy.get(`#left-${id}[class*='LeftPanelButton-module__active']`).should(active ? 'exist' : 'not.exist');
 });
 
 Cypress.Commands.add('clickToolBtn', (id: string, checkActive = true) => {
-  cy.get(`div#left-${id}`).should('exist');
-  cy.get(`div#left-${id}`).click({ timeout: 15000, force: true });
+  cy.get(`#left-${id}`).should('exist');
+  cy.get(`#left-${id}`).click({ timeout: 15000, force: true });
   if (checkActive) cy.checkToolBtnActive(id);
 });
 
 Cypress.Commands.add('clickToolGroupBtn', (groupId: string, optionId: string, checkActive = true) => {
-  cy.get(`div#left-${groupId}`).should('exist');
+  cy.get(`#left-${groupId}`).should('exist');
   // The options popover opens on right-click (or a long press) on the group button
-  cy.get(`div#left-${groupId}`).rightclick({ force: true });
+  cy.get(`#left-${groupId}`).rightclick({ force: true });
   cy.get(`#tool-option-${optionId}`, { timeout: 5000 }).should('be.visible').click();
 
   if (checkActive) cy.checkToolBtnActive(groupId);

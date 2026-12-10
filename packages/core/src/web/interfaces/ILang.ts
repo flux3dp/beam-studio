@@ -3167,6 +3167,7 @@ export interface ILang {
       logout: string;
       machine_info: string;
       machines: string;
+      main_menu: string;
       maintenance_checklist: string;
       manage_account: string;
       manual_configuration: string;

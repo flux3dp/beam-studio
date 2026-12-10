@@ -222,16 +222,18 @@ const AutoFocusButton = (): ReactNode => {
 
   if (!isDeviceSupportAutoFocus) return null;
 
+  const isDisabled = isProcessing || mode !== CanvasMode.Draw || isPreviewMode;
+
   return (
-    <div
-      className={classNames(styles.button, {
-        [styles.disabled]: isProcessing || mode !== CanvasMode.Draw || isPreviewMode,
-      })}
+    <button
+      className={classNames(styles.button, { [styles.disabled]: isDisabled })}
+      disabled={isDisabled}
       onClick={handleClickButton}
       title={lang.title}
+      type="button"
     >
       <TopBarIcons.AutoFocus />
-    </div>
+    </button>
   );
 };
 

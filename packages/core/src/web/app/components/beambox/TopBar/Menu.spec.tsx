@@ -72,6 +72,15 @@ describe('should render correctly', () => {
     mockRegister.mockReturnValue(mockUnregister);
   });
 
+  test('the menu trigger is a named button', () => {
+    const { getByRole, getByText } = render(<Menu email={undefined} />);
+    const button = getByRole('button', { name: 'Main menu' });
+
+    expect(button).toHaveAttribute('aria-haspopup', 'true');
+    fireEvent.click(button);
+    expect(getByText('Help')).toBeInTheDocument();
+  });
+
   test('open the browser and reach the correct page', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
@@ -79,7 +88,7 @@ describe('should render correctly', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Help'));
@@ -104,7 +113,7 @@ describe('should render correctly', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('View'));
     expect(container).toMatchSnapshot();
 
@@ -123,7 +132,7 @@ describe('should render correctly', () => {
 
     const { container, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Edit'));
 
     // DUPLICATE starts disabled, like `enabled: false` in the electron menu template
@@ -145,7 +154,7 @@ describe('should render correctly', () => {
 
     const { container, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Edit'));
 
     expect(getByText('Image').closest('[role="menuitem"]')).toHaveAttribute('aria-disabled', 'true');
@@ -159,7 +168,7 @@ describe('should render correctly', () => {
 
     const { container, getByText } = render(<Menu email="tester@flux3dp.com" />);
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Account'));
     expect(container).toMatchSnapshot();
   });

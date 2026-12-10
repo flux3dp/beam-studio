@@ -41,14 +41,18 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
     backgroundTasks.setDevice(selectedDevice);
   }, [selectedDevice]);
 
+  const isDisabled = !hasDiscoverdMachine || mode !== CanvasMode.Draw;
+
   return (
-    <div
-      className={classNames(styles.button, { [styles.disabled]: !hasDiscoverdMachine || mode !== CanvasMode.Draw })}
+    <button
+      className={classNames(styles.button, { [styles.disabled]: isDisabled })}
+      disabled={isDisabled}
       onClick={throttledHandleExportClick.call}
       title={lang.tutorial.newInterface.start_work}
+      type="button"
     >
       <TopBarIcons.Go />
-    </div>
+    </button>
   );
 };
 

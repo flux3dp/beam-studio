@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { MenuDivider, MenuItem, SubMenu, Menu as TopBarMenu } from '@szhsin/react-menu';
+import { MenuButton, MenuDivider, MenuItem, SubMenu, Menu as TopBarMenu } from '@szhsin/react-menu';
 import '@szhsin/react-menu/dist/index.css';
 import '@szhsin/react-menu/dist/transitions/slide.css';
 
@@ -95,10 +95,10 @@ export default function Menu({ email }: Props): React.JSX.Element {
   return (
     <TopBarMenu
       menuButton={
-        <div className={styles['menu-btn-container']}>
-          <img className={styles.icon} src="img/logo-line.svg" />
-          <img className={styles['icon-arrow']} src="img/icon-arrow-d.svg" />
-        </div>
+        <MenuButton aria-label={menuCms.main_menu} className={styles['menu-btn-container']} title={menuCms.main_menu}>
+          <img alt="" className={styles.icon} src="img/logo-line.svg" />
+          <img alt="" className={styles['icon-arrow']} src="img/icon-arrow-d.svg" />
+        </MenuButton>
       }
       transition
     >

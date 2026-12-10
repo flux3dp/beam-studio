@@ -15,17 +15,18 @@ exports[`test LeftPanel in path previewing 1`] = `
   <div
     class="container"
   >
-    <div
+    <button
       class="container"
       id="Exit-Preview"
       title="End Preview"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
+    </button>
   </div>
 </div>
 `;

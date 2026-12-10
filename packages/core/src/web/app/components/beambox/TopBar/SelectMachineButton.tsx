@@ -39,14 +39,14 @@ function SelectMachineButton(): React.JSX.Element {
   }, [selectedDevice]);
 
   return (
-    <div className={styles.button} onClick={handleClick}>
+    <button className={styles.button} onClick={handleClick} type="button">
       <TopBarIcons.SelectMachine />
       {!isMobile && (
         <span className={styles.text} data-testid="select-machine">
           {text}
         </span>
       )}
-    </div>
+    </button>
   );
 }
 

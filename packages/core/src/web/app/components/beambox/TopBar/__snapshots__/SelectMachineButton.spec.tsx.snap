@@ -2,18 +2,20 @@
 
 exports[`test SelectMachineButton mobile 1`] = `
 <div>
-  <div
+  <button
     class="button"
+    type="button"
   >
     <svgr-url />
-  </div>
+  </button>
 </div>
 `;
 
 exports[`test SelectMachineButton should render correctly 1`] = `
 <div>
-  <div
+  <button
     class="button"
+    type="button"
   >
     <svgr-url />
     <span
@@ -22,14 +24,15 @@ exports[`test SelectMachineButton should render correctly 1`] = `
     >
       Select a machine
     </span>
-  </div>
+  </button>
 </div>
 `;
 
 exports[`test SelectMachineButton when is preview mode 1`] = `
 <div>
-  <div
+  <button
     class="button"
+    type="button"
   >
     <svgr-url />
     <span
@@ -38,14 +41,15 @@ exports[`test SelectMachineButton when is preview mode 1`] = `
     >
       Select a machine
     </span>
-  </div>
+  </button>
 </div>
 `;
 
 exports[`test SelectMachineButton with device 1`] = `
 <div>
-  <div
+  <button
     class="button"
+    type="button"
   >
     <svgr-url />
     <span
@@ -54,6 +58,6 @@ exports[`test SelectMachineButton with device 1`] = `
     >
       device name
     </span>
-  </div>
+  </button>
 </div>
 `;

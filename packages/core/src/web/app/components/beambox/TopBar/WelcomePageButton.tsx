@@ -19,9 +19,9 @@ const WelcomePageButton = () => {
   };
 
   return (
-    <div className={styles.button} onClick={showWelcomePage}>
+    <button className={styles.button} onClick={showWelcomePage} type="button">
       <TopBarIcons.Home />
-    </div>
+    </button>
   );
 };
 

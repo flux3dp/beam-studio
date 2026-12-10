@@ -2,11 +2,12 @@
 
 exports[`test DocumentButton should render correctly 1`] = `
 <div>
-  <div
+  <button
     class="button"
     title="document_setting"
+    type="button"
   >
     <svgr-url />
-  </div>
+  </button>
 </div>
 `;

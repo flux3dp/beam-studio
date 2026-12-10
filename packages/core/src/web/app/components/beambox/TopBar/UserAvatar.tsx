@@ -14,7 +14,7 @@ interface Props {
 }
 
 const UserAvatar = ({ user }: Props): React.JSX.Element => (
-  <div className={styles['user-avatar']} onClick={() => dialogCaller.showFluxCreditDialog()}>
+  <button className={styles['user-avatar']} onClick={() => dialogCaller.showFluxCreditDialog()} type="button">
     <Badge
       count={user?.info?.subscription?.is_valid ? <FluxIcons.FluxPlus className={styles.badge} /> : 0}
       offset={[-4, 4]}
@@ -26,7 +26,7 @@ const UserAvatar = ({ user }: Props): React.JSX.Element => (
         src={user?.info?.avatar || undefined}
       />
     </Badge>
-  </div>
+  </button>
 );
 
 export default UserAvatar;

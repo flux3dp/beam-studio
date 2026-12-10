@@ -36,4 +36,16 @@ describe('test LeftPanelButton', () => {
     fireEvent.click(container.querySelector('.container'));
     expect(mockOnClick).toHaveBeenCalledTimes(1);
   });
+
+  it('should be a native button that is disabled when disabled', () => {
+    const { getByRole } = render(
+      <LeftPanelButton disabled icon={<svg />} id="test" onClick={mockOnClick} title="Rectangle" />,
+    );
+    const button = getByRole('button', { name: 'Rectangle' });
+
+    expect(button).toHaveAttribute('id', 'test');
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(mockOnClick).not.toHaveBeenCalled();
+  });
 });

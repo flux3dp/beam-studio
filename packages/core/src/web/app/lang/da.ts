@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'Log ud',
       machine_info: 'Maskininfo',
       machines: 'Maskiner',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Vedligeholdelsestjekliste',
       manage_account: 'Administrer min konto',
       manual_configuration: 'Manuel konfiguration',

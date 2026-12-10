@@ -3274,6 +3274,7 @@ const lang: ILang = {
       logout: 'Keluar',
       machine_info: 'Info Mesin',
       machines: 'Mesin',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Daftar Periksa Pemeliharaan',
       manage_account: 'Kelola Akun Saya',
       manual_configuration: 'Konfigurasi Manual',

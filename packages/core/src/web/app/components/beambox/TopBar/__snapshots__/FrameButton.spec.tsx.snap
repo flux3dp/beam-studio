@@ -2,11 +2,12 @@
 
 exports[`test FrameButton should render correctly 1`] = `
 <div>
-  <div
+  <button
     class="button"
     title="Framing"
+    type="button"
   >
     <svgr-url />
-  </div>
+  </button>
 </div>
 `;
