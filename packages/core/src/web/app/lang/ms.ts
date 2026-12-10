@@ -2641,6 +2641,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: 'Eksport ke Kawasan Kerja',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: 'Mengeksport...',
     guide_mark: 'Tanda Panduan',
     guide_mark_desc: 'Tanda panduan akan diukir sebagai titik rujukan untuk menyelaraskan karya seni.',

@@ -2641,6 +2641,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: 'Eksporter til Arbeidsområde',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: 'Eksporterer...',
     guide_mark: 'Veiledningsmerke',
     guide_mark_desc: 'Veiledningsmerker vil bli gravert som et referansepunkt for å justere kunstverket.',

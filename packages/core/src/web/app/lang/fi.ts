@@ -2641,6 +2641,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: 'Vie Työalueelle',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: 'Viedään...',
     guide_mark: 'Opasmerkki',
     guide_mark_desc: 'Opasmerkit kaiverretaan viitepisteenä taideteoksen kohdistamiseksi.',

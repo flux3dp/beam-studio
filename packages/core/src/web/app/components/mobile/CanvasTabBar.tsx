@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { Badge } from 'antd';
 import { TabBar } from 'antd-mobile';
@@ -9,6 +9,7 @@ import dialogCaller from '@core/app/actions/dialog-caller';
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
 import { showPassThrough } from '@core/app/components/pass-through';
+import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import FluxIcons from '@core/app/icons/flux/FluxIcons';
 import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
 import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
@@ -46,6 +47,7 @@ const CanvasTabBar = (): React.ReactNode => {
   const lang = useI18n();
   const { mouseMode, toggleDrawerMode } = useCanvasStore();
   const { isDrawing, isStarting } = useCameraPreviewStore();
+  const { hasPassthroughExtension } = use(CanvasContext);
   const [activeKey, setActiveKey] = useState('none');
 
   useEffect(() => {
@@ -164,12 +166,21 @@ const CanvasTabBar = (): React.ReactNode => {
       { icon: <TabBarIcons.Draw />, key: 'pen', title: lang.beambox.left_panel.label.pen },
       { icon: <TabBarIcons.Document />, key: 'document', title: lang.topbar.menu.document_setting_short },
       { icon: <SettingsIcons.Setting />, key: 'setting', title: lang.settings.caption },
-      { icon: <LeftPanelIcons.PassThrough />, key: 'passthrough', title: lang.beambox.left_panel.label.pass_through },
+      // same condition as the desktop left panel: only when Passthrough is on for the document
+      ...(hasPassthroughExtension
+        ? [
+            {
+              icon: <LeftPanelIcons.PassThrough />,
+              key: 'passthrough',
+              title: lang.beambox.left_panel.label.pass_through,
+            },
+          ]
+        : []),
       { icon: <div className={styles.sep} />, key: '', title: '' },
       { icon: <TopBarIcons.Undo />, key: 'undo', title: lang.topbar.menu.undo },
       { icon: <TopBarIcons.Redo />, key: 'redo', title: lang.topbar.menu.redo },
     ],
-    [activeKey, isDrawing, isStarting, lang],
+    [activeKey, hasPassthroughExtension, isDrawing, isStarting, lang],
   );
 
   if (!isMobile) return null;

@@ -2641,6 +2641,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
   },
   pass_through: {
     export: 'Exportar a àrea de treball',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: 'Exportant...',
     guide_mark: 'Marca guia',
     guide_mark_desc: "Les marques guia es gravaran com a punt de referència per alinear l'obra.",

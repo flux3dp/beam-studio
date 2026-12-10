@@ -2640,6 +2640,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: 'Exportar al área de trabajo',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: 'Exportando,,,',
     guide_mark: 'Marca de guía',
     guide_mark_desc: 'Se grabarán marcas de guía como punto de referencia para alinear el diseño.',

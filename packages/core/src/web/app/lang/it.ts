@@ -2641,6 +2641,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: "Esporta nell'Area di Lavoro",
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: 'Esportazione...',
     guide_mark: 'Segno di Guida',
     guide_mark_desc: "I segni di guida saranno incisi come punto di riferimento per allineare l'opera d'arte.",

@@ -2641,6 +2641,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: '작업 영역으로 내보내기',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: '내보내는 중...',
     guide_mark: '가이드 마크',
     guide_mark_desc: '가이드 마크는 작품 정렬을 위한 기준점으로 새겨집니다.',

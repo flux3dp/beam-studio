@@ -2641,6 +2641,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: 'ส่งออกไปยังพื้นที่ทำงาน',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: 'กำลังส่งออก...',
     guide_mark: 'จุดหมาย',
     guide_mark_desc: 'จุดหมายจะถูกแกะสลักเป็นจุดอ้างอิงเพื่อจัดแนวงานศิลปะ',

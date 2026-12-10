@@ -2641,6 +2641,7 @@ const lang: ILang = {
   },
   pass_through: {
     export: '导出到工作区域',
+    export_hint: 'Design layers are split by section on the canvas. Undo restores the original layers.',
     exporting: '导出中...',
     guide_mark: '引导标记',
     guide_mark_desc: '引导标记将被刻为对齐艺术作品的参考点。',

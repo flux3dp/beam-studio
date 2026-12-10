@@ -2539,6 +2539,7 @@ export interface ILang {
   };
   pass_through: {
     export: string;
+    export_hint: string;
     exporting: string;
     guide_mark: string;
     guide_mark_desc: string;
