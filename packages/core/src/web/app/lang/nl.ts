@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts zijn momenteel niet beschikbaar. Controleer uw internetverbinding of neem contact op met uw beheerder.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Kwastgrootte',
       description: 'Klik of sleep om ongewenste gebieden handmatig te wissen.',
       title: 'Gum',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Selecteer en verwijder aangrenzende gebieden op basis van kleurvergelijking.',
       title: 'Toverstok',

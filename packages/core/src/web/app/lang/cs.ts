@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts jsou momentálně nedostupné. Zkontrolujte prosím své internetové připojení nebo kontaktujte správce.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Velikost štětce',
       description: 'Klikněte nebo přetáhněte pro ruční vymazání nežádoucích oblastí.',
       title: 'Guma',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Vyberte a odstraňte přilehlé oblasti na základě podobnosti barev.',
       title: 'Kouzelná hůlka',

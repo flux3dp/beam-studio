@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts hiện không khả dụng. Vui lòng kiểm tra kết nối internet của bạn hoặc liên hệ với quản trị viên của bạn.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Kích thước Bút',
       description: 'Nhấp hoặc kéo để xóa thủ công các khu vực không mong muốn.',
       title: 'Tẩy',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Chọn và xóa các khu vực liền kề dựa trên sự tương đồng về màu sắc.',
       title: 'Đũa Phép',

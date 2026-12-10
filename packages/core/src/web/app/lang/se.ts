@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts är för närvarande inte tillgängligt. Kontrollera din internetanslutning eller kontakta din administratör.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Penselstorlek',
       description: 'Klicka eller dra för att manuellt radera oönskade områden.',
       title: 'Radergummi',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Välj och ta bort angränsande områden baserat på färglikhet.',
       title: 'Magisk Stav',

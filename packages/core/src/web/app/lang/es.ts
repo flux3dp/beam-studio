@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Las fuentes de Google no están disponibles actualmente. Compruebe su conexión a Internet o contacte con su administrador.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Tamaño del pincel',
       description: 'Pulse o arrastre para borrar manualmente las áreas no deseadas.',
       title: 'Borrador',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Seleccione y elimine áreas adyacentes basadas en la similitud de colores.',
       title: 'Varita mágica',

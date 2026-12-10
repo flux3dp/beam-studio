@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts er for øyeblikket ikke tilgjengelig. Sjekk internettforbindelsen din eller kontakt administratoren din.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Penselstørrelse',
       description: 'Klikk eller dra for å manuelt slette uønskede områder.',
       title: 'Viskelær',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Velg og fjern tilstøtende områder basert på fargelikhet.',
       title: 'Tryllestav',

@@ -1654,11 +1654,14 @@ export interface ILang {
     unavailable_message: string;
   };
   image_edit_panel: {
+    discard: string;
+    discard_confirm: string;
     eraser: {
       brush_size: string;
       description: string;
       title: string;
     };
+    keep_editing: string;
     magic_wand: {
       description: string;
       title: string;

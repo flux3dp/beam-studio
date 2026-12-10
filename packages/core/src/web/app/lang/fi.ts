@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts ei ole tällä hetkellä saatavilla. Tarkista internet-yhteytesi tai ota yhteyttä järjestelmänvalvojaan.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Siveltimen koko',
       description: 'Klikkaa tai vedä poistaaksesi ei-toivotut alueet manuaalisesti.',
       title: 'Pyyhekumi',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Valitse ja poista vierekkäiset alueet värien samankaltaisuuden perusteella.',
       title: 'Taikasauva',

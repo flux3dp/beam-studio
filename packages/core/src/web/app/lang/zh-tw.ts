@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts 目前無法使用。請檢查您的網路連線或聯絡系統管理員。',
   },
   image_edit_panel: {
+    discard: '放棄',
+    discard_confirm: '要放棄對圖片的修改嗎？',
     eraser: {
       brush_size: '畫筆大小',
       description: '點選或拖曳以手動擦除不需要的區域。',
       title: '橡皮擦',
     },
+    keep_editing: '繼續編輯',
     magic_wand: {
       description: '根據顏色相似性選擇並移除相鄰區域。',
       title: '魔術棒',

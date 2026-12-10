@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts sont actuellement indisponibles. Veuillez vérifier votre connexion Internet ou contacter votre administrateur.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Taille du pinceau',
       description: 'Cliquez ou faites glisser pour effacer manuellement les zones indésirables.',
       title: 'Gomme',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Sélectionnez et supprimez les zones adjacentes en fonction de la similarité des couleurs.',
       title: 'Baguette magique',

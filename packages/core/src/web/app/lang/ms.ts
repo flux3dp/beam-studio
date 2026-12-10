@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts tidak tersedia pada masa ini. Sila semak sambungan internet anda atau hubungi pentadbir anda.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Saiz Berus',
       description: 'Klik atau seret untuk memadam kawasan yang tidak diingini secara manual.',
       title: 'Pemadam',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Pilih dan keluarkan kawasan bersebelahan berdasarkan kesamaan warna.',
       title: 'Tongkat Sihir',

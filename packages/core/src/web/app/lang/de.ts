@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts sind derzeit nicht verfügbar. Bitte überprüfen Sie Ihre Internetverbindung oder wenden Sie sich an Ihren Administrator.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Pinselgröße',
       description: 'Klicken oder ziehen Sie, um unerwünschte Bereiche manuell zu löschen.',
       title: 'Radierer',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Wählen und entfernen Sie angrenzende Bereiche basierend auf Farbähnlichkeit.',
       title: 'Zauberstab',

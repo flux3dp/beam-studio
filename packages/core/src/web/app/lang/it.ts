@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts non è attualmente disponibile. Controlla la tua connessione internet o contatta il tuo amministratore.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Dimensione Pennello',
       description: 'Clicca o trascina per cancellare manualmente le aree indesiderate.',
       title: 'Gomma',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Seleziona e rimuovi aree adiacenti in base alla somiglianza dei colori.',
       title: 'Bacchetta Magica',

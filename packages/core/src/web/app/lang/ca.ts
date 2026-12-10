@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Les fonts de Google no estan disponibles actualment. Si us plau, comprova la teva connexió a internet o contacta amb el teu administrador.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Mida del pinzell',
       description: 'Fes clic o arrossega per esborrar manualment àrees no desitjades.',
       title: "Goma d'esborrar",
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Selecciona i elimina àrees adjacents basades en la similitud de color.',
       title: 'Vareta màgica',

@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts は現在ご利用いただけません。インターネット接続を確認するか、管理者にお問い合わせください。',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'ブラシサイズ',
       description: 'クリックまたはドラッグして不要な領域を手動で消去します。',
       title: '消しゴム',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: '色の類似性に基づいて隣接する領域を選択して削除します。',
       title: '魔法の杖',

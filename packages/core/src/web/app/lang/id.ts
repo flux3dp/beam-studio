@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts saat ini tidak tersedia. Silakan periksa koneksi internet Anda atau hubungi administrator Anda.',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'Ukuran Kuas',
       description: 'Klik atau seret untuk menghapus area yang tidak diinginkan secara manual.',
       title: 'Penghapus',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'Pilih dan hapus area yang berdekatan berdasarkan kesamaan warna.',
       title: 'Tongkat Ajaib',

@@ -1691,11 +1691,14 @@ const lang: ILang = {
     unavailable_message: 'Google Fonts ไม่พร้อมใช้งานในขณะนี้ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ตของคุณหรือติดต่อผู้ดูแลระบบของคุณ',
   },
   image_edit_panel: {
+    discard: 'Discard',
+    discard_confirm: 'Discard changes to this image?',
     eraser: {
       brush_size: 'ขนาดแปรง',
       description: 'คลิกหรือลากเพื่อลบพื้นที่ที่ไม่ต้องการด้วยตนเอง.',
       title: 'ยางลบ',
     },
+    keep_editing: 'Keep editing',
     magic_wand: {
       description: 'เลือกและลบพื้นที่ติดกันตามความคล้ายคลึงของสี.',
       title: 'ไม้กายสิทธิ์',
