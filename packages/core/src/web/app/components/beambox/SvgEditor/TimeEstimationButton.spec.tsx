@@ -57,4 +57,36 @@ describe('TimeEstimationButton', () => {
 
     expect(mockSetEstimatedTime).toHaveBeenCalledWith(90);
   });
+
+  test('is a focusable button that calculates on Enter and Space', async () => {
+    const mockSetEstimatedTime = jest.fn();
+    const { getByRole } = render(
+      <TimeEstimationButtonContext value={{ estimatedTime: null, setEstimatedTime: mockSetEstimatedTime }}>
+        <TimeEstimationButton />
+      </TimeEstimationButtonContext>,
+    );
+
+    mockEstimateTime.mockResolvedValue(90);
+
+    const button = getByRole('button', { name: 'Estimate time' });
+
+    button.focus();
+    expect(button).toHaveFocus();
+
+    await act(async () => {
+      fireEvent.keyDown(button, { key: 'Enter' });
+    });
+    expect(mockEstimateTime).toHaveBeenCalledTimes(1);
+    expect(mockSetEstimatedTime).toHaveBeenCalledWith(90);
+
+    await act(async () => {
+      fireEvent.keyDown(button, { key: ' ' });
+    });
+    expect(mockEstimateTime).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      fireEvent.keyDown(button, { key: 'a' });
+    });
+    expect(mockEstimateTime).toHaveBeenCalledTimes(2);
+  });
 });

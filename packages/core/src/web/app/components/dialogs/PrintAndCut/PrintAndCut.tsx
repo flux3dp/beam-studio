@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 
 import { Button } from 'antd';
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import BackButton from '@core/app/widgets/FullWindowPanel/BackButton';
@@ -62,7 +63,9 @@ const PrintAndCut = ({ onClose }: Props): React.JSX.Element => {
             <Header title={t.title} />
             <div className={styles.step}>
               {!isResume && (
-                <div className={styles.progress}>{`Step ${stepIndex + 1} / ${printAndCutSteps.length}`}</div>
+                <div className={styles.progress}>
+                  {sprintf(t.step_progress, stepIndex + 1, printAndCutSteps.length)}
+                </div>
               )}
               <div className={styles.title}>{isResumeStep ? t.resume_title : stepTitles[stepIndex]}</div>
             </div>

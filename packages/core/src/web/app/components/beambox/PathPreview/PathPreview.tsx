@@ -43,8 +43,11 @@ import {
 import VersionChecker from '@core/helpers/version-checker';
 import dialog from '@core/implementations/dialog';
 
+import formatPreviewDuration from './formatPreviewDuration';
 import { parseFcode } from './parseFcode';
 import styles from './PathPreview.module.scss';
+import PlayControls from './PlayControls';
+import { PlayState } from './playState';
 import Pointable from './Pointable';
 import ProgressBar from './ProgressBar';
 import SidePanel from './SidePanel';
@@ -558,12 +561,6 @@ class Grid {
   }
 }
 
-enum PlayState {
-  PAUSE = 2,
-  PLAY = 1,
-  STOP = 0,
-}
-
 interface Props {}
 
 interface State {
@@ -611,6 +608,8 @@ class PathPreview extends React.Component<Props, State> {
   private gcodeString: string = '';
 
   private fcodeTask: FcodeTask | null = null;
+  // Set once a task has been parsed; until then the side panel shows placeholders instead of NaN.
+  private isTaskLoaded: boolean = false;
   private fastGradientGcodeString?: string;
   private isUpdating: boolean = false;
   private spaceKey: boolean = false;
@@ -817,7 +816,7 @@ class PathPreview extends React.Component<Props, State> {
     }
 
     progressCaller.openNonstopProgress({
-      caption: 'Parsing GCode',
+      caption: i18n.lang.beambox.path_preview.preparing_preview,
       id: 'parsing-gcode',
       timeout: 30000,
     });
@@ -847,6 +846,7 @@ class PathPreview extends React.Component<Props, State> {
           (dpiTextMap[useGlobalPreferenceStore.getState().engrave_dpi] || 254) / 25.4,
           rotaryRatio,
         );
+        this.isTaskLoaded = true;
         this.simTimeMax =
           Math.ceil((this.gcodePreview.g1Time + this.gcodePreview.g0Time) / SIM_TIME_MINUTE) * SIM_TIME_MINUTE +
           SIM_TIME_MINUTE / 2;
@@ -873,7 +873,7 @@ class PathPreview extends React.Component<Props, State> {
     }
 
     progressCaller.openNonstopProgress({
-      caption: 'Parsing FCode',
+      caption: i18n.lang.beambox.path_preview.preparing_preview,
       id: 'parsing-gcode',
       timeout: 30000,
     });
@@ -911,6 +911,7 @@ class PathPreview extends React.Component<Props, State> {
         1,
         rotary,
       );
+      this.isTaskLoaded = true;
       this.simTimeMax =
         Math.ceil((this.gcodePreview.g1Time + this.gcodePreview.g0Time) / SIM_TIME_MINUTE) * SIM_TIME_MINUTE +
         SIM_TIME_MINUTE / 2;
@@ -1265,6 +1266,10 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   transferTime = (time: number, spliter: ':' | 'unit' = 'unit'): string => {
+    if (spliter === 'unit') {
+      return formatPreviewDuration(time * this.timeDisplayRatio);
+    }
+
     let h = 0;
     let m = 0;
     let s = 0;
@@ -1284,20 +1289,16 @@ class PathPreview extends React.Component<Props, State> {
 
     let str = '';
 
-    if (spliter === ':') {
-      if (h) {
-        str += `${h}:`;
-      }
-
-      const padLeftZero = (num: number) => (num >= 10 ? num.toString() : `0${num}`);
-
-      str += `${str.length > 0 ? padLeftZero(m) : m}:`;
-      str += padLeftZero(s);
-
-      return str;
+    if (h) {
+      str += `${h}:`;
     }
 
-    return `${h > 0 ? `${h} h ` : ''}${m > 0 ? `${m} m ` : ''}${s} s`;
+    const padLeftZero = (num: number) => (num >= 10 ? num.toString() : `0${num}`);
+
+    str += `${str.length > 0 ? padLeftZero(m) : m}:`;
+    str += padLeftZero(s);
+
+    return str;
   };
 
   private setScale = (scale: number) => {
@@ -1379,21 +1380,15 @@ class PathPreview extends React.Component<Props, State> {
 
   private renderPlayButtons = () => {
     const { playState } = this.state;
-    const LANG = i18n.lang.beambox.path_preview;
-    const controlButtons = [];
 
-    if (playState === PlayState.STOP) {
-      controlButtons.push(<img key="play" onClick={this.handlePlay} src="img/Play.svg" title={LANG.play} />);
-      controlButtons.push(<img className="disabled" key="stop" src="img/Stop.svg" title={LANG.stop} />);
-    } else if (playState === PlayState.PLAY) {
-      controlButtons.push(<img key="pause" onClick={this.handlePause} src="img/Pause.svg" title={LANG.pause} />);
-      controlButtons.push(<img key="stop" onClick={this.handleStop} src="img/Stop.svg" title={LANG.stop} />);
-    } else if (playState === PlayState.PAUSE) {
-      controlButtons.push(<img key="play" onClick={this.handlePlay} src="img/Play.svg" title={LANG.play} />);
-      controlButtons.push(<img key="stop" onClick={this.handleStop} src="img/Stop.svg" title={LANG.stop} />);
-    }
-
-    return <div className={styles['play-control']}>{controlButtons}</div>;
+    return (
+      <PlayControls
+        onPause={this.handlePause}
+        onPlay={this.handlePlay}
+        onStop={this.handleStop}
+        playState={playState}
+      />
+    );
   };
 
   private renderPosition = () => {
@@ -2075,6 +2070,7 @@ class PathPreview extends React.Component<Props, State> {
               <div className={styles['speed-control']}>
                 <div className={styles.label}>{LANG.play_speed}</div>
                 <input
+                  aria-label={LANG.play_speed}
                   id="speed"
                   max={4}
                   min={0}
@@ -2113,7 +2109,9 @@ class PathPreview extends React.Component<Props, State> {
                   {LANG.invert}
                 </label>
               </div>
-              <div className={styles['current-time']}>{this.transferTime(workspace.simTime, ':')}</div>
+              <div className={styles['current-time']}>
+                {`${this.transferTime(workspace.simTime, ':')} / ${this.transferTime(this.simTimeMax, ':')}`}
+              </div>
               <div />
             </div>
           </div>
@@ -2129,6 +2127,7 @@ class PathPreview extends React.Component<Props, State> {
           cutDist={`${Math.round(this.gcodePreview.g1DistReal)} mm`}
           estTime={this.transferTime(this.simTimeMax)}
           handleStartHere={this.handleStartHere}
+          isLoaded={this.isTaskLoaded}
           isStartHereEnabled={playState !== PlayState.PLAY}
           lightTime={this.transferTime(this.gcodePreview.g1TimeReal)}
           rapidDist={`${Math.round(this.gcodePreview.g0DistReal)} mm`}

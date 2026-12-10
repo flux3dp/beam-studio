@@ -579,7 +579,7 @@ export const SearchMap: {
   arrow: {
     path: ['basic/icon-arrow1', 'basic/icon-arrow2', 'basic/icon-arrow3', 'basic/icon-doubleArrow'],
   },
-  ballon: {
+  balloon: {
     path: [
       'holidays/i_celebration-3a',
       'holidays/i_celebration-3b',
@@ -1017,6 +1017,8 @@ export const SearchKeyMap: { [key: string]: string } = {
   alcohol: 'beer',
   animals: 'animal',
   astrology: 'zodiac',
+  ballon: 'balloon',
+  balloons: 'balloon',
   cattle: 'cow',
   chameleon: 'lizard',
   chat: 'speech',

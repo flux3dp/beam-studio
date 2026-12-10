@@ -297,6 +297,7 @@ export interface ILang {
       search_invalid_characters: string;
       search_no_results: string;
       search_no_results_signed_out: string;
+      search_placeholder: string;
       search_with_english: string;
       shape: string;
       sign_in: string;
@@ -424,6 +425,7 @@ export interface ILang {
       pause: string;
       play: string;
       play_speed: string;
+      preparing_preview: string;
       preview_info: string;
       rapid_distance: string;
       rapid_time: string;
@@ -431,6 +433,7 @@ export interface ILang {
       size: string;
       start_here: string;
       stop: string;
+      timeline: string;
       travel_path: string;
     };
     photo_edit_panel: {
@@ -2568,6 +2571,7 @@ export interface ILang {
     step_export_desc: string;
     step_paper: string;
     step_paper_desc: string;
+    step_progress: string;
     step_setup: string;
     step_setup_desc: string;
     title: string;

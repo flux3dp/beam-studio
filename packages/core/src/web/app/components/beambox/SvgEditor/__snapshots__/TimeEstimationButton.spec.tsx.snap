@@ -4,6 +4,8 @@ exports[`TimeEstimationButton should render calculate text when no estimatedTime
 <div>
   <div
     class="timeDisplay"
+    role="button"
+    tabindex="0"
   >
     Estimate time
   </div>
@@ -14,6 +16,8 @@ exports[`TimeEstimationButton should render correctly with estimatedTime 1`] = `
 <div>
   <div
     class="timeDisplay"
+    role="button"
+    tabindex="0"
   >
     60s
   </div>

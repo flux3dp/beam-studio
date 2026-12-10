@@ -63,6 +63,14 @@ describe('ElementPanelContext search', () => {
     expect(getNPIconsByTerm).not.toHaveBeenCalled();
   });
 
+  test.each(['balloon', 'Balloon', 'balloons', 'ballon'])('signed out, "%s" finds the four balloons', (term) => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    const { getByTestId } = search(term);
+
+    expect(Number(getByTestId('builtin-count').textContent)).toBe(4);
+  });
+
   test.each(SearchExamples.nounProject)(
     'signed in, the example "%s" is also looked up in the Noun Project',
     async (term) => {

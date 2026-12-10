@@ -42,6 +42,8 @@ describe('test SearchBar', () => {
     // Handle search with enter
     const searchInput = baseElement.querySelector('.search-input input')!;
 
+    expect(searchInput).toHaveAttribute('placeholder', 'Search in English, e.g. flower');
+
     act(() => {
       fireEvent.change(searchInput, { target: { value: '123' } });
     });
