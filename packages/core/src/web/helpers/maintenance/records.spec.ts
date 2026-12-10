@@ -45,6 +45,19 @@ describe('ensureRecord', () => {
   });
 });
 
+describe('ensureRecord writes', () => {
+  it('writes nothing for an unchanged, already-upgraded record', () => {
+    ensureRecord('SN123', 'fbb2', 'Studio-A');
+
+    const writes = jest.spyOn(storageStore, 'setStorage');
+
+    ensureRecord('SN123', 'fbb2', 'Studio-A');
+
+    expect(writes).not.toHaveBeenCalled();
+    writes.mockRestore();
+  });
+});
+
 describe('markTaskDone', () => {
   it('stamps lastDoneAt/lastResult and appends a history entry', () => {
     const record = markTaskDone('SN123', 'fbb2', 'water', 'done');

@@ -135,6 +135,9 @@ const mutateRecord = (
     const existing = current[machineKey];
     const next = mutate(existing ? upgradeRecord(existing) : undefined);
 
+    // an unchanged, already-upgraded record needs no write
+    if (next === existing) return null;
+
     return next ? { ...current, [machineKey]: next } : null;
   });
 
