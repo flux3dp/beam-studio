@@ -201,6 +201,8 @@ jest.mock('@core/app/components/dialogs/OffsetModal', () => ({
   showOffsetModal: (...args: any[]) => mockShowOffsetModal(...args),
 }));
 
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+
 import ActionsPanel from './ActionsPanel';
 
 describe('should render correctly', () => {
@@ -548,6 +550,27 @@ describe('should render correctly', () => {
       mockGetVariableTextType.mockReturnValue(VariableTextType.NUMBER);
       rerender(<ActionsPanel elem={document.getElementById('svg_3') as unknown as SVGElement} />);
       expect(getByText(tActionPanel.disassemble_use).closest('button')).toBeDisabled();
+    });
+
+    test('convert check ignores the image border rect of a temp group', () => {
+      document.body.innerHTML = `
+        <svg>
+          <g id="svg_3" data-tempgroup="true">
+            <image id="svg_1" />
+            <rect data-imageborder="true" />
+            <path id="svg_2" />
+          </g>
+        </svg>
+      `;
+      useSelectedElementStore.setState({ canConvertToSymbol: true });
+
+      render(<ActionsPanel elem={document.getElementById('svg_3') as unknown as SVGElement} />);
+
+      expect(mockGetConvertBlockReason).toHaveBeenCalledWith([
+        document.getElementById('svg_1'),
+        document.getElementById('svg_2'),
+      ]);
+      useSelectedElementStore.setState({ canConvertToSymbol: false });
     });
 
     test('single selection', () => {

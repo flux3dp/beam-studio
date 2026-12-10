@@ -788,7 +788,11 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
 
   // every 2D type and the multi-selection offer "Convert to Symbol" (docs/prd/symbol.md §5.5)
   if (sections && canConvertToSymbol && !is3d) {
-    const elems = elem.getAttribute('data-tempgroup') === 'true' ? Array.from(elem.children) : [elem];
+    // a temp group holding an image also holds its selection border rect, which is not content
+    const elems =
+      elem.getAttribute('data-tempgroup') === 'true'
+        ? Array.from(elem.children).filter((child) => child.getAttribute('data-imageborder') !== 'true')
+        : [elem];
     const blocked = getConvertBlockReason(elems) !== null;
     const button = renderButtons(
       'convert_to_symbol',
