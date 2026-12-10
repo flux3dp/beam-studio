@@ -2,12 +2,10 @@ import { shallow } from 'zustand/shallow';
 
 import constant from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
-import layoutConstants from '@core/app/constants/layout-constants';
 import rotaryConstants, { getPromarkRotaryConstants } from '@core/app/constants/rotary-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { workareaConstants } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
-import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import type { DocumentState } from '@core/interfaces/Preference';
@@ -133,6 +131,23 @@ export const getWorkareaLayout = (model: WorkAreaModel, state: WorkareaDocumentS
 
 export const getWorkareaBoundary = (model: WorkAreaModel, state: WorkareaDocumentState): WorkareaBoundary =>
   getWorkareaLayout(model, state).boundary;
+
+/** Screen-space bounds shared by Fit and selection clearance when canvas chrome changes size. */
+export const getCanvasViewport = (container: HTMLElement) => {
+  const bounds = container.getBoundingClientRect();
+  const left = bounds.left + (container.querySelector('#ruler_y')?.getBoundingClientRect().width ?? 0);
+  const top = bounds.top + (container.querySelector('#ruler_x')?.getBoundingClientRect().height ?? 0);
+  const right = bounds.left + container.clientWidth;
+  let bottom = bounds.top + container.clientHeight;
+
+  for (const obstacle of container.querySelectorAll('[data-canvas-obstacle]')) {
+    const rect = obstacle.getBoundingClientRect();
+
+    if (rect.width && rect.height) bottom = Math.min(bottom, rect.top);
+  }
+
+  return { bottom, left, right, top };
+};
 
 class WorkareaManager {
   model: WorkAreaModel = 'fbm1';
@@ -316,6 +331,8 @@ class WorkareaManager {
     this.zoom(this.zoomRatio / ratio);
   };
 
+  private pendingFit?: ResizeObserver;
+
   resetView = () => {
     const workArea = document.getElementById('workarea');
     const container = document.getElementById('workarea-container');
@@ -328,15 +345,31 @@ class WorkareaManager {
     }
 
     const { height, minY, width } = this;
-    const hasRulers = useGlobalPreferenceStore.getState().show_rulers;
-    const containerWidth = container.clientWidth - (hasRulers ? layoutConstants.rulerWidth : 0);
-    const containerHeight = container.clientHeight - (hasRulers ? layoutConstants.rulerWidth : 0);
+    const bounds = container.getBoundingClientRect();
+    const viewport = getCanvasViewport(container);
+    const containerWidth = viewport.right - viewport.left;
+    const containerHeight = viewport.bottom - viewport.top;
+
+    if (!container.clientWidth || !container.clientHeight) {
+      if (!this.pendingFit && typeof ResizeObserver !== 'undefined') {
+        this.pendingFit = new ResizeObserver(() => {
+          if (container.clientWidth && container.clientHeight) this.resetView();
+        });
+        this.pendingFit.observe(container);
+      }
+
+      return;
+    }
+
+    this.pendingFit?.disconnect();
+    this.pendingFit = undefined;
+
     const workareaToDimensionRatio = Math.min(containerWidth / width, containerHeight / height);
     const zoomLevel = workareaToDimensionRatio * 0.95;
     const workAreaWidth = width * zoomLevel;
     const workAreaHeight = height * zoomLevel;
-    const offsetX = (containerWidth - workAreaWidth) / 2 + (hasRulers ? layoutConstants.rulerWidth : 0);
-    const offsetY = (containerHeight - workAreaHeight) / 2 + (hasRulers ? layoutConstants.rulerWidth : 0);
+    const offsetX = (containerWidth - workAreaWidth) / 2 + viewport.left - bounds.left;
+    const offsetY = (containerHeight - workAreaHeight) / 2 + viewport.top - bounds.top;
 
     if (zoomLevel <= 0) {
       return;

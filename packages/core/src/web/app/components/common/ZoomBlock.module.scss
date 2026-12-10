@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .container {
   display: inline-flex;
   position: absolute;
@@ -41,6 +43,8 @@
   }
 
   .ratio {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
     padding: 0;
     border: none;
     background: none;
@@ -56,7 +60,7 @@
     }
   }
 
-  // touch: 44px targets with their own space, 30px inside the editor's compact strip
+  // Touch targets keep their own space.
   &.mobile .btn {
     width: 44px;
     height: 44px;
@@ -71,15 +75,56 @@
     }
   }
 
-  &.compact.mobile .btn {
-    width: 30px;
-    height: 30px;
-  }
+  &.compact {
+    gap: 8px;
 
-  @media (pointer: coarse) {
-    &.compact .btn {
-      width: 30px;
-      height: 30px;
+    .btn,
+    .ratio {
+      margin: 0;
+      min-height: 28px;
+      color: #fff;
+      opacity: 1;
+      border-radius: 4px;
+
+      &:hover,
+      &:global(.ant-dropdown-open) {
+        background: rgba(#fff, 0.16);
+      }
+
+      &:active {
+        background: rgba(#fff, 0.24);
+      }
+
+      &:focus-visible {
+        position: relative;
+        z-index: 1;
+        outline: 2px solid variables.$focus-edge-color;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 2px #fff;
+      }
+    }
+
+    :global(.ant-dropdown-open) > .ratio:not(:active) {
+      background: rgba(#fff, 0.16);
+    }
+
+    .ratio {
+      padding: 2px 6px;
+    }
+
+    @media (pointer: coarse), (max-width: 600px) {
+      gap: 0;
+
+      .btn,
+      .ratio {
+        min-width: 44px;
+        min-height: 44px;
+      }
     }
   }
+}
+
+.percent {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

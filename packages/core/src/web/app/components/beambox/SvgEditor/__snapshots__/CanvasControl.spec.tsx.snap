@@ -12,6 +12,7 @@ exports[`test CanvasControl preview photo time should render a single time 1`] =
     </div>
     <div
       class="container"
+      data-canvas-control-row="true"
     >
       <button
         aria-expanded="false"
@@ -62,6 +63,7 @@ exports[`test CanvasControl preview photo time should render no caption without 
   >
     <div
       class="container"
+      data-canvas-control-row="true"
     >
       <div>
         MockZoomBlock

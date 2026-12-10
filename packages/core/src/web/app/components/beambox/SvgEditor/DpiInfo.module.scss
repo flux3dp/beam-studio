@@ -1,18 +1,15 @@
 @use '@core/styles/variables' as variables;
 
 .container {
-  position: absolute;
-  pointer-events: none;
-  // above the layer colour bar when it is shown
-  bottom: calc(20px + var(--layer-color-bar-height, 0px));
-  left: 31px;
-  height: 19px;
-  font-size: 14px;
-  z-index: 1;
+  min-height: 20px;
   color: variables.$tertiary-gray;
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  overflow-wrap: break-word;
+}
 
-  &.mobile {
-    left: 25px;
-    bottom: 55px;
-  }
+.value {
+  white-space: nowrap;
 }

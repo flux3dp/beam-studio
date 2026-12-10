@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect } from 'react';
 
 import type { MenuProps } from 'antd';
 import { useShallow } from 'zustand/shallow';
@@ -97,11 +97,12 @@ interface State {
 
 interface WorkareaProps {
   className: string;
+  drawingHintId?: string;
   /** false while another surface (the 3D canvas) stands in for it: it is then no landmark and no stop */
   isActiveSurface?: boolean;
 }
 
-const Workarea = memo(({ className, isActiveSurface = true }: WorkareaProps) => {
+const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: WorkareaProps) => {
   const [{ menuDisabled, paste, select }, setState] = useSetState<State>({
     menuDisabled: false,
     paste: false,
@@ -128,6 +129,25 @@ const Workarea = memo(({ className, isActiveSurface = true }: WorkareaProps) => 
       eventEmitter.removeListener('update-context-menu', updateContextMenu);
     };
   }, [setState]);
+
+  useLayoutEffect(() => {
+    const viewport = document.getElementById('workarea-container');
+
+    if (!isActiveSurface || !viewport || typeof ResizeObserver === 'undefined') return;
+
+    const update = () => {
+      if (viewport.clientHeight) document.body.style.setProperty('--canvas-menu-height', `${viewport.clientHeight}px`);
+    };
+    const observer = new ResizeObserver(update);
+
+    observer.observe(viewport);
+    update();
+
+    return () => {
+      observer.disconnect();
+      document.body.style.removeProperty('--canvas-menu-height');
+    };
+  }, [isActiveSurface]);
 
   const getMenuItems = useCallback((): MenuProps['items'] => {
     const layerNames = layerManager.getAllLayerNames();
@@ -212,6 +232,7 @@ const Workarea = memo(({ className, isActiveSurface = true }: WorkareaProps) => 
         disabled: !select,
         key: 'move_to_layer',
         label: lang.right_panel.layer_panel.move_elems_to,
+        popupClassName: styles['context-menu'],
       },
     ];
   }, [t, lang, select, paste, group, ungroup, isMobile]);
@@ -222,7 +243,7 @@ const Workarea = memo(({ className, isActiveSurface = true }: WorkareaProps) => 
         className={className}
         id="workarea"
         {...(isActiveSurface && {
-          'aria-describedby': KEYBOARD_SHAPE_HINT_ID,
+          'aria-describedby': [KEYBOARD_SHAPE_HINT_ID, drawingHintId].filter(Boolean).join(' '),
           'aria-label': lang.accessibility.canvas,
           onKeyDown: handleCanvasKeyDown,
           role: 'main',

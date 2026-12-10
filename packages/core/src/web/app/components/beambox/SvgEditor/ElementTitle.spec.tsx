@@ -138,23 +138,23 @@ describe('should render correctly', () => {
     test('moved to another layer', () => {
       const { container } = render(<ElementTitle />);
 
-      expect(container).toHaveTextContent('Layer 1 >');
+      expect(container).toHaveTextContent('Layer 1>');
 
       mockGetObjectLayer.mockReturnValue({ title: 'Layer 2' });
       act(() => useLayerStore.setState({ selectedLayers: ['Layer 2'] }));
 
-      expect(container).toHaveTextContent('Layer 2 >');
+      expect(container).toHaveTextContent('Layer 2>');
     });
 
     test('layer renamed', () => {
       const { container } = render(<ElementTitle />);
 
-      expect(container).toHaveTextContent('Layer 1 >');
+      expect(container).toHaveTextContent('Layer 1>');
 
       mockGetObjectLayer.mockReturnValue({ title: 'Engrave' });
       act(() => useLayerStore.setState({ layers: [] }));
 
-      expect(container).toHaveTextContent('Engrave >');
+      expect(container).toHaveTextContent('Engrave>');
     });
   });
 });

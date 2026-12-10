@@ -63,6 +63,11 @@ jest.mock('./FileDropOverlay', () => () => <div>MockFileDropOverlay</div>);
 jest.mock('./KeyboardShapeHint', () => () => <div>MockKeyboardShapeHint</div>);
 jest.mock('./LandscapeHint', () => () => <div>MockLandscapeHint</div>);
 jest.mock('./PreviewFloatingBar', () => () => <div>MockPreviewFloatingBar</div>);
+jest.mock('@core/app/components/beambox/TopBar/TopBarHints', () => ({
+  __esModule: true,
+  default: () => <div id="canvas-drawing-hint">MockDrawingHint</div>,
+  DRAWING_HINT_ID: 'canvas-drawing-hint',
+}));
 jest.mock('./Ruler', () => () => <div>MockRuler</div>);
 jest.mock('./SelectionStatus', () => () => <div>MockSelectionStatus</div>);
 jest.mock('./Workarea', () => () => <div>MockWorkarea</div>);

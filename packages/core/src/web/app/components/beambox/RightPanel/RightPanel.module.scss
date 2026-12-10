@@ -19,5 +19,12 @@
     width: 100vw !important;
     height: fit-content;
     background-color: transparent;
+
+    &.objectBar {
+      position: static;
+      width: 100% !important;
+      height: auto;
+      margin-block: 0;
+    }
   }
 }

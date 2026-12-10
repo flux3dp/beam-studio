@@ -1,7 +1,11 @@
+@use '@core/styles/variables' as variables;
+
 // same dark pill as CanvasControl
 .button {
   display: flex;
   min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
   padding: 0 16px;
   align-items: center;
   gap: 8px;
@@ -14,13 +18,27 @@
   text-align: left;
   white-space: normal;
   cursor: pointer;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    background-color: rgba(#000, 0.72);
+  }
+
+  &:active {
+    background-color: rgba(#000, 0.8);
+  }
+
+  @media (pointer: coarse), (max-width: 600px) {
+    min-height: 44px;
+  }
 
   &[aria-busy='true'] {
     cursor: progress;
   }
 
   &:focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid variables.$focus-edge-color;
+    box-shadow: 0 0 0 2px #fff;
     outline-offset: 2px;
   }
 

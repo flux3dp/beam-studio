@@ -302,6 +302,9 @@ describe('test workarea', () => {
     fireEvent.keyDown(workarea, { key: 'Enter' });
     expect(mockHandleCanvasKeyDown).toHaveBeenCalledTimes(1);
 
+    rerender(<Workarea className="mac" drawingHintId="canvas-drawing-hint" />);
+    expect(workarea).toHaveAttribute('aria-describedby', 'keyboard-shape-hint canvas-drawing-hint');
+
     rerender(<Workarea className="mac" isActiveSurface={false} />);
     expect(workarea).not.toHaveAttribute('aria-describedby');
     fireEvent.keyDown(workarea, { key: 'Enter' });

@@ -1,6 +1,5 @@
 import React, { memo, use, useMemo, useRef } from 'react';
 
-import { Badge } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -145,6 +144,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: t.label.preview,
         onClick: async () => handlePreviewClick(),
         supportedIn3D: true,
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Cursor />,
@@ -243,7 +243,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         touchTarget: true,
       })}
       {renderToolButton({
-        icon: <LeftPanelIcons.Draw />,
+        icon: <LeftPanelIcons.Draw className={styles.pen} />,
         id: 'Pen',
         isToggle: true,
         label: `${t.label.pen} (P)`,
@@ -253,7 +253,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
       {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
         expanded: drawerMode === 'ai-generate',
-        icon: <LeftPanelIcons.AiGenerate />,
+        icon: <LeftPanelIcons.AiGenerate className={styles.aiIcon} />,
         id: 'AiGenerate',
         label: lang.beambox.ai_generate.header.title,
         onClick: () => toggleDrawerMode('ai-generate'),
@@ -288,17 +288,14 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
 
       {renderToolButton({
         icon: (
-          <Badge
-            color="#1890ff"
-            count={lessonsLeft}
-            offset={[-8, 2]}
-            size="small"
-            styles={{ root: { color: 'inherit', fontSize: 'inherit' } }}
-            // the button's tooltip names it; no second native bubble with the bare count
-            title=""
-          >
+          <>
             <LeftPanelIcons.Book />
-          </Badge>
+            {lessonsLeft > 0 && (
+              <span className={styles.courseCount} data-course-count>
+                {lessonsLeft}
+              </span>
+            )}
+          </>
         ),
         id: 'Flux101',
         label:
@@ -306,6 +303,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
             ? sprintf(lang.flux_101.toolbar_label, { count: lessonsLeft, total: LESSONS.length })
             : lang.flux_101.title,
         onClick: () => showFlux101(),
+        touchTarget: true,
       })}
       {renderToolButton({
         className: styles.beamy,
@@ -315,6 +313,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: lang.beamy.ask_assistant,
         onClick: () => toggleDrawerMode('ai-chat'),
         supportedIn3D: true,
+        touchTarget: true,
       })}
     </ToolbarRail>
   );

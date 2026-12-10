@@ -4,8 +4,13 @@ exports[`should render correctly multiple selections 1`] = `
 <div>
   <div
     class="element-title"
+    data-breadcrumb="true"
   >
-    Multiple Objects
+    <span
+      class="type"
+    >
+      Multiple Objects
+    </span>
   </div>
 </div>
 `;
@@ -16,8 +21,24 @@ exports[`should render correctly single selection data-textpath-g 1`] = `
 <div>
   <div
     class="element-title"
+    data-breadcrumb="true"
   >
-    Layer 1 &gt; Text on Path
+    <span
+      class="layer"
+      title="Layer 1"
+    >
+      Layer 1
+    </span>
+    <span
+      class="separator"
+    >
+      &gt;
+    </span>
+    <span
+      class="type"
+    >
+      Text on Path
+    </span>
   </div>
 </div>
 `;
@@ -26,8 +47,24 @@ exports[`should render correctly single selection dxf 1`] = `
 <div>
   <div
     class="element-title"
+    data-breadcrumb="true"
   >
-    Layer 1 &gt; DXF Object
+    <span
+      class="layer"
+      title="Layer 1"
+    >
+      Layer 1
+    </span>
+    <span
+      class="separator"
+    >
+      &gt;
+    </span>
+    <span
+      class="type"
+    >
+      DXF Object
+    </span>
   </div>
 </div>
 `;
@@ -36,8 +73,24 @@ exports[`should render correctly single selection imported object 1`] = `
 <div>
   <div
     class="element-title"
+    data-breadcrumb="true"
   >
-    Layer 1 &gt; Imported Object
+    <span
+      class="layer"
+      title="Layer 1"
+    >
+      Layer 1
+    </span>
+    <span
+      class="separator"
+    >
+      &gt;
+    </span>
+    <span
+      class="type"
+    >
+      Imported Object
+    </span>
   </div>
 </div>
 `;
@@ -46,8 +99,22 @@ exports[`should render correctly single selection no layer title given 1`] = `
 <div>
   <div
     class="element-title"
+    data-breadcrumb="true"
   >
-     &gt; Imported Object
+    <span
+      class="layer"
+      title=""
+    />
+    <span
+      class="separator"
+    >
+      &gt;
+    </span>
+    <span
+      class="type"
+    >
+      Imported Object
+    </span>
   </div>
 </div>
 `;
@@ -56,8 +123,24 @@ exports[`should render correctly single selection not use 1`] = `
 <div>
   <div
     class="element-title"
+    data-breadcrumb="true"
   >
-    Layer 1 &gt; Rectangle
+    <span
+      class="layer"
+      title="Layer 1"
+    >
+      Layer 1
+    </span>
+    <span
+      class="separator"
+    >
+      &gt;
+    </span>
+    <span
+      class="type"
+    >
+      Rectangle
+    </span>
   </div>
 </div>
 `;
@@ -66,8 +149,24 @@ exports[`should render correctly single selection svg 1`] = `
 <div>
   <div
     class="element-title"
+    data-breadcrumb="true"
   >
-    Layer 1 &gt; SVG Object
+    <span
+      class="layer"
+      title="Layer 1"
+    >
+      Layer 1
+    </span>
+    <span
+      class="separator"
+    >
+      &gt;
+    </span>
+    <span
+      class="type"
+    >
+      SVG Object
+    </span>
   </div>
 </div>
 `;

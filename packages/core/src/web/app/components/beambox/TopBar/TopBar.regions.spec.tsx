@@ -14,9 +14,6 @@ jest.mock('@core/helpers/check-software', () => () => true);
 jest.mock('@core/app/components/beambox/RightPanel/contexts/ObjectPanelController', () => ({
   updateActiveKey: jest.fn(),
 }));
-jest.mock('@core/app/contexts/TopBarHintsContext', () => ({
-  TopBarHintsContextProvider: ({ children }: { children: React.ReactNode }) => children,
-}));
 
 jest.mock('@core/app/stores/globalPreferenceStore');
 jest.mock('./StandardToolbar', () => () => <div aria-label="Standard Toolbar" role="toolbar" />);
@@ -64,7 +61,7 @@ describe('TopBar landmark', () => {
     useGlobalPreferenceStore.setState({ standard_toolbar: false });
   });
 
-  it('names the bar, its hints and the web menu trigger as the Editor banner', () => {
+  it('names the bar and the web menu trigger as the Editor banner', () => {
     mockGetIsWeb.mockReturnValue(true);
 
     const { getByRole } = renderTopBar();
@@ -75,7 +72,7 @@ describe('TopBar landmark', () => {
     expect(banner).toHaveClass('banner');
     expect(banner).toContainElement(getByRole('button', { name: 'Menu' }));
     expect(banner).toContainElement(getByRole('button', { name: 'Go' }));
-    expect(banner).toHaveTextContent('TopBarHints');
+    expect(banner).not.toHaveTextContent('TopBarHints');
   });
 
   it('is the banner in the desktop app as well', () => {

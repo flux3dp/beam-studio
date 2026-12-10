@@ -8,10 +8,8 @@ $pad-x: 8px;
 .hint {
   display: none;
   pointer-events: none;
-  position: absolute;
-  z-index: 1;
-  top: 53px - $pad-y;
-  left: 20px - $pad-x;
+  align-self: start;
+  margin: var(--keyboard-hint-top, 49px) 12px 0;
   box-sizing: border-box;
   width: fit-content;
   max-width: calc(100% - #{(20px - $pad-x) * 2});
@@ -19,10 +17,10 @@ $pad-x: 8px;
   border-radius: 4px;
   // the canvas background behind the text (as the empty canvas hint), so a document edge never crosses it
   background-color: variables.$backgroundColor;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: normal;
-  line-height: 16px;
-  color: #333333;
+  line-height: 1.53846;
+  color: variables.$tertiary-gray;
 
   &.shown {
     display: block;
@@ -30,8 +28,19 @@ $pad-x: 8px;
 
   // the element title row moves down 20px on narrow screens
   @media screen and (max-width: 600px) {
-    top: 73px - $pad-y;
-    left: 15px - $pad-x;
+    margin: var(--keyboard-hint-top, 69px) 7px 0;
     max-width: calc(100% - #{(15px - $pad-x) * 2});
+  }
+
+  @container guidance (min-width: 601px) {
+    :global([data-inline-guidance]) & {
+      min-width: 0;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }

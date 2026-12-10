@@ -3594,6 +3594,7 @@ export interface ILang {
     updating_preview: string;
   };
   resolution: {
+    readout?: string;
     title: string;
     values: Record<'mixed' | EngraveDpiOption, string>;
   };

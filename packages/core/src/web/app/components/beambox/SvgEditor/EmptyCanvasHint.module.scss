@@ -9,10 +9,9 @@ $pad-x: 8px;
 
 .hint {
   pointer-events: none;
-  position: absolute;
-  z-index: 1;
-  top: $gap - $pad-y;
-  left: $gap - $pad-x;
+  align-self: start;
+  width: fit-content;
+  margin: ($gap - $pad-y) ($gap - $pad-x) 0;
   box-sizing: border-box;
   max-width: min(480px + $pad-x * 2, calc(100% - #{$gap * 2 - $pad-x * 2}));
   padding: $pad-y $pad-x;
@@ -22,11 +21,23 @@ $pad-x: 8px;
   color: variables.$tertiary-gray;
   font-size: 13px;
   font-weight: 400;
-  line-height: 20px;
+  line-height: 1.53846;
 
   &.with-rulers {
-    top: $ruler-size + $gap - $pad-y;
-    left: $ruler-size + $gap - $pad-x;
+    margin-top: $ruler-size + $gap - $pad-y;
+    margin-left: $ruler-size + $gap - $pad-x;
     max-width: min(480px + $pad-x * 2, calc(100% - #{$ruler-size + $gap * 2 - $pad-x * 2}));
+  }
+
+  @container guidance (min-width: 601px) {
+    :global([data-inline-guidance]) & {
+      min-width: 0;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 }

@@ -13,7 +13,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-label="Camera Preview"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Preview"
         type="button"
       >
@@ -144,7 +144,9 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url />
+          <svgr-url
+            class="pen"
+          />
         </span>
       </button>
       <div
@@ -161,7 +163,9 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url />
+          <svgr-url
+            class="aiIcon"
+          />
         </span>
       </button>
       <button
@@ -182,53 +186,26 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       />
       <button
         aria-label="FLUX 101 (23 of 23 lessons left)"
-        class="container"
+        class="container touchTarget"
         id="left-Flux101"
         type="button"
       >
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
+          <svgr-url />
           <span
-            class="ant-badge css-dev-only-do-not-override-hash"
+            class="courseCount"
+            data-course-count="true"
           >
-            <svgr-url />
-            <sup
-              class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
-              data-show="true"
-              style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
-              title=""
-            >
-              <bdi>
-                <span
-                  class="ant-scroll-number-only"
-                  style="transition: none;"
-                >
-                  <span
-                    class="ant-scroll-number-only-unit current"
-                  >
-                    2
-                  </span>
-                </span>
-                <span
-                  class="ant-scroll-number-only"
-                  style="transition: none;"
-                >
-                  <span
-                    class="ant-scroll-number-only-unit current"
-                  >
-                    3
-                  </span>
-                </span>
-              </bdi>
-            </sup>
+            23
           </span>
         </span>
       </button>
       <button
         aria-expanded="false"
         aria-label="Ask Beamy (AI assistant)"
-        class="container beamy"
+        class="container touchTarget beamy"
         id="left-Beamy"
         type="button"
       >
@@ -256,7 +233,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-label="Camera Preview"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Preview"
         type="button"
       >
@@ -387,7 +364,9 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url />
+          <svgr-url
+            class="pen"
+          />
         </span>
       </button>
       <div
@@ -404,7 +383,9 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url />
+          <svgr-url
+            class="aiIcon"
+          />
         </span>
       </button>
       <button
@@ -437,53 +418,26 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       />
       <button
         aria-label="FLUX 101 (23 of 23 lessons left)"
-        class="container"
+        class="container touchTarget"
         id="left-Flux101"
         type="button"
       >
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
+          <svgr-url />
           <span
-            class="ant-badge css-dev-only-do-not-override-hash"
+            class="courseCount"
+            data-course-count="true"
           >
-            <svgr-url />
-            <sup
-              class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
-              data-show="true"
-              style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
-              title=""
-            >
-              <bdi>
-                <span
-                  class="ant-scroll-number-only"
-                  style="transition: none;"
-                >
-                  <span
-                    class="ant-scroll-number-only-unit current"
-                  >
-                    2
-                  </span>
-                </span>
-                <span
-                  class="ant-scroll-number-only"
-                  style="transition: none;"
-                >
-                  <span
-                    class="ant-scroll-number-only-unit current"
-                  >
-                    3
-                  </span>
-                </span>
-              </bdi>
-            </sup>
+            23
           </span>
         </span>
       </button>
       <button
         aria-expanded="false"
         aria-label="Ask Beamy (AI assistant)"
-        class="container beamy"
+        class="container touchTarget beamy"
         id="left-Beamy"
         type="button"
       >

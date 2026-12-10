@@ -9,7 +9,6 @@ import JobActionsButton from '@core/app/components/JobHistory/JobActionsButton';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
-import { TopBarHintsContextProvider } from '@core/app/contexts/TopBarHintsContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile, useIsTabletOrMobile } from '@core/app/stores/screenStore';
@@ -37,7 +36,6 @@ import { getToolbarLayout } from './StandardToolbar/layout';
 import { useWebToolbarLayout } from './StandardToolbar/useWebToolbarLayout';
 import Tabs from './tabs/Tabs';
 import styles from './TopBar.module.scss';
-import TopBarHints from './TopBarHints';
 import WelcomePageButton from './WelcomePageButton';
 
 const UnmemorizedTopBar = (): React.JSX.Element => {
@@ -134,9 +132,6 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
         </div>
       </div>
       {layout === 'desktop' && <StandardToolbar dirty={hasUnsavedChange} layout={layout} webDocument={isWeb} />}
-      <TopBarHintsContextProvider>
-        <TopBarHints />
-      </TopBarHintsContextProvider>
       {isWeb && (
         <div className={classNames(styles['top-bar-menu-container'], styles.menu)} data-testid="top-bar-menu">
           {isTablet ? <DrawerMenu email={currentUser?.email} /> : <Menu email={currentUser?.email} />}

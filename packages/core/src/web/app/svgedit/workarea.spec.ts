@@ -156,3 +156,68 @@ describe('getWorkareaLayout', () => {
     expect(useDocumentStore.getState()['customized-dimension']).toEqual({ fpm1: { height: 110, width: 110 } });
   });
 });
+
+describe('Fit within the visible canvas', () => {
+  test.each([
+    { controlsHeight: 40, dpiLift: 0, previewHeight: 0, ruler: 16 },
+    { controlsHeight: 96, dpiLift: 24, previewHeight: 62, ruler: 0 },
+  ])(
+    'reserves the actual rulers and bottom obstacles, with no second margin ($controlsHeight px controls)',
+    ({ controlsHeight, dpiLift, previewHeight, ruler }) => {
+      const fixture = document.createElement('div');
+
+      fixture.innerHTML = `<div id="workarea-container"><div id="ruler_x"></div><div id="ruler_y"></div>
+      <div id="workarea"><div id="svgcanvas"><svg id="svgroot"><svg id="canvasBackground"/></svg></div></div>
+      <div data-canvas-obstacle id="controls"></div><div data-canvas-obstacle id="dpi"></div>
+      <div data-canvas-obstacle hidden></div></div>`;
+      document.body.appendChild(fixture);
+
+      const container = fixture.querySelector<HTMLElement>('#workarea-container')!;
+      const area = fixture.querySelector<HTMLElement>('#workarea')!;
+      const width = 375;
+      const height = 600;
+      const controlsTop = height - previewHeight - 20 - controlsHeight;
+      const safeBottom = controlsTop - dpiLift;
+
+      for (const element of [area, container]) {
+        Object.defineProperties(element, { clientHeight: { value: height }, clientWidth: { value: width } });
+      }
+
+      const measure = (selector: string, w: number, h: number, top: number) => {
+        jest.spyOn(fixture.querySelector(selector)!, 'getBoundingClientRect').mockReturnValue({
+          height: h,
+          left: 50,
+          top,
+          width: w,
+        } as DOMRect);
+      };
+
+      measure('#workarea-container', width, height, 40);
+      measure('#ruler_x', width, ruler, 40);
+      measure('#ruler_y', ruler, height, 40);
+      measure('#controls', 144, controlsHeight, 40 + controlsTop);
+      measure('#dpi', 100, 20, 40 + (dpiLift ? safeBottom : controlsTop + 10));
+
+      const { height: documentHeight, minY, width: documentWidth } = workareaManager;
+      const originalZoom = workareaManager.zoomRatio;
+
+      try {
+        workareaManager.resetView();
+
+        const zoom = 0.95 * Math.min((width - ruler) / documentWidth, (safeBottom - ruler) / documentHeight);
+        const background = fixture.querySelector('#canvasBackground')!;
+
+        expect(workareaManager.zoomRatio).toBeCloseTo(zoom);
+        expect(Number(background.getAttribute('x')) - area.scrollLeft + (documentWidth * zoom) / 2).toBeCloseTo(
+          (width + ruler) / 2,
+        );
+        expect(Number(background.getAttribute('y')) - area.scrollTop + (minY + documentHeight / 2) * zoom).toBeCloseTo(
+          (safeBottom + ruler) / 2,
+        );
+      } finally {
+        workareaManager.zoomRatio = originalZoom;
+        fixture.remove();
+      }
+    },
+  );
+});

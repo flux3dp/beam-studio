@@ -1,12 +1,13 @@
 @use '@core/styles/variables' as variables;
 
-$icon-gap: 13px;
+$icon-gap: 12px;
 $scroll-shadow-depth: 16px;
 $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (pointer: coarse)';
 
 // Non-scrolling wrapper of the scrolling .container, so the edge shadows stay put while it scrolls.
 .rail {
   position: relative;
+  width: 50px;
   flex: 0 0 auto;
   height: 100%;
 
@@ -55,6 +56,7 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
 
   .separator {
     margin-top: auto;
+    margin-bottom: 2px;
     width: 100%;
     height: 1px;
     min-height: 1px;
@@ -68,7 +70,7 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
     width: 32px;
     height: 1px;
     min-height: 1px;
-    margin: calc(-1 * ($icon-gap + 1px) / 2) 0;
+    margin: -6px 0 -7px;
     background: variables.$panelBorderColor;
   }
 
@@ -77,8 +79,12 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
     gap: 8px;
     padding: 8px 0;
 
+    .separator {
+      margin-bottom: 6px;
+    }
+
     .groupDivider {
-      margin: -4px 0;
+      margin: -4px 0 -5px;
     }
   }
 
@@ -87,8 +93,12 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
     @media #{$touch-tablet} {
       gap: 4px;
 
+      .separator {
+        margin-bottom: 4px;
+      }
+
       .groupDivider {
-        margin: -2px 0;
+        margin: -2px 0 -3px;
       }
     }
   }
@@ -100,6 +110,35 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
 .beamy:hover:not(:disabled),
 .beamy[aria-expanded='true'] {
   svg {
-    color: variables.$primary-blue;
+    color: #0958d9;
+  }
+}
+
+.aiIcon {
+  font-size: 27px;
+}
+
+.pen {
+  transform: translateX(-1px);
+}
+
+.courseCount {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  background: #0958d9;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+
+  @media #{$touch-tablet} {
+    top: -4px;
   }
 }

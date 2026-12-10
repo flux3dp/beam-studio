@@ -1,23 +1,59 @@
-.element-title {
-  pointer-events: none;
-  position: absolute;
-  z-index: 1;
-  top: 5px;
-  margin-left: 20px;
-  height: 40px;
-  line-height: 40px;
-  color: #333333;
-  font-weight: bold;
-  font-size: 13px;
-  letter-spacing: 0.95px;
-  text-shadow:
-    -1px 0 white,
-    0 1px white,
-    1px 0 white,
-    0 -1px white;
+@use '@core/styles/variables' as variables;
 
-  @media screen and (max-width: 600px) {
-    margin-top: 20px;
-    margin-left: 15px;
+.element-title {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  grid-template-columns: minmax(0, auto);
+  align-items: baseline;
+  align-self: flex-start;
+  gap: 4px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 5px 0 0 20px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: variables.$backgroundColor;
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.53846;
+  white-space: nowrap;
+  pointer-events: none;
+
+  @media (max-width: 600px) {
+    margin: 25px 0 0 15px;
   }
+
+  @container guidance (min-width: 601px) {
+    :global([data-inline-guidance]) & {
+      margin: 0;
+      padding: 0;
+      max-width: 100%;
+    }
+
+    :global([data-inline-guidance]):has(:global([data-has-hint])) & {
+      max-width: 50%;
+      min-width: min-content;
+    }
+  }
+}
+
+.layer {
+  min-width: 0;
+  max-width: calc(40cqw - 9.6px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.separator,
+.type {
+  white-space: nowrap;
+}
+
+.type {
+  color: #333;
+  font-weight: 600;
 }

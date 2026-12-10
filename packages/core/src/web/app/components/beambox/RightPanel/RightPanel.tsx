@@ -135,11 +135,12 @@ const RightPanel = (): ReactNode => {
 
   const osName = getOS();
   const sideClass = classNames(styles.sidepanels, {
+    [styles.objectBar]: panelType === PanelType.Object,
     [styles.wide]: osName !== 'MacOS',
   });
 
   return (
-    <div style={{ display: 'block' }}>
+    <div style={{ flex: 'none' }}>
       <div className={sideClass}>
         <ObjectPanelItem.Mask />
         {panelType === PanelType.PathEdit && <PathEditPanel />}

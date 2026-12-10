@@ -3694,6 +3694,7 @@ const lang: ILang = {
     updating_preview: '正在更新預覽⋯',
   },
   resolution: {
+    readout: '%(title)s：%(dpi)s DPI',
     title: '解析度',
     values: {
       detailed: '精細',

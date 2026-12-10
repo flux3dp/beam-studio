@@ -8,6 +8,7 @@ import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
+import { compactDropdownTheme } from '@core/app/constants/antd-config';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
@@ -44,9 +45,6 @@ interface Props {
   setLayerVisibility: (layerName: string) => void;
   unLockLayers: (layerName: string) => void;
 }
-
-// same compact menu theme as the right-click menu (widgets/ContextMenu), so both menus look identical
-const MENU_THEME = { components: { Dropdown: { controlHeight: 20, controlPaddingHorizontal: 16, fontSize: 12 } } };
 
 const renderDragBar = (): React.JSX.Element => <div className={styles['drag-bar']} key="drag-bar" />;
 
@@ -309,7 +307,7 @@ const LayerList = ({
                 }}
                 onTouchStart={(e) => e.stopPropagation()}
               >
-                <ConfigProvider theme={MENU_THEME}>
+                <ConfigProvider theme={compactDropdownTheme}>
                   <Dropdown
                     autoFocus
                     menu={{ items: menuItems }}

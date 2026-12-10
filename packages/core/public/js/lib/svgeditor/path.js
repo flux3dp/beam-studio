@@ -27,7 +27,7 @@ var uiStrings = {
 	'pathCtrlPtTooltip': 'Drag control point to adjust curve properties'
 };
 
-const GRIP_SIZE = navigator.maxTouchPoints > 0 ? 8 : 5;
+const GRIP_SIZE = navigator.maxTouchPoints > 0 ? 8 : 6;
 const CONTROL_GRIP_SIZE = navigator.maxTouchPoints > 0 ? 7 : 4;
 
 var segData = {
@@ -181,7 +181,7 @@ svgedit.path.addDrawingPoint = function(index, x, y, canvasX, canvasY) {
 			'display': 'none',
 			'r': GRIP_SIZE,
 			'fill': '#ffffff',
-			'stroke': '#0091ff',
+			'stroke': editorContext_.selectionColor,
 			'stroke-width': 1,
 			'cursor': 'move',
 			'style': 'pointer-events:all',
@@ -212,7 +212,7 @@ svgedit.path.addDrawingCtrlGrip = function(id) {
 		'display': 'none',
 		'r': CONTROL_GRIP_SIZE,
 		'fill': '#ffffff',
-		'stroke': '#0091ff',
+		'stroke': editorContext_.selectionColor,
 		'stroke-width': 1,
 		'cursor': 'move',
 		'style': 'pointer-events:all',
@@ -257,7 +257,7 @@ svgedit.path.getCtrlLine = function(id) {
 	ctrlLine = document.createElementNS(NS.SVG, 'line');
 	svgedit.utilities.assignAttributes(ctrlLine, {
 		'id': 'ctrlLine_'+id,
-		'stroke': '#0091ff',
+		'stroke': editorContext_.selectionColor,
 		'stroke-width': 1,
 		'style': 'pointer-events:none'
 	});
@@ -313,7 +313,7 @@ svgedit.path.getSegSelector = function(seg, update) {
 			'id': 'segline_' + index,
 			'display': 'none',
 			'fill': 'none',
-			'stroke': '#0091ff',
+			'stroke': editorContext_.selectionColor,
 			'stroke-width': 2,
 			'style':'pointer-events:none',
 			'd': 'M0,0 0,0'

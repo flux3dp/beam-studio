@@ -10,6 +10,7 @@ import workareaManager from '@core/app/svgedit/workarea';
 import ContextMenu from '@core/app/widgets/ContextMenu';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
+import { toBcp47 } from '@core/helpers/locale-codes';
 import useI18n from '@core/helpers/useI18n';
 import os from '@core/implementations/os';
 
@@ -147,7 +148,7 @@ const calculateRatio = (getZoom: (() => number) | undefined, dpmm: number): null
 
 interface Props {
   className?: string;
-  /** Opt-in: inside the editor's compact control strip, where touch targets are 30px instead of 44px */
+  /** Opt-in: inside the editor’s dark canvas control */
   compact?: boolean;
   getZoom?: () => number;
   ratioClassName?: string;
@@ -221,13 +222,21 @@ const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetV
     [setRatio],
   );
 
+  const locale = toBcp47();
+  const percent = useMemo(
+    () => new Intl.NumberFormat(locale, { maximumFractionDigits: 0, style: 'percent' }),
+    [locale],
+  );
   const zoomMenuItems: MenuProps['items'] = useMemo(
     () => [
       { key: 'fit_to_window', label: lang.fit_to_window },
       { type: 'divider' as const },
-      ...[25, 50, 75, 100, 150, 200].map((ratio) => ({ key: `ratio_${ratio}`, label: `${ratio} %` })),
+      ...[25, 50, 75, 100, 150, 200].map((ratio) => ({
+        key: `ratio_${ratio}`,
+        label: <span className={styles.percent}>{percent.format(ratio / 100)}</span>,
+      })),
     ],
-    [lang.fit_to_window],
+    [lang.fit_to_window, percent],
   );
 
   const handleMenuClick: MenuProps['onClick'] = useCallback(
@@ -248,15 +257,27 @@ const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetV
   return (
     <div className={classNames(styles.container, { [styles.compact]: compact, [styles.mobile]: isMobile }, className)}>
       <button aria-label={editing.zoom_out} className={styles.btn} onClick={() => zoomOut(displayRatio)} type="button">
-        <img alt="" src="img/icon-minus.svg" />
+        {compact ? (
+          <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">
+            <path d="M3 8h10" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+          </svg>
+        ) : (
+          <img alt="" src="img/icon-minus.svg" />
+        )}
       </button>
       <ContextMenu items={zoomMenuItems} onClick={handleMenuClick} trigger={['contextMenu', 'click']}>
         <button className={classNames(styles.ratio, ratioClassName)} type="button">
-          {`${Math.round(displayRatio * 100)}%`}
+          {percent.format(displayRatio)}
         </button>
       </ContextMenu>
       <button aria-label={editing.zoom_in} className={styles.btn} onClick={() => zoomIn(displayRatio)} type="button">
-        <img alt="" src="img/icon-plus.svg" />
+        {compact ? (
+          <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">
+            <path d="M3 8h10M8 3v10" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+          </svg>
+        ) : (
+          <img alt="" src="img/icon-plus.svg" />
+        )}
       </button>
     </div>
   );

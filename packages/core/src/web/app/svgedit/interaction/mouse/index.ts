@@ -14,6 +14,7 @@ import ObjectPanelController from '@core/app/components/beambox/RightPanel/conte
 import * as TutorialController from '@core/app/components/tutorials/tutorialController';
 import { MouseButtons } from '@core/app/constants/mouse-constants';
 import TutorialConstants from '@core/app/constants/tutorial-constants';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setCursor, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
@@ -192,6 +193,18 @@ const mouseDown = async (evt: MouseEvent) => {
       startY = cy / zoom;
 
       setMouseMode('resize');
+      grip.setAttribute('data-resizing', '');
+
+      const clearGrip = () => {
+        grip.removeAttribute('data-resizing');
+        unsubscribe();
+        window.removeEventListener('pointercancel', clearGrip, true);
+        window.removeEventListener('touchcancel', clearGrip, true);
+      };
+      const unsubscribe = useCanvasStore.subscribe((state) => state.mouseMode, clearGrip);
+
+      window.addEventListener('pointercancel', clearGrip, true);
+      window.addEventListener('touchcancel', clearGrip, true);
       svgCanvas.setCurrentResizeMode($.data(grip, 'dir'));
     }
 

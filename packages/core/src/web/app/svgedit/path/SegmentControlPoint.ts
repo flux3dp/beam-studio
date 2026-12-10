@@ -1,3 +1,4 @@
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { LINKTYPE_CORNER, LINKTYPE_SMOOTH } from '@core/app/constants/link-type-constants';
 import type { IPathNodePoint, ISegment } from '@core/interfaces/ISVGPath';
 
@@ -40,7 +41,7 @@ export default class SegmentControlPoint {
     // create it
     if (point) {
       svgedit.utilities.assignAttributes(point, {
-        fill: isSelected ? '#0091ff' : '#ffffff',
+        fill: isSelected ? SELECTION_COLOR : '#ffffff',
       });
     }
   }
@@ -111,7 +112,7 @@ export default class SegmentControlPoint {
         fill: '#ffffff',
         id: `ctrlpointgrip_${id}`,
         r: CONTROL_GRIP_SIZE,
-        stroke: '#0091ff',
+        stroke: SELECTION_COLOR,
         'stroke-width': 1,
         style: 'pointer-events:all',
       });
@@ -132,7 +133,7 @@ export default class SegmentControlPoint {
       ctrlLine = document.createElementNS(NS.SVG, 'line');
       svgedit.utilities.assignAttributes(ctrlLine, {
         id: `ctrlLine_${id}`,
-        stroke: '#0091ff',
+        stroke: SELECTION_COLOR,
         'stroke-width': 1,
         style: 'pointer-events:none',
       });

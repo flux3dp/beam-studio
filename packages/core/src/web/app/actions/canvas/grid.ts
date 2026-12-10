@@ -54,7 +54,7 @@ const updateGrids = (zoomRatio: number, force = false): void => {
     line.setAttribute('stroke', 'black');
     line.setAttribute('stroke-width', '1');
     line.setAttribute('vector-effect', 'non-scaling-stroke');
-    line.setAttribute('opacity', i % 10 === 0 ? '0.5' : '0.18');
+    line.setAttribute('opacity', i % 10 === 0 ? '0.42' : '0.12');
     xGridContainer.appendChild(line);
   }
   for (let i = Math.ceil(minY / gridLevel); i <= maxY / gridLevel; i += 1) {
@@ -68,7 +68,7 @@ const updateGrids = (zoomRatio: number, force = false): void => {
     line.setAttribute('stroke', 'black');
     line.setAttribute('stroke-width', '1');
     line.setAttribute('vector-effect', 'non-scaling-stroke');
-    line.setAttribute('opacity', i % 10 === 0 ? '0.5' : '0.18');
+    line.setAttribute('opacity', i % 10 === 0 ? '0.42' : '0.12');
     yGridContainer.appendChild(line);
   }
   currentGridInterval = gridLevel;

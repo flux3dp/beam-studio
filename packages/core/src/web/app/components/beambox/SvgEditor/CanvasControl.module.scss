@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 // the dark pill; grows upward when the preview photo caption sits above the control row
 .surface {
   display: flex;
@@ -5,6 +7,16 @@
   border-radius: 60px;
   background-color: rgba(0, 0, 0, 0.6);
   color: #ffffff;
+  max-width: 100%;
+
+  &:hover,
+  &:has(:global(.ant-dropdown-open)) {
+    background-color: rgba(#000, 0.72);
+  }
+
+  &:has(button:enabled:active) {
+    background-color: rgba(#000, 0.8);
+  }
 
   &.with-caption {
     padding-top: 8px;
@@ -23,7 +35,7 @@
 
 .container {
   display: flex;
-  height: 40px;
+  min-height: 40px;
   padding: 0px 16px;
   align-items: center;
   gap: 12px;
@@ -32,9 +44,22 @@
     font-size: 22px;
   }
 
-  @media screen and (max-width: 600px) {
-    height: 30px;
+  @container (max-width: 600px) {
+    min-height: 44px;
+  }
 
+  @media (pointer: coarse), (max-width: 600px) {
+    min-height: 44px;
+    padding-inline: 4px;
+
+    .triggerArea {
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
+    }
+  }
+
+  @media screen and (max-width: 600px) {
     .icon {
       font-size: 18px;
     }
@@ -42,13 +67,14 @@
 }
 
 .divider {
+  flex: none;
   width: 1px;
   height: 16px;
   background-color: rgba(255, 255, 255, 0.3);
 }
 
 .triggerArea {
-  height: 100%;
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -59,20 +85,10 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid variables.$focus-edge-color;
+    box-shadow: 0 0 0 2px #fff;
     outline-offset: 2px;
   }
-}
-
-.slider {
-  width: 120px;
-}
-
-.value {
-  width: 32px;
-  font-size: 14px;
-  font-weight: 700;
-  text-align: right;
 }
 
 .zoomContent {
@@ -82,10 +98,7 @@
   height: auto;
   font-size: 14px;
   align-items: center;
-
-  img {
-    filter: invert(1);
-  }
+  color: #fff;
 
   .ratio {
     color: #ffffff;

@@ -8,6 +8,10 @@ import { getCompatColor } from '@core/helpers/designTokens';
 export const fieldFocusColor = getCompatColor('field-focus');
 export const fieldFocusShadow = `inset 0 -2px 0 ${fieldFocusColor}`;
 
+export const compactDropdownTheme: ThemeConfig = {
+  components: { Dropdown: { controlHeight: 24, controlPaddingHorizontal: 12, fontSize: 12 } },
+};
+
 export const iconButtonTheme: ThemeConfig = {
   components: {
     Button: {

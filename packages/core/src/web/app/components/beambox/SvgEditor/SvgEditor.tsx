@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import React, { memo, useMemo, useRef } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
 import classNames from 'classnames';
 
@@ -11,12 +11,15 @@ import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/In
 import LayerColorBar from '@core/app/components/beambox/LayerColorBar';
 import { useLayerColorBarVisible } from '@core/app/components/beambox/LayerColorBar/useLayerColorBarVisible';
 import PathPreview from '@core/app/components/beambox/PathPreview';
+import TopBarHints, { DRAWING_HINT_ID } from '@core/app/components/beambox/TopBar/TopBarHints';
 import EditorBrowserCopies from '@core/app/components/browserCopies/EditorBrowserCopies';
 import Chat from '@core/app/components/Chat';
 import MobileBeamy from '@core/app/components/Chat/MobileBeamy';
 import ElementPanel from '@core/app/components/dialogs/ElementPanel/ElementPanel';
 import { CanvasMode } from '@core/app/constants/canvasMode';
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { TimeEstimationButtonContextProvider } from '@core/app/contexts/TimeEstimationButtonContext';
+import { TopBarHintsContextProvider } from '@core/app/contexts/TopBarHintsContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import setupTextInputEvents from '@core/app/svgedit/text/setupTextInputEvents';
@@ -53,11 +56,48 @@ const SvgEditor = (): ReactNode => {
   const innerEngraving = useInnerEngravingActive();
   const colorBar = useLayerColorBarVisible();
   const osName = useMemo(() => getOS(), []);
+  const guidanceRef = useRef<HTMLDivElement>(null);
   const bottomRightRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
   const dpiWrapperRef = useRef<HTMLDivElement>(null);
 
   useDpiClearance(bottomRightRef, controlsRef, dpiWrapperRef, mode !== CanvasMode.PathPreview);
+
+  useLayoutEffect(() => {
+    const guidance = guidanceRef.current;
+    const strip = guidance?.firstElementChild;
+    const area = document.getElementById('workarea');
+    const viewport = document.getElementById('workarea-container');
+
+    if (!guidance || !strip || !area || !viewport || typeof ResizeObserver === 'undefined') return;
+
+    let previousHeight: number | undefined;
+    const update = () => {
+      if (!guidance.clientWidth) return;
+
+      const height = guidance.getBoundingClientRect().height;
+      const floatingHeight = height ? 0 : strip.getBoundingClientRect().height;
+
+      viewport.style.setProperty('--floating-guidance-height', `${floatingHeight}px`);
+
+      if (previousHeight !== undefined && previousHeight !== height) {
+        area.scrollTop += height - previousHeight;
+
+        const ruler = document.getElementById('ruler_y');
+
+        if (ruler) ruler.scrollTop = area.scrollTop;
+      }
+
+      previousHeight = height;
+    };
+    const observer = new ResizeObserver(update);
+
+    observer.observe(guidance);
+    observer.observe(strip);
+    update();
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (window.$) {
@@ -82,15 +122,32 @@ const SvgEditor = (): ReactNode => {
       <div
         className={styles.container}
         id="svg_editor"
-        style={mode === CanvasMode.PathPreview ? { maxWidth: 0, visibility: 'hidden' } : {}}
+        style={
+          {
+            '--canvas-selection-color': SELECTION_COLOR,
+            ...(mode === CanvasMode.PathPreview && { maxWidth: 0, visibility: 'hidden' }),
+          } as React.CSSProperties
+        }
       >
         <Banner />
         <LandscapeHint />
+        <div className={styles.guidance} ref={guidanceRef}>
+          <div
+            className={styles.strip}
+            data-inline-guidance={(!isMobile && !innerEngraving && mode === CanvasMode.Draw) || undefined}
+          >
+            <ElementTitle />
+            <div className={styles.messages}>
+              <TopBarHintsContextProvider>
+                <TopBarHints />
+              </TopBarHintsContextProvider>
+              <KeyboardShapeHint />
+              <EmptyCanvasHint />
+            </div>
+          </div>
+        </div>
         <div className={styles['workarea-container']} id="workarea-container">
-          <ElementTitle />
           <SelectionStatus />
-          <KeyboardShapeHint />
-          <EmptyCanvasHint />
           {/* web only: draft status, retention choice and the recovery offer of a direct reload */}
           <EditorBrowserCopies />
           {!innerEngraving && <Ruler />}
@@ -102,37 +159,41 @@ const SvgEditor = (): ReactNode => {
               [styles.hidden]: innerEngraving,
               [styles.mac]: osName === 'MacOS',
             })}
+            drawingHintId={DRAWING_HINT_ID}
             isActiveSurface={!innerEngraving}
           />
           {innerEngraving && <InnerEngravingCanvas />}
           <FileDropOverlay />
+          {mode !== CanvasMode.PathPreview && (
+            <>
+              {!isMobile && <PreviewFloatingBar />}
+              <div className={styles['bottom-right']}>
+                <div className={styles.readouts} ref={bottomRightRef}>
+                  <div className={styles['dpi-wrapper']} data-canvas-obstacle ref={dpiWrapperRef}>
+                    {!innerEngraving && <DpiInfo />}
+                  </div>
+                  <div className={styles.controls} data-canvas-obstacle ref={controlsRef}>
+                    <TimeEstimationButtonContextProvider>
+                      <TimeEstimationButton />
+                      <CanvasControl />
+                    </TimeEstimationButtonContextProvider>
+                  </div>
+                </div>
+                {isMobile && (
+                  <div data-canvas-obstacle>
+                    <PreviewFloatingBar />
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
-        {/* the last row of the canvas column; the overlays below keep clear of it through
-            --layer-color-bar-height (LayerColorBar.module.scss) */}
         {colorBar && mode !== CanvasMode.PathPreview && <LayerColorBar />}
         <div className={styles['invisible-tools']}>
           <div id="tool_import" style={{ display: 'none' }} />
           {/* focused by text editing (textactions); kept out of the Tab order so Tab never lands off-screen */}
           <input id="text" size={32} tabIndex={-1} type="text" />
         </div>
-
-        {mode !== CanvasMode.PathPreview && (
-          <>
-            {!isMobile && <PreviewFloatingBar />}
-            <div className={styles['dpi-wrapper']} ref={dpiWrapperRef}>
-              {!innerEngraving && <DpiInfo />}
-            </div>
-            <div className={styles['bottom-right']} ref={bottomRightRef}>
-              <div className={styles.controls} ref={controlsRef}>
-                <TimeEstimationButtonContextProvider>
-                  <TimeEstimationButton />
-                  <CanvasControl />
-                </TimeEstimationButtonContextProvider>
-              </div>
-              {isMobile && <PreviewFloatingBar />}
-            </div>
-          </>
-        )}
 
         {isMobile ? (
           drawerMode === 'ai-generate' && <MobileAiGenerate />
