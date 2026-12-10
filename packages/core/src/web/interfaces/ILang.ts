@@ -2328,6 +2328,37 @@ export interface ILang {
       zodiac: string;
     };
   };
+  layer_color_bar?: {
+    color_layers: string;
+    color_new_layer: string;
+    colors: {
+      black: string;
+      blue: string;
+      brown: string;
+      cyan: string;
+      dark_gray: string;
+      dark_green: string;
+      dark_red: string;
+      gray: string;
+      green: string;
+      magenta: string;
+      navy: string;
+      olive: string;
+      orange: string;
+      purple: string;
+      red: string;
+      rose: string;
+      sky_blue: string;
+      teal: string;
+      violet: string;
+      yellow: string;
+    };
+    current_layer: string;
+    layer_unavailable: string;
+    more: string;
+    separator: string;
+    title: string;
+  };
   layer_module: {
     general_laser: string;
     laser_2w_infrared: string;

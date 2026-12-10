@@ -8,6 +8,8 @@ import svgEditor from '@core/app/actions/beambox/svg-editor';
 import AiGenerate from '@core/app/components/AiGenerate';
 import MobileAiGenerate from '@core/app/components/AiGenerate/mobile/MobileAiGenerate';
 import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas';
+import LayerColorBar from '@core/app/components/beambox/LayerColorBar';
+import { useLayerColorBarVisible } from '@core/app/components/beambox/LayerColorBar/useLayerColorBarVisible';
 import PathPreview from '@core/app/components/beambox/PathPreview';
 import Chat from '@core/app/components/Chat';
 import MobileBeamy from '@core/app/components/Chat/MobileBeamy';
@@ -47,6 +49,7 @@ const SvgEditor = (): ReactNode => {
   const isMobile = useIsMobile();
   const { drawerMode, mode } = useCanvasStore();
   const innerEngraving = useInnerEngravingActive();
+  const colorBar = useLayerColorBarVisible();
   const osName = useMemo(() => getOS(), []);
   const bottomRightRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -97,6 +100,9 @@ const SvgEditor = (): ReactNode => {
           {innerEngraving && <InnerEngravingCanvas />}
           <FileDropOverlay />
         </div>
+        {/* the last row of the canvas column; the overlays below keep clear of it through
+            --layer-color-bar-height (LayerColorBar.module.scss) */}
+        {colorBar && mode !== CanvasMode.PathPreview && <LayerColorBar />}
         <div className={styles['invisible-tools']}>
           <div id="tool_import" style={{ display: 'none' }} />
           {/* focused by text editing (textactions); kept out of the Tab order so Tab never lands off-screen */}

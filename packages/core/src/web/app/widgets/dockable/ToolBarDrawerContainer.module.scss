@@ -1,7 +1,8 @@
 @use '@core/styles/variables' as variables;
 
 .drawer-container {
-  bottom: 0;
+  // drawers end above the layer colour bar when it is shown
+  bottom: var(--layer-color-bar-height, 0px);
   left: 51px; // default 50 + 1 for dockview border
   overflow: hidden; // hide left shadow of drawer
   pointer-events: none; // prevent blocking canvas interaction

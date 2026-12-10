@@ -79,7 +79,8 @@
 .bottom-right {
   position: absolute;
   z-index: 1;
-  bottom: 0;
+  // above the layer colour bar when it is shown
+  bottom: var(--layer-color-bar-height, 0px);
   left: 0;
   right: 0;
   display: flex;
