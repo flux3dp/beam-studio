@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import * as sizing from '@core/app/components/monitor/observeSizes';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
@@ -68,6 +68,30 @@ describe('job history entry points', () => {
       fireEvent.focusIn(elsewhere);
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
       elsewhere.remove();
+    });
+
+    test('a menu opened from the keyboard takes the focus, one opened with the pointer leaves it on the button', async () => {
+      renderButton(benchB);
+
+      const trigger = screen.getByRole('button', { name: 'Job actions' });
+
+      trigger.focus();
+      fireEvent.keyDown(trigger, { key: 'Enter' });
+      fireEvent.click(trigger);
+
+      const menu = await screen.findByRole('menu');
+
+      await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+
+      fireEvent.click(screen.getByText('Job history'));
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+      trigger.focus();
+      fireEvent.pointerDown(trigger);
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(trigger).toHaveFocus();
     });
 
     test('without a selected machine, offers the list of all machines only', async () => {

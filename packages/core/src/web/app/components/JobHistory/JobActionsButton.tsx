@@ -23,6 +23,8 @@ interface JobActionsButtonProps {
 const JobActionsButton = ({ compact = false }: JobActionsButtonProps): null | React.JSX.Element => {
   const lang = useI18n();
   const [open, setOpen] = useState(false);
+  // opened with Enter or Space: the list takes the focus so the arrow keys move through it
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const isMobile = useIsMobile();
   const { selectedDevice } = use(CanvasContext);
 
@@ -61,6 +63,7 @@ const JobActionsButton = ({ compact = false }: JobActionsButtonProps): null | Re
   return (
     <Dropdown
       align={{ offset: [compact ? -4 : 0, 4] }}
+      autoFocus={keyboardOpen}
       menu={{ items, onClick }}
       onOpenChange={setOpen}
       open={open}
@@ -73,6 +76,8 @@ const JobActionsButton = ({ compact = false }: JobActionsButtonProps): null | Re
         aria-haspopup="menu"
         aria-label={lang.job_history.actions_label}
         className={styles.button}
+        onKeyDown={({ key }) => setKeyboardOpen(key === 'Enter' || key === ' ')}
+        onPointerDown={() => setKeyboardOpen(false)}
         title={lang.job_history.actions_label}
         type="button"
       >
