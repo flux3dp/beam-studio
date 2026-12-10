@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
 
+import imageContourDetection from '@core/app/svgedit/autoAlign/imageContourDetection';
+
 import type { MarkType, PaperSelection, PrintAndCutStep } from './constants';
 import { printAndCutSteps } from './constants';
 import type { ResumeConfig } from './resumeConfigStore';
@@ -161,9 +163,17 @@ const initialState: State = {
   step: 'setup',
 };
 
+/**
+ * The camera of this flow sweeps the bed tile by tile looking for marks; the snap-to-object detection would
+ * run (and show its toast) after every tile. Held from the moment a dialog borrows the store (init) until it
+ * lets go (reset on unmount), for the main dialog and the calibration alike.
+ */
+const holdObjectDetection = (hold: boolean): void => imageContourDetection.setPaused(hold);
+
 export const usePrintAndCutStore = create(
   combine(initialState, (set, get) => ({
     init: (contents: CanvasContents): void => {
+      holdObjectDetection(true);
       set({
         ...initialState,
         // the flow starts in outline mode, where the full box is the contents box
@@ -175,6 +185,7 @@ export const usePrintAndCutStore = create(
     },
     /** Enter the flow on the resume screen from a previously saved configuration */
     initFromConfig: (config: ResumeConfig, designMatch: PrintingContentsMatch): void => {
+      holdObjectDetection(true);
       set({
         ...initialState,
         ...config,
@@ -205,7 +216,10 @@ export const usePrintAndCutStore = create(
 
       if (index > 0) set({ step: printAndCutSteps[index - 1] });
     },
-    reset: (): void => set(initialState),
+    reset: (): void => {
+      holdObjectDetection(false);
+      set(initialState);
+    },
     setAlignmentFit: (alignmentFit: null | RigidTransform): void => set({ alignmentFit }),
     setAlignmentTransform: (alignmentTransform: AlignmentTransform | null): void => set({ alignmentTransform }),
     setAlignProgress: (alignProgress: AlignProgress | null): void =>

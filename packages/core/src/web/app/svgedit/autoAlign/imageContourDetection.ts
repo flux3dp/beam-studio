@@ -79,6 +79,9 @@ export class ImageContourDetector {
   /** bumped by clear(); a detection that started under an older generation is discarded */
   private generation = 0;
 
+  /** see setPaused */
+  private paused = false;
+
   init = (): void => {
     canvasEventEmitter.on('preview-background-updated', this.onBackgroundUpdated);
     canvasEventEmitter.on('model-changed', this.clear);
@@ -99,6 +102,16 @@ export class ImageContourDetector {
     );
     // a request in flight or sent while down is rejected by the client; run()'s catch releases the lock
     swiftrayClient.on('disconnected', this.clear);
+  };
+
+  /**
+   * Hold the detection while a flow drives the camera tile by tile for its own purpose (Print and Cut):
+   * every tile would otherwise count as a batch. Tiles landing meanwhile are detected once on release.
+   */
+  setPaused = (paused: boolean): void => {
+    this.paused = paused;
+
+    if (!paused) this.onBatchEnded();
   };
 
   /** A preview is already on the canvas and no tile will land to mark it dirty: detect it now. */
@@ -131,7 +144,7 @@ export class ImageContourDetector {
   private onBatchEnded = (): void => {
     const { isDrawing, isLiveMode } = useCameraPreviewStore.getState();
 
-    if (this.dirty && !isDrawing && !isLiveMode) this.run();
+    if (this.dirty && !this.paused && !isDrawing && !isLiveMode) this.run();
   };
 
   private run = async (): Promise<void> => {
