@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'Tilkoblingen til maskinen ble brutt. Vil du koble til på nytt?',
     bug_report: 'Feilrapport',
     camera: 'Kamera',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Avbryt',
     confirmFileDelete: 'Er du sikker på at du vil slette denne filen? Denne handlingen kan ikke angres.',
     connecting: 'Kobler til, vennligst vent...',

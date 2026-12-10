@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'A conexão com a máquina foi interrompida. Deseja reconectar?',
     bug_report: 'Relatório de erro',
     camera: 'Câmera',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Cancelar',
     confirmFileDelete: 'Tem certeza que deseja excluir este arquivo? Esta ação não pode ser desfeita.',
     connecting: 'Conectando, aguarde...',

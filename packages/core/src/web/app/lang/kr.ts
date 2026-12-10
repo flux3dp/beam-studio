@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: '기계와의 연결이 끊겼습니다. 다시 연결하시겠습니까?',
     bug_report: '버그 보고서',
     camera: '카메라',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: '취소',
     confirmFileDelete: '이 파일을 정말 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.',
     connecting: '연결 중입니다. 기다려주세요...',

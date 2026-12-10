@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'Yhteys koneeseen on katkennut. Haluatko yhdistää uudelleen?',
     bug_report: 'Virheraportti',
     camera: 'Kamera',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Peruuta',
     confirmFileDelete: 'Haluatko varmasti poistaa tämän tiedoston? Toimintoa ei voi perua.',
     connecting: 'Yhdistetään, odota...',

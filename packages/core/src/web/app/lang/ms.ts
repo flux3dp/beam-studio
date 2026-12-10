@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'Sambungan dengan mesin telah terputus. Adakah anda mahu menyambung semula?',
     bug_report: 'Laporan Pepijat',
     camera: 'Kamera',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Batal',
     confirmFileDelete: 'Anda pasti mahu memadam fail ini? Tindakan ini tidak boleh dibatalkan.',
     connecting: 'Menyambung, sila tunggu...',

@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'マシンとの接続が切断されました。再接続しますか？',
     bug_report: 'バグ報告',
     camera: 'カメラ',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'キャンセル',
     confirmFileDelete: 'このファイルを削除してもよろしいですか?この操作は元に戻せません。',
     connecting: '接続しています。お待ちください…',

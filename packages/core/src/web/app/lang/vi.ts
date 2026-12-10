@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'Kết nối với thiết bị đã bị ngắt. Bạn có muốn kết nối lại không?',
     bug_report: 'Báo cáo lỗi',
     camera: 'Camera',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Hủy',
     confirmFileDelete: 'Bạn có chắc chắn muốn xóa tệp tin này không? Hành động này không thể hoàn tác.',
     connecting: 'Đang kết nối, vui lòng đợi...',

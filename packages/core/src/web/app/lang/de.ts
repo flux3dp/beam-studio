@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'Die Verbindung zur Maschine ist unterbrochen. Möchten Sie die Verbindung wiederherstellen?',
     bug_report: 'Fehlerbericht',
     camera: 'Kamera',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Abbrechen',
     confirmFileDelete: 'Möchten Sie diese Datei wirklich löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.',
     connecting: 'Verbindung wird hergestellt. Bitte warten...',

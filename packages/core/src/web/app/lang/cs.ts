@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'Připojení k přístroji bylo narušeno. Přejete si znovu připojit?',
     bug_report: 'Hlášení chyby',
     camera: 'Kamera',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Storno',
     confirmFileDelete: 'Opravdu si přejete tento soubor smazat? Tato akce se nedá vrátit zpět.',
     connecting: 'Připojuji, prosím vyčkejte...',

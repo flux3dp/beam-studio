@@ -2394,6 +2394,7 @@ export interface ILang {
     ask_reconnect: string;
     bug_report: string;
     camera: string;
+    camera_image_unavailable: string;
     cancel: string;
     confirmFileDelete: string;
     connecting: string;

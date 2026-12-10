@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: '与机器的连接中断，是否尝试重新连接？',
     bug_report: '下载错误报告文件',
     camera: '相机',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: '取消',
     confirmFileDelete: '确定要删除此文件吗？此操作无法撤消。',
     connecting: '连接中，请稍候',

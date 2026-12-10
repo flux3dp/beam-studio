@@ -18,9 +18,10 @@ import MonitorTabExtraContent from './MonitorTabExtraContent';
 import Breadcrumbs from './widgets/Breadcrumbs';
 import DirectoryItem from './widgets/DirectoryItem';
 import FileItem from './widgets/FileItem';
+import focusActiveTab from './widgets/focusActiveTab';
 import SelectedItemRow from './widgets/SelectedItemRow';
 import type { MonitorItem } from './widgets/useOpenItem';
-import useOpenItem, { focusActiveTab } from './widgets/useOpenItem';
+import useOpenItem from './widgets/useOpenItem';
 
 interface Props {
   path: string;

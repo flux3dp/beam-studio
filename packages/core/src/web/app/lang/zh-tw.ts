@@ -2497,6 +2497,7 @@ const lang: ILang = {
     ask_reconnect: '與機器的連線中斷，是否嘗試重新連線？',
     bug_report: '下載錯誤回報檔案',
     camera: '相機',
+    camera_image_unavailable: '無法取得機器的相機畫面。',
     cancel: '取消',
     confirmFileDelete: '您確定要刪除此檔案嗎？此操作無法復原。',
     connecting: '連線中，請稍候',

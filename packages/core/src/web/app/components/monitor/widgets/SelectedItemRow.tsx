@@ -6,8 +6,9 @@ import { ItemType } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import useI18n from '@core/helpers/useI18n';
 
+import focusActiveTab from './focusActiveTab';
 import styles from './SelectedItemRow.module.scss';
-import useOpenItem, { focusActiveTab } from './useOpenItem';
+import useOpenItem from './useOpenItem';
 
 /**
  * The selected item's full name and its action under the file grid: Open for a folder, Preview for a

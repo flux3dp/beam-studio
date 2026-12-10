@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'Η σύνδεση με τη μηχανή διακόπηκε. Θέλετε να συνδεθείτε ξανά;',
     bug_report: 'Αναφορά Σφαλμάτων',
     camera: 'Κάμερα',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Ακύρωση',
     confirmFileDelete: 'Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το αρχείο; Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.',
     connecting: 'Σύνδεση, παρακαλώ περιμένετε...',

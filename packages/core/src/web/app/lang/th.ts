@@ -2496,6 +2496,7 @@ const lang: ILang = {
     ask_reconnect: 'การเชื่อมต่อถูกตัด ต้องการเชื่อมต่อใหม่หรือไม่',
     bug_report: 'รายงานข้อบกพร่อง',
     camera: 'กล้อง',
+    camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'ยกเลิก',
     confirmFileDelete: 'คุณแน่ใจหรือไม่ว่าต้องการลบไฟล์นี้? การกระทํานี้ไม่สามารถยกเลิกได้',
     connecting: 'กําลังเชื่อมต่อ...',
