@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 
 import { Modal, Radio, Space } from 'antd';
-import type { RadioRef } from 'antd';
 
 import useI18n from '@core/helpers/useI18n';
 
@@ -36,7 +35,7 @@ function RadioSelectDialog<T = string>({
   const lang = useI18n().alert;
   const idPrefix = useId();
   const titleId = `${idPrefix}-title`;
-  const selectedRadioRef = useRef<RadioRef>(null);
+  const selectedRadioRef = useRef<React.ComponentRef<typeof Radio>>(null);
   // Options with descriptions get the explained layout; every other dialog renders as it always has
   const hasOptionDescriptions = options.some((option) => option.description);
 
