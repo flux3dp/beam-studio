@@ -1,4 +1,4 @@
-import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -18,6 +18,11 @@ import styles from './SelectMachineButton.module.scss';
 
 /** How long the selected machine may be missing from discovery before the button calls it offline */
 export const OFFLINE_AFTER_MS = 15000;
+/**
+ * The same wait for a machine that discovery had listed and then dropped. Discovery only drops a machine after 15 s
+ * of silence (CLEAR_DEVICES_INTERVAL in helpers/api/discover.ts), so this only has to cover a momentary gap in the list
+ */
+export const OFFLINE_AFTER_DROP_MS = 3000;
 
 // Re-render on live status/progress changes too, like the device picker does
 const signature = (device: IDeviceInfo): string =>
@@ -36,14 +41,23 @@ function SelectMachineButton(): React.JSX.Element {
   const isFound = Boolean(liveDevice);
   // the uuid that has been missing for OFFLINE_AFTER_MS, kept per uuid so a new selection starts unknown
   const [offlineUuid, setOfflineUuid] = useState<null | string>(null);
+  // the last selected uuid that discovery has listed: when that one goes missing the wait is the short one
+  const listedUuid = useRef<null | string>(null);
 
   useEffect(() => {
     setOfflineUuid(null);
 
-    // the wait restarts on mount, on a new selection, and when the machine drops out of the list
-    if (!selectedUuid || isFound) return undefined;
+    if (!selectedUuid) return undefined;
 
-    const timer = setTimeout(() => setOfflineUuid(selectedUuid), OFFLINE_AFTER_MS);
+    if (isFound) {
+      listedUuid.current = selectedUuid;
+
+      return undefined;
+    }
+
+    // the wait restarts on mount, on a new selection, and when the machine drops out of the list
+    const delay = listedUuid.current === selectedUuid ? OFFLINE_AFTER_DROP_MS : OFFLINE_AFTER_MS;
+    const timer = setTimeout(() => setOfflineUuid(selectedUuid), delay);
 
     return () => clearTimeout(timer);
   }, [selectedUuid, isFound]);

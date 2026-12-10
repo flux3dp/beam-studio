@@ -46,7 +46,7 @@ jest.mock('@core/helpers/hooks/useDeviceList', () => ({
   useDeviceList: (...args) => mockUseDeviceList(...args),
 }));
 
-import SelectMachineButton, { OFFLINE_AFTER_MS } from './SelectMachineButton';
+import SelectMachineButton, { OFFLINE_AFTER_DROP_MS, OFFLINE_AFTER_MS } from './SelectMachineButton';
 
 describe('test SelectMachineButton', () => {
   beforeEach(() => {
@@ -259,7 +259,7 @@ describe('test SelectMachineButton', () => {
       expect(getByTestId('machine-status-dot')).toHaveClass('green');
       expect(getByTestId('select-machine')).not.toHaveClass('dimmed');
 
-      // dropping out again waits another 15 s before calling it offline
+      // discovery has already waited 15 s before dropping a machine it had listed, so the wait is now the short one
       mockUseDeviceList.mockReturnValue([]);
       rerender(
         <CanvasContext value={{ selectedDevice } as any}>
@@ -267,7 +267,9 @@ describe('test SelectMachineButton', () => {
         </CanvasContext>,
       );
       expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
-      act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+      act(() => jest.advanceTimersByTime(OFFLINE_AFTER_DROP_MS - 1));
+      expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(1));
       expect(getByTestId('machine-status-dot')).toHaveClass('offline');
     });
 
