@@ -30,9 +30,9 @@ describe('verify top bar behaviors under device disconnection', () => {
   if (!isRunningAtGithub) {
     // github does not support webgl
     it('path preview button is disabled', () => {
-      cy.getTopBar('[title="Path Preview"]').should('exist');
-      cy.getTopBar('[title="Path Preview"]').invoke('attr', 'class').should('contain', 'disabled');
-      cy.getTopBar('[title="Path Preview"]').should('have.css', 'pointer-events', 'none');
+      cy.getTopBar('[aria-label="Path Preview"]').should('exist');
+      cy.getTopBar('[aria-label="Path Preview"]').invoke('attr', 'class').should('contain', 'disabled');
+      cy.getTopBar('[aria-label="Path Preview"]').should('have.attr', 'aria-disabled', 'true');
     });
   }
 

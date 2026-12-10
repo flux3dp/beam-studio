@@ -4,6 +4,7 @@ import { fireEvent, render } from '@testing-library/react';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useScreenStore } from '@core/app/stores/screenStore';
 
 const checkWebGL = jest.fn();
 
@@ -36,6 +37,17 @@ describe('test PathPreviewButton', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('mobile renders nothing, even without a machine on web', () => {
+    window.FLUX.version = 'web';
+    checkWebGL.mockReturnValue(true);
+    useScreenStore.setState({ isMobile: true });
+
+    const { container } = render(<PathPreviewButton isDeviceConnected={false} />);
+
+    expect(container).toBeEmptyDOMElement();
+    useScreenStore.setState({ isMobile: false });
+  });
+
   describe('has WebGL', () => {
     beforeEach(() => {
       jest.resetAllMocks();
@@ -52,12 +64,43 @@ describe('test PathPreviewButton', () => {
       expect(container).toMatchSnapshot();
     });
 
+    test('no devices connected in web version: says why and ignores clicks', async () => {
+      window.FLUX.version = 'web';
+      useCanvasStore.getState().setMode(CanvasMode.Draw);
+      isCanvasEmpty.mockReturnValue(false);
+
+      const onTopBarClick = jest.fn();
+      const { findByRole, getByRole } = render(
+        <div onClick={onTopBarClick}>
+          <PathPreviewButton isDeviceConnected={false} />
+        </div>,
+      );
+      const button = getByRole('button', { name: 'Path Preview' });
+
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      expect(button).not.toHaveAttribute('title');
+      expect(button).toHaveAccessibleDescription(
+        'No machine found. Check the connection or open Add or Set Up a Machine.',
+      );
+      fireEvent.click(button);
+      expect(useCanvasStore.getState().mode).toBe(CanvasMode.Draw);
+      expect(clearSelection).not.toHaveBeenCalled();
+      expect(isCanvasEmpty).not.toHaveBeenCalled();
+      expect(onTopBarClick).not.toHaveBeenCalled();
+      // the tap shows the action and the reason
+      expect(await findByRole('tooltip')).toHaveTextContent(
+        'Path PreviewNo machine found. Check the connection or open Add or Set Up a Machine.',
+      );
+    });
+
     test('no devices connected in desktop version', () => {
       window.FLUX.version = '1.2.3';
 
-      const { container } = render(<PathPreviewButton isDeviceConnected={false} />);
+      const { container, getByRole } = render(<PathPreviewButton isDeviceConnected={false} />);
 
       expect(container).toMatchSnapshot();
+      // the desktop app is never disabled
+      expect(getByRole('button', { name: 'Path Preview' })).not.toHaveAttribute('aria-disabled');
     });
 
     describe('has devices connected', () => {
