@@ -53,18 +53,27 @@ jest.mock('@core/helpers/system-helper', () => ({
   isMac: jest.fn(() => true),
 }));
 
+// a reactive store, the shared documentStore mock does not notify subscribers
+jest.mock('@core/app/stores/documentStore', () => {
+  const { create } = jest.requireActual('zustand');
+
+  return { useDocumentStore: create(() => ({ workarea: 'fbb1b' })) };
+});
+
 jest.mock('@core/app/stores/screenStore', () => ({
   useIsMobile: () => false,
 }));
 
 __setMockOS('MacOS');
 
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { INITIALLY_DISABLED_MENU_ITEMS } from '@core/helpers/menubar/menuItemStatus';
 import { isMac } from '@core/helpers/system-helper';
 
 import Menu from './Menu';
+import { hideExamples } from './useMenuData';
 
 describe('should render correctly', () => {
   beforeEach(() => {
@@ -299,6 +308,90 @@ describe('should render correctly', () => {
 
     act(() => useMenuItemStatusStore.getState().enable(['UNDO']));
     useHistoryStore.setState({ canRedo: false, canUndo: false });
+  });
+
+  describe('Examples follow the document work area', () => {
+    const initialWorkarea = useDocumentStore.getState().workarea;
+
+    afterEach(() => act(() => useDocumentStore.setState({ workarea: initialWorkarea })));
+
+    const openExamples = () => {
+      useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+
+      const result = render(<Menu />);
+
+      fireEvent.click(result.container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(result.getByText('File'));
+      fireEvent.click(result.getByText('Examples'));
+
+      return result;
+    };
+
+    test('Ador shows its own material tests and no line test', () => {
+      act(() => useDocumentStore.setState({ workarea: 'ado1' }));
+
+      const { getByText, queryByText } = openExamples();
+
+      fireEvent.click(getByText('Material Test'));
+      expect(getByText('Material Engraving Test')).toBeInTheDocument();
+      expect(getByText('Material Cutting Test - Simple')).toBeInTheDocument();
+      expect(queryByText('Material Line Test')).not.toBeInTheDocument();
+    });
+
+    test('Beambox II shows the line test', () => {
+      act(() => useDocumentStore.setState({ workarea: 'fbb2' }));
+
+      const { getByText } = openExamples();
+
+      fireEvent.click(getByText('Material Test'));
+      expect(getByText('Material Line Test')).toBeInTheDocument();
+    });
+
+    test('a work area change re-renders the mounted menu', () => {
+      act(() => useDocumentStore.setState({ workarea: 'fbb2' }));
+      useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+
+      const { container, getByText, queryByText } = render(<Menu />);
+
+      act(() => useDocumentStore.setState({ workarea: 'ado1' }));
+      fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(getByText('File'));
+      fireEvent.click(getByText('Examples'));
+      fireEvent.click(getByText('Material Test'));
+      expect(getByText('Material Engraving Test - Classic')).toBeInTheDocument();
+      expect(queryByText('Material Line Test')).not.toBeInTheDocument();
+    });
+
+    test('a submenu left without visible items is hidden', () => {
+      const nodes = hideExamples(
+        [
+          {
+            children: [
+              { id: 'A', type: 'item' },
+              { type: 'divider' },
+              { children: [{ id: 'B', type: 'item' }], label: 'Nested', type: 'submenu' },
+            ],
+            label: 'Parent',
+            type: 'submenu',
+          },
+        ],
+        new Set(['B']),
+      );
+
+      expect(nodes[0].visible).toBeUndefined();
+      expect(nodes[0].children[2].visible).toBe(false);
+      expect(nodes[0].children[2].children[0].visible).toBe(false);
+      expect(hideExamples(nodes, new Set(['A', 'B']))[0].visible).toBe(false);
+    });
+
+    test('Promark has no Material Test submenu', () => {
+      act(() => useDocumentStore.setState({ workarea: 'fpm1' }));
+
+      const { getByText, queryByText } = openExamples();
+
+      expect(getByText('Example Files')).toBeInTheDocument();
+      expect(queryByText('Material Test')).not.toBeInTheDocument();
+    });
   });
 
   test('already signed in', () => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CheckOutlined, CloseOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Drawer } from 'antd';
@@ -28,23 +28,31 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
   const [navStack, setNavStack] = useState<number[]>([]);
   const pendingAction = useRef<null | { device?: IDeviceInfo; id: string }>(null);
 
-  const { currentNodes, currentTitle } = useMemo(() => {
+  const { currentNodes, currentTitle, depth } = useMemo(() => {
     let nodes = menuData;
     let title = ROOT_TITLE;
+    let validDepth = 0;
 
     for (const index of navStack) {
       const node = nodes[index];
 
-      if (!node || node.type !== 'submenu' || !node.children) {
+      // a branch can disappear while open, e.g. examples of another work area
+      if (!node || node.type !== 'submenu' || !node.children || node.visible === false) {
         break;
       }
 
       title = node.label ?? title;
       nodes = node.children;
+      validDepth += 1;
     }
 
-    return { currentNodes: nodes, currentTitle: title };
+    return { currentNodes: nodes, currentTitle: title, depth: validDepth };
   }, [menuData, navStack]);
+
+  // fall back to the nearest parent that is still shown
+  useEffect(() => {
+    if (depth < navStack.length) setNavStack((prev) => prev.slice(0, depth));
+  }, [depth, navStack.length]);
 
   const open = () => setIsOpen(true);
   const close = () => setIsOpen(false);

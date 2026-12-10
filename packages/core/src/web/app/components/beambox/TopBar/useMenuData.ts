@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { MenuItemKey } from '@core/app/constants/menuItems';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useDockableStore } from '@core/app/stores/dockableStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -14,6 +15,7 @@ import { checkBM24C } from '@core/helpers/checkFeature';
 import isWeb from '@core/helpers/is-web';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import { getExampleLabel } from '@core/helpers/menubar/exampleLabels';
+import { getExampleVisibility } from '@core/helpers/menubar/exampleList';
 import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -48,6 +50,22 @@ const applyDisabledKeys = (nodes: MenuNode[], disabledKeys: Set<string>): MenuNo
     disabled: node.disabled ?? (node.id !== undefined && disabledKeys.has(node.id)),
   }));
 
+/**
+ * Hide the example items another model's work area has no file for (as the desktop menu does in
+ * updateMenuByWorkarea), then any submenu left without a visible item.
+ */
+export const hideExamples = (nodes: MenuNode[], hiddenIds: Set<string>): MenuNode[] =>
+  nodes.map((node) => {
+    if (node.id !== undefined && hiddenIds.has(node.id)) return { ...node, visible: false };
+
+    if (node.type !== 'submenu' || !node.children) return node;
+
+    const children = hideExamples(node.children, hiddenIds);
+    const hasVisibleItem = children.some((child) => child.type !== 'divider' && child.visible !== false);
+
+    return { ...node, children, visible: hasVisibleItem ? node.visible : false };
+  });
+
 const useMenuData = (email?: string): MenuNode[] => {
   const [devices, setDevices] = useState<IDeviceInfo[]>([]);
   const disabledKeys = useMenuItemStatusStore((state) => state.disabledKeys);
@@ -62,6 +80,15 @@ const useMenuData = (email?: string): MenuNode[] => {
   const isSnapToObjectCenter = useGlobalPreferenceStore((state) => state.snap_to_object_center);
   const shouldZoomWithWindow = useGlobalPreferenceStore((state) => state.zoom_with_window);
   const isUvPrintFileEnabled = useGlobalPreferenceStore((state) => state['enable-uv-print-file']);
+
+  const workarea = useDocumentStore((state) => state.workarea);
+  const hiddenExampleIds = useMemo(() => {
+    const hiddenIds = new Set<string>(getExampleVisibility(workarea).disabledKeys);
+
+    if (workarea === 'fpm1') hiddenIds.add('MATERIAL_TEST');
+
+    return hiddenIds;
+  }, [workarea]);
 
   const isPanelLayerControlsShown = useDockableStore((state) => state.panelLayerControls);
   const isPanelObjectControlsShown = useDockableStore((state) => state.panelObjectProperties);
@@ -467,6 +494,7 @@ const useMenuData = (email?: string): MenuNode[] => {
                 type: 'item',
               },
             ],
+            id: 'MATERIAL_TEST',
             label: menuCms.material_test,
             type: 'submenu',
           },
@@ -693,8 +721,10 @@ const useMenuData = (email?: string): MenuNode[] => {
     type: 'submenu',
   };
 
+  const fileMenuForWorkarea: MenuNode = { ...fileMenu, children: hideExamples(fileMenu.children!, hiddenExampleIds) };
+
   return applyDisabledKeys(
-    [fileMenu, editMenu, viewMenu, machinesMenu, toolsMenu, accountMenu, windowMenu, helpMenu],
+    [fileMenuForWorkarea, editMenu, viewMenu, machinesMenu, toolsMenu, accountMenu, windowMenu, helpMenu],
     disabledKeys,
   );
 };
