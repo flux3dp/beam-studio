@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'FLUX公式ユーザーグループへの参加',
       },
       failed_to_load_svg: 'SVGデータを読み込めません',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 インポートされたSVGファイルに無効は画像パスが含まれています。すべての画像ファイルが存在することを確認するか、ファイルに画像を埋め込んでください',
       import_stl: {
         advice_message: 'インポートには時間がかかる場合があり、処理中はアプリが応答しなくなることがあります。',
@@ -3761,8 +3765,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',
     download: 'オンラインアップデート',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
       do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',

@@ -576,6 +576,10 @@ const lang: ILang = {
         title: "Uneix-te al grup oficial d'usuaris FLUX",
       },
       failed_to_load_svg: "No s'han pogut carregar les dades SVG",
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: "#808 El fitxer SVG importat conté una ruta d'imatge no vàlida. Si us plau, assegura't que tots els fitxers d'imatge existeixin o incrusta la imatge al fitxer",
       import_stl: {
         advice_message: "La importació pot trigar molt i és possible que l'aplicació deixi de respondre mentrestant.",
@@ -3761,8 +3765,8 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     cannot_reach_internet: '#823 El servidor és inaccessible<br/>Si us plau comprovant connexió a internet',
     download: 'ACTUALITZACIÓ EN LÍNIA',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Hi ha una actualització de Firmware disponible per a la màquina',
       confirm: 'PUJAR',
       do_not_power_off: "No apaguis la màquina durant l'actualització.",

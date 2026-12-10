@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'Unisciti al gruppo ufficiale degli utenti FLUX',
       },
       failed_to_load_svg: 'Impossibile caricare i dati SVG',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 Il file SVG importato contiene percorsi immagine non validi. Assicurarsi che tutti i file immagine esistano o incorporare le immagini nel file',
       import_stl: {
         advice_message: 'L’importazione potrebbe richiedere molto tempo e l’app potrebbe non rispondere durante l’operazione.',
@@ -3761,8 +3765,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server irraggiungibile<br/>Controlla la connessione a internet',
     download: 'AGGIORNAMENTO ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Disponibile aggiornamento firmware per la macchina',
       confirm: 'CARICA',
       do_not_power_off: "Non spegnere la macchina durante l'aggiornamento.",

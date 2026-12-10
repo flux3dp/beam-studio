@@ -27,8 +27,13 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
-// TODO: add unit test
-const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = {}): Promise<boolean> => {
+/**
+ * How an import ended: `cancelled` when the user closed the unit dialog, `failed` when the file
+ * could not be read or holds nothing to import, `imported` when artwork was added.
+ */
+export type ImportDxfResult = 'cancelled' | 'failed' | 'imported';
+
+const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = {}): Promise<ImportDxfResult> => {
   const {
     alert: tAlert,
     beambox: { popup: t },
@@ -61,8 +66,16 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
         }
       }
 
-      const parsed = Dxf2Svg.parseString(evt.target?.result);
-      const unit = String(parsed.header?.insunits);
+      let parsed: any = null;
+
+      try {
+        parsed = Dxf2Svg.parseString(evt.target?.result);
+      } catch (error) {
+        // a broken file must end in the parse error, not leave the import waiting forever
+        console.error('Failed to parse DXF:', error);
+      }
+
+      const unit = String(parsed?.header?.insunits);
 
       // millimetres per drawing unit for each $INSUNITS code: 1 in, 2 ft, 4 mm, 5 cm, 6 m
       const defaultDpiValue =
@@ -85,31 +98,30 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
     alertCaller.popById('skip_dxf_version_warning');
 
     if (!silent) {
-      alertCaller.popUp({ message: 'DXF Parsing Error' });
+      alertCaller.popUpError({ message: t.import_dxf.parse_error });
     }
 
-    return false;
+    return 'failed';
   }
 
   if (!parsed.entities || !parsed.entities.length) {
     alertCaller.popById('skip_dxf_version_warning');
 
     if (!silent) {
-      alertCaller.popUp({ message: 'Empty DXF file' });
+      alertCaller.popUpError({ message: t.import_dxf.empty });
     }
 
-    return false;
+    return 'failed';
   }
 
   const unitLength = await dialogCaller.showDxfDpiSelector(defaultDpiValue);
 
   if (!unitLength) {
-    return false;
+    return 'cancelled';
   }
 
   progressCaller.openNonstopProgress({
-    // TODO: i18n
-    caption: 'Loading image, please wait...',
+    caption: t.loading_image,
     id: 'loading_image',
   });
 
@@ -209,7 +221,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
   layerManager.setSelectedLayers(layerNames);
   undoManager.addCommandToHistory(batchCmd);
 
-  return true;
+  return 'imported';
 };
 
 export default importDxf;

@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'Liity FLUX:n viralliseen käyttäjäryhmään',
       },
       failed_to_load_svg: 'SVG-tietoja ei voi ladata',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 Tuodussa SVG-tiedostossa on virheellisiä kuvapolkuja. Varmista, että kaikki kuvatiedostot ovat olemassa tai upota kuvat tiedostoon.',
       import_stl: {
         advice_message: 'Tuonti voi kestää kauan, ja sovellus voi lakata vastaamasta sen aikana.',
@@ -3761,8 +3765,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',
     download: 'VERKKO-PÄIVITYS',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
       do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',

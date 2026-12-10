@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'Join FLUX Official User Group',
       },
       failed_to_load_svg: 'Unable to load SVG data',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 Imported SVG file contains invalid image path. Please make sure all image files exist or embed image in the file',
       import_stl: {
         advice_message: 'Importing may take a long time, and the app may stop responding while it works.',
@@ -3762,8 +3766,8 @@ Machines > ‘Promark Name’ > Promark Settings`,
     cannot_reach_internet: '#823 Server is unreachable<br/>Please check your internet connection.',
     download: 'Online Update',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'A Firmware Update to the machine is available',
       confirm: 'Upload',
       do_not_power_off: "Don't turn off the machine during the update.",

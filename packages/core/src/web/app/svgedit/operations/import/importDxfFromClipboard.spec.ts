@@ -52,7 +52,7 @@ describe('looksLikeDxfText', () => {
 describe('importDxfFromText', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockImportDxf.mockResolvedValue(true);
+    mockImportDxf.mockResolvedValue('imported');
   });
 
   it('imports valid DXF text and reports success', async () => {
@@ -62,6 +62,19 @@ describe('importDxfFromText', () => {
     expect(mockImportDxf).toHaveBeenCalledTimes(1);
     expect(mockImportDxf).toHaveBeenCalledWith(expect.any(Blob));
     expect(mockPopById).toHaveBeenCalledWith('loading_image');
+  });
+
+  it('reports a cancelled unit dialog as handled, so no paste-failed alert follows', async () => {
+    mockImportDxf.mockResolvedValue('cancelled');
+
+    expect(await importDxfFromText(DXF_TEXT)).toBe(true);
+    expect(mockPopById).toHaveBeenCalledWith('loading_image');
+  });
+
+  it('reports a file that could not be imported as not handled', async () => {
+    mockImportDxf.mockResolvedValue('failed');
+
+    expect(await importDxfFromText(DXF_TEXT)).toBe(false);
   });
 
   it('does nothing for non-DXF text', async () => {

@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'Συμμετοχή στην επίσημη ομάδα χρηστών',
       },
       failed_to_load_svg: 'Αδυναμία φόρτωσης δεδομένων SVG',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 Το εισαγόμενο αρχείο SVG περιέχει μη έγκυρη διαδρομή εικόνας. Βεβαιωθείτε ότι όλα τα αρχεία εικόνας υπάρχουν ή ενσωματώστε την εικόνα στο αρχείο',
       import_stl: {
         advice_message: 'Η εισαγωγή μπορεί να διαρκέσει πολύ και η εφαρμογή ενδέχεται να μην αποκρίνεται στο μεταξύ.',
@@ -3761,8 +3765,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Ο διακομιστής δεν είναι προσβάσιμος<br/>Ελέγξτε τη σύνδεση στο διαδίκτυο',
     download: 'ΔΙΑΔΙΚΤΥΑΚΗ ΕΝΗΜΕΡΩΣΗ',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Μια ενημέρωση υλικολογισμικού για το μηχάνημα είναι διαθέσιμη',
       confirm: 'ΜΕΤΑΦΟΡΤΩΣΗ',
       do_not_power_off: 'Μην απενεργοποιείτε το μηχάνημα κατά τη διάρκεια της ενημέρωσης.',

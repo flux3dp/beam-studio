@@ -578,6 +578,10 @@ export interface ILang {
         title: string;
       };
       failed_to_load_svg: string;
+      import_dxf: {
+        empty: string;
+        parse_error: string;
+      };
       import_file_contain_invalid_path: string;
       import_stl: {
         advice_message: string;
@@ -3654,8 +3658,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

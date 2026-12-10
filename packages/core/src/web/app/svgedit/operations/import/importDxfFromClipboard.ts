@@ -25,7 +25,8 @@ export const looksLikeDxfText = (text: string): boolean => {
 };
 
 /**
- * If the given text is DXF, import it. Returns true if an import was handled.
+ * If the given text is DXF, import it. Returns true if an import was handled: artwork was added,
+ * or the user cancelled the unit dialog (a choice, not a failed paste).
  */
 export const importDxfFromText = async (text: string): Promise<boolean> => {
   if (importing || !looksLikeDxfText(text)) {
@@ -35,7 +36,9 @@ export const importDxfFromText = async (text: string): Promise<boolean> => {
   importing = true;
 
   try {
-    return await importDxf(new Blob([text], { type: 'application/dxf' }), { silent: true });
+    const result = await importDxf(new Blob([text], { type: 'application/dxf' }), { silent: true });
+
+    return result !== 'failed';
   } catch (error) {
     console.error('Failed to import DXF from clipboard:', error);
 

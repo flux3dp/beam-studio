@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'Přidejte se k oficiální uživatelské skupině FLUX',
       },
       failed_to_load_svg: 'Nelze načíst data SVG',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 Importovaný SVG soubor obsahuje nesprávnou cestu k obrázku. Ujistěte se prosím, že všechny soubory obrázků existují nebo do souboru vložte obrázek',
       import_stl: {
         advice_message: 'Import může trvat dlouho a aplikace během něj nemusí reagovat.',
@@ -3761,8 +3765,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server není dosažitelný<br/> Zkontrolujte prosím internetové připojení',
     download: 'ONLINE AKTUALIZACE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
       do_not_power_off: 'Během aktualizace přístroj nevypínejte.',

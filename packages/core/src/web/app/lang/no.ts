@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'Bli med i FLUX brukergruppe',
       },
       failed_to_load_svg: 'Kan ikke laste SVG-data',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 Importert SVG-fil inneholder ugyldig bildebane. Sjekk at alle bildefiler eksisterer eller integrer bildet i filen',
       import_stl: {
         advice_message: 'Importen kan ta lang tid, og appen kan slutte å svare mens den pågår.',
@@ -3761,8 +3765,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Serveren er utilgjengelig<br/>Sjekk internettforbindelsen',
     download: 'NETTOPPDATERING',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En fastvareoppdatering til maskinen er tilgjengelig',
       confirm: 'LAST OPP',
       do_not_power_off: 'Ikke slå av maskinen under oppdateringen.',

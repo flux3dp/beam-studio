@@ -1,9 +1,11 @@
 const mockPopUp = jest.fn();
+const mockPopUpError = jest.fn();
 const mockPopById = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
   popById: (...args: unknown[]) => mockPopById(...args),
   popUp: (...args: unknown[]) => mockPopUp(...args),
+  popUpError: (...args: unknown[]) => mockPopUpError(...args),
 }));
 
 const mockShowDxfDpiSelector = jest.fn();
@@ -87,7 +89,7 @@ describe('test importDxf', () => {
     mockParseString.mockReturnValue(parsedWithUnit(insunits));
     mockShowDxfDpiSelector.mockResolvedValue(expected);
 
-    expect(await importDxf(makeDxfBlob())).toBe(true);
+    expect(await importDxf(makeDxfBlob())).toBe('imported');
     expect(mockShowDxfDpiSelector).toHaveBeenCalledWith(expected);
     expect(mockToSVG).toHaveBeenCalledWith(expect.anything(), expected * 10);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
@@ -97,8 +99,47 @@ describe('test importDxf', () => {
     mockParseString.mockReturnValue(parsedWithUnit(4));
     mockShowDxfDpiSelector.mockResolvedValue(null);
 
-    expect(await importDxf(makeDxfBlob())).toBe(false);
+    expect(await importDxf(makeDxfBlob())).toBe('cancelled');
     expect(mockToSVG).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
+  });
+
+  it('shows the translated progress caption while converting', async () => {
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockShowDxfDpiSelector.mockResolvedValue(1);
+
+    await importDxf(makeDxfBlob());
+
+    expect(mockOpenNonstopProgress).toHaveBeenCalledWith({
+      caption: 'Loading image, please wait...',
+      id: 'loading_image',
+    });
+  });
+
+  it.each([
+    ['cannot be parsed', () => null, 'Couldn’t read this DXF file.'],
+    [
+      'makes the parser throw',
+      () => {
+        throw new Error('broken');
+      },
+      'Couldn’t read this DXF file.',
+    ],
+    ['has no entities', () => ({ entities: [], header: {} }), 'This DXF file contains no artwork to import.'],
+  ])('shows a translated error when the file %s', async (_, parse, message) => {
+    mockParseString.mockImplementation(parse);
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(await importDxf(makeDxfBlob())).toBe('failed');
+    expect(mockPopUpError).toHaveBeenCalledWith({ message });
+    expect(mockShowDxfDpiSelector).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet about a failure when silent', async () => {
+    mockParseString.mockReturnValue(null);
+
+    expect(await importDxf(makeDxfBlob(), { silent: true })).toBe('failed');
+    expect(mockPopUpError).not.toHaveBeenCalled();
   });
 });

@@ -576,6 +576,10 @@ const lang: ILang = {
         title: 'Sertai Kumpulan Pengguna Rasmi FLUX',
       },
       failed_to_load_svg: 'Tidak dapat memuat data SVG',
+      import_dxf: {
+        empty: 'This DXF file contains no artwork to import.',
+        parse_error: 'Couldn’t read this DXF file.',
+      },
       import_file_contain_invalid_path: '#808 Fail SVG yang diimport mengandungi laluan imej yang tidak sah. Sila pastikan semua fail imej wujud atau benam imej dalam fail',
       import_stl: {
         advice_message: 'Import mungkin mengambil masa yang lama, dan aplikasi mungkin tidak bertindak balas semasa proses berjalan.',
@@ -3761,8 +3765,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Pelayan tidak boleh dicapai<br/>Sila semak sambungan internet',
     download: 'KEMASKINI DALAM TALIAN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Kemaskini Perisian Peranti kepada mesin tersedia',
       confirm: 'MUAT NAIK',
       do_not_power_off: 'Jangan matikan mesin semasa kemas kini dijalankan.',

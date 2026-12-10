@@ -576,6 +576,10 @@ const lang: ILang = {
         title: '加入 FLUX 官方用戶社群',
       },
       failed_to_load_svg: '無法載入 SVG 資料',
+      import_dxf: {
+        empty: '這個 DXF 檔案沒有可匯入的圖形。',
+        parse_error: '無法讀取這個 DXF 檔案。',
+      },
       import_file_contain_invalid_path: '#808 匯入的 SVG 檔案中含有不存在的圖片路徑，請確認檔案中所有連結之圖片皆存在，或改將圖片嵌入檔案中。',
       import_stl: {
         advice_message: '匯入可能需要較長時間，過程中軟體可能沒有回應。',
@@ -3762,8 +3766,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',
     firmware: {
-      board_file_error: '請選擇 .bin 韌體檔案。',
       awaiting_result: '韌體可能仍在更新中。',
+      board_file_error: '請選擇 .bin 韌體檔案。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',
