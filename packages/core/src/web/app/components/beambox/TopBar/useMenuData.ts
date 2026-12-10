@@ -785,6 +785,7 @@ const useMenuData = (email?: string): MenuNode[] => {
             { id: 'START_UI_INTRO', label: menuCms.show_ui_intro, type: 'item' as const },
           ]
         : []),
+      { id: 'MACHINE_CHECKLIST', label: lang.machine_checklist.title, type: 'item' },
       { id: 'START_101_COURSE', label: menuCms.flux_101, type: 'item' },
       // phones keep the online article; elsewhere the in-app reference opens
       {

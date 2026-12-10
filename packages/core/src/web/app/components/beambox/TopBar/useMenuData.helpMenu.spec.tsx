@@ -87,6 +87,7 @@ describe('useMenuData help menu', () => {
         '---',
         'START_TUTORIAL',
         'START_UI_INTRO',
+        'MACHINE_CHECKLIST',
         'START_101_COURSE',
         'KEYBOARD_SHORTCUTS',
         '---',
@@ -130,7 +131,13 @@ describe('useMenuData help menu', () => {
 
       expect(ids).not.toContain('START_TUTORIAL');
       expect(ids).not.toContain('START_UI_INTRO');
-      expect(ids.slice(0, 4)).toEqual(['ABOUT_BEAM_STUDIO', '---', 'START_101_COURSE', 'KEYBOARD_SHORTCUTS']);
+      expect(ids.slice(0, 5)).toEqual([
+        'ABOUT_BEAM_STUDIO',
+        '---',
+        'MACHINE_CHECKLIST',
+        'START_101_COURSE',
+        'KEYBOARD_SHORTCUTS',
+      ]);
     });
   });
 

@@ -8,6 +8,7 @@ import { match } from 'ts-pattern';
 
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
+import { showMachineChecklistForDevice } from '@core/app/components/dialogs/MachineChecklist/showMachineChecklist';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
@@ -36,7 +37,7 @@ export const OFFLINE_AFTER_DROP_MS = 3000;
 const signature = (device: IDeviceInfo): string =>
   `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.model}|${device.ipaddr}`;
 
-type MachineMenuKey = 'dashboard' | 'machine-info' | 'select-machine';
+type MachineMenuKey = 'dashboard' | 'machine-checklist' | 'machine-info' | 'select-machine';
 
 /**
  * The machine menu replaces the picker on click only while a discovered machine is selected and the editor is in
@@ -243,6 +244,7 @@ function SelectMachineButton(): React.JSX.Element {
       await match(key as MachineMenuKey)
         .with('dashboard', () => menuDeviceActions.DASHBOARD(device))
         .with('machine-info', () => menuDeviceActions.MACHINE_INFO(device))
+        .with('machine-checklist', () => showMachineChecklistForDevice(device))
         .with('select-machine', () => handleClick())
         .exhaustive();
     } finally {
@@ -253,6 +255,7 @@ function SelectMachineButton(): React.JSX.Element {
   const menuItems: MenuProps['items'] = [
     { key: 'dashboard', label: i18n.topbar.menu.dashboard },
     { key: 'machine-info', label: i18n.topbar.menu.machine_info },
+    { key: 'machine-checklist', label: i18n.machine_checklist.title },
     { type: 'divider' },
     { key: 'select-machine', label: i18n.topbar.select_machine },
   ];

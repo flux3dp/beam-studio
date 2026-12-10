@@ -138,6 +138,12 @@ jest.mock('@core/app/components/dialogs/KeyboardShortcuts', () => ({
   showKeyboardShortcuts: () => mockShowKeyboardShortcuts(),
 }));
 jest.mock('@core/app/components/dialogs/image', () => ({}));
+
+const mockShowMachineChecklistFromHelp = jest.fn();
+
+jest.mock('@core/app/components/dialogs/MachineChecklist/showMachineChecklist', () => ({
+  showMachineChecklistFromHelp: () => mockShowMachineChecklistFromHelp(),
+}));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
 jest.mock('@core/app/components/dialogs/OffsetModal', () => ({}));
 jest.mock('@core/app/components/dialogs/PrintAndCut', () => ({}));
@@ -440,6 +446,12 @@ test('ADD_NEW_MACHINE opens machine setup, which decides between the editor dial
   await menuActions.ADD_NEW_MACHINE();
 
   expect(mockOpenMachineSetup).toHaveBeenCalledTimes(1);
+});
+
+test('MACHINE_CHECKLIST opens the checklist the Help way', () => {
+  menuActions.MACHINE_CHECKLIST();
+
+  expect(mockShowMachineChecklistFromHelp).toHaveBeenCalledTimes(1);
 });
 
 test('KEYBOARD_SHORTCUTS opens the in-app reference', () => {

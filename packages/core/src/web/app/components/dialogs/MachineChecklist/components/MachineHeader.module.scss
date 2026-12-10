@@ -1,0 +1,15 @@
+@use '@core/styles/variables' as variables;
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.identity {
+  font-size: 14px;
+  color: variables.$primary-gray;
+  overflow-wrap: anywhere;
+}

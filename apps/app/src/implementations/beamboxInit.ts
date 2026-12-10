@@ -2,6 +2,7 @@ import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import BeamboxInit from '@core/app/actions/beambox/beambox-init';
+import { useStartupNoticeStore } from '@core/app/components/beambox/StartupNotices/useStartupNoticeStore';
 import alertConstants from '@core/app/constants/alert-constants';
 import alertConfig from '@core/helpers/api/alert-config';
 import { getOS } from '@core/helpers/getOS';
@@ -14,8 +15,28 @@ class ElectronBeamboxInit extends BeamboxInit {
     this.checkOSVersion();
   }
 
+  /**
+   * The existing warning and its "Don't show again". A first editor visit shows it in the page
+   * instead: the only prompt allowed before the canvas there is the consent question.
+   */
+  private warnUnsupportedOS(message: string): void {
+    const dontShowAgain = () => alertConfig.write('skip_os_version_warning', true);
+
+    if (this.isFirstVisit) {
+      useStartupNoticeStore.getState().add({ id: 'os-version', message, onDontShowAgain: dontShowAgain });
+
+      return;
+    }
+
+    alertCaller.popUp({
+      checkbox: { callbacks: dontShowAgain, text: i18n.lang.alert.dont_show_again },
+      message,
+      type: alertConstants.SHOW_POPUP_WARNING,
+    });
+  }
+
   private checkOSVersion(): void {
-    const { alert: tAlert, message: tMessage } = i18n.lang;
+    const { message: tMessage } = i18n.lang;
     const osName = getOS();
 
     if (!alertConfig.read('skip_os_version_warning')) {
@@ -27,14 +48,7 @@ class ElectronBeamboxInit extends BeamboxInit {
           if (version[0] < 22) {
             const osVersion = macKernelVersionMap[release] || `Kernel Release: ${release}`;
 
-            alertCaller.popUp({
-              checkbox: {
-                callbacks: () => alertConfig.write('skip_os_version_warning', true),
-                text: tAlert.dont_show_again,
-              },
-              message: sprintf(tMessage.unsupport_osx_version, osVersion),
-              type: alertConstants.SHOW_POPUP_WARNING,
-            });
+            this.warnUnsupportedOS(sprintf(tMessage.unsupport_osx_version, osVersion));
           }
         } catch {
           console.error('Fail to get MacOS Version');
@@ -70,14 +84,7 @@ class ElectronBeamboxInit extends BeamboxInit {
         }
 
         if (shouldAlert) {
-          alertCaller.popUp({
-            checkbox: {
-              callbacks: () => alertConfig.write('skip_os_version_warning', true),
-              text: tAlert.dont_show_again,
-            },
-            message: sprintf(tMessage.unsupport_win_version, osVersion),
-            type: alertConstants.SHOW_POPUP_WARNING,
-          });
+          this.warnUnsupportedOS(sprintf(tMessage.unsupport_win_version, osVersion));
         }
       }
     }

@@ -30,6 +30,12 @@ jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({
   MACHINE_INFO: (...args) => mockMachineInfo(...args),
 }));
 
+const mockShowMachineChecklistForDevice = jest.fn();
+
+jest.mock('@core/app/components/dialogs/MachineChecklist/showMachineChecklist', () => ({
+  showMachineChecklistForDevice: (...args) => mockShowMachineChecklistForDevice(...args),
+}));
+
 jest.mock('@core/app/contexts/CanvasContext', () => ({
   CanvasContext: React.createContext({
     selectedDevice: null,
@@ -437,7 +443,7 @@ describe('test SelectMachineButton', () => {
       const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', name: 'device name', st_id: 0 };
       const menuButtonName = 'device name · Ready';
 
-      test('live machine in drawing: click opens the menu with a summary and three items', async () => {
+      test('live machine in drawing: click opens the menu with a summary and four items', async () => {
         mockUseDeviceList.mockReturnValue([liveDevice]);
 
         const { getByRole } = renderButton();
@@ -459,7 +465,7 @@ describe('test SelectMachineButton', () => {
 
         const items = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent);
 
-        expect(items).toEqual(['Dashboard', 'Machine Info', 'Select a machine']);
+        expect(items).toEqual(['Dashboard', 'Machine Info', 'Machine checklist', 'Select a machine']);
         expect(document.body.querySelector('[data-testid="machine-menu-summary"]')).toHaveTextContent(
           'device nameReady',
         );
@@ -487,6 +493,7 @@ describe('test SelectMachineButton', () => {
       test.each([
         ['dashboard', 'Dashboard', mockDashboard],
         ['machine info', 'Machine Info', mockMachineInfo],
+        ['machine checklist', 'Machine checklist', mockShowMachineChecklistForDevice],
       ])('%s runs the Machines menu action for the live device', async (_, label, action) => {
         mockUseDeviceList.mockReturnValue([liveDevice]);
 

@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 
-import { CheckCircleFilled } from '@ant-design/icons';
 import { Flex } from 'antd';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
@@ -21,14 +20,14 @@ import useI18n from '@core/helpers/useI18n';
 import type { LensProfileKey } from '@core/interfaces/Promark';
 
 import SetupPageLayout from '../Components/SetupPageLayout';
-import showSetupPageLayoutDialog from '../Components/showSetupPageLayoutDialog';
 import { useInitializeMachineStore } from '../store';
 import { completeSetup } from '../utils/exitSetup';
 
 import styles from './PromarkSettings.module.scss';
 
 export default function PromarkSettings(): React.JSX.Element {
-  const { initialize: t } = useI18n();
+  const lang = useI18n();
+  const t = lang.initialize;
   const isInch = useStorageStore((state) => state.isInch);
   const [serial, hashedSerial] = useMemo(() => {
     const _serial = getSerial();
@@ -65,36 +64,34 @@ export default function PromarkSettings(): React.JSX.Element {
     return true;
   };
 
-  const handleNext = async () => {
+  // Both exits save the same lens and source settings through the same validation. The primary one
+  // finishes setup; calibration is entered only by choice, with no question in between.
+  const handleStartCreating = async () => {
     if (!(await handleUpdateParameter())) return;
 
-    showSetupPageLayoutDialog({
-      buttons: [
-        {
-          label: t.skip,
-          onClick: () => completeSetup(useInitializeMachineStore.getState().wasFirstRun),
-        },
-        {
-          label: t.next,
-          onClick: () => {
-            dialogCaller.showLoadingWindow();
-            window.location.hash = '#/initialize/connect/promark/camera-calibration';
-          },
-          primary: true,
-        },
-      ],
-      children: (
-        <Flex align="center" gap={24} vertical>
-          <CheckCircleFilled className={styles['ask-icon']} />
-          <div className={styles['ask-message']}>{t.promark.setting_completed_ask_camera_calibration}</div>
-        </Flex>
-      ),
-    });
+    completeSetup(useInitializeMachineStore.getState().wasFirstRun);
   };
+
+  const handleCalibrate = async () => {
+    if (!(await handleUpdateParameter())) return;
+
+    dialogCaller.showLoadingWindow();
+    window.location.hash = '#/initialize/connect/promark/camera-calibration';
+  };
+
+  const isInvalid = lens.invalidProfiles.length > 0;
 
   return (
     <SetupPageLayout
-      buttons={[{ disabled: lens.invalidProfiles.length > 0, label: t.next, onClick: handleNext, primary: true }]}
+      buttons={[
+        { disabled: isInvalid, label: lang.topbar.menu.calibrate_beambox_camera, onClick: handleCalibrate },
+        {
+          disabled: isInvalid,
+          label: t.connect_machine_ip.finish_setting,
+          onClick: handleStartCreating,
+          primary: true,
+        },
+      ]}
       onBack={() => window.history.back()}
       step="promark"
     >

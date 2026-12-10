@@ -1,0 +1,40 @@
+@use '@core/styles/variables' as variables;
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: variables.$tertiary-gray;
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(variables.$status-critical, 0.4);
+  border-radius: 4px;
+  background: rgba(variables.$status-critical, 0.06);
+  font-size: 13px;
+}
+
+.empty {
+  font-size: 14px;
+  color: variables.$tertiary-gray;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

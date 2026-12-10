@@ -14,6 +14,7 @@ import { canOpenFindNow } from '@core/app/components/dialogs/FindInBeamStudio/us
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showKeyboardShortcuts } from '@core/app/components/dialogs/KeyboardShortcuts';
+import { showMachineChecklistFromHelp } from '@core/app/components/dialogs/MachineChecklist/showMachineChecklist';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showPrintAndCut } from '@core/app/components/dialogs/PrintAndCut';
@@ -198,6 +199,8 @@ export default {
   IMPORT: (): void => void FnWrapper.importArtwork(),
   KEYBOARD_SHORTCUTS: (): void => showKeyboardShortcuts(),
   LAYER_COLOR_CONFIG: (): void => Dialog.showLayerColorConfig(),
+  // the selected machine, else the list last opened here, else "select a machine"; editor only (MENU_ITEMS)
+  MACHINE_CHECKLIST: (): void => showMachineChecklistFromHelp(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),
   NETWORK_TESTING: (): void => {

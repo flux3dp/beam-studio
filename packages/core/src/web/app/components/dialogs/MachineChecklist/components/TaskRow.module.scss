@@ -1,0 +1,54 @@
+@use '@core/styles/variables' as variables;
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid variables.$panelBorderColor;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 500;
+  color: variables.$primary-gray;
+}
+
+// the state is spelled out beside the task, never shown by colour alone
+.status {
+  flex-shrink: 0;
+  font-size: 13px;
+  color: variables.$tertiary-gray;
+
+  &.done {
+    color: variables.$status-normal;
+  }
+
+  &.skipped {
+    font-style: italic;
+  }
+}
+
+.unsaved {
+  color: variables.$status-critical;
+  font-style: normal;
+}
+
+.reason {
+  font-size: 13px;
+  color: variables.$tertiary-gray;
+}
+
+// actions wrap under the task at any width
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

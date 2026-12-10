@@ -1,0 +1,26 @@
+@use '@core/styles/variables' as variables;
+
+// a slim line in the page under the header; the canvas below simply starts lower
+.notice {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 4px 12px;
+  border-bottom: 1px solid variables.$panelBorderColor;
+  background: variables.$light-blue;
+  font-size: 13px;
+  color: variables.$primary-gray;
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

@@ -34,6 +34,7 @@ export const getStorageKeys: () => StorageKey[] = () => [
   'layer-color-config',
   'layer-panel-height',
   'loop_compensation',
+  'machine-onboarding',
   'maintenance-records',
   'new-user',
   'notification',

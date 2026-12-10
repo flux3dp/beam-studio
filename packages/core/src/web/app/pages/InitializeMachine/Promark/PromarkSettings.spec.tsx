@@ -85,6 +85,9 @@ jest.mock(
       mockShowSetupPageLayoutDialog(...args),
 );
 
+const START = 'Start Creating!';
+const CALIBRATE = 'Calibrate Camera';
+
 const factoryField = { angle: 0, offsetX: 0, offsetY: 0 };
 
 describe('test InitializeMachine PromarkSettings', () => {
@@ -102,14 +105,14 @@ describe('test InitializeMachine PromarkSettings', () => {
     expect(mockReadLensCloudData).toHaveBeenCalledWith('hash', 'serial');
   });
 
-  test('Next saves every edited lens, keeps the picked work area as the default and applies it', async () => {
+  test('Start Creating saves every edited lens, keeps the picked work area as the default and applies it', async () => {
     const { getByText } = render(<PromarkSettings />);
 
     fireEvent.click(getByText('offset-1'));
     fireEvent.click(getByText('lens-200'));
     expect(getByText(/Mock LensProfileBlock 200 false unset$/)).toBeInTheDocument();
     fireEvent.click(getByText('offset-1'));
-    await act(async () => fireEvent.click(getByText('Next')));
+    await act(async () => fireEvent.click(getByText(START)));
 
     const saved = mockUpdate.mock.lastCall[1];
 
@@ -123,7 +126,9 @@ describe('test InitializeMachine PromarkSettings', () => {
     expect(mockUploadLensCloudData).toHaveBeenCalledWith(
       expect.objectContaining({ hash: 'hash', model: 'fpm1', serial: 'serial' }),
     );
-    expect(mockShowSetupPageLayoutDialog).toHaveBeenCalledTimes(1);
+    // no question between saving and the editor
+    expect(mockShowSetupPageLayoutDialog).not.toHaveBeenCalled();
+    expect(mockCompleteSetup).toHaveBeenCalledTimes(1);
   });
 
   test('is the Promark stage of setup, with Back in its usual place', async () => {
@@ -143,26 +148,39 @@ describe('test InitializeMachine PromarkSettings', () => {
     back.mockRestore();
   });
 
-  test.each([true, false])('skipping calibration finishes setup with first run = %s', async (wasFirstRun) => {
+  test.each([true, false])('Start Creating finishes setup directly with first run = %s', async (wasFirstRun) => {
     useInitializeMachineStore.setState({ wasFirstRun });
 
     const { getByText } = render(<PromarkSettings />);
 
-    await act(async () => fireEvent.click(getByText('Next')));
+    await act(async () => fireEvent.click(getByText(START)));
 
-    const { buttons } = mockShowSetupPageLayoutDialog.mock.lastCall[0];
-
-    buttons[0].onClick();
+    expect(mockShowSetupPageLayoutDialog).not.toHaveBeenCalled();
     expect(mockCompleteSetup).toHaveBeenCalledTimes(1);
     expect(mockCompleteSetup).toHaveBeenCalledWith(wasFirstRun);
   });
 
-  test('values out of range disable Next', () => {
+  test('Calibrate Camera saves the same settings, then enters the calibration route by choice', async () => {
+    const { getByText } = render(<PromarkSettings />);
+
+    fireEvent.click(getByText('offset-1'));
+    await act(async () => fireEvent.click(getByText(CALIBRATE)));
+
+    expect(mockUpdate.mock.lastCall[1].field).toEqual({ ...factoryField, offsetX: 1 });
+    expect(mockSetField).toHaveBeenCalledWith(70, { ...factoryField, offsetX: 1 });
+    expect(mockShowSetupPageLayoutDialog).not.toHaveBeenCalled();
+    expect(mockCompleteSetup).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/initialize/connect/promark/camera-calibration');
+    window.location.hash = '';
+  });
+
+  test('values out of range disable both exits', () => {
     const { getByText } = render(<PromarkSettings />);
 
     fireEvent.click(getByText('offset-100'));
-    fireEvent.click(getByText('Next'));
+    fireEvent.click(getByText(START));
+    fireEvent.click(getByText(CALIBRATE));
     expect(mockUpdate).not.toHaveBeenCalled();
-    expect(mockShowSetupPageLayoutDialog).not.toHaveBeenCalled();
+    expect(mockCompleteSetup).not.toHaveBeenCalled();
   });
 });

@@ -86,6 +86,7 @@ export const MENU_ITEMS = [
   // _help
   'START_TUTORIAL',
   'START_UI_INTRO',
+  'MACHINE_CHECKLIST',
 ] as const;
 
 export type MenuItemId = (typeof MENU_ITEMS)[number];
