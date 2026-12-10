@@ -1,15 +1,18 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 
 import { pick } from 'remeda';
 import { useShallow } from 'zustand/shallow';
 
+import EditorTemplates from '@core/app/components/ProjectTemplates/EditorTemplates';
 import { ElementPanelProvider } from '@core/app/contexts/ElementPanelContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { isMobile, isTabletOrMobile } from '@core/app/stores/screenStore';
 import { getDrawerContainer as getDockableDrawerContainer } from '@core/app/widgets/dockable/utils';
-import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import { isInnerEngravingActive, useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import useI18n from '@core/helpers/useI18n';
 
 import ElementPanelContent from './ElementPanelContent';
+import type { ElementPanelSection } from './sections';
 import { frameInsertedElement, importElementToCanvas } from './utils/importElement';
 
 /** The open Elements drawer over the canvas, if any */
@@ -52,6 +55,14 @@ const insertElement = async (key: string): Promise<void> => {
 
 const ElementPanel = () => {
   const { drawerMode, setDrawerMode } = useCanvasStore(useShallow(pick(['drawerMode', 'setDrawerMode'])));
+  const innerEngraving = useInnerEngravingActive();
+  const tTemplates = useI18n().project_templates;
+  // Templates are whole 2D projects: an inner engraving document has no use for them
+  const sections = useMemo<ElementPanelSection[] | undefined>(
+    () =>
+      innerEngraving ? undefined : [{ content: <EditorTemplates />, key: 'templates', label: tTemplates.templates }],
+    [innerEngraving, tTemplates],
+  );
   const onClose = useCallback(() => {
     setDrawerMode('none');
 
@@ -66,7 +77,7 @@ const ElementPanel = () => {
       onElementSelect={insertElement}
       open={drawerMode === 'element-panel'}
     >
-      <ElementPanelContent getDrawerContainer={getDockableDrawerContainer} />
+      <ElementPanelContent getDrawerContainer={getDockableDrawerContainer} sections={sections} />
     </ElementPanelProvider>
   );
 };

@@ -12,7 +12,13 @@ jest.mock('@core/app/contexts/ElementPanelContext', () => ({
   },
 }));
 
-jest.mock('@core/app/components/dialogs/ElementPanel/ElementPanelContent', () => () => <div>browser</div>);
+let mockContentProps: any = null;
+
+jest.mock('@core/app/components/dialogs/ElementPanel/ElementPanelContent', () => (props: any) => {
+  mockContentProps = props;
+
+  return <div>browser</div>;
+});
 
 jest.mock('./PresetSelector', () => ({ onMore }: { onMore: () => void }) => (
   <button onClick={onMore} type="button">
@@ -31,6 +37,8 @@ describe('ElementPicker', () => {
     fireEvent.click(getByText('more'));
     expect(getByText('browser')).toBeInTheDocument();
     expect(mockProviderProps.closeOnSelect).toBe(true);
+    // icons only: no Templates or other project sections in a generator's slot
+    expect(mockContentProps.sections).toBeUndefined();
 
     mockProviderProps.onElementSelect('basic/icon-circle');
     expect(onChange).toHaveBeenCalledWith('basic/icon-circle');

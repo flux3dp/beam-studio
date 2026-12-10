@@ -20,7 +20,14 @@ jest.mock('@core/app/contexts/ElementPanelContext', () => ({
   },
 }));
 
-jest.mock('./ElementPanelContent', () => () => null);
+let mockContentProps: any = null;
+
+jest.mock('./ElementPanelContent', () => (props: any) => {
+  mockContentProps = props;
+
+  return null;
+});
+jest.mock('@core/app/components/ProjectTemplates/EditorTemplates', () => () => 'mock-editor-templates');
 
 jest.mock('@core/app/widgets/dockable/utils', () => ({
   getDrawerContainer: () => document.getElementById('drawer-container'),
@@ -43,7 +50,10 @@ jest.mock('@core/app/stores/screenStore', () => ({
 
 let mockInnerEngraving = false;
 
-jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => mockInnerEngraving }));
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  isInnerEngravingActive: () => mockInnerEngraving,
+  useInnerEngravingActive: () => mockInnerEngraving,
+}));
 
 import ElementPanel from './ElementPanel';
 
@@ -58,6 +68,17 @@ describe('ElementPanel', () => {
     document.body.innerHTML = '';
     mockImportElementToCanvas.mockResolvedValue(elem);
     render(<ElementPanel />);
+  });
+
+  test('offers Templates beside Icons on the canvas drawer', () => {
+    expect(mockContentProps.sections).toEqual([expect.objectContaining({ key: 'templates', label: 'Templates' })]);
+  });
+
+  test('omits Templates in an inner engraving document', () => {
+    mockInnerEngraving = true;
+    render(<ElementPanel />);
+
+    expect(mockContentProps.sections).toBeUndefined();
   });
 
   test('on a phone, zooms to the inserted element', async () => {
