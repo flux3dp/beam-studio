@@ -2498,6 +2498,8 @@ const lang: ILang = {
     cancel: 'Cancelar',
     confirmFileDelete: 'Esta acción no se puede deshacer. ¿Seguro que desea eliminar este archivo?',
     connecting: 'Conectando, por favor espere...',
+    delete_failed: "Couldn't delete the file from the machine.",
+    delete_from_machine: 'Delete from machine',
     DEVICE_ERROR: 'Algo salió mal.\nPor favor, reinicie la máquina.', // Deprecated in FW 3.3.1
     download: 'Descargar',
     download_failed: 'No se pudo descargar el archivo de la máquina. Inténtelo de nuevo.',
@@ -2560,6 +2562,7 @@ const lang: ILang = {
     time_left: 'Tiempo restante: %s',
     unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Cargar',
+    upload_task_file: 'Upload task file (.fc)',
     USER_OPERATION: 'Por favor, siga las instrucciones en el panel del dispositivo para continuar.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Cartucho vacío\nEl cartucho está sin tinta. Sustitúyalo para continuar imprimiendo.',
     USER_OPERATION_CARTRIDGE_INK_LOW: 'Nivel de tinta bajo\nLa tinta del cartucho se está agotando. Recomendamos sustituirlo pronto.',

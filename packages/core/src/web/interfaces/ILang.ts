@@ -2397,6 +2397,8 @@ export interface ILang {
     cancel: string;
     confirmFileDelete: string;
     connecting: string;
+    delete_failed: string;
+    delete_from_machine: string;
     DEVICE_ERROR: string;
     download: string;
     download_failed: string;
@@ -2459,6 +2461,7 @@ export interface ILang {
     time_left: string;
     unknown_machine_error: string;
     upload: string;
+    upload_task_file: string;
     USER_OPERATION: string;
     USER_OPERATION_CARTRIDGE_INK_EMPTY: string;
     USER_OPERATION_CARTRIDGE_INK_LOW: string;

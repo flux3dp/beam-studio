@@ -3,7 +3,6 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
-import i18n from '@core/helpers/i18n';
 
 import FileItem from './FileItem';
 
@@ -19,7 +18,6 @@ jest.mock('@core/helpers/device-master', () => ({
 
 const mockOnHighlightItem = jest.fn();
 const mockOnSelectFile = jest.fn();
-const mockOnDeleteFile = jest.fn();
 
 const mockCreateObjectURL = jest.fn();
 const mockRevokeObjectURL = jest.fn();
@@ -42,7 +40,6 @@ describe('should render correctly', () => {
         value={
           {
             highlightedItem: { name: 'file', type: 'FILE' },
-            onDeleteFile: mockOnDeleteFile,
             onHighlightItem: mockOnHighlightItem,
             onSelectFile: mockOnSelectFile,
           } as any
@@ -66,7 +63,6 @@ describe('should render correctly', () => {
         value={
           {
             highlightedItem: { name: 'file2', type: 'FILE' },
-            onDeleteFile: mockOnDeleteFile,
             onHighlightItem: mockOnHighlightItem,
             onSelectFile: mockOnSelectFile,
           } as any
@@ -98,12 +94,11 @@ describe('should render correctly', () => {
     mockFileInfo.mockResolvedValue(mockData);
     mockCreateObjectURL.mockReturnValue('mock-url');
 
-    const { container, getByRole } = render(
+    const { container, queryByRole } = render(
       <MonitorContext
         value={
           {
             highlightedItem: { name: 'file', type: 'FILE' },
-            onDeleteFile: mockOnDeleteFile,
             onHighlightItem: mockOnHighlightItem,
             onSelectFile: mockOnSelectFile,
           } as any
@@ -132,12 +127,7 @@ describe('should render correctly', () => {
     expect(mockOnSelectFile).toHaveBeenCalledTimes(1);
     expect(mockOnSelectFile).toHaveBeenLastCalledWith('file', mockData);
 
-    const deleteButton = getByRole('button', { name: i18n.lang.topbar.menu.delete });
-
-    // the glyph must ship with the component: an icon-font class renders nothing once the font is gone
-    expect(deleteButton.querySelector('svg')).toBeInTheDocument();
-    expect(mockOnDeleteFile).not.toHaveBeenCalled();
-    fireEvent.click(deleteButton);
-    expect(mockOnDeleteFile).toHaveBeenCalledTimes(1);
+    // Delete lives in the File toolbar, not on the thumbnail
+    expect(queryByRole('button')).not.toBeInTheDocument();
   });
 });

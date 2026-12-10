@@ -2499,6 +2499,8 @@ const lang: ILang = {
     cancel: '取消',
     confirmFileDelete: '确定要删除此文件吗？此操作无法撤消。',
     connecting: '连接中，请稍候',
+    delete_failed: "Couldn't delete the file from the machine.",
+    delete_from_machine: 'Delete from machine',
     DEVICE_ERROR: '固件发生错误\n请重新启动机器', // Deprecated in FW 3.3.1
     download: '下载',
     download_failed: '无法从机器下载文件，请重试。',
@@ -2561,6 +2563,7 @@ const lang: ILang = {
     time_left: '剩余 %s',
     unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: '上传',
+    upload_task_file: 'Upload task file (.fc)',
     USER_OPERATION: '请遵循设备面板上的指示以继续。',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: '墨盒已空\n墨盒无墨水。请更换后继续打印。',
     USER_OPERATION_CARTRIDGE_INK_LOW: '墨量低\n墨盒墨水不足。建议尽快更换。',

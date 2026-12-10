@@ -2499,6 +2499,8 @@ const lang: ILang = {
     cancel: 'Anuluj',
     confirmFileDelete: 'Czy na pewno chcesz usunąć ten plik? Tej akcji nie można cofnąć.',
     connecting: 'Trwa łączenie, proszę czekać...',
+    delete_failed: "Couldn't delete the file from the machine.",
+    delete_from_machine: 'Delete from machine',
     DEVICE_ERROR: 'Coś poszło nie tak\nProszę ponownie uruchomić komputer', // Deprecated in FW 3.3.1
     download: 'Pobierz',
     download_failed: 'Nie udało się pobrać pliku z maszyny. Spróbuj ponownie.',
@@ -2561,6 +2563,7 @@ const lang: ILang = {
     time_left: 'Pozostało %s',
     unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Wgraj',
+    upload_task_file: 'Upload task file (.fc)',
     USER_OPERATION: 'Aby kontynuować, postępuj zgodnie z instrukcjami na panelu urządzenia.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Pusty wkład\nWe wkładzie skończył się atrament. Wymień wkład, aby kontynuować drukowanie.',
     USER_OPERATION_CARTRIDGE_INK_LOW: 'Niski poziom atramentu\nAtrament we wkładzie się kończy. Zalecamy szybką wymianę wkładu.',

@@ -35,6 +35,7 @@ jest.mock('@core/helpers/device-master', () => ({
 
 const mockSetShouldUpdateFileList = jest.fn();
 const mockUploadFile = jest.fn();
+const mockSetListedFiles = jest.fn();
 
 describe('test MonitorFilelist', () => {
   beforeEach(() => {
@@ -48,7 +49,7 @@ describe('test MonitorFilelist', () => {
     });
 
     const { container, getByText } = render(
-      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path" />
       </MonitorContext>,
     );
@@ -57,6 +58,7 @@ describe('test MonitorFilelist', () => {
       expect(mockLs).toHaveBeenCalledTimes(1);
       expect(mockLs).toHaveBeenLastCalledWith('path');
     });
+    expect(mockSetListedFiles).toHaveBeenLastCalledWith(['fa', 'fb', 'fc']);
 
     // Wait for the directories and files to be rendered
     await waitFor(() => {
@@ -77,7 +79,7 @@ describe('test MonitorFilelist', () => {
       .mockRejectedValueOnce('error');
 
     const { container, queryByText } = render(
-      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="" />
       </MonitorContext>,
     );
@@ -98,7 +100,7 @@ describe('test MonitorFilelist', () => {
     });
 
     const { getByText, rerender } = render(
-      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path" />
       </MonitorContext>,
     );
@@ -113,7 +115,7 @@ describe('test MonitorFilelist', () => {
       files: ['fd', 'fe', 'ff'],
     });
     rerender(
-      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path/fa" />
       </MonitorContext>,
     );
@@ -132,6 +134,7 @@ describe('test MonitorFilelist', () => {
       <MonitorContext
         value={
           {
+            setListedFiles: mockSetListedFiles,
             setShouldUpdateFileList: mockSetShouldUpdateFileList,
             shouldUpdateFileList: true,
           } as any
@@ -152,7 +155,7 @@ describe('test MonitorFilelist', () => {
     mockLs.mockResolvedValueOnce({ error: 'error' });
 
     const { container } = render(
-      <MonitorContext value={{ shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path" />
       </MonitorContext>,
     );
@@ -173,7 +176,9 @@ describe('test MonitorFilelist', () => {
     });
 
     const { container } = render(
-      <MonitorContext value={{ shouldUpdateFileList: false, uploadFile: mockUploadFile } as any}>
+      <MonitorContext
+        value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false, uploadFile: mockUploadFile } as any}
+      >
         <MonitorFilelist path="path" />
       </MonitorContext>,
     );

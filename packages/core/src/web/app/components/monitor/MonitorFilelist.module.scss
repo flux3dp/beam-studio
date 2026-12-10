@@ -5,3 +5,10 @@
   height: 400px;
   overflow: auto;
 }
+
+// the File actions at the mobile breakpoint, right above the breadcrumbs
+.mobile-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}

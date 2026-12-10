@@ -5,10 +5,12 @@ import alertCaller from '@core/app/actions/alert-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
+import { useIsMobile } from '@core/app/stores/screenStore';
 import DeviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 
 import styles from './MonitorFilelist.module.scss';
+import MonitorTabExtraContent from './MonitorTabExtraContent';
 import Breadcrumbs from './widgets/Breadcrumbs';
 import DirectoryItem from './widgets/DirectoryItem';
 import FileItem from './widgets/FileItem';
@@ -18,7 +20,7 @@ interface Props {
 }
 
 const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
   const doUsbExist = useRef<boolean | undefined>(undefined);
   const [contents, setContents] = useState<{
     directories: string[];
@@ -28,7 +30,8 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     directories: [],
     files: [],
   });
-  const { setShouldUpdateFileList, shouldUpdateFileList, uploadFile } = use(MonitorContext);
+  const { fileListRef, setListedFiles, setShouldUpdateFileList, shouldUpdateFileList, uploadFile } =
+    use(MonitorContext);
 
   const preventDefaultEvent: DragEventHandler<HTMLDivElement> = useCallback((e) => e.preventDefault(), []);
 
@@ -62,6 +65,7 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     if (res.error && res.error !== DeviceConstants.NOT_EXIST) {
       alertCaller.popUpError({ id: 'ls error', message: res.error });
       setContents({ directories: [], files: [], path });
+      setListedFiles([]);
 
       return;
     }
@@ -79,6 +83,7 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     }
 
     setContents({ directories: res.directories, files: res.files, path });
+    setListedFiles(res.files);
   };
 
   useEffect(() => {
@@ -97,13 +102,19 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
 
   return (
     <div>
+      {isMobile ? (
+        <div className={styles['mobile-actions']}>
+          <MonitorTabExtraContent />
+        </div>
+      ) : null}
       <Breadcrumbs />
       <div
         className={styles.container}
         onDragEnter={preventDefaultEvent}
         onDragOver={preventDefaultEvent}
         onDrop={handleContainerDrop}
-        ref={containerRef}
+        ref={fileListRef}
+        tabIndex={-1}
       >
         {contentsPath === path
           ? directories.map((folder: string) => <DirectoryItem key={`${path}/${folder}`} name={folder} />)

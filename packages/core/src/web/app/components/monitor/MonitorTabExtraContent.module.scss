@@ -13,4 +13,14 @@
       color: #4096ff;
     }
   }
+
+  // touch targets at the mobile breakpoint, where the actions sit above the breadcrumbs
+  &.mobile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
 }

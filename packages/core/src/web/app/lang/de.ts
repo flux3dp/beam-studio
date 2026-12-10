@@ -2499,6 +2499,8 @@ const lang: ILang = {
     cancel: 'Abbrechen',
     confirmFileDelete: 'Möchten Sie diese Datei wirklich löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.',
     connecting: 'Verbindung wird hergestellt. Bitte warten...',
+    delete_failed: "Couldn't delete the file from the machine.",
+    delete_from_machine: 'Delete from machine',
     DEVICE_ERROR: 'Etwas ist schief gelaufen\nBitte starte die Maschine neu', // Deprecated in FW 3.3.1
     download: 'herunterladen',
     download_failed: 'Die Datei konnte nicht von der Maschine heruntergeladen werden. Bitte versuchen Sie es erneut.',
@@ -2561,6 +2563,7 @@ const lang: ILang = {
     time_left: 'Noch %s',
     unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Hochladen',
+    upload_task_file: 'Upload task file (.fc)',
     USER_OPERATION: 'Befolgen Sie bitte die Anweisungen auf dem Gerätepanel, um fortzufahren.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Cartridge leer\nDas Cartridge ist leer. Bitte ersetzen, um den Druck fortzusetzen.',
     USER_OPERATION_CARTRIDGE_INK_LOW: 'Niedriger Tintenstand\nDie Tinte im Cartridge wird knapp. Wir empfehlen, das Cartridge bald zu ersetzen.',

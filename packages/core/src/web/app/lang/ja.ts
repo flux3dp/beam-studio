@@ -2499,6 +2499,8 @@ const lang: ILang = {
     cancel: 'キャンセル',
     confirmFileDelete: 'このファイルを削除してもよろしいですか?この操作は元に戻せません。',
     connecting: '接続しています。お待ちください…',
+    delete_failed: "Couldn't delete the file from the machine.",
+    delete_from_machine: 'Delete from machine',
     DEVICE_ERROR: '何かがうまくいかなかった\nマシンを再起動してください', // Deprecated in FW 3.3.1
     download: 'ダウンロード',
     download_failed: 'マシンからファイルをダウンロードできませんでした。もう一度お試しください。',
@@ -2561,6 +2563,7 @@ const lang: ILang = {
     time_left: '残り %s',
     unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'アップロード',
+    upload_task_file: 'Upload task file (.fc)',
     USER_OPERATION: '続行するためには、デバイスパネルの指示に従ってください。',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'カートリッジ空\nカートリッジのインクがありません。続行するには交換してください。',
     USER_OPERATION_CARTRIDGE_INK_LOW: '低インクレベル\nカートリッジのインクが少なくなっています。お早めの交換をおすすめします。',

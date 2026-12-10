@@ -2499,6 +2499,8 @@ const lang: ILang = {
     cancel: '취소',
     confirmFileDelete: '이 파일을 정말 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.',
     connecting: '연결 중입니다. 기다려주세요...',
+    delete_failed: "Couldn't delete the file from the machine.",
+    delete_from_machine: 'Delete from machine',
     DEVICE_ERROR: '문제가 발생했습니다. 기계를 다시 시작하세요.', // Deprecated in FW 3.3.1
     download: '다운로드',
     download_failed: '기계에서 파일을 다운로드할 수 없습니다. 다시 시도해 주세요.',
@@ -2561,6 +2563,7 @@ const lang: ILang = {
     time_left: '%s 남음',
     unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: '업로드',
+    upload_task_file: 'Upload task file (.fc)',
     USER_OPERATION: '계속하려면 장치 패널의 지시 사항을 따르세요.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: '카트리지 비어 있음\n카트리지 잉크가 없습니다. 교체 후 인쇄를 계속하세요.',
     USER_OPERATION_CARTRIDGE_INK_LOW: '잉크 부족\n카트리지의 잉크가 부족합니다. 빠른 교체를 권장합니다.',

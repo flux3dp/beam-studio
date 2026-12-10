@@ -1,13 +1,11 @@
 import type { SyntheticEvent } from 'react';
 import React, { use, useEffect, useState } from 'react';
 
-import { CloseCircleFilled } from '@ant-design/icons';
 import classNames from 'classnames';
 
 import { ItemType } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import deviceMaster from '@core/helpers/device-master';
-import useI18n from '@core/helpers/useI18n';
 
 import styles from './FileItem.module.scss';
 
@@ -29,7 +27,6 @@ const onImageError = (evt: SyntheticEvent<HTMLImageElement>) => {
 };
 
 const FileItem = ({ fileName, path }: Props): React.JSX.Element => {
-  const lang = useI18n();
   const [state, setState] = useState<State>({});
 
   useEffect(() => {
@@ -55,7 +52,7 @@ const FileItem = ({ fileName, path }: Props): React.JSX.Element => {
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [path, fileName]);
 
-  const { highlightedItem, onDeleteFile, onHighlightItem, onSelectFile } = use(MonitorContext);
+  const { highlightedItem, onHighlightItem, onSelectFile } = use(MonitorContext);
   const { fileInfo, imgSrc } = state;
   const isSelected = highlightedItem.name === fileName && highlightedItem.type === ItemType.FILE;
 
@@ -70,16 +67,6 @@ const FileItem = ({ fileName, path }: Props): React.JSX.Element => {
     >
       <div className={classNames(styles['img-container'], { [styles.selected]: isSelected })}>
         <img onError={onImageError} src={imgSrc || DEFAULT_IMAGE} />
-        {/* an svg icon: the icon font this used to rely on is no longer bundled, which left it 0x0 */}
-        <button
-          aria-label={lang.topbar.menu.delete}
-          className={styles.delete}
-          onClick={onDeleteFile}
-          title={lang.topbar.menu.delete}
-          type="button"
-        >
-          <CloseCircleFilled />
-        </button>
       </div>
       <div className={classNames(styles.name, { [styles.selected]: isSelected })}>
         {fileName.length > maxFileNameLength ? `${fileName.substring(0, maxFileNameLength)}...` : fileName}

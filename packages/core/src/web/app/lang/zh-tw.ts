@@ -2500,6 +2500,8 @@ const lang: ILang = {
     cancel: '取消',
     confirmFileDelete: '您確定要刪除此檔案嗎？此操作無法復原。',
     connecting: '連線中，請稍候',
+    delete_failed: '無法從機器刪除檔案。',
+    delete_from_machine: '從機器刪除',
     DEVICE_ERROR: '韌體發生錯誤<br/>請重新啟動機器', // Deprecated in FW 3.3.1
     download: '下載',
     download_failed: '無法從機器下載檔案，請再試一次。',
@@ -2562,6 +2564,7 @@ const lang: ILang = {
     time_left: '剩餘 %s',
     unknown_machine_error: '機器回報了未知的錯誤（%s）。請聯絡 FLUX 客服並提供此錯誤代碼。',
     upload: '上傳',
+    upload_task_file: '上傳工作檔（.fc）',
     USER_OPERATION: '請依照機器面板上的指示操作。',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: '墨匣無墨\n墨匣已無墨水。請更換後繼續列印。',
     USER_OPERATION_CARTRIDGE_INK_LOW: '墨量偏低\n墨匣墨水即將用盡。建議儘快更換。',

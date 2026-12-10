@@ -2499,6 +2499,8 @@ const lang: ILang = {
     cancel: 'Storno',
     confirmFileDelete: 'Opravdu si přejete tento soubor smazat? Tato akce se nedá vrátit zpět.',
     connecting: 'Připojuji, prosím vyčkejte...',
+    delete_failed: "Couldn't delete the file from the machine.",
+    delete_from_machine: 'Delete from machine',
     DEVICE_ERROR: 'Něco je v nepořádku\nRestartujte prosím přístroj', // Deprecated in FW 3.3.1
     download: 'Stáhnout',
     download_failed: 'Soubor se nepodařilo stáhnout z přístroje. Zkuste to prosím znovu.',
@@ -2561,6 +2563,7 @@ const lang: ILang = {
     time_left: 'Zbývá %s',
     unknown_machine_error: 'The machine reported an unknown error (%s). Contact FLUX Support and include this code.',
     upload: 'Nahrát',
+    upload_task_file: 'Upload task file (.fc)',
     USER_OPERATION: 'Pro pokračování prosím následujte instrukce na panelu zařízení.',
     USER_OPERATION_CARTRIDGE_INK_EMPTY: 'Prázdná kazeta\nV kazetě došel inkoust. Vyměňte kazetu, abyste mohli pokračovat v tisku.',
     USER_OPERATION_CARTRIDGE_INK_LOW: 'Nízká hladina inkoustu\nInkoust v kazetě dochází. Doporučujeme kazetu brzy vyměnit.',
