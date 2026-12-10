@@ -6,6 +6,8 @@ exports[`test UserInfo should render correctly 1`] = `
     class="info"
   >
     <button
+      aria-haspopup="dialog"
+      aria-label="My Account, mock-nickname, mock-email"
       class="user-profile-btn"
       type="button"
     >
@@ -18,12 +20,12 @@ exports[`test UserInfo should render correctly 1`] = `
           style="width: 52px; height: 52px; font-size: 26px;"
         >
           <img
-            alt="avatar"
+            alt=""
             src="mock-avatar"
           />
         </span>
         <div
-          class="ant-flex css-dev-only-do-not-override-hash ant-flex-align-start ant-flex-justify-center ant-flex-vertical"
+          class="text ant-flex css-dev-only-do-not-override-hash ant-flex-align-start ant-flex-justify-center ant-flex-vertical"
         >
           <div
             class="nickname"
@@ -65,6 +67,8 @@ exports[`test UserInfo should render correctly in mobile 1`] = `
     class="info"
   >
     <button
+      aria-haspopup="dialog"
+      aria-label="My Account, mock-nickname, mock-email"
       class="user-profile-btn"
       type="button"
     >
@@ -77,12 +81,12 @@ exports[`test UserInfo should render correctly in mobile 1`] = `
           style="width: 40px; height: 40px; font-size: 20px;"
         >
           <img
-            alt="avatar"
+            alt=""
             src="mock-avatar"
           />
         </span>
         <div
-          class="ant-flex css-dev-only-do-not-override-hash ant-flex-align-start ant-flex-justify-center ant-flex-vertical"
+          class="text ant-flex css-dev-only-do-not-override-hash ant-flex-align-start ant-flex-justify-center ant-flex-vertical"
         >
           <div
             class="nickname"
