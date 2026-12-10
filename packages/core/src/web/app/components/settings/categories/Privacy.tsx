@@ -19,11 +19,13 @@ function Privacy(): React.JSX.Element {
     <>
       <SettingSwitch
         checked={getConfig('enable-sentry')}
+        description={lang.settings.share_with_flux_description}
         id="set-sentry"
         label={lang.settings.share_with_flux}
         onChange={(e) => setConfig('enable-sentry', e)}
       />
       <SettingSelect
+        description={lang.error_report.setting_description}
         id="set-error-report-upload"
         label={lang.error_report.setting_label}
         onChange={(value) => setConfig('error-report-upload', value)}

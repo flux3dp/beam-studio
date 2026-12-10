@@ -1786,6 +1786,7 @@ const lang: ILang = {
     prompt_message: '發生錯誤時是否一律自動傳送診斷資料？您隨時可以在「偏好設定」>「隱私權」中更改。',
     sent: '感謝您！診斷資料已傳送。',
     sent_automatically: '診斷資料已自動傳送給 FLUX。',
+    setting_description: '出現與機器、連線或匯出／匯入相關的錯誤訊息時，傳送已移除個人資料的診斷報告給 FLUX，內容包括系統資訊、Beam Studio 的日誌，以及已連線機器的日誌。設計檔只有在您於錯誤訊息中勾選時才會傳送。',
     setting_label: '錯誤報告上傳',
   },
   find_in_beam_studio: {
@@ -3873,6 +3874,7 @@ const lang: ILang = {
     reset_now: '重設 Beam Studio',
     segmented_engraving: '分段雕刻',
     share_with_flux: '分享 Beam Studio 分析',
+    share_with_flux_description: '透過錯誤追蹤服務 Sentry，將 Beam Studio 的錯誤報告，以及偵測到的機器型號、識別碼與韌體版本傳送給 FLUX。下次啟動 Beam Studio 時生效。',
     show_banners: '顯示首頁橫幅',
     simplify_clipper_path: '曲線錨點最佳化',
     simplify_clipper_path_description: '減少產生偏移路徑時使用的錨點。',

@@ -8,6 +8,7 @@ exports[`should render correctly 1`] = `
     label:
     Share Beam Studio Analytics
     url:
+    description:Sends error reports from Beam Studio, and the model, ID and firmware version of machines it finds, to FLUX through the error-tracking service Sentry. Takes effect the next time Beam Studio starts.
     checked:
     true
     disabled:
@@ -26,6 +27,7 @@ exports[`should render correctly 1`] = `
     label:
     Error Report Upload
     url:
+    description:When an error message about the machine, its connection, or an export or import appears, sends FLUX a diagnostic report with personal data removed: system details, Beam Studio's logs and, when a machine is connected, its log. A design file is sent only if you tick that option in the error message.
     options:
     [{"label":"Always send","value":"always"},{"label":"Ask each time","value":"ask"},{"label":"Never send","value":"never"}]
     <input
