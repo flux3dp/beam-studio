@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { QuestionCircleOutlined, SettingFilled, WarningOutlined } from '@ant-design/icons';
-import { Checkbox, ConfigProvider, Segmented, Switch, Tooltip } from 'antd';
+import { Button, Checkbox, ConfigProvider, Popover, Segmented, Switch, Tooltip } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 import { useShallow } from 'zustand/shallow';
 
@@ -26,7 +27,8 @@ import {
 import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import { defaultEngraveDpiOptions, dpiValueMap } from '@core/app/constants/resolutions';
 import type { AnnotatedWorkareaModel, ModelAnnotation } from '@core/app/constants/workarea-constants';
-import { getWorkarea, workareaOptions } from '@core/app/constants/workarea-constants';
+import { getWorkarea, workareaConstants, workareaOptions } from '@core/app/constants/workarea-constants';
+import AlertIcons from '@core/app/icons/alerts/AlertIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
@@ -35,6 +37,9 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { useStorageStore } from '@core/app/stores/storageStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
+import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import type { WorkareaBoundary, WorkareaDocumentState } from '@core/app/svgedit/workarea';
+import workareaManager, { getWorkareaBoundary } from '@core/app/svgedit/workarea';
 import Select from '@core/app/widgets/AntdSelect';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
@@ -76,15 +81,77 @@ const getPromarkLaserOptions = () =>
     )
     .flat();
 
+// layer children that are not artwork
+const nonDrawableTags = new Set([
+  'clipPath',
+  'defs',
+  'desc',
+  'filter',
+  'linearGradient',
+  'marker',
+  'mask',
+  'metadata',
+  'pattern',
+  'radialGradient',
+  'style',
+  'symbol',
+  'title',
+]);
+
+/**
+ * Counts the top-level objects of visible layers that have a part inside the old work area which
+ * falls outside the new one. `unmeasured` is set when an object's bounds cannot be read.
+ */
+const countObjectsLeavingWorkarea = (
+  oldBoundary: WorkareaBoundary,
+  newBoundary: WorkareaBoundary,
+): { count: number; unmeasured: boolean } => {
+  let count = 0;
+  let unmeasured = false;
+
+  layerManager.getAllLayers().forEach((layer) => {
+    if (!layer.isVisible()) return;
+
+    Array.from(layer.getGroup().children).forEach((elem) => {
+      if (nonDrawableTags.has(elem.tagName)) return;
+
+      const bbox = getBBox(elem as SVGElement, { ignoreRotation: false });
+
+      if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) {
+        unmeasured = true;
+
+        return;
+      }
+
+      // the part of the object inside the current work area
+      const minX = Math.max(bbox.x, oldBoundary.minX);
+      const minY = Math.max(bbox.y, oldBoundary.minY);
+      const maxX = Math.min(bbox.x + bbox.width, oldBoundary.maxX);
+      const maxY = Math.min(bbox.y + bbox.height, oldBoundary.maxY);
+
+      if (minX > maxX || minY > maxY) return;
+
+      // touching the new edge counts as inside
+      if (minX < newBoundary.minX || minY < newBoundary.minY || maxX > newBoundary.maxX || maxY > newBoundary.maxY) {
+        count += 1;
+      }
+    });
+  });
+
+  return { count, unmeasured };
+};
+
 interface Props {
   unmount: () => void;
 }
 
 const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   const {
+    alert: tAlert,
     beambox: { document_panel: tDocument },
     device: tDevice,
     global: tGlobal,
+    pass_through: tPassThrough,
     resolution: tResolution,
   } = useI18n();
   const {
@@ -128,6 +195,9 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   const [enable4C, setEnable4C] = useState(!!useDocumentStore.getState()['enable-4c']);
   const [enable1064, setEnable1064] = useState(!!useDocumentStore.getState()['enable-1064']);
   const lastPassthroughMode = useRef<'auto' | 'manual' | null>(null);
+  const savingRef = useRef(false);
+  const [autoShrinkHelpOpen, setAutoShrinkHelpOpen] = useState(false);
+  const autoShrinkHelpRef = useRef<HTMLButtonElement>(null);
   const workareaObj = useMemo(() => getWorkarea(workarea), [workarea]);
   const pmWorkareaOptions = useMemo(() => getPromarkWorkareaOptions(pmInfo.laserType), [pmInfo.laserType]);
   const wattsOptions = useMemo(() => {
@@ -137,7 +207,36 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   }, [workarea]);
   const [watt, setWatt] = useState(useCanvasStore.getState().watt);
   const isInch = useStorageStore((state) => state.isInch);
-  const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(() => {
+  const prefDpi = useGlobalPreferenceStore((state) => state.engrave_dpi);
+  // the nominal size of every fixed-size model, shown next to its name; Promark sizes are chosen separately
+  const modelOptions = useMemo(
+    () =>
+      workareaOptions.map((option) => {
+        const { workarea: model } = decodeWorkareaAnnotation(option.value);
+        const constants = workareaConstants[model];
+
+        if (!constants || constants.dimensionCustomizable) return option;
+
+        const toDisplay = (value: number) => (isInch ? units.convertUnit(value, 'inch', 'mm', 2) : value);
+        const dimensions = sprintf(tDocument.model_dimensions, {
+          height: toDisplay(constants.height),
+          unit: isInch ? 'in' : 'mm',
+          width: toDisplay(constants.width),
+        });
+
+        return {
+          ...option,
+          label: (
+            <span className={styles['model-label']}>
+              <span>{option.label}</span> <span>{dimensions}</span>
+            </span>
+          ),
+          title: `${option.label} ${dimensions}`,
+        };
+      }),
+    [isInch, tDocument.model_dimensions],
+  );
+  const [initialDpi] = useState<'mixed' | EngraveDpiOption>(() => {
     const defaultDpi = defaultEngraveDpiOptions[0];
     const getDpiFromGroups = (groups: Element[]) => {
       const dpiValues = new Set(groups.map((g) => getData(g, 'dpi') as EngraveDpiOption).filter(Boolean));
@@ -151,6 +250,9 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
 
     return getDpiFromGroups(layerManager.getAllLayers().map((l) => l.getGroup()));
   });
+  const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(initialDpi);
+  // a document opened with mixed layer resolutions keeps Mixed selectable, so a pick can be undone
+  const openedMixed = initialDpi === 'mixed';
 
   const dpiOptions = useMemo(() => {
     const options = (workareaObj.engraveDpiOptions ?? defaultEngraveDpiOptions).map((value) => ({
@@ -158,12 +260,15 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
       value,
     }));
 
-    if (dpiValue === 'mixed') {
+    if (openedMixed) {
       options.push({ label: tResolution.values.mixed, value: 'mixed' as any });
     }
 
     return options;
-  }, [workareaObj.engraveDpiOptions, dpiValue, tResolution.values]);
+  }, [workareaObj.engraveDpiOptions, openedMixed, tResolution.values]);
+
+  // saving a single resolution also becomes the default for new layers (engrave_dpi preference)
+  const showDpiDefaultHint = dpiValue !== 'mixed' && dpiValue !== prefDpi;
 
   const {
     autoFeederHeight,
@@ -286,6 +391,60 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   }, [enable1064]);
 
   const minHeight = useMemo(() => workareaObj.displayHeight ?? workareaObj.height, [workareaObj]);
+
+  /** the document values that size the work area, as handleSave would write them */
+  const getDraftWorkareaState = (): WorkareaDocumentState => {
+    const origState = useDocumentStore.getState();
+    const newPassThrough = Boolean(showPassThrough && passThrough);
+    const newAutoFeeder = Boolean(showAutoFeeder && autoFeeder);
+    let passThroughHeight = origState['pass-through-height'];
+    let autoFeederHeight = origState['auto-feeder-height'];
+
+    if (newPassThrough && (!passThroughHeight || passThroughHeight < minHeight)) passThroughHeight = minHeight;
+
+    if (newAutoFeeder) {
+      if (!autoFeederHeight || autoFeederHeight < minHeight) autoFeederHeight = minHeight;
+      else if (autoFeederHeight > addOnInfo.autoFeeder!.maxHeight) autoFeederHeight = addOnInfo.autoFeeder!.maxHeight;
+    }
+
+    return {
+      'auto-feeder': newAutoFeeder,
+      'auto-feeder-height': autoFeederHeight,
+      borderless: Boolean(addOnInfo.openBottom && borderless),
+      'customized-dimension': workareaObj.dimensionCustomizable
+        ? { ...origState['customized-dimension'], [workarea]: customDimension[workarea] }
+        : origState['customized-dimension'],
+      'extend-rotary-workarea': origState['extend-rotary-workarea'],
+      'pass-through': newPassThrough,
+      'pass-through-height': passThroughHeight,
+      rotary_mode: rotaryMode,
+    };
+  };
+
+  /** the paragraph warning that artwork will end up outside a smaller work area, if any */
+  const getWorkareaReview = (): null | string => {
+    const oldBoundary = workareaManager.boundary;
+    const newBoundary = getWorkareaBoundary(workarea, getDraftWorkareaState());
+
+    if (
+      newBoundary.minX <= oldBoundary.minX &&
+      newBoundary.minY <= oldBoundary.minY &&
+      newBoundary.maxX >= oldBoundary.maxX &&
+      newBoundary.maxY >= oldBoundary.maxY
+    ) {
+      return null;
+    }
+
+    const { count, unmeasured } = countObjectsLeavingWorkarea(oldBoundary, newBoundary);
+    const encodedWorkarea = encodeWorkareaAnnotation(workarea, workareaAnnotation);
+    const model = workareaOptions.find(({ value }) => value === encodedWorkarea)?.label ?? workareaObj.label;
+
+    if (count > 0) return sprintf(tDocument.notification.outsideWorkarea, { count, model });
+
+    if (unmeasured) return sprintf(tDocument.notification.unmeasuredWorkarea, { model });
+
+    return null;
+  };
 
   /** @returns whether the settings were saved — false when a prompt along the way was cancelled */
   const handleSave = async (): Promise<boolean> => {
@@ -514,16 +673,26 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
             />
             <div className={classNames(styles.sub)}>
               <div className={classNames(styles.desc, autoFeeder ? styles.left : styles.right)}>
-                {autoFeeder
-                  ? `Y: ${lengthDisplay(Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight))}, ${tDocument.scale}: ${autoFeederScale}`
-                  : `Y: ${lengthDisplay(Math.max(passThroughHeight ?? minHeight, minHeight))}`}
-                <SettingFilled
+                {`${tPassThrough.object_length}: `}
+                <span className={styles.value}>
+                  {autoFeeder
+                    ? lengthDisplay(
+                        Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight),
+                      )
+                    : lengthDisplay(Math.max(passThroughHeight ?? minHeight, minHeight))}
+                </span>
+                {autoFeeder && `, ${tDocument.scale}: ${autoFeederScale}`}
+                <Button
+                  aria-label={tPassThrough.title}
                   className={styles.icon}
+                  icon={<SettingFilled />}
                   onClick={() =>
                     autoFeeder
                       ? showPassthroughSettings({ workarea })
                       : showPassthroughSettings({ isManualMode: true, workarea })
                   }
+                  size="small"
+                  type="text"
                 />
               </div>
             </div>
@@ -556,29 +725,79 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
         okText={tGlobal.save}
         onCancel={unmount}
         onOk={async () => {
-          if (
-            origWorkarea !== workarea &&
-            modelsWithModules.has(origWorkarea) &&
-            !modelsWithModules.has(workarea) &&
-            hasModuleLayer(Array.from(printingModules))
-          ) {
-            const res = await new Promise((resolve) => {
-              alertCaller.popUp({
-                buttonType: alertConstants.CONFIRM_CANCEL,
-                id: 'save-document-settings',
-                message: tDocument.notification.changeFromPrintingWorkareaTitle,
-                messageIcon: 'notice',
-                onCancel: () => resolve(false),
-                onConfirm: () => resolve(true),
+          // a second Save while a prompt or the save itself is pending is ignored
+          if (savingRef.current) return;
+
+          savingRef.current = true;
+          try {
+            if (
+              origWorkarea !== workarea &&
+              modelsWithModules.has(origWorkarea) &&
+              !modelsWithModules.has(workarea) &&
+              hasModuleLayer(Array.from(printingModules))
+            ) {
+              const res = await new Promise((resolve) => {
+                alertCaller.popUp({
+                  buttonType: alertConstants.CONFIRM_CANCEL,
+                  id: 'save-document-settings',
+                  message: tDocument.notification.changeFromPrintingWorkareaTitle,
+                  messageIcon: 'notice',
+                  onCancel: () => resolve(false),
+                  onConfirm: () => resolve(true),
+                });
               });
-            });
 
-            if (!res) return;
+              if (!res) return;
+            }
+
+            // changes the save would make without the user seeing them in the dialog; reviewed in one
+            // confirmation. Switching inner engraving starts a new document and has its own prompt
+            const modeChanging =
+              Boolean(supportsInnerEngraving && innerEngraving) !==
+              Boolean(useDocumentStore.getState()['inner-engraving']);
+            const reviewParagraphs: string[] = [];
+            const workareaReview = modeChanging ? null : getWorkareaReview();
+
+            if (workareaReview) reviewParagraphs.push(workareaReview);
+
+            if (!modeChanging && openedMixed && dpiValue !== 'mixed') {
+              reviewParagraphs.push(
+                sprintf(tDocument.notification.replaceLayerResolutions, {
+                  count: layerManager.getAllLayers().length,
+                  dpi: dpiValueMap[dpiValue],
+                }),
+              );
+            }
+
+            if (reviewParagraphs.length > 0) {
+              const confirmed = await new Promise<boolean>((resolve) => {
+                alertCaller.popUp({
+                  buttons: [
+                    { autoFocus: true, isDismiss: true, label: tGlobal.cancel, onClick: () => resolve(false) },
+                    { label: tGlobal.save, onClick: () => resolve(true), type: 'primary' },
+                  ],
+                  caption: tDocument.notification.reviewChanges,
+                  id: 'document-settings-review',
+                  message: (
+                    <>
+                      {reviewParagraphs.map((paragraph) => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
+                    </>
+                  ),
+                  messageIcon: 'notice',
+                });
+              });
+
+              if (!confirmed) return;
+            }
+
+            // awaited: turning inner engraving on or off starts a new document, and cancelling that
+            // save prompt has to leave the dialog open with everything untouched
+            if (await handleSave()) unmount();
+          } finally {
+            savingRef.current = false;
           }
-
-          // awaited: turning inner engraving on or off starts a new document, and cancelling that
-          // save prompt has to leave the dialog open with everything untouched
-          if (await handleSave()) unmount();
         }}
         open
         scrollableContent
@@ -592,10 +811,11 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                 {tDocument.machine}
               </label>
               <Select
-                className={styles.control}
+                className={classNames(styles.control, styles['model-select'])}
                 id="workareaSelect"
                 onChange={onWorkareaChange}
-                options={workareaOptions}
+                options={modelOptions}
+                popupClassName={styles['model-select-popup']}
                 value={encodeWorkareaAnnotation(workarea, workareaAnnotation)}
                 variant="outlined"
               />
@@ -654,11 +874,12 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                 />
               </div>
             )}
-            <div className={styles.row}>
+            <div className={classNames(styles.row, styles.wrap)}>
               <label className={styles.title} htmlFor="dpi-select">
                 {tDocument.resolution_all_layers}
               </label>
               <Select
+                aria-describedby={showDpiDefaultHint ? 'dpi-default-hint' : undefined}
                 className={styles.control}
                 id="dpi-select"
                 onChange={(val) => setDpiValue(val)}
@@ -666,17 +887,66 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                 value={dpiValue}
                 variant="outlined"
               />
+              <div aria-live="polite" className={styles['hint-container']}>
+                {showDpiDefaultHint && (
+                  <div className={styles.hint} id="dpi-default-hint">
+                    {tDocument.resolution_default_hint}
+                  </div>
+                )}
+              </div>
             </div>
             {!isPromark && (
               <div className={styles.row}>
                 <div className={styles.title}>
                   <label htmlFor="autoShrink">{tDocument.auto_shrink}</label>
-                  <Tooltip title={tDocument.auto_shrink_tooltip}>
-                    <QuestionCircleOutlined
-                      className={styles.icon}
-                      onClick={() => browser.open(tDocument.auto_shrink_url)}
+                  <Popover
+                    content={
+                      <div
+                        className={styles['help-popover']}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Escape') return;
+
+                          // close only the help, not Document Settings
+                          e.stopPropagation();
+                          setAutoShrinkHelpOpen(false);
+                          autoShrinkHelpRef.current?.focus();
+                        }}
+                      >
+                        <p>
+                          {workareaObj.autoShrink ? tDocument.auto_shrink_tooltip : tDocument.auto_shrink_unavailable}
+                        </p>
+                        <Button
+                          className={styles['learn-more']}
+                          onClick={() => browser.open(tDocument.auto_shrink_url)}
+                          type="link"
+                        >
+                          {tAlert.learn_more}
+                          <AlertIcons.ExtLink />
+                        </Button>
+                      </div>
+                    }
+                    // rendered next to the button so Learn More is the next tab stop
+                    getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
+                    onOpenChange={setAutoShrinkHelpOpen}
+                    open={autoShrinkHelpOpen}
+                    trigger="click"
+                  >
+                    <Button
+                      aria-expanded={autoShrinkHelpOpen}
+                      aria-label={tDocument.auto_shrink_help}
+                      className={styles['help-button']}
+                      icon={<QuestionCircleOutlined />}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Escape' || !autoShrinkHelpOpen) return;
+
+                        e.stopPropagation();
+                        setAutoShrinkHelpOpen(false);
+                      }}
+                      ref={autoShrinkHelpRef}
+                      size="small"
+                      type="text"
                     />
-                  </Tooltip>
+                  </Popover>
                 </div>
                 <div className={styles.control}>
                   <Switch checked={autoShrink} id="autoShrink" onChange={setAutoShrink} />
@@ -701,9 +971,14 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                     <div className={styles.row}>
                       <div className={styles.title}>
                         <label htmlFor="start_button">{tDocument.start_work_button}</label>
-                        <QuestionCircleOutlined
-                          className={styles.icon}
+                        <Button
+                          aria-label={tDocument.execute_button_guide}
+                          className={styles['help-button']}
+                          icon={<AlertIcons.ExtLink />}
                           onClick={() => browser.open(tDocument.frame_before_start_url)}
+                          role="link"
+                          size="small"
+                          type="link"
                         />
                       </div>
                       <div className={styles.control}>

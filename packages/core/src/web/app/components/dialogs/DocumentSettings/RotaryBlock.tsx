@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import React, { memo } from 'react';
 
 import { SettingFilled } from '@ant-design/icons';
-import { Segmented, Switch } from 'antd';
+import { Button, Segmented, Switch } from 'antd';
 import classNames from 'classnames';
 import { useShallow } from 'zustand/shallow';
 
@@ -46,6 +46,10 @@ const RotaryBlock = memo(
     const {
       beambox: { document_panel: tDocument },
       global: tGlobal,
+      rotary_settings: tRotarySettings,
+      topbar: {
+        menu: { rotary_setup: tRotarySetup },
+      },
     } = useI18n();
     const { chunkDiameter, rotaryScale } = useDocumentStore(
       useShallow((state) => ({
@@ -56,14 +60,18 @@ const RotaryBlock = memo(
 
     const renderRotarySettingsIcon = () => {
       return (
-        <SettingFilled
+        <Button
+          aria-label={tRotarySetup}
           className={styles.icon}
+          icon={<SettingFilled />}
           onClick={() =>
             showRotarySettings({ rotaryMode, rotaryType, workarea }, () => {
               setRotaryMode(useDocumentStore.getState().rotary_mode);
               setRotaryType(useDocumentStore.getState()['rotary-type']);
             })
           }
+          size="small"
+          type="text"
         />
       );
     };
@@ -111,9 +119,15 @@ const RotaryBlock = memo(
                   <div
                     className={classNames(styles.desc, rotaryType === RotaryType.Chuck ? styles.right : styles.left)}
                   >
-                    {rotaryType === RotaryType.Chuck
-                      ? `Φ: ${lengthDisplay(chunkDiameter)}, ${tDocument.scale}: ${rotaryScale}`
-                      : `${tDocument.scale}: ${rotaryScale}`}
+                    {rotaryType === RotaryType.Chuck ? (
+                      <>
+                        {`${tRotarySettings.object_diameter}: `}
+                        <span className={styles.value}>{lengthDisplay(chunkDiameter)}</span>
+                        {`, ${tDocument.scale}: ${rotaryScale}`}
+                      </>
+                    ) : (
+                      `${tDocument.scale}: ${rotaryScale}`
+                    )}
                     {renderRotarySettingsIcon()}
                   </div>
                 </div>
