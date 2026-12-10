@@ -10,10 +10,13 @@ exports[`test SearchBar should render search bar and handle search correctly 1`]
         class="ant-input-affix-wrapper ant-input-affix-wrapper-focused ant-input-affix-wrapper-sm css-dev-only-do-not-override-hash ant-input-outlined search-input"
       >
         <input
+          aria-describedby="element-panel-search-hints"
+          aria-label="Search"
           class="ant-input ant-input-sm css-dev-only-do-not-override-hash"
           id="element-panel-search-input"
           maxlength="50"
-          placeholder="Search in English, e.g. flower"
+          placeholder="Category name or English keyword"
+          tabindex="-1"
           type="search"
           value=""
         />
@@ -49,6 +52,7 @@ exports[`test SearchBar should render search bar and handle search correctly 1`]
         </span>
       </span>
       <button
+        aria-label="Search"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-circle ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-icon-only search-button"
         type="button"
       >

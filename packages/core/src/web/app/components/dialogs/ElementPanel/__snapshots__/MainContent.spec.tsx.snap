@@ -78,20 +78,31 @@ exports[`test MainContent should render history correctly 1`] = `
         >
           Recently Used
         </div>
-        <builtin-element
-          maintype="basic"
-          path="icon-circle"
-        />
-        <np-element
-          icon="[object Object]"
-        />
-        <builtin-element
-          maintype="decor"
-          path="i_circular-1"
-        />
-        <np-element
-          icon="[object Object]"
-        />
+        <div
+          aria-label="Recently Used"
+          class="tile-grid"
+          role="grid"
+        >
+          <div
+            class="tile-row"
+            role="row"
+          >
+            <builtin-element
+              maintype="basic"
+              path="icon-circle"
+            />
+            <np-element
+              icon="[object Object]"
+            />
+            <builtin-element
+              maintype="decor"
+              path="i_circular-1"
+            />
+            <np-element
+              icon="[object Object]"
+            />
+          </div>
+        </div>
         <grid-content
           content="[object Object]"
         />
@@ -118,9 +129,10 @@ exports[`test MainContent should render search hint correctly 1`] = `
     >
       <ul
         class="hints"
+        id="element-panel-search-hints"
       >
         <li>
-          Only English letters, numbers, commas, and spaces are allowed.
+          Enter a full category name to find built-in icons, or search by English keyword.
         </li>
         <li>
           Examples:
@@ -206,9 +218,10 @@ exports[`test MainContent should render search hint correctly when no result 1`]
     >
       <ul
         class="hints"
+        id="element-panel-search-hints"
       >
         <li>
-          Only English letters, numbers, commas, and spaces are allowed.
+          Enter a full category name to find built-in icons, or search by English keyword.
         </li>
         <li>
           Examples:
@@ -217,6 +230,7 @@ exports[`test MainContent should render search hint correctly when no result 1`]
       </ul>
       <div
         class="empty"
+        role="status"
       >
         No results for "search". Try a different keyword.
       </div>

@@ -312,6 +312,7 @@ export interface ILang {
       workarea: string;
     };
     elements_panel: {
+      added_to_canvas: string;
       animals: string;
       arrow: string;
       avatar: string;
@@ -334,6 +335,8 @@ export interface ILang {
       hammer_wrench: string;
       heart: string;
       holidays: string;
+      icon_by_id: string;
+      icon_with_context: string;
       insect: string;
       kitchen_tools: string;
       label: string;
@@ -348,6 +351,7 @@ export interface ILang {
       recently_used: string;
       ribbon: string;
       sea: string;
+      search_category_empty: string;
       search_examples: string;
       search_invalid_characters: string;
       search_no_results: string;
@@ -355,6 +359,13 @@ export interface ILang {
       search_placeholder: string;
       search_with_english: string;
       shape: string;
+      shape_names: {
+        hexagon: string;
+        octagon: string;
+        pentagon: string;
+        rounded_square: string;
+        triangle: string;
+      };
       sign_in: string;
       speech: string;
       student: string;
@@ -364,6 +375,7 @@ export interface ILang {
       title: string;
       tools: string;
       valentines: string;
+      variant_name: string;
       weather: string;
       Xmas: string;
       zodiac: string;

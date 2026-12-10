@@ -183,3 +183,32 @@ describe('UndoManager and the fresh document', () => {
     expect(isFreshDocument()).toBe(false);
   });
 });
+
+describe('UndoManager.getLastCommand and getRevision', () => {
+  test('track the latest step and every change of the history', () => {
+    const undoManager = new UndoManager();
+    const first = new history.BatchCommand('first');
+    const second = new history.BatchCommand('second');
+
+    expect(undoManager.getLastCommand()).toBeNull();
+
+    const start = undoManager.getRevision();
+
+    undoManager.addCommandToHistory(first);
+    undoManager.addCommandToHistory(second);
+    expect(undoManager.getLastCommand()).toBe(second);
+    expect(undoManager.getRevision()).toBe(start + 2);
+
+    undoManager.undo();
+    expect(undoManager.getLastCommand()).toBe(first);
+
+    undoManager.redo();
+    // the same step is last again, but the history moved twice
+    expect(undoManager.getLastCommand()).toBe(second);
+    expect(undoManager.getRevision()).toBe(start + 4);
+
+    undoManager.resetUndoStack();
+    expect(undoManager.getLastCommand()).toBeNull();
+    expect(undoManager.getRevision()).toBe(start + 5);
+  });
+});

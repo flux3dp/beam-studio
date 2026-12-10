@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import React, { use } from 'react';
 
+import { CloseOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
 import classNames from 'classnames';
 
 import { ContentType } from '@core/app/constants/element-panel-constants';
@@ -23,8 +25,9 @@ interface ElementPanelContentProps {
 }
 
 const ElementPanelContent = ({ drawerPlacement, getDrawerContainer }: ElementPanelContentProps): ReactNode => {
-  const { allTypes, contentType, onClose, open } = use(ElementPanelContext);
-  const lang = useI18n().beambox.elements_panel;
+  const { addedCount, allTypes, contentType, onClose, open } = use(ElementPanelContext);
+  const t = useI18n();
+  const lang = t.beambox.elements_panel;
   const isMobile = useIsMobile();
   const anchors = [0, window.innerHeight - layoutConstants.menubarHeight];
 
@@ -66,9 +69,21 @@ const ElementPanelContent = ({ drawerPlacement, getDrawerContainer }: ElementPan
           <BackButton />
           <MainTypeSelector />
           <SearchBar />
+          <Button
+            aria-label={t.alert.close}
+            className={styles['close-button']}
+            icon={<CloseOutlined />}
+            onClick={onClose}
+            shape="circle"
+            type="text"
+          />
         </div>
       }
     >
+      <div aria-live="polite" className={styles['visually-hidden']} role="status">
+        {/* the trailing no-break space alternates so a repeated insert is announced again */}
+        {addedCount > 0 ? `${lang.added_to_canvas}${addedCount % 2 ? '' : '\u00A0'}` : ''}
+      </div>
       <MainContent types={allTypes} />
     </Drawer>
   );
