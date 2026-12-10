@@ -5,6 +5,8 @@ import type { RenderWrapper } from '@core/app/components/dialogs/camera/common/t
 import PromarkCalibration from '@core/app/components/dialogs/camera/PromarkCalibration';
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import { getSerial } from '@core/helpers/device/promark/promark-info';
+import { checklistKeyOf } from '@core/helpers/machineChecklist/identity';
+import { getTaskRevision, recordTaskResult, rememberMachine } from '@core/helpers/machineChecklist/progress';
 import deviceMaster from '@core/helpers/device-master';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -25,13 +27,40 @@ export default function InitCameraCalibration(): React.JSX.Element {
     popDialogById('loading-window');
   }, []);
 
-  const onClose = useCallback((completed?: boolean) => {
-    if (completed) {
-      completeSetup(useInitializeMachineStore.getState().wasFirstRun);
-    } else {
-      window.history.back();
+  // what the machine checklist knew when calibration started: a decision made meanwhile wins
+  const checklistRevision = useMemo(() => {
+    const key = checklistKeyOf({ serial, uuid: '' });
+
+    try {
+      return key ? getTaskRevision(key, 'camera-basic') : 0;
+    } catch {
+      return 0;
     }
-  }, []);
+  }, [serial]);
+
+  const onClose = useCallback(
+    (completed?: boolean) => {
+      if (completed) {
+        // a positive result for this serial also ticks its checklist row; failing to save that never strands setup
+        try {
+          const key = checklistKeyOf({ serial, uuid: '' });
+          const info = deviceMaster.currentDevice?.info;
+
+          // name and model, so the list reads before the machine is next in reach
+          if (info?.serial === serial) rememberMachine(info);
+
+          if (key) recordTaskResult(key, 'camera-basic', checklistRevision, 'calibration-result');
+        } catch (error) {
+          console.error('Failed to record the setup calibration in the machine checklist', error);
+        }
+
+        completeSetup(useInitializeMachineStore.getState().wasFirstRun);
+      } else {
+        window.history.back();
+      }
+    },
+    [serial, checklistRevision],
+  );
 
   const renderWrapper: RenderWrapper = useCallback(
     ({ buttons, content, media, title }) => (
