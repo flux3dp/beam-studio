@@ -16,6 +16,23 @@ $messages-area-bg: #daedff;
   }
 }
 
+.model-row {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 4px 12px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: start;
+  background: #e9eff4;
+  color: variables.$tertiary-gray;
+
+  @media (prefers-color-scheme: dark) {
+    background: #1c2028;
+    color: #e0e0e0;
+  }
+}
+
 .chat-viewport {
   position: relative;
   flex: 1 1 auto;
@@ -150,6 +167,7 @@ $messages-area-bg: #daedff;
       height: 100%;
     }
 
+    .model-row,
     .status-layer.overlay,
     .status-layer.offline-row {
       background: #f0f2f4;

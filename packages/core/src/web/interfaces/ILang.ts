@@ -1037,6 +1037,8 @@ export interface ILang {
     connecting: string;
     disclaimer: string;
     frame_title: string;
+    general_help: string;
+    help_for_model: string;
     offline: string;
   };
   boxgen: {

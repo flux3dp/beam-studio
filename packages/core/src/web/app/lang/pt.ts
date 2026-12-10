@@ -1035,6 +1035,8 @@ const lang: ILang = {
     connecting: 'Connecting to Beamy…',
     disclaimer: 'O Beamy pode cometer erros. Confira as informações importantes.',
     frame_title: 'Beamy AI assistant',
+    general_help: 'General FLUX product help',
+    help_for_model: 'Help for %s',
     offline: 'You’re offline. Reconnect to use Beamy.',
   },
   boxgen: {

@@ -1,10 +1,13 @@
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { ExportOutlined } from '@ant-design/icons';
 import { Button, Spin } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match, P } from 'ts-pattern';
 
+import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
+import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { isAtPage } from '@core/helpers/hashHelper';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import useI18n from '@core/helpers/useI18n';
@@ -24,16 +27,22 @@ const UnmemorizedChat = () => {
   const lang = useI18n();
   const { alert: tAlert, beamy: t } = lang;
   const workarea = useWorkarea();
-  const url = match(workarea)
-    .with('fbm1', () => 'bPvkL6zLs0RnJUm9') // beamo
-    .with(P.union('fbb1b', 'fbb1p'), () => 'N05117vn4lNB5WJk') // Beambox, Beambox Pro
-    .with('fbb2', () => 'MmX2ialzth55uAjH') // Beambox II
-    .with('fhexa1', () => '18ssC0u14uPrRxHJ') // HEXA
-    .with('fpm1', () => 'FtMMdyuoqCoKlnw1') // Promark
-    .with('ado1', () => 'bG66TKuYtJ52GLGP') // Ador
-    .with('fhx2rf', () => '2yqEuvNfpGCz0RcH') // HEXA RF
-    .with('fbm2', () => 'zvqEXpnWDXEBR4wr') // Beamo II
-    .otherwise(() => 'bNnVJgi3N9b7X4KV'); // Universal
+  // Bot id and the machine family it answers for; label is null for the universal bot
+  const { botId, label } = match<WorkAreaModel, { botId: string; label: null | string }>(workarea)
+    .with('fbm1', () => ({ botId: 'bPvkL6zLs0RnJUm9', label: getWorkarea('fbm1').label })) // beamo
+    .with(P.union('fbb1b', 'fbb1p'), () => ({
+      botId: 'N05117vn4lNB5WJk',
+      label: `${getWorkarea('fbb1b').label} / ${getWorkarea('fbb1p').label}`,
+    })) // Beambox, Beambox Pro
+    .with('fbb2', () => ({ botId: 'MmX2ialzth55uAjH', label: getWorkarea('fbb2').label })) // Beambox II
+    .with('fhexa1', () => ({ botId: '18ssC0u14uPrRxHJ', label: getWorkarea('fhexa1').label })) // HEXA
+    .with('fpm1', () => ({ botId: 'FtMMdyuoqCoKlnw1', label: getWorkarea('fpm1').label })) // Promark
+    .with('ado1', () => ({ botId: 'bG66TKuYtJ52GLGP', label: getWorkarea('ado1').label })) // Ador
+    .with('fhx2rf', () => ({ botId: '2yqEuvNfpGCz0RcH', label: getWorkarea('fhx2rf').label })) // HEXA RF
+    .with('fbm2', () => ({ botId: 'zvqEXpnWDXEBR4wr', label: getWorkarea('fbm2').label })) // Beamo II
+    .otherwise(() => ({ botId: 'bNnVJgi3N9b7X4KV', label: null })); // Universal
+  const url = `https://udify.app/chatbot/${botId}`;
+  const scopeId = useId();
   const inWelcomePage = useMemo(() => isAtPage('welcome'), []);
 
   // Each attempt is a fresh navigation of the frame (used as the iframe key)
@@ -130,14 +139,18 @@ const UnmemorizedChat = () => {
 
   return (
     <div className={classNames(styles['chat-container'], { [styles['welcome-page']]: inWelcomePage })}>
+      <div className={styles['model-row']} id={scopeId}>
+        {label ? sprintf(t.help_for_model, label) : t.general_help}
+      </div>
       <div className={styles['chat-viewport']}>
         <iframe
+          aria-describedby={scopeId}
           className={styles['chat-iframe']}
           id="beamy-chat"
           key={attempt}
           onLoad={() => handleLoad(attempt)}
           ref={iframeRef}
-          src={`https://udify.app/chatbot/${url}`}
+          src={url}
           tabIndex={isPending ? -1 : undefined}
           title={t.frame_title}
         />

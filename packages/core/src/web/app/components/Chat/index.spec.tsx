@@ -53,6 +53,69 @@ describe('test Chat', () => {
     expect(viewport.nextElementSibling).toBe(disclaimerRow);
   });
 
+  describe('model row', () => {
+    // A tiny external store so the workarea can change while the chat stays mounted
+    let workarea = 'fbm1';
+    const listeners = new Set<() => void>();
+    const setWorkarea = (value: string) => {
+      workarea = value;
+      act(() => listeners.forEach((listener) => listener()));
+    };
+
+    beforeEach(() => {
+      listeners.clear();
+      mockUseWorkarea.mockImplementation(() =>
+        React.useSyncExternalStore(
+          (listener) => {
+            listeners.add(listener);
+
+            return () => listeners.delete(listener);
+          },
+          () => workarea,
+        ),
+      );
+    });
+
+    it('should name the machine family above the chat and describe the frame with it', () => {
+      workarea = 'fbb2';
+
+      const { container, getByText } = render(<Chat />);
+      const row = getByText('Help for Beambox II');
+
+      expect(row.nextElementSibling).toBe(container.querySelector('.chat-viewport'));
+      expect(getFrame(container)).toHaveAttribute('aria-describedby', row.id);
+      expect(getFrame(container)).toHaveAttribute('src', 'https://udify.app/chatbot/MmX2ialzth55uAjH');
+    });
+
+    it('should keep the frame when switching between workareas of the same bot', () => {
+      workarea = 'fbb1b';
+
+      const { container, getByText } = render(<Chat />);
+      const frame = getFrame(container);
+
+      expect(getByText('Help for Beambox / Beambox Pro')).toBeInTheDocument();
+
+      setWorkarea('fbb1p');
+      expect(getByText('Help for Beambox / Beambox Pro')).toBeInTheDocument();
+      expect(getFrame(container)).toBe(frame);
+      expect(frame).toHaveAttribute('src', 'https://udify.app/chatbot/N05117vn4lNB5WJk');
+
+      setWorkarea('fhexa1');
+      expect(getByText('Help for HEXA')).toBeInTheDocument();
+      expect(getFrame(container)).not.toBe(frame);
+      expect(getFrame(container)).toHaveAttribute('src', 'https://udify.app/chatbot/18ssC0u14uPrRxHJ');
+    });
+
+    it('should show general help for a model without a dedicated bot', () => {
+      workarea = 'fuv1';
+
+      const { container, getByText } = render(<Chat />);
+
+      expect(getByText('General FLUX product help')).toBeInTheDocument();
+      expect(getFrame(container)).toHaveAttribute('src', 'https://udify.app/chatbot/bNnVJgi3N9b7X4KV');
+    });
+  });
+
   describe('loading states', () => {
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => jest.useRealTimers());

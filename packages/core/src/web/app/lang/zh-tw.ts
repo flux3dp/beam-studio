@@ -1035,6 +1035,8 @@ const lang: ILang = {
     connecting: '正在連線到 Beamy…',
     disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
     frame_title: 'Beamy AI 助理',
+    general_help: 'FLUX 產品通用說明',
+    help_for_model: '適用機型：%s',
     offline: '目前離線，請連上網路以使用 Beamy。',
   },
   boxgen: {
