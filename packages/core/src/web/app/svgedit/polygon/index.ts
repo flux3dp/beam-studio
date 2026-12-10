@@ -1,5 +1,4 @@
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
-import TopBarHintsController from '@core/app/components/beambox/TopBar/contexts/TopBarHintsController';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { HistoryActionOptions } from '@core/interfaces/IHistory';
@@ -77,8 +76,6 @@ export const polygonMouseDown = (x: number, y: number): SVGPolygonElement => {
     element: 'polygon',
   });
 
-  TopBarHintsController.setHint('POLYGON');
-
   return newPoly;
 };
 
@@ -97,7 +94,6 @@ export const polygonMouseMove = (x: number, y: number, evt: MouseEvent, selected
 };
 
 export const polygonMouseUp = (isContinuousDrawing: boolean): { element: null | SVGPolygonElement; keep: boolean } => {
-  TopBarHintsController.removeHint();
   started = false;
 
   const element = newPoly!;

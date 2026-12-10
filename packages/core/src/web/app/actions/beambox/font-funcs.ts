@@ -1,5 +1,4 @@
 import type * as fontkit from 'fontkit';
-import { sprintf } from 'sprintf-js';
 import { match, P } from 'ts-pattern';
 
 import Alert from '@core/app/actions/alert-caller';
@@ -38,6 +37,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getGlyphCharRanges, loadGoogleFont, loadWebFont, memoize, pickFontDisplayName } from './font-funcs.util';
+import { checkMissingGlyphs as checkMissingGlyphsWithLoader, getSubstitutePopMessage } from './missingGlyphs';
 
 let svgCanvas: ISVGCanvas;
 let svgedit: any;
@@ -665,10 +665,17 @@ const substitutedFont = async (font: GeneralFont, textElement: Element) => {
   return { font: bestFont, unsupportedChar };
 };
 
-const showSubstitutedFamilyPopup = (newFont: string) =>
+/**
+ * Characters of the text the font cannot display: [] when there is nothing to report, null when the
+ * font could not be read. Uses the font object cache and in-flight loads of getFontObj.
+ */
+export const checkMissingGlyphs = (font: GeneralFont, text: string): Promise<null | string[]> =>
+  checkMissingGlyphsWithLoader(font, text, getFontObj);
+
+const showSubstitutedFamilyPopup = (newFont: string, missingChars: null | string[]) =>
   new Promise<SubstituteResultType>((resolve) => {
     const LANG = i18n.lang.beambox.object_panels;
-    const message = sprintf(LANG.text_to_path.font_substitute_pop, fontNameMap.get(newFont));
+    const message = getSubstitutePopMessage(fontNameMap.get(newFont) ?? newFont, missingChars);
     const buttonLabels = [i18n.lang.alert.confirm, LANG.text_to_path.use_current_font, i18n.lang.alert.cancel];
     const callbacks = [
       () => resolve(SubstituteResult.DO_SUB),
@@ -771,7 +778,9 @@ const convertTextToPath = async (
       if (newFont.postscriptName !== origFontPostscriptName && unsupportedChar && unsupportedChar.length > 0) {
         hasUnsupportedFont = true;
 
-        const doSub = await showSubstitutedFamilyPopup(newFont.family!);
+        // substitutedFont() reports the characters for its own search; list those the original face lacks
+        const missingChars = await checkMissingGlyphs(font, textElement.textContent ?? '');
+        const doSub = await showSubstitutedFamilyPopup(newFont.family!, missingChars);
 
         if (doSub === SubstituteResult.DO_SUB) {
           const changeCmd = changeAttribute(textElement, {

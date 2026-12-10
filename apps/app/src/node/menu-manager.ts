@@ -3,9 +3,12 @@ import { EventEmitter } from 'events';
 import type { MenuItemConstructorOptions } from 'electron';
 import { app, ipcMain, Menu, MenuItem, shell } from 'electron';
 import { funnel } from 'remeda';
+import { sprintf } from 'sprintf-js';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
 import { AuthEvents, MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
+import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
+import { orderMenuDevices } from '@core/helpers/menubar/machineMenuOrder';
 import versionChecker from '@core/helpers/version-checker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -84,11 +87,19 @@ function buildAccountMenuItems(callback: (data: MenuData) => void, accInfo: null
   ];
 }
 
+const DEVICE_MENU_ID_PREFIX = 'device:';
+
 function getDeviceMenuId(uuid: string, data: { source: string }): string {
-  return `device:${data.source}:${uuid}`;
+  return `${DEVICE_MENU_ID_PREFIX}${data.source}:${uuid}`;
 }
 
-function buildDeviceMenu(callback: (data: MenuData) => void, uuid: string, data: IDeviceInfo, isDevMode = false) {
+function buildDeviceMenu(
+  callback: (data: MenuData) => void,
+  uuid: string,
+  data: IDeviceInfo,
+  isDevMode = false,
+  isSelected = false,
+) {
   const isAtWelcomePage = getTabManager()?.isAtWelcomeTab;
   const { model, name, serial, source, version } = data;
 
@@ -192,105 +203,51 @@ function buildDeviceMenu(callback: (data: MenuData) => void, uuid: string, data:
       ].filter(Boolean),
     },
     !isPromark && { type: 'separator' },
-    fcodeV2Models.has(model) && {
-      id: 'CAMERA_CALIBRATION_DATA',
-      label: r.camera_calibration_data,
-      submenu: [
-        {
-          click: handleClick,
-          id: 'IMPORT_CALIBRATION_DATA',
-          label: r.import_calibration_data,
-        },
-        {
-          click: handleClick,
-          id: 'EXPORT_CALIBRATION_DATA',
-          label: r.export_calibration_data,
-        },
-      ],
-    },
+    !isPromark && { click: handleClick, id: 'UPDATE_FIRMWARE', label: r.check_firmware_updates },
     !isPromark && {
-      id: 'UPDATE_MACHINE',
-      label: r.update_machine,
+      id: 'DEVICE_ADVANCED',
+      label: i18n.lang.initialize.connection_tags.advanced,
       submenu: [
         {
-          click: handleClick,
-          id: 'UPDATE_FIRMWARE',
-          label: r.update_firmware,
+          id: 'DOWNLOAD_LOG',
+          label: r.download_log,
+          submenu: [
+            { click: handleClick, id: 'LOG_NETWORK', label: r.log.network },
+            { click: handleClick, id: 'LOG_HARDWARE', label: r.log.hardware },
+            { click: handleClick, id: 'LOG_DISCOVER', label: r.log.discover },
+            { click: handleClick, id: 'LOG_USB', label: r.log.usb },
+            { click: handleClick, id: 'LOG_USBLIST', label: r.log.usblist },
+            { click: handleClick, id: 'LOG_CAMERA', label: r.log.camera },
+            { click: handleClick, id: 'LOG_PLAYER', label: r.log.player },
+            { click: handleClick, id: 'LOG_ROBOT', label: r.log.robot },
+            { click: handleClick, id: 'LOG_LIGHTBURN', label: 'LightBurn' },
+          ],
         },
-        {
-          click: handleClick,
-          id: 'UPDATE_MAINBOARD',
-          label: r.update_mainboard,
+        fcodeV2Models.has(model) && {
+          id: 'CAMERA_CALIBRATION_DATA',
+          label: r.camera_calibration_data,
+          submenu: [
+            { click: handleClick, id: 'IMPORT_CALIBRATION_DATA', label: r.import_calibration_data },
+            { click: handleClick, id: 'EXPORT_CALIBRATION_DATA', label: r.export_calibration_data },
+          ],
         },
-        isBeamo2 && {
-          click: handleClick,
-          id: 'UPDATE_PRINTER_BOARD',
-          label: r.update_printer_board,
-        },
+        isHexa2 &&
+          isDevMode && {
+            click: handleClick,
+            id: 'LASER_DELAY_SETTING',
+            label: 'Laser Delay Setting',
+          },
+        { type: 'separator' },
+        { click: handleClick, id: 'UPDATE_MAINBOARD', label: r.update_mainboard },
+        isBeamo2 && { click: handleClick, id: 'UPDATE_PRINTER_BOARD', label: r.update_printer_board },
       ].filter(Boolean),
-    },
-    isHexa2 &&
-      isDevMode && {
-        click: handleClick,
-        id: 'LASER_DELAY_SETTING',
-        label: 'Laser Delay Setting',
-      },
-    !isPromark && {
-      id: 'DOWNLOAD_LOG',
-      label: r.download_log,
-      submenu: [
-        {
-          click: handleClick,
-          id: 'LOG_NETWORK',
-          label: r.log.network,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_HARDWARE',
-          label: r.log.hardware,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_DISCOVER',
-          label: r.log.discover,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_USB',
-          label: r.log.usb,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_USBLIST',
-          label: r.log.usblist,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_CAMERA',
-          label: r.log.camera,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_PLAYER',
-          label: r.log.player,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_ROBOT',
-          label: r.log.robot,
-        },
-        {
-          click: handleClick,
-          id: 'LOG_LIGHTBURN',
-          label: 'LightBurn',
-        },
-      ],
     },
   ].filter(Boolean) as MenuItemConstructorOptions[];
 
   return new MenuItem({
     id: getDeviceMenuId(uuid, data),
-    label: name,
+    // plain text marker, the menu item stays a submenu (no checkbox role)
+    label: isSelected ? sprintf(r.selected_machine_label, name) : name,
     submenu,
     visible: true,
   });
@@ -302,6 +259,8 @@ class MenuManager extends EventEmitter {
   private deviceList: { [uuid: string]: IDeviceInfo };
   private isDevMode: boolean;
   private reconstructMenu: () => void;
+  // machine selected in the focused tab, reported by tabManager
+  private selectedDevice: SelectedDeviceRef = null;
 
   constructor() {
     super();
@@ -346,12 +305,7 @@ class MenuManager extends EventEmitter {
         this.deviceMenu = this.appmenu.items[i];
       }
     }
-    for (const devMenuId in this.deviceList) {
-      const data = this.deviceList[devMenuId];
-      const instance = buildDeviceMenu(this.onMenuClick, data.uuid, data, this.isDevMode);
-
-      this.deviceMenu?.submenu?.append(instance);
-    }
+    this.rebuildDeviceMenu({ shouldApply: false });
     Menu.setApplicationMenu(this.appmenu);
     updateRecentMenu(false);
     this.emit(MenuEvents.NewAppMenu);
@@ -386,44 +340,66 @@ class MenuManager extends EventEmitter {
     }
   }
 
+  /**
+   * Rebuild the machine rows of the Machines menu: every machine sorted by name after a separator,
+   * with the machine selected in the focused tab marked in place. Add or Set Up a Machine and Network Test
+   * keep their instances, so their enabled state is kept.
+   */
+  private rebuildDeviceMenu({ shouldApply = true }: { shouldApply?: boolean } = {}): void {
+    if (!this.deviceMenu?.submenu) return;
+
+    const { ordered, selectedDevice } = orderMenuDevices(Object.values(this.deviceList), this.selectedDevice);
+    const newMenu = Menu.buildFromTemplate([]);
+
+    this.deviceMenu.submenu.items.forEach((item) => {
+      if (item.type !== 'separator' && !item.id?.startsWith(DEVICE_MENU_ID_PREFIX)) newMenu.append(item);
+    });
+
+    if (ordered.length > 0) newMenu.append(new MenuItem({ type: 'separator' }));
+
+    ordered.forEach((data) => {
+      newMenu.append(buildDeviceMenu(this.onMenuClick, data.uuid, data, this.isDevMode, data === selectedDevice));
+    });
+
+    delete this.deviceMenu.submenu;
+    this.deviceMenu.submenu = newMenu;
+
+    if (this.appmenu) {
+      this.appmenu = Menu.buildFromTemplate(this.appmenu.items);
+    }
+
+    if (shouldApply) Menu.setApplicationMenu(this.appmenu);
+  }
+
+  setSelectedDevice(device: SelectedDeviceRef): void {
+    const next = device ? { source: device.source, uuid: device.uuid } : null;
+
+    if (next?.uuid === this.selectedDevice?.uuid && next?.source === this.selectedDevice?.source) return;
+
+    this.selectedDevice = next;
+    this.rebuildDeviceMenu();
+  }
+
   appendDevice(uuid: string, data: IDeviceInfo): void {
     const menuId = getDeviceMenuId(uuid, data);
 
     this.deviceList[menuId] = data;
-
-    if (this.deviceMenu) {
-      const instance = buildDeviceMenu(this.onMenuClick, uuid, data, this.isDevMode);
-
-      if (data.source === 'h2h') {
-        this.deviceMenu.submenu?.insert(2, instance);
-      } else {
-        this.deviceMenu.submenu?.append(instance);
-      }
-
-      if (this.appmenu) {
-        Menu.setApplicationMenu(this.appmenu);
-      }
-    }
+    this.rebuildDeviceMenu();
   }
 
   updateDevice(uuid: string, data: IDeviceInfo): boolean {
     const menuId = getDeviceMenuId(uuid, data);
+    const prevData = this.deviceList[menuId];
 
-    this.deviceList[menuId] = data;
+    if (prevData) {
+      this.deviceList[menuId] = data;
 
-    if (this.deviceMenu?.submenu) {
-      for (const menuitem of this.deviceMenu.submenu.items) {
-        if (menuitem.id === menuId) {
-          if (menuitem.label !== data.name) {
-            menuitem.label = data.name;
-            Menu.setApplicationMenu(this.appmenu);
+      // the name decides the row's label and its place in the list
+      if (prevData.name === data.name) return false;
 
-            return true;
-          }
+      this.rebuildDeviceMenu();
 
-          return false;
-        }
-      }
+      return true;
     }
 
     this.appendDevice(uuid, data);
@@ -435,24 +411,7 @@ class MenuManager extends EventEmitter {
     const menuId = getDeviceMenuId(uuid, data);
 
     delete this.deviceList[menuId];
-
-    if (this.deviceMenu?.submenu) {
-      const newMenu = Menu.buildFromTemplate([]);
-
-      this.deviceMenu.submenu.items.forEach((item) => {
-        if (item.id !== menuId) {
-          newMenu.append(item);
-        }
-      });
-      delete this.deviceMenu.submenu;
-      this.deviceMenu.submenu = newMenu;
-
-      if (this.appmenu) {
-        this.appmenu = Menu.buildFromTemplate(this.appmenu.items);
-      }
-
-      Menu.setApplicationMenu(this.appmenu);
-    }
+    this.rebuildDeviceMenu();
   }
 
   private buildMenuItems(callback: (data: MenuData) => void): MenuItemConstructorOptions[] {
@@ -701,9 +660,14 @@ class MenuManager extends EventEmitter {
           accelerator: `${fnKey}+M`,
           click: callback,
           id: 'ADD_NEW_MACHINE',
-          label: r.add_new_machine || 'Add New Machine',
+          label: r.add_new_machine || 'Add or Set Up a Machine',
         },
-        { click: callback, enabled: false, id: 'NETWORK_TESTING', label: r.network_testing || 'Test Network' },
+        {
+          click: callback,
+          enabled: false,
+          id: 'NETWORK_TESTING',
+          label: i18n.lang.beambox.network_testing_panel.network_testing,
+        },
         { type: 'separator' },
       ],
     });

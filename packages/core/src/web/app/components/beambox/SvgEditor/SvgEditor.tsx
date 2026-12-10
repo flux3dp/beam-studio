@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React, { memo, useMemo } from 'react';
+import React, { memo, useMemo, useRef } from 'react';
 import { useEffect } from 'react';
 
 import classNames from 'classnames';
@@ -34,6 +34,8 @@ import FileDropOverlay from './FileDropOverlay';
 import PreviewFloatingBar from './PreviewFloatingBar';
 import Ruler from './Ruler';
 import styles from './SvgEditor.module.scss';
+import TimeEstimationButton from './TimeEstimationButton';
+import useDpiClearance from './useDpiClearance';
 import Workarea from './Workarea';
 
 const SvgEditor = (): ReactNode => {
@@ -41,6 +43,11 @@ const SvgEditor = (): ReactNode => {
   const { drawerMode, mode } = useCanvasStore();
   const innerEngraving = useInnerEngravingActive();
   const osName = useMemo(() => getOS(), []);
+  const bottomRightRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const dpiWrapperRef = useRef<HTMLDivElement>(null);
+
+  useDpiClearance(bottomRightRef, controlsRef, dpiWrapperRef, mode !== CanvasMode.PathPreview);
 
   useEffect(() => {
     if (window.$) {
@@ -88,10 +95,13 @@ const SvgEditor = (): ReactNode => {
         {mode !== CanvasMode.PathPreview && (
           <>
             {!isMobile && <PreviewFloatingBar />}
-            {!innerEngraving && <DpiInfo />}
-            <div className={styles['bottom-right']}>
-              <div className={styles.controls}>
+            <div className={styles['dpi-wrapper']} ref={dpiWrapperRef}>
+              {!innerEngraving && <DpiInfo />}
+            </div>
+            <div className={styles['bottom-right']} ref={bottomRightRef}>
+              <div className={styles.controls} ref={controlsRef}>
                 <TimeEstimationButtonContextProvider>
+                  <TimeEstimationButton />
                   <CanvasControl />
                 </TimeEstimationButtonContextProvider>
               </div>

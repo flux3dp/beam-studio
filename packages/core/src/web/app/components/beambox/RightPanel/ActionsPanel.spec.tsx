@@ -130,8 +130,29 @@ getSVGAsync.mockImplementation((callback: any) => {
 
 const clearSelection = jest.fn();
 
+const mockUngroupTempGroup = jest.fn();
+const mockMultiSelect = jest.fn();
+const mockGetSelectedElements = jest.fn();
+
 jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection,
+  getSelectedElements: (...args: any[]) => mockGetSelectedElements(...args),
+  multiSelect: (...args: any[]) => mockMultiSelect(...args),
+  ungroupTempGroup: (...args: any[]) => mockUngroupTempGroup(...args),
+}));
+
+const mockGetObjectLayer = jest.fn();
+
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getObjectLayer: (...args: any[]) => mockGetObjectLayer(...args),
+}));
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: any[]) => mockOpenMessage(...args) },
+  MessageLevel: { INFO: 3 },
 }));
 
 const convertSvgToPath = jest.fn();
@@ -434,6 +455,112 @@ describe('should render correctly', () => {
       expect(queryByText(tActionPanel.tab_desc)).not.toBeInTheDocument();
     });
 
+    test('Decompose shows its full name and what it does', async () => {
+      document.body.innerHTML = '<path id="svg_1" />';
+
+      const { container, findByRole } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#decompose_path') as Element;
+
+      expect(button).not.toHaveAttribute('title');
+      expect(button).toHaveAttribute('aria-description', tActionPanel.decompose_path_desc);
+      await hover(button);
+
+      const tooltip = await findByRole('tooltip');
+
+      expect(tooltip).toHaveTextContent(tActionPanel.decompose_path);
+      expect(tooltip).toHaveTextContent(tActionPanel.decompose_path_desc);
+    });
+
+    test('the tooltip also opens on keyboard focus', async () => {
+      document.body.innerHTML = '<path id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+
+      await act(async () => {
+        fireEvent.focus(container.querySelector('button#decompose_path') as Element);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      expect(await findByText(tActionPanel.decompose_path_desc)).toBeInTheDocument();
+    });
+
+    test.each([
+      ['one path', '<path id="svg_1" />'],
+      ['several paths', '<svg><g id="svg_1" data-tempgroup="true"><path id="svg_2" /><path id="svg_3" /></g></svg>'],
+    ])('Simplify on %s explains what it does', async (_, html) => {
+      document.body.innerHTML = html;
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#simplify') as Element;
+
+      expect(button).not.toHaveAttribute('title');
+      await hover(button);
+      expect(await findByText(tActionPanel.simplify_desc)).toBeInTheDocument();
+    });
+
+    test('Disassemble explains what it does', async () => {
+      document.body.innerHTML = '<use id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+
+      await hover(container.querySelector('button#disassemble_use') as Element);
+      expect(await findByText(tActionPanel.disassemble_use_desc)).toBeInTheDocument();
+    });
+
+    test('a Disassemble button disabled by variable text shows the reason instead', async () => {
+      document.body.innerHTML = '<use id="svg_1" />';
+      mockGetVariableTextType.mockReturnValue(VariableTextType.NUMBER);
+
+      const { container, findByText, queryByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#disassemble_use') as Element;
+
+      expect(button).toBeDisabled();
+      expect(button).not.toHaveAttribute('aria-description');
+      await hover(button);
+      expect(await findByText(tActionPanel.disabled_by_variable_text)).toBeInTheDocument();
+      expect(queryByText(tActionPanel.disassemble_use_desc)).not.toBeInTheDocument();
+    });
+
+    test.each([
+      ['trace', 'trace_desc'],
+      ['potrace', 'outline_desc'],
+    ] as const)('the image %s button says what it produces and what happens to the original', async (id, key) => {
+      document.body.innerHTML = '<image id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector(`button#${id}`) as Element;
+
+      expect(button).not.toHaveAttribute('title');
+      expect(button).toHaveAttribute('aria-description', tActionPanel[key]);
+      await hover(button);
+      expect(await findByText(tActionPanel[key])).toBeInTheDocument();
+    });
+
+    test('a Trace button disabled by gradient shows the reason instead', async () => {
+      document.body.innerHTML = '<image id="svg_1" data-shading="true" />';
+
+      const { container, findByText, queryByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#trace') as Element;
+
+      expect(button).toBeDisabled();
+      await hover(button);
+      expect(await findByText(tActionPanel.disabled_by_gradient)).toBeInTheDocument();
+      expect(queryByText(tActionPanel.trace_desc)).not.toBeInTheDocument();
+    });
+
     test('buttons without a description keep their label as title and their disabled tooltip', async () => {
       document.body.innerHTML = '<path id="svg_1" data-np="1" />';
 
@@ -674,7 +801,7 @@ describe('should render correctly in mobile', () => {
     await tick();
     expect(replaceBitmap).not.toHaveBeenCalled();
 
-    fireEvent.click(getAllByText(container, tActionPanel.outline)[0]);
+    fireEvent.click(getByText(tActionPanel.outline_mobile));
     expect(mockPotrace).toHaveBeenCalledTimes(1);
     expect(mockPotrace).toHaveBeenNthCalledWith(1, document.getElementById('svg_1'));
 
@@ -697,7 +824,7 @@ describe('should render correctly in mobile', () => {
     fireEvent.click(getByText(tActionPanel.array));
     expect(mockShowArrayModal).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(getByText(tActionPanel.trace));
+    fireEvent.click(getByText(tActionPanel.trace_mobile));
     expect(mockTraceImage).toHaveBeenCalledTimes(1);
 
     fireEvent.click(getByText(tActionPanel.ai_bg_removal_short));
@@ -898,5 +1025,95 @@ describe('should render correctly in mobile', () => {
       fireEvent.click(getByText(tActionPanel.smart_nest));
       expect(mockSvgNestButtons).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('text on path tells where the text moved', () => {
+  const layers: Record<string, { elem: Element; title: string }> = {};
+  const layer = (title: string) => {
+    layers[title] ??= { elem: document.createElement('g'), title };
+
+    return layers[title];
+  };
+
+  /** pairs of [text layer, path layer]; texts and paths are given in canvas order */
+  const attach = (pairs: Array<[string, string]>) => {
+    const texts = pairs.map(() => document.createElementNS('http://www.w3.org/2000/svg', 'text'));
+    const paths = pairs.map(() => document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+    const layerOf = new Map<Element, string>();
+
+    pairs.forEach(([textLayer, pathLayer], i) => {
+      layerOf.set(texts[i], textLayer);
+      layerOf.set(paths[i], pathLayer);
+    });
+    mockGetObjectLayer.mockImplementation((elem: Element) => layer(layerOf.get(elem)!));
+    // ungroupTempGroup returns elements in reverse order
+    mockUngroupTempGroup.mockReturnValue([...texts, ...paths].reverse());
+    mockGetSelectedElements.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'g')]);
+    document.body.innerHTML = `
+      <svg><g id="svg_3" data-tempgroup="true"><text id="svg_1" /><path id="svg_2" /></g></svg>
+    `;
+
+    const { container } = render(<ActionsPanel elem={document.getElementById('svg_3') as unknown as SVGElement} />);
+
+    fireEvent.click(container.querySelector('button#create_textpath') as Element);
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockGetVariableTextType.mockReturnValue(VariableTextType.NONE);
+  });
+
+  test('text on another layer: one message naming the path layer', () => {
+    attach([['A', 'B']]);
+    expect(attachTextToPath).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: 'Text moved to “B” and now uses the destination layer settings.',
+        duration: 6,
+        level: 3,
+      }),
+    );
+  });
+
+  test('text already on the path layer: no message', () => {
+    attach([['A', 'A']]);
+    expect(attachTextToPath).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).not.toHaveBeenCalled();
+  });
+
+  test('two pairs to the same other layer name it once', () => {
+    attach([
+      ['A', 'B'],
+      ['A', 'B'],
+    ]);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage.mock.calls[0][0].content).toBe(
+      'Text moved to “B” and now uses the destination layer settings.',
+    );
+  });
+
+  test('two other layers are listed in pairing order; same-layer pairs add nothing', () => {
+    attach([
+      ['A', 'C'],
+      ['A', 'A'],
+      ['A', 'B'],
+    ]);
+    expect(mockOpenMessage.mock.calls[0][0].content).toBe(
+      'Text moved to “C” and “B” and now uses the destination layer settings.',
+    );
+  });
+
+  test('three other layers are counted', () => {
+    attach([
+      ['A', 'B'],
+      ['A', 'C'],
+      ['A', 'D'],
+    ]);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage.mock.calls[0][0].content).toBe(
+      "Text moved to 3 layers. Each text object now uses its path's layer settings.",
+    );
   });
 });

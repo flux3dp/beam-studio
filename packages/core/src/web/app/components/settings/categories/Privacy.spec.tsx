@@ -14,6 +14,10 @@ jest.mock('@core/app/components/settings/shared/hooks/useSettingStore', () => ({
   useSettingStore,
 }));
 
+const mockOpen = jest.fn();
+
+jest.mock('@core/implementations/browser', () => ({ open: (...args: any[]) => mockOpen(...args) }));
+
 jest.mock('../shared/components/SettingSelect');
 jest.mock('../shared/components/SettingSwitch');
 
@@ -33,4 +37,19 @@ test('should render correctly', () => {
   fireEvent.change(container.querySelector('.select-control'), { target: { value: 'never' } });
   expect(mockGetConfig).toHaveBeenCalledWith('error-report-upload');
   expect(mockSetConfig).toHaveBeenCalledWith('error-report-upload', 'never');
+});
+
+test('links to the localized Privacy Policy without touching the settings', () => {
+  mockGetConfig.mockReturnValue(null);
+  mockSetConfig.mockClear();
+  mockOpen.mockClear();
+
+  const { getByRole } = render(<Privacy />);
+  const link = getByRole('link', { name: 'Privacy Policy' });
+
+  expect(link).toHaveAccessibleDescription('Opens outside Beam Studio');
+  fireEvent.click(link);
+  expect(mockOpen).toHaveBeenCalledTimes(1);
+  expect(mockOpen).toHaveBeenCalledWith('https://flux3dp.com/privacy/');
+  expect(mockSetConfig).not.toHaveBeenCalled();
 });

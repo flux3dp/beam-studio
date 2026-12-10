@@ -6,10 +6,11 @@ import PromarkCalibration from '@core/app/components/dialogs/camera/PromarkCalib
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import { getSerial } from '@core/helpers/device/promark/promark-info';
 import deviceMaster from '@core/helpers/device-master';
-import { getHomePage } from '@core/helpers/hashHelper';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import SetupPageLayout from '../Components/SetupPageLayout';
+import { useInitializeMachineStore } from '../store';
+import { completeSetup } from '../utils/exitSetup';
 
 import styles from './InitCameraCalibration.module.scss';
 
@@ -26,8 +27,7 @@ export default function InitCameraCalibration(): React.JSX.Element {
 
   const onClose = useCallback((completed?: boolean) => {
     if (completed) {
-      window.location.hash = getHomePage();
-      window.location.reload();
+      completeSetup(useInitializeMachineStore.getState().wasFirstRun);
     } else {
       window.history.back();
     }

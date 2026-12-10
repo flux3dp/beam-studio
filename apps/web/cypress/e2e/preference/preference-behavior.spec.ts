@@ -35,7 +35,7 @@ describe('update the preference (behavior)', () => {
 
     cy.get('#set-bitmap-quality').closest('.ant-select').as('select');
     cy.get('@select').find('.ant-select-selection-item').click();
-    cy.get('.ant-select-item-option-content').contains('Normal').click({ force: true });
+    cy.get('.ant-select-item-option-content').contains('Standard resolution').click({ force: true });
     cy.applySettings();
 
     cy.uploadImage('flux.png');

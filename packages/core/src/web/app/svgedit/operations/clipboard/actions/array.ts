@@ -12,6 +12,8 @@ import { clearCache, pasteElements } from './paste';
 interface ArrayOptions {
   /** When false, returns the BatchCommand without adding to history (for preview mode) */
   addToHistory?: boolean;
+  /** Called after each grid position is filled, with the number of positions done and the total to fill */
+  onProgress?: (done: number, total: number) => void;
 }
 
 export const generateSelectedElementArray = async (
@@ -19,7 +21,9 @@ export const generateSelectedElementArray = async (
   { column, row }: { column: number; row: number },
   options: ArrayOptions = {},
 ): Promise<BatchCommand | null> => {
-  const { addToHistory = true } = options;
+  const { addToHistory = true, onProgress } = options;
+  const total = column * row - 1;
+  let done = 0;
   const batchCmd = new history.BatchCommand('Grid elements');
 
   await copySelectedElements();
@@ -37,7 +41,11 @@ export const generateSelectedElementArray = async (
           useCache: isCached,
         });
 
-        if (!pasteRes) continue;
+        if (!pasteRes) {
+          done += 1;
+          onProgress?.(done, total);
+          continue;
+        }
 
         isCached = true;
 
@@ -74,6 +82,9 @@ export const generateSelectedElementArray = async (
 
         // the grid interval was applied to the projection rects only; the 3D objects have to follow
         syncStlTransformsFromRects(elems, batchCmd);
+
+        done += 1;
+        onProgress?.(done, total);
       }
     }
   }

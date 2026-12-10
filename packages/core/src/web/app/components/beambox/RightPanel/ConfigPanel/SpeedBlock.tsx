@@ -1,4 +1,4 @@
-import React, { memo, use, useMemo } from 'react';
+import React, { memo, use, useMemo, useState } from 'react';
 
 import { ExclamationCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Tooltip } from 'antd';
@@ -37,6 +37,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import useRangeNotice from './useRangeNotice';
 
 const moduleSpeedLimit = 500; // for bm2
 
@@ -179,6 +180,20 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     return ((warningSpeed - minValue) / (maxValue - minValue)) * 100;
   }, [isPrinting, hasVector, vectorSpeedLimit, minValue, maxValue, hasCurveEngraving, workarea, maxAngle]);
 
+  const [preview, setPreview] = useState<null | number>(null);
+  // a mistyped speed is refused, not clamped; advisories such as the vector limit are not bounds
+  const rangeNotice = useRangeNotice({
+    decimal,
+    field: t.speed,
+    hasMultiValue,
+    isInch,
+    max: maxValue,
+    min: minValue,
+    mode: 'reject',
+    unit: displayUnit,
+    value,
+  });
+
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>
@@ -190,9 +205,10 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
+        ariaDescribedBy={rangeNotice.describedBy}
         ariaLabel={t.speed}
         decimal={decimal}
-        hasMultiValue={hasMultiValue}
+        hasMultiValue={preview === null && hasMultiValue}
         inputId="speed-input"
         max={maxValue}
         min={minValue}
@@ -200,15 +216,18 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         options={sliderOptions}
         type={type}
         unit={displayUnit}
-        value={Math.min(Math.max(value, minValue), maxValue)}
+        value={Math.min(Math.max(preview ?? value, minValue), maxValue)}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
         decimal={decimal}
+        hasMultiValue={hasMultiValue}
         id="speed"
         isGradient
         max={maxValue}
         min={minValue}
         onChange={handleChange}
+        onPreview={setPreview}
         options={sliderOptions}
         step={0.1}
         unit={displayUnit}
@@ -223,10 +242,13 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
           <div className={styles['warning-text']}>{warningText}</div>
         </div>
       ) : null}
+      {rangeNotice.notice}
     </div>
   );
 
   const displayValue = useMemo(() => {
+    if (hasMultiValue) return '-';
+
     const selectedOption = sliderOptions?.find((opt) => opt.value === value);
 
     if (selectedOption) {
@@ -234,7 +256,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     }
 
     return units.convertUnit(value, fakeUnit, 'mm', decimal);
-  }, [decimal, sliderOptions, value, fakeUnit]);
+  }, [decimal, hasMultiValue, sliderOptions, value, fakeUnit]);
 
   return type === 'panel-item' ? (
     <Popover content={content} visible={visible}>

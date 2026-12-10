@@ -19,9 +19,23 @@
   color: #1f1f1f;
   text-align: center;
 
+  // focused from code only (tabIndex -1), when the last found machine disappears
+  &:focus {
+    outline: none;
+  }
+
   @include mixins.is-mobile {
     font-size: 22px;
   }
+}
+
+// "Select Your Machine Type" under the found machines, when there are any
+.subtitle {
+  margin: 24px 0 0;
+  font-size: 20px;
+  line-height: 1.4;
+  color: #1f1f1f;
+  text-align: center;
 }
 
 .hint,

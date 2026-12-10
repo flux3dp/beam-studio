@@ -12,7 +12,6 @@
 
   .title {
     @include mixins.title();
-    text-transform: uppercase;
     &:only-child {
       margin-bottom: 4px;
     }

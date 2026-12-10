@@ -338,4 +338,19 @@ describe('settings/Editor', () => {
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'guide_y0', 2);
     mockSetPreference.mockClear();
   });
+
+  test('bitmap quality and text converter options say what they are', () => {
+    const { container } = render(<Editor unitInputProps={{ isInch: false, precision: 2, step: 1, unit: 'mm' }} />);
+
+    expect(container).toHaveTextContent(
+      'options:[{"label":"Reduced resolution","value":true},{"label":"Standard resolution","value":false}]',
+    );
+    expect(container).toHaveTextContent(
+      'options:[{"label":"1.0 (Legacy)","value":"1.0"},{"label":"2.0 (Default)","value":"2.0"}]',
+    );
+    expect(container).toHaveTextContent(
+      'description:Lower resolution uses less memory to display large images on the canvas.',
+    );
+    expect(container).toHaveTextContent('description:Reduces the number of anchor points in generated offset paths.');
+  });
 });

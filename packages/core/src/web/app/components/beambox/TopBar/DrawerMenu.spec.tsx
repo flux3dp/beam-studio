@@ -3,6 +3,17 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { MenuEvents } from '@core/app/constants/ipcEvents';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+import type { MenuNode } from './useMenuData';
+
+// the real menu data by default; the machine list tests feed their own tree
+const mockUseMenuData = jest.fn();
+
+jest.mock('./useMenuData', () => ({
+  __esModule: true,
+  default: (...args: any[]) => mockUseMenuData(...args),
+}));
 
 jest.mock('@core/app/stores/globalPreferenceStore', () => ({
   useGlobalPreferenceStore: (selector: (state: Record<string, boolean>) => unknown) => selector({}),
@@ -49,6 +60,13 @@ import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { INITIALLY_DISABLED_MENU_ITEMS } from '@core/helpers/menubar/menuItemStatus';
 
 import DrawerMenu from './DrawerMenu';
+
+const { default: actualUseMenuData } = jest.requireActual('./useMenuData');
+
+beforeEach(() => {
+  mockUseMenuData.mockReset();
+  mockUseMenuData.mockImplementation(actualUseMenuData);
+});
 
 const openDrawer = () => {
   const result = render(<DrawerMenu />);
@@ -144,5 +162,77 @@ describe('DrawerMenu accessibility', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Main menu' })).toHaveFocus());
+  });
+});
+
+const makeMachine = (name: string, serial: string): MenuNode => {
+  const device = { name, serial, uuid: `uuid-${serial}` } as IDeviceInfo;
+
+  return {
+    children: [{ device, id: 'DASHBOARD', label: 'Dashboard', type: 'item' }],
+    device,
+    id: serial,
+    label: name,
+    type: 'submenu',
+  };
+};
+
+const makeMenu = (machines: MenuNode[]): MenuNode[] => [
+  {
+    children: [
+      { id: 'ADD_NEW_MACHINE', label: 'Add or Set Up a Machine', type: 'item' },
+      { id: 'NETWORK_TESTING', label: 'Network Test', type: 'item' },
+      ...(machines.length ? [{ type: 'divider' as const }] : []),
+      ...machines,
+    ],
+    label: 'Machines',
+    type: 'submenu',
+  },
+];
+
+describe('DrawerMenu machine list', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('a reordered machine list keeps the machine being browsed', () => {
+    const alpha = makeMachine('Alpha', 'SA');
+    const beta = makeMachine('Beta', 'SB');
+
+    mockUseMenuData.mockReturnValue(makeMenu([alpha, beta]));
+
+    const { getByTestId, getByText, queryByText, rerender } = render(<DrawerMenu />);
+
+    fireEvent.click(getByTestId('drawer-menu-trigger'));
+    fireEvent.click(getByText('Machines'));
+    fireEvent.click(getByText('Beta'));
+    expect(getByText('Dashboard')).toBeInTheDocument();
+
+    // Alpha disappears, Beta moves up to Alpha's former row
+    mockUseMenuData.mockReturnValue(makeMenu([makeMachine('Beta', 'SB'), makeMachine('Gamma', 'SG')]));
+    rerender(<DrawerMenu />);
+
+    expect(getByText('Beta')).toBeInTheDocument();
+    expect(getByText('Dashboard')).toBeInTheDocument();
+    expect(queryByText('Gamma')).not.toBeInTheDocument();
+  });
+
+  test('the machine being browsed disappears: back to the machine list, nothing dispatched', () => {
+    mockUseMenuData.mockReturnValue(makeMenu([makeMachine('Alpha', 'SA'), makeMachine('Beta', 'SB')]));
+
+    const { getByTestId, getByText, queryByText, rerender } = render(<DrawerMenu />);
+
+    fireEvent.click(getByTestId('drawer-menu-trigger'));
+    fireEvent.click(getByText('Machines'));
+    fireEvent.click(getByText('Beta'));
+    expect(getByText('Dashboard')).toBeInTheDocument();
+
+    mockUseMenuData.mockReturnValue(makeMenu([makeMachine('Alpha', 'SA')]));
+    rerender(<DrawerMenu />);
+
+    expect(queryByText('Dashboard')).not.toBeInTheDocument();
+    expect(getByText('Alpha')).toBeInTheDocument();
+    expect(getByText('Network Test')).toBeInTheDocument();
+    expect(mockEmit).not.toHaveBeenCalled();
   });
 });

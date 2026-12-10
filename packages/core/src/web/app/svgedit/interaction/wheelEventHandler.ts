@@ -16,10 +16,13 @@ const wheelEventHandlerGenerator = (
 
   const handler = (e: WheelEvent) => {
     // @ts-expect-error use wheelDelta if exists
-    const { ctrlKey, deltaX, detail, wheelDelta } = e;
+    const { ctrlKey, deltaX, detail, metaKey, wheelDelta } = e;
     const { getCenter, maxZoom, minZoom, zoomInterval = 20 } = opts ?? {};
+    const os = getOS();
+    // Ctrl+wheel (and pinch, which arrives as ctrlKey) zooms everywhere; on Mac Cmd+wheel zooms too
+    const isZoomModifier = ctrlKey || (os === 'MacOS' && metaKey);
 
-    let isMouse = getOS() !== 'MacOS';
+    let isMouse = os !== 'MacOS';
 
     if (Math.abs(deltaX) > 0) isMouse = false;
 
@@ -65,11 +68,11 @@ const wheelEventHandlerGenerator = (
       }
     };
 
-    if (isMouse || (!isMouse && ctrlKey)) {
+    if (isMouse || (!isMouse && isZoomModifier)) {
       // mouse
       e.preventDefault();
       e.stopPropagation();
-    } else if (!ctrlKey) {
+    } else if (!isZoomModifier) {
       return;
     }
 

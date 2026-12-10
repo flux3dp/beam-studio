@@ -1,6 +1,13 @@
+import { sprintf } from 'sprintf-js';
+
 import i18n from '@core/helpers/i18n';
 
 type MonitorErrorKey = keyof typeof i18n.lang.monitor;
+
+const htmlEscapes: Record<string, string> = { '"': '&quot;', '&': '&amp;', "'": '&#39;', '<': '&lt;', '>': '&gt;' };
+
+/** Alert renders its message as HTML, so text that comes from the machine must be escaped. */
+export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => htmlEscapes[char]);
 
 export default {
   translate: (error: Record<string, unknown> | string | string[]): string => {
@@ -49,8 +56,10 @@ export default {
       if (errorOutput) return errorOutput;
 
       // Fallback 3:
-      // Return the raw error key as a string.
-      errorOutput = error.join(' ');
+      // No text for this error: say so and show the raw code for FLUX Support.
+      const code = error.join(' ');
+
+      if (code.trim()) return sprintf(lang.monitor.unknown_machine_error, escapeHtml(code));
     }
 
     return errorOutput || '';

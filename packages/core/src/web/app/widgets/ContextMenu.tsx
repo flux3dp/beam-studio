@@ -11,6 +11,7 @@ interface ContextMenuProps {
   disabled?: boolean;
   items: MenuProps['items'];
   onClick?: MenuProps['onClick'];
+  rootClassName?: string;
   trigger?: DropdownProps['trigger'];
 }
 
@@ -45,7 +46,14 @@ const registerTouchClose = () => {
   );
 };
 
-const ContextMenu = ({ children, disabled, items, onClick, trigger = ['contextMenu'] }: ContextMenuProps) => {
+const ContextMenu = ({
+  children,
+  disabled,
+  items,
+  onClick,
+  rootClassName,
+  trigger = ['contextMenu'],
+}: ContextMenuProps) => {
   const needsLongPress = trigger.includes('contextMenu') && isIOS();
   const timerRef = useRef<null | ReturnType<typeof setTimeout>>(null);
   const touchStartRef = useRef<null | { x: number; y: number }>(null);
@@ -136,7 +144,7 @@ const ContextMenu = ({ children, disabled, items, onClick, trigger = ['contextMe
 
   return (
     <ConfigProvider theme={DROPDOWN_THEME}>
-      <Dropdown disabled={disabled} menu={{ items, onClick }} trigger={trigger}>
+      <Dropdown disabled={disabled} menu={{ items, onClick }} rootClassName={rootClassName} trigger={trigger}>
         {content}
       </Dropdown>
     </ConfigProvider>

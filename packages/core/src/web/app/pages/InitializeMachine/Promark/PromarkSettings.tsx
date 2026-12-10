@@ -17,12 +17,13 @@ import { uploadLensCloudData } from '@core/helpers/device/promark/lens-profiles-
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import { getPromarkInfo, getSerial } from '@core/helpers/device/promark/promark-info';
 import deviceMaster from '@core/helpers/device-master';
-import { getHomePage } from '@core/helpers/hashHelper';
 import useI18n from '@core/helpers/useI18n';
 import type { LensProfileKey } from '@core/interfaces/Promark';
 
 import SetupPageLayout from '../Components/SetupPageLayout';
 import showSetupPageLayoutDialog from '../Components/showSetupPageLayoutDialog';
+import { useInitializeMachineStore } from '../store';
+import { completeSetup } from '../utils/exitSetup';
 
 import styles from './PromarkSettings.module.scss';
 
@@ -71,11 +72,7 @@ export default function PromarkSettings(): React.JSX.Element {
       buttons: [
         {
           label: t.skip,
-          onClick: () => {
-            dialogCaller.showLoadingWindow();
-            window.location.hash = getHomePage();
-            window.location.reload();
-          },
+          onClick: () => completeSetup(useInitializeMachineStore.getState().wasFirstRun),
         },
         {
           label: t.next,

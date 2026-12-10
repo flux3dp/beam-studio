@@ -1,0 +1,40 @@
+@use '@core/styles/variables' as variables;
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: #ffffff;
+  border-bottom: 1px solid variables.$panelBorderColor;
+
+  .label {
+    flex: none;
+    font-size: 12px;
+  }
+
+  // wraps below the label when less than 120 px would be left for it
+  .select,
+  .value {
+    flex: 1 1 120px;
+    min-width: 120px;
+  }
+
+  .value {
+    font-size: 12px;
+  }
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  min-width: 0;
+
+  .name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,5 +1,5 @@
 import AlertConstants from '@core/app/constants/alert-constants';
-import { Mode } from '@core/app/constants/monitor-constants';
+import { ItemType, Mode } from '@core/app/constants/monitor-constants';
 
 import { MonitorContextProvider } from './MonitorContext';
 
@@ -23,9 +23,13 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 }));
 
 const mockDownloadFile = jest.fn();
+const mockDeleteFile = jest.fn();
+const mockFileInfo = jest.fn();
 
 jest.mock('@core/helpers/device-master', () => ({
+  deleteFile: (...args: any[]) => mockDeleteFile(...args),
   downloadFile: (...args: any[]) => mockDownloadFile(...args),
+  fileInfo: (...args: any[]) => mockFileInfo(...args),
 }));
 
 const mockWriteFileDialog = jest.fn();
@@ -106,5 +110,52 @@ describe('test MonitorContextProvider onDownload', () => {
       message: "Couldn't download the file from the machine. Please try again.",
       type: AlertConstants.SHOW_POPUP_ERROR,
     });
+  });
+});
+
+describe('test MonitorContextProvider onDeleteFile', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('deletes once, refreshes the listing and clears the selection', async () => {
+    const provider = createProvider();
+
+    provider.state = { ...provider.state, highlightedItem: { name: 'a.fc', type: ItemType.FILE } };
+    mockDeleteFile.mockResolvedValue({});
+
+    await provider.onDeleteFile('SD', 'a.fc');
+
+    expect(mockDeleteFile).toHaveBeenCalledTimes(1);
+    expect(mockDeleteFile).toHaveBeenCalledWith('SD', 'a.fc');
+    expect(provider.setState).toHaveBeenCalledWith({ shouldUpdateFileList: true });
+    expect(provider.setState).toHaveBeenCalledWith({ highlightedItem: {} });
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the listing and rejects when the machine refuses', async () => {
+    const provider = createProvider();
+
+    mockDeleteFile.mockRejectedValue(new Error('refused'));
+
+    await expect(provider.onDeleteFile('SD', 'a.fc')).rejects.toThrow('refused');
+    expect(provider.setState).toHaveBeenCalledWith({ shouldUpdateFileList: true });
+    expect(provider.setState).not.toHaveBeenCalledWith({ highlightedItem: {} });
+  });
+});
+
+describe('test MonitorContextProvider onSelectFile', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('stays in the File tab and rejects when the file info cannot be read', async () => {
+    const provider = createProvider();
+
+    mockFileInfo.mockResolvedValue(null);
+
+    await expect(provider.onSelectFile('a.fc', undefined)).rejects.toThrow();
+    expect(mockFileInfo).toHaveBeenCalledWith('SD', 'a.fc');
+    expect(provider.setState).not.toHaveBeenCalled();
   });
 });

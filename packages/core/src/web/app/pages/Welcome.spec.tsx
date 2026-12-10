@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import storage from '@core/implementations/storage';
 
 jest.mock('@core/app/components/Chat', () => 'mock-chat');
 jest.mock('@core/app/components/beambox/TopBar/tabs/Tabs', () => 'mock-tabs');
@@ -35,8 +36,10 @@ jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({
 }));
 
 const mockSetFileInAnotherTab = jest.fn();
+const mockCheckTabCount = jest.fn();
 
 jest.mock('@core/helpers/fileImportHelper', () => ({
+  checkTabCount: (...args) => mockCheckTabCount(...args),
   setFileInAnotherTab: (...args) => mockSetFileInAnotherTab(...args),
 }));
 
@@ -100,7 +103,7 @@ describe('test Welcome', () => {
     fireEvent.click(getByText('New Project'));
     expect(mockClearScene).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Design Market'));
@@ -123,7 +126,7 @@ describe('test Welcome', () => {
     fireEvent.click(getByText('New Project'));
     expect(mockClearScene).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Design Market'));
@@ -138,12 +141,15 @@ describe('test Welcome', () => {
   it('should render correctly in mobile', () => {
     useScreenStore.setState({ isMobile: true });
 
-    const { container, getByText } = render(<Welcome />);
+    const { container, getByRole, getByText } = render(<Welcome />);
 
     expect(container).toMatchSnapshot();
+    // the header buttons are icon-only on mobile, so they carry their names as labels
+    expect(getByRole('button', { name: 'Open' })).toHaveAttribute('title', 'Open');
+    expect(getByRole('button', { name: 'New Project' })).toHaveAttribute('title', 'New Project');
     expect(window.homePage).toBe('#/studio/welcome');
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Design Market'));
@@ -160,7 +166,7 @@ describe('test Welcome', () => {
 
     expect(container.querySelector('mock-chat')).toBeNull();
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
 
     const chat = container.querySelector('mock-chat');
 
@@ -173,7 +179,7 @@ describe('test Welcome', () => {
     expect(chat.parentElement).toHaveAttribute('hidden');
     expect(container.querySelector('mock-tab-help-center')).not.toBeNull();
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container.querySelector('mock-chat')).toBe(chat);
     expect(chat.parentElement).not.toHaveAttribute('hidden');
     expect(container.querySelector('mock-tab-help-center')).toBeNull();
@@ -228,6 +234,51 @@ describe('test Welcome', () => {
     expect(fireEvent.dragOver(page, { dataTransfer: { types: ['text/plain'] } })).toBe(true);
     expect(fireEvent.drop(page, { dataTransfer: { files: [], types: ['text/plain'] } })).toBe(true);
     expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
+  });
+
+  describe('after first-run setup on desktop', () => {
+    beforeEach(() => {
+      storage.set('open-editor-after-setup', true);
+      mockCheckTabCount.mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      storage.removeAt('open-editor-after-setup');
+    });
+
+    it('opens one editor tab and consumes the flag', () => {
+      const { unmount } = render(<Welcome />);
+
+      expect(mockAddNewTab).toHaveBeenCalledTimes(1);
+      expect(storage.get('open-editor-after-setup')).toBeUndefined();
+
+      unmount();
+      render(<Welcome />);
+      expect(mockAddNewTab).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens no tab when the tab limit is reached', () => {
+      mockCheckTabCount.mockReturnValue(false);
+      render(<Welcome />);
+
+      expect(mockCheckTabCount).toHaveBeenCalledTimes(1);
+      expect(mockAddNewTab).not.toHaveBeenCalled();
+      expect(storage.get('open-editor-after-setup')).toBeUndefined();
+    });
+
+    it('opens no tab on web', () => {
+      mockIsWeb.mockReturnValue(true);
+      render(<Welcome />);
+
+      expect(mockAddNewTab).not.toHaveBeenCalled();
+    });
+  });
+
+  it('opens no editor tab without the flag', () => {
+    render(<Welcome />);
+
+    expect(mockCheckTabCount).not.toHaveBeenCalled();
+    expect(mockAddNewTab).not.toHaveBeenCalled();
   });
 
   it('should redirect to editor correctly', () => {

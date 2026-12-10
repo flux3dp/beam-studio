@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { useStlStore } from '@core/app/stores/stlStore';
 
@@ -66,5 +66,12 @@ describe('ActionsPanelStl', () => {
 
     expect(render(<ActionsPanelStl ids={['photo']} />).container.querySelector('#stl-photo-to-3d')).toBeNull();
     expect(render(<ActionsPanelStl ids={['mesh']} />).container.querySelector('#stl-photo-to-3d')).toBeNull();
+  });
+
+  test('the section heading is translated', () => {
+    render(<ActionsPanelStl ids={['mesh']} />);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Actions' })).toBeInTheDocument();
+    expect(screen.queryByText('ACTIONS')).toBeNull();
   });
 });

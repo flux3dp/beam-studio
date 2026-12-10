@@ -7,6 +7,7 @@ import type { OneOf } from '@core/interfaces/utils';
 
 import styles from './SettingButton.module.scss';
 import SettingFormItem from './SettingFormItem';
+import { getSettingDescriptionId } from './settingIds';
 
 type CommonProps = {
   buttonText: string;
@@ -17,6 +18,7 @@ type CommonProps = {
 };
 
 type WithLabelProps = {
+  description?: string;
   label: string;
   tooltip?: string;
   url?: string;
@@ -32,6 +34,7 @@ const SettingButton = ({
   buttonText,
   buttonType = 'default',
   danger = false,
+  description,
   id,
   label,
   onClick,
@@ -39,8 +42,10 @@ const SettingButton = ({
   tooltip,
   url,
 }: Props): React.JSX.Element => {
+  const rowId = `${id}-label`;
   const button = (
     <Button
+      aria-describedby={description ? getSettingDescriptionId(rowId) : undefined}
       className={standalone ? styles['standalone-button'] : undefined}
       danger={danger}
       id={id}
@@ -56,7 +61,7 @@ const SettingButton = ({
   }
 
   return (
-    <SettingFormItem id={`${id}-label`} label={label ?? ''} tooltip={tooltip} url={url}>
+    <SettingFormItem description={description} id={rowId} label={label ?? ''} tooltip={tooltip} url={url}>
       {button}
     </SettingFormItem>
   );

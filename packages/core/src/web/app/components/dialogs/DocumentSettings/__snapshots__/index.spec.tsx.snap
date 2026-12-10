@@ -93,10 +93,10 @@ exports[`test DocumentSettings should render correctly 1`] = `
                           class="title"
                           for="workareaSelect"
                         >
-                          Machine
+                          Machine model
                         </label>
                         <div
-                          class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
+                          class="ant-select ant-select-outlined control model-select css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
                             class="ant-select-selector"
@@ -126,9 +126,19 @@ exports[`test DocumentSettings should render correctly 1`] = `
                               </span>
                               <span
                                 class="ant-select-selection-item"
-                                title="Ador"
+                                title="Ador 430 × 300 mm"
                               >
-                                Ador
+                                <span
+                                  class="model-label"
+                                >
+                                  <span>
+                                    Ador
+                                  </span>
+                                   
+                                  <span>
+                                    430 × 300 mm
+                                  </span>
+                                </span>
                               </span>
                             </span>
                           </div>
@@ -161,7 +171,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -170,6 +180,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -184,6 +195,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -233,6 +245,17 @@ exports[`test DocumentSettings should render correctly 1`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
+                        </div>
                       </div>
                       <div
                         class="row"
@@ -245,29 +268,39 @@ exports[`test DocumentSettings should render correctly 1`] = `
                           >
                             Auto Shrink
                           </label>
-                          <span
-                            aria-label="question-circle"
-                            class="anticon anticon-question-circle icon"
-                            role="img"
-                            tabindex="-1"
+                          <button
+                            aria-expanded="false"
+                            aria-label="About Auto Shrink"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only help-button"
+                            type="button"
                           >
-                            <svg
-                              aria-hidden="true"
-                              data-icon="question-circle"
-                              fill="currentColor"
-                              focusable="false"
-                              height="1em"
-                              viewBox="64 64 896 896"
-                              width="1em"
+                            <span
+                              class="ant-btn-icon"
                             >
-                              <path
-                                d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                              />
-                              <path
-                                d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                              />
-                            </svg>
-                          </span>
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
                         </div>
                         <div
                           class="control"
@@ -593,10 +626,10 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           class="title"
                           for="workareaSelect"
                         >
-                          Machine
+                          Machine model
                         </label>
                         <div
-                          class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
+                          class="ant-select ant-select-outlined control model-select css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
                             class="ant-select-selector"
@@ -626,9 +659,19 @@ exports[`test DocumentSettings should render correctly 2`] = `
                               </span>
                               <span
                                 class="ant-select-selection-item"
-                                title="beamo"
+                                title="beamo 300 × 210 mm"
                               >
-                                beamo
+                                <span
+                                  class="model-label"
+                                >
+                                  <span>
+                                    beamo
+                                  </span>
+                                   
+                                  <span>
+                                    300 × 210 mm
+                                  </span>
+                                </span>
                               </span>
                             </span>
                           </div>
@@ -661,7 +704,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -670,6 +713,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -684,6 +728,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -733,6 +778,17 @@ exports[`test DocumentSettings should render correctly 2`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
+                        </div>
                       </div>
                       <div
                         class="row"
@@ -745,29 +801,39 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           >
                             Auto Shrink
                           </label>
-                          <span
-                            aria-label="question-circle"
-                            class="anticon anticon-question-circle icon"
-                            role="img"
-                            tabindex="-1"
+                          <button
+                            aria-expanded="false"
+                            aria-label="About Auto Shrink"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only help-button"
+                            type="button"
                           >
-                            <svg
-                              aria-hidden="true"
-                              data-icon="question-circle"
-                              fill="currentColor"
-                              focusable="false"
-                              height="1em"
-                              viewBox="64 64 896 896"
-                              width="1em"
+                            <span
+                              class="ant-btn-icon"
                             >
-                              <path
-                                d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                              />
-                              <path
-                                d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                              />
-                            </svg>
-                          </span>
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
                         </div>
                         <div
                           class="control"
@@ -814,6 +880,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           Start From
                         </label>
                         <div
+                          aria-describedby="currentPositionHelp"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -828,6 +895,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="startFrom_list"
+                                  aria-describedby="currentPositionHelp"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="startFrom_list"
@@ -879,10 +947,11 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
+                          id="jobOriginLabel"
                         >
                           Job Origin
                         </label>
@@ -890,50 +959,61 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           class="control"
                         >
                           <div
+                            aria-labelledby="jobOriginLabel"
                             class="radioGroup"
+                            role="radiogroup"
                           >
                             <input
+                              aria-label="Top Left"
                               checked=""
                               id="jobOrigin-1"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Top"
                               id="jobOrigin-2"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Top Right"
                               id="jobOrigin-3"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Left"
                               id="jobOrigin-4"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Center"
                               id="jobOrigin-5"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Right"
                               id="jobOrigin-6"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Bottom Left"
                               id="jobOrigin-7"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Bottom"
                               id="jobOrigin-8"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Bottom Right"
                               id="jobOrigin-9"
                               name="jobOrigin"
                               type="radio"
@@ -943,13 +1023,19 @@ exports[`test DocumentSettings should render correctly 2`] = `
                             class="job-origin-example"
                           >
                             <img
-                              alt="Origin"
+                              alt=""
                               src="core-img/document-panel/job-origin-example.jpg"
                             />
                             <div
                               class="mark l t"
                             />
                           </div>
+                        </div>
+                        <div
+                          class="help"
+                          id="currentPositionHelp"
+                        >
+                          Choose the point on the artwork that will align with the laser head’s current position.
                         </div>
                       </div>
                     </div>
@@ -1213,27 +1299,42 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           <div
                             class="desc left"
                           >
-                            Y: 320 mm, Scale: 1
+                            Object Length: 
                             <span
-                              aria-label="setting"
-                              class="anticon anticon-setting icon"
-                              role="img"
-                              tabindex="-1"
+                              class="value"
                             >
-                              <svg
-                                aria-hidden="true"
-                                data-icon="setting"
-                                fill="currentColor"
-                                focusable="false"
-                                height="1em"
-                                viewBox="64 64 896 896"
-                                width="1em"
-                              >
-                                <path
-                                  d="M512.5 390.6c-29.9 0-57.9 11.6-79.1 32.8-21.1 21.2-32.8 49.2-32.8 79.1 0 29.9 11.7 57.9 32.8 79.1 21.2 21.1 49.2 32.8 79.1 32.8 29.9 0 57.9-11.7 79.1-32.8 21.1-21.2 32.8-49.2 32.8-79.1 0-29.9-11.7-57.9-32.8-79.1a110.96 110.96 0 00-79.1-32.8zm412.3 235.5l-65.4-55.9c3.1-19 4.7-38.4 4.7-57.7s-1.6-38.8-4.7-57.7l65.4-55.9a32.03 32.03 0 009.3-35.2l-.9-2.6a442.5 442.5 0 00-79.6-137.7l-1.8-2.1a32.12 32.12 0 00-35.1-9.5l-81.2 28.9c-30-24.6-63.4-44-99.6-57.5l-15.7-84.9a32.05 32.05 0 00-25.8-25.7l-2.7-.5c-52-9.4-106.8-9.4-158.8 0l-2.7.5a32.05 32.05 0 00-25.8 25.7l-15.8 85.3a353.44 353.44 0 00-98.9 57.3l-81.8-29.1a32 32 0 00-35.1 9.5l-1.8 2.1a445.93 445.93 0 00-79.6 137.7l-.9 2.6c-4.5 12.5-.8 26.5 9.3 35.2l66.2 56.5c-3.1 18.8-4.6 38-4.6 57 0 19.2 1.5 38.4 4.6 57l-66 56.5a32.03 32.03 0 00-9.3 35.2l.9 2.6c18.1 50.3 44.8 96.8 79.6 137.7l1.8 2.1a32.12 32.12 0 0035.1 9.5l81.8-29.1c29.8 24.5 63 43.9 98.9 57.3l15.8 85.3a32.05 32.05 0 0025.8 25.7l2.7.5a448.27 448.27 0 00158.8 0l2.7-.5a32.05 32.05 0 0025.8-25.7l15.7-84.9c36.2-13.6 69.6-32.9 99.6-57.5l81.2 28.9a32 32 0 0035.1-9.5l1.8-2.1c34.8-41.1 61.5-87.4 79.6-137.7l.9-2.6c4.3-12.4.6-26.3-9.5-35zm-412.3 52.2c-97.1 0-175.8-78.7-175.8-175.8s78.7-175.8 175.8-175.8 175.8 78.7 175.8 175.8-78.7 175.8-175.8 175.8z"
-                                />
-                              </svg>
+                              320 mm
                             </span>
+                            , Scale: 1
+                            <button
+                              aria-label="Passthrough"
+                              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only icon"
+                              type="button"
+                            >
+                              <span
+                                class="ant-btn-icon"
+                              >
+                                <span
+                                  aria-label="setting"
+                                  class="anticon anticon-setting"
+                                  role="img"
+                                >
+                                  <svg
+                                    aria-hidden="true"
+                                    data-icon="setting"
+                                    fill="currentColor"
+                                    focusable="false"
+                                    height="1em"
+                                    viewBox="64 64 896 896"
+                                    width="1em"
+                                  >
+                                    <path
+                                      d="M512.5 390.6c-29.9 0-57.9 11.6-79.1 32.8-21.1 21.2-32.8 49.2-32.8 79.1 0 29.9 11.7 57.9 32.8 79.1 21.2 21.1 49.2 32.8 79.1 32.8 29.9 0 57.9-11.7 79.1-32.8 21.1-21.2 32.8-49.2 32.8-79.1 0-29.9-11.7-57.9-32.8-79.1a110.96 110.96 0 00-79.1-32.8zm412.3 235.5l-65.4-55.9c3.1-19 4.7-38.4 4.7-57.7s-1.6-38.8-4.7-57.7l65.4-55.9a32.03 32.03 0 009.3-35.2l-.9-2.6a442.5 442.5 0 00-79.6-137.7l-1.8-2.1a32.12 32.12 0 00-35.1-9.5l-81.2 28.9c-30-24.6-63.4-44-99.6-57.5l-15.7-84.9a32.05 32.05 0 00-25.8-25.7l-2.7-.5c-52-9.4-106.8-9.4-158.8 0l-2.7.5a32.05 32.05 0 00-25.8 25.7l-15.8 85.3a353.44 353.44 0 00-98.9 57.3l-81.8-29.1a32 32 0 00-35.1 9.5l-1.8 2.1a445.93 445.93 0 00-79.6 137.7l-.9 2.6c-4.5 12.5-.8 26.5 9.3 35.2l66.2 56.5c-3.1 18.8-4.6 38-4.6 57 0 19.2 1.5 38.4 4.6 57l-66 56.5a32.03 32.03 0 00-9.3 35.2l.9 2.6c18.1 50.3 44.8 96.8 79.6 137.7l1.8 2.1a32.12 32.12 0 0035.1 9.5l81.8-29.1c29.8 24.5 63 43.9 98.9 57.3l15.8 85.3a32.05 32.05 0 0025.8 25.7l2.7.5a448.27 448.27 0 00158.8 0l2.7-.5a32.05 32.05 0 0025.8-25.7l15.7-84.9c36.2-13.6 69.6-32.9 99.6-57.5l81.2 28.9a32 32 0 0035.1-9.5l1.8-2.1c34.8-41.1 61.5-87.4 79.6-137.7l.9-2.6c4.3-12.4.6-26.3-9.5-35zm-412.3 52.2c-97.1 0-175.8-78.7-175.8-175.8s78.7-175.8 175.8-175.8 175.8 78.7 175.8 175.8-78.7 175.8-175.8 175.8z"
+                                    />
+                                  </svg>
+                                </span>
+                              </span>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -1273,7 +1374,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
   </div>
   <div>
     <div
-      class="ant-select-dropdown ant-select-dropdown-hidden css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
+      class="ant-select-dropdown ant-select-dropdown-hidden model-select-popup css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
       style="--arrow-x: 0px; --arrow-y: 0px; left: 0px; top: 0px; box-sizing: border-box; z-index: 1150; pointer-events: none;"
     >
       <div>
@@ -1297,12 +1398,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-active ant-select-item-option-selected"
                   id="workareaSelect_list_0"
                   role="option"
-                  title="beamo"
+                  title="beamo 300 × 210 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo
+                      </span>
+                       
+                      <span>
+                        300 × 210 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1316,12 +1427,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_1"
                   role="option"
-                  title="Beambox"
+                  title="Beambox 400 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox
+                      </span>
+                       
+                      <span>
+                        400 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1335,12 +1456,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_2"
                   role="option"
-                  title="Beambox Pro"
+                  title="Beambox Pro 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox Pro
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox Pro
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1354,12 +1485,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_3"
                   role="option"
-                  title="HEXA"
+                  title="HEXA 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1373,12 +1514,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_4"
                   role="option"
-                  title="HEXA RF"
+                  title="HEXA RF 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA RF
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA RF
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1392,12 +1543,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_5"
                   role="option"
-                  title="Ador"
+                  title="Ador 430 × 300 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Ador
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Ador
+                      </span>
+                       
+                      <span>
+                        430 × 300 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1449,12 +1610,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_8"
                   role="option"
-                  title="Beambox II"
+                  title="Beambox II 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox II
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1468,12 +1639,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_9"
                   role="option"
-                  title="beamo II"
+                  title="beamo II 360 × 240 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo II
+                      </span>
+                       
+                      <span>
+                        360 × 240 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1487,12 +1668,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_10"
                   role="option"
-                  title="Miro UV"
+                  title="Miro UV 300 × 215 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Miro UV
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Miro UV
+                      </span>
+                       
+                      <span>
+                        300 × 215 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1506,12 +1697,22 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_11"
                   role="option"
-                  title="Lazervida"
+                  title="Lazervida 400 × 400 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Lazervida
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Lazervida
+                      </span>
+                       
+                      <span>
+                        400 × 400 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1689,10 +1890,10 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                           class="title"
                           for="workareaSelect"
                         >
-                          Machine
+                          Machine model
                         </label>
                         <div
-                          class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
+                          class="ant-select ant-select-outlined control model-select css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
                             class="ant-select-selector"
@@ -1722,9 +1923,19 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                               </span>
                               <span
                                 class="ant-select-selection-item"
-                                title="Ador"
+                                title="Ador 430 × 300 mm"
                               >
-                                Ador
+                                <span
+                                  class="model-label"
+                                >
+                                  <span>
+                                    Ador
+                                  </span>
+                                   
+                                  <span>
+                                    430 × 300 mm
+                                  </span>
+                                </span>
                               </span>
                             </span>
                           </div>
@@ -1757,7 +1968,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -1766,6 +1977,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -1780,6 +1992,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -1829,6 +2042,17 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
+                        </div>
                       </div>
                       <div
                         class="row"
@@ -1841,29 +2065,39 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                           >
                             Auto Shrink
                           </label>
-                          <span
-                            aria-label="question-circle"
-                            class="anticon anticon-question-circle icon"
-                            role="img"
-                            tabindex="-1"
+                          <button
+                            aria-expanded="false"
+                            aria-label="About Auto Shrink"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only help-button"
+                            type="button"
                           >
-                            <svg
-                              aria-hidden="true"
-                              data-icon="question-circle"
-                              fill="currentColor"
-                              focusable="false"
-                              height="1em"
-                              viewBox="64 64 896 896"
-                              width="1em"
+                            <span
+                              class="ant-btn-icon"
                             >
-                              <path
-                                d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                              />
-                              <path
-                                d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                              />
-                            </svg>
-                          </span>
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
                         </div>
                         <div
                           class="control"
@@ -2095,7 +2329,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
   </div>
   <div>
     <div
-      class="ant-select-dropdown ant-select-dropdown-hidden css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
+      class="ant-select-dropdown ant-select-dropdown-hidden model-select-popup css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
       style="--arrow-x: 0px; --arrow-y: 0px; left: 0px; top: 0px; box-sizing: border-box; z-index: 1150; pointer-events: none;"
     >
       <div>
@@ -2119,12 +2353,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-active"
                   id="workareaSelect_list_0"
                   role="option"
-                  title="beamo"
+                  title="beamo 300 × 210 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo
+                      </span>
+                       
+                      <span>
+                        300 × 210 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2138,12 +2382,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_1"
                   role="option"
-                  title="Beambox"
+                  title="Beambox 400 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox
+                      </span>
+                       
+                      <span>
+                        400 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2157,12 +2411,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_2"
                   role="option"
-                  title="Beambox Pro"
+                  title="Beambox Pro 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox Pro
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox Pro
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2176,12 +2440,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_3"
                   role="option"
-                  title="HEXA"
+                  title="HEXA 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2195,12 +2469,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_4"
                   role="option"
-                  title="HEXA RF"
+                  title="HEXA RF 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA RF
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA RF
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2214,12 +2498,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-selected"
                   id="workareaSelect_list_5"
                   role="option"
-                  title="Ador"
+                  title="Ador 430 × 300 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Ador
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Ador
+                      </span>
+                       
+                      <span>
+                        430 × 300 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2271,12 +2565,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_8"
                   role="option"
-                  title="Beambox II"
+                  title="Beambox II 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox II
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2290,12 +2594,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_9"
                   role="option"
-                  title="beamo II"
+                  title="beamo II 360 × 240 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo II
+                      </span>
+                       
+                      <span>
+                        360 × 240 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2309,12 +2623,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_10"
                   role="option"
-                  title="Miro UV"
+                  title="Miro UV 300 × 215 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Miro UV
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Miro UV
+                      </span>
+                       
+                      <span>
+                        300 × 215 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2328,12 +2652,22 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_11"
                   role="option"
-                  title="Lazervida"
+                  title="Lazervida 400 × 400 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Lazervida
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Lazervida
+                      </span>
+                       
+                      <span>
+                        400 × 400 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2445,10 +2779,10 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                           class="title"
                           for="workareaSelect"
                         >
-                          Machine
+                          Machine model
                         </label>
                         <div
-                          class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
+                          class="ant-select ant-select-outlined control model-select css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
                             class="ant-select-selector"
@@ -2478,9 +2812,19 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                               </span>
                               <span
                                 class="ant-select-selection-item"
-                                title="Ador"
+                                title="Ador 430 × 300 mm"
                               >
-                                Ador
+                                <span
+                                  class="model-label"
+                                >
+                                  <span>
+                                    Ador
+                                  </span>
+                                   
+                                  <span>
+                                    430 × 300 mm
+                                  </span>
+                                </span>
                               </span>
                             </span>
                           </div>
@@ -2513,7 +2857,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -2522,6 +2866,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -2536,6 +2881,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -2585,6 +2931,17 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
+                        </div>
                       </div>
                       <div
                         class="row"
@@ -2597,29 +2954,39 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                           >
                             Auto Shrink
                           </label>
-                          <span
-                            aria-label="question-circle"
-                            class="anticon anticon-question-circle icon"
-                            role="img"
-                            tabindex="-1"
+                          <button
+                            aria-expanded="false"
+                            aria-label="About Auto Shrink"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only help-button"
+                            type="button"
                           >
-                            <svg
-                              aria-hidden="true"
-                              data-icon="question-circle"
-                              fill="currentColor"
-                              focusable="false"
-                              height="1em"
-                              viewBox="64 64 896 896"
-                              width="1em"
+                            <span
+                              class="ant-btn-icon"
                             >
-                              <path
-                                d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                              />
-                              <path
-                                d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                              />
-                            </svg>
-                          </span>
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
                         </div>
                         <div
                           class="control"
@@ -2828,26 +3195,35 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                             class="desc left"
                           >
                             Scale: 1
-                            <span
-                              aria-label="setting"
-                              class="anticon anticon-setting icon"
-                              role="img"
-                              tabindex="-1"
+                            <button
+                              aria-label="Rotary Setup"
+                              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only icon"
+                              type="button"
                             >
-                              <svg
-                                aria-hidden="true"
-                                data-icon="setting"
-                                fill="currentColor"
-                                focusable="false"
-                                height="1em"
-                                viewBox="64 64 896 896"
-                                width="1em"
+                              <span
+                                class="ant-btn-icon"
                               >
-                                <path
-                                  d="M512.5 390.6c-29.9 0-57.9 11.6-79.1 32.8-21.1 21.2-32.8 49.2-32.8 79.1 0 29.9 11.7 57.9 32.8 79.1 21.2 21.1 49.2 32.8 79.1 32.8 29.9 0 57.9-11.7 79.1-32.8 21.1-21.2 32.8-49.2 32.8-79.1 0-29.9-11.7-57.9-32.8-79.1a110.96 110.96 0 00-79.1-32.8zm412.3 235.5l-65.4-55.9c3.1-19 4.7-38.4 4.7-57.7s-1.6-38.8-4.7-57.7l65.4-55.9a32.03 32.03 0 009.3-35.2l-.9-2.6a442.5 442.5 0 00-79.6-137.7l-1.8-2.1a32.12 32.12 0 00-35.1-9.5l-81.2 28.9c-30-24.6-63.4-44-99.6-57.5l-15.7-84.9a32.05 32.05 0 00-25.8-25.7l-2.7-.5c-52-9.4-106.8-9.4-158.8 0l-2.7.5a32.05 32.05 0 00-25.8 25.7l-15.8 85.3a353.44 353.44 0 00-98.9 57.3l-81.8-29.1a32 32 0 00-35.1 9.5l-1.8 2.1a445.93 445.93 0 00-79.6 137.7l-.9 2.6c-4.5 12.5-.8 26.5 9.3 35.2l66.2 56.5c-3.1 18.8-4.6 38-4.6 57 0 19.2 1.5 38.4 4.6 57l-66 56.5a32.03 32.03 0 00-9.3 35.2l.9 2.6c18.1 50.3 44.8 96.8 79.6 137.7l1.8 2.1a32.12 32.12 0 0035.1 9.5l81.8-29.1c29.8 24.5 63 43.9 98.9 57.3l15.8 85.3a32.05 32.05 0 0025.8 25.7l2.7.5a448.27 448.27 0 00158.8 0l2.7-.5a32.05 32.05 0 0025.8-25.7l15.7-84.9c36.2-13.6 69.6-32.9 99.6-57.5l81.2 28.9a32 32 0 0035.1-9.5l1.8-2.1c34.8-41.1 61.5-87.4 79.6-137.7l.9-2.6c4.3-12.4.6-26.3-9.5-35zm-412.3 52.2c-97.1 0-175.8-78.7-175.8-175.8s78.7-175.8 175.8-175.8 175.8 78.7 175.8 175.8-78.7 175.8-175.8 175.8z"
-                                />
-                              </svg>
-                            </span>
+                                <span
+                                  aria-label="setting"
+                                  class="anticon anticon-setting"
+                                  role="img"
+                                >
+                                  <svg
+                                    aria-hidden="true"
+                                    data-icon="setting"
+                                    fill="currentColor"
+                                    focusable="false"
+                                    height="1em"
+                                    viewBox="64 64 896 896"
+                                    width="1em"
+                                  >
+                                    <path
+                                      d="M512.5 390.6c-29.9 0-57.9 11.6-79.1 32.8-21.1 21.2-32.8 49.2-32.8 79.1 0 29.9 11.7 57.9 32.8 79.1 21.2 21.1 49.2 32.8 79.1 32.8 29.9 0 57.9-11.7 79.1-32.8 21.1-21.2 32.8-49.2 32.8-79.1 0-29.9-11.7-57.9-32.8-79.1a110.96 110.96 0 00-79.1-32.8zm412.3 235.5l-65.4-55.9c3.1-19 4.7-38.4 4.7-57.7s-1.6-38.8-4.7-57.7l65.4-55.9a32.03 32.03 0 009.3-35.2l-.9-2.6a442.5 442.5 0 00-79.6-137.7l-1.8-2.1a32.12 32.12 0 00-35.1-9.5l-81.2 28.9c-30-24.6-63.4-44-99.6-57.5l-15.7-84.9a32.05 32.05 0 00-25.8-25.7l-2.7-.5c-52-9.4-106.8-9.4-158.8 0l-2.7.5a32.05 32.05 0 00-25.8 25.7l-15.8 85.3a353.44 353.44 0 00-98.9 57.3l-81.8-29.1a32 32 0 00-35.1 9.5l-1.8 2.1a445.93 445.93 0 00-79.6 137.7l-.9 2.6c-4.5 12.5-.8 26.5 9.3 35.2l66.2 56.5c-3.1 18.8-4.6 38-4.6 57 0 19.2 1.5 38.4 4.6 57l-66 56.5a32.03 32.03 0 00-9.3 35.2l.9 2.6c18.1 50.3 44.8 96.8 79.6 137.7l1.8 2.1a32.12 32.12 0 0035.1 9.5l81.8-29.1c29.8 24.5 63 43.9 98.9 57.3l15.8 85.3a32.05 32.05 0 0025.8 25.7l2.7.5a448.27 448.27 0 00158.8 0l2.7-.5a32.05 32.05 0 0025.8-25.7l15.7-84.9c36.2-13.6 69.6-32.9 99.6-57.5l81.2 28.9a32 32 0 0035.1-9.5l1.8-2.1c34.8-41.1 61.5-87.4 79.6-137.7l.9-2.6c4.3-12.4.6-26.3-9.5-35zm-412.3 52.2c-97.1 0-175.8-78.7-175.8-175.8s78.7-175.8 175.8-175.8 175.8 78.7 175.8 175.8-78.7 175.8-175.8 175.8z"
+                                    />
+                                  </svg>
+                                </span>
+                              </span>
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -2928,7 +3304,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
   </div>
   <div>
     <div
-      class="ant-select-dropdown ant-select-dropdown-hidden css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
+      class="ant-select-dropdown ant-select-dropdown-hidden model-select-popup css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
       style="--arrow-x: 0px; --arrow-y: 0px; left: 0px; top: 0px; box-sizing: border-box; z-index: 1150; pointer-events: none;"
     >
       <div>
@@ -2952,12 +3328,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-active"
                   id="workareaSelect_list_0"
                   role="option"
-                  title="beamo"
+                  title="beamo 300 × 210 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo
+                      </span>
+                       
+                      <span>
+                        300 × 210 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2971,12 +3357,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_1"
                   role="option"
-                  title="Beambox"
+                  title="Beambox 400 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox
+                      </span>
+                       
+                      <span>
+                        400 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2990,12 +3386,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_2"
                   role="option"
-                  title="Beambox Pro"
+                  title="Beambox Pro 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox Pro
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox Pro
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3009,12 +3415,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_3"
                   role="option"
-                  title="HEXA"
+                  title="HEXA 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3028,12 +3444,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_4"
                   role="option"
-                  title="HEXA RF"
+                  title="HEXA RF 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA RF
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA RF
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3047,12 +3473,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-selected"
                   id="workareaSelect_list_5"
                   role="option"
-                  title="Ador"
+                  title="Ador 430 × 300 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Ador
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Ador
+                      </span>
+                       
+                      <span>
+                        430 × 300 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3104,12 +3540,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_8"
                   role="option"
-                  title="Beambox II"
+                  title="Beambox II 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox II
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3123,12 +3569,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_9"
                   role="option"
-                  title="beamo II"
+                  title="beamo II 360 × 240 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo II
+                      </span>
+                       
+                      <span>
+                        360 × 240 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3142,12 +3598,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_10"
                   role="option"
-                  title="Miro UV"
+                  title="Miro UV 300 × 215 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Miro UV
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Miro UV
+                      </span>
+                       
+                      <span>
+                        300 × 215 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3161,12 +3627,22 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_11"
                   role="option"
-                  title="Lazervida"
+                  title="Lazervida 400 × 400 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Lazervida
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Lazervida
+                      </span>
+                       
+                      <span>
+                        400 × 400 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3278,10 +3754,10 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                           class="title"
                           for="workareaSelect"
                         >
-                          Machine
+                          Machine model
                         </label>
                         <div
-                          class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
+                          class="ant-select ant-select-outlined control model-select css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
                             class="ant-select-selector"
@@ -3311,9 +3787,19 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                               </span>
                               <span
                                 class="ant-select-selection-item"
-                                title="beamo II"
+                                title="beamo II 360 × 240 mm"
                               >
-                                beamo II
+                                <span
+                                  class="model-label"
+                                >
+                                  <span>
+                                    beamo II
+                                  </span>
+                                   
+                                  <span>
+                                    360 × 240 mm
+                                  </span>
+                                </span>
                               </span>
                             </span>
                           </div>
@@ -3346,7 +3832,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -3355,6 +3841,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -3369,6 +3856,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -3418,6 +3906,17 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
+                        </div>
                       </div>
                       <div
                         class="row"
@@ -3430,29 +3929,39 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                           >
                             Auto Shrink
                           </label>
-                          <span
-                            aria-label="question-circle"
-                            class="anticon anticon-question-circle icon"
-                            role="img"
-                            tabindex="-1"
+                          <button
+                            aria-expanded="false"
+                            aria-label="About Auto Shrink"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only help-button"
+                            type="button"
                           >
-                            <svg
-                              aria-hidden="true"
-                              data-icon="question-circle"
-                              fill="currentColor"
-                              focusable="false"
-                              height="1em"
-                              viewBox="64 64 896 896"
-                              width="1em"
+                            <span
+                              class="ant-btn-icon"
                             >
-                              <path
-                                d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                              />
-                              <path
-                                d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                              />
-                            </svg>
-                          </span>
+                              <span
+                                aria-label="question-circle"
+                                class="anticon anticon-question-circle"
+                                role="img"
+                              >
+                                <svg
+                                  aria-hidden="true"
+                                  data-icon="question-circle"
+                                  fill="currentColor"
+                                  focusable="false"
+                                  height="1em"
+                                  viewBox="64 64 896 896"
+                                  width="1em"
+                                >
+                                  <path
+                                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                                  />
+                                  <path
+                                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                                  />
+                                </svg>
+                              </span>
+                            </span>
+                          </button>
                         </div>
                         <div
                           class="control"
@@ -3789,7 +4298,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
   </div>
   <div>
     <div
-      class="ant-select-dropdown ant-select-dropdown-hidden css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
+      class="ant-select-dropdown ant-select-dropdown-hidden model-select-popup css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
       style="--arrow-x: 0px; --arrow-y: 0px; left: 0px; top: 0px; box-sizing: border-box; z-index: 1150; pointer-events: none;"
     >
       <div>
@@ -3813,12 +4322,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-active"
                   id="workareaSelect_list_0"
                   role="option"
-                  title="beamo"
+                  title="beamo 300 × 210 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo
+                      </span>
+                       
+                      <span>
+                        300 × 210 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3832,12 +4351,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_1"
                   role="option"
-                  title="Beambox"
+                  title="Beambox 400 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox
+                      </span>
+                       
+                      <span>
+                        400 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3851,12 +4380,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_2"
                   role="option"
-                  title="Beambox Pro"
+                  title="Beambox Pro 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox Pro
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox Pro
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3870,12 +4409,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_3"
                   role="option"
-                  title="HEXA"
+                  title="HEXA 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3889,12 +4438,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_4"
                   role="option"
-                  title="HEXA RF"
+                  title="HEXA RF 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA RF
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA RF
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3908,12 +4467,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_5"
                   role="option"
-                  title="Ador"
+                  title="Ador 430 × 300 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Ador
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Ador
+                      </span>
+                       
+                      <span>
+                        430 × 300 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3965,12 +4534,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_8"
                   role="option"
-                  title="Beambox II"
+                  title="Beambox II 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox II
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3984,12 +4563,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-selected"
                   id="workareaSelect_list_9"
                   role="option"
-                  title="beamo II"
+                  title="beamo II 360 × 240 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo II
+                      </span>
+                       
+                      <span>
+                        360 × 240 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4003,12 +4592,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_10"
                   role="option"
-                  title="Miro UV"
+                  title="Miro UV 300 × 215 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Miro UV
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Miro UV
+                      </span>
+                       
+                      <span>
+                        300 × 215 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4022,12 +4621,22 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_11"
                   role="option"
-                  title="Lazervida"
+                  title="Lazervida 400 × 400 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Lazervida
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Lazervida
+                      </span>
+                       
+                      <span>
+                        400 × 400 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4139,10 +4748,10 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                           class="title"
                           for="workareaSelect"
                         >
-                          Machine
+                          Machine model
                         </label>
                         <div
-                          class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
+                          class="ant-select ant-select-outlined control model-select css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
                             class="ant-select-selector"
@@ -4355,7 +4964,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -4364,6 +4973,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -4378,6 +4988,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -4427,6 +5038,17 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
+                        </div>
                       </div>
                     </div>
                     <div
@@ -4448,29 +5070,18 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                           >
                             Execute Button
                           </label>
-                          <span
-                            aria-label="question-circle"
-                            class="anticon anticon-question-circle icon"
-                            role="img"
-                            tabindex="-1"
+                          <button
+                            aria-label="Open the Execute Button guide"
+                            class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm ant-btn-icon-only help-button"
+                            role="link"
+                            type="button"
                           >
-                            <svg
-                              aria-hidden="true"
-                              data-icon="question-circle"
-                              fill="currentColor"
-                              focusable="false"
-                              height="1em"
-                              viewBox="64 64 896 896"
-                              width="1em"
+                            <span
+                              class="ant-btn-icon"
                             >
-                              <path
-                                d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-                              />
-                              <path
-                                d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-                              />
-                            </svg>
-                          </span>
+                              <svgr-url />
+                            </span>
+                          </button>
                         </div>
                         <div
                           class="control"
@@ -4661,7 +5272,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
   </div>
   <div>
     <div
-      class="ant-select-dropdown ant-select-dropdown-hidden css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
+      class="ant-select-dropdown ant-select-dropdown-hidden model-select-popup css-dev-only-do-not-override-hash ant-select-dropdown-placement-bottomLeft"
       style="--arrow-x: 0px; --arrow-y: 0px; left: 0px; top: 0px; box-sizing: border-box; z-index: 1150; pointer-events: none;"
     >
       <div>
@@ -4685,12 +5296,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option ant-select-item-option-active"
                   id="workareaSelect_list_0"
                   role="option"
-                  title="beamo"
+                  title="beamo 300 × 210 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo
+                      </span>
+                       
+                      <span>
+                        300 × 210 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4704,12 +5325,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_1"
                   role="option"
-                  title="Beambox"
+                  title="Beambox 400 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox
+                      </span>
+                       
+                      <span>
+                        400 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4723,12 +5354,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_2"
                   role="option"
-                  title="Beambox Pro"
+                  title="Beambox Pro 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox Pro
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox Pro
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4742,12 +5383,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_3"
                   role="option"
-                  title="HEXA"
+                  title="HEXA 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4761,12 +5412,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_4"
                   role="option"
-                  title="HEXA RF"
+                  title="HEXA RF 740 × 410 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    HEXA RF
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        HEXA RF
+                      </span>
+                       
+                      <span>
+                        740 × 410 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4780,12 +5441,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_5"
                   role="option"
-                  title="Ador"
+                  title="Ador 430 × 300 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Ador
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Ador
+                      </span>
+                       
+                      <span>
+                        430 × 300 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4837,12 +5508,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_8"
                   role="option"
-                  title="Beambox II"
+                  title="Beambox II 600 × 375 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Beambox II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Beambox II
+                      </span>
+                       
+                      <span>
+                        600 × 375 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4856,12 +5537,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_9"
                   role="option"
-                  title="beamo II"
+                  title="beamo II 360 × 240 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    beamo II
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        beamo II
+                      </span>
+                       
+                      <span>
+                        360 × 240 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4875,12 +5566,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_10"
                   role="option"
-                  title="Miro UV"
+                  title="Miro UV 300 × 215 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Miro UV
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Miro UV
+                      </span>
+                       
+                      <span>
+                        300 × 215 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4894,12 +5595,22 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   class="ant-select-item ant-select-item-option"
                   id="workareaSelect_list_11"
                   role="option"
-                  title="Lazervida"
+                  title="Lazervida 400 × 400 mm"
                 >
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Lazervida
+                    <span
+                      class="model-label"
+                    >
+                      <span>
+                        Lazervida
+                      </span>
+                       
+                      <span>
+                        400 × 400 mm
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"

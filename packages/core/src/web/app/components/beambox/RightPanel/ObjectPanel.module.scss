@@ -40,6 +40,11 @@
       align-items: center;
     }
 
+    // the tooltip wrapper of a toolbar button; flex so it adds no line box around the button
+    .tool-btn {
+      display: flex;
+    }
+
     .left {
       float: left;
       border: solid rgba(0, 0, 0, 0);

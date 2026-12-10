@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`should render correctly invalid ip address is given 1`] = `
+exports[`test Connection renders the list with labelled fields 1`] = `
 <div>
   <div>
     mock-switch-control id:
@@ -9,7 +9,7 @@ exports[`should render correctly invalid ip address is given 1`] = `
     Search for machine IP address
     url:
     checked:
-    192.168.2.2
+    true
     disabled:
     undefined
     <input
@@ -27,7 +27,7 @@ exports[`should render correctly invalid ip address is given 1`] = `
     Auto-select when only one machine is found
     url:
     checked:
-    192.168.2.2
+    true
     disabled:
     undefined
     <input
@@ -53,13 +53,18 @@ exports[`should render correctly invalid ip address is given 1`] = `
       <div
         class="ip-list"
       >
-        <input
-          autocomplete="false"
-          class="ant-input css-dev-only-do-not-override-hash ant-input-outlined ip-input"
-          placeholder="192.168.1.1"
-          type="text"
-          value="192.168.2.2"
-        />
+        <div
+          class="ip-row"
+        >
+          <input
+            aria-label="Machine IP address 1"
+            autocomplete="false"
+            class="ant-input css-dev-only-do-not-override-hash ant-input-outlined ip-input"
+            placeholder="192.168.1.1"
+            type="text"
+            value="192.168.2.2"
+          />
+        </div>
       </div>
       <div
         class="ip-buttons"

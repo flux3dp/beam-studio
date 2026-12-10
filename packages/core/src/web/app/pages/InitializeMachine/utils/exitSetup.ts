@@ -30,9 +30,18 @@ export const exitSetup = (): void => {
 
 /**
  * Leave setup after a machine was connected. `wasFirstRun` must be read before the device is stored.
- * A first-time user on web goes straight to the canvas: they pressed "Start Creating", and the welcome
- * page would only put a second "new project" click in front of it. The desktop app keeps its home tab.
+ * A first-time user goes straight to the canvas: they pressed "Start Creating", and the welcome page
+ * would only put a second "new project" click in front of it. On web that is the editor page; the
+ * desktop app keeps its home tab first and leaves a one-shot flag for it to open an editor tab.
  */
 export const completeSetup = (wasFirstRun: boolean): void => {
-  leaveSetup(wasFirstRun && isWeb() ? hashMap.editor : getHomePage());
+  if (wasFirstRun && isWeb()) {
+    leaveSetup(hashMap.editor);
+
+    return;
+  }
+
+  if (wasFirstRun) storage.set('open-editor-after-setup', true);
+
+  leaveSetup(getHomePage());
 };

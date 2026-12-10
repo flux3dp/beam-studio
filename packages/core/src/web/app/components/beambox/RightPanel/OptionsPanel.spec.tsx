@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
 
@@ -29,6 +29,18 @@ jest.mock('./OptionsBlocks/VariableTextBlock', () => 'dummy-variable-text-block'
 jest.mock('./ColorPanel', () => 'dummy-color-panel');
 jest.mock('./ObjectPanelItem');
 
+const mockIsElemFillable = jest.fn();
+// the shared mock answers every key with a truthy value, so every layer looks full colour
+const mockGetData = jest.fn();
+
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({
+  getData: (...args) => mockGetData(...args),
+}));
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback) => callback({ Canvas: { isElemFillable: (...args) => mockIsElemFillable(...args) } }),
+}));
+
 const mockGetAttribute = jest.fn();
 
 jest.mock('@core/helpers/layer/layer-helper', () => ({
@@ -46,6 +58,31 @@ import OptionsPanel from './OptionsPanel';
 describe('should render correctly', () => {
   beforeEach(() => {
     mockGetAttribute.mockReturnValue(null);
+    mockIsElemFillable.mockReturnValue(true);
+    mockGetData.mockReturnValue('configName');
+  });
+
+  test('a rect shows the Options heading', () => {
+    document.body.innerHTML = '<rect id="rect" />';
+
+    render(<OptionsPanel elem={getElem('rect')} />);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Options' })).toBeInTheDocument();
+  });
+
+  test.each([
+    ['line', '<line id="elem" />'],
+    ['open path', '<path id="elem" d="M0 0 L10 10" />'],
+  ])('a %s shows no empty Options heading', (_, html) => {
+    // not a full-colour layer, so the infill block is what would be shown
+    mockGetData.mockReturnValue(false);
+    mockIsElemFillable.mockReturnValue(false);
+    document.body.innerHTML = html;
+
+    const { container } = render(<OptionsPanel elem={getElem('elem')} />);
+
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(container.querySelector('dummy-infill-block')).not.toBeInTheDocument();
   });
 
   test('rect', () => {
@@ -196,6 +233,8 @@ describe('should render correctly in mobile', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     useScreenStore.setState({ isMobile: true });
+    mockIsElemFillable.mockReturnValue(true);
+    mockGetData.mockReturnValue('configName');
   });
 
   test('rect', () => {

@@ -75,19 +75,24 @@ const mockStyleOptions = [
   { label: 'Bold', value: 'Bold' },
 ];
 
+let mockFontHistory: string[] = ['Arial', 'Times New Roman'];
+const mockMobileSelectOptions: Record<string, any[]> = {};
+const mockDesktopSelectOptions: Record<string, any[]> = {};
+const mockDesktopDropdownRender: Record<string, (menu: React.ReactNode) => React.ReactNode> = {};
+
 jest.mock('@core/app/stores/storageStore', () => ({
   getStorage: jest.fn((key: string) => {
     if (key === 'active-lang') return 'en';
 
-    if (key === 'font-history') return ['Arial', 'Times New Roman'];
+    if (key === 'font-history') return mockFontHistory;
 
     return null;
   }),
   setStorage: jest.fn(),
   useStorageStore: Object.assign(
-    jest.fn((selector) => selector({ 'font-history': ['Arial', 'Times New Roman'] })),
+    jest.fn((selector) => selector({ 'font-history': mockFontHistory })),
     {
-      getState: jest.fn(() => ({ 'font-history': ['Arial', 'Times New Roman'] })),
+      getState: jest.fn(() => ({ 'font-history': mockFontHistory })),
       subscribe: jest.fn(() => jest.fn()), // Return unsubscribe function
     },
   ),
@@ -291,65 +296,76 @@ jest.mock('../VariableTextBlock', () => ({ elems, id, withDivider }: any) => (
   </div>
 ));
 
-jest.mock('@core/app/widgets/AntdSelect', () => ({ className, onChange, options, title, value }: any) => {
-  // Handle grouped options properly
-  const renderOptions = () => {
-    if (Array.isArray(options)) {
-      return options.map((o: any) => (
-        <option key={o.value} value={o.value}>
-          {o.label || o.value}
-        </option>
-      ));
-    }
+jest.mock(
+  '@core/app/widgets/AntdSelect',
+  () =>
+    ({ className, dropdownRender, onChange, options, title, value }: any) => {
+      mockDesktopSelectOptions[title] = options;
+      mockDesktopDropdownRender[title] = dropdownRender;
 
-    // Handle grouped options structure
-    const allOptions: any[] = [];
+      // Handle grouped options properly
+      const renderOptions = () => {
+        if (Array.isArray(options)) {
+          return options.map((o: any) => (
+            <option key={o.value} value={o.value}>
+              {o.label || o.value}
+            </option>
+          ));
+        }
 
-    options.forEach((group: any) => {
-      if (group.options) {
-        group.options.forEach((o: any) => {
-          allOptions.push(o);
-        });
-      }
-    });
+        // Handle grouped options structure
+        const allOptions: any[] = [];
 
-    return allOptions.map((o: any, index: number) => (
-      <option key={index} value={o.value}>
-        {o.label || o.value}
-      </option>
-    ));
-  };
-
-  return (
-    <div className={className}>
-      mock-select title:{title} value:{value}
-      <select
-        onChange={(e) => {
-          let selectedOption: any = null;
-
-          if (Array.isArray(options)) {
-            selectedOption = options.find((o: any) => o.value === e.target.value);
-          } else {
-            for (const group of options) {
-              if (group.options) {
-                selectedOption = group.options.find((o: any) => o.value === e.target.value);
-
-                if (selectedOption) break;
-              }
-            }
+        options.forEach((group: any) => {
+          if (group.options) {
+            group.options.forEach((o: any) => {
+              allOptions.push(o);
+            });
           }
+        });
 
-          // Create a proper FontOption structure with family property
-          const fontOption = selectedOption || { family: e.target.value, label: e.target.value, value: e.target.value };
+        return allOptions.map((o: any, index: number) => (
+          <option key={index} value={o.value}>
+            {o.label || o.value}
+          </option>
+        ));
+      };
 
-          onChange(e.target.value, fontOption);
-        }}
-      >
-        {renderOptions()}
-      </select>
-    </div>
-  );
-});
+      return (
+        <div className={className}>
+          mock-select title:{title} value:{value}
+          <select
+            onChange={(e) => {
+              let selectedOption: any = null;
+
+              if (Array.isArray(options)) {
+                selectedOption = options.find((o: any) => o.value === e.target.value);
+              } else {
+                for (const group of options) {
+                  if (group.options) {
+                    selectedOption = group.options.find((o: any) => o.value === e.target.value);
+
+                    if (selectedOption) break;
+                  }
+                }
+              }
+
+              // Create a proper FontOption structure with family property
+              const fontOption = selectedOption || {
+                family: e.target.value,
+                label: e.target.value,
+                value: e.target.value,
+              };
+
+              onChange(e.target.value, fontOption);
+            }}
+          >
+            {renderOptions()}
+          </select>
+        </div>
+      );
+    },
+);
 
 jest.mock('@core/app/components/beambox/RightPanel/ObjectPanelItem', () => ({
   Item: ({ content, id, label, onClick }: any) => (
@@ -364,21 +380,25 @@ jest.mock('@core/app/components/beambox/RightPanel/ObjectPanelItem', () => ({
       <input onChange={(e) => updateValue(+e.target.value)} />
     </div>
   ),
-  Select: ({ id, label, onChange, options }: any) => (
-    <div>
-      mock-object-panel-select id:{id} label:{label}
-      <select onChange={(e) => onChange(e.target.value)}>
-        {options.map(
-          (o: any) =>
-            o.value && (
-              <option key={o.value} value={o.value}>
-                {o.label || o.value}
-              </option>
-            ),
-        )}
-      </select>
-    </div>
-  ),
+  Select: ({ id, label, onChange, options }: any) => {
+    mockMobileSelectOptions[id] = options;
+
+    return (
+      <div>
+        mock-object-panel-select id:{id} label:{label}
+        <select onChange={(e) => onChange(e.target.value)}>
+          {options.map(
+            (o: any) =>
+              o.value && (
+                <option key={o.value} value={o.value}>
+                  {o.label || o.value}
+                </option>
+              ),
+          )}
+        </select>
+      </div>
+    );
+  },
 }));
 
 import TextOptions from './index';
@@ -390,6 +410,7 @@ describe('TextOptions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
+    mockFontHistory = ['Arial', 'Times New Roman'];
     mockElem.setAttribute('id', 'test-elem');
     mockTextElement.setAttribute('font-family', 'Arial');
 
@@ -466,6 +487,27 @@ describe('TextOptions', () => {
   });
 
   describe('Desktop view', () => {
+    test('should list recently used fonts first when there is a font history', () => {
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const options = mockDesktopSelectOptions.Font;
+
+      expect(options).toHaveLength(2);
+      expect(options[0]).toMatchObject({ label: 'Recently Used', title: 'history' });
+      expect(options[0].options.map((o: any) => o.value)).toEqual(['history-Arial', 'history-Times New Roman']);
+      expect(options[1].options.map((o: any) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
+    });
+
+    test('should not pass an empty recently used group without font history', () => {
+      mockFontHistory = [];
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const options = mockDesktopSelectOptions.Font;
+
+      expect(options.some((o: any) => o.options || o.label === 'Recently Used')).toBe(false);
+      expect(options.map((o: any) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
+    });
+
     test('should render correctly for multi-line text', () => {
       const { container } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
 
@@ -519,7 +561,8 @@ describe('TextOptions', () => {
       const inputs = container.querySelectorAll('input');
       const fontSizeInput = inputs[0];
 
-      fireEvent.change(fontSizeInput!, { target: { value: '300' } });
+      // the field shows mm, the element keeps canvas units (10 per mm)
+      fireEvent.change(fontSizeInput!, { target: { value: '30' } });
 
       expect(mockSetFontSize).toHaveBeenCalledWith(300, [mockTextElement]);
     });
@@ -595,6 +638,26 @@ describe('TextOptions', () => {
   describe('Mobile view', () => {
     beforeEach(() => {
       useScreenStore.setState({ isMobile: true });
+    });
+
+    test('should put recently used fonts and a divider before the font list', () => {
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const types = mockMobileSelectOptions.font_family.map((o) => o.type ?? 'option');
+
+      expect(types[0]).toBe('group');
+      expect(types.indexOf('divider')).toBe(3);
+      expect(types.filter((type) => type === 'divider')).toHaveLength(1);
+    });
+
+    test('should not add a divider without font history', () => {
+      mockFontHistory = [];
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const options = mockMobileSelectOptions.font_family;
+
+      expect(options.every((o) => o.type === undefined)).toBe(true);
+      expect(options.map((o) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
     });
 
     test('should render correctly for multi-line text in mobile', () => {
@@ -734,6 +797,40 @@ describe('TextOptions', () => {
 
       // Should fallback to available font
       expect(mockSetFontFamily).toHaveBeenCalled();
+    });
+
+    test('should open Google Fonts from the keyboard with the selected text as preview text', () => {
+      const textElem = document.createElementNS('http://www.w3.org/2000/svg', 'text') as SVGTextElement;
+      const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+
+      tspan.textContent = 'Hello 雷射';
+      textElem.appendChild(tspan);
+      textElem.setAttribute('font-family', 'Arial');
+      mockShowGoogleFontsPanel.mockImplementation(() => {});
+      render(<TextOptions elem={mockElem} textElements={[textElem]} />);
+
+      const footer = render(<>{mockDesktopDropdownRender.Font(<div />)}</>);
+      const button = footer.getByRole('button', { name: 'More Google Fonts...' });
+
+      expect(button).toHaveAttribute('tabindex', '0');
+      fireEvent.keyDown(button, { key: 'Enter' });
+      fireEvent.keyDown(button, { key: ' ' });
+      fireEvent.keyDown(button, { key: 'a' });
+
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledTimes(2);
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), 'Hello 雷射', expect.any(Function));
+      expect(() => mockShowGoogleFontsPanel.mock.calls[0][2]()).not.toThrow();
+    });
+
+    test('should open Google Fonts without preview text for several texts', () => {
+      mockShowGoogleFontsPanel.mockImplementation(() => {});
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement, mockTextElement]} />);
+
+      const footer = render(<>{mockDesktopDropdownRender.Font(<div />)}</>);
+
+      fireEvent.click(footer.getByRole('button', { name: 'More Google Fonts...' }));
+
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), '', expect.any(Function));
     });
 
     test('should handle font family change with "more-google-fonts" option', async () => {

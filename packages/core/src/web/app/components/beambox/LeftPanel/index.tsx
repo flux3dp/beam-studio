@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/shallow';
 import CurveEngravingTool from '@core/app/components/beambox/LeftPanel/components/CurveEngravingTool';
 import DrawingToolButtonGroup from '@core/app/components/beambox/LeftPanel/components/DrawingToolButtonGroup';
 import LeftPanelButton from '@core/app/components/beambox/LeftPanel/components/LeftPanelButton';
+import ToolbarRail from '@core/app/components/beambox/LeftPanel/components/ToolbarRail';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -29,17 +30,17 @@ const UnmemorizedLeftPanel = () => {
   return match(mode)
     .with(CanvasMode.CurveEngraving, () => <CurveEngravingTool className={styles.container} />)
     .with(CanvasMode.PathPreview, () => (
-      <div className={styles.container}>
+      <ToolbarRail className={styles.container}>
         <LeftPanelButton
           icon={<LeftPanelIcons.Back />}
           id="Exit-Preview"
           onClick={togglePathPreview}
           title={left_panel.label.end_preview}
         />
-      </div>
+      </ToolbarRail>
     ))
     .with(CanvasMode.AutoFocus, () => (
-      <div className={styles.container}>
+      <ToolbarRail className={styles.container}>
         <LeftPanelButton
           icon={<LeftPanelIcons.Back />}
           id="Exit-Preview"
@@ -48,7 +49,7 @@ const UnmemorizedLeftPanel = () => {
           }}
           title={left_panel.label.end_preview}
         />
-      </div>
+      </ToolbarRail>
     ))
     .otherwise(() => <DrawingToolButtonGroup className={styles.container} />);
 };

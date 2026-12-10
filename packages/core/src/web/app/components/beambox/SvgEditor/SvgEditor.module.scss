@@ -66,34 +66,61 @@
   top: -9999px;
 }
 
+.dpi-wrapper {
+  // only a measuring handle: DpiInfo keeps its own absolute position in the editor
+  display: contents;
+}
+
 .bottom-right {
   position: absolute;
   z-index: 1;
   bottom: 0;
+  left: 0;
   right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  // the editor width decides between a row and a stack, independent of the window width
+  container-type: inline-size;
   pointer-events: none;
 
   .controls {
     margin: 0 20px 20px 0;
-    display: inline-flex;
-    align-items: flex-start;
+    display: flex;
+    align-items: flex-end;
     gap: 8px;
+    // Estimate time (first) sits to the left of the active control and never runs into the DPI readout
+    max-width: calc(100cqw - var(--dpi-reserve, 0px) - 20px);
+
+    > :first-child {
+      flex: 0 1 auto;
+    }
+
+    > :last-child {
+      flex: 0 0 auto;
+    }
   }
 
   > * {
     pointer-events: all;
   }
 
-  @media screen and (max-width: 600px) {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-
+  @container (max-width: 600px) {
     .controls {
-      margin: 0 10px 20px 0;
       flex-direction: column;
       align-items: flex-end;
+      max-width: calc(100cqw - 20px);
+
+      // stacked above the active control; lifted above the DPI readout when it would cover it
+      > :first-child {
+        margin-bottom: var(--time-lift, 0px);
+      }
+    }
+  }
+
+  @media screen and (max-width: 600px) {
+    .controls {
+      margin: 0 10px 20px 0;
     }
   }
 }

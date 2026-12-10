@@ -7,7 +7,7 @@ import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { DeviceOperationEvents } from '@core/app/constants/deviceEvents';
-import type { ItemType } from '@core/app/constants/monitor-constants';
+import { ItemType } from '@core/app/constants/monitor-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { setVariableTextState, useVariableTextState } from '@core/app/stores/variableText';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
@@ -16,6 +16,7 @@ import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
 import DeviceMaster from '@core/helpers/device-master';
+import { withErrorDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -123,6 +124,8 @@ interface State {
     name?: string;
     type?: ItemType;
   };
+  /** Files in the folder the File tab currently shows, for actions on the selected file. */
+  listedFiles: string[];
   mode: Mode;
   previewTask?: PreviewTask;
   report: IReport;
@@ -135,8 +138,11 @@ interface State {
 }
 
 interface Context extends State {
+  /** The File tab's tile container, focused after a file is deleted. */
+  fileListRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
-  onDeleteFile: () => void;
+  /** Delete a file from the machine; rejects when the machine refuses. The listing refreshes either way. */
+  onDeleteFile: (path: string, name: string) => Promise<void>;
   onDownload: () => Promise<void>;
   onHighlightItem: (item: { name: string; type: ItemType }) => void;
   onPause: () => void;
@@ -144,6 +150,7 @@ interface Context extends State {
   onSelectFile: (fileName: string, fileInfo: any) => Promise<void>;
   onSelectFolder: (folderName: string, absolute?: boolean) => void;
   onStop: () => void;
+  setListedFiles: (files: string[]) => void;
   setMonitorMode: (value: Mode) => void;
   setShouldUpdateFileList: (val: boolean) => void;
   showUploadDialog: () => Promise<void>;
@@ -154,6 +161,8 @@ export const MonitorContext = React.createContext<Context>(null as unknown as Co
 
 export class MonitorContextProvider extends React.Component<Props, State> {
   lastErrorId: null | string;
+
+  fileListRef = React.createRef<HTMLDivElement>();
 
   modeBeforeCamera: Mode;
 
@@ -185,6 +194,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       downloadProgress: null,
       fileInfo: null,
       highlightedItem: {},
+      listedFiles: [],
       mode,
       previewTask,
       report: {} as IReport,
@@ -785,6 +795,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       info = await DeviceMaster.fileInfo(path, fileName);
     }
 
+    // stay in the File tab: the caller tells the user the preview could not be read
+    if (!Array.isArray(info)) throw new Error(`No file info for ${path}/${fileName}`);
+
     console.info(info);
 
     const { imageBlob, taskTime } = this.getTaskInfo(info);
@@ -936,24 +949,23 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     }
   };
 
-  onDeleteFile = (): void => {
-    const {
-      currentPath,
-      highlightedItem: { name },
-    } = this.state;
-    const path = currentPath.join('/');
+  setListedFiles = (files: string[]): void => {
+    this.setState({ listedFiles: files });
+  };
 
-    if (!name) return;
+  /** Called by DeleteFileModal once the user confirms; path and name are captured when it opened. */
+  onDeleteFile = async (path: string, name: string): Promise<void> => {
+    try {
+      await DeviceMaster.deleteFile(path, name);
+    } finally {
+      this.setShouldUpdateFileList(true);
+    }
 
-    Alert.popUp({
-      buttonType: AlertConstants.YES_NO,
-      message: LANG.monitor.confirmFileDelete,
-      onYes: async () => {
-        await DeviceMaster.deleteFile(path, name);
-        this.setShouldUpdateFileList(true);
-      },
-      type: AlertConstants.SHOW_POPUP_INFO,
-    });
+    const { currentPath, highlightedItem } = this.state;
+
+    if (currentPath.join('/') === path && highlightedItem.type === ItemType.FILE && highlightedItem.name === name) {
+      this.setState({ highlightedItem: {} });
+    }
   };
 
   /**
@@ -1036,7 +1048,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           Alert.popUp(
             withErrorReportConsent(
               {
-                message: LANG.message.unable_to_start + (error as { error?: string[] }).error?.join('_'),
+                message: withErrorDetail(LANG.message.unable_to_start, error),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },
               {
@@ -1086,6 +1098,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   render(): React.JSX.Element {
     const { children, onClose } = this.props;
     const {
+      fileListRef,
       onDeleteFile,
       onDownload,
       onHighlightItem,
@@ -1094,6 +1107,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       onSelectFile,
       onSelectFolder,
       onStop,
+      setListedFiles,
       setMonitorMode,
       setShouldUpdateFileList,
       showUploadDialog,
@@ -1105,6 +1119,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         value={{
           onClose,
           ...this.state,
+          fileListRef,
           onDeleteFile,
           onDownload,
           onHighlightItem,
@@ -1113,6 +1128,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           onSelectFile,
           onSelectFolder,
           onStop,
+          setListedFiles,
           setMonitorMode,
           setShouldUpdateFileList,
           showUploadDialog,

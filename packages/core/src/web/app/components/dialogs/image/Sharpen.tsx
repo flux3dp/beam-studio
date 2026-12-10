@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 import { InputNumber, Slider } from 'antd';
 
@@ -22,6 +22,7 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
   const [sharpness, setSharpness] = useState(0);
   const [sharpRadius, setSharpRadius] = useState(1);
   const { calculateImageData, compareBase64, displayBase64, setState, state } = useImageEdit(element, src);
+  const hintId = useId();
 
   const handleSharp = async (isPreview?: boolean): Promise<void> => {
     progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
@@ -60,11 +61,23 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
     }
   };
 
+  // antd Slider does not forward aria props to its handle, so set them on the rendered handles (sharpness, radius)
+  const describeSliderHandles = (container: HTMLDivElement | null) => {
+    const labels = [t.sharpness, t.radius];
+
+    container?.querySelectorAll('[role="slider"]').forEach((handle, i) => {
+      handle.setAttribute('aria-label', labels[i]);
+      handle.setAttribute('aria-describedby', hintId);
+    });
+  };
+
   const renderContent = () => (
-    <>
+    <div ref={describeSliderHandles}>
       <div className={styles.field}>
         <span className={styles.label}>{t.sharpness}</span>
         <InputNumber
+          aria-describedby={hintId}
+          aria-label={t.sharpness}
           className={styles.input}
           controls={false}
           max={20}
@@ -76,6 +89,7 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
         />
         <Slider
           className={styles.slider}
+          marks={{ 0: '0', 20: '20' }}
           max={20}
           min={0}
           onChange={setSharpness}
@@ -86,6 +100,8 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
       <div className={styles.field}>
         <span className={styles.label}>{t.radius}</span>
         <InputNumber
+          aria-describedby={hintId}
+          aria-label={t.radius}
           className={styles.input}
           controls={false}
           max={100}
@@ -97,6 +113,7 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
         />
         <Slider
           className={styles.slider}
+          marks={{ 0: '0', 100: '100' }}
           max={100}
           min={0}
           onChange={setSharpRadius}
@@ -104,14 +121,17 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
           value={sharpRadius}
         />
       </div>
-    </>
+      <p className={styles.hint} id={hintId}>
+        {t.sharpen_hint}
+      </p>
+    </div>
   );
 
   return (
     <ImageEditComparePanel
       compareBase64={compareBase64}
       content={renderContent()}
-      contentHeight={156}
+      contentHeight={280}
       contentWidth={330}
       displayBase64={displayBase64}
       onClose={onClose}

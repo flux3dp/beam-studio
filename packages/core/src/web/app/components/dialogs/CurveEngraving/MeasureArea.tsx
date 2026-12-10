@@ -115,7 +115,7 @@ const MeasureArea = ({ bbox: { height, width, x, y }, measurer, onCancel, onFini
       }
       maskClosable={false}
       open
-      title={lang.curve_engraving.measure_audofocus_area}
+      title={lang.curve_engraving.measure_autofocus_area}
       width={540}
     >
       <div className={styles.points}>
@@ -164,7 +164,7 @@ const MeasureArea = ({ bbox: { height, width, x, y }, measurer, onCancel, onFini
                       />
                     </Col>
                     <Col span={12}>
-                      {selectedType === Type.Amount ? lang.curve_engraving.coloumns : lang.curve_engraving.column_gap}
+                      {selectedType === Type.Amount ? lang.curve_engraving.columns : lang.curve_engraving.column_gap}
                     </Col>
                     <Col span={12}>
                       <InputNumber<number>

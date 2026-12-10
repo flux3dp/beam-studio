@@ -220,6 +220,8 @@ module.exports = {
     new MiniCssExtractPlugin({
       filename: '[name].[chunkhash].css',
     }),
+    // Build date shown in About on web (display only; FLUX.version stays 'web')
+    new webpack.DefinePlugin({ __WEB_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)) }),
     // Limit dayjs locales to only supported languages (reduces ~150 chunks to ~18)
     new webpack.ContextReplacementPlugin(/dayjs[/\\]locale$/, new RegExp(`(${SUPPORTED_LOCALES.join('|')})\\.js$`)),
   ],

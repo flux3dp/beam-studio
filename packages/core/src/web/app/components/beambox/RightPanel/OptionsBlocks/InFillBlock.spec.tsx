@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
 import i18n from '@core/helpers/i18n';
@@ -30,6 +30,15 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
 }));
 
 import InFillBlock from './InFillBlock';
+
+const tOption = i18n.lang.beambox.right_panel.object_panel.option_panel;
+
+const hover = async (elem: Element) => {
+  await act(async () => {
+    fireEvent.mouseEnter(elem);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  });
+};
 
 describe('should render correctly', () => {
   afterEach(() => {
@@ -153,6 +162,49 @@ describe('should render correctly', () => {
     );
   });
 
+  test('the icon button explains infill in a tooltip instead of a native title', async () => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
+    document.body.innerHTML = '<div id="flux" />';
+
+    render(<InFillBlock elems={[document.getElementById('flux')]} />);
+
+    const button = screen.getByRole('button', { name: tOption.fill });
+
+    expect(button).not.toHaveAttribute('title');
+    expect(button).toHaveAttribute('aria-description', tOption.fill_desc);
+    await hover(button.parentElement!);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
+  });
+
+  test('the tooltip also opens on keyboard focus', async () => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: true, isAnyFilled: true });
+    document.body.innerHTML = '<div id="flux" />';
+
+    render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    await act(async () => {
+      fireEvent.focus(screen.getByRole('button', { name: tOption.fill }));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
+  });
+
+  test('a labelled switch is named by its label and explains infill', async () => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: true, isAnyFilled: true });
+    document.body.innerHTML = '<div id="flux" />';
+
+    render(<InFillBlock elems={[document.getElementById('flux')]} label={tOption.text_infill} />);
+
+    const switchBtn = screen.getByRole('switch', { name: tOption.text_infill });
+
+    expect(switchBtn).toBeChecked();
+    expect(switchBtn).toHaveAttribute('aria-description', tOption.fill_desc);
+    await hover(switchBtn.parentElement!);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
+  });
+
   test('with label', () => {
     isElemFillable.mockReturnValue(true);
     calcElemFilledInfo.mockReturnValue({
@@ -241,5 +293,17 @@ describe('should render correctly in mobile', () => {
     expect(setElemsUnfill).toHaveBeenCalledTimes(1);
     expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [document.getElementById('flux')]);
     expect(setElemsFill).toHaveBeenCalledTimes(1);
+  });
+
+  test('no tooltip on mobile', async () => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
+    document.body.innerHTML = '<div id="flux" />';
+
+    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+
+    await hover(container.firstElementChild!);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(screen.queryByText(tOption.fill_desc)).toBeNull();
   });
 });

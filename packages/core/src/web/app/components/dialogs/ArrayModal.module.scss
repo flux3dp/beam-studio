@@ -1,4 +1,5 @@
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
 
 .modal {
   .close-icon {
@@ -9,11 +10,14 @@
     font-weight: 600;
   }
 
+  .field-container {
+    margin-bottom: 8px;
+  }
+
   .field {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
 
     .label {
       min-width: 60px;
@@ -21,6 +25,27 @@
 
     .input {
       width: 120px;
+    }
+  }
+
+  .error {
+    color: #ff4d4f;
+  }
+
+  .field-container > .error {
+    margin-top: 4px;
+    text-align: right;
+  }
+
+  .status {
+    margin-top: 12px;
+
+    .total-size {
+      font-weight: 600;
+    }
+
+    .hint {
+      color: variables.$tertiary-gray;
     }
   }
 
@@ -49,9 +74,17 @@
   @include mixins.footer;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  row-gap: 8px;
 
   .checkbox {
     margin-right: auto;
+  }
+
+  // the two buttons wrap together, below the Preview checkbox
+  .buttons {
+    display: flex;
+    margin-left: auto;
   }
 }

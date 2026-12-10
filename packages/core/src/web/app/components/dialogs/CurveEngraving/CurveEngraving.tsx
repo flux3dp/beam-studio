@@ -213,7 +213,7 @@ const CurveEngraving = ({ onClose }: Props): React.JSX.Element => {
           shape="round"
           type={displayCanvas ? 'primary' : 'default'}
         >
-          {lang.curve_engraving.apply_arkwork}
+          {lang.curve_engraving.apply_artwork}
         </Button>
         <Button
           ghost={displayCamera}

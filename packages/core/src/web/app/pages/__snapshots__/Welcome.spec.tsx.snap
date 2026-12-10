@@ -201,7 +201,7 @@ exports[`test Welcome should render correctly 1`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"
@@ -564,7 +564,7 @@ exports[`test Welcome should render correctly 2`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"
@@ -743,7 +743,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
         <svgr-url />
       </div>
       <button
+        aria-label="Open"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        title="Open"
         type="button"
       >
         <span
@@ -771,7 +773,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
         </span>
       </button>
       <button
+        aria-label="New Project"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only yellow"
+        title="New Project"
         type="button"
       >
         <span
@@ -958,7 +962,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                       class="beamy-icon"
                     />
                      
-                    Beamy
+                    Ask Beamy
                   </div>
                 </div>
               </div>
@@ -1161,7 +1165,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
         <svgr-url />
       </div>
       <button
+        aria-label="Open"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        title="Open"
         type="button"
       >
         <span
@@ -1189,7 +1195,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
         </span>
       </button>
       <button
+        aria-label="New Project"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only yellow"
+        title="New Project"
         type="button"
       >
         <span
@@ -1376,7 +1384,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                       class="beamy-icon"
                     />
                      
-                    Beamy
+                    Ask Beamy
                   </div>
                 </div>
               </div>
@@ -1752,7 +1760,7 @@ exports[`test Welcome should render correctly in web 1`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"
@@ -2112,7 +2120,7 @@ exports[`test Welcome should render correctly in web 2`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"

@@ -18,20 +18,38 @@ jest.mock('@core/app/icons/option-panel/OptionPanelIcons', () => ({
 }));
 
 jest.mock('@core/app/components/beambox/RightPanel/ObjectPanelItem', () => ({
-  Number: ({ hasMultiValue, id, label, updateValue, value }: any) => (
+  Number: ({ hasMultiValue, id, label, suffix, updateValue, value, valueText }: any) => (
     <div data-testid="mobile-number">
-      mock-number id:{id} label:{label} value:{value} multi:{String(hasMultiValue)}
+      mock-number id:{id} label:{label} value:{value} multi:{String(hasMultiValue)} suffix:{suffix} spoken:
+      {valueText?.(String(value))}
       <input data-testid="mobile-input" onChange={(e) => updateValue(+e.target.value)} />
     </div>
   ),
 }));
 
-jest.mock('../../OptionsInput', () => ({ 'aria-label': ariaLabel, displayMultiValue, id, onChange, value }: any) => (
-  <div data-testid="desktop-input-wrapper">
-    mock-options-input id:{id} value:{value} multi:{String(displayMultiValue)}
-    <input aria-label={ariaLabel} data-testid="desktop-input" onChange={(e) => onChange(+e.target.value)} />
-  </div>
-));
+jest.mock(
+  '../../OptionsInput',
+  () =>
+    ({
+      'aria-label': ariaLabel,
+      'aria-valuetext': ariaValueText,
+      displayMultiValue,
+      id,
+      onChange,
+      unit,
+      value,
+    }: any) => (
+      <div data-testid="desktop-input-wrapper">
+        mock-options-input id:{id} value:{value} multi:{String(displayMultiValue)} unit:{unit}
+        <input
+          aria-label={ariaLabel}
+          aria-valuetext={ariaValueText}
+          data-testid="desktop-input"
+          onChange={(e) => onChange(+e.target.value)}
+        />
+      </div>
+    ),
+);
 
 import LetterSpacingBlock from './LetterSpacingBlock';
 
@@ -146,5 +164,38 @@ describe('LetterSpacingBlock', () => {
 
     expect(disconnectSpy).toHaveBeenCalled();
     disconnectSpy.mockRestore();
+  });
+  describe('unit', () => {
+    test('should show the unit and speak it on desktop', () => {
+      mockGetLetterSpacing.mockReturnValue(-0.05);
+
+      const { getByTestId } = render(<LetterSpacingBlock textElements={[mockTextElement]} />);
+
+      expect(getByTestId('desktop-input-wrapper').textContent).toContain('unit:em');
+      expect(getByTestId('desktop-input')).toHaveAttribute('aria-valuetext', '-0.05 em');
+    });
+
+    test('should keep the unit for mixed values without a spoken value', () => {
+      const textElem1 = document.createElementNS('http://www.w3.org/2000/svg', 'text') as unknown as SVGTextElement;
+      const textElem2 = document.createElementNS('http://www.w3.org/2000/svg', 'text') as unknown as SVGTextElement;
+
+      mockGetLetterSpacing.mockImplementation((el) => (el === textElem1 ? 0 : 0.1));
+
+      const { getByTestId } = render(<LetterSpacingBlock textElements={[textElem1, textElem2]} />);
+
+      expect(getByTestId('desktop-input-wrapper').textContent).toContain('multi:true');
+      expect(getByTestId('desktop-input-wrapper').textContent).toContain('unit:em');
+      expect(getByTestId('desktop-input')).not.toHaveAttribute('aria-valuetext');
+    });
+
+    test('should show the unit and speak it on mobile', () => {
+      useScreenStore.setState({ isMobile: true });
+      mockGetLetterSpacing.mockReturnValue(-0.05);
+
+      const { getByTestId } = render(<LetterSpacingBlock textElements={[mockTextElement]} />);
+
+      expect(getByTestId('mobile-number').textContent).toContain('suffix:em');
+      expect(getByTestId('mobile-number').textContent).toContain('spoken:-0.05 em');
+    });
   });
 });

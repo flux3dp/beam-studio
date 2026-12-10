@@ -1,7 +1,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AppstoreOutlined, CloseOutlined, GlobalOutlined, GoogleOutlined, SearchOutlined } from '@ant-design/icons';
-import { Button, Select, Spin, Typography } from 'antd';
+import { Button, Input, Select, Spin, Typography } from 'antd';
 import VirtualList from 'rc-virtual-list';
 
 import { useGoogleFontStore } from '@core/app/stores/googleFontStore';
@@ -14,6 +14,8 @@ import styles from './GoogleFontsPanel.module.scss';
 import { useGoogleFontData } from './hooks/useGoogleFontData';
 
 interface Props {
+  /** Preview text the field starts with, e.g. the selected text; blank shows the sample sentences */
+  initialPreviewText?: string;
   onClose: () => void;
   onFontSelect: (fontFamily: string) => void;
   visible: boolean;
@@ -23,8 +25,10 @@ const FONTS_PER_PAGE = 40;
 const CONTAINER_HEIGHT = 500;
 const ITEM_HEIGHT = 145;
 const SCROLL_THRESHOLD = 100;
+const PREVIEW_TEXT_INPUT_ID = 'google-fonts-preview-text';
+const PREVIEW_TEXT_HINT_ID = 'google-fonts-preview-text-hint';
 
-const GoogleFontsPanel: React.FC<Props> = memo(({ onClose, onFontSelect, visible }) => {
+const GoogleFontsPanel: React.FC<Props> = memo(({ initialPreviewText = '', onClose, onFontSelect, visible }) => {
   const { categoryOptions, fetchGoogleFonts, fonts, isLoading, languageOptions, loadFont, loadFontForTextEditing } =
     useGoogleFontData();
   const isNetworkAvailable = useGoogleFontStore((state) => state.isNetworkAvailableForGoogleFonts());
@@ -32,6 +36,10 @@ const GoogleFontsPanel: React.FC<Props> = memo(({ onClose, onFontSelect, visible
   const [selectedLanguage, setSelectedLanguage] = useState<string>('');
   const [selectedFont, setSelectedFont] = useState<CachedGoogleFontItem | null>(null);
   const [searchText, setSearchText] = useState<string>('');
+  const [previewText, setPreviewText] = useState<string>(initialPreviewText);
+  const hasCustomPreviewText = previewText.trim().length > 0;
+  const [listHeight, setListHeight] = useState(CONTAINER_HEIGHT);
+  const listContainerRef = useRef<HTMLDivElement>(null);
   const [displayedFonts, setDisplayedFonts] = useState<CachedGoogleFontItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -173,6 +181,25 @@ const GoogleFontsPanel: React.FC<Props> = memo(({ onClose, onFontSelect, visible
       return () => clearTimeout(timer);
     }
   }, [visible, fonts.length, fetchGoogleFonts]);
+
+  const isListShown = isNetworkAvailable && !isLoading && (displayedFonts.length > 0 || loadingMore);
+
+  // Let the font list take the height left under the preview text field
+  useEffect(() => {
+    const container = listContainerRef.current;
+
+    if (!container || typeof ResizeObserver === 'undefined') return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      const height = Math.floor(entry.contentRect.height);
+
+      if (height > 0) setListHeight(height);
+    });
+
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, [isListShown]);
 
   // Update modal width on window resize
   useEffect(() => {
@@ -344,6 +371,27 @@ const GoogleFontsPanel: React.FC<Props> = memo(({ onClose, onFontSelect, visible
         </div>
 
         <div className={styles.fontPreviewArea}>
+          <div className={styles.previewTextField}>
+            <label className={styles.previewTextLabel} htmlFor={PREVIEW_TEXT_INPUT_ID}>
+              {lang.google_font_panel.preview_text}
+            </label>
+            <Input
+              aria-describedby={hasCustomPreviewText ? PREVIEW_TEXT_HINT_ID : undefined}
+              disabled={!isNetworkAvailable}
+              id={PREVIEW_TEXT_INPUT_ID}
+              onChange={(e) => setPreviewText(e.target.value)}
+              // Keep typing (Space, Enter, IME confirm) inside the field, away from cards and editor shortcuts
+              onKeyDown={(e) => e.stopPropagation()}
+              onKeyUp={(e) => e.stopPropagation()}
+              placeholder={lang.google_font_panel.preview_text_placeholder}
+              value={previewText}
+            />
+            {hasCustomPreviewText && (
+              <div className={styles.previewTextHint} id={PREVIEW_TEXT_HINT_ID}>
+                {lang.google_font_panel.preview_fallback_hint}
+              </div>
+            )}
+          </div>
           {!isNetworkAvailable ? (
             <div className={styles.offlineState}>
               <Typography.Title className={styles.offlineTitle} level={4}>
@@ -358,11 +406,11 @@ const GoogleFontsPanel: React.FC<Props> = memo(({ onClose, onFontSelect, visible
               <Spin size="large" />
             </div>
           ) : displayedFonts.length > 0 || loadingMore ? (
-            <div className={styles.virtualListContainer}>
+            <div className={styles.virtualListContainer} ref={listContainerRef}>
               <VirtualList
                 className={`${styles.fontList} ${styles.virtualList}`}
                 data={displayedFonts}
-                height={CONTAINER_HEIGHT}
+                height={listHeight}
                 itemHeight={ITEM_HEIGHT}
                 itemKey="family"
                 onScroll={onScroll}
@@ -374,6 +422,7 @@ const GoogleFontsPanel: React.FC<Props> = memo(({ onClose, onFontSelect, visible
                     isSelected={selectedFont?.family === font.family}
                     key={font.family}
                     onClick={() => handleFontClick(font)}
+                    previewText={previewText}
                   />
                 )}
               </VirtualList>

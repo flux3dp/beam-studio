@@ -7,8 +7,18 @@ exports[`test MonitorFilelist should popUpError when ls get error 1`] = `
       Dummy Breadcrumbs
     </div>
     <div
-      class="container"
-    />
+      class="body"
+    >
+      <div
+        aria-label="Machine storage"
+        class="container"
+        role="listbox"
+        tabindex="0"
+      />
+      <div>
+        Dummy SelectedItemRow
+      </div>
+    </div>
   </div>
 </div>
 `;
@@ -20,40 +30,50 @@ exports[`test MonitorFilelist should remove usb folder when path is empty and un
       Dummy Breadcrumbs
     </div>
     <div
-      class="container"
+      class="body"
     >
       <div
-        class="dir"
+        aria-label="Machine storage"
+        class="container"
+        role="listbox"
+        tabindex="-1"
       >
-        da
+        <div
+          class="dir"
+        >
+          da
+        </div>
+        <div
+          class="dir"
+        >
+          db
+        </div>
+        <div
+          class="dir"
+        >
+          dc
+        </div>
+        <div
+          class="file"
+        >
+          /
+          fa
+        </div>
+        <div
+          class="file"
+        >
+          /
+          fb
+        </div>
+        <div
+          class="file"
+        >
+          /
+          fc
+        </div>
       </div>
-      <div
-        class="dir"
-      >
-        db
-      </div>
-      <div
-        class="dir"
-      >
-        dc
-      </div>
-      <div
-        class="file"
-      >
-        /
-        fa
-      </div>
-      <div
-        class="file"
-      >
-        /
-        fb
-      </div>
-      <div
-        class="file"
-      >
-        /
-        fc
+      <div>
+        Dummy SelectedItemRow
       </div>
     </div>
   </div>
@@ -67,43 +87,53 @@ exports[`test MonitorFilelist should render correctly 1`] = `
       Dummy Breadcrumbs
     </div>
     <div
-      class="container"
+      class="body"
     >
       <div
-        class="dir"
+        aria-label="Machine storage"
+        class="container"
+        role="listbox"
+        tabindex="-1"
       >
-        da
+        <div
+          class="dir"
+        >
+          da
+        </div>
+        <div
+          class="dir"
+        >
+          db
+        </div>
+        <div
+          class="dir"
+        >
+          dc
+        </div>
+        <div
+          class="file"
+        >
+          path
+          /
+          fa
+        </div>
+        <div
+          class="file"
+        >
+          path
+          /
+          fb
+        </div>
+        <div
+          class="file"
+        >
+          path
+          /
+          fc
+        </div>
       </div>
-      <div
-        class="dir"
-      >
-        db
-      </div>
-      <div
-        class="dir"
-      >
-        dc
-      </div>
-      <div
-        class="file"
-      >
-        path
-        /
-        fa
-      </div>
-      <div
-        class="file"
-      >
-        path
-        /
-        fb
-      </div>
-      <div
-        class="file"
-      >
-        path
-        /
-        fc
+      <div>
+        Dummy SelectedItemRow
       </div>
     </div>
   </div>

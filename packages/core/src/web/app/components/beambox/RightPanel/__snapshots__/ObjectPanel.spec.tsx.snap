@@ -788,6 +788,9 @@ exports[`should render correctly one element is g element 1`] = `
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >
@@ -797,108 +800,140 @@ exports[`should render correctly one element is g element 1`] = `
         <div
           class="half left sep"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="hdist"
-            title="Horizontal Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Horizontal Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="hdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="top_align"
-            title="Top Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Top Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="top_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="middle_align"
-            title="Middle Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Middle Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="middle_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="bottom_align"
-            title="Bottom Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Bottom Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="bottom_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="vdist"
-            title="Vertical Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Vertical Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="vdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="left_align"
-            title="Left Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Left Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="left_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="center_align"
-            title="Center Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Center Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="center_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="right_align"
-            title="Right Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Right Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="right_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
       <div
@@ -907,87 +942,111 @@ exports[`should render correctly one element is g element 1`] = `
         <div
           class="half left"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="group"
-            title="Group"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Group"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="group"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="ungroup"
-            title="Ungroup"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Ungroup"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="ungroup"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="union"
-            title="Union"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Union"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="union"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="subtract"
-            title="Subtract"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Subtract"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="subtract"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="intersect"
-            title="Intersect"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Intersect"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="intersect"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="difference"
-            title="Difference"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Difference"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="difference"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
     </div>
@@ -1010,6 +1069,9 @@ exports[`should render correctly one element not g element 1`] = `
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >
@@ -1019,108 +1081,140 @@ exports[`should render correctly one element not g element 1`] = `
         <div
           class="half left sep"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="hdist"
-            title="Horizontal Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Horizontal Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="hdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="top_align"
-            title="Top Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Top Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="top_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="middle_align"
-            title="Middle Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Middle Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="middle_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="bottom_align"
-            title="Bottom Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Bottom Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="bottom_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="vdist"
-            title="Vertical Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Vertical Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="vdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="left_align"
-            title="Left Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Left Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="left_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="center_align"
-            title="Center Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Center Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="center_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="right_align"
-            title="Right Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Right Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="right_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
       <div
@@ -1129,87 +1223,111 @@ exports[`should render correctly one element not g element 1`] = `
         <div
           class="half left"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="group"
-            title="Group"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Group"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="group"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="ungroup"
-            title="Ungroup"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Ungroup"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="ungroup"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="union"
-            title="Union"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Union"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="union"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="subtract"
-            title="Subtract"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Subtract"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="subtract"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="intersect"
-            title="Intersect"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Intersect"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="intersect"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="difference"
-            title="Difference"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Difference"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="difference"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
     </div>
@@ -1232,6 +1350,9 @@ exports[`should render correctly two elements contains other types of elements 1
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >
@@ -1241,108 +1362,140 @@ exports[`should render correctly two elements contains other types of elements 1
         <div
           class="half left sep"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="hdist"
-            title="Horizontal Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Horizontal Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="hdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="top_align"
-            title="Top Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Top Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="top_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="middle_align"
-            title="Middle Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Middle Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="middle_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="bottom_align"
-            title="Bottom Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Bottom Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="bottom_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="vdist"
-            title="Vertical Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Vertical Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="vdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="left_align"
-            title="Left Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Left Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="left_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="center_align"
-            title="Center Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Center Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="center_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="right_align"
-            title="Right Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Right Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="right_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
       <div
@@ -1351,87 +1504,111 @@ exports[`should render correctly two elements contains other types of elements 1
         <div
           class="half left"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="group"
-            title="Group"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Group"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="group"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="ungroup"
-            title="Ungroup"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Ungroup"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="ungroup"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="union"
-            title="Union"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Union"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="union"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="subtract"
-            title="Subtract"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Subtract"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="subtract"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="intersect"
-            title="Intersect"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Intersect"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="intersect"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="difference"
-            title="Difference"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Difference"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="difference"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
     </div>
@@ -1454,6 +1631,9 @@ exports[`should render correctly two elements contains rect, polygon or ellipse 
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >
@@ -1463,108 +1643,140 @@ exports[`should render correctly two elements contains rect, polygon or ellipse 
         <div
           class="half left sep"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="hdist"
-            title="Horizontal Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Horizontal Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="hdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="top_align"
-            title="Top Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Top Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="top_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="middle_align"
-            title="Middle Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Middle Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="middle_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="bottom_align"
-            title="Bottom Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Bottom Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="bottom_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="vdist"
-            title="Vertical Distribute"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Vertical Distribute"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="vdist"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="left_align"
-            title="Left Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Left Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="left_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="center_align"
-            title="Center Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Center Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="center_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="right_align"
-            title="Right Align"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Right Align"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="right_align"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
       <div
@@ -1573,83 +1785,107 @@ exports[`should render correctly two elements contains rect, polygon or ellipse 
         <div
           class="half left"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="group"
-            title="Group"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Group"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="group"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            disabled=""
-            id="ungroup"
-            title="Ungroup"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Ungroup"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              disabled=""
+              id="ungroup"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
         >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="union"
-            title="Union"
-            type="button"
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Union"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="union"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="subtract"
-            title="Subtract"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Subtract"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="subtract"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="intersect"
-            title="Intersect"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Intersect"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="intersect"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-            id="difference"
-            title="Difference"
-            type="button"
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
           >
-            <span
-              class="ant-btn-icon"
+            <button
+              aria-label="Difference"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="difference"
+              type="button"
             >
-              <svgr-url />
-            </span>
-          </button>
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
       </div>
     </div>

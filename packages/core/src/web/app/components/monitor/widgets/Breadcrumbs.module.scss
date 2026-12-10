@@ -1,8 +1,30 @@
+@use '@core/styles/variables' as variables;
+
 .breadcrumb {
-  li:last-child {
+  .current {
     font-weight: bold;
   }
-  .item {
+
+  .home {
+    margin-right: 4px;
+  }
+
+  // link-styled native buttons
+  .link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
+
+    &:hover {
+      color: variables.$primary-blue;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$primary-blue;
+      outline-offset: 2px;
+    }
   }
 }

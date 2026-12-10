@@ -3,13 +3,14 @@ import { shallow } from 'zustand/shallow';
 import constant from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import layoutConstants from '@core/app/constants/layout-constants';
-import rotaryConstants from '@core/app/constants/rotary-constants';
+import rotaryConstants, { getPromarkRotaryConstants } from '@core/app/constants/rotary-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
-import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { workareaConstants } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import type { DocumentState } from '@core/interfaces/Preference';
 
 const canvasEvents = eventEmitterFactory.createEventEmitter('canvas');
 const zoomBlockEventEmitter = eventEmitterFactory.createEventEmitter('zoom-block');
@@ -22,6 +23,116 @@ export const enum ExpansionType {
   MODULE = 4,
 }
 /* eslint-enable perfectionist/sort-enums */
+
+/** The document values the work area size depends on */
+export type WorkareaDocumentState = Pick<
+  DocumentState,
+  | 'auto-feeder'
+  | 'auto-feeder-height'
+  | 'borderless'
+  | 'customized-dimension'
+  | 'extend-rotary-workarea'
+  | 'pass-through'
+  | 'pass-through-height'
+  | 'rotary_mode'
+>;
+
+export interface WorkareaBoundary {
+  maxX: number;
+  maxY: number;
+  minX: number;
+  minY: number;
+}
+
+export interface WorkareaLayout {
+  boundary: WorkareaBoundary;
+  /** [top, bottom] in px */
+  expansion: number[];
+  expansionType?: ExpansionType;
+  /** (px) total height including expansion */
+  height: number;
+  /** (px) height without expansion */
+  modelHeight: number;
+  /** (px) */
+  width: number;
+}
+
+/**
+ * The size of a work area for the given document values, without reading the document store, so a
+ * draft (e.g. unsaved Document Settings) can be measured the same way the canvas is laid out.
+ */
+export const getWorkareaLayout = (model: WorkAreaModel, state: WorkareaDocumentState): WorkareaLayout => {
+  const isRotaryMode = state.rotary_mode;
+  const rotaryExtended = isRotaryMode && state['extend-rotary-workarea'];
+  const addOnInfo = getAddOnInfo(model);
+  const values = { borderless: Boolean(state.borderless) };
+  const passThroughMode = getPassThrough({ addOnInfo, values: { ...values, 'pass-through': !!state['pass-through'] } });
+  const autoFeeder = getAutoFeeder({ addOnInfo, values: { ...values, 'auto-feeder': !!state['auto-feeder'] } });
+  // same as getWorkarea, with the customized dimension taken from the given state
+  const workarea = workareaConstants[model] || workareaConstants.fbm1;
+  let { pxHeight, pxWidth } = workarea;
+
+  if (workarea.dimensionCustomizable) {
+    const { height = workarea.height, width = workarea.width } = state['customized-dimension']?.[model] || {};
+
+    pxHeight = height * constant.dpmm;
+    pxWidth = width * constant.dpmm;
+  }
+
+  const width = pxWidth;
+  let height = workarea.pxDisplayHeight ?? pxHeight;
+  const modelHeight = height;
+  let expansion = [0, 0];
+  let expansionType: ExpansionType | undefined = undefined;
+
+  const { dpmm } = constant;
+  const rotaryConstant =
+    model === 'fpm1' ? getPromarkRotaryConstants(state['customized-dimension']?.fpm1?.height) : rotaryConstants[model];
+
+  if (rotaryExtended && rotaryConstant) {
+    const { boundary, maxHeight } = rotaryConstant;
+    const [, upperBound] = boundary ? [boundary[0] * dpmm, boundary[1] * dpmm] : [0, height];
+    const pxMaxHeight = maxHeight * dpmm;
+
+    // currently only extend in positive direction
+    // expansion = [pxMaxHeight - lowerBound, pxMaxHeight - (height - upperBound)];
+    expansion = [0, pxMaxHeight - (height - upperBound)];
+    height += expansion[1];
+    expansionType = ExpansionType.ROTARY;
+  } else if (passThroughMode) {
+    const passThroughHeight = state['pass-through-height'];
+
+    if (passThroughHeight && passThroughHeight * dpmm > height) {
+      const extra = passThroughHeight * dpmm - height;
+
+      expansion = [0, extra];
+      height += extra;
+      expansionType = ExpansionType.PASS_THROUGH;
+    }
+  } else if (autoFeeder) {
+    const autoFeederHeight = state['auto-feeder-height'];
+
+    if (autoFeederHeight && autoFeederHeight * dpmm > height) {
+      const extra = autoFeederHeight * dpmm - height;
+
+      expansion = [0, extra];
+      height += extra;
+      expansionType = ExpansionType.AUTO_FEEDER;
+    }
+  } else if (workarea.topExpansion && !isRotaryMode) {
+    expansion = [workarea.topExpansion, 0];
+    height += workarea.topExpansion;
+    expansionType = ExpansionType.MODULE;
+  }
+
+  const minY = -expansion[0];
+  const maxY = height - expansion[0];
+
+  return { boundary: { maxX: width, maxY, minX: 0, minY }, expansion, expansionType, height, modelHeight, width };
+};
+
+export const getWorkareaBoundary = (model: WorkAreaModel, state: WorkareaDocumentState): WorkareaBoundary =>
+  getWorkareaLayout(model, state).boundary;
 
 class WorkareaManager {
   model: WorkAreaModel = 'fbm1';
@@ -83,66 +194,21 @@ class WorkareaManager {
   }
 
   setWorkarea(model: WorkAreaModel): void {
-    const documentStore = useDocumentStore.getState();
-    const isRotaryMode = documentStore.rotary_mode;
-    const rotaryExtended = isRotaryMode && documentStore['extend-rotary-workarea'];
-    const addOnInfo = getAddOnInfo(model);
-    const passThroughMode = getPassThrough({ addOnInfo });
-    const autoFeeder = getAutoFeeder({ addOnInfo });
-    const workarea = getWorkarea(model);
+    const layout = getWorkareaLayout(model, useDocumentStore.getState());
     const modelChanged = this.model !== model;
 
     this.model = model;
-    this.width = workarea.pxWidth;
-    this.height = workarea.pxDisplayHeight ?? workarea.pxHeight;
-    this.modelHeight = this.height;
-    this.expansion = [0, 0];
-    this.expansionType = undefined;
-
-    const { dpmm } = constant;
-
-    if (rotaryExtended && rotaryConstants[model]) {
-      const { boundary, maxHeight } = rotaryConstants[model]!;
-      const [, upperBound] = boundary ? [boundary[0] * dpmm, boundary[1] * dpmm] : [0, this.height];
-      const pxMaxHeight = maxHeight * dpmm;
-
-      // currently only extend in positive direction
-      // this.expansion = [pxMaxHeight - lowerBound, pxMaxHeight - (this.height - upperBound)];
-      this.expansion = [0, pxMaxHeight - (this.height - upperBound)];
-      this.height += this.expansion[1];
-      this.expansionType = ExpansionType.ROTARY;
-    } else if (passThroughMode) {
-      const passThroughHeight = documentStore['pass-through-height'];
-
-      if (passThroughHeight && passThroughHeight * dpmm > this.height) {
-        const expansion = passThroughHeight * dpmm - this.height;
-
-        this.expansion = [0, expansion];
-        this.height += expansion;
-        this.expansionType = ExpansionType.PASS_THROUGH;
-      }
-    } else if (autoFeeder) {
-      const autoFeederHeight = documentStore['auto-feeder-height'];
-
-      if (autoFeederHeight && autoFeederHeight * dpmm > this.height) {
-        const expansion = autoFeederHeight * dpmm - this.height;
-
-        this.expansion = [0, expansion];
-        this.height += expansion;
-        this.expansionType = ExpansionType.AUTO_FEEDER;
-      }
-    } else if (workarea.topExpansion && !isRotaryMode) {
-      this.expansion = [workarea.topExpansion, 0];
-      this.height += workarea.topExpansion;
-      this.expansionType = ExpansionType.MODULE;
-    }
-
-    this.minY = -this.expansion[0];
-    this.maxY = this.height - this.expansion[0];
-    this.boundary.maxY = this.maxY;
-    this.boundary.minY = this.minY;
-    this.boundary.maxX = this.width;
-    this.boundary.minX = 0;
+    this.width = layout.width;
+    this.height = layout.height;
+    this.modelHeight = layout.modelHeight;
+    this.expansion = layout.expansion;
+    this.expansionType = layout.expansionType;
+    this.minY = layout.boundary.minY;
+    this.maxY = layout.boundary.maxY;
+    this.boundary.maxY = layout.boundary.maxY;
+    this.boundary.minY = layout.boundary.minY;
+    this.boundary.maxX = layout.boundary.maxX;
+    this.boundary.minX = layout.boundary.minX;
 
     const svgcontent = document.getElementById('svgcontent');
     const fixedSizeSvg = document.getElementById('fixedSizeSvg');

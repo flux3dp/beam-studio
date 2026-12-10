@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .modal {
   .close-icon {
     font-size: 22px;
@@ -48,6 +50,36 @@
     width: 80px;
     input {
       border-radius: 0;
+    }
+  }
+}
+
+.hint {
+  margin: -4px 0 0;
+  color: variables.$secondary-gray;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.curvePanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 260px;
+  margin: 0 auto;
+
+  .hint {
+    margin: 8px 0 0;
+  }
+
+  .reset-button {
+    margin-top: 4px;
+
+    &[aria-disabled='true'],
+    &[aria-disabled='true']:hover {
+      color: rgba(0, 0, 0, 0.25);
+      background: transparent;
+      cursor: not-allowed;
     }
   }
 }

@@ -32,6 +32,7 @@ jest.mock(
   './ConfigValueDisplay',
   () =>
     ({
+      ariaDescribedBy,
       ariaLabel,
       decimal = 0,
       hasMultiValue = false,
@@ -39,13 +40,22 @@ jest.mock(
       max,
       min,
       onChange,
+      onOutOfRange,
       options,
+      outOfRange,
       type = 'default',
       unit,
       value,
     }: any) => (
-      <div>
+      <div aria-describedby={ariaDescribedBy} data-testid="mock-value-display">
         MockConfigValueDisplay
+        <p>outOfRange: {outOfRange}</p>
+        <button onClick={() => onOutOfRange?.({ kind: 'max', limit: max, raw: '999' })} type="button">
+          MockTypeAboveMax
+        </button>
+        <button onClick={() => onOutOfRange?.({ kind: 'invalid', raw: 'abc' })} type="button">
+          MockTypeText
+        </button>
         <p>ariaLabel: {ariaLabel}</p>
         <p>inputId: {inputId}</p>
         <p>type: {type}</p>
@@ -312,5 +322,18 @@ describe('test SpeedBlock', () => {
     expect(mockChange).toHaveBeenLastCalledWith({ configName: 'CUSTOM_PRESET_CONSTANT', speed: 88 });
     expect(mockWriteData).not.toHaveBeenCalled();
     expect(mockBatchCommand).not.toHaveBeenCalled();
+  });
+
+  test('a typed speed outside the range is refused and explained in the shown unit', () => {
+    setStorage('default-units', 'inches');
+
+    const { getByText } = render(<SpeedBlock />);
+
+    expect(getByText('outOfRange: reject')).toBeInTheDocument();
+    fireEvent.click(getByText('MockTypeAboveMax'));
+    expect(getByText('Speed unchanged. Enter a value within 0.02–11.81 in/s.')).toBeInTheDocument();
+    expect(mockChange).not.toHaveBeenCalled();
+    expect(mockWriteData).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 });

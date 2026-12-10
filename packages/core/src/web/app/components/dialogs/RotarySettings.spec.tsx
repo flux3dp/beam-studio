@@ -263,4 +263,53 @@ describe('test RotarySettings', () => {
     expect(mockToggleDisplay).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
+
+  describe('type and measurement rows', () => {
+    test('roller-only model shows a static Roller and no measurement fields', () => {
+      mockGetState.mockReturnValue({ update: mockUpdate, workarea: 'fbb1b' });
+
+      const { baseElement, getByText, queryByText } = render(<RotarySettings onClose={mockOnClose} />);
+
+      expect(baseElement.querySelector('.ant-segmented')).toBeNull();
+      expect(getByText('Roller')).toBeInTheDocument();
+      expect(baseElement.querySelector('#rotary_type')).toHaveAttribute('aria-labelledby', 'rotary_type_label');
+      expect(baseElement.querySelector('#object_diameter')).toBeNull();
+      expect(baseElement.querySelector('#circumference')).toBeNull();
+      expect(queryByText('Turn on Rotary to edit these settings.')).not.toBeInTheDocument();
+    });
+
+    test('chuck model with the rotary off says how to enable the settings', () => {
+      const { baseElement, getByText } = render(<RotarySettings onClose={mockOnClose} />);
+
+      expect(getByText('Turn on Rotary to edit these settings.')).toHaveAttribute('id', 'rotary_type_hint');
+      expect(baseElement.querySelector('#rotary_type')).toHaveAttribute('aria-describedby', 'rotary_type_hint');
+    });
+
+    test('rotary on with Roller points to Chuck, and Chuck enables the fields', () => {
+      const { baseElement, getByText, queryByText } = render(<RotarySettings onClose={mockOnClose} />);
+
+      fireEvent.click(baseElement.querySelector('#rotary_mode'));
+      expect(getByText('Select Chuck to enter the object diameter or circumference.')).toBeInTheDocument();
+      expect(baseElement.querySelector('#object_diameter')).toHaveAttribute('disabled');
+
+      fireEvent.click(getByText('Chuck'));
+      expect(queryByText('Select Chuck to enter the object diameter or circumference.')).not.toBeInTheDocument();
+      expect(baseElement.querySelector('#object_diameter')).not.toHaveAttribute('disabled');
+      expect(baseElement.querySelector('#rotary_type')).not.toHaveAttribute('aria-describedby');
+    });
+
+    test('keeps the typed diameter across type and rotary toggles', () => {
+      const { baseElement, getByText } = render(<RotarySettings onClose={mockOnClose} />);
+
+      fireEvent.click(baseElement.querySelector('#rotary_mode'));
+      fireEvent.click(getByText('Chuck'));
+      fireEvent.change(baseElement.querySelector('#object_diameter'), { target: { value: 12 } });
+      fireEvent.click(getByText('Roller'));
+      fireEvent.click(baseElement.querySelector('#rotary_mode'));
+      fireEvent.click(baseElement.querySelector('#rotary_mode'));
+      fireEvent.click(getByText('Chuck'));
+
+      expect(baseElement.querySelector('#object_diameter')).toHaveValue('12');
+    });
+  });
 });

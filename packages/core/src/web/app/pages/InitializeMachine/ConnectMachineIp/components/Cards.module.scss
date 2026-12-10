@@ -145,3 +145,32 @@
   color: #595959;
   font-variant-numeric: tabular-nums;
 }
+
+// The first-run machine picker: the list sits above the model cards, so it must not push them away
+.found-list.capped {
+  max-height: 120px;
+  // room for the focus outline, which the scroll box would otherwise clip
+  padding: 4px;
+  overflow-y: auto;
+
+  .found-item {
+    height: auto;
+    min-height: 36px;
+    padding: 8px 12px;
+    line-height: 20px;
+    text-align: left;
+  }
+
+  .found-name {
+    overflow-wrap: anywhere;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

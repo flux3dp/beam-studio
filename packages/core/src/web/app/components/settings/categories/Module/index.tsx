@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { match } from 'ts-pattern';
 
 import type { WorkAreaLabel, WorkAreaModel } from '@core/app/constants/workarea-constants';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import useI18n from '@core/helpers/useI18n';
 
 import { SettingsCard, SettingSelect, type SettingUnitInputProps } from '../../shared';
@@ -17,9 +18,18 @@ interface Props {
   wrapped?: boolean;
 }
 
+const pickerModels: WorkAreaModel[] = ['ado1', 'fbm1', 'fbm2'];
+
+// Open on the model of the current document when the picker has it, read once on mount
+const getInitialModule = (): WorkAreaModel => {
+  const { workarea } = useDocumentStore.getState();
+
+  return pickerModels.includes(workarea) ? workarea : 'fbm1';
+};
+
 function Module({ subSectionTitleClass, unitInputProps, wrapped = false }: Props): React.JSX.Element {
   const lang = useI18n();
-  const [selectedModule, setSelectedModule] = useState<WorkAreaModel>('fbm1');
+  const [selectedModule, setSelectedModule] = useState<WorkAreaModel>(getInitialModule);
   const moduleOptions: Array<{ label: WorkAreaLabel; value: WorkAreaModel }> = [
     { label: 'Ador', value: 'ado1' },
     { label: 'beamo', value: 'fbm1' },

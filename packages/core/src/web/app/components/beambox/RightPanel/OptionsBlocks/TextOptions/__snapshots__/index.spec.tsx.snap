@@ -24,30 +24,36 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
     >
       <div
         class="container"
-        title="Size"
       >
         <div
-          class="input"
+          class="input input"
         >
           UnitInput: 
           font_size
           <p>
             precision: 
-            0
+            1
           </p>
           <p>
             underline
           </p>
           <p>
             unit: 
-            px
+            mm
           </p>
           <input
+            aria-label="Font size"
             id="font_size"
-            min="1"
-            value="200"
+            min="0.1"
+            value="20"
           />
         </div>
+        <span
+          class="hint"
+          id="font_size_hint"
+        >
+          This is the font's em size. The height of the characters depends on the font and text.
+        </span>
       </div>
       <div
         class="font-style"
@@ -83,7 +89,7 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input lineSpacingInput"
         >
           UnitInput: 
           line_spacing
@@ -93,6 +99,10 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            ×
           </p>
           <input
             aria-label="Line spacing"
@@ -112,7 +122,7 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input letterSpacingInput"
         >
           UnitInput: 
           letter_spacing
@@ -122,6 +132,10 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            em
           </p>
           <input
             aria-label="Letter spacing"
@@ -178,30 +192,36 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
     >
       <div
         class="container"
-        title="Size"
       >
         <div
-          class="input"
+          class="input input"
         >
           UnitInput: 
           font_size
           <p>
             precision: 
-            0
+            1
           </p>
           <p>
             underline
           </p>
           <p>
             unit: 
-            px
+            mm
           </p>
           <input
+            aria-label="Font size"
             id="font_size"
-            min="1"
-            value="200"
+            min="0.1"
+            value="20"
           />
         </div>
+        <span
+          class="hint"
+          id="font_size_hint"
+        >
+          This is the font's em size. The height of the characters depends on the font and text.
+        </span>
       </div>
       <div
         class="font-style"
@@ -237,7 +257,7 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input lineSpacingInput"
         >
           UnitInput: 
           line_spacing
@@ -247,6 +267,10 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            ×
           </p>
           <input
             aria-label="Line spacing"
@@ -266,7 +290,7 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input letterSpacingInput"
         >
           UnitInput: 
           letter_spacing
@@ -276,6 +300,10 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            em
           </p>
           <input
             aria-label="Letter spacing"
@@ -328,30 +356,36 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
     >
       <div
         class="container"
-        title="Size"
       >
         <div
-          class="input"
+          class="input input"
         >
           UnitInput: 
           font_size
           <p>
             precision: 
-            0
+            1
           </p>
           <p>
             underline
           </p>
           <p>
             unit: 
-            px
+            mm
           </p>
           <input
+            aria-label="Font size"
             id="font_size"
-            min="1"
-            value="200"
+            min="0.1"
+            value="20"
           />
         </div>
+        <span
+          class="hint"
+          id="font_size_hint"
+        >
+          This is the font's em size. The height of the characters depends on the font and text.
+        </span>
       </div>
       <div
         class="font-style"
@@ -384,7 +418,7 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         <svgr-url />
       </div>
       <div
-        class="input"
+        class="input letterSpacingInput"
       >
         UnitInput: 
         letter_spacing
@@ -394,6 +428,10 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         </p>
         <p>
           underline
+        </p>
+        <p>
+          unit: 
+          em
         </p>
         <input
           aria-label="Letter spacing"
@@ -518,9 +556,9 @@ exports[`TextOptions Mobile view should render correctly for multi-line text in 
     mock-object-panel-number id:
     font_size
      label:
-    Size
+    Font size
      value:
-    200
+    20
      hasMultiValue:
     false
     <input />
@@ -634,9 +672,9 @@ exports[`TextOptions Mobile view should render correctly for text path in mobile
     mock-object-panel-number id:
     font_size
      label:
-    Size
+    Font size
      value:
-    200
+    20
      hasMultiValue:
     false
     <input />
@@ -767,9 +805,9 @@ exports[`TextOptions Mobile view should render correctly in mobile mode 1`] = `
     mock-object-panel-number id:
     font_size
      label:
-    Size
+    Font size
      value:
-    200
+    20
      hasMultiValue:
     false
     <input />

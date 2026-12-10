@@ -28,8 +28,8 @@ describe('mobile text tools', () => {
 
   it('text size', () => {
     cy.get('#font_size').click();
+    // the keypad enters mm: 10 mm is stored as 100 canvas units
     cy.get('[class="adm-button adm-button-default adm-button-shape-rounded"]').contains('1').click({ force: true });
-    cy.get('[class="adm-button adm-button-default adm-button-shape-rounded"]').contains('0').click({ force: true });
     cy.get('[class="adm-button adm-button-default adm-button-shape-rounded"]').contains('0').click({ force: true });
     cy.get('#svg_1').should('have.attr', 'font-size').and('eq', '100');
   });

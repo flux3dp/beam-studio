@@ -15,47 +15,73 @@ jest.mock('@core/app/lang', () => ({ supportedLangs: { en: 'English' } }));
 const mockUseIsMobile = jest.fn();
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockUseIsMobile() }));
-jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer }: any) => (
+jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, onCancel, title }: any) => (
   <div>
+    <div data-testid="modal-title">{title}</div>
+    <button onClick={onCancel} type="button">
+      mock-modal-x
+    </button>
     {children}
     {footer}
   </div>
 ));
 
 const mockApplyDefaultConfig = jest.fn();
+const mockSetAutoSaveConfig = jest.fn();
 
 jest.mock('@core/helpers/auto-save-helper', () => ({
   applyDefaultConfig: (...args: any[]) => mockApplyDefaultConfig(...args),
   getConfig: () => ({}),
-  setConfig: jest.fn(),
+  setConfig: (...args: any[]) => mockSetAutoSaveConfig(...args),
 }));
 
 // The wording belongs to the language files; what is checked here is how it is laid out
 const mockLang = {
+  image_edit_panel: { discard: 'Discard', keep_editing: 'Keep editing' },
   settings: {
+    apply_failed: 'Couldn’t save all settings.',
     cancel: 'Cancel',
-    caption: 'Preferences',
+    caption: 'Settings',
+    check_ip_addresses: 'Check the IP addresses in %(category)s.',
     confirm_reset: 'Reset Beam Studio?\nThis clears everything.\nThis cannot be undone.',
+    discard_unapplied_changes: 'Discard unapplied changes?',
     done: 'Apply',
+    groups: { connection: 'Connection' },
     reset_now: 'Reset Beam Studio',
   },
+  topbar: { menu: { preferences: 'Preferences' } },
 };
 
+const mockGetActiveLang = jest.fn(() => 'en');
+const mockSetActiveLang = jest.fn();
+
 jest.mock('@core/helpers/i18n', () => ({
-  getActiveLang: () => 'en',
+  getActiveLang: () => mockGetActiveLang(),
   get lang() {
     return mockLang;
   },
-  setActiveLang: jest.fn(),
+  setActiveLang: (...args: any[]) => mockSetActiveLang(...args),
 }));
+
+jest.mock('@core/helpers/useI18n', () => () => mockLang);
 
 const mockClearAllExceptIP = jest.fn();
 
 jest.mock('@core/implementations/storage', () => ({
   clearAllExceptIP: (...args: any[]) => mockClearAllExceptIP(...args),
 }));
+
+const mockHasChanges = jest.fn(() => false);
+const mockResetChanges = jest.fn();
+const mockUpdateToStorage = jest.fn(() => ({ failedKeys: [] as string[] }));
+
 jest.mock('../shared', () => ({
-  useSettingStore: () => ({ getConfig: jest.fn(), resetChanges: jest.fn(), updateToStorage: jest.fn() }),
+  useSettingStore: () => ({
+    getConfig: jest.fn(),
+    hasChanges: () => mockHasChanges(),
+    resetChanges: () => mockResetChanges(),
+    updateToStorage: () => mockUpdateToStorage(),
+  }),
 }));
 jest.mock('./constants', () => ({ getCategoryConfigs: () => [] }));
 jest.mock('./desktop/SettingsSidebar', () => () => <div>mock-sidebar</div>);
@@ -64,7 +90,12 @@ jest.mock('./mobile/MobileSettingsModal', () => ({ onReset }: any) => (
     mock-mobile-reset
   </button>
 ));
-jest.mock('./SettingsContent', () => () => <div>mock-content</div>);
+jest.mock('./SettingsContent', () => ({ commonProps }: any) => (
+  <button onClick={() => commonProps.setWarnings({ 'ip-row': 'Invalid IP address format' })} type="button">
+    mock-content
+  </button>
+));
+jest.mock('./mobile/MobileCategoryTabs', () => () => <div>mock-mobile-tabs</div>);
 
 import SettingsModal from './SettingsModal';
 
@@ -114,5 +145,161 @@ describe('test SettingsModal reset', () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(mockApplyDefaultConfig).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('test SettingsModal title', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('desktop and web use the name of the menu item that opens it', () => {
+    mockUseIsMobile.mockReturnValue(false);
+
+    const { getByTestId } = render(<SettingsModal onClose={jest.fn()} />);
+
+    expect(getByTestId('modal-title')).toHaveTextContent('Preferences');
+  });
+
+  test('mobile keeps the name of the tab that opens it', () => {
+    const { default: MobileSettingsPanel } = jest.requireActual('./mobile/MobileSettingsModal');
+    const { getByTestId } = render(
+      <MobileSettingsPanel
+        categoryConfigs={[]}
+        commonProps={{}}
+        currentCategoryConfig={undefined}
+        isAllValid
+        onApply={jest.fn()}
+        onCancel={jest.fn()}
+        onReset={jest.fn()}
+        selectedCategory="general"
+        setSelectedCategory={jest.fn()}
+      />,
+    );
+
+    expect(getByTestId('modal-title')).toHaveTextContent('Settings');
+  });
+});
+
+describe('test SettingsModal invalid IP reminder', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseIsMobile.mockReturnValue(false);
+  });
+
+  test('says where the invalid IP is when another category is shown', () => {
+    const { getByText } = render(<SettingsModal initialCategory={'general' as any} onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('mock-content'));
+    expect(getByText('Check the IP addresses in Connection.')).toBeInTheDocument();
+    expect(getByText('Apply').closest('button')).toBeDisabled();
+  });
+
+  test('no reminder inside the Connection category', () => {
+    const { getByText, queryByText } = render(
+      <SettingsModal initialCategory={'connection' as any} onClose={jest.fn()} />,
+    );
+
+    fireEvent.click(getByText('mock-content'));
+    expect(queryByText('Check the IP addresses in Connection.')).toBeNull();
+  });
+});
+
+describe('test SettingsModal close and apply', () => {
+  const onClose = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseIsMobile.mockReturnValue(false);
+    mockHasChanges.mockReturnValue(false);
+    mockGetActiveLang.mockReturnValue('en');
+    mockUpdateToStorage.mockReturnValue({ failedKeys: [] });
+  });
+
+  test('each opening starts with nothing staged', () => {
+    render(<SettingsModal onClose={onClose} />);
+    expect(mockResetChanges).toHaveBeenCalledTimes(1);
+  });
+
+  test('X or Esc without changes closes without asking', () => {
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    fireEvent.click(getByText('mock-modal-x'));
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('X or Esc with changes asks first; Keep editing is the default', () => {
+    mockHasChanges.mockReturnValue(true);
+
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    fireEvent.click(getByText('mock-modal-x'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+    const alert = mockPopUp.mock.calls[0][0];
+
+    expect(alert.message).toBe('Discard unapplied changes?');
+    expect(alert.buttonLabels).toEqual(['Discard', 'Keep editing']);
+    expect(alert.primaryButtonIndex).toBe(1);
+
+    // Keep editing, or Esc on the question, leaves Preferences open
+    alert.callbacks[1]();
+    alert.onClose();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Discard throws the draft away and closes
+    mockResetChanges.mockClear();
+    alert.callbacks[0]();
+    expect(mockResetChanges).toHaveBeenCalledTimes(1);
+    expect(mockSetActiveLang).toHaveBeenCalledWith('en');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('a language change alone counts as a change', () => {
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    mockGetActiveLang.mockReturnValue('zh-tw');
+    fireEvent.click(getByText('mock-modal-x'));
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  test('the Cancel button never asks', () => {
+    mockHasChanges.mockReturnValue(true);
+
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    fireEvent.click(getByText('Cancel'));
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('Apply closes only when everything was saved', () => {
+    mockUpdateToStorage.mockReturnValueOnce({ failedKeys: ['auto_connect'] });
+
+    const { getByRole, getByText, queryByRole } = render(<SettingsModal onClose={onClose} />);
+
+    mockResetChanges.mockClear();
+    fireEvent.click(getByText('Apply'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockResetChanges).not.toHaveBeenCalled();
+    expect(getByRole('alert')).toHaveTextContent('Couldn’t save all settings.');
+    expect(getByText('Apply').closest('button')).toBeEnabled();
+
+    // the retry writes what is still staged and closes
+    fireEvent.click(getByText('Apply'));
+    expect(mockUpdateToStorage).toHaveBeenCalledTimes(2);
+    expect(mockResetChanges).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(queryByRole('alert')).toBeNull();
+  });
+
+  test('Apply leaves an unchanged auto save config alone', () => {
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    fireEvent.click(getByText('Apply'));
+    expect(mockSetAutoSaveConfig).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

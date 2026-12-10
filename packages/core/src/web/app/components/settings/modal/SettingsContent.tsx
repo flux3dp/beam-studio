@@ -71,7 +71,7 @@ const SettingsContent = ({
       .with(SettingCategory.GENERAL, () => (
         <General changeActiveLang={changeActiveLang} supportedLangs={supportedLangs} wrapped />
       ))
-      .with(SettingCategory.CONNECTION, () => <Connection />)
+      .with(SettingCategory.CONNECTION, () => <Connection setWarnings={setWarnings} />)
       .with(SettingCategory.AUTOSAVE, () => (
         <AutoSave
           editingAutosaveConfig={editingAutosaveConfig}

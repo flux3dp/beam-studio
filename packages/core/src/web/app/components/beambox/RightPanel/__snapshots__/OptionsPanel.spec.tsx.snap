@@ -6,7 +6,9 @@ exports[`should render correctly image 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -127,7 +129,9 @@ exports[`should render correctly others 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -144,7 +148,9 @@ exports[`should render correctly polygon desktop version 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -164,7 +170,9 @@ exports[`should render correctly polygon web version 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -184,7 +192,9 @@ exports[`should render correctly rect 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -204,7 +214,9 @@ exports[`should render correctly rect in full color layer 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -224,7 +236,9 @@ exports[`should render correctly text 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -246,7 +260,9 @@ exports[`should render correctly use with variable data 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>
@@ -268,7 +284,9 @@ exports[`should render correctly use without variable data 1`] = `
     class="panel"
   >
     <div
+      aria-level="2"
       class="title"
+      role="heading"
     >
       Options
     </div>

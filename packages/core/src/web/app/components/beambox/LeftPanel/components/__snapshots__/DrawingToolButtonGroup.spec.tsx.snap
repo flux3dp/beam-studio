@@ -3,236 +3,240 @@
 exports[`test DrawingToolButtonGroup should render correctly 1`] = `
 <div>
   <div
-    class="flux"
+    class="rail"
   >
-    <button
-      aria-label="Camera Preview"
-      aria-pressed="false"
-      class="container"
-      id="left-Preview"
-      title="Camera Preview"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Select (V)"
-      aria-pressed="true"
-      class="container active"
-      id="left-Cursor"
-      title="Select (V)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Image (I)"
-      class="container"
-      id="left-Photo"
-      title="Image (I)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
     <div
-      data-testid="button-group"
-      id="left-Text"
-      title="Text (T)"
+      class="flux touchRail"
     >
       <button
-        title="Text"
-      >
-        Text
-      </button>
-      <button
-        title="Text Box"
-      >
-        Text Box
-      </button>
-    </div>
-    <button
-      aria-label="Elements (E)"
-      class="container"
-      id="left-Element"
-      title="Elements (E)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Rectangle (M)"
-      aria-pressed="false"
-      class="container"
-      id="left-Rectangle"
-      title="Rectangle (M)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Oval (C)"
-      aria-pressed="false"
-      class="container"
-      id="left-Ellipse"
-      title="Oval (C)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Polygon"
-      aria-pressed="false"
-      class="container"
-      id="left-Polygon"
-      title="Polygon"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Line (\\)"
-      aria-pressed="false"
-      class="container"
-      id="left-Line"
-      title="Line (\\)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Pen (P)"
-      aria-pressed="false"
-      class="container"
-      id="left-Pen"
-      title="Pen (P)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="AI Create"
-      class="container"
-      id="left-AiGenerate"
-      title="AI Create"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Generators"
-      class="container"
-      id="left-Generator"
-      title="Generators"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <div
-      class="separator"
-    />
-    <button
-      aria-label="FLUX 101"
-      class="container"
-      id="left-Flux101"
-      title="FLUX 101"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
+        aria-label="Camera Preview"
+        aria-pressed="false"
+        class="container"
+        id="left-Preview"
+        type="button"
       >
         <span
-          class="ant-badge css-dev-only-do-not-override-hash"
+          class="ant-badge badge css-dev-only-do-not-override-hash"
         >
           <svgr-url />
-          <sup
-            class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
-            data-show="true"
-            style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
-            title="23"
-          >
-            <bdi>
-              <span
-                class="ant-scroll-number-only"
-                style="transition: none;"
-              >
-                <span
-                  class="ant-scroll-number-only-unit current"
-                >
-                  2
-                </span>
-              </span>
-              <span
-                class="ant-scroll-number-only"
-                style="transition: none;"
-              >
-                <span
-                  class="ant-scroll-number-only-unit current"
-                >
-                  3
-                </span>
-              </span>
-            </bdi>
-          </sup>
         </span>
-      </span>
-    </button>
-    <button
-      aria-label="Beamy"
-      class="container beamy"
-      id="left-Beamy"
-      title="Beamy"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
+      </button>
+      <button
+        aria-label="Select (V)"
+        aria-pressed="true"
+        class="container active touchTarget"
+        id="left-Cursor"
+        type="button"
       >
-        <svgr-url />
-      </span>
-    </button>
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Image (I)"
+        class="container touchTarget"
+        id="left-Photo"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        data-testid="button-group"
+        data-touch-target="true"
+        id="left-Text"
+        title="Text (T)"
+      >
+        <button
+          title="Text"
+        >
+          Text
+        </button>
+        <button
+          title="Text Box"
+        >
+          Text Box
+        </button>
+      </div>
+      <button
+        aria-expanded="false"
+        aria-label="Elements (E)"
+        class="container touchTarget"
+        id="left-Element"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        aria-hidden="true"
+        class="groupDivider"
+      />
+      <button
+        aria-label="Rectangle (M)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Rectangle"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Oval (C)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Ellipse"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Polygon"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Polygon"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Line (\\)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Line"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Pen (P)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Pen"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        aria-hidden="true"
+        class="groupDivider"
+      />
+      <button
+        aria-expanded="false"
+        aria-label="AI Create"
+        class="container touchTarget"
+        id="left-AiGenerate"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-expanded="false"
+        aria-label="Generators"
+        class="container touchTarget"
+        id="left-Generator"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        class="separator"
+      />
+      <button
+        aria-label="FLUX 101 (23 of 23 lessons left)"
+        class="container"
+        id="left-Flux101"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <span
+            class="ant-badge css-dev-only-do-not-override-hash"
+          >
+            <svgr-url />
+            <sup
+              class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
+              data-show="true"
+              style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
+              title=""
+            >
+              <bdi>
+                <span
+                  class="ant-scroll-number-only"
+                  style="transition: none;"
+                >
+                  <span
+                    class="ant-scroll-number-only-unit current"
+                  >
+                    2
+                  </span>
+                </span>
+                <span
+                  class="ant-scroll-number-only"
+                  style="transition: none;"
+                >
+                  <span
+                    class="ant-scroll-number-only-unit current"
+                  >
+                    3
+                  </span>
+                </span>
+              </bdi>
+            </sup>
+          </span>
+        </span>
+      </button>
+      <button
+        aria-expanded="false"
+        aria-label="Ask Beamy (AI assistant)"
+        class="container beamy"
+        id="left-Beamy"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+    </div>
   </div>
 </div>
 `;
@@ -240,249 +244,252 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
 exports[`test DrawingToolButtonGroup should render correctly when in pass through mode 1`] = `
 <div>
   <div
-    class="flux"
+    class="rail"
   >
-    <button
-      aria-label="Camera Preview"
-      aria-pressed="false"
-      class="container"
-      id="left-Preview"
-      title="Camera Preview"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Select (V)"
-      aria-pressed="true"
-      class="container active"
-      id="left-Cursor"
-      title="Select (V)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Image (I)"
-      class="container"
-      id="left-Photo"
-      title="Image (I)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
     <div
-      data-testid="button-group"
-      id="left-Text"
-      title="Text (T)"
+      class="flux touchRail"
     >
       <button
-        title="Text"
-      >
-        Text
-      </button>
-      <button
-        title="Text Box"
-      >
-        Text Box
-      </button>
-    </div>
-    <button
-      aria-label="Elements (E)"
-      class="container"
-      id="left-Element"
-      title="Elements (E)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Rectangle (M)"
-      aria-pressed="false"
-      class="container"
-      id="left-Rectangle"
-      title="Rectangle (M)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Oval (C)"
-      aria-pressed="false"
-      class="container"
-      id="left-Ellipse"
-      title="Oval (C)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Polygon"
-      aria-pressed="false"
-      class="container"
-      id="left-Polygon"
-      title="Polygon"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Line (\\)"
-      aria-pressed="false"
-      class="container"
-      id="left-Line"
-      title="Line (\\)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Pen (P)"
-      aria-pressed="false"
-      class="container"
-      id="left-Pen"
-      title="Pen (P)"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="AI Create"
-      class="container"
-      id="left-AiGenerate"
-      title="AI Create"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Generators"
-      class="container"
-      id="left-Generator"
-      title="Generators"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <button
-      aria-label="Passthrough"
-      class="container"
-      id="left-PassThrough"
-      title="Passthrough"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
-      >
-        <svgr-url />
-      </span>
-    </button>
-    <div
-      class="separator"
-    />
-    <button
-      aria-label="FLUX 101"
-      class="container"
-      id="left-Flux101"
-      title="FLUX 101"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
+        aria-label="Camera Preview"
+        aria-pressed="false"
+        class="container"
+        id="left-Preview"
+        type="button"
       >
         <span
-          class="ant-badge css-dev-only-do-not-override-hash"
+          class="ant-badge badge css-dev-only-do-not-override-hash"
         >
           <svgr-url />
-          <sup
-            class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
-            data-show="true"
-            style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
-            title="23"
-          >
-            <bdi>
-              <span
-                class="ant-scroll-number-only"
-                style="transition: none;"
-              >
-                <span
-                  class="ant-scroll-number-only-unit current"
-                >
-                  2
-                </span>
-              </span>
-              <span
-                class="ant-scroll-number-only"
-                style="transition: none;"
-              >
-                <span
-                  class="ant-scroll-number-only-unit current"
-                >
-                  3
-                </span>
-              </span>
-            </bdi>
-          </sup>
         </span>
-      </span>
-    </button>
-    <button
-      aria-label="Beamy"
-      class="container beamy"
-      id="left-Beamy"
-      title="Beamy"
-      type="button"
-    >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
+      </button>
+      <button
+        aria-label="Select (V)"
+        aria-pressed="true"
+        class="container active touchTarget"
+        id="left-Cursor"
+        type="button"
       >
-        <svgr-url />
-      </span>
-    </button>
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Image (I)"
+        class="container touchTarget"
+        id="left-Photo"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        data-testid="button-group"
+        data-touch-target="true"
+        id="left-Text"
+        title="Text (T)"
+      >
+        <button
+          title="Text"
+        >
+          Text
+        </button>
+        <button
+          title="Text Box"
+        >
+          Text Box
+        </button>
+      </div>
+      <button
+        aria-expanded="false"
+        aria-label="Elements (E)"
+        class="container touchTarget"
+        id="left-Element"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        aria-hidden="true"
+        class="groupDivider"
+      />
+      <button
+        aria-label="Rectangle (M)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Rectangle"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Oval (C)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Ellipse"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Polygon"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Polygon"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Line (\\)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Line"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Pen (P)"
+        aria-pressed="false"
+        class="container touchTarget"
+        id="left-Pen"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        aria-hidden="true"
+        class="groupDivider"
+      />
+      <button
+        aria-expanded="false"
+        aria-label="AI Create"
+        class="container touchTarget"
+        id="left-AiGenerate"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-expanded="false"
+        aria-label="Generators"
+        class="container touchTarget"
+        id="left-Generator"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-label="Passthrough"
+        class="container"
+        id="left-PassThrough"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <div
+        class="separator"
+      />
+      <button
+        aria-label="FLUX 101 (23 of 23 lessons left)"
+        class="container"
+        id="left-Flux101"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <span
+            class="ant-badge css-dev-only-do-not-override-hash"
+          >
+            <svgr-url />
+            <sup
+              class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
+              data-show="true"
+              style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
+              title=""
+            >
+              <bdi>
+                <span
+                  class="ant-scroll-number-only"
+                  style="transition: none;"
+                >
+                  <span
+                    class="ant-scroll-number-only-unit current"
+                  >
+                    2
+                  </span>
+                </span>
+                <span
+                  class="ant-scroll-number-only"
+                  style="transition: none;"
+                >
+                  <span
+                    class="ant-scroll-number-only-unit current"
+                  >
+                    3
+                  </span>
+                </span>
+              </bdi>
+            </sup>
+          </span>
+        </span>
+      </button>
+      <button
+        aria-expanded="false"
+        aria-label="Ask Beamy (AI assistant)"
+        class="container beamy"
+        id="left-Beamy"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+    </div>
   </div>
 </div>
 `;

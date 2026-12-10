@@ -62,13 +62,30 @@ describe('test exitSetup', () => {
 
     expect(window.location.hash).toBe('#/studio/beambox');
     expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(storage.get('open-editor-after-setup')).toBeUndefined();
   });
 
-  test('finishing first run on desktop opens the home page', () => {
+  test('finishing first run on desktop opens the home page and asks it to open an editor tab', () => {
     mockIsWeb.mockReturnValue(false);
     completeSetup(true);
 
     expect(window.location.hash).toBe('#/studio/welcome');
+    expect(storage.get('open-editor-after-setup')).toBe(true);
+  });
+
+  test('adding another machine on desktop opens no editor tab', () => {
+    mockIsWeb.mockReturnValue(false);
+    storage.set('printer-is-ready', true);
+    completeSetup(false);
+
+    expect(storage.get('open-editor-after-setup')).toBeUndefined();
+  });
+
+  test('skipping setup on desktop opens no editor tab', () => {
+    mockIsWeb.mockReturnValue(false);
+    exitSetup();
+
+    expect(storage.get('open-editor-after-setup')).toBeUndefined();
   });
 
   test('adding another machine returns to where the user came from', () => {

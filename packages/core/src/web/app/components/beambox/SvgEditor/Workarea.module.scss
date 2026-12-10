@@ -1,0 +1,20 @@
+@use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
+
+// mobile tab bar at the bottom of the editor
+$mobileTabBarHeight: 60px;
+
+.context-menu {
+  @include mixins.is-mobile {
+    :global(.ant-dropdown-menu) {
+      // keep "Move to layer" reachable above the bottom tabs
+      max-height: calc(100dvh - #{variables.$topBarHeightWebMobile} - #{$mobileTabBarHeight} - 16px);
+      overflow-y: auto;
+    }
+
+    :global(.ant-dropdown-menu-item) {
+      min-height: 40px;
+      align-items: center;
+    }
+  }
+}

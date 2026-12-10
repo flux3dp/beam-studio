@@ -33,3 +33,31 @@ test('should render correctly', () => {
   unmount();
   expect(timeEstimationButtonEventEmitter.eventNames().length).toBe(0);
 });
+
+test('counts invalidations so a stale result can be dropped', () => {
+  const timeEstimationButtonEventEmitter = eventEmitterFactory.createEventEmitter('time-estimation-button');
+  let getGeneration: () => number = () => -1;
+  const Reader = () => {
+    ({ getGeneration } = use(TimeEstimationButtonContext));
+
+    return null;
+  };
+
+  render(
+    <TimeEstimationButtonContextProvider>
+      <Reader />
+    </TimeEstimationButtonContextProvider>,
+  );
+
+  const start = getGeneration();
+
+  act(() => timeEstimationButtonEventEmitter.emit('SET_ESTIMATED_TIME', 90));
+  expect(getGeneration()).toBe(start);
+
+  act(() => timeEstimationButtonEventEmitter.emit('SET_ESTIMATED_TIME', null));
+  expect(getGeneration()).toBe(start + 1);
+
+  // an edit with no result shown still invalidates a calculation in progress
+  act(() => timeEstimationButtonEventEmitter.emit('SET_ESTIMATED_TIME', null));
+  expect(getGeneration()).toBe(start + 2);
+});

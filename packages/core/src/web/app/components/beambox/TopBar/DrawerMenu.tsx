@@ -21,25 +21,41 @@ interface Props {
 
 const ROOT_TITLE = 'Beam Studio';
 
+/**
+ * A level the user opened. Machine submenus are found again by serial, not by position, so a list
+ * reordered or changed by discovery cannot swap the machine being browsed.
+ */
+interface NavEntry {
+  index: number;
+  serial?: string;
+}
+
+const getMachineSerial = (node: MenuNode): string | undefined =>
+  node.type === 'submenu' ? node.device?.serial : undefined;
+
 export default function DrawerMenu({ email }: Props): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const menuData = useMenuData(email);
   const lang = useI18n();
   const menuCms = lang.topbar.menu;
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [navStack, setNavStack] = useState<number[]>([]);
+  const [navStack, setNavStack] = useState<NavEntry[]>([]);
   const pendingAction = useRef<null | { device?: IDeviceInfo; id: string }>(null);
 
-  const { currentNodes, currentTitle, depth } = useMemo(() => {
+  const { currentNodes, currentTitle, depth, lostMachineLevel } = useMemo(() => {
     let nodes = menuData;
     let title = ROOT_TITLE;
+    let lostLevel = -1;
     let validDepth = 0;
 
-    for (const index of navStack) {
-      const node = nodes[index];
+    for (let level = 0; level < navStack.length; level += 1) {
+      const { index, serial } = navStack[level];
+      const node = serial ? nodes.find((n) => getMachineSerial(n) === serial) : nodes[index];
 
       // a branch can disappear while open, e.g. examples of another work area
       if (!node || node.type !== 'submenu' || !node.children || node.visible === false) {
+        if (serial) lostLevel = level;
+
         break;
       }
 
@@ -48,8 +64,16 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
       validDepth += 1;
     }
 
-    return { currentNodes: nodes, currentTitle: title, depth: validDepth };
+    return { currentNodes: nodes, currentTitle: title, depth: validDepth, lostMachineLevel: lostLevel };
   }, [menuData, navStack]);
+
+  useEffect(() => {
+    if (lostMachineLevel < 0) return;
+
+    // the machine being browsed is gone: back to the machine list, and nothing it queued is sent
+    pendingAction.current = null;
+    setNavStack((prev) => prev.slice(0, lostMachineLevel));
+  }, [lostMachineLevel]);
 
   // fall back to the nearest parent that is still shown
   useEffect(() => {
@@ -91,7 +115,7 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
     if (node.disabled) return;
 
     if (node.type === 'submenu' && node.children) {
-      setNavStack((prev) => [...prev, index]);
+      setNavStack((prev) => [...prev, { index, serial: getMachineSerial(node) }]);
 
       return;
     }

@@ -1,6 +1,38 @@
 @use '@core/styles/variables' as variables;
 
 $icon-gap: 13px;
+$scroll-shadow-depth: 16px;
+$touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (pointer: coarse)';
+
+// Non-scrolling wrapper of the scrolling .container, so the edge shadows stay put while it scrolls.
+.rail {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+
+  @media screen and (max-width: 600px) {
+    display: none;
+  }
+}
+
+.shadowTop,
+.shadowBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: $scroll-shadow-depth;
+  pointer-events: none;
+}
+
+.shadowTop {
+  top: 0;
+  background: linear-gradient(to bottom, rgba(variables.$primary-gray, 0.2), transparent);
+}
+
+.shadowBottom {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(variables.$primary-gray, 0.2), transparent);
+}
 
 .container {
   flex: 0 0 auto;
@@ -28,10 +60,46 @@ $icon-gap: 13px;
     min-height: 1px;
     background: variables.$panelBorderColor;
   }
+
+  // Brackets the drawing tools. The negative margins swallow the gap it adds plus its own 1px, so the
+  // rule sits in the middle of the existing gap and the buttons do not move.
+  .groupDivider {
+    flex-shrink: 0;
+    width: 32px;
+    height: 1px;
+    min-height: 1px;
+    margin: calc(-1 * ($icon-gap + 1px) / 2) 0;
+    background: variables.$panelBorderColor;
+  }
+
+  // Short windows: tighter spacing brings FLUX 101 and Beamy back into view on common laptops.
+  @media screen and (max-height: 720px) {
+    gap: 8px;
+    padding: 8px 0;
+
+    .groupDivider {
+      margin: -4px 0;
+    }
+  }
+
+  // The 2D drawing rail on touch tablets: 44x44 targets 4px apart. Outranks the short-window rule.
+  &.touchRail {
+    @media #{$touch-tablet} {
+      gap: 4px;
+
+      .groupDivider {
+        margin: -2px 0;
+      }
+    }
+  }
 }
 
-.beamy {
-  :hover {
-    color: #1890ff;
+// Beamy keeps its blue icon on hover and while its drawer is open. The open state is read from
+// aria-expanded because the `.open` class belongs to LeftPanelButton's own module; the icon is
+// coloured directly so the button's own ink rules cannot outrank it.
+.beamy:hover:not(:disabled),
+.beamy[aria-expanded='true'] {
+  svg {
+    color: variables.$primary-blue;
   }
 }

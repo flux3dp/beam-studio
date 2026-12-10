@@ -237,6 +237,7 @@ function createMainWindow() {
   tabManager = new TabManager(mainWindow, { isDebug: DEBUG });
   tabManager.addNewTab();
   setTabManager(tabManager);
+  tabManager.onFocusedSelectedDeviceChange((device) => menuManager?.setSelectedDevice(device));
 
   let isCloseConfirmed = false;
 

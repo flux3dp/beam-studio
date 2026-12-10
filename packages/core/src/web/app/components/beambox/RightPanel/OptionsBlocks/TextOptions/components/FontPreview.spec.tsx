@@ -52,4 +52,20 @@ describe('FontPreview', () => {
 
     expect(getByText('2 styles | blackletter')).toBeInTheDocument();
   });
+
+  it('shows the preview text instead of the sample sentence and falls back when it is blank', () => {
+    const sample = 'Everyone has the right to freedom of thought, conscience and religion; this right includes freedom';
+    const { getByText, queryByText, rerender } = render(
+      <FontPreview font={makeFont(2, 'serif')} isSelected={false} onClick={jest.fn()} previewText="Hello 雷射" />,
+    );
+
+    expect(getByText('Hello 雷射')).toBeInTheDocument();
+    expect(queryByText(sample)).toBeNull();
+
+    rerender(<FontPreview font={makeFont(2, 'serif')} isSelected={false} onClick={jest.fn()} previewText="   " />);
+    expect(getByText(sample)).toBeInTheDocument();
+
+    rerender(<FontPreview font={makeFont(2, 'serif')} isSelected={false} onClick={jest.fn()} />);
+    expect(getByText(sample)).toBeInTheDocument();
+  });
 });

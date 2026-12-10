@@ -1,12 +1,13 @@
 import React from 'react';
 
-function SettingSwitch({ checked, disabled, id, label, onChange, tooltip, url }: any) {
+function SettingSwitch({ checked, description, disabled, id, label, onChange, tooltip, url }: any) {
   return (
     <div>
       mock-switch-control id:{id}
       label:{label}
       url:{url}
       {tooltip && `tooltip:${tooltip}`}
+      {description && `description:${description}`}
       checked:{String(checked)}
       disabled:{String(disabled)}
       <input

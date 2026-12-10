@@ -2,7 +2,7 @@
 //
 // Release-test sheet: 檢測網路設定. Exercises the menu-triggered Network Testing modal against a
 // REAL machine IP discovered by FLUXGhost (never a hardcoded IP): read the discovered machine's
-// IP from its Machine Info dialog, then open Machines > Test Network Settings, enter that IP, run
+// IP from its Machine Info dialog, then open Machines > Network Test, enter that IP, run
 // the test, and assert it completes with a result. Pure READ — pings only, no job.
 //
 // The web networkTest is a browser-side XHR ping loop against http://<ip> for 30s, so it always
@@ -35,12 +35,12 @@ describe('network testing (read-only)', () => {
           cy.log(`discovered IP for "${name}": ${ip}`);
 
           // 2. Open the Network Testing modal from the menu (not from Machine Info's button).
-          cy.getMenuItem(['Machines'], 'Test Network Settings').click({ force: true });
-          cy.contains('.ant-modal', 'Network Testing').should('be.visible');
+          cy.getMenuItem(['Machines'], 'Network Test').click({ force: true });
+          cy.contains('.ant-modal', 'Network Test').should('be.visible');
 
           // 3. Enter the discovered IP and start the test.
           cy.get('.ant-modal .ant-input').clear().type(ip);
-          cy.get('.ant-modal-footer .ant-btn-primary').contains('Start').click();
+          cy.get('.ant-modal-footer .ant-btn-primary').contains('Start Test').click();
 
           // 4. The test runs (progress) then pops a "Test Completed" result. Assert it landed and
           //    reports either a connection quality (reachable) or the #840 cannot-connect message.

@@ -21,6 +21,35 @@
       padding: 6px 5%;
       min-height: 48px;
 
+      &.wrap {
+        flex-wrap: wrap;
+      }
+
+      .hint-container {
+        flex-basis: 100%;
+      }
+
+      .hint {
+        margin-top: 4px;
+        font-size: 12px;
+        color: variables.$primary-gray;
+        white-space: normal;
+      }
+
+      .help {
+        flex-basis: 100%;
+        margin-top: 4px;
+        font-size: 12px;
+        color: variables.$tertiary-gray;
+        white-space: normal;
+      }
+
+      .help-button {
+        width: 32px;
+        height: 32px;
+        margin-left: 4px;
+      }
+
       &.full {
         display: block;
 
@@ -42,9 +71,16 @@
           }
 
           .desc {
+            // spans both columns so a translated label is not cut at half width; .left / .right keep the side
+            grid-column: 1 / -1;
             font-style: italic;
             color: #6a6a6a;
             font-size: 12px;
+            white-space: normal;
+
+            .value {
+              white-space: nowrap;
+            }
           }
 
           .icon {
@@ -163,5 +199,45 @@
   .separator {
     font-weight: bold;
     white-space: nowrap;
+  }
+}
+
+// the machine model select shows the size next to the name; it wraps to a second line when tight
+.model-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.model-select {
+  :global(.ant-select-selector) {
+    height: auto !important;
+  }
+
+  :global(.ant-select-selection-item) {
+    white-space: normal;
+  }
+}
+
+.model-select-popup {
+  :global(.ant-select-item-option-content) {
+    white-space: normal;
+  }
+}
+
+.help-popover {
+  max-width: 260px;
+
+  p {
+    margin: 0;
+  }
+
+  .learn-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: auto;
+    padding: 0;
+    margin-top: 8px;
   }
 }

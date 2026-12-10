@@ -38,8 +38,8 @@ function Text(): React.JSX.Element {
     .map(({ postscriptName, style }) => ({ label: style, value: postscriptName }));
 
   const fontConvertOptions = [
-    { label: '1.0', value: '1.0' },
-    { label: '2.0', value: '2.0' },
+    { label: lang.settings.font_convert_legacy, value: '1.0' },
+    { label: lang.settings.font_convert_default, value: '2.0' },
   ];
 
   const saveFont = (font: IDefaultFont) => {

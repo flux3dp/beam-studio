@@ -11,6 +11,34 @@ $messages-area-bg: #daedff;
   height: 100%;
   width: 100%;
 
+  @media (prefers-color-scheme: dark) {
+    background: variables.$primary-blue;
+  }
+}
+
+.model-row {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 4px 12px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: start;
+  background: #e9eff4;
+  color: variables.$tertiary-gray;
+
+  @media (prefers-color-scheme: dark) {
+    background: #1c2028;
+    color: #e0e0e0;
+  }
+}
+
+.chat-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+
   &::before {
     // Block rounded corners in the top of iframe
     content: ' ';
@@ -21,31 +49,31 @@ $messages-area-bg: #daedff;
     z-index: 1;
     pointer-events: none;
   }
-
-  @media (prefers-color-scheme: dark) {
-    background: variables.$primary-blue;
-  }
 }
 
 .chat-iframe {
   position: absolute;
+  top: 0;
+  left: 0;
   border: none;
   border-radius: 0;
-  height: calc(100% + 60px); // Add 60px to hide powered by block
+  height: calc(100% + 60px); // Add 60px to hide powered by block, clipped by the viewport
   width: 100%;
 }
 
 .floating-area {
-  position: absolute;
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
   background: #e9eff4;
   border: 0.5px solid variables.$primary-blue;
   border-width: 0 0.5px 0.5px 0.5px;
-  bottom: 0;
-  left: 0;
   width: 100%;
-  height: 13px;
-  z-index: 10;
-  padding: 0 24px 0 16px;
+  height: auto;
+  min-height: 20px;
+  padding: 2px 12px;
   box-sizing: border-box;
 
   @media (prefers-color-scheme: dark) {
@@ -54,14 +82,65 @@ $messages-area-bg: #daedff;
   }
 }
 
+// Holds the polite status region; empty and unseen while the chat is loaded and online
+.status-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  pointer-events: none;
+
+  &.overlay,
+  &.offline-row {
+    z-index: 2;
+    pointer-events: auto;
+    background: #e9eff4;
+    color: variables.$tertiary-gray;
+
+    @media (prefers-color-scheme: dark) {
+      background: #1c2028;
+      color: #e0e0e0;
+    }
+  }
+
+  &.overlay {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
+    font-size: 14px;
+  }
+
+  &.offline-row {
+    padding: 4px 12px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
 .chat-disclaimer {
   font-size: 12px;
-  color: variables.$primary-blue;
+  line-height: 16px;
+  margin: 0;
   text-align: center;
-  line-height: 1.5;
-  width: 100%;
-  margin-top: -4px;
-  box-sizing: border-box;
+  color: variables.$tertiary-gray;
+
+  @media (prefers-color-scheme: dark) {
+    color: #e0e0e0;
+  }
 }
 
 // Special styles when chat width is larger than 640px
@@ -73,7 +152,7 @@ $messages-area-bg: #daedff;
       background: #202023;
     }
 
-    &::before {
+    .chat-viewport::before {
       background: #f6f9fb;
       border: 1px solid #e4e6ea;
       border-bottom: 0;
@@ -86,6 +165,16 @@ $messages-area-bg: #daedff;
 
     .chat-iframe {
       height: 100%;
+    }
+
+    .model-row,
+    .status-layer.overlay,
+    .status-layer.offline-row {
+      background: #f0f2f4;
+
+      @media (prefers-color-scheme: dark) {
+        background: #19191b;
+      }
     }
 
     .floating-area {

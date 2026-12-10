@@ -276,7 +276,6 @@ class LayerPanel extends React.PureComponent<Props, State> {
     this.setState({
       draggingLayer: layerName,
     });
-    console.log('onLayerDragStart', layerName);
   };
 
   onLayerCenterDragEnter = (layerName?: string): void => {
@@ -455,6 +454,8 @@ class LayerPanel extends React.PureComponent<Props, State> {
               onLayerTouchMove={this.onLayerTouchMove}
               onLayerTouchStart={this.onLayerTouchStart}
               onSensorAreaDragEnter={this.onSensorAreaDragEnter}
+              renameLayer={this.renameLayer}
+              selectOnlyLayer={this.selectOnlyLayer}
               setLayerVisibility={this.setLayerVisibility}
               unLockLayers={this.unLockLayers}
             />

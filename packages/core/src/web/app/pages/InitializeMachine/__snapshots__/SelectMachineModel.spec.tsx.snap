@@ -69,7 +69,7 @@ exports[`test SelectMachineModel should list every machine on one level 1`] = `
           class="title"
           tabindex="-1"
         >
-          Select Your Machine Type
+          Select Machine
         </h1>
         <p
           class="hint"

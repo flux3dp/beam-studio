@@ -87,6 +87,9 @@ exports[`test NumberBlock should render correctly 1`] = `
     <div
       aria-live="polite"
     />
+    <div
+      aria-live="polite"
+    />
   </div>
 </div>
 `;

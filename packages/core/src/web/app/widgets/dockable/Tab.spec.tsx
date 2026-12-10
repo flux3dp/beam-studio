@@ -1,14 +1,21 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 
+let mockLocationListener: ((e: { location: { type: string } }) => void) | undefined;
+const mockDispose = jest.fn();
 const mockApi: any = {
   component: 'rightPanelLayer',
   group: { height: 20, width: 10 },
   id: 'mock-id',
   location: { type: 'floating' },
+  onDidLocationChange: (listener) => {
+    mockLocationListener = listener;
+
+    return { dispose: mockDispose };
+  },
 };
 const dummyProps: any = {};
 
@@ -37,6 +44,80 @@ describe('test Tab', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockApi.component = 'rightPanelLayer';
+    mockApi.id = 'mock-id';
+    mockApi.location = { type: 'floating' };
+    mockLocationListener = undefined;
+  });
+
+  describe('close button', () => {
+    test.each(['panelLayerControls', 'panelObjectProperties'])('docked %s has no close button', (id) => {
+      mockApi.id = id;
+      mockApi.location = { type: 'grid' };
+
+      const { queryByRole } = render(<Tab api={mockApi} {...dummyProps} />);
+
+      expect(queryByRole('button', { name: 'Close panel' })).not.toBeInTheDocument();
+    });
+
+    test.each(['panelLayerControls', 'panelObjectProperties'])('floating %s has a close button', (id) => {
+      mockApi.id = id;
+      mockApi.location = { type: 'floating' };
+
+      const { getByRole } = render(<Tab api={mockApi} {...dummyProps} />);
+
+      expect(getByRole('button', { name: 'Close panel' })).toBeInTheDocument();
+    });
+
+    test('docked path edit keeps its close button', () => {
+      mockApi.id = 'panelPathEdit';
+      mockApi.component = 'rightPanelPath';
+      mockApi.location = { type: 'grid' };
+
+      const { getByRole } = render(<Tab api={mockApi} {...dummyProps} />);
+
+      expect(getByRole('button', { name: 'Close panel' })).toBeInTheDocument();
+    });
+
+    test('follows location changes and disposes the listener', () => {
+      mockApi.id = 'panelLayerControls';
+      mockApi.location = { type: 'grid' };
+
+      const { getByRole, queryByRole, unmount } = render(<Tab api={mockApi} {...dummyProps} />);
+
+      expect(queryByRole('button', { name: 'Close panel' })).not.toBeInTheDocument();
+      act(() => mockLocationListener!({ location: { type: 'floating' } }));
+      expect(getByRole('button', { name: 'Close panel' })).toBeInTheDocument();
+      act(() => mockLocationListener!({ location: { type: 'grid' } }));
+      expect(queryByRole('button', { name: 'Close panel' })).not.toBeInTheDocument();
+      unmount();
+      expect(mockDispose).toHaveBeenCalledTimes(1);
+    });
+
+    test('keyboard close moves focus to the surviving active tab', () => {
+      mockApi.id = 'panelLayerControls';
+
+      const group = document.createElement('div');
+
+      group.className = 'dv-groupview';
+
+      const otherTab = document.createElement('div');
+
+      otherTab.className = 'dv-tab dv-active-tab';
+      otherTab.tabIndex = 0;
+      group.appendChild(otherTab);
+
+      const tabContainer = document.createElement('div');
+
+      group.appendChild(tabContainer);
+      document.body.appendChild(group);
+
+      const { getByRole } = render(<Tab api={mockApi} {...dummyProps} />, { container: tabContainer });
+
+      fireEvent.click(getByRole('button', { name: 'Close panel' }), { detail: 0 });
+      expect(mockRemovePanel).toHaveBeenCalledWith('panelLayerControls');
+      expect(otherTab).toHaveFocus();
+      group.remove();
+    });
   });
 
   test('onClick event with tutorial', () => {

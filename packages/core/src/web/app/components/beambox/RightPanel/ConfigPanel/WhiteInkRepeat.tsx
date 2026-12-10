@@ -3,6 +3,7 @@ import React from 'react';
 import useI18n from '@core/helpers/useI18n';
 
 import ConfigValueDisplay from './ConfigValueDisplay';
+import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
 
 interface Props {
@@ -18,10 +19,19 @@ const WhiteInkRepeat = ({ hasMultiValue, onChange, value }: Props): React.JSX.El
   const lang = useI18n();
   const t = lang.beambox.right_panel.laser_panel;
 
+  const rangeNotice = useRangeNotice({
+    field: t.repeat,
+    hasMultiValue,
+    max: MAX_VALUE,
+    min: MIN_VALUE,
+    value,
+  });
+
   return (
     <div className={styles.panel}>
       <span className={styles.title}>{t.repeat}</span>
       <ConfigValueDisplay
+        ariaDescribedBy={rangeNotice.describedBy}
         ariaLabel={t.repeat}
         hasMultiValue={hasMultiValue}
         inputId="white-repeat-input"
@@ -30,7 +40,9 @@ const WhiteInkRepeat = ({ hasMultiValue, onChange, value }: Props): React.JSX.El
         onChange={onChange}
         type="modal"
         value={value}
+        {...rangeNotice.inputProps}
       />
+      {rangeNotice.notice}
     </div>
   );
 };
