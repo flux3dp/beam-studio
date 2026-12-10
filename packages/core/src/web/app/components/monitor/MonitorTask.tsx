@@ -12,6 +12,7 @@ import { renderFramingIcon } from '@core/app/icons/framing/FramingIcons';
 import type { TFramingType } from '@core/helpers/device/framing';
 import FramingTaskManager, { framingOptions, getFramingOptions } from '@core/helpers/device/framing';
 import FormatDuration from '@core/helpers/duration-formatter';
+import MonitorStatus from '@core/helpers/monitor-status';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -60,17 +61,20 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
   /* for Promark framing */
 
   const getJobTime = (): React.ReactNode => {
-    const isWorking = mode === Mode.WORKING;
+    // A completed or aborted job stays in working mode until it is dismissed, but nothing is left of
+    // it: show the job's whole time as a plain duration, as outside working mode, never as "… left"
+    const isCountingDown = mode === Mode.WORKING && !MonitorStatus.isAbortedOrCompleted(report);
     let jobTimeStr: string | undefined = undefined;
 
     if (isFramingTask) {
       jobTimeStr = `${FormatDuration(Math.max(totalTaskTime, 1))}`;
-    } else if (isWorking && report?.prog && totalTaskTime) {
+    } else if (isCountingDown && report?.prog && totalTaskTime) {
       jobTimeStr = sprintf(tMonitor.time_left, FormatDuration(Math.max(totalTaskTime * (1 - report.prog), 1)));
     } else if (totalTaskTime) {
       const duration = FormatDuration(Math.max(totalTaskTime, 1));
 
-      jobTimeStr = isWorking ? sprintf(tMonitor.time_left, duration) : duration;
+      // no progress reported yet (a job that has just started): the whole time is still ahead
+      jobTimeStr = isCountingDown ? sprintf(tMonitor.time_left, duration) : duration;
     }
 
     return jobTimeStr ? (

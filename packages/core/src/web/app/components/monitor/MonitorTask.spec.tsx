@@ -189,6 +189,66 @@ describe('should render correctly', () => {
 
 const { ABORTED, ALARM, COMPLETED, IDLE, PAUSED, RUNNING, STARTING } = DeviceConstants.status;
 
+describe('job time by machine state', () => {
+  const originalTimeLeft = i18n.lang.monitor.time_left;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    i18n.lang.monitor.time_left = 'remaining %s';
+    formatDuration.mockImplementation((sec: number) => `${sec}s`);
+  });
+
+  afterEach(() => {
+    i18n.lang.monitor.time_left = originalTimeLeft;
+    formatDuration.mockReset();
+  });
+
+  const renderJobTime = (mode: Mode, stId: number, prog?: number) => {
+    const { container } = render(
+      <MonitorContext
+        value={
+          {
+            mode,
+            report: { prog, st_id: stId },
+            totalTaskTime: 90,
+            uploadProgress: null,
+          } as React.ContextType<typeof MonitorContext>
+        }
+      >
+        <MonitorTask device={{ name: 'device' } as React.ComponentProps<typeof MonitorTask>['device']} />
+      </MonitorContext>,
+    );
+
+    return container.querySelector('.right-text')?.textContent?.trim();
+  };
+
+  it.each([
+    ['running with progress 0', RUNNING, 0, 'remaining 90s'],
+    ['running without a progress value', RUNNING, undefined, 'remaining 90s'],
+    ['running mid-way', RUNNING, 0.5, 'remaining 45s'],
+    ['paused mid-way', PAUSED, 0.5, 'remaining 45s'],
+  ])('a job that is %s shows the time left', (_, stId, prog, expectedText) => {
+    expect(renderJobTime(Mode.WORKING, stId, prog)).toBe(expectedText);
+  });
+
+  it.each([
+    ['aborted, no progress value', ABORTED, undefined],
+    ['aborted, progress 0', ABORTED, 0],
+    ['aborted mid-way', ABORTED, 0.42],
+    ['completed, no progress value', COMPLETED, undefined],
+    ['completed, progress 1', COMPLETED, 1],
+  ])('a job that is %s shows its whole time, never "left"', (_, stId, prog) => {
+    expect(renderJobTime(Mode.WORKING, stId, prog)).toBe('90s');
+    expect(formatDuration).toHaveBeenCalledTimes(1);
+    expect(formatDuration).toHaveBeenCalledWith(90);
+  });
+
+  it('outside working mode the whole time is shown as before, whatever the state', () => {
+    expect(renderJobTime(Mode.PREVIEW, RUNNING, 0.5)).toBe('90s');
+    expect(renderJobTime(Mode.PREVIEW, ABORTED, 0.5)).toBe('90s');
+  });
+});
+
 describe('job progress by machine state', () => {
   it.each([
     [IDLE, undefined, null, undefined, false, null],
