@@ -102,12 +102,4 @@
     outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
   }
-  &:global(.ant-btn-default):not(:disabled) {
-    &:hover {
-      background: #f5f5f5;
-    }
-    &:active {
-      background: #e6e6e6;
-    }
-  }
 }

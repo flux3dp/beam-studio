@@ -29,6 +29,8 @@ export const textButtonTheme: ThemeConfig = {
   components: {
     Button: {
       borderRadius: 6,
+      // icon and text color
+      colorText: '#333333',
       colorTextDisabled: '#B9B9B9',
       // button size
       controlHeight: 32,

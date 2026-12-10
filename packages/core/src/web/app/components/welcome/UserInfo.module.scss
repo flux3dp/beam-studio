@@ -31,7 +31,7 @@
 
     // the same hover and focus as the menu items in the sidebar below
     &:hover {
-      border-color: #cecece;
+      border-color: #d9d9d9;
     }
 
     &:focus-visible {
@@ -68,6 +68,8 @@
     font-weight: 400;
     color: #595959;
     text-align: center;
+    // two even lines instead of one long line and a stray word
+    text-wrap: balance;
   }
 
   .nickname {

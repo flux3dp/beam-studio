@@ -1,7 +1,7 @@
 @use '@core/styles/variables' as variables;
 @use '@core/app/components/welcome/mixins' as welcomeMixins;
 
-$border-color: #cecece;
+$border-color: #e0e0e0;
 $text-secondary: #595959;
 
 .browser {
@@ -85,16 +85,24 @@ $text-secondary: #595959;
   border: 1px solid $border-color;
   border-radius: 12px;
   background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   color: variables.$primary-gray;
   text-align: start;
   cursor: pointer;
   transition:
     border-color 0.2s,
+    background-color 0.2s,
     box-shadow 0.2s;
 
   &:hover {
-    border-color: variables.$primary-blue;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: #4096ff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  }
+
+  &:active:not(:disabled) {
+    background-color: variables.$light-blue;
+    border-color: #1677ff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
   &:focus-visible {
@@ -144,7 +152,7 @@ $text-secondary: #595959;
   .action {
     flex-shrink: 0;
     font-size: 13px;
-    color: variables.$primary-blue;
+    color: #1677ff;
   }
 }
 
@@ -252,11 +260,6 @@ $text-secondary: #595959;
     padding: 16px;
     flex-wrap: wrap;
     color: #1f1f1f;
-    &:active:not(:disabled) {
-      background: variables.$backgroundColor;
-      border-color: #0958d9;
-      box-shadow: none;
-    }
     .text {
       flex: 1 1 88px;
       overflow-wrap: anywhere;
@@ -272,7 +275,6 @@ $text-secondary: #595959;
     .action {
       max-width: 100%;
       margin-inline-start: auto;
-      color: #0958d9;
     }
   }
 }

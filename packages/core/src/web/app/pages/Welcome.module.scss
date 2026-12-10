@@ -1,7 +1,7 @@
 @use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
-$border-color: #cecece;
+$border-color: #e0e0e0;
 $header-height: 60px;
 
 .container {
@@ -126,7 +126,8 @@ $header-height: 60px;
           transition: all 0.2s ease-in-out;
 
           &:hover {
-            border-color: #cecece;
+            border-color: #d9d9d9;
+            background: rgba(0, 0, 0, 0.02);
           }
 
           &:focus-visible {
@@ -135,8 +136,8 @@ $header-height: 60px;
           }
 
           &.active {
-            border-color: variables.$primary-blue;
-            color: #0958d9;
+            border-color: #1677ff;
+            color: #1677ff;
             background: variables.$light-blue;
           }
         }
@@ -150,7 +151,6 @@ $header-height: 60px;
       }
 
       .tabs {
-        --adm-color-primary: #0958d9;
         :global(.adm-capsule-tabs-tab) {
           padding: 0;
         }
@@ -208,7 +208,8 @@ $header-height: 60px;
           transition: all 0.2s ease-in-out;
 
           &:hover {
-            border-color: #cecece;
+            border-color: #d9d9d9;
+            background: rgba(0, 0, 0, 0.02);
             color: #333333;
           }
 

@@ -113,8 +113,12 @@
   white-space: nowrap;
   font-size: 12px;
   line-height: 16px;
-  color: variables.$tertiary-gray;
+  color: variables.$secondary-gray;
   font-variant-numeric: tabular-nums;
+}
+// the running time is the quietest thing in a row
+.duration {
+  color: #8c8c8c;
 }
 
 .lesson:focus-visible {

@@ -43,13 +43,23 @@
       border: 1px solid #333333;
       border-radius: 8px;
       background-color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
       font-size: 13px;
       font-weight: 600;
       color: #333333;
       cursor: pointer;
+      transition:
+        background-color 0.2s,
+        box-shadow 0.2s;
 
       &:hover {
+        background-color: #fafafa;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      &:active {
         background-color: #f0f0f0;
+        box-shadow: none;
       }
 
       &:focus-visible {
@@ -71,7 +81,7 @@
 
       &:hover {
         background: #ffffff;
-        box-shadow: 0px 3px 8px 0px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
       }
     }
   }

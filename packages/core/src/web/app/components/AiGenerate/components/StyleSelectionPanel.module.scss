@@ -43,11 +43,10 @@
     color: $text-primary;
   }
 
+  // the pale blue fill and the blue label already say which one is chosen
   &.active {
     background: $selected-bg;
-    color: #0958d9;
-
-    border-color: $primary-blue;
+    color: #1677ff;
   }
 }
 
@@ -80,8 +79,8 @@
     background: #c0c0c0;
   }
   &.active {
-    color: #0958d9;
-    border-color: #0958d9;
+    color: #1677ff;
+    border-color: #1677ff;
   }
 }
 
@@ -108,13 +107,23 @@
   transition: all 0.2s ease-in-out;
   border: 2px solid transparent;
 
+  // a picture lifts under the pointer
   &:hover {
-    border-color: variables.$secondary-gray;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
   }
 
+  // chosen: a bright edge with a soft halo around it
   &.selected {
-    border-color: $selected-border;
-    box-shadow: none;
+    border-color: #1677ff;
+    box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.18);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
   }
 }
 

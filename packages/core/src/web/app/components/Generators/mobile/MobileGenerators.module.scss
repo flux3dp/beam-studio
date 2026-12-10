@@ -35,11 +35,13 @@
   transition: all 0.2s ease;
 
   &:hover {
-    background: variables.$backgroundColor;
+    background: rgba(0, 0, 0, 0.04);
   }
 
+  // a pale blue wash under the finger, in place of the old solid blue row
   &:active {
-    background: variables.$panelBorderColor;
+    border-color: #91caff;
+    background: variables.$light-blue;
     color: variables.$primary-gray;
   }
 
@@ -56,7 +58,7 @@
   font-size: 32px;
   width: 32px;
   height: 32px;
-  color: currentColor;
+  color: variables.$secondary-gray;
 }
 
 .text {
@@ -70,7 +72,7 @@
 
 .label {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
 }
 

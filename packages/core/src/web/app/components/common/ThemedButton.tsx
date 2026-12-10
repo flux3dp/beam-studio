@@ -16,14 +16,16 @@ export interface ThemedButtonProps extends ButtonProps {
   themeClassName?: string;
 }
 
+// Under the pointer every theme gets lighter (it lifts); only the pressed state is deeper than rest.
 const themes: { [key in ThemedButtonTheme]: ThemeConfig } = {
   black: {
     components: {
       Button: {
         colorPrimary: '#333333',
-        colorPrimaryActive: '#0d0d0d',
-        colorPrimaryHover: '#404040',
+        colorPrimaryActive: '#1f1f1f',
+        colorPrimaryHover: '#474747',
         primaryColor: '#ffffff',
+        primaryShadow: '0 2px 0 rgba(0, 0, 0, 0.06)',
       },
     },
   },
@@ -32,14 +34,14 @@ const themes: { [key in ThemedButtonTheme]: ThemeConfig } = {
     components: {
       Button: {
         defaultActiveBg: getCompatColor('neutral-button-pressed-bg'),
-        defaultActiveBorderColor: '#000000',
-        defaultActiveColor: '#000000',
+        defaultActiveBorderColor: '#1f1f1f',
+        defaultActiveColor: '#1f1f1f',
         defaultBg: '#ffffff',
         defaultBorderColor: '#333333',
         defaultColor: '#333333',
-        defaultHoverBg: '#f5f5f5',
-        defaultHoverBorderColor: '#000000',
-        defaultHoverColor: '#000000',
+        defaultHoverBg: '#f7f7f7',
+        defaultHoverBorderColor: '#333333',
+        defaultHoverColor: '#333333',
       },
     },
   },
@@ -57,9 +59,11 @@ const themes: { [key in ThemedButtonTheme]: ThemeConfig } = {
     components: {
       Button: {
         colorPrimary: '#f8d464',
-        colorPrimaryActive: '#d1ab49',
-        colorPrimaryHover: '#ffc109',
+        colorPrimaryActive: '#f2c744',
+        colorPrimaryHover: '#fbdf85',
         primaryColor: '#000000',
+        // a warm edge under the button instead of the theme's blue one
+        primaryShadow: '0 2px 0 rgba(138, 104, 0, 0.12)',
       },
     },
   },

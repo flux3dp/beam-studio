@@ -2,8 +2,9 @@
 
 .grid {
   border-radius: 12px;
-  border: 1px solid #cecece;
+  border: 1px solid #e0e0e0;
   background: white;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   color: #333333;
   padding: 16px;
   font-family: inherit;
@@ -26,15 +27,16 @@
   }
 
   &:hover {
-    border-color: variables.$primary-blue;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
-    color: #0958d9;
+    border-color: #4096ff;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 8%);
+    color: #1677ff;
   }
 
   &:active {
-    border-color: #005bd0;
-    color: #005bd0;
-    box-shadow: none;
+    border-color: #1677ff;
+    background: variables.$light-blue;
+    color: #0958d9;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
   &:focus-visible {

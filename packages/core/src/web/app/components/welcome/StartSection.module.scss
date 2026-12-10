@@ -51,25 +51,41 @@
   gap: 12px;
   min-height: 80px;
   padding: 16px;
-  border: 1px solid #cecece;
+  border: 1px solid #e0e0e0;
   border-radius: 12px;
   background-color: #ffffff;
+  // a card sits a hair above the page; it rises under the pointer
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   color: #1f1f1f;
   text-align: start;
   cursor: pointer;
   transition:
     border-color 0.2s,
-    box-shadow 0.2s;
+    background-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
 
   &:hover {
-    border-color: variables.$primary-blue;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-color: #4096ff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    // only where there is a pointer: a tapped card would stay raised on a touch screen
+    @media (hover: hover) {
+      transform: translateY(-1px);
+    }
   }
 
   &:active:not(:disabled) {
-    background: variables.$backgroundColor;
-    border-color: #0958d9;
-    box-shadow: none;
+    background-color: variables.$light-blue;
+    border-color: #1677ff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
   }
 
   // Not the hover look: keyboard focus has to be told apart from where the pointer rests
@@ -105,28 +121,51 @@
 
   // The one filled card: the action most people open the app for
   &.primary {
-    border-color: #f8d464;
+    border-color: transparent;
     background-color: #f8d464;
+    // a soft sheen from the top edge, so the yellow reads as a lit surface instead of a flat fill
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 64%);
+    background-origin: border-box;
+    box-shadow: 0 1px 2px rgba(138, 104, 0, 0.16);
 
     .description {
       color: #4d3f08;
     }
 
-    &:active:not(:disabled) {
-      background: variables.$job-button-yellow;
-      border-color: #1f1f1f;
+    // brighter and lifted under the pointer; no dark outline
+    &:hover {
+      border-color: transparent;
+      background-color: #fadb74;
+      box-shadow: 0 6px 16px rgba(246, 192, 38, 0.36);
     }
 
-    &:hover {
-      border-color: #1f1f1f;
+    &:active:not(:disabled) {
+      border-color: transparent;
+      background-color: variables.$job-button-yellow;
+      box-shadow: 0 1px 2px rgba(138, 104, 0, 0.16);
     }
   }
 
-  // Shown only while no machine is set up
+  // Shown only while no machine is set up: an open slot, drawn with a dashed edge
   &.notice {
-    background-color: variables.$light-blue;
+    border-style: dashed;
+    border-color: #91caff;
+    background-color: #f5faff;
+    box-shadow: none;
+
     .icon {
-      color: #0958d9;
+      color: #1677ff;
+    }
+
+    &:hover {
+      border-color: #4096ff;
+      box-shadow: 0 6px 16px rgba(22, 119, 255, 0.1);
+    }
+
+    &:active:not(:disabled) {
+      border-color: #1677ff;
+      background-color: variables.$light-blue;
+      box-shadow: none;
     }
   }
 

@@ -64,11 +64,11 @@ $text-secondary: #666666;
   }
 
   &:hover {
-    background: variables.$backgroundColor;
+    background: rgba(0, 0, 0, 0.04);
   }
 
   &:active {
-    background: variables.$panelBorderColor;
+    background: rgba(0, 0, 0, 0.08);
     color: variables.$primary-gray;
   }
 
@@ -85,7 +85,8 @@ $text-secondary: #666666;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: currentColor;
+  // lighter than the name beside it, so the row reads text first
+  color: variables.$secondary-gray;
 
   svg {
     width: 32px;
@@ -109,7 +110,7 @@ $text-secondary: #666666;
 
 .label {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
 }
 

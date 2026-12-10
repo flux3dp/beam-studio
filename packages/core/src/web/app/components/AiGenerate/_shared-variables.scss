@@ -13,7 +13,7 @@ $selected-border: variables.$primary-blue;
 
 $text-primary: #333333;
 $text-secondary: #666666;
-$text-placeholder: variables.$tertiary-gray;
+$text-placeholder: #999999;
 $success-color: #52c41a;
 $error-color: #ff4d4f;
 
@@ -33,7 +33,7 @@ $ai-credit-icon: #f8b800;
   &.active {
     border-color: $primary-blue;
     background: $selected-bg;
-    color: #0958d9;
+    color: #1677ff;
   }
 
   &:focus-visible {

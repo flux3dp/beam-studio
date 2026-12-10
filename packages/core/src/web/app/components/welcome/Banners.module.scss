@@ -7,6 +7,16 @@
 .viewport {
   overflow: clip;
   border-radius: 12px;
+  // the picture floats a little above the page, as it did before the arrows moved under it
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 6px 20px rgba(0, 0, 0, 0.1);
+  // the phone layout has 12px beside the picture: keep the shadow inside it
+  @media (max-width: 600px) {
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.06),
+      0 4px 10px rgba(0, 0, 0, 0.08);
+  }
 }
 
 .banners {
@@ -61,19 +71,13 @@
   justify-content: center;
   gap: 16px;
 
+  // quiet round buttons: the theme gives them the blue edge and the faint blue wash under the pointer
   .prev,
   .next {
     width: 32px;
     height: 32px;
-    border-color: #cecece;
-    color: #333;
-    background: white;
-    &:hover {
-      background: #f5f5f5;
-    }
-    &:active {
-      background: #e6e6e6;
-    }
+    color: #595959;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     &:focus-visible {
       outline: 2px solid variables.$focus-edge-color;
       outline-offset: 2px;
@@ -93,13 +97,19 @@
   .dot {
     width: 8px;
     height: 8px;
-    border: 1px solid variables.$tertiary-gray;
     border-radius: 4px;
+    background: #d9d9d9;
+    transition:
+      width 0.2s,
+      background-color 0.2s;
 
     &.active {
-      width: 16px;
-      border-color: #333;
-      background: #333;
+      width: 20px;
+      background: #1677ff;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   }
 }

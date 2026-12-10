@@ -26,13 +26,18 @@
   border: none;
   background: none;
   font: inherit;
-  color: #0958d9;
+  color: #1677ff;
   text-decoration: underline 1px;
   text-underline-offset: 2px;
   cursor: pointer;
+  transition: color 0.2s;
 
   &:hover {
-    color: #003eb3;
+    color: #4096ff;
+  }
+
+  &:active {
+    color: #0958d9;
   }
 
   &:focus-visible {

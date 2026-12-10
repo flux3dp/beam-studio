@@ -58,7 +58,9 @@
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
 
   &:focus-visible {
     @include mixins.keyboard-focus-ring;
@@ -68,16 +70,20 @@
 .primary {
   min-height: 48px;
   background-color: #333333;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   font-size: 16px;
   line-height: 24px;
   color: #f8f8f8;
 
+  // lighter and lifted under the pointer, darkest only while pressed
   &:hover {
-    background-color: #000000;
+    background-color: #474747;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
   }
 
   &:active {
-    background-color: #494949;
+    background-color: #1f1f1f;
+    box-shadow: none;
   }
 }
 
@@ -90,11 +96,11 @@
   color: #333333;
 
   &:hover {
-    background-color: #e6e6e6;
+    background-color: rgba(0, 0, 0, 0.04);
   }
 
   &:active {
-    background-color: #d9d9d9;
+    background-color: rgba(0, 0, 0, 0.08);
   }
 }
 
