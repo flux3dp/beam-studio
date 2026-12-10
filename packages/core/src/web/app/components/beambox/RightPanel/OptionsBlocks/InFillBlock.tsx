@@ -96,6 +96,8 @@ const InFillBlock = ({ elems, id = 'infill', label }: Props): React.ReactNode =>
   ) : (
     <ConfigProvider theme={iconButtonTheme}>
       <Button
+        aria-label={lang.fill}
+        aria-pressed={isPartiallyFilled ? 'mixed' : isAllFilled}
         className={classNames({ [styles.filled]: isAllFilled })}
         icon={isPartiallyFilled ? <OptionPanelIcons.InfillPartial /> : <OptionPanelIcons.Infill />}
         id={id}

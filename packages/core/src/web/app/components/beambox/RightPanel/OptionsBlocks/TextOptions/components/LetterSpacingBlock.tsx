@@ -77,6 +77,7 @@ const LetterSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactN
         <OptionPanelIcons.LetterSpacing />
       </div>
       <OptionsInput
+        aria-label={t.letter_spacing}
         displayMultiValue={state.hasMultiValue}
         id="letter_spacing"
         onChange={handleChange}

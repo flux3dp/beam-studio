@@ -79,6 +79,7 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
         <OptionPanelIcons.LineSpacing />
       </div>
       <OptionsInput
+        aria-label={t.line_spacing}
         displayMultiValue={state.hasMultiValue}
         id="line_spacing"
         min={0.8}

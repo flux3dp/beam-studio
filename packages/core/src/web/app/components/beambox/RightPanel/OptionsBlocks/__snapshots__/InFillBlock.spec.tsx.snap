@@ -161,6 +161,8 @@ exports[`should render correctly in mobile is not fillable 1`] = `<div />`;
 exports[`should render correctly is fillable 1`] = `
 <div>
   <button
+    aria-label="Infill"
+    aria-pressed="false"
     class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
     id="infill"
     title="Infill"
@@ -178,6 +180,8 @@ exports[`should render correctly is fillable 1`] = `
 exports[`should render correctly is fillable 2`] = `
 <div>
   <button
+    aria-label="Infill"
+    aria-pressed="true"
     class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only filled"
     id="infill"
     title="Infill"
@@ -195,6 +199,8 @@ exports[`should render correctly is fillable 2`] = `
 exports[`should render correctly is fillable 3`] = `
 <div>
   <button
+    aria-label="Infill"
+    aria-pressed="false"
     class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
     id="infill"
     title="Infill"
@@ -316,6 +322,8 @@ exports[`should render correctly with label 3`] = `
 exports[`should render correctly with multiple elements (fillable) 1`] = `
 <div>
   <button
+    aria-label="Infill"
+    aria-pressed="false"
     class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
     id="infill"
     title="Infill"

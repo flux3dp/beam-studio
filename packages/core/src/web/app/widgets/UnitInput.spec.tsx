@@ -17,6 +17,12 @@ describe('test UnitInput', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('passes aria-label to the input', () => {
+    const { getByRole } = render(<UnitInput aria-label="Line spacing" id="test" value={1} />);
+
+    expect(getByRole('spinbutton', { name: 'Line spacing' })).toHaveAttribute('id', 'test');
+  });
+
   test('onChange without fireOnChage', () => {
     const { container } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
     const input = container.querySelector('input');

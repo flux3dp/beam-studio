@@ -561,6 +561,8 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
     ) : (
       <ConfigProvider theme={iconButtonTheme}>
         <Button
+          aria-label={langOptionPanel.vertical_text}
+          aria-pressed={checked}
           className={classNames(styles['vertical-text'], { [styles.active]: checked })}
           icon={<OptionPanelIcons.VerticalText />}
           id="vertical-text"

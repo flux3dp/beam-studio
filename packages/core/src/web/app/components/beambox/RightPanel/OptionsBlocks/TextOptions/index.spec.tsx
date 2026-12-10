@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import i18n from '@core/helpers/i18n';
 
 // Mock the entire googleFontsApiCache module to avoid URL construction issues
 jest.mock('@core/helpers/fonts/googleFontsApiCache', () => ({
@@ -554,6 +555,21 @@ describe('TextOptions', () => {
 
       expect(mockHandleVerticalTextClick).toHaveBeenCalledWith(false);
       expect(mockSetIsVertical).toHaveBeenCalledWith(true, [mockTextElement]);
+    });
+
+    test('should name the vertical text button and report it as not pressed', () => {
+      const tOptionPanel = i18n.lang.beambox.right_panel.object_panel.option_panel;
+      const { getByRole } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      expect(getByRole('button', { name: tOptionPanel.vertical_text })).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test('should report vertical text as pressed when the text is vertical', () => {
+      mockGetIsVertical.mockReturnValue(true);
+
+      const { container } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      expect(container.querySelector('button#vertical-text')).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('should handle multiple text elements', () => {

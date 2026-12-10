@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import i18n from '@core/helpers/i18n';
 
 const isElemFillable = jest.fn();
 const calcElemFilledInfo = jest.fn();
@@ -133,6 +134,23 @@ describe('should render correctly', () => {
     expect(setElemsUnfill).toHaveBeenCalledTimes(1);
     expect(setElemsFill).toHaveBeenCalledTimes(1);
     expect(setElemsFill).toHaveBeenNthCalledWith(1, [elem1, elem2]);
+  });
+
+  test.each([
+    ['div', { isAllFilled: true, isAnyFilled: true }, 'true'],
+    ['div', { isAllFilled: false, isAnyFilled: false }, 'false'],
+    ['g', { isAllFilled: false, isAnyFilled: true }, 'mixed'],
+  ])('icon button on a %s reports its fill state %j as aria-pressed', (tagName, filledInfo, expected) => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue(filledInfo);
+    document.body.innerHTML = `<svg><${tagName} id="flux" /></svg>`;
+
+    const { getByRole } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+
+    expect(getByRole('button', { name: i18n.lang.beambox.right_panel.object_panel.option_panel.fill })).toHaveAttribute(
+      'aria-pressed',
+      expected,
+    );
   });
 
   test('with label', () => {
