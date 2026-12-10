@@ -18,6 +18,12 @@ jest.mock('@core/helpers/fileImportHelper', () => ({
   importFileInCurrentTab: (...args) => mockImportFileInCurrentTab(...args),
 }));
 
+// the launch helper reaches the tab controller and, through it, the whole editor; no template is
+// handed over in these tests
+jest.mock('@core/helpers/projectTemplates/launch', () => ({
+  takeTemplateLaunchFromLocation: () => undefined,
+}));
+
 jest.mock('@core/app/components/beambox/PathPreview', () => () => <div>MockPathPreview</div>);
 jest.mock('@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas', () => () => (
   <div>MockInnerEngravingCanvas</div>
