@@ -91,7 +91,8 @@ export default {
       OCCUPIED: lang.occupied,
       PAUSED: lang.paused,
       PAUSING: lang.pausing,
-      PREPARING: lang.completed,
+      // status 68: the machine picker's word for it (helpers/device/machineStatus.ts), so both say the same
+      PREPARING: i18n.lang.machine_status[68],
       RECONNECTING: lang.reconnecting,
       RESUMING: lang.resuming,
       RUNNING: lang.running,
