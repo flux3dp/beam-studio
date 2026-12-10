@@ -1,6 +1,5 @@
-import React, { memo, useMemo, useRef } from 'react';
+import React, { memo, useMemo } from 'react';
 
-import { Flex } from 'antd';
 import classNames from 'classnames';
 import { match, P } from 'ts-pattern';
 
@@ -12,7 +11,6 @@ import styles from './index.module.scss';
 
 const UnmemorizedChat = () => {
   const { beamy: t } = useI18n();
-  const floatingAreaRef = useRef<HTMLDivElement>(null);
   const workarea = useWorkarea();
   const url = match(workarea)
     .with('fbm1', () => 'bPvkL6zLs0RnJUm9') // beamo
@@ -28,10 +26,12 @@ const UnmemorizedChat = () => {
 
   return (
     <div className={classNames(styles['chat-container'], { [styles['welcome-page']]: inWelcomePage })}>
-      <iframe className={styles['chat-iframe']} id="beamy-chat" src={`https://udify.app/chatbot/${url}`} />
-      <Flex align="center" className={styles['floating-area']} ref={floatingAreaRef} vertical>
-        <div className={styles['chat-disclaimer']}>{t.disclaimer}</div>
-      </Flex>
+      <div className={styles['chat-viewport']}>
+        <iframe className={styles['chat-iframe']} id="beamy-chat" src={`https://udify.app/chatbot/${url}`} />
+      </div>
+      <div className={styles['floating-area']}>
+        <p className={styles['chat-disclaimer']}>{t.disclaimer}</p>
+      </div>
     </div>
   );
 };

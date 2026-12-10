@@ -27,4 +27,15 @@ describe('test Chat', () => {
     expect(getByText('Beamy can make mistakes. Double-check important information.')).toBeInTheDocument();
     expect(container.querySelector('#beamy-chat')).toHaveAttribute('src', 'https://udify.app/chatbot/bPvkL6zLs0RnJUm9');
   });
+
+  it('should render the disclaimer in its own row after the chat viewport', () => {
+    const { container, getByText } = render(<Chat />);
+    const viewport = container.querySelector('.chat-viewport');
+    const disclaimerRow = getByText('Beamy can make mistakes. Double-check important information.').parentElement;
+
+    expect(viewport).toContainElement(container.querySelector('#beamy-chat'));
+    expect(viewport).not.toContainElement(disclaimerRow);
+    expect(disclaimerRow).toHaveClass('floating-area');
+    expect(viewport.nextElementSibling).toBe(disclaimerRow);
+  });
 });
