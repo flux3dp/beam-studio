@@ -6,7 +6,7 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span
@@ -197,7 +197,7 @@ exports[`test SpeedBlock should render correctly when has curve engraving data 1
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span
@@ -340,7 +340,7 @@ exports[`test SpeedBlock should render correctly when has low speed warning 1`] 
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span
@@ -523,7 +523,7 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span
@@ -714,7 +714,7 @@ exports[`test SpeedBlock should render correctly when module is 4C 1`] = `
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span
@@ -889,7 +889,7 @@ exports[`test SpeedBlock should render correctly when unit is inches 1`] = `
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span
@@ -1032,7 +1032,7 @@ exports[`test SpeedBlock should render correctly when unit is mm 1`] = `
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span

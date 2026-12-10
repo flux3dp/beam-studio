@@ -19,7 +19,7 @@
     align-items: baseline;
     align-content: center;
     gap: 4px;
-    min-width: 80px;
+    min-width: max(80px, calc(var(--number-slot, 40px) + var(--unit-slot, 0px) + 8px));
     height: 32px;
     box-sizing: border-box;
     padding: 0 2px;
@@ -65,5 +65,8 @@
   }
   > :first-child > * {
     grid-area: 1 / 1;
+  }
+  > :last-child {
+    font-size: 12px;
   }
 }

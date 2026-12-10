@@ -66,7 +66,7 @@ exports[`test NumberBlock should render correctly 1`] = `
       </span>
       <div
         class="field"
-        style="--number-slot: 44px; --unit-slot: 32px;"
+        style="--number-slot: 40px; --unit-slot: 0px;"
       >
         <span
           aria-hidden="true"
