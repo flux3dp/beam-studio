@@ -79,6 +79,14 @@
     box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.15);
     top: -12px;
     cursor: pointer;
+    // a <button>: no native border or padding, so the circle and its glyph stay as they were
+    border: none;
+    padding: 0;
+
+    &:focus-visible {
+      outline: 2px solid #0091ff;
+      outline-offset: 2px;
+    }
     &.left {
       right: -12px;
     }
@@ -86,6 +94,10 @@
       left: -12px;
     }
     .cross-wrapper {
+      // pinned to the corner: a button centres its content, which would move the bars
+      position: absolute;
+      top: 0;
+      left: 0;
       margin: 8px 0 0 8px;
     }
     .bars {

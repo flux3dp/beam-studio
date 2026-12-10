@@ -69,7 +69,12 @@ jest.mock('@core/app/svgedit/zoomToSelection', () => () => mockZoomToSelection()
 
 jest.mock('@core/app/actions/alert-caller', () => ({}));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
-jest.mock('@core/app/actions/beambox/tutorials', () => ({}));
+
+const mockStartNewUserTutorial = jest.fn();
+
+jest.mock('@core/app/actions/beambox/tutorials', () => ({
+  startNewUserTutorial: (...args: unknown[]) => mockStartNewUserTutorial(...args),
+}));
 jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
 
 const mockShowNetworkTestingPanel = jest.fn();
@@ -83,7 +88,14 @@ const mockGetSelectedDevice = jest.fn();
 jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
   getSelectedDevice: () => mockGetSelectedDevice(),
 }));
-jest.mock('@core/app/actions/message-caller', () => ({}));
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { SUCCESS: 'success' },
+}));
 jest.mock('@core/app/components/dialogs/Flux101', () => ({}));
 jest.mock('@core/app/components/dialogs/image', () => ({}));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
@@ -92,7 +104,13 @@ jest.mock('@core/app/components/dialogs/PrintAndCut', () => ({}));
 jest.mock('@core/app/components/dialogs/RotarySettings', () => ({}));
 jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({}));
 jest.mock('@core/app/constants/media-tutorials', () => ({}));
-jest.mock('@core/app/stores/globalPreferenceStore', () => ({}));
+
+const mockPreferenceSet = jest.fn();
+const mockGetPreference = jest.fn();
+
+jest.mock('@core/app/stores/globalPreferenceStore', () => ({
+  useGlobalPreferenceStore: { getState: () => mockGetPreference() },
+}));
 jest.mock('@core/app/svgedit/autoAlign', () => ({}));
 jest.mock('@core/app/svgedit/history/utils', () => ({}));
 jest.mock('@core/app/svgedit/operations/clipboard', () => ({}));
@@ -277,4 +295,40 @@ describe('NETWORK_TESTING', () => {
       expect(mockShowNetworkTestingPanel).toHaveBeenCalledWith(undefined);
     },
   );
+});
+
+describe('START_TUTORIAL', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetPreference.mockReturnValue({ continuous_drawing: true, set: mockPreferenceSet });
+  });
+
+  it('turns continuous drawing off for the tutorial and gives it back when the tutorial is skipped', () => {
+    menuActions.START_TUTORIAL();
+
+    expect(mockPreferenceSet).toHaveBeenCalledTimes(1);
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', false, false);
+    expect(mockStartNewUserTutorial).toHaveBeenCalledTimes(1);
+
+    const [, onSkip] = mockStartNewUserTutorial.mock.calls[0];
+
+    onSkip();
+
+    expect(mockPreferenceSet).toHaveBeenCalledTimes(2);
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
+  });
+
+  it.each([
+    ['completed', 1],
+    ['skipped', 0],
+  ] as const)('gives continuous drawing back when the tutorial is %s', (outcome, messages) => {
+    menuActions.START_TUTORIAL();
+
+    const [callback] = mockStartNewUserTutorial.mock.calls[0];
+
+    callback(outcome);
+
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(messages);
+  });
 });

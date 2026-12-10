@@ -43,12 +43,12 @@ describe('verify top bar behaviors under device disconnection', () => {
   });
 
   it('toturial is unable to start', () => {
-    cy.getMenuItem(['Help'], 'Show Start Tutorial').click();
+    cy.getMenuItem(['Help'], 'Getting Started Tutorial').click();
     cy.contains('Searching machine for tutorial...').should('exist');
     cy.contains('Searching machine for tutorial...').should('not.exist');
     cy.get('.ant-modal-content').should(
       'have.text',
-      'Unable to find machine for Tutorial. Do you want to go to connection setting page, retry or skip tutorial?Set ConnectionRetrySkip',
+      'No machine found. To explore the interface without a machine, choose Skip, then open Help > Interface Tour.Set ConnectionRetrySkip',
     );
   });
 });

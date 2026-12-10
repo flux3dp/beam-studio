@@ -24,3 +24,13 @@ test('should render correctly', () => {
   fireEvent.click(container.querySelector('.close-btn'));
   expect(mockOnClose).toHaveBeenCalledTimes(1);
 });
+
+test('the close button is a real button named Close', () => {
+  const mockOnClose = jest.fn();
+  const { getByRole } = render(<DialogBox content="Hello World" onClose={mockOnClose} />);
+  const button = getByRole('button', { name: 'Close' });
+
+  expect(button.tagName).toBe('BUTTON');
+  fireEvent.click(button);
+  expect(mockOnClose).toHaveBeenCalledTimes(1);
+});

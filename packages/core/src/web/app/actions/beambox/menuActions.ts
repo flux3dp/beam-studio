@@ -243,13 +243,20 @@ export default {
 
     globalPreference.set('continuous_drawing', false, false);
 
-    Tutorials.startNewUserTutorial(() => {
-      globalPreference.set('continuous_drawing', continuousDrawing, false);
-      MessageCaller.openMessage({
-        content: i18n.lang.tutorial.tutorial_complete,
-        level: MessageLevel.SUCCESS,
-      });
-    });
+    Tutorials.startNewUserTutorial(
+      (outcome) => {
+        globalPreference.set('continuous_drawing', continuousDrawing, false);
+
+        if (outcome === 'completed') {
+          MessageCaller.openMessage({
+            content: i18n.lang.tutorial.tutorial_complete,
+            level: MessageLevel.SUCCESS,
+          });
+        }
+      },
+      // no machine found or none picked: the tutorial never started, so give continuous drawing back
+      () => globalPreference.set('continuous_drawing', continuousDrawing, false),
+    );
   },
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
   UNDO: (): void => historyUtils.undo(),

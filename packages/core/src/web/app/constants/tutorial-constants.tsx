@@ -1,5 +1,7 @@
 import * as React from 'react';
 
+import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
+import { PanelType } from '@core/app/constants/right-panel-types';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { calculateRight, calculateTop, RightRef, TopRef } from '@core/helpers/absolute-position-helper';
@@ -12,7 +14,6 @@ import layoutConstants from './layout-constants';
 export enum TutorialCallbacks {
   SCROLL_TO_ADD_LAYER = 'SCROLL_TO_ADD_LAYER',
   SCROLL_TO_PARAMETER = 'SCROLL_TO_PARAMETER',
-  SELECT_DEFAULT_RECT = 'SELECT_DEFAULT_RECT',
 }
 
 const nextStepRequirements = {
@@ -387,299 +388,37 @@ export const generateNewUserTutorial = (workarea: WorkAreaModel): ITutorial => {
   };
 };
 
+export const INTERFACE_TUTORIAL_ID = 'INTERFACE_TUTORIAL';
+
+/**
+ * The interface tour: four read-only cards, each pointing at a real control found by its id. The
+ * tour measures the controls itself (InterfaceTour.tsx), so the cards hold no pixel positions and
+ * never create or select an object.
+ */
 export const generateInterfaceTutorial = (): ITutorial => {
-  const {
-    beambox: {
-      left_panel: { label: langLeftPanel },
-    },
-    tutorial: t,
-  } = i18n.lang;
+  const t = i18n.lang.tutorial.newInterface;
 
   return {
     dialogStylesAndContents: [
+      { placement: 'right', refElementId: 'left-Photo', text: t.add_artwork },
       {
-        dialogBoxStyles: {
-          position: { left: 56, top: calculateTop(0.5, TopRef.ToolButton) },
-        },
-        hintCircle: {
-          height: layoutConstants.toolButtonHeight,
-          left: 3,
-          top: calculateTop(0, TopRef.ToolButton),
-          width: layoutConstants.toolButtonHeight,
-        },
-        text: t.newInterface.camera_preview,
+        // bring the Layer panel to the front; the selection is left as it is
+        onEnter: () => RightPanelController.setPanelType(PanelType.Layer),
+        placement: 'left',
+        refElementId: 'layerpanel',
+        text: t.layer_settings,
       },
+      // not rendered on mobile or without WebGL: the tour then leaves this card out
+      { placement: 'bottom', refElementId: 'topbar-path-preview', text: t.preview_job },
       {
-        dialogBoxStyles: {
-          arrowDirection: 'top',
-          position: {
-            get right(): number {
-              return calculateRight(212, RightRef.PATH_PREVIEW_BTN);
-            },
-            top: calculateTop(10, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          get right(): number {
-            return calculateRight(192, RightRef.PATH_PREVIEW_BTN);
-          },
-          top: calculateTop(2),
-          width: 150,
-        },
-        text: t.newInterface.select_machine,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'top',
-          position: {
-            get right(): number {
-              return calculateRight(58, RightRef.PATH_PREVIEW_BTN);
-            },
-            top: calculateTop(10, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          get right(): number {
-            return calculateRight(42, RightRef.PATH_PREVIEW_BTN);
-          },
-          top: calculateTop(2),
-          width: 36,
-        },
-        text: i18n.lang.topbar.frame_task,
-      },
-      // Will be invisible with Ador
-      // Rocover when path preview is ready for Ador
-      // {
-      //   dialogBoxStyles: {
-      //     position: { right: 66, top: calculateTop(10, TopRef.TOPBAR) },
-      //     arrowDirection: 'top',
-      //   },
-      //   hintCircle: {
-      //     right: 49,
-      //     top: calculateTop(2),
-      //     width: 36,
-      //     height: 36,
-      //   },
-      //   text: i18n.lang.topbar.task_preview,
-      // },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'top',
-          arrowPadding: 8,
-          position: { right: 24, top: calculateTop(10, TopRef.TOPBAR) },
-        },
-        hintCircle: {
-          height: 36,
-          right: 6,
-          top: calculateTop(2),
-          width: 36,
-        },
-        text: t.newInterface.start_work,
-      },
-      {
-        dialogBoxStyles: {
-          position: { left: 56, top: calculateTop(2, TopRef.ToolButton) },
-        },
-        hintCircle: {
-          height: layoutConstants.toolButtonHeight * 3,
-          left: 3,
-          top: calculateTop(1, TopRef.ToolButton),
-          width: layoutConstants.toolButtonHeight,
-        },
-        text: `${langLeftPanel.cursor} / ${langLeftPanel.photo} / ${langLeftPanel.text}`,
-      },
-      {
-        dialogBoxStyles: {
-          position: { left: 56, top: calculateTop(5, TopRef.ToolButton) },
-        },
-        hintCircle: {
-          height: layoutConstants.toolButtonHeight * 5,
-          left: 3,
-          top: calculateTop(4, TopRef.ToolButton),
-          width: layoutConstants.toolButtonHeight,
-        },
-        text: t.newInterface.basic_shapes,
-      },
-      {
-        callback: TutorialCallbacks.SCROLL_TO_ADD_LAYER,
-        dialogBoxStyles: {
-          position: { left: 56, top: calculateTop(9.5, TopRef.ToolButton) },
-        },
-        hintCircle: {
-          height: layoutConstants.toolButtonHeight,
-          left: 3,
-          top: calculateTop(9, TopRef.ToolButton),
-          width: layoutConstants.toolButtonHeight,
-        },
-        text: t.newInterface.pen_tool,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(45, RightRef.RIGHT_SCROLL_BAR),
-            top: calculateTop(11, TopRef.LAYER_LIST),
-          },
-        },
-        hintCircle: {
-          height: 30,
-          right: calculateRight(2, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(-4, TopRef.LAYER_LIST),
-          width: 30,
-        },
-        text: t.newInterface.add_new_layer,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(-30, RightRef.RIGHT_PANEL),
-            top: calculateTop(60, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          right: calculateRight(60, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(42, TopRef.TOPBAR),
-          width: 145,
-        },
-        text: t.newInterface.rename_by_double_click,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(0, RightRef.RIGHT_PANEL),
-            top: calculateTop(60, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          right: calculateRight(4, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(42, TopRef.TOPBAR),
-          width: rightPanelInnerWidth - 15,
-        },
-        text: t.newInterface.drag_to_sort,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(0, RightRef.RIGHT_PANEL),
-            top: calculateTop(60, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: layoutConstants.layerListHeight - 4,
-          right: calculateRight(4, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(42, TopRef.TOPBAR),
-          width: rightPanelInnerWidth - 15,
-        },
-        text: t.newInterface.layer_controls,
-      },
-      {
-        callback: TutorialCallbacks.SELECT_DEFAULT_RECT,
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(0, RightRef.RIGHT_PANEL),
-            top: calculateTop(20, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          right: 2,
-          top: calculateTop(2, TopRef.TOPBAR),
-          width: layoutConstants.rightPanelWidth - 4,
-        },
-        text: t.newInterface.switch_between_layer_panel_and_object_panel,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(0, RightRef.RIGHT_PANEL),
-            top: calculateTop(60, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          right: calculateRight(2, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(42, TopRef.TOPBAR),
-          width: rightPanelInnerWidth - 5,
-        },
-        text: t.newInterface.align_controls,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(0, RightRef.RIGHT_PANEL),
-            top: calculateTop(100, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          right: calculateRight(-65, RightRef.RIGHT_PANEL),
-          top: calculateTop(83, TopRef.TOPBAR),
-          width: 60,
-        },
-        text: t.newInterface.group_controls,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(0, RightRef.RIGHT_PANEL),
-            top: calculateTop(100, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 36,
-          right: calculateRight(5, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(83, TopRef.TOPBAR),
-          width: 115,
-        },
-        text: t.newInterface.shape_operation,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(85, RightRef.RIGHT_SCROLL_BAR),
-            top: calculateTop(200, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 34,
-          right: calculateRight(2, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(185, TopRef.TOPBAR),
-          width: 67,
-        },
-        text: t.newInterface.flip,
-      },
-      {
-        dialogBoxStyles: {
-          arrowDirection: 'right',
-          position: {
-            right: calculateRight(0, RightRef.RIGHT_PANEL),
-            top: calculateTop(260, TopRef.TOPBAR),
-          },
-        },
-        hintCircle: {
-          height: 360,
-          right: calculateRight(5, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(225, TopRef.TOPBAR),
-          width: rightPanelInnerWidth - 10,
-        },
-        text: t.newInterface.object_actions,
+        highlightElementIds: ['left-Flux101', 'left-Beamy'],
+        placement: 'right',
+        refElementId: 'left-Flux101',
+        text: t.find_help,
       },
     ],
-    end_alert: t.newInterface.end_alert,
     hasNextButton: true,
-    id: 'INTERFACE_TUTORIAL',
+    id: INTERFACE_TUTORIAL_ID,
   };
 };
 

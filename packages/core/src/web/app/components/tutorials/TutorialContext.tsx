@@ -1,21 +1,12 @@
 import type { ReactNode } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
 import { PanelType } from '@core/app/constants/right-panel-types';
 import tutorialConstants, { TutorialCallbacks } from '@core/app/constants/tutorial-constants';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
-import selectionManager from '@core/app/svgedit/selection';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { ITutorialDialog } from '@core/interfaces/ITutorial';
-
-let svgCanvas: ISVGCanvas;
-
-getSVGAsync((globalSVG) => {
-  svgCanvas = globalSVG.Canvas;
-});
 
 type TutorialContextType = {
   currentStep: number;
@@ -47,42 +38,7 @@ export const TutorialContextProvider = ({
   onClose,
 }: Props): ReactNode => {
   const [currentStep, setCurrentStep] = useState(0);
-  const defaultRectRef = useRef<Element | undefined>(undefined);
   const mouseMode = useCanvasStore((state) => state.mouseMode);
-
-  const clearDefaultRect = useCallback(() => {
-    if (defaultRectRef.current) {
-      defaultRectRef.current.remove();
-      selectionManager.clearSelection();
-      RightPanelController.setPanelType(PanelType.Layer);
-      defaultRectRef.current = undefined;
-    }
-  }, []);
-
-  const selectDefaultRect = useCallback(() => {
-    if (defaultRectRef.current) {
-      clearDefaultRect();
-    }
-
-    const defaultRect = svgCanvas.addSvgElementFromJson({
-      attr: {
-        'fill-opacity': 0,
-        height: 100,
-        id: svgCanvas.getNextId(),
-        opacity: 1,
-        stroke: '#000',
-        width: 100,
-        x: -1000,
-        y: -1000,
-      },
-      curStyles: false,
-      element: 'rect',
-    });
-
-    defaultRectRef.current = defaultRect;
-    selectionManager.selectOnly([defaultRect], true);
-    RightPanelController.setPanelType(PanelType.Object);
-  }, [clearDefaultRect]);
 
   const scrollToParameterSelect = useCallback(async (): Promise<void> => {
     await new Promise<void>((resolve) => setTimeout(resolve, 100));
@@ -101,9 +57,7 @@ export const TutorialContextProvider = ({
 
   const handleCallback = useCallback(
     async (callbackId: TutorialCallbacks): Promise<void> => {
-      if (callbackId === TutorialCallbacks.SELECT_DEFAULT_RECT) {
-        selectDefaultRect();
-      } else if (callbackId === TutorialCallbacks.SCROLL_TO_PARAMETER) {
+      if (callbackId === TutorialCallbacks.SCROLL_TO_PARAMETER) {
         await scrollToParameterSelect();
       } else if (callbackId === TutorialCallbacks.SCROLL_TO_ADD_LAYER) {
         scrollToAddLayerButton();
@@ -111,7 +65,7 @@ export const TutorialContextProvider = ({
         console.log('Unknown callback id', callbackId);
       }
     },
-    [selectDefaultRect, scrollToParameterSelect, scrollToAddLayerButton],
+    [scrollToParameterSelect, scrollToAddLayerButton],
   );
 
   const handleNextStep = useCallback(async (): Promise<void> => {
@@ -154,8 +108,6 @@ export const TutorialContextProvider = ({
       eventEmitter.removeAllListeners();
     };
   }, [handleNextStep, getNextStepRequirement]);
-
-  useEffect(() => () => clearDefaultRect(), [clearDefaultRect]);
 
   const contextValue = useMemo(
     () => ({

@@ -14,8 +14,10 @@ exports[`should render correctly 1`] = `
     >
       Hello World
     </div>
-    <div
+    <button
+      aria-label="Close"
       class="close-btn right"
+      type="button"
     >
       <div
         class="cross-wrapper"
@@ -27,7 +29,7 @@ exports[`should render correctly 1`] = `
           class="bars bar2"
         />
       </div>
-    </div>
+    </button>
   </div>
 </div>
 `;
