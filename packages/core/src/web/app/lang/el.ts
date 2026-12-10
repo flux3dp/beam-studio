@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: 'Προσαρμογή στο παράθυρο',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: 'Προσθήκη επιλογής',
     basic_box: 'Βασικό Κουτί',

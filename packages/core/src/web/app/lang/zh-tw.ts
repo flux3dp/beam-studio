@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: '配合視窗尺寸',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
+  },
   boxgen: {
     add_option: '新增選項',
     basic_box: '基本款',

@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: 'Muat ke Tetingkap',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: 'Tambah Pilihan',
     basic_box: 'Kotak Asas',

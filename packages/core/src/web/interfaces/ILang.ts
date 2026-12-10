@@ -1000,6 +1000,9 @@ export interface ILang {
       fit_to_window: string;
     };
   };
+  beamy: {
+    disclaimer: string;
+  };
   boxgen: {
     add_option: string;
     basic_box: string;

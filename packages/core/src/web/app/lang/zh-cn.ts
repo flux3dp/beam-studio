@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: '适应窗口大小',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: '添加选项',
     basic_box: '基本箱体',

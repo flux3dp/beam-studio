@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: '화면에 맞게 조정',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: '옵션 추가',
     basic_box: '기본 상자',

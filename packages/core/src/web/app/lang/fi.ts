@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: 'Sovita ikkunaan',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: 'Lisää vaihtoehto',
     basic_box: 'Peruslaatikko',

@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: 'Ajustar a la finestra',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: 'Afegir opció',
     basic_box: 'Caixa bàsica',

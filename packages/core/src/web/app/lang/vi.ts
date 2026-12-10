@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: 'Vừa với Cửa sổ',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: 'Thêm tùy chọn',
     basic_box: 'Hộp cơ bản',

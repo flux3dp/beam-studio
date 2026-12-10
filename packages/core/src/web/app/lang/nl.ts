@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: 'Passend maken aan venster',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: 'Optie toevoegen',
     basic_box: 'Basisdoos',

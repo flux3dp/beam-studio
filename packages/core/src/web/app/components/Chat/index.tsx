@@ -6,10 +6,12 @@ import { match, P } from 'ts-pattern';
 
 import { isAtPage } from '@core/helpers/hashHelper';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './index.module.scss';
 
 const UnmemorizedChat = () => {
+  const { beamy: t } = useI18n();
   const floatingAreaRef = useRef<HTMLDivElement>(null);
   const workarea = useWorkarea();
   const url = match(workarea)
@@ -28,7 +30,7 @@ const UnmemorizedChat = () => {
     <div className={classNames(styles['chat-container'], { [styles['welcome-page']]: inWelcomePage })}>
       <iframe className={styles['chat-iframe']} id="beamy-chat" src={`https://udify.app/chatbot/${url}`} />
       <Flex align="center" className={styles['floating-area']} ref={floatingAreaRef} vertical>
-        <div className={styles['chat-disclaimer']}>Beamy can make mistakes. Check important info.</div>
+        <div className={styles['chat-disclaimer']}>{t.disclaimer}</div>
       </Flex>
     </div>
   );

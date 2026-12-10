@@ -998,6 +998,9 @@ const lang: ILang = {
       fit_to_window: 'ウィンドウに合わせる',
     },
   },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
+  },
   boxgen: {
     add_option: 'オプションを追加',
     basic_box: '基本ボックス',
