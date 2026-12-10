@@ -12,8 +12,8 @@ function Performance(): React.JSX.Element {
   const { getPreference, setPreference } = useSettingStore();
 
   const imageDownSamplingOptions = [
-    { label: lang.settings.low, value: true },
-    { label: lang.settings.normal, value: false },
+    { label: lang.settings.bitmap_resolution_reduced, value: true },
+    { label: lang.settings.bitmap_resolution_standard, value: false },
   ] as unknown as DefaultOptionType[];
 
   const isUsingSwiftray = getPreference('path-engine') === 'swiftray';
@@ -22,6 +22,7 @@ function Performance(): React.JSX.Element {
     <>
       <SettingSelect
         defaultValue={getPreference('image_downsampling')}
+        description={lang.settings.image_downsampling_description}
         id="set-bitmap-quality"
         label={lang.settings.image_downsampling}
         onChange={(e) => setPreference('image_downsampling', e)}
@@ -37,6 +38,7 @@ function Performance(): React.JSX.Element {
       />
       <SettingSwitch
         checked={getPreference('simplify_clipper_path')}
+        description={lang.settings.simplify_clipper_path_description}
         id="set-simplify-clipper-path"
         label={lang.settings.simplify_clipper_path}
         onChange={(e) => setPreference('simplify_clipper_path', e)}

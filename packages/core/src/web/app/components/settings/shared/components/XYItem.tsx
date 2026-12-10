@@ -3,10 +3,12 @@ import React from 'react';
 import styles from '../styles/shared.module.scss';
 
 import SettingFormItem from './SettingFormItem';
+import { getSettingDescriptionId } from './settingIds';
 import type { SettingUnitInputProps } from './SettingUnitInput';
 import SettingUnitInput from './SettingUnitInput';
 
 interface Props {
+  description?: string;
   id: string;
   label: string;
   maxX: number;
@@ -20,6 +22,7 @@ interface Props {
 }
 
 const XYItem = ({
+  description,
   id,
   label,
   maxX,
@@ -30,33 +33,39 @@ const XYItem = ({
   tooltip,
   unitInputProps,
   values: [x, y],
-}: Props): React.JSX.Element => (
-  <SettingFormItem id={id} label={label} tooltip={tooltip}>
-    <div className={styles['xy-item']}>
-      <div className={styles['xy-set']}>
-        <span className={styles['xy-label']}>X</span>
-        <SettingUnitInput
-          {...unitInputProps}
-          id={`${id}-x`}
-          max={maxX}
-          min={minX}
-          onChange={(val) => onChange('x', val)}
-          value={x}
-        />
+}: Props): React.JSX.Element => {
+  const describedBy = description ? getSettingDescriptionId(id) : undefined;
+
+  return (
+    <SettingFormItem description={description} id={id} label={label} tooltip={tooltip}>
+      <div className={styles['xy-item']}>
+        <div className={styles['xy-set']}>
+          <span className={styles['xy-label']}>X</span>
+          <SettingUnitInput
+            {...unitInputProps}
+            aria-describedby={describedBy}
+            id={`${id}-x`}
+            max={maxX}
+            min={minX}
+            onChange={(val) => onChange('x', val)}
+            value={x}
+          />
+        </div>
+        <div className={styles['xy-set']}>
+          <span className={styles['xy-label']}>Y</span>
+          <SettingUnitInput
+            {...unitInputProps}
+            aria-describedby={describedBy}
+            id={`${id}-y`}
+            max={maxY}
+            min={minY}
+            onChange={(val) => onChange('y', val)}
+            value={y}
+          />
+        </div>
       </div>
-      <div className={styles['xy-set']}>
-        <span className={styles['xy-label']}>Y</span>
-        <SettingUnitInput
-          {...unitInputProps}
-          id={`${id}-y`}
-          max={maxY}
-          min={minY}
-          onChange={(val) => onChange('y', val)}
-          value={y}
-        />
-      </div>
-    </div>
-  </SettingFormItem>
-);
+    </SettingFormItem>
+  );
+};
 
 export default XYItem;

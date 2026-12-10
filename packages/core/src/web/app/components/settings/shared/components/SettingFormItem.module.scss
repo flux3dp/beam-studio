@@ -18,12 +18,24 @@
   }
 }
 
+.label-group {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 .label-container {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
   min-width: 0;
+}
+
+.description {
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .label {
@@ -51,6 +63,16 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.setting-row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+
+  .control-container {
+    width: 100%;
+  }
 }
 
 .warning {

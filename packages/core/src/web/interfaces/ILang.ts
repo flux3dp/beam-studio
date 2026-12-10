@@ -2809,6 +2809,8 @@ export interface ILang {
     autosave_number: string;
     autosave_path: string;
     autosave_path_not_correct: string;
+    bitmap_resolution_reduced: string;
+    bitmap_resolution_standard: string;
     blade_precut_position: string;
     blade_precut_switch: string;
     blade_radius: string;
@@ -2847,6 +2849,8 @@ export interface ILang {
     engraving_offset_tooltip: string;
     fast_gradient: string;
     font_convert: string;
+    font_convert_default: string;
+    font_convert_legacy: string;
     font_substitute: string;
     grouped_objects: string;
     groups: {
@@ -2894,10 +2898,12 @@ export interface ILang {
     };
     high: string;
     image_downsampling: string;
+    image_downsampling_description: string;
     ip: string;
     keep_preview_result: string;
     language: string;
     loop_compensation: string;
+    loop_compensation_description: string;
     low: string;
     low_laser_for_preview: string;
     mask: string;
@@ -2926,6 +2932,7 @@ export interface ILang {
     share_with_flux: string;
     show_banners: string;
     simplify_clipper_path: string;
+    simplify_clipper_path_description: string;
     single_object: string;
     tabs: {
       device: string;
@@ -2942,6 +2949,7 @@ export interface ILang {
     use_union_boundary_tooltip: string;
     vector_order_optimization: string;
     vector_speed_constraint: string;
+    vector_speed_constraint_description: string;
     wrong_ip_format: string;
   };
   social_media: {
