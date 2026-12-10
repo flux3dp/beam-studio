@@ -3199,6 +3199,7 @@ const lang: ILang = {
     hint: {
       polygon: '按下 + / - 键以增加 / 减少边数。',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: '关于 Beam Studio',
       about_beam_studio: '关于 Beam Studio',

@@ -3199,6 +3199,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Πατήστε το πλήκτρο + / - για να αυξήσετε / μειώσετε τις πλευρές.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'Σχετικά με το Beam Studio',
       about_beam_studio: 'Σχετικά με το Beam Studio',

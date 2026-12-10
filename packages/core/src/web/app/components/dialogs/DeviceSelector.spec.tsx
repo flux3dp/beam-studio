@@ -72,4 +72,18 @@ describe('should render correctly', () => {
     unmount();
     expect(mockUnregister).toHaveBeenCalledTimes(1);
   });
+
+  test('an idle machine is shown in green, ready to use', () => {
+    const { getByTestId } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+    const [, discoverListener] = mockRegister.mock.calls[0];
+
+    act(() => {
+      discoverListener([{ name: 'name', serial: 'serial', st_id: 0, uuid: 'uuid' }]);
+    });
+
+    const status = getByTestId('serial').querySelector('label[class*="status"]');
+
+    expect(status).toHaveClass('green');
+    expect(status).toHaveTextContent('Ready');
+  });
 });

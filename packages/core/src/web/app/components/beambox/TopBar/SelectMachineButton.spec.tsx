@@ -40,11 +40,18 @@ jest.mock(
       mockGetDevice(...args),
 );
 
-import SelectMachineButton from './SelectMachineButton';
+const mockUseDeviceList = jest.fn();
+
+jest.mock('@core/helpers/hooks/useDeviceList', () => ({
+  useDeviceList: (...args) => mockUseDeviceList(...args),
+}));
+
+import SelectMachineButton, { OFFLINE_AFTER_MS } from './SelectMachineButton';
 
 describe('test SelectMachineButton', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUseDeviceList.mockReturnValue([]);
     useScreenStore.setState({ isMobile: false });
     useCanvasStore.getState().setMode(CanvasMode.Draw);
     mockGetIsPreviewMode.mockReturnValue(false);
@@ -132,5 +139,161 @@ describe('test SelectMachineButton', () => {
     await act(() => fireEvent.click(container.querySelector('button[class*="button"]')));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
+  });
+
+  describe('status of the selected machine', () => {
+    const selectedDevice = { model: 'fbm1', name: 'device name', serial: 'S1', uuid: 'uuid-1' };
+    const renderButton = () =>
+      render(
+        <CanvasContext value={{ selectedDevice } as any}>
+          <SelectMachineButton />
+        </CanvasContext>,
+      );
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    test('subscribes to the shared device list with status in the signature and no filter', () => {
+      renderButton();
+
+      expect(mockUseDeviceList).toHaveBeenCalledWith('select-machine-button', { signature: expect.any(Function) });
+
+      const [, { signature }] = mockUseDeviceList.mock.calls[0];
+
+      expect(signature({ ...selectedDevice, st_id: 16, st_prog: 0.5 })).toContain('16');
+      expect(signature({ ...selectedDevice, st_id: 16, st_prog: 0.5 })).toContain('0.5');
+    });
+
+    test('no device selected: no dot', () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 0 }]);
+
+      const { queryByTestId } = render(
+        <CanvasContext value={{ selectedDevice: null } as any}>
+          <SelectMachineButton />
+        </CanvasContext>,
+      );
+
+      expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS * 2));
+      expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
+    });
+
+    test('discovered and idle: green dot and status in the labels', () => {
+      mockUseDeviceList.mockReturnValue([
+        { name: 'other', serial: 'S2', st_id: 16, uuid: 'uuid-2' },
+        { ...selectedDevice, st_id: 0 },
+      ]);
+
+      const { getByRole, getByTestId, queryByTestId } = renderButton();
+      const button = getByRole('button', { name: 'device name · Ready' });
+
+      expect(button).toHaveAttribute('title', 'Current machine: device name · Ready (click to switch)');
+      expect(getByTestId('machine-status-dot')).toHaveClass('dot', 'green');
+      expect(getByTestId('select-machine')).toHaveTextContent(/^device name$/);
+      expect(getByTestId('select-machine')).not.toHaveClass('dimmed');
+      expect(queryByTestId('machine-progress')).not.toBeInTheDocument();
+    });
+
+    test('unknown status falls back to the grey dot and the UNKNOWN text', () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 12345 }]);
+
+      const { getByRole, getByTestId } = renderButton();
+
+      expect(getByRole('button', { name: 'device name · Unknown' })).toBeInTheDocument();
+      expect(getByTestId('machine-status-dot')).toHaveClass('dot', 'grey');
+    });
+
+    test('running: shows the whole percentage after the name', () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 16, st_prog: 0.429 }]);
+
+      const { getByRole, getByTestId } = renderButton();
+
+      expect(getByRole('button', { name: 'device name · Working' })).toBeInTheDocument();
+      expect(getByTestId('machine-status-dot')).toHaveClass('blue');
+      expect(getByTestId('select-machine')).toHaveTextContent(/^device name$/);
+      expect(getByTestId('machine-progress')).toHaveTextContent('42%');
+    });
+
+    test('mobile: dot without percentage', () => {
+      useScreenStore.setState({ isMobile: true });
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 16, st_prog: 0.42 }]);
+
+      const { getByTestId, queryByTestId } = renderButton();
+
+      expect(getByTestId('machine-status-dot')).toHaveClass('blue');
+      expect(queryByTestId('machine-progress')).not.toBeInTheDocument();
+    });
+
+    test('absent: unknown at first, offline after 15 s, back when it reappears', () => {
+      const { getByRole, getByTestId, queryByTestId, rerender } = renderButton();
+
+      // no flash of "offline" on page load
+      expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
+      expect(getByRole('button', { name: 'device name' })).toHaveAttribute(
+        'title',
+        'Current machine: device name (click to switch)',
+      );
+
+      act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS - 1));
+      expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
+
+      act(() => jest.advanceTimersByTime(1));
+
+      const offlineLabel = "device name · Can't find this machine. Click to choose another.";
+
+      expect(getByTestId('machine-status-dot')).toHaveClass('dot', 'offline');
+      expect(getByTestId('select-machine')).toHaveClass('dimmed');
+      expect(getByRole('button', { name: offlineLabel })).toHaveAttribute('title', offlineLabel);
+
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 0 }]);
+      rerender(
+        <CanvasContext value={{ selectedDevice } as any}>
+          <SelectMachineButton />
+        </CanvasContext>,
+      );
+      expect(getByTestId('machine-status-dot')).toHaveClass('green');
+      expect(getByTestId('select-machine')).not.toHaveClass('dimmed');
+
+      // dropping out again waits another 15 s before calling it offline
+      mockUseDeviceList.mockReturnValue([]);
+      rerender(
+        <CanvasContext value={{ selectedDevice } as any}>
+          <SelectMachineButton />
+        </CanvasContext>,
+      );
+      expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+      expect(getByTestId('machine-status-dot')).toHaveClass('offline');
+    });
+
+    test('a new selection starts unknown again', () => {
+      const { queryByTestId, rerender } = renderButton();
+
+      act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+      expect(queryByTestId('machine-status-dot')).toHaveClass('offline');
+
+      rerender(
+        <CanvasContext value={{ selectedDevice: { ...selectedDevice, name: 'other', uuid: 'uuid-2' } } as any}>
+          <SelectMachineButton />
+        </CanvasContext>,
+      );
+      expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
+      act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+      expect(queryByTestId('machine-status-dot')).toHaveClass('offline');
+    });
+
+    test('the click still opens the machine picker', async () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 0 }]);
+
+      const { getByRole } = renderButton();
+
+      await act(() => fireEvent.click(getByRole('button', { name: 'device name · Ready' })));
+      expect(mockGetDevice).toHaveBeenCalledWith(true);
+    });
   });
 });

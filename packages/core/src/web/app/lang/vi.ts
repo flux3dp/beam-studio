@@ -3199,6 +3199,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Nhấn phím + / - để tăng / giảm số cạnh',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'Về Beam Studio',
       about_beam_studio: 'Về Beam Studio',
