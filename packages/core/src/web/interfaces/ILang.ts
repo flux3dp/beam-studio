@@ -1034,7 +1034,10 @@ export interface ILang {
     };
   };
   beamy: {
+    connecting: string;
     disclaimer: string;
+    frame_title: string;
+    offline: string;
   };
   boxgen: {
     add_option: string;

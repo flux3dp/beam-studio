@@ -1032,7 +1032,10 @@ const lang: ILang = {
     },
   },
   beamy: {
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Beamy boleh membuat kesilapan. Semak semula maklumat penting.',
+    frame_title: 'Beamy AI assistant',
+    offline: 'You’re offline. Reconnect to use Beamy.',
   },
   boxgen: {
     add_option: 'Tambah Pilihan',

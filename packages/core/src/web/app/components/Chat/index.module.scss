@@ -65,6 +65,55 @@ $messages-area-bg: #daedff;
   }
 }
 
+// Holds the polite status region; empty and unseen while the chat is loaded and online
+.status-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  pointer-events: none;
+
+  &.overlay,
+  &.offline-row {
+    z-index: 2;
+    pointer-events: auto;
+    background: #e9eff4;
+    color: variables.$tertiary-gray;
+
+    @media (prefers-color-scheme: dark) {
+      background: #1c2028;
+      color: #e0e0e0;
+    }
+  }
+
+  &.overlay {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
+    font-size: 14px;
+  }
+
+  &.offline-row {
+    padding: 4px 12px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
 .chat-disclaimer {
   font-size: 12px;
   line-height: 16px;
@@ -99,6 +148,15 @@ $messages-area-bg: #daedff;
 
     .chat-iframe {
       height: 100%;
+    }
+
+    .status-layer.overlay,
+    .status-layer.offline-row {
+      background: #f0f2f4;
+
+      @media (prefers-color-scheme: dark) {
+        background: #19191b;
+      }
     }
 
     .floating-area {

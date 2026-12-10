@@ -1032,7 +1032,10 @@ const lang: ILang = {
     },
   },
   beamy: {
+    connecting: '正在連線到 Beamy…',
     disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
+    frame_title: 'Beamy AI 助理',
+    offline: '目前離線，請連上網路以使用 Beamy。',
   },
   boxgen: {
     add_option: '新增選項',
