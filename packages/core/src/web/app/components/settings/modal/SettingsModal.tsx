@@ -11,7 +11,9 @@ import { supportedLangs } from '@core/app/lang';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import autoSaveHelper from '@core/helpers/auto-save-helper';
+import { eraseForReset } from '@core/helpers/browserCopies/service';
 import i18n from '@core/helpers/i18n';
+import isWeb from '@core/helpers/is-web';
 import storage from '@core/implementations/storage';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 import type { ILang } from '@core/interfaces/ILang';
@@ -32,6 +34,30 @@ interface SettingsModalProps {
   initialCategory?: SettingCategory;
   onClose: () => void;
 }
+
+/** Web reset: erase the browser copies, offering Retry until it works or the user cancels */
+const eraseBrowserCopiesWithRetry = async (): Promise<boolean> => {
+  while (!(await eraseForReset())) {
+    const { browser_copies: t } = i18n.lang;
+    const isRetry = await new Promise<boolean>((resolve) => {
+      alertCaller.popUp({
+        buttonLabels: [t.retry],
+        buttonType: alertConstants.CUSTOM_CANCEL,
+        callbacks: () => resolve(true),
+        caption: t.clear_failed,
+        id: 'reset-browser-copies-failed',
+        message: '',
+        messageIcon: 'error',
+        onCancel: () => resolve(false),
+        onClose: () => resolve(false),
+      });
+    });
+
+    if (!isRetry) return false;
+  }
+
+  return true;
+};
 
 const SettingsModal = ({
   initialCategory = SettingCategory.GENERAL,
@@ -80,7 +106,11 @@ const SettingsModal = ({
 
   const handleReset = async (): Promise<void> => {
     // The message opens with its question on a line of its own: that line is the alert's title
-    const [question, ...consequences] = lang.settings.confirm_reset.split('\n');
+    // the web also keeps drafts and recent copies in the browser; the reset removes them too
+    const [question, ...consequences] = [
+      ...lang.settings.confirm_reset.split('\n'),
+      ...(isWeb() ? [lang.browser_copies.reset_notice] : []),
+    ];
     const hasTitle = consequences.length > 0;
 
     // The app's own alert, not window.confirm: that one looked like a message from the browser, and
@@ -89,6 +119,9 @@ const SettingsModal = ({
       buttonLabels: [lang.settings.reset_now],
       buttonType: alertConstants.CUSTOM_CANCEL,
       callbacks: async () => {
+        // erased first and awaited: if it fails, Retry stays on screen and nothing is reset yet
+        if (isWeb() && !(await eraseBrowserCopiesWithRetry())) return;
+
         storage.clearAllExceptIP();
         localStorage.clear();
         await autoSaveHelper.applyDefaultConfig();

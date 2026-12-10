@@ -1,3 +1,4 @@
+import { subscribeDocumentSignals } from '@core/helpers/browserCopies/signals';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 
 const mockGetStorage = jest.fn();
@@ -174,13 +175,22 @@ describe('auto-save-helper', () => {
   describe('toggleAutoSave', () => {
     beforeEach(() => jest.useFakeTimers());
 
-    test('does nothing on web', () => {
+    test('keeps no disk backups on web: the dirty change goes to the browser-copy writer', () => {
+      const signals: unknown[] = [];
+      const off = subscribeDocumentSignals((signal) => signals.push(signal));
+
       mockIsWeb.mockReturnValue(true);
 
       autoSaveHelper.toggleAutoSave(true);
       jest.advanceTimersByTime(10 * 60 * 1000);
+      autoSaveHelper.toggleAutoSave(false);
+      off();
 
       expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+      expect(signals).toEqual([
+        { dirty: true, type: 'dirty' },
+        { dirty: false, type: 'dirty' },
+      ]);
     });
 
     test('enabled config: saves after the configured interval elapses', async () => {

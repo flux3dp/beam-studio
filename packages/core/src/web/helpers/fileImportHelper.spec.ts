@@ -46,6 +46,12 @@ jest.mock('@core/helpers/projectTemplates/openTemplate', () => ({
   openTemplateInCurrentTab: (...args: unknown[]) => mockOpenTemplateInCurrentTab(...args),
 }));
 
+const mockOpenBrowserCopy = jest.fn();
+
+jest.mock('@core/helpers/browserCopies/openCopy', () => ({
+  openBrowserCopy: (...args: unknown[]) => mockOpenBrowserCopy(...args),
+}));
+
 const mockEditor = {
   handleFile: jest.fn(),
 };
@@ -240,6 +246,14 @@ describe('test fileImportHelper', () => {
       await importFileInCurrentTab({ request, type: 'template' } as any);
       expect(mockOpenTemplateInCurrentTab).toHaveBeenCalledWith(request);
       expect(mockLoadExampleFile).not.toHaveBeenCalled();
+    });
+
+    test('type is browser-copy: the editor re-reads the record by id, without the unsaved prompt', async () => {
+      await importFileInCurrentTab({ id: 'draft-1', kind: 'draft', revision: 3, type: 'browser-copy' });
+      expect(mockOpenBrowserCopy).toHaveBeenCalledWith(
+        { id: 'draft-1', kind: 'draft', revision: 3 },
+        { askUnsaved: false },
+      );
     });
   });
 });

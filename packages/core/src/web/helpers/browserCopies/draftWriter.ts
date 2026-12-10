@@ -1,0 +1,449 @@
+import { match } from 'ts-pattern';
+import { v4 } from 'uuid';
+
+import { useDocumentStore } from '@core/app/stores/documentStore';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { generateBeamBuffer } from '@core/helpers/file/export/utils/beam';
+import isWeb from '@core/helpers/is-web';
+
+import type { Bytes } from './bytes';
+import { computeDigest } from './bytes';
+import { IDLE_DELAY_MS, MAX_PAYLOAD_BYTES, MAX_WAIT_MS } from './constants';
+import { holdDraftLock, releaseDraftLock, writeSessionHint } from './liveDrafts';
+import { announceChange, getRepository, loadBrowserCopies } from './service';
+import { getCaptureEpoch, getDocumentGeneration, isCapturePaused, subscribeDocumentSignals } from './signals';
+import type { DocumentSignal } from './signals';
+import type { BrowserCopiesState } from './store';
+import { useBrowserCopiesStore } from './store';
+import type { DraftMeta, RecentMeta } from './types';
+import { ERROR_CODES, getErrorCode } from './types';
+
+/**
+ * Keeps the open document's latest complete revision as a draft in this browser (web only,
+ * retention on, local documents only).
+ *
+ * Every committed change counts one revision. A checkpoint is tried 2 s after the last change and
+ * at least every 30 s while changes keep coming, and early when the page is hidden; never from
+ * beforeunload. One serialization at a time, with at most the latest revision waiting behind it.
+ * Each document of each page load writes under its own draft id, so two tabs (or a duplicated tab)
+ * never overwrite each other. Async work carries the document generation and the capture epoch and
+ * drops its result when either moved on: a checkpoint never describes half of two documents.
+ */
+interface DocumentWriter {
+  /** Last revision kept in the store */
+  committedRevision: number;
+  dirty: boolean;
+  /** Created at the first checkpoint */
+  draftId: null | string;
+  parentRecentId: null | string;
+  recentBaseRevision: null | number;
+  /** The recent this document came from or was last saved to */
+  recentId: null | string;
+  revision: number;
+  /** Restored from a draft: that source goes once this writer's first checkpoint commits */
+  transfer: null | { id: string; revision: number };
+}
+
+/** A local file opened (or saved) before the user chose: kept only if they opt in for this document */
+export interface RecentCandidate {
+  blob: Blob;
+  generation: number;
+  name: string;
+}
+
+const createDocumentWriter = (): DocumentWriter => ({
+  committedRevision: 0,
+  dirty: false,
+  draftId: null,
+  parentRecentId: null,
+  recentBaseRevision: null,
+  recentId: null,
+  revision: 0,
+  transfer: null,
+});
+
+let writer = createDocumentWriter();
+let idleTimer: null | ReturnType<typeof setTimeout> = null;
+let maxWaitTimer: null | ReturnType<typeof setTimeout> = null;
+let inFlight: null | Promise<void> = null;
+let isRerunWanted = false;
+let candidate: null | RecentCandidate = null;
+let onCandidateAccepted: ((candidate: RecentCandidate) => Promise<void>) | null = null;
+let teardown: Array<() => void> = [];
+
+const setStore = (state: Partial<BrowserCopiesState>): void => useBrowserCopiesStore.setState(state);
+
+const isRetentionOn = (): boolean => {
+  const { retention, status } = useBrowserCopiesStore.getState();
+
+  return status === 'ready' && retention === 'keep';
+};
+
+const isEligible = (): boolean => isRetentionOn() && !currentFileManager.isCloudFile && !isCapturePaused();
+
+const cancelTimers = (): void => {
+  if (idleTimer) clearTimeout(idleTimer);
+
+  if (maxWaitTimer) clearTimeout(maxWaitTimer);
+
+  idleTimer = null;
+  maxWaitTimer = null;
+};
+
+const schedule = (): void => {
+  if (idleTimer) clearTimeout(idleTimer);
+
+  idleTimer = setTimeout(() => void flushDraft(), IDLE_DELAY_MS);
+  maxWaitTimer ??= setTimeout(() => void flushDraft(), MAX_WAIT_MS);
+};
+
+const hasUnkeptRevision = (): boolean => writer.dirty && writer.revision > writer.committedRevision;
+
+const settledWriteState = (): Partial<BrowserCopiesState> => ({
+  writeState: useBrowserCopiesStore.getState().lastKeptAt ? 'kept' : 'idle',
+});
+
+const serializeScene = async (): Promise<Bytes> => {
+  const buffer = await generateBeamBuffer({ thumbnail: false });
+
+  // a view on the same memory: a project can be tens of MiB
+  return new Uint8Array(buffer.buffer as ArrayBuffer, buffer.byteOffset, buffer.byteLength);
+};
+
+const writeCheckpoint = async (): Promise<void> => {
+  const docWriter = writer;
+  const generation = getDocumentGeneration();
+  const epoch = getCaptureEpoch();
+  const { revision } = docWriter;
+  const isStale = () =>
+    docWriter !== writer || generation !== getDocumentGeneration() || epoch !== getCaptureEpoch() || isCapturePaused();
+  const repository = await getRepository();
+
+  if (!repository || isStale()) return;
+
+  setStore({ writeState: 'writing' });
+
+  let bytes: Bytes;
+  let digest: string;
+
+  try {
+    bytes = await serializeScene();
+
+    if (isStale()) {
+      if (docWriter === writer) setStore(settledWriteState());
+
+      return;
+    }
+
+    if (bytes.byteLength > MAX_PAYLOAD_BYTES) {
+      setStore({ writeState: 'oversize' });
+
+      return;
+    }
+
+    digest = await computeDigest(bytes);
+  } catch (error) {
+    console.error('Browser copies: could not serialize the draft', error);
+
+    if (docWriter === writer) setStore({ writeState: 'failed' });
+
+    return;
+  }
+
+  if (isStale()) {
+    if (docWriter === writer) setStore(settledWriteState());
+
+    return;
+  }
+
+  docWriter.draftId ??= v4();
+
+  const meta: DraftMeta = {
+    byteCount: bytes.byteLength,
+    digest,
+    id: docWriter.draftId,
+    name: currentFileManager.getName(),
+    parentRecentId: docWriter.parentRecentId,
+    revision,
+    updatedAt: Date.now(),
+    workarea: useDocumentStore.getState().workarea ?? null,
+  };
+
+  try {
+    await repository.putDraft({
+      blob: new Blob([bytes]),
+      generation: useBrowserCopiesStore.getState().clearGeneration,
+      meta,
+      transfer: docWriter.transfer,
+    });
+  } catch (error) {
+    const code = getErrorCode(error);
+
+    if (!code) console.error('Browser copies: could not keep the draft', error);
+
+    if (docWriter !== writer) return;
+
+    match(code)
+      .with(ERROR_CODES.cleared, ERROR_CODES.off, () => {
+        // cleared or turned off elsewhere: this draft is gone and writes stay off until the user opts in again
+        docWriter.draftId = null;
+        docWriter.committedRevision = docWriter.revision;
+        releaseDraftLock();
+        setStore({ currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
+        void loadBrowserCopies();
+      })
+      .with(ERROR_CODES.discarded, () => {
+        // discarded in another tab: never resurrect it; a later change starts a new draft
+        docWriter.draftId = null;
+        docWriter.committedRevision = docWriter.revision;
+        releaseDraftLock();
+        setStore({ currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
+      })
+      .with(ERROR_CODES.oversize, () => setStore({ writeState: 'oversize' }))
+      .with(ERROR_CODES.quota, () => setStore({ writeState: 'quota' }))
+      .otherwise(() => setStore({ writeState: 'failed' }));
+
+    return;
+  }
+
+  docWriter.transfer = null;
+  docWriter.committedRevision = Math.max(docWriter.committedRevision, revision);
+  writeSessionHint(meta.id);
+
+  if (docWriter === writer) {
+    holdDraftLock(meta.id);
+    setStore({ currentDraftId: meta.id, lastKeptAt: meta.updatedAt, writeState: 'kept' });
+  }
+
+  announceChange();
+  void loadBrowserCopies();
+};
+
+/** Write the latest revision now if one is waiting (page hidden, before a save promotes it) */
+export const flushDraft = async (): Promise<void> => {
+  cancelTimers();
+
+  if (inFlight) {
+    if (hasUnkeptRevision()) isRerunWanted = true;
+
+    return inFlight;
+  }
+
+  if (!hasUnkeptRevision() || !isEligible()) return;
+
+  inFlight = writeCheckpoint().finally(() => {
+    inFlight = null;
+
+    if (isRerunWanted) {
+      isRerunWanted = false;
+      void flushDraft();
+    } else if (hasUnkeptRevision() && isEligible()) {
+      schedule();
+    }
+  });
+
+  return inFlight;
+};
+
+/** Resolves once no checkpoint is being written */
+export const waitForCheckpoint = async (): Promise<void> => {
+  while (inFlight) await inFlight;
+};
+
+const onDirtyChange = (dirty: boolean): void => {
+  writer.dirty = dirty;
+
+  if (useBrowserCopiesStore.getState().isDocumentDirty !== dirty) setStore({ isDocumentDirty: dirty });
+
+  if (!dirty) {
+    cancelTimers();
+
+    return;
+  }
+
+  writer.revision += 1;
+
+  const { retention, status } = useBrowserCopiesStore.getState();
+
+  // the first committed change of an undecided user brings the choice into the editor
+  if (status === 'ready' && retention === null && !currentFileManager.isCloudFile) setStore({ askRetention: true });
+
+  if (isEligible()) schedule();
+};
+
+const onDocumentReplaced = (discarded: boolean): void => {
+  const previous = writer;
+
+  cancelTimers();
+  isRerunWanted = false;
+  writer = createDocumentWriter();
+  candidate = null;
+  releaseDraftLock();
+  setStore({ askRetention: false, currentDraftId: null, isDocumentDirty: false, lastKeptAt: null, writeState: 'idle' });
+
+  // an explicit Don't Save followed by a completed replacement retires that session's draft
+  if (discarded && previous.draftId) {
+    const { draftId } = previous;
+
+    void (async () => {
+      const repository = await getRepository();
+
+      try {
+        await waitForCheckpoint();
+        await repository?.discardDraft(draftId);
+        announceChange();
+        await loadBrowserCopies();
+      } catch (error) {
+        console.error('Browser copies: could not retire the discarded draft', error);
+      }
+    })();
+  }
+};
+
+const onSignal = (signal: DocumentSignal): void => {
+  match(signal)
+    .with({ type: 'dirty' }, ({ dirty }) => onDirtyChange(dirty))
+    .with({ type: 'replaced' }, ({ discarded }) => onDocumentReplaced(discarded))
+    .exhaustive();
+};
+
+const onStoreChange = (state: BrowserCopiesState, previous: BrowserCopiesState): void => {
+  const wasOn = previous.status === 'ready' && previous.retention === 'keep';
+  const isOn = state.status === 'ready' && state.retention === 'keep';
+
+  if (isOn === wasOn) return;
+
+  if (!isOn) {
+    // turned off or cleared (maybe in another tab): nothing more is written for this document
+    cancelTimers();
+    writer.draftId = null;
+    writer.transfer = null;
+    writer.recentId = null;
+    writer.recentBaseRevision = null;
+    releaseDraftLock();
+    setStore({ currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
+
+    return;
+  }
+
+  // just opted in: keep the work already on the canvas, and the file opened before choosing
+  if (hasUnkeptRevision() && isEligible()) schedule();
+
+  if (candidate && candidate.generation === getDocumentGeneration() && onCandidateAccepted) {
+    const accepted = candidate;
+
+    candidate = null;
+    void onCandidateAccepted(accepted);
+  }
+};
+
+const onVisibilityChange = (): void => {
+  if (document.visibilityState === 'hidden') void flushDraft();
+};
+
+const onPageHide = (): void => {
+  void flushDraft();
+};
+
+/** Start listening to the editor (web only; idempotent) */
+export const initDraftWriter = (): void => {
+  if (teardown.length || !isWeb()) return;
+
+  teardown = [
+    subscribeDocumentSignals(onSignal),
+    useBrowserCopiesStore.subscribe(onStoreChange),
+    () => document.removeEventListener('visibilitychange', onVisibilityChange),
+    () => window.removeEventListener('pagehide', onPageHide),
+  ];
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('pagehide', onPageHide);
+};
+
+/** Specs */
+export const resetDraftWriterForTesting = (): void => {
+  teardown.forEach((fn) => fn());
+  teardown = [];
+  cancelTimers();
+  writer = createDocumentWriter();
+  inFlight = null;
+  isRerunWanted = false;
+  candidate = null;
+  onCandidateAccepted = null;
+  releaseDraftLock();
+};
+
+export const getWriterSnapshot = (): Readonly<DocumentWriter> => ({ ...writer });
+
+/** The revision a save is about to hand off */
+export const getWriterRevision = (): number => writer.revision;
+
+/** Restore: the canvas now holds `source`; this document writes under a new id and retires it later */
+export const adoptRestoredDraft = (source: DraftMeta, parentRecent?: RecentMeta): void => {
+  writer.transfer = { id: source.id, revision: source.revision };
+  writer.parentRecentId = source.parentRecentId;
+  writer.recentId = parentRecent?.id ?? null;
+  writer.recentBaseRevision = parentRecent?.revision ?? null;
+};
+
+/** Open copy: the canvas now holds this recent, clean */
+export const adoptRecent = (recent: Pick<RecentMeta, 'id' | 'revision'>): void => {
+  writer.parentRecentId = recent.id;
+  writer.recentId = recent.id;
+  writer.recentBaseRevision = recent.revision;
+};
+
+/** A save promoted the handed-off revision into `recent` */
+export const applySavedRecent = ({
+  generation,
+  id,
+  isDraftRetired,
+  revision,
+  savedRevision,
+}: {
+  generation: number;
+  id: string;
+  isDraftRetired: boolean;
+  revision: number;
+  savedRevision: number;
+}): void => {
+  if (generation !== getDocumentGeneration()) return;
+
+  writer.parentRecentId = id;
+  writer.recentId = id;
+  writer.recentBaseRevision = revision;
+  writer.transfer = null;
+
+  if (isDraftRetired) {
+    writer.committedRevision = Math.max(writer.committedRevision, savedRevision);
+
+    // nothing newer than the saved revision: the draft is gone and so is its status
+    if (writer.revision === savedRevision) setStore({ currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
+  }
+};
+
+/** The draft (or the restored source) a save or cloud upload of `upToRevision` covers */
+export const getDraftToRetire = (upToRevision: number): null | { id: string; upToRevision: number } => {
+  if (writer.draftId) return { id: writer.draftId, upToRevision };
+
+  if (writer.transfer) return { id: writer.transfer.id, upToRevision: writer.transfer.revision };
+
+  return null;
+};
+
+/** After a successful cloud upload the document belongs to My Cloud: no more drafts for it */
+export const detachDraftAfterCloudSave = (): void => {
+  cancelTimers();
+  writer.draftId = null;
+  writer.transfer = null;
+  writer.committedRevision = writer.revision;
+  releaseDraftLock();
+  setStore({ currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
+};
+
+export const setRecentCandidate = (value: null | RecentCandidate): void => {
+  candidate = value;
+};
+
+export const setCandidateHandler = (handler: ((candidate: RecentCandidate) => Promise<void>) | null): void => {
+  onCandidateAccepted = handler;
+};

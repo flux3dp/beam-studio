@@ -10,6 +10,8 @@ import tabController from '@core/app/actions/tabController';
 import { TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
 import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import cloudFile from '@core/helpers/api/cloudFile';
+import type { BrowserCopyRequest } from '@core/helpers/browserCopies/openCopy';
+import { openBrowserCopy } from '@core/helpers/browserCopies/openCopy';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import { hashMap } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
@@ -37,6 +39,8 @@ type FileMeta = {
 };
 
 export type FileData =
+  // web: a draft or recent copy kept in this browser, by record id (see helpers/browserCopies)
+  | (BrowserCopyRequest & { type: 'browser-copy' })
   | { data: File; type: 'normal' }
   | { data: FileMeta; type: 'path' }
   | { file: IFile; type: 'cloud' }
@@ -144,6 +148,10 @@ export const importFileInCurrentTab = async (importingFile: FileData): Promise<v
     })
     .with({ type: 'template' }, async (importingFile) => {
       await openTemplateInCurrentTab(importingFile.request);
+    })
+    .with({ type: 'browser-copy' }, async ({ id, kind, revision }) => {
+      // the editor holds nothing yet: no unsaved-changes question
+      await openBrowserCopy({ id, kind, revision }, { askUnsaved: false });
     })
     .with({ type: 'open' }, async (importingFile) => {
       const { filePath } = importingFile;

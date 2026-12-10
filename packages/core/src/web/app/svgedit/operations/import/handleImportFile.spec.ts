@@ -87,6 +87,12 @@ const mockReadBeam = jest.fn();
 
 jest.mock('@core/helpers/beam-file-helper', () => ({ readBeam: (...args: unknown[]) => mockReadBeam(...args) }));
 
+const mockRecordLocalOpen = jest.fn().mockResolvedValue(undefined);
+
+jest.mock('@core/helpers/browserCopies/localFiles', () => ({
+  recordLocalOpen: (...args: unknown[]) => mockRecordLocalOpen(...args),
+}));
+
 const mockToggleUnsavedChangedDialog = jest.fn();
 
 jest.mock('@core/helpers/file/export', () => ({
@@ -142,6 +148,8 @@ describe('handleImportFile', () => {
     mockIsInnerEngravingActive.mockReturnValue(false);
     mockEnsureModeForImport.mockResolvedValue(true);
     mockToggleUnsavedChangedDialog.mockResolvedValue(true);
+    mockReadBeam.mockResolvedValue(true);
+    mockImportBvg.mockResolvedValue(true);
   });
 
   describe('opening a scene file (Open, drop, recent tab import)', () => {
@@ -191,6 +199,63 @@ describe('handleImportFile', () => {
 
       expect(currentFileManager.getPath()).toBe('/designs/coaster.beam');
       expect(mockUpdateRecentFiles).toHaveBeenCalledWith('/designs/coaster.beam');
+      // a disk file keeps its native recent entry; no browser copy is made of it
+      expect(mockRecordLocalOpen).not.toHaveBeenCalled();
+    });
+
+    it('waits for the whole .beam scene before the document turns clean', async () => {
+      let finishLoading: (value: boolean) => void = () => {};
+
+      mockReadBeam.mockReturnValue(new Promise<boolean>((resolve) => (finishLoading = resolve)));
+      currentFileManager.setFileName('previous');
+
+      const opening = handleImportFile(makeFile('scene.beam'));
+
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(mockReadBeam).toHaveBeenCalled();
+      expect(currentFileManager.getName()).toBe('previous');
+
+      finishLoading(true);
+      await opening;
+
+      expect(currentFileManager.getName()).toBe('scene');
+    });
+
+    it('hands a completed local open (no path) to the browser copies', async () => {
+      const beam = makeFile('Tags.beam');
+      const bvg = makeFile('Tags.bvg');
+
+      await handleImportFile(beam);
+      expect(mockRecordLocalOpen).toHaveBeenLastCalledWith({ file: beam, isBvg: false, name: 'Tags' });
+
+      await handleImportFile(bvg);
+      expect(mockRecordLocalOpen).toHaveBeenLastCalledWith({ file: bvg, isBvg: true, name: 'Tags' });
+    });
+
+    it('keeps a failed load out of the browser copies', async () => {
+      mockReadBeam.mockResolvedValueOnce(false);
+      await handleImportFile(makeFile('broken.beam'));
+
+      mockReadBeam.mockRejectedValueOnce(new Error('malformed'));
+      await handleImportFile(makeFile('malformed.beam'));
+
+      mockImportBvg.mockResolvedValueOnce(false);
+      await handleImportFile(makeFile('broken.bvg'));
+
+      expect(mockRecordLocalOpen).not.toHaveBeenCalled();
+      // a thrown read still closes the spinner
+      expect(mockPopById).toHaveBeenCalledWith('loading_image');
+    });
+
+    it('makes no browser copy for a cancelled open or added artwork', async () => {
+      mockToggleUnsavedChangedDialog.mockResolvedValue(false);
+      await handleImportFile(makeFile('scene.beam'));
+
+      mockToggleUnsavedChangedDialog.mockResolvedValue(true);
+      mockImportSvg.mockResolvedValue([document.createElement('g')]);
+      await handleImportFile(makeFile('art.svg', 'image/svg+xml'));
+
+      expect(mockRecordLocalOpen).not.toHaveBeenCalled();
     });
   });
 

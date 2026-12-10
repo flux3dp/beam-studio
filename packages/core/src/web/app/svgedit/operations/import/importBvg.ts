@@ -19,6 +19,7 @@ import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getInnerEngravingCustomizedDimension } from '@core/helpers/addOn/innerEngraving';
 import { MATERIAL_ATTRIBUTE, parseMaterial } from '@core/helpers/addOn/innerEngravingMaterial';
+import { pauseCapture } from '@core/helpers/browserCopies/signals';
 import { applyExclusiveModePatch } from '@core/helpers/exclusiveModes';
 import { loadContextGoogleFonts } from '@core/helpers/fonts/googleFontService';
 import i18n from '@core/helpers/i18n';
@@ -48,7 +49,21 @@ getSVGAsync((globalSVG) => {
   svgedit = globalSVG.Edit;
 });
 
-export const importBvgString = async (str: string, opts: HistoryActionOptions = {}): Promise<void> => {
+/**
+ * Load a scene's SVG into the editor. Resolves true once it is applied, false when the SVG could not
+ * be loaded (the canvas is left as it was). Web draft checkpoints are paused while it runs.
+ */
+export const importBvgString = async (str: string, opts: HistoryActionOptions = {}): Promise<boolean> => {
+  const resumeCapture = pauseCapture();
+
+  try {
+    return await applyBvgString(str, opts);
+  } finally {
+    resumeCapture();
+  }
+};
+
+const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<boolean> => {
   const batchCmd = new history.BatchCommand('Import Bvg');
 
   selectionManager.clearSelection();
@@ -62,7 +77,7 @@ export const importBvgString = async (str: string, opts: HistoryActionOptions = 
       type: alertConstants.SHOW_POPUP_WARNING,
     });
 
-    return;
+    return false;
   }
 
   if (!setContentCmd.isEmpty()) batchCmd.addSubCommand(setContentCmd);
@@ -328,21 +343,26 @@ export const importBvgString = async (str: string, opts: HistoryActionOptions = 
   registerDocumentLocalFontFaces();
 
   handleHistoryActionOptions(batchCmd, opts);
+
+  return true;
 };
 
-const importBvg = async (file: Blob): Promise<void> => {
-  await new Promise<void>((resolve) => {
+/** Open a .bvg; resolves whether its scene was applied */
+const importBvg = async (file: Blob): Promise<boolean> => {
+  const isApplied = await new Promise<boolean>((resolve) => {
     const reader = new FileReader();
 
     reader.onloadend = async (evt) => {
       const str = evt.target?.result;
 
-      await importBvgString(str as string);
-      resolve();
+      resolve(await importBvgString(str as string));
     };
     reader.readAsText(file);
   });
+
   currentFileManager.setHasUnsavedChanges(false);
+
+  return isApplied;
 };
 
 export default importBvg;

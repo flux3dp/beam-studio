@@ -1,6 +1,7 @@
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import autoSaveHelper from '@core/helpers/auto-save-helper';
+import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 import type { IFile } from '@core/interfaces/IMyCloud';
@@ -80,6 +81,8 @@ class CurrentFileManager {
   };
 
   setCloudFile = (file: IFile) => {
+    // the cloud document has replaced whatever was open (web drafts follow the document generation)
+    notifyDocumentReplaced();
     this.name = file.name;
     this.path = file.uuid;
     this.isCloudFile = true;
@@ -96,6 +99,8 @@ class CurrentFileManager {
   };
 
   clear = () => {
+    // a new document generation: web draft work in flight for the previous one is dropped
+    notifyDocumentReplaced();
     this.name = null;
     this.path = null;
     this.isCloudFile = false;

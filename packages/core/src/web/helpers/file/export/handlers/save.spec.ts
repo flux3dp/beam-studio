@@ -59,11 +59,24 @@ jest.mock('../utils/beam', () => ({ generateBeamBuffer: () => mockGenerateBeamBu
 jest.mock('../utils/common', () => ({ getDefaultFileName: () => 'Untitled', switchSymbolWrapper: jest.fn() }));
 jest.mock('../utils/nounProject', () => ({ checkNounProjectElements: jest.fn(), removeNPElementsWrapper: jest.fn() }));
 
+const mockGetWriterRevision = jest.fn();
+
+jest.mock('@core/helpers/browserCopies/draftWriter', () => ({
+  getWriterRevision: () => mockGetWriterRevision(),
+}));
+
+const mockRecordLocalSave = jest.fn().mockResolvedValue(undefined);
+
+jest.mock('@core/helpers/browserCopies/localFiles', () => ({
+  recordLocalSave: (...args: unknown[]) => mockRecordLocalSave(...args),
+}));
+
 const mockSaveToCloud = jest.fn();
 
 jest.mock('./cloud', () => ({ saveToCloud: (...args: unknown[]) => mockSaveToCloud(...args) }));
 
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { readBlobBytes } from '@core/helpers/browserCopies/bytes';
 
 import { saveAsFile, saveFile } from './save';
 
@@ -187,6 +200,46 @@ describe('save handlers', () => {
       expect(mockOpenMessage).not.toHaveBeenCalled();
     });
 
+    it('hands the exact downloaded revision to the browser copies, Save As under a new name as a fork', async () => {
+      mockGetWriterRevision.mockReturnValue(7);
+      mockPromptSceneDownloadName.mockResolvedValueOnce('coaster');
+      await saveFile();
+
+      expect(mockRecordLocalSave).toHaveBeenLastCalledWith({
+        blob: expect.any(Blob),
+        isRenamed: false,
+        name: 'coaster',
+        revision: 7,
+      });
+      expect(await readBlobBytes(mockRecordLocalSave.mock.lastCall[0].blob)).toEqual(new Uint8Array([1, 2, 3]));
+
+      mockGetWriterRevision.mockReturnValue(9);
+      mockPromptSceneDownloadName.mockResolvedValueOnce('coaster 2');
+      await saveAsFile();
+
+      expect(mockRecordLocalSave).toHaveBeenLastCalledWith(
+        expect.objectContaining({ isRenamed: true, name: 'coaster 2', revision: 9 }),
+      );
+    });
+
+    it('a cache failure cannot fail the Save; a failed or cancelled download makes no copy', async () => {
+      mockRecordLocalSave.mockRejectedValueOnce(new Error('quota'));
+      mockPromptSceneDownloadName.mockResolvedValueOnce('coaster');
+
+      await expect(saveFile()).resolves.toBe(true);
+
+      mockRecordLocalSave.mockClear();
+      currentFileManager.clear();
+      mockPromptSceneDownloadName.mockResolvedValueOnce(null);
+      await expect(saveFile()).resolves.toBe(false);
+
+      mockPromptSceneDownloadName.mockResolvedValueOnce('again');
+      mockGenerateBeamBuffer.mockRejectedValueOnce(new Error('boom'));
+      await expect(saveFile()).resolves.toBe(false);
+
+      expect(mockRecordLocalSave).not.toHaveBeenCalled();
+    });
+
     it('Save As on a cloud file downloads a copy and keeps the cloud document and its owed edits', async () => {
       currentFileManager.setCloudFile({ name: 'cloud design', uuid: 'cloud-uuid' } as IFile);
       currentFileManager.setHasUnsavedChanges(true);
@@ -201,6 +254,8 @@ describe('save handlers', () => {
       expect(currentFileManager.isCloudFile).toBe(true);
       expect(currentFileManager.getPath()).toBe('cloud-uuid');
       expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+      // a local download of a cloud document is no implicit local library entry
+      expect(mockRecordLocalSave).not.toHaveBeenCalled();
     });
   });
 

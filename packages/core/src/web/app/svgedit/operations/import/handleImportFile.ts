@@ -16,6 +16,8 @@ import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEn
 import selectionManager from '@core/app/svgedit/selection';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import BeamFileHelper from '@core/helpers/beam-file-helper';
+import { recordLocalOpen } from '@core/helpers/browserCopies/localFiles';
+import { cancelDiscardIntent } from '@core/helpers/browserCopies/signals';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import i18n from '@core/helpers/i18n';
@@ -118,14 +120,22 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
   // Whether artwork reached the canvas: a cancelled dialog (SVG layering, DXF unit, the too-large
   // warning) or a file that could not be read leaves the document's name and unsaved state alone
   let isArtworkAdded = false;
+  // Whether a scene file's whole content was applied; only a complete open becomes a browser copy
+  let isSceneLoaded = false;
 
   switch (fileType) {
     case 'bvg':
-      await importBvg(file);
+      isSceneLoaded = await importBvg(file);
       Progress.popById('loading_image');
       break;
     case 'beam':
-      BeamFileHelper.readBeam(file);
+      // awaited, so the document's identity and clean state are set after the scene is complete
+      try {
+        isSceneLoaded = await BeamFileHelper.readBeam(file);
+      } catch (error) {
+        console.error('Failed to read the .beam file', error);
+        Progress.popById('loading_image');
+      }
       break;
     case 'svg':
       isArtworkAdded = Boolean(
@@ -188,6 +198,9 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
   switch (fileType) {
     case 'bvg':
     case 'beam':
+      // a failed load did not replace the document: an earlier Don't Save does not retire its draft
+      if (!isSceneLoaded) cancelDiscardIntent();
+
       if (path) {
         currentFileManager.setLocalFile(path);
         updateRecentFiles(path);
@@ -198,6 +211,14 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
       }
 
       currentFileManager.setHasUnsavedChanges(false);
+
+      // web: a completed local open becomes a reopenable browser copy (when the user keeps them)
+      if (isSceneLoaded && !path) {
+        recordLocalOpen({ file, isBvg: fileType === 'bvg', name: currentFileManager.getName() ?? '' }).catch((error) =>
+          console.warn('Failed to keep a browser copy of the opened file', error),
+        );
+      }
+
       break;
     case 'dxf':
     case 'svg':

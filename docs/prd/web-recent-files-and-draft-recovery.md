@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft, awaiting product-owner review |
+| Status | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Rollout steps 1 and 2 are built (opt-in drafts, recovery, Recent Files library, erasure, reset, failure states); step 3 (browser/tablet qualification and budget measurements) is not done. |
 | Author | Product design (Codex, UI/UX designer role) |
 | Created | 2026-12-10 |
 | Target product | Beam Studio web, including tablet, phone and installed web app |
 | Owner area | Web editor, file operations and Welcome |
-| Related code | `apps/web/src/implementations/dialog.ts`, `apps/app/src/node/menu/fileMenu.ts`, `packages/core/src/web/helpers/auto-save-helper.ts`, `packages/core/src/web/helpers/file/export/handlers/save.ts`, `packages/core/src/web/app/pages/Welcome.tsx` |
+| Related code | New: `packages/core/src/web/helpers/browserCopies/` (storage, writer, open/restore), `packages/core/src/web/app/components/browserCopies/` (Welcome tab, notices, editor status, manager). Seams: `apps/web/src/implementations/dialog.ts`, `apps/app/src/node/menu/fileMenu.ts`, `packages/core/src/web/helpers/auto-save-helper.ts`, `packages/core/src/web/helpers/file/export/handlers/save.ts`, `packages/core/src/web/app/pages/Welcome.tsx` |
 | Source finding(s) | [10-4, Welcome](../../uiux_analytics/10-welcome-page.md), related [43-2, File operations](../../uiux_analytics/43-file-open-save-import-export.md), [implementation index](../../uiux_analytics/00-all-findings.md) |
 | External repos | None for browser copies or recovery. No cloud storage allocation or machine protocol change. |
 
@@ -24,8 +24,8 @@ Code references were checked at `5e5168a7e` on `r5/prd`. Core paths below are re
 - `app/components/welcome/TabRecentFiles.tsx` reads disk files and their previews. `GridFileLocal.tsx` opens on one activation, distinguishes identical basenames by folder and offers removal for inaccessible files. Single-click opening landed in `c63acc487`, and missing-file handling in `69faebcd1`. These cards depend on a filesystem.
 - Desktop's `helpers/auto-save-helper.ts:22` defaults to enabled, every ten minutes, five rotating .beam files under Documents/Beam Studio/auto-save, with a userData fallback. The interval checks the editor route. `app/svgedit/currentFileManager.ts` starts/stops it on the dirty flag. The helper returns on web. `app/components/settings/categories/AutoSave.tsx` opens the applied desktop folder (`47ba5a63a`). The code establishes disk backups. An automatic desktop startup recovery prompt was not verified.
 - Web Open uses a file input and Save hands a Blob to file-saver in `apps/web/src/implementations/dialog.ts`. The audit suggests a handle on Chromium. The source comment cites missing Firefox picker support as the reason for using the input. Neither is a current compatibility test. Chromium, Firefox, Safari/iPadOS, private-mode and installed-PWA support are **not verified**. The repository's web settings adapter, `apps/web/src/implementations/storage.ts`, uses JSON in localStorage. An IndexedDB project repository is a new dependency on a browser capability.
-- `helpers/file/export/handlers/save.ts:41` reports a requested download, prompts for the first local name, reuses it on subsequent Saves, and keeps a cloud binding on Save As (`2d7503fcf`). The page cannot establish that the user kept the download.
-- `helpers/file/export/utils/beam.ts:87` collects SVG, image bytes, thumbnail and 3D sources. `helpers/beam-file-helper.ts:280` also serializes document-specific data such as variable text. `app/svgedit/operations/import/handleImportFile.ts` currently calls the .beam reader without awaiting it. The recent-copy success signal must cover actual load completion. The .bvg reader in `app/svgedit/operations/import/importBvg.ts` also returns without an explicit success result when SVG content fails to load.
+- `helpers/file/export/handlers/save.ts:41` (now `downloadSceneCopy`, which resolves the handed-off Blob) reports a requested download, prompts for the first local name, reuses it on subsequent Saves, and keeps a cloud binding on Save As (`2d7503fcf`). The page cannot establish that the user kept the download.
+- `helpers/file/export/utils/beam.ts:87` collects SVG, image bytes, thumbnail and 3D sources. `helpers/beam-file-helper.ts:280` also serializes document-specific data such as variable text. `app/svgedit/operations/import/handleImportFile.ts` called the .beam reader without awaiting it, so the document identity and clean state were set before the scene had loaded (and the reader's late history entry could leave a just-opened .beam marked dirty). The .bvg reader in `app/svgedit/operations/import/importBvg.ts` returned without a success result when SVG content failed to load. As built: `readBeam` and `importBvgString` / `importBvg` resolve whether the scene was applied, and `handleImportFile` awaits the .beam reader (a thrown read is logged and closes the spinner) before it sets the identity.
 - `helpers/fileImportHelper.ts` hands a web Welcome request through memory and the editor hash. `app/components/beambox/SvgEditor/SvgEditor.tsx:63` consumes it. A direct reload of the editor can bypass Welcome.
 
 ## Goals & non-goals
@@ -79,10 +79,10 @@ Planned shared touchpoints and direct production callers follow. The new databas
 | --- | --- |
 | `app/pages/Welcome.tsx` | `app/router.tsx` — desktop initially selects native Recent Files. Web Open, New, drag-and-drop, My Cloud, FLUX 101 and the selected Beamy conversation remain usable. |
 | `app/components/beambox/SvgEditor/SvgEditor.tsx` | `app/pages/Beambox.tsx` — initialize the editor once, honor an explicit pending open before any recovery offer and keep the mobile controls reachable. |
-| `helpers/auto-save-helper.ts`, web dispatch inside `toggleAutoSave` | `currentFileManager.setHasUnsavedChanges` — dirty UI and time-estimate invalidation still run. Desktop timers still start once and stop when clean. |
+| `helpers/auto-save-helper.ts`, web dispatch inside `toggleAutoSave` (web: `notifyDirtyChange(start)` instead of returning) | `currentFileManager.setHasUnsavedChanges` — dirty UI and time-estimate invalidation still run. Desktop timers still start once and stop when clean. |
 | Same function | Its `useStorageStore.subscribe` callback — changing the enabled state or interval still restarts the desktop service for dirty documents. |
 | `app/svgedit/operations/import/handleImportFile.ts`, completed local scene open | `app/actions/beambox/svg-editor.ts` (`handleFile`) — retain unsaved-change and mode prompts, native path identity, additive-only rejection, image import, desktop recent update and startup handling. |
-| `helpers/file/export/handlers/save.ts`, local download handoff | `saveOnWeb` via `saveFile` — repeated Save joins one request and reuses the confirmed name. Cache failure cannot turn a successful handoff into a failed Save. |
+| `helpers/file/export/handlers/save.ts`, local download handoff (`downloadSceneCopy` resolves the Blob; `recordLocalSave` is fire-and-forget with its own catch) | `saveOnWeb` via `saveFile` — repeated Save joins one request and reuses the confirmed name. Cache failure cannot turn a successful handoff into a failed Save. Desktop Save / Save As untouched. |
 | Same handoff | `saveOnWeb` via `saveAsFile` — ask for a name each time, preserve cloud ownership/dirty state on local download, return false on cancel/failure. |
 | `app/svgedit/operations/import/importBvg.ts`, report whether scene content was applied | `handleImportFile.ts` — preserve the ordinary .bvg Open and cancellation paths. Keep failed loads out of recents. |
 | Same SVG scene reader | `helpers/beam-file-helper.ts` — importing the embedded SVG still belongs to the binary scene's batch with its image/extension blocks. |
@@ -95,13 +95,18 @@ Planned shared touchpoints and direct production callers follow. The new databas
 | Same binary reader | `apps/app/src/implementations/recentMenuUpdater.ts` — desktop recents still restore binary artwork, including previously supported extension blocks. |
 | `helpers/file/export/handlers/cloud.ts`, successful save notification | `app/actions/beambox/menuActions.ts` Save to Cloud — the server response determines success. Canceling a name prompt or a denied upload leaves the draft. |
 | Same cloud save | `helpers/file/export/handlers/save.ts` saveFile — preserving the bound cloud UUID and usual error handling takes priority over draft bookkeeping. |
-| `app/svgedit/currentFileManager.ts`, document-generation notification on clear | `app/svgedit/svgcanvas.ts` clear — create and select the new empty layer and reset undo before accepting edits for the new project. |
+| `app/svgedit/currentFileManager.ts`, document-generation notification on `clear` and `setCloudFile` (`notifyDocumentReplaced`, no-op without a listener, so desktop is unaffected) | `app/svgedit/svgcanvas.ts` clear — create and select the new empty layer and reset undo before accepting edits for the new project. |
 | Same clear notification | `handleImportFile.ts` — replace the prior identity only for the successfully opened local scene. |
 | Same clear notification | `helpers/menubar/exampleFiles.ts` — an example drops its old binding and acquires its example name. Later manual edits can have a draft. |
+| Same notification on `setCloudFile` | `helpers/api/cloudFile.ts` openFile — the cloud document replaces the previous one; it is never drafted. |
+| `helpers/file/export/utils/beam.ts` `generateBeamBuffer({ thumbnail })` (default true) | `save.ts`, `cloud.ts`, `auto-save-helper.ts` — every existing call passes nothing and still writes the preview block. |
+| `helpers/file/export/utils/common.ts`, Don't Save marks a discard intent | `toggleUnsavedChangedDialog` callers (`handleImportFile`, `showWelcomePage`, `DeviceSelector`, `svg-editor.ts` clearScene, `menuActions`, `font-funcs`, `web-need-connection-helper`, `exampleFiles`) — same answers (true / false / save result) and same buttons. |
+| `helpers/fileImportHelper.ts`, `FileData` gains `{ type: 'browser-copy' }` and its branch in `importFileInCurrentTab` | `SvgEditor.tsx` pending open, Welcome Open / drop / My Cloud / examples, desktop `TabEvents.ImportFileInTab` — the other types load exactly as before. |
+| `app/components/beambox/SvgEditor/SvgEditor.tsx`, renders `EditorBrowserCopies` (null on desktop) | `app/pages/Beambox.tsx` — init once, explicit pending open before any recovery offer (the child effect reads `window.importingFile` before the editor consumes it). |
 | `app/components/settings/modal/SettingsModal.tsx`, confirmed reset | `showSettingsModal` in that file — await erasure before reload, keep the normal reset confirmation, IP and preference handling, and desktop path. |
-| `interfaces/ILang.ts` and `app/lang/*.ts` | `app/lang/createI18n.ts` — existing labels still resolve in each supported locale. Add typed keys in all locales. |
+| `interfaces/ILang.ts` and `app/lang/*.ts` (one new `browser_copies` block; en and zh-tw only so far) | `app/lang/createI18n.ts` — existing labels still resolve in each supported locale. The other 21 locales get the block in the translation pass (type check reports them until then). |
 
-Desktop's menu, storage adapter, file scanning cards, auto-save folder UI and cloud API need no new caller. Embedded project data must stay in the native format so file-mode gates, save/export restrictions and the normal font-resolution UI still apply. Preserve the dirty-state beforeunload handler in `app/actions/beambox/svg-editor.ts:837` even after a successful checkpoint.
+Desktop's menu, storage adapter, file scanning cards, auto-save folder UI and cloud API need no new caller (none was added). `apps/web/src/implementations/` and `apps/app/` are untouched: the storage lives in `packages/core` behind `isWeb()` and an IndexedDB probe, so the desktop renderer never opens it. Embedded project data must stay in the native format so file-mode gates, save/export restrictions and the normal font-resolution UI still apply. Preserve the dirty-state beforeunload handler in `app/actions/beambox/svg-editor.ts:837` even after a successful checkpoint.
 
 ## Design
 
@@ -183,6 +188,20 @@ Pluralize counts and localize date separators. Quoted names are escaped plain te
 
 At phone width stack time, name and controls in reading order. Default focus in destructive prompts is Cancel. Use native buttons, Enter/Space, Esc for Later or Cancel and return focus to the row, next row or section heading. Announce recovery availability and write failure once with a polite status. Avoid announcing each successful periodic write. No machine, offline and signed-out local use all follow the same flow once the app and required project resources are available.
 
+### As built (2026-12-10)
+
+Where the draft left a choice open or the code needed a reading, this is what was built:
+
+- **Placement of the editor status.** The status, the in-editor retention choice and the reload recovery offer sit in one column at the top centre of the canvas (`EditorBrowserCopies`), not inside the top bar, whose web layout is a tight three-column grid. On phones the column starts below the file-name strip.
+- **Reload offer after editing starts.** The offer is shown only above an untouched canvas (fresh document, nothing dirty); with the first edit it disappears rather than turning into a manager button. Every draft stays reachable from the status (manager) and from Welcome > Recent Files, and opening one from there goes through the ordinary unsaved-changes question.
+- **Writer identity.** Each document of each page load writes under its own random draft id, created at its first checkpoint. The sessionStorage hint only orders the reload offer. Liveness uses the Web Locks API: a writer holds `beam-studio-draft:<id>` while its document is open; drafts with a held lock are never offered unsolicited. Without the API every draft can be offered.
+- **Revision.** The writer counts every dirty notification (each committed change, undo and redo) for the current document; that count is the draft revision and the handoff revision a Save promotes. Checkpoints are serialized without the preview block (`generateBeamBuffer({ thumbnail: false })`); recents keep the saved or opened file, preview included.
+- **Integrity.** Records carry `sha256:` digests (WebCrypto), or `fnv1a:` where WebCrypto is missing (plain http). Length, digest and the `Beam` signature are checked before a copy touches the canvas.
+- **Discard tombstones.** A user discard writes a tombstone so that a suspended writer of that draft cannot write it again; its next change starts a new draft. Clearing removes the tombstones.
+- **Opt-in after an open.** A local file opened (or saved) while the choice is undecided is held in memory for that document only; choosing Keep copies here keeps it as a recent, Skip forgets it.
+- **Don't Save then Welcome.** Leaving for Welcome after Don't Save is not a document replacement, so the draft is retained, like closing the tab.
+- **Database.** `beam-studio-browser-copies` v1 with stores `settings`, `drafts` and `recents` (metadata only), `payloads` (Blob plus optional preview) and `tombstones`. Every write checks the retention choice and the clear generation inside its transaction.
+
 ## Data contracts
 
 | Proposed origin-local data | Meaning |
@@ -206,20 +225,22 @@ Ship the UI and storage adapter with the web build. One serialization at a time 
 
 ## Rollout (PR plan)
 
-1. Ship opt-in local drafts, direct reload and Welcome recovery, timestamps, erasure, reset and failure states together. Users can recover an unnamed project immediately.
-2. Add the bounded recent library, source identity, Open/Save As integration and metadata-only list. Migrate the draft schema in place. Preserve existing draft IDs and payloads.
-3. Qualify duplicate-tab races, full-storage and offline behavior across browser profiles. Publish the tested browser/version matrix and adjust proposed budgets from results.
+1. **Built 2026-12-10.** Ship opt-in local drafts, direct reload and Welcome recovery, timestamps, erasure, reset and failure states together. Users can recover an unnamed project immediately.
+2. **Built 2026-12-10, together with step 1** (no schema migration needed: both shipped in schema 1). Add the bounded recent library, source identity, Open/Save As integration and metadata-only list. Migrate the draft schema in place. Preserve existing draft IDs and payloads.
+3. **Not done** (needs real browsers and a classroom tablet). Qualify duplicate-tab races, full-storage and offline behavior across browser profiles. Publish the tested browser/version matrix and adjust proposed budgets from results.
 
 ## Open decisions
 
-1. **Shared profiles.** Opt in once on the profile, or enable by default with opt-out. Recommend opt-in. Deferring past release would leave previously captured student work on devices without the agreed disclosure.
-2. **Storage budget.** Launch at 100 MiB combined / 50 MiB each, or fund a larger tested tier for image-heavy work. Recommend the bounded launch, subject to tablet measurements. Raising limits later is simple. Lowering them later requires a retention transition for existing drafts.
+1. ~~**Shared profiles.** Opt in once on the profile, or enable by default with opt-out. Recommend opt-in. Deferring past release would leave previously captured student work on devices without the agreed disclosure.~~ Built as recommended 2026-12-10; the product owner has not confirmed it yet.
+2. ~~**Storage budget.** Launch at 100 MiB combined / 50 MiB each, or fund a larger tested tier for image-heavy work. Recommend the bounded launch, subject to tablet measurements. Raising limits later is simple. Lowering them later requires a retention transition for existing drafts.~~ Built as recommended 2026-12-10 (`helpers/browserCopies/constants.ts`: 10 recents, 50 MiB per payload, 100 MiB combined); the product owner has not confirmed it yet, and the tablet measurements are still owed.
 
 ## Risks & follow-ups
 
 A shared browser profile is the privacy boundary, even across FLUX sign-ins. Cloud recovery and separate private user vaults would need a different ownership model. Native-handle permission support, actual PWA storage survival, large scene timings and restore fidelity on target browsers have not been verified. Disk backups on Electron remain a separate recovery route.
 
 ## Test plan
+
+Unit coverage as built (paths under `packages/core/src/web/`): storage and transactions `helpers/browserCopies/repository.spec.ts`, IndexedDB adapter and probe `backend.spec.ts`, writer timing, generations, failures, clear and discard `draftWriter.spec.ts`, local open/save/cloud promotion `localFiles.spec.ts`, restore/open `openCopy.spec.ts`, store/service `service.spec.ts`, signals `signals.spec.ts`, integrity `bytes.spec.ts`, reload choice `pickRecoveryDraft.spec.ts`; UI under `app/components/browserCopies/*.spec.tsx`; seams in `handleImportFile.spec.ts`, `importBvg.spec.ts`, `beam-file-helper.spec.ts`, `save.spec.ts`, `cloud.spec.ts`, `common.spec.ts`, `currentFileManager.spec.ts`, `auto-save-helper.spec.ts`, `fileImportHelper.spec.ts`, `Welcome.spec.tsx`, `SettingsModal.spec.tsx`. The browser rows below are still to be run.
 
 | Criteria | Verification |
 | --- | --- |
