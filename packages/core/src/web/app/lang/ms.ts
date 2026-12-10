@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Keluar dari mod putaran...',
     getProbePosition: 'Mendapatkan Kedudukan Probe...',
     gettingLaserSpeed: 'Membaca kelajuan kepala laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Penjajaran semula...',
     mac_os_arch_mismatch: {
       caption: 'Pasang semula versi yang serasi',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Pengesanan objek gagal; petik ke objek tidak tersedia untuk pratonton ini.',
     objects_detected: 'Objek dikesan',
     please_enter_dpi: 'Sila masukkan unit fail anda (dalam mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Laras',
       adjust_height_tooltip: 'Klik kotak semak untuk membenarkan penyuntingan.',

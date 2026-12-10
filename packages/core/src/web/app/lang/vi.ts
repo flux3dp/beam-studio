@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Đang thoát chế độ xoay...',
     getProbePosition: 'Đang lấy vị trí đầu dò...',
     gettingLaserSpeed: 'Đang đọc tốc độ đầu laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Đang hoàn vị...',
     mac_os_arch_mismatch: {
       caption: 'Cài đặt lại phiên bản tương thích',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Phát hiện đối tượng thất bại; không thể bắt dính vào đối tượng trong bản xem trước này.',
     objects_detected: 'Đã phát hiện đối tượng',
     please_enter_dpi: 'Vui lòng nhập Đơn vị của tệp tin (tính bằng mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Điều chỉnh',
       adjust_height_tooltip: 'Nhấp vào hộp kiểm để bật chỉnh sửa.',

@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Ukončuji rotační mód...',
     getProbePosition: 'Získávám pozici sondy...',
     gettingLaserSpeed: 'Zjišťuji rychlost laserové hlavice...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Navádím...',
     mac_os_arch_mismatch: {
       caption: 'Přeinstalovat kompatibilní verzi',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Detekce objektů selhala; přichycení k objektům není pro tento náhled k dispozici.',
     objects_detected: 'Objekty detekovány',
     please_enter_dpi: 'Zadejte prosím jednotku svého souboru (v mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Přizpůsobit',
       adjust_height_tooltip: 'Použijte zaškrtávací políčko k povolení úprav.',

@@ -2550,6 +2550,7 @@ const lang: ILang = {
     exitingRotaryMode: 'ロータリーモードを終了中…',
     getProbePosition: 'プローブ位置の取得中...',
     gettingLaserSpeed: 'レーザーヘッド速度の読み取り中…',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'ホーミング…',
     mac_os_arch_mismatch: {
       caption: '互換バージョンを再インストール',
@@ -2560,6 +2561,7 @@ const lang: ILang = {
     object_detection_failed: 'オブジェクトの検出に失敗しました。このプレビューではオブジェクトへのスナップは利用できません。',
     objects_detected: 'オブジェクトを検出しました',
     please_enter_dpi: 'ファイルの単位を入力してください (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: '調整',
       adjust_height_tooltip: '編集を有効にするにはチェックボックスをクリックしてください。',

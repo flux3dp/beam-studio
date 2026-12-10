@@ -2550,6 +2550,7 @@ const lang: ILang = {
     exitingRotaryMode: '正在结束旋转轴模式...',
     getProbePosition: '获取探针位置中...',
     gettingLaserSpeed: '正在获取激光头移动速度...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: '归零中...',
     mac_os_arch_mismatch: {
       caption: '重新安装兼容版本',
@@ -2560,6 +2561,7 @@ const lang: ILang = {
     object_detection_failed: '对象检测失败，本次预览无法吸附至对象。',
     objects_detected: '对象检测完成',
     please_enter_dpi: '请输入该文件的 dpi (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: '调整',
       adjust_height_tooltip: '单击复选框以启用编辑。',

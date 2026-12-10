@@ -2550,6 +2550,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Rotationsmodus verlassen...',
     getProbePosition: 'Sondenposition wird abgerufen...',
     gettingLaserSpeed: 'Laserkopfgeschwindigkeit ablesen...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Homing...',
     mac_os_arch_mismatch: {
       caption: 'Kompatible Version neu installieren',
@@ -2560,6 +2561,7 @@ const lang: ILang = {
     object_detection_failed: 'Objekterkennung fehlgeschlagen; das Einrasten an Objekten ist für diese Vorschau nicht verfügbar.',
     objects_detected: 'Objekte erkannt',
     please_enter_dpi: 'Bitte geben Sie die Einheit Ihrer Datei ein (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Anpassen',
       adjust_height_tooltip: 'Die ausgewählte Beispieldatei wird von der aktuellen Arbeitsfläche nicht unterstützt.',

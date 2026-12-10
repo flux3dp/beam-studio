@@ -2448,6 +2448,7 @@ export interface ILang {
     exitingRotaryMode: string;
     getProbePosition: string;
     gettingLaserSpeed: string;
+    hide_job_preparation_hint: string;
     homing: string;
     mac_os_arch_mismatch: {
       caption: string;
@@ -2458,6 +2459,7 @@ export interface ILang {
     object_detection_failed: string;
     objects_detected: string;
     please_enter_dpi: string;
+    preparing_job: string;
     preview: {
       adjust: string;
       adjust_height_tooltip: string;

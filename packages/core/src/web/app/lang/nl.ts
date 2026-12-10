@@ -2550,6 +2550,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Rotatiemodus sluiten...',
     getProbePosition: 'Probe-positie ophalen...',
     gettingLaserSpeed: 'Lasersnelheid lezen...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Refereren...',
     mac_os_arch_mismatch: {
       caption: 'Compatibele versie opnieuw installeren',
@@ -2560,6 +2561,7 @@ const lang: ILang = {
     object_detection_failed: 'Objectdetectie mislukt; uitlijnen op objecten is niet beschikbaar voor deze voorbeeldweergave.',
     objects_detected: 'Objecten gedetecteerd',
     please_enter_dpi: 'Voer de eenheid van uw bestand in (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Aanpassen',
       adjust_height_tooltip: 'Schakel het selectievakje in om bewerken mogelijk te maken.',

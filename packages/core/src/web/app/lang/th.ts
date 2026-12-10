@@ -2550,6 +2550,7 @@ const lang: ILang = {
     exitingRotaryMode: 'ออกจากโหมดหมุน...',
     getProbePosition: 'กําลังรับค่าตําแหน่งของโปรบ...',
     gettingLaserSpeed: 'อ่านความเร็วหัวเลเซอร์...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'กําลังโฮมมิ่ง...',
     mac_os_arch_mismatch: {
       caption: 'ติดตั้งเวอร์ชันที่เข้ากันได้ใหม่',
@@ -2560,6 +2561,7 @@ const lang: ILang = {
     object_detection_failed: 'การตรวจจับวัตถุล้มเหลว ไม่สามารถสแนปเข้ากับวัตถุในภาพตัวอย่างนี้ได้',
     objects_detected: 'ตรวจจับวัตถุแล้ว',
     please_enter_dpi: 'โปรดป้อนหน่วยของไฟล์ของคุณ (เป็นมิลลิเมตร)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'ปรับ',
       adjust_height_tooltip: 'คลิกที่ช่องทําเครื่องหมายเพื่อเปิดใช้การแก้ไข',

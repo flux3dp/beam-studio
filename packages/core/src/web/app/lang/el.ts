@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Έξοδος από τη λειτουργία περιστροφής...',
     getProbePosition: 'Λήψη θέσης Αισθητήρα...',
     gettingLaserSpeed: 'Ανάγνωση ταχύτητας κεφαλής λέιζερ...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Ομοιοποίηση...',
     mac_os_arch_mismatch: {
       caption: 'Επανεγκατάσταση συμβατής έκδοσης',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Η ανίχνευση αντικειμένων απέτυχε· η προσκόλληση σε αντικείμενα δεν είναι διαθέσιμη για αυτήν την προεπισκόπηση.',
     objects_detected: 'Τα αντικείμενα ανιχνεύθηκαν',
     please_enter_dpi: 'Παρακαλώ εισάγετε τη μονάδα του αρχείου σας (σε mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Προσαρμογή',
       adjust_height_tooltip: 'Κάντε κλικ στο πλαίσιο ελέγχου για να ενεργοποιήσετε την επεξεργασία.',

@@ -2550,6 +2550,7 @@ const lang: ILang = {
     exitingRotaryMode: '로터리 모드에서 빠져나나옵니다...',
     getProbePosition: '프로브 위치 가져오는 중...',
     gettingLaserSpeed: '레이저 헤드 속도를 읽고 있습니다...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: '홈을 찾고 있습니다...',
     mac_os_arch_mismatch: {
       caption: '호환 버전 재설치',
@@ -2560,6 +2561,7 @@ const lang: ILang = {
     object_detection_failed: '개체 감지에 실패했습니다. 이 미리보기에서는 개체에 스냅할 수 없습니다.',
     objects_detected: '개체 감지 완료',
     please_enter_dpi: '파일의 단위를 입력해주세요 (mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: '조절',
       adjust_height_tooltip: '편집을 활성화하려면 확인란을 클릭하세요.',

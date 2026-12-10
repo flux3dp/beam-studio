@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Uscita dalla modalità rotante...',
     getProbePosition: 'Ottenimento della posizione della sonda...',
     gettingLaserSpeed: 'Lettura velocità testa laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Riporto a zero...',
     mac_os_arch_mismatch: {
       caption: 'Reinstalla la versione compatibile',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: "Rilevamento degli oggetti non riuscito; l'aggancio agli oggetti non è disponibile per questa anteprima.",
     objects_detected: 'Oggetti rilevati',
     please_enter_dpi: 'Inserire la dimensione del file (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Regola',
       adjust_height_tooltip: 'Selezionare la casella di controllo per abilitare la modifica.',

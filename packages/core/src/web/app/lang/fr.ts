@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Sortie du mode rotatif...',
     getProbePosition: 'Obtention de la position de la sonde...',
     gettingLaserSpeed: 'Lecture de la vitesse de la tête laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Homing...',
     mac_os_arch_mismatch: {
       caption: 'Réinstaller la version compatible',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: "La détection des objets a échoué ; l'accrochage aux objets n'est pas disponible pour cet aperçu.",
     objects_detected: 'Objets détectés',
     please_enter_dpi: "Veuillez entrer l'unité de votre fichier (en mm)",
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Ajuster',
       adjust_height_tooltip: "Cliquez sur la case à cocher pour activer l'édition.",

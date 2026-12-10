@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Avslutar roterande läge...',
     getProbePosition: 'Hämtar sondposition...',
     gettingLaserSpeed: 'Läser laserhuvudhastighet...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hemkörning...',
     mac_os_arch_mismatch: {
       caption: 'Installera om kompatibel version',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Objektidentifiering misslyckades; fästning mot objekt är inte tillgänglig för den här förhandsgranskningen.',
     objects_detected: 'Objekt identifierade',
     please_enter_dpi: 'Ange enheten för din fil (i mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Justera',
       adjust_height_tooltip: 'Markera för att aktivera redigering.',

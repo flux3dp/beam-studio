@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Forlader drejetilstand...',
     getProbePosition: 'Henter probe position...',
     gettingLaserSpeed: 'Læser lasers hovedhastighed...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hjemkører...',
     mac_os_arch_mismatch: {
       caption: 'Geninstaller kompatibel version',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Objektregistrering mislykkedes; fastgørelse til objekter er ikke tilgængelig for denne forhåndsvisning.',
     objects_detected: 'Objekter registreret',
     please_enter_dpi: 'Angiv venligst enheden for din fil (i mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Juster',
       adjust_height_tooltip: 'Aktiver redigering ved at afkrydse.',

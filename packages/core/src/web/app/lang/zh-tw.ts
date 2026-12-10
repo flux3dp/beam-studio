@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: '正在結束旋轉軸模式…',
     getProbePosition: '取得探針位置中…',
     gettingLaserSpeed: '正在取得雷射頭移動速度…',
+    hide_job_preparation_hint: '隱藏視窗後仍會繼續準備工作，工作仍可能傳送到機器。',
     homing: '歸零中…',
     mac_os_arch_mismatch: {
       caption: '重新安裝相容版本',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: '物件偵測失敗，本次預覽無法吸附至物件。',
     objects_detected: '物件偵測完成',
     please_enter_dpi: '請輸入該檔案的單位長度（公釐）',
+    preparing_job: '正在準備工作…',
     preview: {
       adjust: '調整',
       adjust_height_tooltip: '點選方塊以啟用編輯。',

@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Wychodzenie z trybu obrotowego...',
     getProbePosition: 'Pobieranie pozycji sondy...',
     gettingLaserSpeed: 'Odczytywanie prędkości głowicy lasera...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Pozycjonowanie...',
     mac_os_arch_mismatch: {
       caption: 'Zainstaluj ponownie zgodną wersję',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Wykrywanie obiektów nie powiodło się; przyciąganie do obiektów jest niedostępne dla tego podglądu.',
     objects_detected: 'Wykryto obiekty',
     please_enter_dpi: 'Wprowadź jednostkę swojego pliku (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Regulować',
       adjust_height_tooltip: 'Kliknij pole wyboru, aby włączyć edycję.',

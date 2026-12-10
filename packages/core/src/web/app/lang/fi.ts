@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Poistutaan pyörintätilasta...',
     getProbePosition: 'Haetaan anturin sijaintia...',
     gettingLaserSpeed: 'Luetaan laserpään nopeutta...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hakeudutaan kotiasentoon...',
     mac_os_arch_mismatch: {
       caption: 'Asenna yhteensopiva versio uudelleen',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Kohteiden tunnistus epäonnistui; kohteisiin kiinnittäminen ei ole käytettävissä tässä esikatselussa.',
     objects_detected: 'Kohteet tunnistettu',
     please_enter_dpi: 'Anna tiedoston mittayksikkö (mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Säädä',
       adjust_height_tooltip: 'Valitse valintaruutu muokataksesi.',

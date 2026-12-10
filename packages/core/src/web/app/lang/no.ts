@@ -2551,6 +2551,7 @@ const lang: ILang = {
     exitingRotaryMode: 'Avslutter roteringsmodus...',
     getProbePosition: 'Henter probeposisjon...',
     gettingLaserSpeed: 'Leser lasershodehastighet...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hjemkjører...',
     mac_os_arch_mismatch: {
       caption: 'Installer kompatibel versjon på nytt',
@@ -2561,6 +2562,7 @@ const lang: ILang = {
     object_detection_failed: 'Objektgjenkjenning mislyktes; festing til objekter er ikke tilgjengelig for denne forhåndsvisningen.',
     objects_detected: 'Objekter oppdaget',
     please_enter_dpi: 'Angi enheten for filen (i mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Juster',
       adjust_height_tooltip: 'Klikk avkrysningsboksen for å aktivere redigering.',
