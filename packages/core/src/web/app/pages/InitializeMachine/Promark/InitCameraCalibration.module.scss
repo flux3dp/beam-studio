@@ -14,7 +14,9 @@
 
   @include mixins.is-not-mobile {
     max-width: 400px;
-    @include mixins.viewport-size($offset: 200px);
+    // The room the setup layout leaves above its buttons (its content area is 100% - 224px tall):
+    // anything taller makes the whole page scroll as well as this column
+    @include mixins.viewport-size($offset: 224px);
     padding-bottom: 30px;
     overflow-y: auto;
 
@@ -40,7 +42,7 @@
   min-width: 0;
 
   @include mixins.is-not-mobile {
-    @include mixins.viewport-size($offset: 200px);
+    @include mixins.viewport-size($offset: 224px);
     padding-bottom: 30px;
   }
 
