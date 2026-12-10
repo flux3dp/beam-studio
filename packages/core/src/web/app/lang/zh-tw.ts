@@ -3253,7 +3253,7 @@ const lang: ILang = {
       link: {
         autocad: 'https://support.flux3dp.com/hc/zh-tw/articles/16590795274895',
         beam_studio_api: 'https://github.com/flux3dp/beam-studio/wiki/Beam-Studio-Easy-API',
-        contact_us: 'https://support.flux3dp.com/hc/en-us/requests/new',
+        contact_us: 'https://support.flux3dp.com/hc/zh-tw/requests/new',
         design_market: 'https://dmkt.io',
         downloads: 'https://flux3dp.com/downloads/',
         forum: 'https://www.facebook.com/groups/flux.laser/',
