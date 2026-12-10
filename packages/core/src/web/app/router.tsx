@@ -133,6 +133,8 @@ const App = (): React.JSX.Element => {
         <AlertProgressContextProvider messageApi={messageApi}>
           <DialogContextProvider>
             <ConfigProvider
+              // antd puts a space between two CJK characters in a button (確 定) unless told not to
+              button={{ autoInsertSpace: false }}
               locale={(localeMap as any)[navigator.language]}
               theme={{
                 algorithm: defaultAlgorithm,
