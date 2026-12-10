@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: '절단',
         layer_engraving: '조각',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: '레이어 삭제',
           dupe: '레이어 복제',
           fullColor: '풀 컬러',

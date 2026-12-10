@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Leikkaus',
         layer_engraving: 'Kaiverrus',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Poista taso',
           dupe: 'Kopioi taso',
           fullColor: 'Täysväri',

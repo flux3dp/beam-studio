@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: '切割图层',
         layer_engraving: '雕刻图层',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: '删除图层',
           dupe: '复制图层',
           fullColor: '全彩',

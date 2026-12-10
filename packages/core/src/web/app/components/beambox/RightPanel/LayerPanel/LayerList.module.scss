@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
 $active-color: #0091ff;
@@ -8,6 +9,11 @@ $active-color: #0091ff;
   border-collapse: collapse;
   background-color: #ffffff;
   margin-left: 1px; // prevent left border of list item out of container
+
+  @include mixins.is-not-mobile {
+    // keep the last row's "⋯" button clear of the floating add-layer button
+    padding-bottom: 32px;
+  }
 
   .color {
     width: 24px;
@@ -172,6 +178,35 @@ $active-color: #0091ff;
       img {
         display: block;
       }
+    }
+
+    // "⋯" menu button: the slot is always reserved so the name and eye never shift
+    .menu {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      visibility: hidden;
+
+      .menu-button {
+        width: 28px;
+        height: 28px;
+        color: inherit;
+        font-size: 16px;
+      }
+
+      @media (hover: none) {
+        visibility: visible;
+      }
+    }
+
+    &.current .menu,
+    &.menu-open .menu,
+    &:hover .menu,
+    &:focus-within .menu {
+      visibility: visible;
     }
 
     // hidden layer: mute only the name, also on hover and touch press

@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Kutting',
         layer_engraving: 'Gravering',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Slett lag',
           dupe: 'Dupliser lag',
           fullColor: 'Fullfarge',

@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Cắt',
         layer_engraving: 'Khắc',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Xóa lớp',
           dupe: 'Nhân đôi lớp',
           fullColor: 'Màu đầy đủ',

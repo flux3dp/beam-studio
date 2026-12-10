@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Κοπή',
         layer_engraving: 'Χάραξη',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Διαγραφή Στρώματος',
           dupe: 'Διπλασιασμός Στρώματος',
           fullColor: 'Πλήρες χρώμα',

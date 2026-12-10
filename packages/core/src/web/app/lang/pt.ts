@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Corte',
         layer_engraving: 'Gravação',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Excluir camada',
           dupe: 'Duplicar camada',
           fullColor: 'Cores completas',

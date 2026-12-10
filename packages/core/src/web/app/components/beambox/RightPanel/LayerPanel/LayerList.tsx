@@ -1,9 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
-import { Tooltip } from 'antd';
+import { EllipsisOutlined } from '@ant-design/icons';
+import { Button, ConfigProvider, Dropdown, Tooltip } from 'antd';
 import { SwipeAction } from 'antd-mobile';
 import type { Action, SwipeActionRef } from 'antd-mobile/es/components/swipe-action';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
@@ -22,6 +24,7 @@ import { setLayerLock } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './LayerList.module.scss';
+import useLayerMenuItems from './useLayerMenuItems';
 
 interface Props {
   draggingDestIndex: null | number;
@@ -36,9 +39,14 @@ interface Props {
   onLayerTouchMove: (e: React.TouchEvent) => void;
   onLayerTouchStart: (layerName: string, e: React.TouchEvent, delay?: number) => void;
   onSensorAreaDragEnter: (index: number) => void;
+  renameLayer: () => void;
+  selectOnlyLayer: (layerName: string) => void;
   setLayerVisibility: (layerName: string) => void;
   unLockLayers: (layerName: string) => void;
 }
+
+// same compact menu theme as the right-click menu (widgets/ContextMenu), so both menus look identical
+const MENU_THEME = { components: { Dropdown: { controlHeight: 20, controlPaddingHorizontal: 16, fontSize: 12 } } };
 
 const renderDragBar = (): React.JSX.Element => <div className={styles['drag-bar']} key="drag-bar" />;
 
@@ -55,6 +63,8 @@ const LayerList = ({
   onLayerTouchMove,
   onLayerTouchStart,
   onSensorAreaDragEnter,
+  renameLayer,
+  selectOnlyLayer,
   setLayerVisibility,
   unLockLayers,
 }: Props): React.JSX.Element => {
@@ -72,6 +82,21 @@ const LayerList = ({
   const workarea = useWorkarea();
   const supportedModules = useSupportedModules(workarea);
   const ref = useRef<SwipeActionRef>(null);
+  // the "⋯" menu button shares its items with the right-click menu; both act on the layer selection
+  const { items: menuItems } = useLayerMenuItems({ renameLayer, selectOnlyLayer });
+  const [menuLayer, setMenuLayer] = useState<null | string>(null);
+  // set while the pointer is pressed on a "⋯" button, so the draggable row does not start a drag from it
+  const isPressingMenuButton = useRef(false);
+
+  useEffect(() => {
+    const reset = () => {
+      isPressingMenuButton.current = false;
+    };
+
+    window.addEventListener('mouseup', reset);
+
+    return () => window.removeEventListener('mouseup', reset);
+  }, []);
 
   useEffect(() => {
     if (ref.current && draggingDestIndex !== null) {
@@ -122,6 +147,11 @@ const LayerList = ({
         )
         .otherwise(() => [<LayerPanelIcons.Laser key="icon" />, tModule.general_laser]);
       const colorLabel = isFullColor ? tLayers.fullColor : tLayers.layer_color;
+      // name the menu after what it acts on: the whole selection when this row is part of a multi-selection
+      const menuLabel =
+        isSelected && selectedLayers.length > 1
+          ? sprintf(tLayers.actions_for_layers, selectedLayers.length)
+          : sprintf(tLayers.actions_for_layer, layerName);
 
       const layerItem = (
         <div
@@ -129,6 +159,7 @@ const LayerList = ({
             [styles.current]: currentLayerName === layerName,
             [styles.locked]: isLocked,
             [styles.selected]: isSelected,
+            [styles['menu-open']]: menuLayer === layerName,
           })}
           data-layer={layerName}
           data-testid={layerName}
@@ -137,7 +168,15 @@ const LayerList = ({
           onBlur={() => {}}
           onClick={(e: React.MouseEvent) => onLayerClick(e, layerName)}
           onDragEnd={onLayerDragEnd}
-          onDragStart={(e: React.DragEvent) => onLayerDragStart(layerName, e)}
+          onDragStart={(e: React.DragEvent) => {
+            if (isPressingMenuButton.current) {
+              e.preventDefault();
+
+              return;
+            }
+
+            onLayerDragStart(layerName, e);
+          }}
           onFocus={() => {}}
           onMouseOut={() => highlightLayer()}
           onMouseOver={() => highlightLayer(layerName)}
@@ -243,6 +282,51 @@ const LayerList = ({
                   <img alt="" src="img/right-panel/icon-layerlock.svg" />
                 </div>
               </Tooltip>
+            )}
+            {!isMobile && (
+              <div
+                className={styles.menu}
+                onClick={(e) => e.stopPropagation()}
+                onContextMenu={(e) => {
+                  // right-click inside the open menu (rendered in a portal) must not reach the row's context menu
+                  if (!e.currentTarget.contains(e.target as Node)) e.stopPropagation();
+                }}
+                onDoubleClick={(e) => e.stopPropagation()}
+                onMouseDown={(e) => {
+                  e.stopPropagation();
+
+                  if (e.currentTarget.contains(e.target as Node)) isPressingMenuButton.current = true;
+                }}
+                onTouchStart={(e) => e.stopPropagation()}
+              >
+                <ConfigProvider theme={MENU_THEME}>
+                  <Dropdown
+                    autoFocus
+                    menu={{ items: menuItems }}
+                    onOpenChange={(open) => {
+                      if (open && !selectedLayers.includes(layerName)) selectOnlyLayer(layerName);
+
+                      setMenuLayer(open ? layerName : null);
+                    }}
+                    open={menuLayer === layerName}
+                    placement="bottomRight"
+                    trigger={['click']}
+                  >
+                    <Tooltip title={menuLabel}>
+                      <Button
+                        aria-expanded={menuLayer === layerName}
+                        aria-haspopup="menu"
+                        aria-label={menuLabel}
+                        className={styles['menu-button']}
+                        draggable={false}
+                        icon={<EllipsisOutlined />}
+                        size="small"
+                        type="text"
+                      />
+                    </Tooltip>
+                  </Dropdown>
+                </ConfigProvider>
+              </div>
             )}
           </div>
           <div className={styles['drag-sensor-area']} data-index={i} onDragEnter={() => onSensorAreaDragEnter(i)} />

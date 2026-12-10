@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Découpe',
         layer_engraving: 'Gravure',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Supprimer le calque',
           dupe: 'Dupliquer le calque',
           fullColor: 'Couleur complète',

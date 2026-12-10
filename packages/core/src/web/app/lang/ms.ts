@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Pemotongan',
         layer_engraving: 'Ukiran',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Padam Lapisan',
           dupe: 'Gandakan Lapisan',
           fullColor: 'Warna penuh',

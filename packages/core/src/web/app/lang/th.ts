@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'ตัด',
         layer_engraving: 'การแกะสลัก',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'ลบชั้น',
           dupe: 'ทําสําเนาชั้น',
           fullColor: 'สีเต็มรูปแบบ',

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
@@ -67,6 +67,14 @@ jest.mock(
       </div>
     ),
 );
+
+const mockRenameLayer = jest.fn();
+const mockSelectOnlyLayer = jest.fn();
+const mockMenuItemClick = jest.fn();
+
+jest.mock('./useLayerMenuItems', () => () => ({
+  items: [{ key: 'dupelayer', label: 'Duplicate Layer', onClick: () => mockMenuItemClick() }],
+}));
 
 const mockOnLayerClick = jest.fn();
 const mockHighlightLayer = jest.fn();
@@ -142,6 +150,8 @@ describe('test LayerList', () => {
         onLayerTouchMove={mockOnLayerTouchMove}
         onLayerTouchStart={mockOnLayerTouchStart}
         onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        renameLayer={mockRenameLayer}
+        selectOnlyLayer={mockSelectOnlyLayer}
         setLayerVisibility={mockSetLayerVisibility}
         unLockLayers={mockUnLockLayers}
       />,
@@ -210,6 +220,8 @@ describe('test LayerList', () => {
         onLayerTouchMove={mockOnLayerTouchMove}
         onLayerTouchStart={mockOnLayerTouchStart}
         onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        renameLayer={mockRenameLayer}
+        selectOnlyLayer={mockSelectOnlyLayer}
         setLayerVisibility={mockSetLayerVisibility}
         unLockLayers={mockUnLockLayers}
       />,
@@ -273,6 +285,8 @@ describe('test LayerList', () => {
         onLayerTouchMove={mockOnLayerTouchMove}
         onLayerTouchStart={mockOnLayerTouchStart}
         onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        renameLayer={mockRenameLayer}
+        selectOnlyLayer={mockSelectOnlyLayer}
         setLayerVisibility={mockSetLayerVisibility}
         unLockLayers={mockUnLockLayers}
       />,
@@ -383,6 +397,8 @@ describe('test LayerList', () => {
         onLayerTouchMove={mockOnLayerTouchMove}
         onLayerTouchStart={mockOnLayerTouchStart}
         onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        renameLayer={mockRenameLayer}
+        selectOnlyLayer={mockSelectOnlyLayer}
         setLayerVisibility={mockSetLayerVisibility}
         unLockLayers={mockUnLockLayers}
       />,
@@ -425,6 +441,8 @@ describe('test LayerList', () => {
         onLayerTouchMove={mockOnLayerTouchMove}
         onLayerTouchStart={mockOnLayerTouchStart}
         onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        renameLayer={mockRenameLayer}
+        selectOnlyLayer={mockSelectOnlyLayer}
         setLayerVisibility={mockSetLayerVisibility}
         unLockLayers={mockUnLockLayers}
       />,
@@ -458,6 +476,8 @@ describe('test LayerList', () => {
         onLayerTouchMove={mockOnLayerTouchMove}
         onLayerTouchStart={mockOnLayerTouchStart}
         onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        renameLayer={mockRenameLayer}
+        selectOnlyLayer={mockSelectOnlyLayer}
         setLayerVisibility={mockSetLayerVisibility}
         unLockLayers={mockUnLockLayers}
       />,
@@ -481,6 +501,100 @@ describe('test LayerList', () => {
     expect(mockSetLayerVisibility).toHaveBeenLastCalledWith('Layer 1');
     expect(mockOnLayerClick).not.toHaveBeenCalled();
     expect(hiddenEye).toHaveFocus();
+  });
+
+  describe('row menu button', () => {
+    const renderRows = (selectedLayers: string[]) => {
+      const layerObjects = ['Layer 1', 'Layer 2', 'Layer 3'].map((name) => ({
+        getGroup: () => ({ getAttribute: () => 'false' }),
+        getName: () => name,
+        isVisible: () => true,
+      }));
+
+      useLayerStore.setState({
+        currentLayerName: selectedLayers[0] ?? null,
+        layers: layerObjects as unknown as Layer[],
+        selectedLayers,
+      });
+
+      return render(
+        <LayerList
+          draggingDestIndex={null}
+          highlightLayer={mockHighlightLayer}
+          onLayerCenterDragEnter={mockOnLayerCenterDragEnter}
+          onLayerClick={mockOnLayerClick}
+          onLayerColorChange={mockOnLayerColorChange}
+          onLayerDoubleClick={mockOnLayerDoubleClick}
+          onLayerDragEnd={mockOnLayerDragEnd}
+          onLayerDragStart={mockOnLayerDragStart}
+          onLayerTouchEnd={mockOnLayerTouchEnd}
+          onLayerTouchMove={mockOnLayerTouchMove}
+          onLayerTouchStart={mockOnLayerTouchStart}
+          onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+          renameLayer={mockRenameLayer}
+          selectOnlyLayer={mockSelectOnlyLayer}
+          setLayerVisibility={mockSetLayerVisibility}
+          unLockLayers={mockUnLockLayers}
+        />,
+      );
+    };
+
+    it('is on every desktop row and opens the shared menu on an unselected row', async () => {
+      const { getByRole, getByText, queryByRole } = renderRows(['Layer 2']);
+
+      expect(getByRole('button', { name: 'Actions for layer “Layer 1”' })).toHaveAttribute('aria-haspopup', 'menu');
+      expect(getByRole('button', { name: 'Actions for layer “Layer 2”' })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Actions for layer “Layer 3”' })).toBeInTheDocument();
+
+      const button = getByRole('button', { name: 'Actions for layer “Layer 1”' });
+
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.mouseDown(button);
+      fireEvent.click(button);
+      expect(mockSelectOnlyLayer).toHaveBeenCalledTimes(1);
+      expect(mockSelectOnlyLayer).toHaveBeenLastCalledWith('Layer 1');
+      expect(mockOnLayerClick).not.toHaveBeenCalled();
+      await waitFor(() => expect(getByText('Duplicate Layer')).toBeInTheDocument());
+      expect(button).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.click(getByText('Duplicate Layer'));
+      expect(mockMenuItemClick).toHaveBeenCalledTimes(1);
+      expect(mockOnLayerClick).not.toHaveBeenCalled();
+      expect(queryByRole('button', { expanded: true, name: 'Actions for layer “Layer 1”' })).not.toBeInTheDocument();
+    });
+
+    it('keeps a multi-selection and names the selection count', () => {
+      const { getAllByRole, getByRole } = renderRows(['Layer 1', 'Layer 2']);
+      const buttons = getAllByRole('button', { name: 'Actions for 2 selected layers' });
+
+      expect(buttons).toHaveLength(2);
+
+      const button = buttons[1];
+
+      expect(getByRole('button', { name: 'Actions for layer “Layer 3”' })).toBeInTheDocument();
+      fireEvent.click(button);
+      expect(mockSelectOnlyLayer).not.toHaveBeenCalled();
+      expect(mockOnLayerClick).not.toHaveBeenCalled();
+    });
+
+    it('does not start a row drag from the button', () => {
+      const { getByRole, getByTestId } = renderRows(['Layer 1']);
+
+      fireEvent.mouseDown(getByRole('button', { name: 'Actions for layer “Layer 2”' }));
+      fireEvent.dragStart(getByTestId('Layer 2'));
+      expect(mockOnLayerDragStart).not.toHaveBeenCalled();
+      fireEvent.mouseUp(window);
+      fireEvent.dragStart(getByTestId('Layer 2'));
+      expect(mockOnLayerDragStart).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not shown on mobile', () => {
+      useScreenStore.setState({ isMobile: true });
+
+      const { queryByRole } = renderRows(['Layer 1']);
+
+      expect(queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument();
+    });
   });
 
   describe('processing order hint', () => {
@@ -507,6 +621,8 @@ describe('test LayerList', () => {
           onLayerTouchMove={mockOnLayerTouchMove}
           onLayerTouchStart={mockOnLayerTouchStart}
           onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+          renameLayer={mockRenameLayer}
+          selectOnlyLayer={mockSelectOnlyLayer}
           setLayerVisibility={mockSetLayerVisibility}
           unLockLayers={mockUnLockLayers}
         />,

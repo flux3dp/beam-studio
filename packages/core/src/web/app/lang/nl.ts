@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: 'Snijden',
         layer_engraving: 'Graveren',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'Laag verwijderen',
           dupe: 'Laag dupliceren',
           fullColor: 'Volledige kleur',

@@ -808,6 +808,8 @@ export interface ILang {
         layer_cutting: string;
         layer_engraving: string;
         layers: {
+          actions_for_layer: string;
+          actions_for_layers: string;
           del: string;
           dupe: string;
           fullColor: string;

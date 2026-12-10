@@ -806,6 +806,8 @@ const lang: ILang = {
         layer_cutting: '切る',
         layer_engraving: '彫る',
         layers: {
+          actions_for_layer: 'Actions for layer “%s”',
+          actions_for_layers: 'Actions for %d selected layers',
           del: 'レイヤの削除',
           dupe: 'レイヤーを複製',
           fullColor: 'フルカラー',

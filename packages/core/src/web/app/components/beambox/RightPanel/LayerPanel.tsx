@@ -454,6 +454,8 @@ class LayerPanel extends React.PureComponent<Props, State> {
               onLayerTouchMove={this.onLayerTouchMove}
               onLayerTouchStart={this.onLayerTouchStart}
               onSensorAreaDragEnter={this.onSensorAreaDragEnter}
+              renameLayer={this.renameLayer}
+              selectOnlyLayer={this.selectOnlyLayer}
               setLayerVisibility={this.setLayerVisibility}
               unLockLayers={this.unLockLayers}
             />
