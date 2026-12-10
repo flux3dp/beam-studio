@@ -18,7 +18,7 @@ import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { hasSwiftray, swiftrayClient } from '@core/helpers/api/swiftray-client';
 import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profiles';
 import deviceMaster from '@core/helpers/device-master';
-import { formatCodedMessage } from '@core/helpers/error/formatErrorDetail';
+import { withTextDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
@@ -261,7 +261,7 @@ const fetchTaskCode = async (
       withErrorReportConsent(
         {
           id: 'get-taskcode-error',
-          message: formatCodedMessage('#806', uploadRes.message),
+          message: withTextDetail(i18n.lang.message.task_calculation_failed, uploadRes.message),
           type: AlertConstants.SHOW_POPUP_ERROR,
         },
         { device: null, errorCode: '#806', scene: () => ({ content: svgCanvas.getSvgString(), name: 'output.bvg' }) },
@@ -318,7 +318,7 @@ const fetchTaskCode = async (
             withErrorReportConsent(
               {
                 id: 'get-taskcode-error',
-                message: formatCodedMessage('#806', message),
+                message: withTextDetail(i18n.lang.message.task_calculation_failed, message),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },
               {
@@ -417,7 +417,7 @@ const fetchBeamo24CCalibrationTaskCode = async (limitPosition: string) => {
     Alert.popUp({
       buttonType: AlertConstants.INFO,
       id: 'get-taskcode-error',
-      message: formatCodedMessage('#806', uploadRes.message),
+      message: withTextDetail(i18n.lang.message.calibration_task_failed, uploadRes.message),
       type: AlertConstants.SHOW_POPUP_ERROR,
     });
 
@@ -451,7 +451,7 @@ const fetchBeamo24CCalibrationTaskCode = async (limitPosition: string) => {
         Alert.popUp({
           buttonType: AlertConstants.INFO,
           id: 'get-taskcode-error',
-          message: formatCodedMessage('#806', message),
+          message: withTextDetail(i18n.lang.message.calibration_task_failed, message),
           type: AlertConstants.SHOW_POPUP_ERROR,
         });
         didErrorOccur = true;
@@ -509,7 +509,7 @@ const fetchTransferredFcode = async (gcodeString: string, thumbnail: string) => 
             withErrorReportConsent(
               {
                 id: 'get-taskcode-error',
-                message: formatCodedMessage('#806', message),
+                message: withTextDetail(i18n.lang.message.task_calculation_failed, message),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },
               {
@@ -790,7 +790,11 @@ export default {
       // TODO: handle err message
       Alert.popUp(
         withErrorReportConsent(
-          { id: 'menu-item', message: formatCodedMessage('#807', errMsg), type: AlertConstants.SHOW_POPUP_ERROR },
+          {
+            id: 'menu-item',
+            message: withTextDetail(i18n.lang.message.task_open_failed, errMsg),
+            type: AlertConstants.SHOW_POPUP_ERROR,
+          },
           { device, errorCode: '#807' },
         ),
       );
