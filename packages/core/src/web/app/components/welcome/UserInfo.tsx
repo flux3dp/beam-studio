@@ -40,7 +40,7 @@ const UserInfo = ({ user }: Props): ReactNode => {
           aria-haspopup="dialog"
           aria-label={profileLabel}
           className={styles['user-profile-btn']}
-          onClick={dialogCaller.showFluxCreditDialog}
+          onClick={() => dialogCaller.showFluxCreditDialog()}
           type="button"
         >
           <Flex align="center" gap={16}>

@@ -10,7 +10,7 @@
 //   Account menu -> "Sign In or Sign Up" (Dialog.showLoginDialog, useMenuData.ts / menuActions.ts).
 //   The dialog exposes #email-input, #password-input, a remember-me checkbox and a "Sign In" button.
 // - On success the app opens the FLUX Credit dialog (dialogCaller.showFluxCreditDialog / FluxCredit.tsx)
-//   whose body reads "Signed In ... Email: <email> ... AI Credit: <n> ... Sign Out". This is the
+//   whose body reads "Signed In ... Email: <email> ... AI credits <n> ... Sign Out". This is the
 //   surface that renders the AI Credit value (span[class*="FluxCredit-module__ai-credit"]). Login also
 //   persists the session via a same-site cookie (axios withCredentials) plus localStorage
 //   `keep-flux-id-login`, and app init calls getInfo() so a reload restores the logged-in user.
@@ -116,8 +116,8 @@ describe('FLUX ID login', { testIsolation: false }, () => {
     cy.get('input#password-input').should('be.visible').clear().type(password, { log: false });
     cy.get('.ant-modal-content').contains('button', 'Sign In').click({ force: true });
 
-    // On success the FLUX Credit dialog appears with the "AI Credit" value — proves login succeeded.
-    cy.contains('.ant-modal-content', 'AI Credit', { timeout: 20000 }).should('exist');
+    // On success the FLUX Credit dialog appears with the "AI credits" value — proves login succeeded.
+    cy.contains('.ant-modal-content', 'AI credits', { timeout: 20000 }).should('exist');
   });
 
   after(() => {

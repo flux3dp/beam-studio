@@ -92,6 +92,7 @@ export interface ILang {
         config_message: string;
         generation_failed: string;
         import_failed: string;
+        import_failed_detail: string;
         insufficient_credits: string;
         insufficient_credits_detail: string;
         invalid_parameters: string;
@@ -105,12 +106,14 @@ export interface ILang {
         unknown: string;
       };
       form: {
+        balance_unavailable: string;
         count: string;
         credit_required: string;
         editor: string;
         generate: string;
         laser_friendly: string;
         laser_friendly_hint: string;
+        sign_in_to_generate: string;
       };
       header: {
         history_tooltip: string;
@@ -168,7 +171,6 @@ export interface ILang {
         description_or_image_required: string;
         field_exceeds_max_length: string;
         field_required: string;
-        login_required: string;
         max_images: string;
       };
     };
@@ -478,6 +480,8 @@ export interface ILang {
         buy_link: string;
         insufficient_credit: string;
         insufficient_credit_msg: string;
+        purchase_page_browser: string;
+        purchase_page_tab: string;
         relogin_to_use: string;
       };
       auto_feeder_origin: string;
@@ -1552,7 +1556,9 @@ export interface ILang {
       access_plus_feature_1: string;
       access_plus_feature_2: string;
       access_plus_feature_note: string;
+      ai_credit_label: string;
       ai_credit_tooltip: string;
+      credit_help: string;
       explore_plans: string;
       features: {
         ai_bg_removal: string;
@@ -1561,6 +1567,7 @@ export interface ILang {
         monotype: string;
         my_cloud: string;
       };
+      flux_credit_label: string;
       flux_credit_tooltip: string;
       get_addon: string;
       goto_member_center: string;

@@ -53,7 +53,9 @@ const AiGenerate = memo(() => {
     isFetching,
     refetch,
   } = useAiConfigQuery();
-  const { isGenerateDisabled, onGenerate, showFooter } = useAiGenerateEffects({ scrollTarget: contentRef.current });
+  const { generateButtonRef, isGenerateDisabled, onGenerate, onSignIn, showFooter } = useAiGenerateEffects({
+    scrollTarget: contentRef.current,
+  });
   const style = getStyleConfig(styleId, aiStyles);
 
   useFocusScope(containerRef);
@@ -149,9 +151,11 @@ const AiGenerate = memo(() => {
         {showFooter && (
           <StickyFooter
             buyLink={lang.beambox.popup.ai_credit.buy_link}
+            generateButtonRef={generateButtonRef}
             isDisabled={isGenerateDisabled}
             maxImages={maxImages}
             onGenerate={onGenerate}
+            onSignIn={onSignIn}
             user={user}
           />
         )}

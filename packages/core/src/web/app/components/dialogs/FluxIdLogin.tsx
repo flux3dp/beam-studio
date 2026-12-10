@@ -91,7 +91,7 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
       onClose();
 
       if (!silent) {
-        dialogCaller.showFluxCreditDialog();
+        dialogCaller.showFluxCreditDialog('signed-in');
       }
     }
   };

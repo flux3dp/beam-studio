@@ -1,4 +1,4 @@
-import React, { memo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { ReloadOutlined, RightOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider, Switch } from 'antd';
@@ -106,8 +106,29 @@ const MobileAiGenerate = memo(() => {
     isFetching,
     refetch,
   } = useAiConfigQuery();
-  const { isGenerateDisabled, onGenerate, showFooter } = useAiGenerateEffects({ scrollTarget: panelHandle });
+  const { generateButtonRef, isGenerateDisabled, onGenerate, onSignIn, showFooter } = useAiGenerateEffects({
+    scrollTarget: panelHandle,
+  });
   const style = getStyleConfig(styleId, aiStyles);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [footerElement, setFooterElement] = useState<HTMLDivElement | null>(null);
+  const [footerHeight, setFooterHeight] = useState<null | number>(null);
+
+  // The fixed footer's height depends on the sign-in state and the translation, so the form
+  // reserves what it actually renders to keep the last control scrollable above it
+  useEffect(() => {
+    if (!footerElement || typeof ResizeObserver === 'undefined') return undefined;
+
+    const observer = new ResizeObserver(() => setFooterHeight(footerElement.offsetHeight));
+
+    observer.observe(footerElement);
+
+    return () => observer.disconnect();
+  }, [footerElement]);
+
+  const focusSelectedTab = useCallback(() => {
+    headerRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  }, []);
   const closeSelector = () => setActiveSelector('none');
 
   const handleTabChange = (key: string) => {
@@ -124,13 +145,16 @@ const MobileAiGenerate = memo(() => {
     if (showHistory) {
       return (
         <div className={styles.content}>
-          <ImageHistory />
+          <ImageHistory onSignedIn={focusSelectedTab} />
         </div>
       );
     }
 
     return (
-      <div className={classNames(styles.content, styles['with-footer'])}>
+      <div
+        className={classNames(styles.content, styles['with-footer'])}
+        style={footerHeight ? { paddingBottom: footerHeight + 32 } : undefined}
+      >
         {/* Style Selection */}
         <div className={styles.section}>
           <div className={styles['section-header']}>
@@ -211,7 +235,7 @@ const MobileAiGenerate = memo(() => {
         anchors={anchors}
         className={styles.panel}
         fixedContent={
-          <div className={styles.header}>
+          <div className={styles.header} ref={headerRef}>
             <Tabs
               activeKey={showHistory ? 'history' : 'editor'}
               activeLineMode="full"
@@ -234,9 +258,12 @@ const MobileAiGenerate = memo(() => {
           <StickyFooter
             buyLink={lang.beambox.popup.ai_credit.buy_link}
             className={styles.footer}
+            generateButtonRef={generateButtonRef}
             isDisabled={isGenerateDisabled}
             maxImages={maxImages}
             onGenerate={onGenerate}
+            onSignIn={onSignIn}
+            ref={setFooterElement}
             user={user}
           />
         )}

@@ -16,8 +16,10 @@
 
 .credits-info {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 4px 12px;
   padding: 0 4px;
 }
 
@@ -26,22 +28,55 @@
   color: $text-secondary;
 }
 
+.sign-up-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: $text-secondary;
+  overflow-wrap: anywhere;
+}
+
+// numbers never break across lines
+.number {
+  white-space: nowrap;
+}
+
 .credits-balance {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  font-size: 13px;
+  color: $text-secondary;
 
-  svg {
+  .credit-icon {
+    display: inline-flex;
+    flex-shrink: 0;
     font-size: 16px;
     color: $ai-credit-icon;
   }
+
   .ai-credit {
     font-size: 14px;
     font-weight: 500;
+    white-space: nowrap;
     color: $text-primary;
   }
 
-  &:hover {
-    cursor: pointer;
+  .external-icon {
+    flex-shrink: 0;
+    font-size: 12px;
   }
+
+  &:hover,
+  &:focus-visible {
+    color: $primary-blue;
+  }
+}
+
+.balance-unavailable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: $text-secondary;
 }

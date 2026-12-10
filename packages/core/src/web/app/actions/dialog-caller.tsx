@@ -11,7 +11,7 @@ import ChangeLog from '@core/app/components/dialogs/ChangeLog';
 import CodeGenerator from '@core/app/components/dialogs/CodeGenerator';
 import DeviceSelector from '@core/app/components/dialogs/DeviceSelector';
 import DocumentSettings from '@core/app/components/dialogs/DocumentSettings';
-import FluxCredit from '@core/app/components/dialogs/FluxCredit';
+import FluxCredit, { type FluxCreditReason } from '@core/app/components/dialogs/FluxCredit';
 import FluxIdLogin from '@core/app/components/dialogs/FluxIdLogin';
 import FluxPlusWarning from '@core/app/components/dialogs/FluxPlusWarning';
 import CropPanel from '@core/app/components/dialogs/image/CropPanel';
@@ -438,10 +438,13 @@ export default {
         />,
       );
     }),
-  showFluxCreditDialog: (): void => {
+  showFluxCreditDialog: (reason: FluxCreditReason = 'account'): void => {
     if (isIdExist('flux-id-credit')) {
       return;
     }
+
+    // The dialog is unmounted when it closes, so it cannot hand focus back by itself
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     forceLoginWrapper(async () => {
       await getInfo({ silent: true });
@@ -450,7 +453,17 @@ export default {
         return;
       }
 
-      addDialogComponent('flux-id-credit', <FluxCredit onClose={() => popDialogById('flux-id-credit')} />);
+      addDialogComponent(
+        'flux-id-credit',
+        <FluxCredit
+          onClose={() => {
+            popDialogById('flux-id-credit');
+
+            if (opener?.isConnected) opener.focus();
+          }}
+          reason={reason}
+        />,
+      );
     }, true);
   },
   showGoogleFontsPanel: (onFontSelect: (fontFamily: string) => void): void => {

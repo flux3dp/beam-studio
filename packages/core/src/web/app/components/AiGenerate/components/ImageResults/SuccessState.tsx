@@ -1,3 +1,5 @@
+import React from 'react';
+
 import { Alert } from 'antd';
 
 import useI18n from '@core/helpers/useI18n';

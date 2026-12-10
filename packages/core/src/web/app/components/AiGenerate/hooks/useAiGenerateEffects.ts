@@ -5,11 +5,14 @@
  * It provides:
  * - Side effects (scroll handling, style initialization)
  * - Computed values (showFooter)
- * - Actions (onGenerate)
+ * - Actions (onGenerate, onSignIn)
  */
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { funnel } from 'remeda';
+
+import dialogCaller from '@core/app/actions/dialog-caller';
+import { getCurrentUser } from '@core/helpers/api/flux-id';
 
 import { GENERATE_BUTTON_COOLDOWN_MS } from '../constants';
 import { useAiGenerateStore } from '../useAiGenerateStore';
@@ -87,5 +90,18 @@ export const useAiGenerateEffects = ({ scrollTarget }: UseAiGenerateEffectsOptio
 
   const onGenerate = useCallback(() => throttledGenerate.call(), [throttledGenerate]);
 
-  return { isGenerateDisabled, onGenerate, showFooter };
+  const generateButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Signed out, the footer button only opens sign-in: no validation, no generation. Spending
+  // credits always needs a fresh press of Generate after signing in.
+  const onSignIn = useCallback(() => {
+    dialogCaller.showLoginDialog(() => {
+      if (!getCurrentUser()) return;
+
+      // Wait for the footer to re-render as Generate before moving focus to it
+      requestAnimationFrame(() => generateButtonRef.current?.focus());
+    }, true);
+  }, []);
+
+  return { generateButtonRef, isGenerateDisabled, onGenerate, onSignIn, showFooter };
 };

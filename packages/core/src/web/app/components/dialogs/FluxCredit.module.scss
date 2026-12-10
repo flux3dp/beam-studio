@@ -41,9 +41,33 @@
     }
     .email {
       font-weight: 400;
+      overflow-wrap: anywhere;
     }
     .credit-container {
-      cursor: pointer;
+      flex-wrap: nowrap;
+    }
+    .help-button {
+      flex-shrink: 0;
+    }
+    .credit-link {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 4px;
+      color: inherit;
+
+      &:hover,
+      &:focus-visible {
+        color: inherit;
+        text-decoration: underline;
+      }
+    }
+    .credit-icon {
+      display: inline-flex;
+      font-size: 24px;
+    }
+    .external-icon {
+      font-size: 14px;
     }
     .flux-credit {
       color: #ffab00;
@@ -54,10 +78,6 @@
       color: #2b97e8;
       font-size: 20px;
       font-weight: 700;
-    }
-    div > svg {
-      // exclude antd icon
-      font-size: 24px;
     }
   }
 

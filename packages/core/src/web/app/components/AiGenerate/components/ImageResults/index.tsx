@@ -2,6 +2,8 @@ import React, { memo, useCallback, useState } from 'react';
 
 import { match } from 'ts-pattern';
 
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { isMobile } from '@core/app/stores/screenStore';
 import { importAiImage } from '@core/app/svgedit/operations/import/importAiImage';
 import useI18n from '@core/helpers/useI18n';
 
@@ -22,18 +24,30 @@ const ImageResults = memo(({ errorMessage, generatedImages, generationStatus }: 
   const [importingUrl, setImportingUrl] = useState<null | string>(null);
   const [importError, setImportError] = useState<null | string>(null);
 
-  const handleImport = useCallback(async (imageUrl: string) => {
-    setImportingUrl(imageUrl);
-    setImportError(null);
+  const handleImport = useCallback(
+    async (imageUrl: string) => {
+      setImportingUrl(imageUrl);
+      setImportError(null);
 
-    try {
-      await importAiImage(imageUrl);
-    } catch (error) {
-      setImportError(error instanceof Error ? error.message : 'Failed to import image');
-    } finally {
-      setImportingUrl(null);
-    }
-  }, []);
+      try {
+        await importAiImage(imageUrl);
+      } catch (error) {
+        console.error('Failed to import AI image:', error);
+
+        const detail = t.error.import_failed_detail;
+
+        setImportError(detail);
+
+        // A mobile tap imports and closes the drawer, so the in-drawer Alert would not be seen
+        if (isMobile()) {
+          MessageCaller.openMessage({ content: detail, key: 'ai-import-failed', level: MessageLevel.ERROR });
+        }
+      } finally {
+        setImportingUrl(null);
+      }
+    },
+    [t],
+  );
 
   if (generationStatus === 'idle') return null;
 
