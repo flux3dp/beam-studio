@@ -1,5 +1,6 @@
 import type { Flux101Storage } from '@core/app/components/dialogs/Flux101/progress';
 import type { PncOffset } from '@core/app/components/dialogs/PrintAndCut/calibration/offsetStore';
+import type { MarkBase } from '@core/app/components/dialogs/PrintAndCut/utils/markBase';
 import type { ColorConfig } from '@core/app/constants/color-constants';
 import type { History } from '@core/app/contexts/ElementPanelContext';
 import type { IRecord as AnnouncementRecord } from '@core/helpers/announcement-helper';
@@ -70,6 +71,7 @@ export interface Storage {
   'maintenance-records': Record<string, MachineMaintenanceRecord>;
   'new-user': boolean;
   notification: boolean;
+  'pnc-mark-base'?: MarkBase;
   'pnc-offset-store': Record<string, PncOffset>;
   'poke-ip-addr': string;
   /** For version > 2.3.9, replace 'customizedLaserConfigs' & 'defaultLaserConfigsInUse' */

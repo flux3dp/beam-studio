@@ -2580,6 +2580,8 @@ const lang: ILang = {
     grid_columns: 'Columnas',
     grid_rows: 'Filas',
     grid_spacing: 'Espaciado (mm)',
+    mark_base: 'Fondo bajo las marcas',
+    mark_base_low_contrast: 'El fondo es oscuro: es posible que la cámara no encuentre las marcas negras. Elija un color más claro.',
     no_content: 'No hay contenido en las capas de impresión UV. Añade tu diseño a una capa de impresión UV antes de usar Imprimir y cortar.',
     no_layer_with_path: 'Ninguna capa láser contiene una trayectoria vectorial. Prepara una capa láser con la trayectoria de corte para usarla como contorno.',
     no_uv_layer: 'No se encontró ninguna capa de impresión UV. Cambia el módulo de tu capa de diseño a «Impresión UV» para usar Imprimir y cortar.',
@@ -2606,7 +2608,6 @@ const lang: ILang = {
     title: 'Imprimir y cortar',
     use_layer_as_cut_path: 'Usar capa',
     uv_print_file_disabled: 'Imprimir y cortar imprime el contenido de las capas de impresión UV. Activa «Habilitar archivo de impresión UV» en las preferencias y añade tu diseño a una capa de impresión UV.',
-    white_mark_base: 'Fondo blanco bajo las marcas',
   },
   promark_connection_test: {
     description: 'El sistema ejecutará una operación de luz roja durante unos 2 min para comprobar si la conexión es estable.',

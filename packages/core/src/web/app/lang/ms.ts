@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Lajur',
     grid_rows: 'Baris',
     grid_spacing: 'Jarak (mm)',
+    mark_base: 'Latar belakang di bawah tanda',
+    mark_base_low_contrast: 'Latar belakang gelap: kamera mungkin tidak dapat mengesan tanda hitam di atasnya. Pilih warna yang lebih cerah.',
     no_content: 'Tiada kandungan pada lapisan Cetakan UV. Sila tambah reka bentuk anda ke lapisan Cetakan UV sebelum menggunakan Cetak dan Potong.',
     no_layer_with_path: 'Tiada lapisan laser yang mengandungi laluan vektor. Sediakan lapisan laser dengan laluan potong untuk menggunakannya sebagai kontur.',
     no_uv_layer: 'Tiada lapisan Cetakan UV dijumpai. Sila tukar modul lapisan reka bentuk anda kepada "Cetakan UV" untuk menggunakan Cetak dan Potong.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Cetak dan Potong',
     use_layer_as_cut_path: 'Guna lapisan',
     uv_print_file_disabled: 'Cetak dan Potong mencetak kandungan lapisan Cetakan UV. Sila aktifkan "Benarkan Fail Cetakan UV" dalam Keutamaan, kemudian tambah reka bentuk anda ke lapisan Cetakan UV.',
-    white_mark_base: 'Latar belakang putih di bawah tanda',
   },
   promark_connection_test: {
     description: 'Sistem akan menjalankan operasi cahaya merah selama kira-kira dua minit untuk memeriksa kestabilan sambungan.',
