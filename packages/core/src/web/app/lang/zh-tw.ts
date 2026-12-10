@@ -1526,7 +1526,7 @@ const lang: ILang = {
   },
   compatibility_toolbar: {
     align_selection: '對齊基準：選取範圍',
-    align_workarea: '對齊基準：工作區',
+    align_workarea: '對齊基準：工作範圍',
     arrange_buttons: '排列按鈕',
     arrange_selection: '排列選取物件',
     download: '下載 .beam 檔',
