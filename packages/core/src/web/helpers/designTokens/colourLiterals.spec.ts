@@ -78,16 +78,14 @@ describe('colour literal check', () => {
         'canvas/a.ts': 2,
         'ui/z.scss': 1,
       });
+
       // scan order is not path order
       const scanned = Object.fromEntries([
         ['ui/z.scss', 1],
         ['canvas/a.ts', 2],
       ]);
 
-      expect(Object.keys(recordAllowances(scanned, rules))).toEqual([
-        'canvas/a.ts',
-        'ui/z.scss',
-      ]);
+      expect(Object.keys(recordAllowances(scanned, rules))).toEqual(['canvas/a.ts', 'ui/z.scss']);
     });
 
     test('summarises files and literals per category', () => {
