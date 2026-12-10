@@ -2,6 +2,7 @@ import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
 import i18n from '@core/helpers/i18n';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -112,9 +113,12 @@ export const removeSymbolsOnLayers = (layerNames: string[], batchCmd: IBatchComm
 
 export type MoveInstanceChoice = 'cancel' | 'rewrite' | 'stay';
 
-/** Asks what moving instances to `destLayer` means (docs/prd/symbol.md §5.11 C) */
+/** Asks what moving instances to `destLayer` means (docs/prd/symbol.md §5.11 C); the preference may answer it */
 export const askMoveInstances = (destLayer: string): Promise<MoveInstanceChoice> => {
   const t = i18n.lang.symbol;
+  const preference = useGlobalPreferenceStore.getState()['symbol-move-layer'] ?? 'ask';
+
+  if (preference !== 'ask') return Promise.resolve(preference);
 
   return new Promise((resolve) => {
     alertCaller.popUp({

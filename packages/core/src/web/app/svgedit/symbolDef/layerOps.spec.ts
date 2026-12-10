@@ -8,6 +8,7 @@ jest.mock('./unlinkSymbol', () => ({
   unlinkInstanceGroup: (...args: any[]) => mockUnlinkInstanceGroup(...args),
 }));
 
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
 
 import {
@@ -99,6 +100,17 @@ describe('symbol layer operations', () => {
     await expect(askMoveInstances('Engrave')).resolves.toBe('stay');
     mockPopUp.mockImplementationOnce(({ onClose }) => onClose());
     await expect(askMoveInstances('Engrave')).resolves.toBe('cancel');
+  });
+
+  test('askMoveInstances takes a fixed preference without asking', async () => {
+    useGlobalPreferenceStore.setState({ 'symbol-move-layer': 'stay' });
+    await expect(askMoveInstances('Engrave')).resolves.toBe('stay');
+    expect(mockPopUp).not.toHaveBeenCalled();
+
+    useGlobalPreferenceStore.setState({ 'symbol-move-layer': 'ask' });
+    mockPopUp.mockImplementationOnce(({ callbacks }) => callbacks[0]());
+    await expect(askMoveInstances('Engrave')).resolves.toBe('rewrite');
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
   });
 
   test('rewriteSymbolLayer moves the definition and returns all its instances', () => {

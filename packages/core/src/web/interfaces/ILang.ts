@@ -2854,6 +2854,7 @@ export interface ILang {
       path: string;
       performance: string;
       privacy: string;
+      symbol: string;
       text: string;
       text_to_path: string;
       update: string;
@@ -3069,6 +3070,10 @@ export interface ILang {
     no_match: string;
     no_symbols: string;
     no_symbols_to_export: string;
+    preference_always_ask: string;
+    preference_layer_conflict: string;
+    preference_move_layer: string;
+    preference_name_conflict: string;
     rename: string;
     replace: string;
     search: string;

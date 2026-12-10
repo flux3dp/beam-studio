@@ -2,6 +2,7 @@ import { sprintf } from 'sprintf-js';
 import { v4 as uuid } from 'uuid';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import findDefs from '@core/app/svgedit/utils/findDef';
@@ -14,8 +15,8 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
-import { getUniqueSymbolName } from '../convertToSymbol';
 import { SymbolAttr } from '../constants';
+import { getUniqueSymbolName } from '../convertToSymbol';
 import { getDefLayerGroups, getSymbolDefs, getSymbolName } from '../getters';
 import { redefineSymbol } from '../redefine';
 
@@ -29,11 +30,14 @@ getSVGAsync(({ Canvas }) => {
 });
 
 export type NameConflictChoice = 'cancel' | 'keep' | 'replace';
-export type LayerConflictChoice = 'canvas' | 'cancel' | 'symbol';
+export type LayerConflictChoice = 'cancel' | 'canvas' | 'symbol';
 
-/** docs/prd/symbol.md §5.11 B: the file already has a symbol of the same name */
+/** docs/prd/symbol.md §5.11 B: the file already has a symbol of the same name; the preference may answer it */
 export const askNameConflict = (name: string): Promise<NameConflictChoice> => {
   const t = i18n.lang.symbol;
+  const preference = useGlobalPreferenceStore.getState()['symbol-name-conflict'] ?? 'ask';
+
+  if (preference !== 'ask') return Promise.resolve(preference);
 
   return new Promise((resolve) => {
     alertCaller.popUp({
@@ -47,9 +51,12 @@ export const askNameConflict = (name: string): Promise<NameConflictChoice> => {
   });
 };
 
-/** docs/prd/symbol.md §5.11 A: the canvas already has a layer of the same name */
+/** docs/prd/symbol.md §5.11 A: the canvas already has a layer of the same name; the preference may answer it */
 export const askLayerConflict = (layerName: string): Promise<LayerConflictChoice> => {
   const t = i18n.lang.symbol;
+  const preference = useGlobalPreferenceStore.getState()['symbol-layer-conflict'] ?? 'ask';
+
+  if (preference !== 'ask') return Promise.resolve(preference);
 
   return new Promise((resolve) => {
     alertCaller.popUp({
@@ -206,7 +213,9 @@ export const addSymbolFileToDocument = async (
     } else if (create) {
       layerNames.set(from, createLayerFrom(to, fileLayers.get(from), batchCmd));
       madeLayers = true;
-    } else layerNames.set(from, to);
+    } else {
+      layerNames.set(from, to);
+    }
   });
 
   // layers of another machine: the modules and presets are fixed the way an opened file's are
