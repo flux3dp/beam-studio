@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: '机器正被使用中，是否要终止现在任务？',
     device_not_found: {
       caption: '找不到默认机器',
-      message: '#812 请确认机器的 Wi-Fi 指示灯',
+      message: '#812 请确认默认机器的 Wi-Fi 指示灯，或取消设置默认机器',
     },
     disconnected: '连接不稳，请确认机器连接状况并稍后再试一次',
     endingLineCheckMode: '正在结束可靠传输模式...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 无法开始工作，如果持续发生，请附上错误回报，与我们联系:\n',
     unavailableWorkarea: '#804 目前设定的工作范围超过目标机器的工作范围。请确认选择的机器型号，或从 编辑 > 文件设定 更改工作范围。',
     unknown_device: '#826 无法与机器创建连接，请确认 USB 有连接于机器',
-    unknown_error: '#821 发生未预期的错误，无法与机器建立连接。请重试；若问题持续出现，请联系 FLUX 客服。',
+    unknown_error: '#821 发生未预期的错误，无法与机器建立连接。请重试；若问题持续出现，请点击“错误回报”并将文件提供给 FLUX 客服。',
     unsupport_osx_version: '目前系统版本 MacOS X %s 较旧，部分功能可能无法使用，请更新到 macOS 13+。',
     unsupport_win_version: '目前系统版本 %s 较旧，部分功能可能无法使用，请更新到最新版。',
     unsupported_example_file: '所选示例文件不受当前工作区支持。',

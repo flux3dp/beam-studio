@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: 'Přístroj je momentálně využíván, chcete zrušit současnou úlohu?',
     device_not_found: {
       caption: 'Výchozí přístroj nenalezen',
-      message: '#812 Zkontrolujte prosím indikátor Wi-Fi svého přístroje',
+      message: '#812 Zkontrolujte indikátor Wi-Fi výchozího přístroje nebo nastavení výchozího přístroje zrušte',
     },
     disconnected: 'Připojení nestále, zkontrolujte prosím nastavení zařízení a zkuste to později.',
     endingLineCheckMode: 'Ukončuji mód kontroly linek...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 Nepodařilo se zahájit úlohu. Zkuste to prosím znovu. Pokud se to bude opakovat, nahlaste prosím chybu:\n',
     unavailableWorkarea: '#804 Současná pracovní oblast přesahuje pracovní oblast tohoto přístroje. Zkontrolujte prosím pracovní oblast vybraného přístroje nebo vyberte pracovní oblast z Upravit > Nastavení dokumentu.',
     unknown_device: '#826 Nepodařilo se připojit k přístroji. Ujistěte se prosím, že je USB připojen k přístroji.',
-    unknown_error: '#821 Kvůli neočekávané chybě se nepodařilo připojit ke stroji. Zkuste to prosím znovu. Pokud problém přetrvává, kontaktujte podporu FLUX.',
+    unknown_error: '#821 Kvůli neočekávané chybě se nepodařilo připojit ke stroji. Zkuste to prosím znovu. Pokud problém přetrvává, klikněte na „Nahlásit chybu“ a soubor pošlete podpoře FLUX.',
     unsupport_osx_version: 'Současná verze macOS %s nemusí podporovat některé funkce. Aktualizujte prosím na macOS 13+.',
     unsupport_win_version: 'Současná verze operačního systému %s nemusí podporovat některé funkce. Aktualizujte prosím na nejaktuálnější verzi.',
     unsupported_example_file: 'Vybraný ukázkový soubor není podporován současnou pracovní oblastí.',

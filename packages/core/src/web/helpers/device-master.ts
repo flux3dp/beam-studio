@@ -28,6 +28,7 @@ import type {
   RotationParameters3D,
   RotationParameters3DGhostApi,
 } from '@core/interfaces/FisheyePreview';
+import type { IAlert } from '@core/interfaces/IAlert';
 import type { TPromarkFramingOpt } from '@core/interfaces/IControlSocket';
 import type IControlSocket from '@core/interfaces/IControlSocket';
 import type {
@@ -50,6 +51,7 @@ import { showBb2FirmwareWarning } from './device/bb2FirmwareWarning';
 import { applyDocumentLensProfile, isJobInProgress } from './device/promark/apply-lens-profile';
 import { getPromarkInfo } from './device/promark/promark-info';
 import i18n from './i18n';
+import OutputError from './output-error';
 import VersionChecker from './version-checker';
 
 /**
@@ -621,6 +623,7 @@ class DeviceMaster {
     const errCaption = '';
     const t = i18n.lang.message;
     let errMessage = t.unknown_error;
+    let isUnexpected = false;
 
     switch (errorCode) {
       case ConnectionError.TIMEOUT:
@@ -642,15 +645,22 @@ class DeviceMaster {
         break;
       default:
         errMessage = `${t.unknown_error} (${errorCode})`;
+        isUnexpected = true;
     }
 
     const alertDevice = device ?? this.discoveredDevices.find((d) => d.uuid === uuid);
-    const alert = {
+    const alert: IAlert = {
       caption: errCaption,
       device: alertDevice,
       id: 'connection-error',
       message: errMessage,
       type: AlertConstants.SHOW_POPUP_ERROR,
+      // #821 asks for a bug report. The button is here because the web Help menu has no such item
+      ...(isUnexpected && {
+        buttonLabels: [i18n.lang.alert.ok, i18n.lang.topbar.menu.bug_report],
+        callbacks: [() => {}, () => void OutputError.downloadErrorLog()],
+        primaryButtonIndex: 0,
+      }),
     };
 
     Alert.popById('connection-error');

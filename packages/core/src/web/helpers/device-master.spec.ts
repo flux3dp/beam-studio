@@ -1,11 +1,17 @@
+import { ConnectionError } from '@core/app/constants/connection-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 
-jest.mock('@core/app/actions/alert-caller', () => ({}));
+const mockPopUp = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popById: jest.fn(),
+  popUp: (...args: unknown[]) => mockPopUp(...args),
+}));
 jest.mock('@core/app/actions/dialog-caller', () => ({}));
 jest.mock('@core/app/actions/progress-caller', () => ({}));
 jest.mock('@core/helpers/api/machine-linking', () => ({}));
 jest.mock('@core/helpers/check-software', () => ({}));
-jest.mock('@core/helpers/error-report/consent', () => ({}));
+jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (alert: unknown) => alert }));
 jest.mock('./api/camera', () => ({}));
 jest.mock('./api/discover', () => ({ discoverManager: { register: jest.fn() } }));
 jest.mock('./api/swiftray-client', () => ({}));
@@ -29,6 +35,10 @@ jest.mock('./device/promark/promark-data-store', () => ({}));
 // LaserType.UV
 jest.mock('./device/promark/promark-info', () => ({ getPromarkInfo: () => ({ laserType: 2, watt: 5 }) }));
 jest.mock('./version-checker', () => () => ({ meetRequirement: () => false }));
+
+const mockDownloadErrorLog = jest.fn();
+
+jest.mock('./output-error', () => ({ downloadErrorLog: () => mockDownloadErrorLog() }));
 
 const mockAddFcodeMetadata = jest.fn();
 
@@ -278,6 +288,35 @@ describe('deviceMaster log downloads share the control queue', () => {
       expect(jest.getTimerCount()).toBe(0);
     },
   );
+});
+
+describe('deviceMaster.popConnectionError', () => {
+  beforeEach(() => {
+    mockPopUp.mockClear();
+    mockDownloadErrorLog.mockClear();
+  });
+
+  it('offers the bug report when the error is unexpected (#821)', () => {
+    deviceMaster.popConnectionError('uuid', ConnectionError.UPDATE_SERIAL_FAILED);
+
+    const alert = mockPopUp.mock.calls[0][0];
+
+    expect(alert.message).toBe(`${i18n.lang.message.unknown_error} (UPDATE_SERIAL_FAILED)`);
+    expect(alert.buttonLabels).toEqual([i18n.lang.alert.ok, i18n.lang.topbar.menu.bug_report]);
+    expect(alert.primaryButtonIndex).toBe(0);
+
+    alert.callbacks[1]();
+    expect(mockDownloadErrorLog).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the single OK button for an error with its own message', () => {
+    deviceMaster.popConnectionError('uuid', ConnectionError.TIMEOUT);
+
+    const alert = mockPopUp.mock.calls[0][0];
+
+    expect(alert.message).toBe(i18n.lang.message.connectionTimeout);
+    expect(alert.buttonLabels).toBeUndefined();
+  });
 });
 
 describe('deviceMaster.takeOnePicture', () => {

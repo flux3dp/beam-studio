@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: 'Máy đang được sử dụng, bạn có muốn hủy tác vụ hiện tại không?',
     device_not_found: {
       caption: 'Không tìm thấy máy mặc định',
-      message: '#812 Vui lòng kiểm tra đèn báo Wi-Fi của máy',
+      message: '#812 Vui lòng kiểm tra đèn báo Wi-Fi của máy mặc định, hoặc bỏ thiết lập máy mặc định',
     },
     disconnected: 'Kết nối không ổn định, vui lòng kiểm tra kết nối thiết bị và thử lại sau',
     endingLineCheckMode: 'Đang thoát chế độ kiểm tra đường...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 Không thể bắt đầu tác vụ. Vui lòng thử lại. Nếu điều này xảy ra lại, vui lòng liên hệ với chúng tôi để báo cáo lỗi:',
     unavailableWorkarea: '#804 Khu vực làm việc hiện tại vượt quá khu vực làm việc của máy này. Vui lòng kiểm tra khu vực làm việc của máy đã chọn hoặc đặt lại khu vực làm việc.',
     unknown_device: '#826 Không thể kết nối với máy, vui lòng đảm bảo USB được cắm vào máy',
-    unknown_error: '#821 Không thể kết nối với máy do lỗi không mong muốn. Vui lòng thử lại. Nếu sự cố vẫn tiếp diễn, hãy liên hệ bộ phận hỗ trợ của FLUX.',
+    unknown_error: '#821 Không thể kết nối với máy do lỗi không mong muốn. Vui lòng thử lại. Nếu sự cố vẫn tiếp diễn, hãy nhấp vào "Báo cáo lỗi" và gửi tệp cho bộ phận hỗ trợ của FLUX.',
     unsupport_osx_version: 'Phiên bản macOS %s có thể không hỗ trợ một số chức năng. Vui lòng nâng cấp lên macOS 13+.',
     unsupport_win_version: 'Phiên bản HĐH %s có thể không hỗ trợ một số chức năng. Vui lòng nâng cấp lên phiên bản mới nhất.',
     unsupported_example_file: 'Tệp ví dụ đã chọn không được hỗ trợ bởi khu vực làm việc hiện tại.',

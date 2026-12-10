@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: '기계가 사용 중입니다. 현재 작업을 중단하시겠습니까?',
     device_not_found: {
       caption: '기본 기기를 찾을 수 없습니다',
-      message: '#812 기기의 Wi-Fi 표시기를 확인해주세요.',
+      message: '#812 기본 기기의 Wi-Fi 표시기를 확인하거나 기본 기기 설정을 해제해 주세요.',
     },
     disconnected: '연결이 불안정합니다. 기기 연결을 확인하고 나중에 다시 시도해주세요.',
     endingLineCheckMode: '라인 체크 모드에서 빠져나옵니다...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 작업을 시작할 수 없습니다. 다시 시도해주세요. 이 오류가 계속 발생하면 버그 보고서를 제출해주세요:\n',
     unavailableWorkarea: '#804 현재 작업 영역이 이 기계의 작업 영역을 초과합니다. 선택한 기계의 작업 영역을 확인하거나 편집 > 문서 설정에서 작업 영역을 설정해주세요.',
     unknown_device: '#826 기계에 연결할 수 없습니다. USB가 기계에 연결되어 있는지 확인해주세요.',
-    unknown_error: '#821 예기치 않은 오류로 인해 기기에 연결할 수 없습니다. 다시 시도해 주세요. 문제가 계속되면 FLUX 지원팀에 문의해 주세요.',
+    unknown_error: '#821 예기치 않은 오류로 인해 기기에 연결할 수 없습니다. 다시 시도해 주세요. 문제가 계속되면 "버그 신고"를 클릭하고 파일을 FLUX 지원팀에 보내 주세요.',
     unsupport_osx_version: '현재 macOS 버전 %s은(는) 일부 기능을 지원하지 않을 수 있습니다. macOS 13+로 업데이트해 주세요.',
     unsupport_win_version: '현재 OS 버전 %s에서는 일부 기능을 지원하지 않을 수 있습니다. 최신 버전으로 업데이트해주세요.',
     unsupported_example_file: '선택한 예제 파일은 현재 작업 영역에서 지원되지 않습니다.',

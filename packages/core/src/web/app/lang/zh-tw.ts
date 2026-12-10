@@ -2385,7 +2385,7 @@ const lang: ILang = {
     device_is_used: '機器正在使用中，要停止目前的工作嗎？',
     device_not_found: {
       caption: '找不到預設機器',
-      message: '#812 請確認機器的 Wi-Fi 指示燈',
+      message: '#812 請確認預設機器的 Wi-Fi 指示燈，或取消設定預設機器',
     },
     disconnected: '連線不穩，請確認機器連線狀況並稍後再試一次',
     endingLineCheckMode: '正在結束可靠傳輸模式…',
@@ -2435,7 +2435,7 @@ const lang: ILang = {
     unable_to_start: '#830 無法開始工作，如果持續發生，請附上錯誤回報，與我們聯絡：<br/>',
     unavailableWorkarea: '#804 目前設定的工作範圍超過目標機器的工作範圍。請確認選擇的機器型號，或從「編輯」>「文件設定」更改工作範圍。',
     unknown_device: '#826 無法與機器建立連線，請確認 USB 有連接於機器',
-    unknown_error: '#821 發生未預期的錯誤，無法與機器建立連線。請再試一次；若問題持續發生，請聯絡 FLUX 客服。',
+    unknown_error: '#821 發生未預期的錯誤，無法與機器建立連線。請再試一次；若問題持續發生，請按「錯誤回報」並將檔案提供給 FLUX 客服。',
     unsupport_osx_version: '目前系統版本 macOS %s 較舊，部分功能可能無法使用，請更新到 macOS 13+。',
     unsupport_win_version: '目前系統版本 %s 較舊，部分功能可能無法使用，請更新到最新版。',
     unsupported_example_file: '目前的工作範圍不支援這個範例檔案。',

@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: 'Het apparaat wordt gebruikt, wilt u de huidige taak annuleren?',
     device_not_found: {
       caption: 'Standaardmachine niet gevonden',
-      message: '#812 Controleer de Wi-Fi-indicator van uw apparaat',
+      message: '#812 Controleer de Wi-Fi-indicator van de standaardmachine, of stel deze niet langer in als standaardmachine',
     },
     disconnected: 'Verbinding instabiel, controleer apparaatverbinding en probeer het later opnieuw',
     endingLineCheckMode: 'Lijncontrolemodus sluiten...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 Kan de taak niet starten. Probeer het opnieuw. Als dit opnieuw gebeurt, neem dan contact met ons op met een bugrapportage:',
     unavailableWorkarea: '#804 Huidige werkgebied overschrijdt het werkgebied van dit apparaat. Controleer het werkgebied van het geselecteerde apparaat of stel het werkgebied in via Bewerken > Documentinstellingen.',
     unknown_device: '#826 Kan geen verbinding maken met het apparaat, zorg ervoor dat de USB is aangesloten op het apparaat',
-    unknown_error: '#821 Kan geen verbinding maken met het apparaat vanwege een onverwachte fout. Probeer het opnieuw. Neem contact op met FLUX Support als het probleem aanhoudt.',
+    unknown_error: '#821 Kan geen verbinding maken met het apparaat vanwege een onverwachte fout. Probeer het opnieuw. Als het probleem aanhoudt, klik dan op "Fout melden" en stuur het bestand naar FLUX Support.',
     unsupport_osx_version: 'De huidige macOS-versie %s ondersteunt mogelijk niet alle functies. Werk alsjeblieft bij naar macOS 13+.',
     unsupport_win_version: 'De huidige besturingssysteemversie %s ondersteunt mogelijk niet alle functies. Werk alsjeblieft bij naar de nieuwste versie.',
     unsupported_example_file: 'Het geselecteerde voorbeeldbestand wordt niet ondersteund door het huidige werkgebied.',

@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: 'Maskinen er i bruk, vil du avbryte gjeldende oppgave?',
     device_not_found: {
       caption: 'Standardmaskin ikke funnet',
-      message: '#812 Sjekk maskinens Wi-Fi-indikator',
+      message: '#812 Sjekk Wi-Fi-indikatoren på standardmaskinen, eller fjern den som standardmaskin',
     },
     disconnected: 'Ustabil tilkobling, sjekk enhetstilkobling og prøv igjen senere',
     endingLineCheckMode: 'Avslutter linjekontrollmodus...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 Kan ikke starte oppgaven. Prøv igjen. Hvis dette skjer igjen, kontakt oss med en feilrapport:',
     unavailableWorkarea: '#804 Gjeldende arbeidsområde overskrider maskinens arbeidsområde. Sjekk arbeidsområdet for valgt maskin eller angi arbeidsområde fra Rediger > Dokumentinnstillinger.',
     unknown_device: '#826 Kan ikke koble til maskinen, kontroller at USB er tilkoblet maskinen',
-    unknown_error: '#821 Kunne ikke koble til maskinen på grunn av en uventet feil. Prøv igjen. Kontakt FLUX-støtte hvis problemet vedvarer.',
+    unknown_error: '#821 Kunne ikke koble til maskinen på grunn av en uventet feil. Prøv igjen. Hvis problemet vedvarer, klikker du på «Feilrapport» og sender filen til FLUX-støtte.',
     unsupport_osx_version: 'Gjeldende macOS-versjon %s støtter kanskje ikke alle funksjoner. Oppdater til macOS 13+.',
     unsupport_win_version: 'Gjeldende OS-versjon %s støtter kanskje ikke alle funksjoner. Oppdater til nyeste versjon.',
     unsupported_example_file: 'Det valgte eksempelfilen støttes ikke av gjeldende arbeidsområde.',

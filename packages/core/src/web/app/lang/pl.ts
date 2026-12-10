@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: 'Maszyna jest używana, czy chcesz przerwać bieżące zadanie?',
     device_not_found: {
       caption: 'Nie znaleziono domyślnej maszyny',
-      message: '#812 Sprawdź wskaźnik Wi-Fi urządzenia',
+      message: '#812 Sprawdź wskaźnik Wi-Fi domyślnej maszyny lub usuń ustawienie domyślnej maszyny',
     },
     disconnected: 'Połączenie niestabilne. Sprawdź połączenie urządzenia i spróbuj ponownie później',
     endingLineCheckMode: 'Wychodzenie z trybu sprawdzania linii...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 Nie można rozpocząć zadania. Proszę spróbuj ponownie. Jeśli sytuacja się powtórzy, skontaktuj się z nami, wysyłając raport o błędzie:\n',
     unavailableWorkarea: '#804 Bieżący obszar roboczy przekracza obszar roboczy tego urządzenia. Sprawdź obszar roboczy wybranej maszyny lub ustaw obszar roboczy w Edycja > Ustawienia dokumentu.',
     unknown_device: '#826 Nie można połączyć się z urządzeniem. Upewnij się, że urządzenie jest podłączone do portu USB',
-    unknown_error: '#821 Nie udało się połączyć z urządzeniem z powodu nieoczekiwanego błędu. Spróbuj ponownie. Jeśli problem będzie się powtarzał, skontaktuj się z pomocą techniczną FLUX.',
+    unknown_error: '#821 Nie udało się połączyć z urządzeniem z powodu nieoczekiwanego błędu. Spróbuj ponownie. Jeśli problem będzie się powtarzał, kliknij „Zgłoszenie błędu” i wyślij plik do pomocy technicznej FLUX.',
     unsupport_osx_version: 'Obecna wersja macOS %s może nie obsługiwać niektórych funkcji. Proszę zaktualizować do macOS 13 lub nowszego.',
     unsupport_win_version: 'Bieżąca wersja systemu operacyjnego %s może nie obsługiwać niektórych funkcji. Uprzejmie prosimy o aktualizację do najnowszej wersji.',
     unsupported_example_file: 'Wybrany przykładowy plik nie jest obsługiwany przez bieżący obszar roboczy.',

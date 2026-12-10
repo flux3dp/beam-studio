@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: "La macchina è in uso, interrompere l'attività corrente?",
     device_not_found: {
       caption: 'Macchina predefinita non trovata',
-      message: "#812 Controllare l'indicatore Wi-Fi della macchina",
+      message: "#812 Controllare l'indicatore Wi-Fi della macchina predefinita oppure rimuovere l'impostazione della macchina predefinita",
     },
     disconnected: 'Connessione instabile, controllare la connessione al dispositivo e riprovare più tardi',
     endingLineCheckMode: 'Uscita dalla modalità controllo linea...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: "#830 Impossibile avviare l'attività. Riprovare. Se il problema persiste, contattarci con segnalazione bug:",
     unavailableWorkarea: "#804 L'area di lavoro corrente supera quella della macchina selezionata. Controllare l'area di lavoro della macchina selezionata o impostare l'area di lavoro da Modifica > Impostazioni documento.",
     unknown_device: '#826 Impossibile connettersi alla macchina, assicurarsi che la USB sia collegata alla macchina',
-    unknown_error: "#821 Impossibile connettersi alla macchina a causa di un errore imprevisto. Riprovare. Se il problema persiste, contattare l'assistenza FLUX.",
+    unknown_error: "#821 Impossibile connettersi alla macchina a causa di un errore imprevisto. Riprovare. Se il problema persiste, fare clic su «Segnalazione bug» e inviare il file all'assistenza FLUX.",
     unsupport_osx_version: 'La versione corrente di macOS %s potrebbe non supportare alcune funzioni. Aggiornare a macOS 13+.',
     unsupport_win_version: "La versione corrente del sistema operativo %s potrebbe non supportare alcune funzioni. Aggiornare all'ultima versione.",
     unsupported_example_file: "Il file di esempio selezionato non è supportato dall'area di lavoro corrente.",

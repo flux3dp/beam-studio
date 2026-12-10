@@ -2383,7 +2383,7 @@ const lang: ILang = {
     device_is_used: 'La máquina está en uso, ¿desea cancelar la tarea actual?',
     device_not_found: {
       caption: 'No se encuentra la máquina predeterminada.',
-      message: '#812 Compruebe el indicador WiFi de su máquina.',
+      message: '#812 Compruebe el indicador WiFi de la máquina predeterminada o quite la máquina predeterminada.',
     },
     disconnected: 'Conexión inestable. Compruebe la conexión del dispositivo e inténtelo de nuevo más tarde.',
     endingLineCheckMode: 'Saliendo del modo de comprobación de línea...',
@@ -2433,7 +2433,7 @@ const lang: ILang = {
     unable_to_start: '#830 No se ha podido iniciar la tarea. Inténtelo de nuevo. Si vuelve a ocurrir, contacte con nosotros y envíenos un informe de error:',
     unavailableWorkarea: '#804 El actual área de trabajo excede el área de trabajo de esta máquina. Compruebe el área de trabajo de la máquina seleccionada o configure el área de trabajo en Editar > Configuración del documento.',
     unknown_device: '#826 No se puede conectar a la máquina. Asegúrese de que el cable USB esté conectado.',
-    unknown_error: '#821 No se pudo conectar con la máquina debido a un error inesperado. Inténtelo de nuevo. Si el problema persiste, póngase en contacto con el soporte de FLUX.',
+    unknown_error: '#821 No se pudo conectar con la máquina debido a un error inesperado. Inténtelo de nuevo. Si el problema persiste, haga clic en «Informe de errores» y envíe el archivo al soporte de FLUX.',
     unsupport_osx_version: 'Es posible que la versión actual %s de macOS no sea compatible con algunas funciones. Por favor, actualice a macOS 13+.',
     unsupport_win_version: 'Es posible que la versión actual %s del SO no sea compatible con algunas funciones. Por favor, actualice a la última versión.',
     unsupported_example_file: 'El archivo de ejemplo seleccionado no es compatible con el actual área de trabajo.',

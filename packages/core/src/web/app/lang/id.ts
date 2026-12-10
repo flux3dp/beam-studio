@@ -2384,7 +2384,7 @@ const lang: ILang = {
     device_is_used: 'Mesin sedang digunakan, apakah Anda ingin membatalkan tugas saat ini?',
     device_not_found: {
       caption: 'Mesin Default tidak ditemukan',
-      message: '#812 Silakan periksa indikator Wi-Fi mesin',
+      message: '#812 Silakan periksa indikator Wi-Fi mesin default, atau batalkan pengaturan mesin default',
     },
     disconnected: 'Koneksi tidak stabil, harap periksa koneksi perangkat dan coba lagi nanti',
     endingLineCheckMode: 'Keluar dari mode pemeriksaan garis...',
@@ -2434,7 +2434,7 @@ const lang: ILang = {
     unable_to_start: '#830 Tidak dapat memulai tugas. Harap coba lagi. Jika ini terjadi lagi, hubungi kami dengan laporan bug:',
     unavailableWorkarea: '#804 Area kerja saat ini melebihi area kerja mesin ini. Harap periksa area kerja mesin yang dipilih atau atur area kerja dari Edit > Pengaturan Dokumen.',
     unknown_device: '#826 Tidak dapat terhubung ke mesin, pastikan USB terpasang ke mesin',
-    unknown_error: '#821 Tidak dapat terhubung ke mesin karena kesalahan tak terduga. Silakan coba lagi. Jika masalah berlanjut, hubungi Dukungan FLUX.',
+    unknown_error: '#821 Tidak dapat terhubung ke mesin karena kesalahan tak terduga. Silakan coba lagi. Jika masalah berlanjut, klik "Laporan Bug" dan kirim berkasnya ke Dukungan FLUX.',
     unsupport_osx_version: 'Versi macOS %s saat ini mungkin tidak mendukung beberapa fungsi. Harap perbarui ke macOS 13+.',
     unsupport_win_version: 'Versi OS %s saat ini mungkin tidak mendukung beberapa fungsi. Harap perbarui ke versi terbaru.',
     unsupported_example_file: 'File contoh yang dipilih tidak didukung oleh area kerja saat ini.',
