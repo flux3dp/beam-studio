@@ -53,7 +53,7 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
 
   return (
     <div className={classNames(styles.panel, styles['with-field'])}>
-      <ParameterRow pinned>
+      <ParameterRow>
         <span className={styles.title}>{t.speed}</span>
         <ConfigValueDisplay
           ariaDescribedBy={rangeNotice.describedBy}

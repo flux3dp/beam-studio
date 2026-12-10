@@ -126,11 +126,43 @@
     display: flex;
     flex-direction: column;
 
+    // wraps between words only: a word is never hyphenated or cut, and Chinese and Korean labels
+    // keep their characters together
     .title {
       display: block;
-      min-width: 0;
-      hyphens: auto;
-      overflow-wrap: break-word;
+      font-size: var(--parameter-label-size, 13px);
+      word-break: keep-all;
+      overflow-wrap: normal;
+      hyphens: manual;
+    }
+
+    // languages of long words: a slightly smaller label stays on one line beside its value
+    &:is(
+        :lang(ca),
+        :lang(cs),
+        :lang(da),
+        :lang(de),
+        :lang(el),
+        :lang(es),
+        :lang(fi),
+        :lang(fr),
+        :lang(id),
+        :lang(it),
+        :lang(ms),
+        :lang(nb),
+        :lang(nl),
+        :lang(pl),
+        :lang(pt),
+        :lang(sv),
+        :lang(vi)
+      ) {
+      --parameter-label-size: 12px;
+    }
+
+    // Japanese has no spaces to wrap at: a long label breaks where Japanese text may
+    &:lang(ja) .title {
+      word-break: normal;
+      line-break: strict;
     }
   }
 

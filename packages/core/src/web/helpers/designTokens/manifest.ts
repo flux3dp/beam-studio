@@ -33,8 +33,8 @@ export const colorRoles = {
   'control-border': { dark: '#8593a3', light: '#747c85', use: 'Functional input boundary' },
   'control-border-raised': {
     dark: '#8593a3',
-    light: '#8c8c8c',
-    use: 'Functional boundary on panels and raised surfaces',
+    light: '#cccccc',
+    use: 'Functional boundary on panels and raised surfaces: a quiet hairline at rest, hover and focus carry the contrast',
   },
   danger: { dark: '#ff9da6', light: '#a32132', use: 'Status icon and text on surfaces' },
   divider: { dark: '#424a54', light: '#d6dade', use: 'Decorative division' },
@@ -93,12 +93,13 @@ export const compatColors = {
   'danger-action': { use: 'Destructive command', value: '#cf1322' },
   'danger-action-hover': { use: 'Hovered destructive command', value: '#a8071a' },
   'danger-action-pressed': { use: 'Pressed destructive command', value: '#820014' },
-  'field-edge-hover': { use: 'Hovered editable underline', value: '#6b6b6b' },
+  'field-edge-hover': { use: 'Hovered editable underline', value: '#8c8c8c' },
   'field-focus': {
     sassVariable: '$focus-edge-color',
     use: 'The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor',
     value: '#0074bf',
   },
+  'field-glyph': { use: 'Select arrow inside a field', value: '#8c8c8c' },
   'hint-secondary': { sassVariable: '$tertiary-gray', use: 'Secondary hint and unit text', value: '#6b6b6b' },
   'job-focus-inner': { use: 'Inner focus line on the job control', value: '#1e1e1e' },
   'job-yellow': { sassVariable: '$job-button-yellow', use: 'Job button background', value: '#f6c026' },
@@ -124,8 +125,8 @@ export const compatColors = {
     value: '#4fbb30',
   },
   'status-warning': { sassVariable: '$status-warning', use: 'Warning status indicator', value: '#faa22d' },
-  'switch-off': { use: 'Unchecked switch track', value: '#8c8c8c' },
-  'switch-off-hover': { use: 'Hovered unchecked switch track', value: '#6b6b6b' },
+  'switch-off': { use: 'Unchecked switch track', value: '#bfbfbf' },
+  'switch-off-hover': { use: 'Hovered unchecked switch track', value: '#8c8c8c' },
   'tool-pressed': { sassVariable: '$pressed-gray', use: 'Pressed editor tool', value: '#c9c9c9' },
 } as const satisfies Record<string, CompatEntry>;
 

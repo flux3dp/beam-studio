@@ -14,9 +14,11 @@ $danger-action-hover: #a8071a;
 // Pressed destructive command
 $danger-action-pressed: #820014;
 // Hovered editable underline
-$field-edge-hover: #6b6b6b;
+$field-edge-hover: #8c8c8c;
 // The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor
 $field-focus: #0074bf;
+// Select arrow inside a field
+$field-glyph: #8c8c8c;
 // Secondary hint and unit text
 $hint-secondary: #6b6b6b;
 // Inner focus line on the job control
@@ -52,9 +54,9 @@ $status-normal: #4fbb30;
 // Warning status indicator
 $status-warning: #faa22d;
 // Unchecked switch track
-$switch-off: #8c8c8c;
+$switch-off: #bfbfbf;
 // Hovered unchecked switch track
-$switch-off-hover: #6b6b6b;
+$switch-off-hover: #8c8c8c;
 // Pressed editor tool
 $tool-pressed: #c9c9c9;
 
@@ -71,7 +73,7 @@ $light-roles: (
   canvas-surround: #f0f0f0,
   chrome: #333333,
   control-border: #747c85,
-  control-border-raised: #8c8c8c,
+  control-border-raised: #cccccc,
   danger: #a32132,
   divider: #d6dade,
   focus: #0074bf,

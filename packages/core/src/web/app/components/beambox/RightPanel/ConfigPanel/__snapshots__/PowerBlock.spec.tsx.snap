@@ -6,7 +6,7 @@ exports[`test PowerBlock should render correctly 1`] = `
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span
@@ -153,7 +153,7 @@ exports[`test PowerBlock should render correctly whe power is low 1`] = `
     class="panel default with-field"
   >
     <div
-      class="field-row pinned"
+      class="field-row"
       data-parameter-row="true"
     >
       <span

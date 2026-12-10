@@ -38,13 +38,15 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
   warningPercent?: number;
 };
 
-// a larger thumb, also on focus and while dragged (antd's hover size); the grab area around it is CSS
+// the knob keeps one size in every state and antd draws no ring on it: its look (and the grab area
+// around it) is in ConfigSlider.module.scss
 const handleSizes = {
   handleActiveOutlineColor: 'transparent',
-  handleLineWidth: 2,
-  handleLineWidthHover: 2,
-  handleSize: 16,
-  handleSizeHover: 20,
+  handleLineWidth: 0,
+  handleLineWidthHover: 0,
+  handleSize: 18,
+  handleSizeHover: 18,
+  railSize: 6,
 } as const;
 
 const ConfigSlider = ({

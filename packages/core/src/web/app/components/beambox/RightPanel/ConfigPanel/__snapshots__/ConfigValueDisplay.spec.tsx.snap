@@ -4,7 +4,7 @@ exports[`test ConfigValueDisplay when type is not panel-item should render corre
 <div>
   <div
     class="field"
-    style="--number-slot: 44px; --unit-slot: 32px;"
+    style="--number-slot: 40px; --unit-slot: 0px;"
   >
     <span
       aria-hidden="true"

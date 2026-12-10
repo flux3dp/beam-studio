@@ -735,7 +735,7 @@ const lang: ILang = {
         advanced: 'Geavanceerd',
         air_assist: 'Luchtondersteuning',
         air_assist_desc: 'Stelt de luchtstroom in die op het bewerkingspunt wordt gericht. Een hoger percentage geeft een sterkere luchtstroom.',
-        am_density: 'Rasterpuntdichtheid',
+        am_density: 'AM-dichtheid',
         backlash: 'Speling',
         bi_directional: 'Tweerichtingsverkeer',
         by: 'Met',

@@ -70,7 +70,7 @@ exports[`test AdvancedSettingModal should render correctly 1`] = `
               </div>
               <div
                 class="ant-modal-body"
-                style="--number-slot: 44px; --unit-slot: 32px;"
+                style="--number-slot: 40px; --unit-slot: 0px;"
               >
                 <div
                   class="container"

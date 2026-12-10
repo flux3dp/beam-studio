@@ -1,5 +1,8 @@
 @use '@core/styles/variables' as variables;
 
+// The number ends right before its unit and the unit ends at the field's right edge, which is the
+// right edge of the slider and of every other control in the panel. The line under the field is
+// UnitInput's shared underline.
 .field {
   position: relative;
   float: right;
@@ -11,13 +14,15 @@
 
   > div.input {
     display: inline-grid;
-    grid-template-columns: var(--number-slot, 44px) var(--unit-slot, 32px);
+    grid-template-columns: var(--number-slot, 40px) max-content;
+    justify-content: end;
     align-items: baseline;
     align-content: center;
     gap: 4px;
+    min-width: max(80px, calc(var(--number-slot, 40px) + var(--unit-slot, 0px) + 8px));
     height: 32px;
     box-sizing: border-box;
-    padding: 0 4px;
+    padding: 0 2px;
   }
 
   :global(.ant-input-number),

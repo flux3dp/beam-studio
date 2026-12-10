@@ -140,7 +140,7 @@ const getFieldComponents = (effective: EffectiveAppearance): ThemeConfig['compon
     InputNumber: input,
     Select: {
       ...fields,
-      ...(effective === 'light' && { colorTextQuaternary: lightField.colorBorder }),
+      ...(effective === 'light' && { colorTextQuaternary: getCompatColor('field-glyph') }),
       activeOutlineColor: 'transparent',
       colorErrorOutline: 'transparent',
       colorWarningOutline: 'transparent',

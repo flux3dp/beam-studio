@@ -65,9 +65,12 @@ export const Input = ({
 
     if (!sample || !group) return;
 
+    // every field of the group is as wide as the widest number plus the widest unit any of them
+    // can hold, so their underlines line up; each number still ends right before its own unit,
+    // and the unit at the field's right edge
     const measure = (exclude?: Element) => {
-      let numberWidth = 44;
-      let unitWidth = 32;
+      let numberWidth = 40;
+      let unitWidth = 0;
 
       for (const entry of group.querySelectorAll(`.${styles.sample}`)) {
         if (entry === exclude) continue;

@@ -1,38 +1,77 @@
 @use '@core/styles/variables' as variables;
 
+// The knob is a small physical thing: a lit top edge, a hairline rim and a soft shadow under it,
+// on a rail with a glossy highlight. Nothing changes size on hover, so the knob never jumps.
+$knob-rim: 0 0 0 0.5px rgba(0, 0, 0, 0.3);
+$knob-shadow:
+  $knob-rim,
+  0 1px 2px rgba(0, 0, 0, 0.26),
+  0 2px 6px rgba(0, 0, 0, 0.12);
+$knob-shadow-raised:
+  0 0 0 0.5px rgba(0, 0, 0, 0.4),
+  0 1px 3px rgba(0, 0, 0, 0.3),
+  0 3px 8px rgba(0, 0, 0, 0.16);
+
 .container {
   --hit: 24px;
+  --knob: 18px;
+  --rail: 6px;
   @media (pointer: coarse), (max-width: 600px) {
     --hit: 44px;
+    --knob: 22px;
   }
 
   :global(.ant-slider-horizontal) {
     height: var(--hit);
-    padding-block: calc((var(--hit) - 4px) / 2);
+    padding-block: calc((var(--hit) - var(--rail)) / 2);
     margin: 0;
   }
 
+  :global(.ant-slider-horizontal .ant-slider-rail),
+  :global(.ant-slider-horizontal .ant-slider-track) {
+    height: var(--rail);
+    border-radius: var(--rail);
+  }
+
+  // plain sliders: a recessed grey rail, filled in blue up to the knob
+  :global(.ant-slider-rail) {
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.12);
+  }
+
+  // power and speed: green to red, with the light falling on the top half of the rail
   &.gradient :global(.ant-slider-rail) {
-    background-image: linear-gradient(to right, #89d307, #9ede05 59%, #fff600 71%, #c50101);
+    background-blend-mode: overlay, normal;
+    background-image:
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0.35)),
+      linear-gradient(to right, #89d307, #9ede05 59%, #fff600 71%, #c50101);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(0, 0, 0, 0.14),
+      0 1px 0 rgba(255, 255, 255, 0.8);
   }
 
   &.gradient.limit :global(.ant-slider-rail) {
-    background-image: linear-gradient(to right, #89d307, #fff600 var(--warning-percent), #c50101);
+    background-image:
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(0, 0, 0, 0.35)),
+      linear-gradient(to right, #89d307, #fff600 var(--warning-percent), #c50101);
 
+    // where the warning starts: a fine tick through the rail
     &::after {
       content: '';
       position: absolute;
-      inset-block: 0;
-      left: clamp(0px, calc(var(--warning-percent) - 1px), calc(100% - 2px));
-      width: 2px;
-      background: #494949;
+      inset-block: -3px;
+      left: clamp(0px, calc(var(--warning-percent) - 0.5px), calc(100% - 1px));
+      width: 1px;
+      background: rgba(0, 0, 0, 0.45);
       pointer-events: none;
     }
   }
 
   :global(.ant-slider-horizontal .ant-slider-handle) {
-    inset-block-start: calc(50% - 8px);
+    width: var(--knob);
+    height: var(--knob);
+    inset-block-start: calc(50% - var(--knob) / 2);
 
+    // the grab area, centred on the knob at every value
     &::before,
     &:is(:hover, :focus, :active)::before {
       inset-block-start: 50%;
@@ -42,12 +81,61 @@
       transform: translate(-50%, -50%);
     }
 
+    &::after,
+    &:is(:hover, :focus, :active)::after {
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      width: var(--knob);
+      height: var(--knob);
+      background: linear-gradient(to bottom, #ffffff, #ececec);
+      box-shadow:
+        $knob-shadow,
+        inset 0 1px 0 #ffffff;
+      outline: none;
+      transition:
+        box-shadow 0.15s,
+        background 0.15s;
+    }
+
+    &:hover::after {
+      box-shadow:
+        $knob-shadow-raised,
+        inset 0 1px 0 #ffffff;
+    }
+
+    // held: pressed in a little
+    &:active::after,
+    &:global(.ant-slider-handle-dragging)::after {
+      background: linear-gradient(to bottom, #f3f3f3, #e2e2e2);
+      box-shadow:
+        $knob-shadow,
+        inset 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
     &:focus-visible::after {
       outline: 2px solid variables.$focus-edge-color;
       outline-offset: 2px;
       @media (forced-colors: active) {
         outline-color: Highlight;
       }
+    }
+  }
+
+  // the rail's hover must not repaint the knob's rim (antd draws a ring there)
+  :global(.ant-slider:hover .ant-slider-handle)::after {
+    box-shadow:
+      $knob-shadow,
+      inset 0 1px 0 #ffffff;
+  }
+  :global(.ant-slider:hover .ant-slider-handle:hover)::after {
+    box-shadow:
+      $knob-shadow-raised,
+      inset 0 1px 0 #ffffff;
+  }
+
+  @media (forced-colors: active) {
+    :global(.ant-slider-handle)::after {
+      border: 1px solid CanvasText;
     }
   }
 

@@ -1,10 +1,19 @@
 @use '../mixins' as panel;
 
 .container {
+  // a full-width row like a layer's: the same faint wash under the pointer, square corners
   :global(.ant-collapse-item > .ant-collapse-header) {
-    @include panel.tool-states;
+    @include panel.focus-ring;
     min-height: 32px;
     align-items: center;
+    border-radius: 0;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.04);
+    }
+    &:active {
+      background-color: rgba(0, 0, 0, 0.08);
+    }
   }
 
   :global(.ant-collapse-header-text) {
