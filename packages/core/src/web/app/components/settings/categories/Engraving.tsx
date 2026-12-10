@@ -55,6 +55,7 @@ function Engraving(): React.JSX.Element {
           {/* 0 turns the override off: svg-laser-parser only applies a truthy value */}
           <SettingFormItem id="set-hardware-acceleration" label="Padding Accel (0 = off)">
             <SettingUnitInput
+              fieldLabel="Padding Accel (0 = off)"
               id="hardware-acceleration"
               max={40000}
               min={0}
@@ -66,6 +67,7 @@ function Engraving(): React.JSX.Element {
           </SettingFormItem>
           <SettingFormItem id="set-hardware-acceleration-diode" label="Padding Accel HL (0 = off)">
             <SettingUnitInput
+              fieldLabel="Padding Accel HL (0 = off)"
               id="hardware-acceleration-diode"
               max={12000}
               min={0}

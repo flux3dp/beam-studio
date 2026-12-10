@@ -86,9 +86,24 @@ jest.mock('../ObjectPanelItem', () => ({
 
 const mockWriteData = jest.fn();
 
+// layers are stood in for by their names; each has its own speed and may contain vector paths
+const mockLayerSpeeds: Record<string, number> = {};
+const mockVectorLayers = new Set<string>();
+
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   CUSTOM_PRESET_CONSTANT: 'CUSTOM_PRESET_CONSTANT',
+  getData: (layer: string, key: string) => (key === 'speed' ? mockLayerSpeeds[layer] : undefined),
   writeData: (...args) => mockWriteData(...args),
+}));
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getLayerElementByName: (name: string) => name,
+}));
+
+const mockShowVectorSpeedConstraintSetting = jest.fn();
+
+jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({
+  showVectorSpeedConstraintSetting: (...args) => mockShowVectorSpeedConstraintSetting(...args),
 }));
 
 const mockUseGlobalPreferenceStore = jest.fn();
@@ -127,15 +142,22 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
 
 const mockEmit = jest.fn();
 
+const mockUpdateActiveKey = jest.fn();
+
 jest.mock('../contexts/ObjectPanelContext', () => ({
-  ObjectPanelContext: React.createContext({ activeKey: null }),
+  ObjectPanelContext: React.createContext({
+    activeKey: null,
+    updateActiveKey: (...args) => mockUpdateActiveKey(...args),
+  }),
 }));
 
-jest.mock('@core/helpers/layer/check-vector', () => jest.fn());
+jest.mock('@core/helpers/layer/check-vector', () => (layers: string[]) => layers.some((l) => mockVectorLayers.has(l)));
 
 const mockInitState = jest.fn();
 
 jest.mock('./initState', () => mockInitState);
+
+import { ObjectPanelContext } from '../contexts/ObjectPanelContext';
 
 import SpeedBlock from './SpeedBlock';
 
@@ -167,6 +189,9 @@ describe('test SpeedBlock', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useLayerStore.setState({ hasVector: false, selectedLayers: ['layer1', 'layer2'] });
+    Object.assign(mockLayerSpeeds, { layer1: 87, layer2: 87 });
+    mockVectorLayers.clear();
+    mockVectorLayers.add('layer1').add('layer2');
     mockCreateEventEmitter.mockReturnValueOnce({
       emit: mockEmit,
     });
@@ -241,6 +266,7 @@ describe('test SpeedBlock', () => {
   it('should render correctly when has low speed warning', () => {
     mockUseWorkarea.mockReturnValue('fhexa1');
     useLayerStore.setState({ hasVector: true });
+    Object.assign(mockLayerSpeeds, { layer1: 1, layer2: 1 });
 
     mockUseConfigPanelStore.mockReturnValue({
       change: mockChange,
@@ -335,5 +361,149 @@ describe('test SpeedBlock', () => {
     expect(mockChange).not.toHaveBeenCalled();
     expect(mockWriteData).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  describe('vector cutting speed cap', () => {
+    const setSpeedState = (value: number, hasMultiValue = false) =>
+      mockUseConfigPanelStore.mockReturnValue({
+        change: mockChange,
+        module: { hasMultiValue: false, value: LayerModule.LASER_10W_DIODE },
+        speed: { hasMultiValue, value },
+      });
+
+    beforeEach(() => {
+      mockUseWorkarea.mockReturnValue('fbb1b');
+      useLayerStore.setState({ hasVector: true, selectedLayers: ['layer1'] });
+    });
+
+    test('says the cap and keeps showing the speed the user set', () => {
+      Object.assign(mockLayerSpeeds, { layer1: 100 });
+      setSpeedState(100);
+
+      const { getByRole, getByText } = render(<SpeedBlock />);
+      const warning = getByText(
+        'Vector cutting speed is capped at 20 mm/s. Fills and images use the layer’s speed setting.',
+      );
+
+      expect(getByText('value: 100')).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Open Preferences' })).toBeInTheDocument();
+      // the speed field is described by the warning
+      expect(getByText('MockConfigValueDisplay').closest('[aria-describedby]')).toHaveAttribute(
+        'aria-describedby',
+        warning.id,
+      );
+    });
+
+    test('uses the auto feeder wording when the auto feeder is on', () => {
+      mockUseWorkarea.mockReturnValue('fbb2');
+      mockGetAutoFeeder.mockReturnValue(true);
+      Object.assign(mockLayerSpeeds, { layer1: 100 });
+      setSpeedState(100);
+
+      const { getByText } = render(<SpeedBlock />);
+
+      expect(getByText(/^With Auto Feeder, vector cutting speed is capped at/)).toBeInTheDocument();
+    });
+
+    test('says the cap in in/s when the document is in inches', () => {
+      setStorage('default-units', 'inches');
+      Object.assign(mockLayerSpeeds, { layer1: 100 });
+      setSpeedState(100);
+
+      const { getByText } = render(<SpeedBlock />);
+
+      expect(getByText(/^Vector cutting speed is capped at 0\.79 in\/s\./)).toBeInTheDocument();
+    });
+
+    test('a fast raster-only layer selected with a slow vector layer is not capped', () => {
+      useLayerStore.setState({ hasVector: true, selectedLayers: ['raster', 'vector'] });
+      Object.assign(mockLayerSpeeds, { raster: 100, vector: 10 });
+      mockVectorLayers.clear();
+      mockVectorLayers.add('vector');
+      setSpeedState(100, true);
+
+      const { container, queryByRole } = render(<SpeedBlock />);
+
+      expect(container).not.toHaveTextContent('capped');
+      expect(queryByRole('button', { name: 'Open Preferences' })).toBeNull();
+    });
+
+    test('mixed speeds warn when one vector layer is above the cap', () => {
+      useLayerStore.setState({ hasVector: true, selectedLayers: ['slow', 'fast'] });
+      Object.assign(mockLayerSpeeds, { fast: 100, slow: 10 });
+      mockVectorLayers.clear();
+      mockVectorLayers.add('slow').add('fast');
+      setSpeedState(10, true);
+
+      const { container } = render(<SpeedBlock />);
+
+      expect(container).toHaveTextContent('Vector cutting speed is capped at 20 mm/s.');
+    });
+
+    test('in the parameter dialog the speed being edited is compared, not the saved one', () => {
+      Object.assign(mockLayerSpeeds, { layer1: 10 });
+      setSpeedState(100);
+
+      const { container } = render(<SpeedBlock type="modal" />);
+
+      expect(container).toHaveTextContent('Vector cutting speed is capped at 20 mm/s.');
+    });
+
+    test('no warning with the limit turned off in Preferences', () => {
+      mockGlobalPreference.vector_speed_constraint = false;
+      Object.assign(mockLayerSpeeds, { layer1: 100 });
+      setSpeedState(100);
+
+      const { container } = render(<SpeedBlock />);
+
+      expect(container).not.toHaveTextContent('capped');
+    });
+
+    test('Open Preferences opens the Limit Cutting Speed setting and changes nothing', () => {
+      Object.assign(mockLayerSpeeds, { layer1: 100 });
+      setSpeedState(100);
+
+      const { getByRole } = render(<SpeedBlock />);
+      const button = getByRole('button', { name: 'Open Preferences' });
+
+      fireEvent.click(button);
+      expect(mockShowVectorSpeedConstraintSetting).toHaveBeenCalledTimes(1);
+      expect(mockUpdateActiveKey).not.toHaveBeenCalled();
+      expect(mockChange).not.toHaveBeenCalled();
+      expect(mockWriteData).not.toHaveBeenCalled();
+
+      // closing Preferences returns focus to the button
+      mockShowVectorSpeedConstraintSetting.mock.calls[0][0]();
+      expect(button).toHaveFocus();
+    });
+
+    test('in the mobile Speed popover, the popover closes before Preferences opens', () => {
+      Object.assign(mockLayerSpeeds, { layer1: 100 });
+      setSpeedState(100);
+
+      const { getByRole } = render(
+        <ObjectPanelContext value={{ activeKey: 'speed', updateActiveKey: mockUpdateActiveKey } as any}>
+          <SpeedBlock type="panel-item" />
+        </ObjectPanelContext>,
+      );
+
+      fireEvent.click(getByRole('button', { name: 'Open Preferences' }));
+      expect(mockUpdateActiveKey).toHaveBeenCalledWith(null);
+      expect(mockShowVectorSpeedConstraintSetting).toHaveBeenCalledTimes(1);
+      expect(mockUpdateActiveKey.mock.invocationCallOrder[0]).toBeLessThan(
+        mockShowVectorSpeedConstraintSetting.mock.invocationCallOrder[0],
+      );
+    });
+
+    test('the low speed warning has no Open Preferences', () => {
+      mockUseWorkarea.mockReturnValue('fhexa1');
+      Object.assign(mockLayerSpeeds, { layer1: 1 });
+      setSpeedState(1);
+
+      const { container, queryByRole } = render(<SpeedBlock />);
+
+      expect(container.querySelector('.warning')).toBeInTheDocument();
+      expect(queryByRole('button', { name: 'Open Preferences' })).toBeNull();
+    });
   });
 });

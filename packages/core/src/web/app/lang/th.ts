@@ -3246,6 +3246,7 @@ const lang: ILang = {
     notifications: 'การแจ้งเตือนบนเดสก์ท็อป',
     off: 'ปิด',
     on: 'เปิด',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'ความเร็วการแสดงตัวอย่าง',
     printer_advanced_mode: 'โหมดขั้นสูงของเครื่องพิมพ์',
     printing_offset_tooltip: 'หากผลการพิมพ์เลื่อนไปทางซ้ายหรือขึ้นด้านบน กรุณาลดค่าออฟเซ็ต X/Y หากเลื่อนไปทางขวาหรือลงด้านล่าง กรุณาเพิ่มค่าออฟเซ็ต X/Y',

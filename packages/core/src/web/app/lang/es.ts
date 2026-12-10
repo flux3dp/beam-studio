@@ -3245,6 +3245,7 @@ const lang: ILang = {
     notifications: 'Notificaciones de escritorio',
     off: 'Apagado',
     on: 'Encendido',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Vista previa de la velocidad de movimiento',
     printer_advanced_mode: 'Modo avanzado de impresión',
     printing_offset_tooltip: 'Si el resultado de impresión se desplaza hacia la izquierda o hacia arriba, reduzca el desplazamiento X/Y; si se desplaza hacia la derecha o hacia abajo, aumente el desplazamiento X/Y.',

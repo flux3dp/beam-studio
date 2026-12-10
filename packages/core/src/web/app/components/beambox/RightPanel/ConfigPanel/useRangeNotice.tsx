@@ -7,6 +7,7 @@ import { match } from 'ts-pattern';
 
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import type { OutOfRangeInfo } from '@core/app/widgets/UnitInput';
+import { formatBound, formatRange } from '@core/helpers/formatRange';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import useI18n from '@core/helpers/useI18n';
 
@@ -40,24 +41,7 @@ interface Result {
   notice: ReactNode;
 }
 
-/** a bound as the field shows it: '100%', '300 mm/s', '11.81 in/s' */
-export const formatBound = (
-  val: number,
-  { decimal = 0, isInch, unit }: { decimal?: number; isInch?: boolean; unit?: string },
-): string => {
-  const shown = Number((isInch ? val / 25.4 : val).toFixed(decimal));
-
-  if (!unit) return `${shown}`;
-
-  return unit === '%' ? `${shown}%` : `${shown} ${unit}`;
-};
-
-/** a range as the field shows it: '0–100%', '1–300 mm/s' */
-export const formatRange = (
-  min: number,
-  max: number,
-  { decimal = 0, isInch, unit }: { decimal?: number; isInch?: boolean; unit?: string },
-): string => `${formatBound(min, { decimal, isInch })}–${formatBound(max, { decimal, isInch, unit })}`;
+export { formatBound, formatRange };
 
 /**
  * Explains a typed value that was outside the field's range or not a number. The note stays until the

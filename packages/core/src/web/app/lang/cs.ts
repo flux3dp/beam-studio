@@ -3246,6 +3246,7 @@ const lang: ILang = {
     notifications: 'Oznámení na ploše',
     off: 'Vyp',
     on: 'Zap',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Rychlost pohybu v náhledu',
     printer_advanced_mode: 'Pokročilý mód tiskárny',
     printing_offset_tooltip: 'Pokud je výsledek tisku posunut doleva nebo nahoru, snižte posun X/Y; pokud je posunut doprava nebo dolů, zvyšte posun X/Y.',

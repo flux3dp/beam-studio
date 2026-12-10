@@ -3246,6 +3246,7 @@ const lang: ILang = {
     notifications: 'Skrivbordsmeddelanden',
     off: 'Av',
     on: 'På',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Förhandsgranskning hastighet',
     printer_advanced_mode: 'Avancerat Skrivarläge',
     printing_offset_tooltip: 'Om utskriftsresultatet förskjuts till vänster eller uppåt, minska X/Y-förskjutningen; om det förskjuts till höger eller nedåt, öka X/Y-förskjutningen.',

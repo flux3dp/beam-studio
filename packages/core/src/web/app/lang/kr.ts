@@ -3246,6 +3246,7 @@ const lang: ILang = {
     notifications: '데스크톱 알림',
     off: '끄기',
     on: '켜기',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: '미리보기 이동 속도',
     printer_advanced_mode: '프린터 고급 모드',
     printing_offset_tooltip: '인쇄 결과가 왼쪽 또는 위쪽으로 이동한 경우 X/Y 오프셋을 줄이세요. 오른쪽 또는 아래쪽으로 이동한 경우 X/Y 오프셋을 늘리세요.',

@@ -3246,6 +3246,7 @@ const lang: ILang = {
     notifications: 'Pemberitahuan Meja',
     off: 'Mati',
     on: 'Hidup',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Kelajuan Pratonton Pergerakan',
     printer_advanced_mode: 'Mod Lanjutan Pencetak',
     printing_offset_tooltip: 'Jika hasil cetakan beralih ke kiri atau ke atas, sila kurangkan ofset X/Y; jika beralih ke kanan atau ke bawah, sila tambahkan ofset X/Y.',

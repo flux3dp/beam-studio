@@ -3246,6 +3246,7 @@ const lang: ILang = {
     notifications: 'Työpöytäilmoitukset',
     off: 'Pois',
     on: 'Päällä',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Esikatselun liikenopeus',
     printer_advanced_mode: 'Tulostimen lisäasetukset',
     printing_offset_tooltip: 'Jos tulostustulos siirtyy vasemmalle tai ylös, pienennä X/Y-siirtymää; jos se siirtyy oikealle tai alas, suurenna X/Y-siirtymää.',

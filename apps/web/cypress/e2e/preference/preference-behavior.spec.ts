@@ -91,7 +91,7 @@ describe('update the preference (behavior)', () => {
     cy.get(`[class*="${laserPanelBlockPrefix}warning-icon"]`).should('exist');
     cy.get(`[class*="${laserPanelBlockPrefix}warning-text"]`).should(
       'have.text',
-      'The cutting speed of vector path objects will be constrained to 20 mm/s. You can remove this limit in Preferences.',
+      'Vector cutting speed is capped at 20 mm/s. Fills and images use the layer’s speed setting.',
     );
     cy.go2Preference();
     cy.goToSettingsCategory('Cutting & Paths');

@@ -3139,6 +3139,7 @@ export interface ILang {
     notifications: string;
     off: string;
     on: string;
+    open_preferences_stops_export: string;
     preview_movement_speed: string;
     printer_advanced_mode: string;
     printing_offset_tooltip: string;
