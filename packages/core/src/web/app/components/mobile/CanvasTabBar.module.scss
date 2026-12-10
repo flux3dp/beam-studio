@@ -82,15 +82,16 @@
   background: #ccc;
 }
 
-// Undo / Redo: icon over label like the tab bar items, never scrolled away
+// Undo / Redo: icon over label like the tab bar items, never scrolled away. Laid out from the top
+// with the items' own spacing (.adm-tab-bar-item: 4px top padding), so icons and labels share their lines
 .history-button {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   min-width: 44px;
-  padding: 8px 4px;
+  padding: 4px;
   border: none;
   background: none;
   color: var(--adm-color-text-secondary);
@@ -117,7 +118,7 @@
 
 // same as .adm-tab-bar-item-title + .adm-tab-bar-item-title-with-icon
 .history-title {
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: var(--adm-font-size-2);
-  line-height: 30px;
+  line-height: 15px;
 }
