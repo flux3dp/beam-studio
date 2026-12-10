@@ -11,7 +11,7 @@
 //     checks, so persistence assertions stand in here (per the e2e-test skill guidance).
 //   - 混合雷射預設 (hybrid-laser default): "混合雷射" maps to the beamo diode module. Its default
 //     is asserted from a fresh editor (`default-diode` === OFF, id `#default-diode` under the
-//     Add-on / Module category, which defaults to the beamo module view).
+//     Machines & Modules category, which defaults to the beamo module view).
 //   - 混合雷射偏移值 (hybrid-laser offset defaults): the diode offset inputs default to X=70, Y=7
 //     (constant.diode.defaultOffsetX / defaultOffsetY), matching the sheet's 預設往右70mm，往上7mm.
 //   - FLUX ID 註冊外連 (FLUX ID register external link): the "Create Your FLUX Account" button in
@@ -56,7 +56,7 @@ describe('advanced params preferences', () => {
     cy.landingEditor();
 
     cy.go2Preference();
-    cy.goToSettingsCategory('Vector');
+    cy.goToSettingsCategory('Cutting & Paths');
 
     // Defaults ON; toggle OFF (removes the 20 mm/s constraint) and assert it persists.
     cy.get('#set-vector-speed-constraint').should('have.attr', 'aria-checked', 'true').click();
@@ -64,7 +64,7 @@ describe('advanced params preferences', () => {
     cy.applySettings();
 
     cy.go2Preference();
-    cy.goToSettingsCategory('Vector');
+    cy.goToSettingsCategory('Cutting & Paths');
     cy.get('#set-vector-speed-constraint').should('have.attr', 'aria-checked', 'false');
 
     // Toggle back ON and confirm.
@@ -72,7 +72,7 @@ describe('advanced params preferences', () => {
     cy.applySettings();
 
     cy.go2Preference();
-    cy.goToSettingsCategory('Vector');
+    cy.goToSettingsCategory('Cutting & Paths');
     cy.get('#set-vector-speed-constraint').should('have.attr', 'aria-checked', 'true');
   });
 
@@ -80,9 +80,9 @@ describe('advanced params preferences', () => {
     cy.landingEditor();
 
     cy.go2Preference();
-    // "混合雷射" = beamo diode module; its settings live under the Add-on (Module) category,
+    // "混合雷射" = beamo diode module; its settings live under the Machines & Modules category,
     // which renders the beamo module view by default.
-    cy.goToSettingsCategory('Add-on');
+    cy.goToSettingsCategory('Machines & Modules');
 
     // Hybrid-laser default: OFF.
     cy.get('#default-diode').should('have.attr', 'aria-checked', 'false');

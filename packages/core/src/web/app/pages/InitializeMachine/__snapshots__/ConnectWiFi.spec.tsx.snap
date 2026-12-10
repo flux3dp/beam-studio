@@ -105,7 +105,7 @@ exports[`test ConnectWiFi should render correctly 1`] = `
           class="contents tutorial"
         >
           <div>
-            1. On the machine's touch panel, tap "MACHINE" &gt; "Network" &gt; "Connect to WiFi".
+            1. On the machine's touch panel, tap "MACHINE" &gt; "Network" &gt; "Connect to Wi-Fi".
           </div>
           <div>
             2. Select and connect your preferred Wi-Fi.

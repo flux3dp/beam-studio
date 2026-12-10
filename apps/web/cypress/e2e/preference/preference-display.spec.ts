@@ -83,18 +83,18 @@ describe('update the preference (display)', () => {
     cy.get('#font-convert').closest('.ant-select').find('.ant-select-selection-item').should('have.text', '2.0');
 
     // Engraving category
-    cy.goToSettingsCategory('Rastering');
+    cy.goToSettingsCategory('Engraving');
     // Switch - fast_gradient defaults to On (true)
     cy.get('#set-fast-gradient').should('have.attr', 'aria-checked', 'true');
 
     // Path category
-    cy.goToSettingsCategory('Vector');
+    cy.goToSettingsCategory('Cutting & Paths');
     // Switch - vector_speed_constraint defaults to On (true)
     cy.get('#set-vector-speed-constraint').should('have.attr', 'aria-checked', 'true');
     cy.get('#loop-input').should('have.attr', 'value', '0');
 
-    // Module (Add-on) category
-    cy.goToSettingsCategory('Add-on');
+    // Module (Machines & Modules) category
+    cy.goToSettingsCategory('Machines & Modules');
     // Switch - default-open-bottom defaults to Off (false)
     cy.get('#default-open-bottom').should('have.attr', 'aria-checked', 'false');
 

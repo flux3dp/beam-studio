@@ -32,7 +32,7 @@ describe('ador layer', () => {
 
   it('change default laser module', () => {
     cy.go2Preference();
-    cy.goToSettingsCategory('Add-on');
+    cy.goToSettingsCategory('Machines & Modules');
     // First select "Ador" in the Module section to show Ador-specific settings
     selectOption('#module-selector', 'Ador');
     selectOption('#default-laser-module', '10W Diode Laser');

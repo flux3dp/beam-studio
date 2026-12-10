@@ -247,7 +247,7 @@ exports[`test TabMyCloud should render correctly when not login 1`] = `
       >
         <mock-grid-placeholder
           action="[object Object]"
-          placeholder="Sign in to store your files in the cloud."
+          placeholder="Sign in to save your projects to the cloud and open them on any computer."
         />
       </div>
     </div>

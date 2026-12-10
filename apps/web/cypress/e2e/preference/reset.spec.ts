@@ -50,14 +50,14 @@ describe('reset', () => {
 
   it('resets open-bottom, autofocus, and diode preferences', () => {
     cy.go2Preference();
-    cy.goToSettingsCategory('Add-on');
+    cy.goToSettingsCategory('Machines & Modules');
     // Switches - click to toggle on
     ['#default-open-bottom', '#default-autofocus', '#default-diode'].forEach((selector) => {
       cy.get(selector).click();
     });
     cy.applySettings();
     cy.go2Preference();
-    cy.goToSettingsCategory('Add-on');
+    cy.goToSettingsCategory('Machines & Modules');
     // Verify switches are on
     ['#default-open-bottom', '#default-autofocus', '#default-diode'].forEach((selector) =>
       cy.get(selector).should('have.attr', 'aria-checked', 'true'),
@@ -66,7 +66,7 @@ describe('reset', () => {
     resetBeamStudio();
 
     cy.go2Preference();
-    cy.goToSettingsCategory('Add-on');
+    cy.goToSettingsCategory('Machines & Modules');
     // Verify switches are reset to off
     ['#default-open-bottom', '#default-autofocus', '#default-diode'].forEach((selector) =>
       cy.get(selector).should('have.attr', 'aria-checked', 'false'),

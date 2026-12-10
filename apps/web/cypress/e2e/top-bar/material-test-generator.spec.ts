@@ -90,7 +90,7 @@ describe('material test generator', () => {
     setByTestId('row-count', 3);
 
     // Confirm/export -> the batch command is committed and the modal closes.
-    cy.get('.ant-modal-footer button, .ant-modal button').contains('Export').click();
+    cy.get('.ant-modal-footer button, .ant-modal button').contains('Import to Canvas').click();
     cy.get('.ant-modal-content').should('not.exist');
 
     // 9 engraved/cut block rects landed as their own layers named "P<n>-S<n>".
@@ -136,7 +136,7 @@ describe('material test generator', () => {
     setByTestId('min-speed', 50);
     setByTestId('max-speed', 150);
 
-    cy.get('.ant-modal-footer button, .ant-modal button').contains('Export').click();
+    cy.get('.ant-modal-footer button, .ant-modal button').contains('Import to Canvas').click();
     cy.get('.ant-modal-content').should('not.exist');
 
     // Collect the strength/speed values that actually landed on the block layers.

@@ -218,7 +218,7 @@ exports[`test MainContent should render search hint correctly when no result 1`]
       <div
         class="empty"
       >
-        No results were found for "search". Please check spelling or try a different keyword.
+        No results for "search". Try a different keyword.
       </div>
       <div
         class="bold"

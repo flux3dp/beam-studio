@@ -94,7 +94,7 @@ describe('update the preference (behavior)', () => {
       'The cutting speed of vector path objects will be constrained to 20 mm/s. You can remove this limit in Preferences.',
     );
     cy.go2Preference();
-    cy.goToSettingsCategory('Vector');
+    cy.goToSettingsCategory('Cutting & Paths');
 
     // Switch - click to toggle off
     cy.get('#set-vector-speed-constraint').click();

@@ -79,7 +79,7 @@ describe('test TestInfo', () => {
       const { container } = render(<TestInfo connectionCountDown={0} testState={TestState.IP_TESTING} />);
 
       expect(container.querySelector('#ip-test-info')).not.toBeInTheDocument();
-      expect(container.querySelector('#machine-test-info')).toHaveTextContent('Checking Machine Connection');
+      expect(container.querySelector('#machine-test-info')).toHaveTextContent('Checking machine connection');
     });
 
     it('should never show the address as passed', () => {

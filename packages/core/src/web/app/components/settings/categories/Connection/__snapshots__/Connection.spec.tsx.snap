@@ -24,7 +24,7 @@ exports[`should render correctly invalid ip address is given 1`] = `
     mock-switch-control id:
     set-auto-connect
     label:
-    Automatically select the only machine
+    Auto-select when only one machine is found
     url:
     checked:
     192.168.2.2

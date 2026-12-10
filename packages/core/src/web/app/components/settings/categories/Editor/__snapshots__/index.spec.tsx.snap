@@ -19,7 +19,7 @@ exports[`settings/Editor initially no warning 1`] = `
     mock-select-control id:
     set-default-model
     label:
-    Default Document Setting
+    Default Machine for New Documents
     url:
     options:
     [{"label":"beamo","value":"fbm1"},{"label":"Beambox","value":"fbb1b"},{"label":"Beambox Pro","value":"fbb1p"},{"label":"HEXA","value":"fhexa1"},{"label":"HEXA RF","value":"fhx2rf"},{"label":"Ador","value":"ado1"},{"label":"Promark","value":"fpm1"},{"label":"Promark (Safe+)","value":"fpm1_safe"},{"label":"Beambox II","value":"fbb2"},{"label":"beamo II","value":"fbm2"},{"label":"Miro UV","value":"fuv1"},{"label":"Lazervida","value":"flv1"}]
@@ -401,7 +401,7 @@ exports[`settings/Editor initially no warning 2`] = `
     mock-select-control id:
     set-default-model
     label:
-    Default Document Setting
+    Default Machine for New Documents
     url:
     options:
     [{"label":"beamo","value":"fbm1"},{"label":"Beambox","value":"fbb1b"},{"label":"Beambox Pro","value":"fbb1p"},{"label":"HEXA","value":"fhexa1"},{"label":"HEXA RF","value":"fhx2rf"},{"label":"Ador","value":"ado1"},{"label":"Promark","value":"fpm1"},{"label":"Promark (Safe+)","value":"fpm1_safe"},{"label":"Beambox II","value":"fbb2"},{"label":"beamo II","value":"fbm2"},{"label":"Miro UV","value":"fuv1"},{"label":"Lazervida","value":"flv1"}]
@@ -783,7 +783,7 @@ exports[`settings/Editor initially no warning 3`] = `
     mock-select-control id:
     set-default-model
     label:
-    Default Document Setting
+    Default Machine for New Documents
     url:
     options:
     [{"label":"beamo","value":"fbm1"},{"label":"Beambox","value":"fbb1b"},{"label":"Beambox Pro","value":"fbb1p"},{"label":"HEXA","value":"fhexa1"},{"label":"HEXA RF","value":"fhx2rf"},{"label":"Ador","value":"ado1"},{"label":"Promark","value":"fpm1"},{"label":"Promark (Safe+)","value":"fpm1_safe"},{"label":"Beambox II","value":"fbb2"},{"label":"beamo II","value":"fbm2"},{"label":"Miro UV","value":"fuv1"},{"label":"Lazervida","value":"flv1"}]
@@ -1165,7 +1165,7 @@ exports[`settings/Editor initially no warning 4`] = `
     mock-select-control id:
     set-default-model
     label:
-    Default Document Setting
+    Default Machine for New Documents
     url:
     options:
     [{"label":"beamo","value":"fbm1"},{"label":"Beambox","value":"fbb1b"},{"label":"Beambox Pro","value":"fbb1p"},{"label":"HEXA","value":"fhexa1"},{"label":"HEXA RF","value":"fhx2rf"},{"label":"Ador","value":"ado1"},{"label":"Promark","value":"fpm1"},{"label":"Promark (Safe+)","value":"fpm1_safe"},{"label":"Beambox II","value":"fbb2"},{"label":"beamo II","value":"fbm2"},{"label":"Miro UV","value":"fuv1"},{"label":"Lazervida","value":"flv1"}]

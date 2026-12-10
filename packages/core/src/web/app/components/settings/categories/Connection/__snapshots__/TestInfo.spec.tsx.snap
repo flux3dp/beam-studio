@@ -80,7 +80,7 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
         <span
           class="label"
         >
-          Checking Machine Connection
+          Checking machine connection
         </span>
         <span
           class="visually-hidden"
@@ -256,7 +256,7 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
         <span
           class="label"
         >
-          Checking Machine Connection
+          Checking machine connection
         </span>
         <span
           class="visually-hidden"
@@ -427,7 +427,7 @@ exports[`test TestInfo should correctly when state is connection testing 1`] = `
         <span
           class="label"
         >
-          Checking Machine Connection
+          Checking machine connection
         </span>
         <span
           aria-hidden="true"
@@ -647,7 +647,7 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
         <span
           class="label"
         >
-          Checking Machine Connection
+          Checking machine connection
         </span>
         <span
           class="visually-hidden"
