@@ -16,6 +16,7 @@ import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
 import DeviceMaster from '@core/helpers/device-master';
+import { withErrorDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -1036,7 +1037,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           Alert.popUp(
             withErrorReportConsent(
               {
-                message: LANG.message.unable_to_start + (error as { error?: string[] }).error?.join('_'),
+                message: withErrorDetail(LANG.message.unable_to_start, error),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },
               {
