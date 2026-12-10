@@ -1,0 +1,165 @@
+import React from 'react';
+
+import { act, fireEvent, render } from '@testing-library/react';
+
+import i18n from '@core/helpers/i18n';
+
+import DxfUnitDialog from '.';
+import { parseScale } from './utils';
+
+const t = i18n.lang.beambox.popup.import_dxf;
+const bbox = { height: 1, width: 2 };
+
+const renderDialog = (insunits?: number, size: null | typeof bbox = bbox) => {
+  const onOk = jest.fn();
+  const onCancel = jest.fn();
+  const utils = render(<DxfUnitDialog bbox={size} insunits={insunits} onCancel={onCancel} onOk={onOk} />);
+  const okButton = () => utils.getByRole('button', { name: i18n.lang.alert.ok });
+  const chooseUnit = (label: string) => {
+    act(() => fireEvent.mouseDown(utils.getByRole('combobox', { name: t.drawing_unit })));
+    fireEvent.click(utils.baseElement.querySelector(`.rc-virtual-list [title="${label}"]`)!);
+  };
+
+  return { ...utils, chooseUnit, okButton, onCancel, onOk };
+};
+
+describe('test DxfUnitDialog', () => {
+  it.each([
+    [1, t.in, '50.8 × 25.4'],
+    [2, t.ft, '609.6 × 304.8'],
+    [4, t.mm, '2 × 1'],
+    [5, t.cm, '20 × 10'],
+    [6, t.m, '2,000 × 1,000'],
+  ])('starts $INSUNITS %s on its unit and previews the size', (insunits, label, size) => {
+    const { getByRole, getByText, queryByText } = renderDialog(insunits);
+
+    expect(getByRole('dialog')).toHaveTextContent(t.title);
+    expect(getByText(label, { selector: '.ant-select-selection-item' })).toBeInTheDocument();
+    expect(getByText(`Size after import (width × height): ${size} mm`)).toBeInTheDocument();
+    expect(queryByText(t.check_unit)).not.toBeInTheDocument();
+  });
+
+  it.each([undefined, 0, 3])('starts on millimetres with the unit check hint for $INSUNITS %s', (insunits) => {
+    const { chooseUnit, getByRole, getByText, queryByText } = renderDialog(insunits);
+    const select = getByRole('combobox', { name: t.drawing_unit });
+
+    expect(getByText(t.mm, { selector: '.ant-select-selection-item' })).toBeInTheDocument();
+    expect(getByText('Size after import (width × height): 2 × 1 mm')).toBeInTheDocument();
+    expect(select).toHaveAccessibleDescription(t.check_unit);
+
+    chooseUnit(t.mm);
+    expect(queryByText(t.check_unit)).not.toBeInTheDocument();
+  });
+
+  it('focuses the unit picker first', () => {
+    const { getByRole } = renderDialog(4);
+
+    expect(getByRole('combobox', { name: t.drawing_unit })).toHaveFocus();
+  });
+
+  it('resolves the chosen factor once on OK', () => {
+    const { chooseUnit, okButton, onCancel, onOk } = renderDialog(4);
+
+    chooseUnit(t.in);
+    fireEvent.click(okButton());
+    fireEvent.click(okButton());
+    expect(onOk).toHaveBeenCalledTimes(1);
+    expect(onOk).toHaveBeenCalledWith(25.4);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('resolves cancel once', () => {
+    const { getByRole, onCancel, onOk } = renderDialog(4);
+
+    fireEvent.click(getByRole('button', { name: i18n.lang.alert.cancel }));
+    fireEvent.click(getByRole('button', { name: i18n.lang.alert.cancel }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onOk).not.toHaveBeenCalled();
+  });
+
+  describe('custom scale', () => {
+    it('prefills the previous factor, previews and resolves the unrounded value', () => {
+      const { chooseUnit, getByLabelText, getByText, okButton, onOk } = renderDialog(1);
+
+      chooseUnit(t.custom);
+
+      const input = getByLabelText(t.custom_scale);
+
+      expect(input).toHaveValue('25.4');
+      fireEvent.change(input, { target: { value: '2.5' } });
+      expect(getByText('Size after import (width × height): 5 × 2.5 mm')).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: '0.1234567' } });
+      fireEvent.click(okButton());
+      expect(onOk).toHaveBeenCalledWith(0.1234567);
+    });
+
+    it.each([
+      ['empty', ''],
+      ['zero', '0'],
+      ['negative', '-1'],
+      ['text', 'abc'],
+      ['malformed', '1.2.3'],
+      ['overflowing', '9'.repeat(400)],
+    ])('disables OK, hides the size and shows the error for %s input', (_, value) => {
+      const { chooseUnit, getByLabelText, getByText, okButton, onOk, queryByText } = renderDialog(4);
+
+      chooseUnit(t.custom);
+
+      const input = getByLabelText(t.custom_scale);
+
+      fireEvent.change(input, { target: { value } });
+      expect(okButton()).toBeDisabled();
+      expect(queryByText(/Size after import/)).not.toBeInTheDocument();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription(t.invalid_scale);
+      expect(getByText(t.invalid_scale)).toBeInTheDocument();
+      fireEvent.click(okButton());
+      expect(onOk).not.toHaveBeenCalled();
+
+      fireEvent.change(input, { target: { value: '3' } });
+      expect(okButton()).toBeEnabled();
+      expect(getByText('Size after import (width × height): 6 × 3 mm')).toBeInTheDocument();
+    });
+
+    it('keeps the custom value when switching away and back', () => {
+      const { chooseUnit, getByLabelText, queryByLabelText } = renderDialog(4);
+
+      chooseUnit(t.custom);
+      fireEvent.change(getByLabelText(t.custom_scale), { target: { value: '7' } });
+      chooseUnit(t.cm);
+      expect(queryByLabelText(t.custom_scale)).not.toBeInTheDocument();
+      chooseUnit(t.custom);
+      expect(getByLabelText(t.custom_scale)).toHaveValue('7');
+    });
+  });
+
+  it('shows one zero dimension for a straight line', () => {
+    const { getByText } = renderDialog(4, { height: 0, width: 2 });
+
+    expect(getByText('Size after import (width × height): 2 × 0 mm')).toBeInTheDocument();
+  });
+
+  it('allows OK without a preview when the drawing could not be measured', () => {
+    const { okButton, onOk, queryByText } = renderDialog(4, null);
+
+    expect(queryByText(/Size after import/)).not.toBeInTheDocument();
+    fireEvent.click(okButton());
+    expect(onOk).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('test parseScale', () => {
+  it('accepts the locale decimal separator and a dot', () => {
+    expect(parseScale('2,5', ',')).toBe(2.5);
+    expect(parseScale('2.5', ',')).toBe(2.5);
+    expect(parseScale(' .5 ', '.')).toBe(0.5);
+  });
+
+  it('rejects malformed, zero, negative and overflowing values', () => {
+    expect(parseScale('2,5', '.')).toBeNull();
+    expect(parseScale('0', '.')).toBeNull();
+    expect(parseScale('-2', '.')).toBeNull();
+    expect(parseScale('1e3', '.')).toBeNull();
+    expect(parseScale('9'.repeat(400), '.')).toBeNull();
+  });
+});

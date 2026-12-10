@@ -319,6 +319,7 @@ export interface ILang {
       workarea: string;
     };
     elements_panel: {
+      added_to_canvas: string;
       animals: string;
       arrow: string;
       avatar: string;
@@ -341,6 +342,8 @@ export interface ILang {
       hammer_wrench: string;
       heart: string;
       holidays: string;
+      icon_by_id: string;
+      icon_with_context: string;
       insect: string;
       kitchen_tools: string;
       label: string;
@@ -355,6 +358,7 @@ export interface ILang {
       recently_used: string;
       ribbon: string;
       sea: string;
+      search_category_empty: string;
       search_examples: string;
       search_invalid_characters: string;
       search_no_results: string;
@@ -362,6 +366,13 @@ export interface ILang {
       search_placeholder: string;
       search_with_english: string;
       shape: string;
+      shape_names: {
+        hexagon: string;
+        octagon: string;
+        pentagon: string;
+        rounded_square: string;
+        triangle: string;
+      };
       sign_in: string;
       speech: string;
       student: string;
@@ -371,6 +382,7 @@ export interface ILang {
       title: string;
       tools: string;
       valentines: string;
+      variant_name: string;
       weather: string;
       Xmas: string;
       zodiac: string;
@@ -410,6 +422,7 @@ export interface ILang {
         adjust_height: string;
         array: string;
         boxgen: string;
+        capture_work_area: string;
         choose_camera: string;
         clear_preview: string;
         cursor: string;
@@ -432,10 +445,10 @@ export interface ILang {
         photo: string;
         polygon: string;
         preview: string;
-        preview_precise: string;
-        preview_wide_angle: string;
         qr_code: string;
         rect: string;
+        select_precise_preview_area: string;
+        select_preview_area: string;
         text: string;
         text_tools: string;
         trace: string;
@@ -584,6 +597,22 @@ export interface ILang {
         title: string;
       };
       failed_to_load_svg: string;
+      import_dxf: {
+        check_unit: string;
+        cm: string;
+        custom: string;
+        custom_scale: string;
+        drawing_unit: string;
+        empty: string;
+        ft: string;
+        in: string;
+        invalid_scale: string;
+        m: string;
+        mm: string;
+        parse_error: string;
+        size: string;
+        title: string;
+      };
       import_file_contain_invalid_path: string;
       import_stl: {
         advice_message: string;
@@ -598,6 +627,8 @@ export interface ILang {
       import_svg: {
         advice_message: string;
         advice_message_2: string;
+        by_color_hint: string;
+        by_layer_hint: string;
         confirmation_message: string;
         element_count_warning: string;
         export_guide: string;
@@ -610,6 +641,7 @@ export interface ILang {
         intro_message: string;
         parse_error: string;
         path_d_command_count_warning: string;
+        single_layer_hint: string;
         title: string;
       };
       layer_by_color: string;
@@ -1019,6 +1051,7 @@ export interface ILang {
           y2: string;
         };
         distribute: string;
+        empty_hint: string;
         flip: string;
         group: string;
         hdist: string;
@@ -1442,6 +1475,9 @@ export interface ILang {
     inner_engraving_view_control: string;
     not_supported: string;
     opacity: string;
+    preview_photo_range: string;
+    preview_photo_time: string;
+    preview_time_unknown: string;
   };
   caption: {
     connectionTimeout: string;
@@ -1592,6 +1628,7 @@ export interface ILang {
     IP: string;
     model_name: string;
     model_name_with_code: string;
+    notification_elapsed: string;
     occupied: string;
     pause: string;
     paused: string;
@@ -2489,9 +2526,11 @@ export interface ILang {
       camera_cable_unstable: string;
       continue_preview: string;
       door_opened: string;
+      door_opened_preview_retry: string;
       door_opened_text: string;
       fail_to_transmit_image: string;
       switching_camera: string;
+      technical_details: string;
       wide_angle_open_door: string;
       wide_angle_open_door_text: string;
       ws_closed_unexpectedly: string;
@@ -2540,7 +2579,6 @@ export interface ILang {
     need_password: string;
     object_detection_failed: string;
     objects_detected: string;
-    please_enter_dpi: string;
     preparing_job: string;
     preview: {
       adjust: string;
@@ -2548,12 +2586,18 @@ export interface ILang {
       already_performed_auto_focus: string;
       camera_preview: string;
       capturing_image: string;
+      capturing_photo_count: string;
       enter_manually: string;
       getting_focal_distance: string;
+      job_in_progress: string;
+      motion_notice: string;
       moving_to_preview_position: string;
+      open_dashboard: string;
       please_enter_height: string;
       please_focus_before_preview: string;
-      press_esc_to_stop: string;
+      start_preview: string;
+      stop_after_photo: string;
+      stopping_after_photo: string;
       succeeded: string;
     };
     promark_disconnected: string;
@@ -2596,6 +2640,7 @@ export interface ILang {
     extensionNotSupported: string;
     file_item_name: string;
     file_preview_failed: string;
+    file_start_failed: string;
     fileExistContinue: string;
     folder_item_name: string;
     forceStop: string;
@@ -2637,6 +2682,14 @@ export interface ILang {
     monitor: string;
     NO_RESPONSE: string;
     no_task_info: string;
+    notification_offer: {
+      decline: string;
+      description: string;
+      enable: string;
+      enabled: string;
+      still_off: string;
+      title: string;
+    };
     pause: string;
     processing: string;
     record: string;
@@ -2646,6 +2699,9 @@ export interface ILang {
     second: string;
     start: string;
     stop: string;
+    stop_job: string;
+    stop_paused_consequence: string;
+    stop_unconfirmed: string;
     SUBSYSTEM_ERROR: string;
     task: {
       BEAMBOX: string;
@@ -2789,6 +2845,7 @@ export interface ILang {
     cutting_layer_name: string;
     design_changed: string;
     export_pdf: string;
+    export_pdf_failed: string;
     finish: string;
     fit_content: string;
     generate_from_contour: string;
@@ -3136,6 +3193,7 @@ export interface ILang {
     notifications: string;
     off: string;
     on: string;
+    open_preferences_stops_export: string;
     preview_movement_speed: string;
     printer_advanced_mode: string;
     printing_offset_tooltip: string;
@@ -3311,9 +3369,11 @@ export interface ILang {
       start_preview_timeout: string;
       variable_text_warning: string;
     };
+    close_tab: string;
     current_machine_tooltip: string;
     frame_task: string;
     hint: {
+      landscape_tools: string;
       pen: string;
       pen_touch: string;
       polygon: string;
@@ -3520,6 +3580,7 @@ export interface ILang {
       zoom_to_selection: string;
       zoom_with_window: string;
     };
+    new_tab: string;
     rename_tab: string;
     select_machine: string;
     select_machine_tooltip: string;

@@ -17,6 +17,7 @@ jest.mock('@core/app/contexts/CanvasContext', () => ({
   CanvasContext: React.createContext({}),
 }));
 
+const mockAddNewTab = jest.fn();
 const mockCloseTab = jest.fn();
 const mockFocusTab = jest.fn();
 const mockGetAllTabs = jest.fn();
@@ -28,6 +29,7 @@ const mockOffFocused = jest.fn();
 const mockOffTabsUpdated = jest.fn();
 
 jest.mock('@core/app/actions/tabController', () => ({
+  addNewTab: (...args) => mockAddNewTab(...args),
   closeTab: (...args) => mockCloseTab(...args),
   focusTab: (...args) => mockFocusTab(...args),
   getAllTabs: (...args) => mockGetAllTabs(...args),
@@ -243,5 +245,50 @@ describe('test Tabs', () => {
     expect(mockGetPromptValue).toHaveBeenCalledTimes(1);
     expect(mockRenameFile).toHaveBeenCalledTimes(1);
     expect(mockRenameFile).toHaveBeenCalledWith('cloud-path', 'new name');
+  });
+
+  describe('keyboard and names', () => {
+    beforeEach(() => {
+      mockGetAllTabs.mockReturnValue(mockTabs);
+      mockGetCurrentId.mockReturnValue(1);
+    });
+
+    test('new tab button', () => {
+      const { getByRole } = render(<Tabs />);
+
+      fireEvent.click(getByRole('button', { name: 'New Tab' }));
+      expect(mockAddNewTab).toHaveBeenCalledTimes(1);
+    });
+
+    test('close tab buttons close their own tab only', () => {
+      const { getAllByRole } = render(<Tabs />);
+      const closeButtons = getAllByRole('button', { name: 'Close Tab' });
+
+      expect(closeButtons).toHaveLength(5);
+      fireEvent.click(closeButtons[1]);
+      expect(mockCloseTab).toHaveBeenCalledWith(2);
+      expect(mockFocusTab).not.toHaveBeenCalled();
+    });
+
+    test('welcome tab button', () => {
+      const { getByRole } = render(<Tabs />);
+      const welcome = getByRole('button', { name: 'Welcome page' });
+
+      expect(welcome).not.toHaveAttribute('aria-current');
+      fireEvent.click(welcome);
+      expect(mockFocusTab).toHaveBeenCalledWith(0);
+    });
+
+    test('Enter on a document tab focuses it; Enter on its close button does not', () => {
+      const { container } = render(<Tabs />);
+      const tabs = container.querySelectorAll('.tab');
+
+      expect(tabs[1]).toHaveAttribute('aria-current', 'page');
+      expect(tabs[2]).not.toHaveAttribute('aria-current');
+      fireEvent.keyDown(tabs[2], { key: 'Enter' });
+      expect(mockFocusTab).toHaveBeenCalledWith(2);
+      fireEvent.keyDown(tabs[2].querySelector('.close')!, { key: 'Enter' });
+      expect(mockFocusTab).toHaveBeenCalledTimes(1);
+    });
   });
 });

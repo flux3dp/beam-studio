@@ -79,6 +79,7 @@ function AutoSave({
         </SettingFormItem>
         <SettingFormItem id="auto-save-interval" label={lang.settings.autosave_interval}>
           <SettingUnitInput
+            fieldLabel={lang.settings.autosave_interval}
             id="save-every"
             max={60}
             min={1}
@@ -90,6 +91,7 @@ function AutoSave({
         </SettingFormItem>
         <SettingFormItem id="auto-save-maximum-count" label={lang.settings.autosave_number}>
           <SettingUnitInput
+            fieldLabel={lang.settings.autosave_number}
             id="number-of-auto-save"
             max={10}
             min={1}

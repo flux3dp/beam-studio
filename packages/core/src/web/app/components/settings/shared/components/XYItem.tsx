@@ -48,6 +48,7 @@ const XYItem = ({
           <SettingUnitInput
             {...unitInputProps}
             aria-describedby={describedBy}
+            fieldLabel={`${label} X`}
             id={`${id}-x`}
             max={maxX}
             min={minX}
@@ -60,6 +61,7 @@ const XYItem = ({
           <SettingUnitInput
             {...unitInputProps}
             aria-describedby={describedBy}
+            fieldLabel={`${label} Y`}
             id={`${id}-y`}
             max={maxY}
             min={minY}

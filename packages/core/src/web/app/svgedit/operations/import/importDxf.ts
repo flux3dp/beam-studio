@@ -1,6 +1,7 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import progressCaller from '@core/app/actions/progress-caller';
+import type { DxfDrawingSize } from '@core/app/components/dialogs/DxfUnitDialog';
 import alertConstants from '@core/app/constants/alert-constants';
 import NS from '@core/app/constants/namespaces';
 import history from '@core/app/svgedit/history/history';
@@ -27,17 +28,19 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
-// TODO: add unit test
-const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = {}): Promise<boolean> => {
+/**
+ * How an import ended: `cancelled` when the user closed the unit dialog, `failed` when the file
+ * could not be read or holds nothing to import, `imported` when artwork was added.
+ */
+export type ImportDxfResult = 'cancelled' | 'failed' | 'imported';
+
+const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = {}): Promise<ImportDxfResult> => {
   const {
     alert: tAlert,
     beambox: { popup: t },
   } = i18n.lang;
   const Dxf2Svg = await requirejsHelper('dxf2svg');
-  const { defaultDpiValue, parsed } = await new Promise<{
-    defaultDpiValue: number;
-    parsed: any;
-  }>((resolve) => {
+  const parsed = await new Promise<any>((resolve) => {
     const reader = new FileReader();
 
     reader.onloadend = (evt) => {
@@ -61,19 +64,16 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
         }
       }
 
-      const parsed = Dxf2Svg.parseString(evt.target?.result);
-      const unit = String(parsed.header?.insunits);
+      let parsed: any = null;
 
-      const defaultDpiValue =
-        {
-          1: 25.4,
-          2: 304.8,
-          4: 1,
-          5: 10,
-          6: 100,
-        }[unit] ?? 1;
+      try {
+        parsed = Dxf2Svg.parseString(evt.target?.result);
+      } catch (error) {
+        // a broken file must end in the parse error, not leave the import waiting forever
+        console.error('Failed to parse DXF:', error);
+      }
 
-      resolve({ defaultDpiValue, parsed });
+      resolve(parsed);
     };
     reader.readAsText(file);
   });
@@ -84,31 +84,46 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
     alertCaller.popById('skip_dxf_version_warning');
 
     if (!silent) {
-      alertCaller.popUp({ message: 'DXF Parsing Error' });
+      alertCaller.popUpError({ message: t.import_dxf.parse_error });
     }
 
-    return false;
+    return 'failed';
   }
 
   if (!parsed.entities || !parsed.entities.length) {
     alertCaller.popById('skip_dxf_version_warning');
 
     if (!silent) {
-      alertCaller.popUp({ message: 'Empty DXF file' });
+      alertCaller.popUpError({ message: t.import_dxf.empty });
     }
 
-    return false;
+    return 'failed';
   }
 
-  const unitLength = await dialogCaller.showDxfDpiSelector(defaultDpiValue);
+  const insunits = parsed.header?.insunits;
+  let drawingSize: DxfDrawingSize | null = null;
+
+  try {
+    // measured once at one canvas unit per drawing unit, so the dialog can preview any scale
+    const { bbox } = Dxf2Svg.toSVG(parsed, 1);
+
+    drawingSize = { height: bbox.height, width: bbox.width };
+  } catch (error) {
+    console.error('Failed to measure DXF:', error);
+  }
+
+  // millimetres per drawing unit
+  const unitLength = await dialogCaller.showDxfDpiSelector({
+    bbox: drawingSize,
+    insunits: insunits === undefined || insunits === null ? undefined : Number(insunits),
+  });
 
   if (!unitLength) {
-    return false;
+    return 'cancelled';
   }
 
   progressCaller.openNonstopProgress({
-    // TODO: i18n
-    caption: 'Loading image, please wait...',
+    caption: t.loading_image,
     id: 'loading_image',
   });
 
@@ -208,7 +223,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
   layerManager.setSelectedLayers(layerNames);
   undoManager.addCommandToHistory(batchCmd);
 
-  return true;
+  return 'imported';
 };
 
 export default importDxf;

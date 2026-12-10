@@ -33,6 +33,7 @@ import ElementTitle from './ElementTitle';
 import EmptyCanvasHint from './EmptyCanvasHint';
 import FileDropOverlay from './FileDropOverlay';
 import KeyboardShapeHint from './KeyboardShapeHint';
+import LandscapeHint from './LandscapeHint';
 import PreviewFloatingBar from './PreviewFloatingBar';
 import Ruler from './Ruler';
 import SelectionStatus from './SelectionStatus';
@@ -75,6 +76,7 @@ const SvgEditor = (): ReactNode => {
         style={mode === CanvasMode.PathPreview ? { maxWidth: 0, visibility: 'hidden' } : {}}
       >
         <Banner />
+        <LandscapeHint />
         <div className={styles['workarea-container']} id="workarea-container">
           <ElementTitle />
           <SelectionStatus />
@@ -96,7 +98,8 @@ const SvgEditor = (): ReactNode => {
         </div>
         <div className={styles['invisible-tools']}>
           <div id="tool_import" style={{ display: 'none' }} />
-          <input id="text" size={32} type="text" />
+          {/* focused by text editing (textactions); kept out of the Tab order so Tab never lands off-screen */}
+          <input id="text" size={32} tabIndex={-1} type="text" />
         </div>
 
         {mode !== CanvasMode.PathPreview && (

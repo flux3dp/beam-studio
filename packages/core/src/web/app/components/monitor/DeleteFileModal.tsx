@@ -2,6 +2,7 @@ import React, { use, useEffect, useRef, useState } from 'react';
 
 import { Button, Modal } from 'antd';
 
+import { useMonitorChildModal } from '@core/app/contexts/monitorChildModal';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import useI18n from '@core/helpers/useI18n';
 
@@ -30,6 +31,8 @@ const DeleteFileModal = ({ onAfterClose, onClose, open, target }: DeleteFileModa
   const isDeletingRef = useRef(false);
   const deletedRef = useRef(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useMonitorChildModal(open);
 
   useEffect(() => {
     if (!open) return undefined;

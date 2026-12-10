@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .preview-area {
   flex: 1 1 auto;
   min-width: 300px;
@@ -44,7 +46,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #999;
+  color: variables.$tertiary-gray;
 }
 
 .legend-swatch {

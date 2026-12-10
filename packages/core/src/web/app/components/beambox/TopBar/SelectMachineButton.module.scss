@@ -13,6 +13,8 @@
     gap: 4px;
   }
 
+  @include mixins.mobile-web-hit-area();
+
   // icon and status dot; on narrow windows the dot becomes a badge on the icon's top-right corner
   .icon-wrap {
     position: relative;

@@ -1,7 +1,8 @@
-import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { Badge } from 'antd';
 import { TabBar } from 'antd-mobile';
+import classNames from 'classnames';
 import { match, P } from 'ts-pattern';
 
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
@@ -9,6 +10,7 @@ import dialogCaller from '@core/app/actions/dialog-caller';
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
 import { showPassThrough } from '@core/app/components/pass-through';
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import FluxIcons from '@core/app/icons/flux/FluxIcons';
 import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
@@ -20,6 +22,7 @@ import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import historyUtils from '@core/app/svgedit/history/utils';
 import createNewText from '@core/app/svgedit/text/createNewText';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -45,10 +48,44 @@ interface TabItem {
 const CanvasTabBar = (): React.ReactNode => {
   const isMobile = useIsMobile();
   const lang = useI18n();
-  const { mouseMode, toggleDrawerMode } = useCanvasStore();
+  const { mode, mouseMode, toggleDrawerMode } = useCanvasStore();
   const { isDrawing, isStarting } = useCameraPreviewStore();
   const { hasPassthroughExtension } = use(CanvasContext);
+  const canUndo = useHistoryStore((state) => state.canUndo);
+  const canRedo = useHistoryStore((state) => state.canRedo);
   const [activeKey, setActiveKey] = useState('none');
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [fades, setFades] = useState({ left: false, right: false });
+
+  // The tools scroll sideways: a fade on an edge shows that more tools are hidden on that side.
+  const updateFades = useCallback(() => {
+    const scroller = scrollerRef.current;
+
+    if (!scroller) return;
+
+    const left = scroller.scrollLeft > 1;
+    const right = scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft > 1;
+
+    setFades((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
+
+  useEffect(() => {
+    if (!isMobile) return undefined;
+
+    updateFades();
+    window.addEventListener('resize', updateFades);
+
+    // labels change length with the language, and the Passthrough tool comes and goes
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateFades);
+
+    if (contentRef.current) observer?.observe(contentRef.current);
+
+    return () => {
+      window.removeEventListener('resize', updateFades);
+      observer?.disconnect();
+    };
+  }, [isMobile, updateFades]);
 
   useEffect(() => {
     const key = match(mouseMode)
@@ -104,10 +141,6 @@ const CanvasTabBar = (): React.ReactNode => {
       })
       .with('passthrough', () => showPassThrough(resetActiveKey))
       .with('pen', () => setMouseMode('path'))
-      .with(P.union('redo', 'undo'), (action) => {
-        historyUtils[action]();
-        setTimeout(resetActiveKey, 300);
-      })
       .with('shape', () => {
         toggleDrawerMode('element-panel');
         resetActiveKey();
@@ -176,12 +209,39 @@ const CanvasTabBar = (): React.ReactNode => {
             },
           ]
         : []),
-      { icon: <div className={styles.sep} />, key: '', title: '' },
-      { icon: <TopBarIcons.Undo />, key: 'undo', title: lang.topbar.menu.undo },
-      { icon: <TopBarIcons.Redo />, key: 'redo', title: lang.topbar.menu.redo },
     ],
     [activeKey, hasPassthroughExtension, isDrawing, isStarting, lang],
   );
+
+  // antd-mobile renders the tools as plain divs: tabIndex is passed through, the role is not
+  useLayoutEffect(() => {
+    contentRef.current?.querySelectorAll('.adm-tab-bar-item').forEach((item) => item.setAttribute('role', 'button'));
+  }, [tabs]);
+
+  const handleHistory = (action: 'redo' | 'undo') => {
+    if (mode === CanvasMode.Draw) historyUtils[action]({ checkShortCutsScope: false });
+    else historyUtils[action]();
+  };
+
+  // Enter or Space on a focused tool does what a tap does (a tap lands on the icon, which some tools listen to)
+  const handleToolKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+
+    const item = (e.target as HTMLElement).closest?.('.adm-tab-bar-item');
+
+    if (!item || item.getAttribute('aria-disabled') === 'true') return;
+
+    e.preventDefault();
+
+    const target = item.querySelector('.adm-tab-bar-item-icon')?.firstElementChild ?? item;
+
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  };
+
+  // keep a tool that receives keyboard focus clear of the edge fades (scroll-padding-inline)
+  const handleToolFocus = (e: React.FocusEvent<HTMLDivElement>) => {
+    (e.target as HTMLElement).closest?.('.adm-tab-bar-item')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  };
 
   if (!isMobile) return null;
 
@@ -191,38 +251,77 @@ const CanvasTabBar = (): React.ReactNode => {
       className={styles.container}
       id="mobile-tab-bar"
       onClick={() => ObjectPanelController.updateActiveKey(null)}
+      // a named landmark (72-7) as well as the group that holds the tools and the pinned Undo / Redo
       role="region"
     >
-      <div style={{ width: 'fit-content' }}>
-        <TabBar
-          activeKey={activeKey}
-          onChange={(key) => {
-            setActiveKey(key);
-            handleTabClick(key);
-          }}
+      <div className={styles['tools-area']}>
+        <div
+          className={styles.scroller}
+          data-testid="tab-bar-scroller"
+          onFocus={handleToolFocus}
+          onKeyDown={handleToolKeyDown}
+          onScroll={updateFades}
+          ref={scrollerRef}
         >
-          {tabs.map((item) => (
-            <TabBar.Item
-              aria-disabled={item.disabled || false}
-              icon={
-                item.badge ? (
-                  <Badge
-                    className={styles.badge}
-                    count={<FluxIcons.FluxPlus className={styles['flux-plus']} />}
-                    offset={[-4, 6]}
-                  >
-                    {item.icon}
-                  </Badge>
-                ) : (
-                  item.icon
-                )
-              }
-              key={item.key}
-              title={item.title}
-            />
-          ))}
-        </TabBar>
+          <div className={styles.content} ref={contentRef}>
+            <TabBar
+              activeKey={activeKey}
+              onChange={(key) => {
+                setActiveKey(key);
+                handleTabClick(key);
+              }}
+            >
+              {tabs.map((item) => (
+                <TabBar.Item
+                  aria-disabled={item.disabled || false}
+                  aria-pressed={item.key === activeKey}
+                  icon={
+                    item.badge ? (
+                      <Badge
+                        className={styles.badge}
+                        count={<FluxIcons.FluxPlus className={styles['flux-plus']} />}
+                        offset={[-4, 6]}
+                      >
+                        {item.icon}
+                      </Badge>
+                    ) : (
+                      item.icon
+                    )
+                  }
+                  key={item.key}
+                  tabIndex={0}
+                  title={item.title}
+                />
+              ))}
+            </TabBar>
+          </div>
+        </div>
+        <div aria-hidden className={classNames(styles.fade, styles.left, { [styles.visible]: fades.left })} />
+        <div aria-hidden className={classNames(styles.fade, styles.right, { [styles.visible]: fades.right })} />
       </div>
+      <div aria-hidden className={styles.sep} />
+      <button
+        className={styles['history-button']}
+        disabled={!canUndo}
+        onClick={() => handleHistory('undo')}
+        type="button"
+      >
+        <span className={styles['history-icon']}>
+          <TopBarIcons.Undo />
+        </span>
+        <span className={styles['history-title']}>{lang.topbar.menu.undo}</span>
+      </button>
+      <button
+        className={styles['history-button']}
+        disabled={!canRedo}
+        onClick={() => handleHistory('redo')}
+        type="button"
+      >
+        <span className={styles['history-icon']}>
+          <TopBarIcons.Redo />
+        </span>
+        <span className={styles['history-title']}>{lang.topbar.menu.redo}</span>
+      </button>
     </div>
   );
 };

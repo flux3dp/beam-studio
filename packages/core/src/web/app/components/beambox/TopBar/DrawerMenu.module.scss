@@ -1,3 +1,6 @@
+@use '@core/styles/variables' as variables;
+@use '@core/styles/mixins' as mixins;
+
 .trigger {
   display: flex;
   align-items: center;
@@ -8,6 +11,24 @@
 
   &:hover {
     background: rgba(255, 255, 255, 0.15);
+  }
+
+  // Phones: the logo and the hamburger in one 68×40 button, the hamburger alone (40×40) under 368px
+  @include mixins.is-mobile {
+    width: 68px;
+  }
+  @media screen and (max-width: 367px) {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+
+    .trigger-logo {
+      display: none;
+    }
+
+    .trigger-hamburger {
+      padding-right: 0;
+    }
   }
 }
 
@@ -117,7 +138,12 @@
 }
 
 .arrow-icon {
-  color: #bbb;
+  color: variables.$tertiary-gray;
+
+  // disabled submenus keep the light arrow of their label
+  .disabled & {
+    color: #bbb;
+  }
 }
 
 .divider {

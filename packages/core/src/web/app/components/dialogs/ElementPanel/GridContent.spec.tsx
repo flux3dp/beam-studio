@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { ContentType } from '@core/app/constants/element-panel-constants';
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 
 jest.mock('@core/app/contexts/ElementPanelContext', () => ({ ElementPanelContext: React.createContext({}) }));
@@ -197,5 +198,19 @@ describe('test GridContent', () => {
     );
 
     expect(container).toMatchSnapshot();
+  });
+
+  it.each([
+    ['a browse section', { subType: 'corner', term: 'corner' }, ContentType.MainType, 'Corner'],
+    ['a sub-category page', { term: 'corner decoration' }, ContentType.SubType, 'Corner'],
+    ['search results', { term: 'flower' }, ContentType.Search, 'flower'],
+  ])('names the tile grid of %s', (_, content, contentType, name) => {
+    const { getByRole } = render(
+      <ElementPanelContext value={{ activeSubType: 'corner', contentType, hasLogin: true } as any}>
+        <GridContent content={{ fileNames: ['i_corner-1'], mainType: 'decor', ...content } as any} />
+      </ElementPanelContext>,
+    );
+
+    expect(getByRole('grid', { name })).toBeInTheDocument();
   });
 });

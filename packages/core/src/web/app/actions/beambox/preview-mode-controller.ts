@@ -360,7 +360,7 @@ class PreviewModeController {
     y1: number,
     x2: number,
     y2: number,
-    opts: { callback?: () => void; overlapRatio?: number } = {},
+    opts: { callback?: () => void; overlapRatio?: number; stoppable?: boolean } = {},
   ) {
     const res = this.prePreview();
 

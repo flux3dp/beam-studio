@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .container {
@@ -29,6 +30,6 @@
 
 .hint {
   font-size: 14px;
-  color: #ababab;
+  color: variables.$tertiary-gray;
   line-height: 1.2;
 }

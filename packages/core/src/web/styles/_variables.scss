@@ -18,6 +18,8 @@ $primary-gray: #1e1e1e;
 $secondary-gray: #7c7c7c;
 // secondary text (units, labels, section titles): 5:1 on #f8f8f8
 $tertiary-gray: #6b6b6b;
+// keyboard focus: the global :focus-visible ring and the focus edge of right-panel fields
+$focus-edge-color: #0091ff;
 
 $status-normal: #4fbb30;
 $status-warning: #faa22d;

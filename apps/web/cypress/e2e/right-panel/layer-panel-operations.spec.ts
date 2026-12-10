@@ -46,7 +46,7 @@ describe('manipulate layers (operations)', () => {
     cy.get('svg#svgcontent').trigger('mousedown', -10, -10, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 400, 400, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
-    cy.contains('No Selection').should('exist');
+    cy.getElementTitle().should('not.exist');
   });
 
   it('hide the layer ', () => {

@@ -3,6 +3,7 @@ import * as React from 'react';
 import Alert from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import exportFuncs, { getConvertEngine } from '@core/app/actions/beambox/export-funcs';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
@@ -12,6 +13,7 @@ import { Mode } from '@core/app/constants/monitor-constants';
 import { setVariableTextState, useVariableTextState } from '@core/app/stores/variableText';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
+import { getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
@@ -105,6 +107,14 @@ export interface VariableTextTask {
   taskCodeBlob: Blob;
 }
 
+/** The machine file opened in the Job tab: Start Job sends exactly this file, wherever the File tab has browsed since. */
+export interface FilePreviewTarget {
+  fileInfo: any[];
+  fileName: string;
+  path: string;
+  serial: string;
+}
+
 interface Props {
   autoStart?: boolean;
   children?: React.ReactNode;
@@ -120,10 +130,17 @@ interface State {
   currentPath: string[];
   downloadProgress: null | { left: number; size: number };
   fileInfo: any[] | null;
+  filePreviewTarget: FilePreviewTarget | null;
   highlightedItem: {
     name?: string;
     type?: ItemType;
   };
+  /** The last status poll failed and the connection is being re-established; cleared by the next report. */
+  isConnectionLost: boolean;
+  /** The job notification offer is showing; kept here so it survives the Job tab remounting. */
+  isNotificationOfferShown: boolean;
+  /** Estimate in seconds of the last new run this Dashboard started (not a resume, not a failed start). */
+  lastRunEstimate: null | number;
   /** Files in the folder the File tab currently shows, for actions on the selected file. */
   listedFiles: string[];
   mode: Mode;
@@ -149,9 +166,11 @@ interface Context extends State {
   onPlay: (forceResend?: boolean) => Promise<null | number>;
   onSelectFile: (fileName: string, fileInfo: any) => Promise<void>;
   onSelectFolder: (folderName: string, absolute?: boolean) => void;
-  onStop: () => void;
+  /** Aborts the job; shows a message when the machine does not confirm it. */
+  onStop: () => Promise<void>;
   setListedFiles: (files: string[]) => void;
   setMonitorMode: (value: Mode) => void;
+  setNotificationOfferShown: (shown: boolean) => void;
   setShouldUpdateFileList: (val: boolean) => void;
   showUploadDialog: () => Promise<void>;
   uploadFile: (file: File) => Promise<void>;
@@ -193,7 +212,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       currentPath: [],
       downloadProgress: null,
       fileInfo: null,
+      filePreviewTarget: null,
       highlightedItem: {},
+      isConnectionLost: false,
+      isNotificationOfferShown: false,
+      lastRunEstimate: null,
       listedFiles: [],
       mode,
       previewTask,
@@ -388,6 +411,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         console.error('Monitor report error:', error);
         this.stopReport();
+        this.setState({ isConnectionLost: true });
 
         const res = await DeviceMaster.reconnect();
 
@@ -463,7 +487,10 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   async processReport(report: IReport): Promise<void> {
-    const { mode, report: currentReport } = this.state;
+    const { isConnectionLost, mode, report: currentReport } = this.state;
+
+    if (isConnectionLost) this.setState({ isConnectionLost: false });
+
     const keys = Object.keys(report) as Array<keyof IReport>;
 
     for (let i = 0; i < keys.length; i += 1) {
@@ -723,21 +750,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   exitWorkingMode = (): void => {
-    const { fileInfo, mode, previewTask } = this.state;
+    const { filePreviewTarget, mode, previewTask } = this.state;
 
-    console.warn(fileInfo);
-
-    if (previewTask) {
-      this.setState({
-        mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.PREVIEW,
-        taskImageURL: previewTask.taskImageURL,
-        taskTime: previewTask.taskTime,
-        totalTaskTime: previewTask.taskTime,
-      });
-      this.modeBeforeCamera = Mode.PREVIEW;
-    } else if (fileInfo) {
-      const { imageBlob, taskTime } = this.getTaskInfo(fileInfo);
-      const taskImageURL = URL.createObjectURL(imageBlob);
+    // an opened machine file stays the Job tab's task: Start sends it, so it is also what is shown
+    if (filePreviewTarget) {
+      const { imageBlob, taskTime } = this.getTaskInfo(filePreviewTarget.fileInfo);
+      const taskImageURL = imageBlob ? URL.createObjectURL(imageBlob) : null;
 
       this.setState({
         mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.FILE_PREVIEW,
@@ -746,6 +764,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         totalTaskTime: taskTime,
       });
       this.modeBeforeCamera = Mode.FILE_PREVIEW;
+    } else if (previewTask) {
+      this.setState({
+        mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.PREVIEW,
+        taskImageURL: previewTask.taskImageURL,
+        taskTime: previewTask.taskTime,
+        totalTaskTime: previewTask.taskTime,
+      });
+      this.modeBeforeCamera = Mode.PREVIEW;
     } else {
       this.setState({
         mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.FILE,
@@ -810,6 +836,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     console.log(info);
     this.setState({
       fileInfo: info,
+      filePreviewTarget: { fileInfo: info, fileName, path, serial: this.props.device.serial },
       mode: Mode.FILE_PREVIEW,
       taskImageURL,
       taskTime,
@@ -993,10 +1020,45 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   private getTaskLens = (): JobLens | undefined =>
     this.isPromark ? getJobLens(this.props.device, { key: this.state.previewTask?.lensProfileKey }) : undefined;
 
+  /**
+   * Starts the machine file bound to the Job tab by `onSelectFile`, never the folder the File tab shows now.
+   * Resolves false, after telling the user, when there is no such file or the machine does not start it.
+   */
+  private startFilePreviewTarget = async (): Promise<boolean> => {
+    const { filePreviewTarget: target } = this.state;
+
+    try {
+      if (!target || target.serial !== this.props.device.serial) throw new Error('No machine file opened to start');
+
+      const res = (await DeviceMaster.goFromFile(target.path, target.fileName)) as undefined | { status?: string };
+
+      if (String(res?.status ?? '').toLowerCase() === 'error') throw new Error(`Unable to start ${target.fileName}`);
+
+      return true;
+    } catch (error) {
+      console.error('Failed to start the machine file', error);
+      Alert.popUp({ message: LANG.monitor.file_start_failed, type: AlertConstants.SHOW_POPUP_ERROR });
+
+      return false;
+    }
+  };
+
+  /** A new run started: what its notifications say (name, elapsed time) and what the notification offer reads. */
+  private recordNewRun = (fileName: string | undefined, estimate: number): void => {
+    setJobRunInfo(this.props.device.uuid, { fileName, startedAt: Date.now() });
+    this.setState({ lastRunEstimate: estimate });
+  };
+
+  setNotificationOfferShown = (shown: boolean): void => {
+    this.setState({ isNotificationOfferShown: shown });
+  };
+
   onPlay = async (forceResend = false): Promise<null | number> => {
     const { device } = this.props;
-    const { currentPath, fileInfo, mode, report } = this.state;
+    const { filePreviewTarget, mode, report } = this.state;
     let { totalTaskTime } = this.state;
+    // a machine file opened in the Job tab wins over the canvas job: Start sends what the tab shows
+    const startsMachineFile = mode === Mode.FILE_PREVIEW || (filePreviewTarget !== null && mode === Mode.PREVIEW);
 
     this.clearErrorPopup();
 
@@ -1010,7 +1072,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         await DeviceMaster.setOriginY(0);
       }
 
-      if (mode === Mode.PREVIEW || forceResend) {
+      if (!startsMachineFile && (mode === Mode.PREVIEW || forceResend)) {
         const { previewTask } = this.state;
         const { taskBlob, taskTime } = await this.getTaskWithVariableText();
 
@@ -1062,8 +1124,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           // nothing started: no PLAY / JobStarted, which the usage tracker counts as a real run
           return null;
         }
-      } else if (mode === Mode.FILE_PREVIEW) {
-        await DeviceMaster.goFromFile(currentPath.join('/'), fileInfo[0]);
+
+        this.recordNewRun(previewTask?.fileName, totalTaskTime);
+      } else if (startsMachineFile) {
+        // nothing started: no PLAY / JobStarted, and never a fallback to the canvas job or a restart
+        if (!(await this.startFilePreviewTarget())) return null;
+
+        this.recordNewRun(filePreviewTarget?.fileName, totalTaskTime);
       }
     } else if (MonitorStatus.isAbortedOrCompleted(report)) {
       try {
@@ -1076,6 +1143,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         return null;
       }
+
+      // the same job again: keep its name, start the clock anew
+      this.recordNewRun(getJobRunInfo(device.uuid)?.fileName, totalTaskTime);
     } else {
       // PAUSED
       DeviceMaster.resume();
@@ -1091,8 +1161,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     DeviceMaster.pause();
   };
 
-  onStop = (): void => {
-    DeviceMaster.stop();
+  onStop = async (): Promise<void> => {
+    try {
+      await DeviceMaster.stop();
+    } catch (error) {
+      // never claim the job stopped: the displayed state keeps following the machine's report
+      console.error('Failed to stop the job', error);
+      MessageCaller.openMessage({ content: LANG.monitor.stop_unconfirmed, level: MessageLevel.ERROR });
+    }
   };
 
   render(): React.JSX.Element {
@@ -1109,6 +1185,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       onStop,
       setListedFiles,
       setMonitorMode,
+      setNotificationOfferShown,
       setShouldUpdateFileList,
       showUploadDialog,
       uploadFile,
@@ -1130,6 +1207,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           onStop,
           setListedFiles,
           setMonitorMode,
+          setNotificationOfferShown,
           setShouldUpdateFileList,
           showUploadDialog,
           uploadFile,

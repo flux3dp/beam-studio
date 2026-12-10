@@ -36,6 +36,7 @@ jest.mock('./ElementTitle', () => () => <div>MockElementTitle</div>);
 jest.mock('./EmptyCanvasHint', () => () => <div>MockEmptyCanvasHint</div>);
 jest.mock('./FileDropOverlay', () => () => <div>MockFileDropOverlay</div>);
 jest.mock('./KeyboardShapeHint', () => () => <div>MockKeyboardShapeHint</div>);
+jest.mock('./LandscapeHint', () => () => <div>MockLandscapeHint</div>);
 jest.mock('./PreviewFloatingBar', () => () => <div>MockPreviewFloatingBar</div>);
 jest.mock('./Ruler', () => () => <div>MockRuler</div>);
 jest.mock('./SelectionStatus', () => () => <div>MockSelectionStatus</div>);
@@ -62,6 +63,12 @@ describe('test svg-editor', () => {
     const { container } = render(<SvgEditor />);
 
     expect(container).toMatchSnapshot();
+  });
+
+  test('text editing input is out of the Tab order', () => {
+    const { container } = render(<SvgEditor />);
+
+    expect(container.querySelector('#text')).toHaveAttribute('tabindex', '-1');
   });
 
   test('should handle file correctly', () => {

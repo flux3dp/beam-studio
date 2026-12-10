@@ -11,6 +11,8 @@ import ChangeLog from '@core/app/components/dialogs/ChangeLog';
 import CodeGenerator from '@core/app/components/dialogs/CodeGenerator';
 import DeviceSelector from '@core/app/components/dialogs/DeviceSelector';
 import DocumentSettings from '@core/app/components/dialogs/DocumentSettings';
+import DxfUnitDialog from '@core/app/components/dialogs/DxfUnitDialog';
+import type { DxfDrawingSize } from '@core/app/components/dialogs/DxfUnitDialog';
 import FluxCredit, { type FluxCreditReason } from '@core/app/components/dialogs/FluxCredit';
 import FluxIdLogin from '@core/app/components/dialogs/FluxIdLogin';
 import FluxPlusWarning from '@core/app/components/dialogs/FluxPlusWarning';
@@ -26,6 +28,7 @@ import PreviewHeight from '@core/app/components/dialogs/PreviewHeight';
 import ConnectionTest from '@core/app/components/dialogs/promark/ConnectionTest';
 import Prompt from '@core/app/components/dialogs/Prompt';
 import RadioSelectDialog from '@core/app/components/dialogs/RadioSelectDialog';
+import type { RadioSelectOption } from '@core/app/components/dialogs/RadioSelectDialog';
 import RatingPanel from '@core/app/components/dialogs/RatingPanel';
 import SocialMediaModal from '@core/app/components/dialogs/SocialMediaModal';
 import SvgNestButtons from '@core/app/components/dialogs/SvgNestButtons';
@@ -449,22 +452,27 @@ export default {
 
     addDialogComponent('docu-setting', <DocumentSettings unmount={unmount} />);
   },
-  showDxfDpiSelector: (defaultValue: number): Promise<null | number> =>
+  /** Asks for the DXF drawing unit; resolves the millimetres per drawing unit, or null when cancelled */
+  showDxfDpiSelector: ({
+    bbox,
+    insunits,
+  }: {
+    bbox: DxfDrawingSize | null;
+    insunits?: number;
+  }): Promise<null | number> =>
     new Promise<null | number>((resolve) => {
       addDialogComponent(
         'dxf-dpi-select',
-        <Prompt
-          caption={i18n.lang.message.please_enter_dpi}
-          defaultValue={defaultValue.toString()}
-          message="1, 2.54, 25.4, 72, 96, ...etc."
+        <DxfUnitDialog
+          bbox={bbox}
+          insunits={insunits}
           onCancel={() => {
             popDialogById('dxf-dpi-select');
             resolve(null);
           }}
-          onClose={() => popDialogById('dxf-dpi-select')}
-          onYes={(value?: string) => {
+          onOk={(factor) => {
             popDialogById('dxf-dpi-select');
-            resolve(Number(value));
+            resolve(factor);
           }}
         />,
       );
@@ -680,7 +688,7 @@ export default {
     defaultValue?: T;
     description?: React.ReactNode;
     id?: string;
-    options: Array<{ label: string; value: T }>;
+    options: Array<RadioSelectOption<T>>;
     title: string;
   }): Promise<null | T> =>
     new Promise((resolve) => {

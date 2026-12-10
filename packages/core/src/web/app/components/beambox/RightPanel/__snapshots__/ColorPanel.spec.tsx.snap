@@ -171,6 +171,15 @@ exports[`test ColorPanel mobile should render correctly 3`] = `
       Infill
     </p>
     <button
+      aria-label="Back"
+      class="back"
+      type="button"
+    >
+      <svgr-url
+        aria-hidden=""
+      />
+    </button>
+    <button
       type="button"
     >
       onClose

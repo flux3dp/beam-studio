@@ -1,7 +1,17 @@
 @use '@core/styles/variables' as variables;
 
+// a grid cell around each tile; the tile itself stays the item of the surrounding CSS grid
+.cell {
+  display: contents;
+}
+
 .icon {
   display: flex;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  appearance: none;
   align-items: center;
   justify-content: center;
   // total size = font-size + border-width * 2
@@ -38,6 +48,11 @@
     &:hover {
       border-color: #3f8ff7;
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$primary-blue;
+    outline-offset: 2px;
   }
 
   @media screen and (max-width: 600px) {

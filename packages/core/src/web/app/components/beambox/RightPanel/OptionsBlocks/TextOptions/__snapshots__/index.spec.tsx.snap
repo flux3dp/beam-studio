@@ -12,7 +12,9 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
       Font
        value:
       Arial
-      <select>
+      <select
+        aria-label="Font"
+      >
         <option>
           Recently Used
         </option>
@@ -62,7 +64,9 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
         Style
          value:
         Regular
-        <select>
+        <select
+          aria-label="Style"
+        >
           <option
             value="Regular"
           >
@@ -180,7 +184,9 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
       Font
        value:
       Arial
-      <select>
+      <select
+        aria-label="Font"
+      >
         <option>
           Recently Used
         </option>
@@ -230,7 +236,9 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
         Style
          value:
         Regular
-        <select>
+        <select
+          aria-label="Style"
+        >
           <option
             value="Regular"
           >
@@ -344,7 +352,9 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
       Font
        value:
       Arial
-      <select>
+      <select
+        aria-label="Font"
+      >
         <option>
           Recently Used
         </option>
@@ -394,7 +404,9 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         Style
          value:
         Regular
-        <select>
+        <select
+          aria-label="Style"
+        >
           <option
             value="Regular"
           >

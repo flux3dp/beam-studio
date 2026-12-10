@@ -185,9 +185,9 @@ describe('test InkBlock', () => {
   });
 
   test('open and close modal should work', () => {
-    const { container, queryByText } = render(<InkBlock />);
+    const { getByRole, queryByText } = render(<InkBlock />);
 
-    fireEvent.click(container.querySelector('.icon'));
+    fireEvent.click(getByRole('button', { name: 'Channel Adjustment' }));
     expect(queryByText('MockColorRatioModal')).toBeInTheDocument();
     fireEvent.click(queryByText('MockColorRatioModalCloseButton'));
     expect(queryByText('MockColorRatioModal')).not.toBeInTheDocument();

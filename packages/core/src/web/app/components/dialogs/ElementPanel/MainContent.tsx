@@ -3,6 +3,7 @@ import React, { use, useEffect, useMemo, useRef } from 'react';
 
 import { Button } from 'antd';
 import { sprintf } from 'sprintf-js';
+import { match } from 'ts-pattern';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
 import ThemedButton from '@core/app/components/common/ThemedButton';
@@ -22,6 +23,8 @@ import styles from './Content.module.scss';
 import BuiltinElement from './Element/BuiltinElement';
 import NPElement from './Element/NPElement';
 import GridContent from './GridContent';
+import { searchHintsId } from './SearchBar';
+import TileGrid from './TileGrid';
 
 interface Props {
   types: MainType[];
@@ -123,7 +126,7 @@ const MainContent = ({ types }: Props): ReactNode => {
         )}
         {isSearch && (
           <>
-            <ul className={styles.hints}>
+            <ul className={styles.hints} id={searchHintsId}>
               <li>{lang.search_with_english}</li>
               <li>
                 {lang.search_examples}
@@ -133,8 +136,19 @@ const MainContent = ({ types }: Props): ReactNode => {
             {isSearchEmpty && (
               <>
                 {contents[0]?.term && (
-                  <div className={styles.empty}>
-                    {sprintf(hasLogin ? lang.search_no_results : lang.search_no_results_signed_out, contents[0].term)}
+                  <div className={styles.empty} role="status">
+                    {match(contents[0].notice)
+                      .with({ type: 'invalid_characters' }, () =>
+                        sprintf(lang.search_invalid_characters, contents[0].term),
+                      )
+                      .with({ type: 'category_empty' }, ({ label }) => sprintf(lang.search_category_empty, label))
+                      .with(undefined, () =>
+                        sprintf(
+                          hasLogin ? lang.search_no_results : lang.search_no_results_signed_out,
+                          contents[0].term,
+                        ),
+                      )
+                      .exhaustive()}
                   </div>
                 )}
                 <div className={styles.bold}>{lang.browse_categories}</div>
@@ -162,13 +176,21 @@ const MainContent = ({ types }: Props): ReactNode => {
           {contentType === ContentType.MainType && historyIcons.length > 0 && (
             <>
               <div className={styles.subtitle}>{lang.recently_used}</div>
-              {historyIcons.map(({ npIcon, path }) =>
-                path ? (
-                  <BuiltinElement key={path.fileName} mainType={path.folder} path={path.fileName} />
-                ) : hasLogin ? (
-                  <NPElement icon={npIcon!} key={npIcon!.id} />
-                ) : null,
-              )}
+              <TileGrid
+                items={historyIcons.flatMap(({ npIcon, path }) => {
+                  if (path) {
+                    return [
+                      {
+                        key: `${path.folder}/${path.fileName}`,
+                        node: <BuiltinElement mainType={path.folder} path={path.fileName} />,
+                      },
+                    ];
+                  }
+
+                  return hasLogin ? [{ key: `np/${npIcon!.id}`, node: <NPElement icon={npIcon!} /> }] : [];
+                })}
+                label={lang.recently_used}
+              />
             </>
           )}
           {contents.map((content) => (

@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, use } from 'react';
 
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
@@ -9,6 +9,7 @@ import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import ObjectPanelIcons from '@core/app/icons/object-panel/ObjectPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
@@ -49,6 +50,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
   const lang = useI18n();
   const tObjectPanel = lang.beambox.right_panel.object_panel;
   const isMobile = useIsMobile();
+  const { isPathEditing } = use(CanvasContext);
   const elem = useSelectedElementStore((state) => state.selectedElement);
   // an STL object is a 3D mesh behind a projection rect: the rect's tagName says 'rect', so every
   // dispatch here has to go through nodeType instead
@@ -381,6 +383,8 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
       role="complementary"
     >
       {elem ? contents : null}
+      {/* node editing clears the selection, so the hint would show under the path edit panel */}
+      {!elem && !isMobile && !isPathEditing && <p className={styles['empty-hint']}>{tObjectPanel.empty_hint}</p>}
     </div>
   );
 }

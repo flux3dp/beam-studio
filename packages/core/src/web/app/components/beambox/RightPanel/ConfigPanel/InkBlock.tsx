@@ -91,9 +91,15 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
       <span className={styles.title}>
         {t.ink_saturation}
         {!fullcolor.hasMultiValue && type !== 'panel-item' && (
-          <span className={styles.icon} onClick={openModal} title={t.color_adjustment}>
-            <ConfigPanelIcons.ColorAdjustment />
-          </span>
+          <button
+            aria-label={t.color_adjustment}
+            className={styles.icon}
+            onClick={openModal}
+            title={t.color_adjustment}
+            type="button"
+          >
+            <ConfigPanelIcons.ColorAdjustment aria-hidden />
+          </button>
         )}
       </span>
       <ConfigValueDisplay

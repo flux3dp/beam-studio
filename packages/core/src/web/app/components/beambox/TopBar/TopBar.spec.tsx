@@ -1,65 +1,97 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 
+import CanvasTabBar from '@core/app/components/mobile/CanvasTabBar';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { useScreenStore } from '@core/app/stores/screenStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 
-const mockGetIsWeb = jest.fn();
+jest.mock('@core/helpers/api/discover', () => ({ discoverManager: { register: () => jest.fn() } }));
+jest.mock('@core/helpers/check-software', () => jest.fn());
+jest.mock('@core/helpers/getOS', () => ({ getOS: () => 'MacOS' }));
+jest.mock('@core/helpers/is-web', () => () => true);
+jest.mock('@core/implementations/communicator', () => ({ off: jest.fn(), on: jest.fn() }));
+jest.mock('@core/implementations/storage', () => ({ get: jest.fn() }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
+jest.mock('@core/app/svgedit/history/utils', () => ({ redo: jest.fn(), undo: jest.fn() }));
 
-jest.mock('@core/helpers/is-web', () => () => mockGetIsWeb());
-jest.mock('@core/helpers/api/discover', () => ({ discoverManager: { register: () => () => {} } }));
-jest.mock('@core/helpers/check-software', () => () => true);
+// the other top bar controls are not under test here
+jest.mock('./AutoFocusButton', () => () => null);
+jest.mock('./DrawerMenu', () => () => <button type="button">Main menu</button>);
+jest.mock('./FileName', () => () => null);
+jest.mock('./FrameButton', () => () => <button type="button">Framing</button>);
+jest.mock('./GoButton', () => () => <button type="button">Start</button>);
+jest.mock('./MaintenanceButton', () => () => <button type="button">Maintenance Checklist</button>);
+jest.mock('./Menu', () => () => null);
+jest.mock('./PathPreviewButton', () => () => null);
+jest.mock('./SelectMachineButton', () => () => <button type="button">Select Machine</button>);
+jest.mock('./tabs/Tabs', () => () => null);
+jest.mock('./TopBarHints', () => () => null);
+jest.mock('./WelcomePageButton', () => () => <button type="button">Home</button>);
+
+// bottom tab bar dependencies
+jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({ importImage: jest.fn() }));
+jest.mock('@core/app/actions/dialog-caller', () => ({ showDocumentSettings: jest.fn() }));
+jest.mock('@core/app/components/pass-through', () => ({ showPassThrough: jest.fn() }));
 jest.mock('@core/app/components/beambox/RightPanel/contexts/ObjectPanelController', () => ({
   updateActiveKey: jest.fn(),
 }));
-jest.mock('@core/app/contexts/TopBarHintsContext', () => ({
-  TopBarHintsContextProvider: ({ children }: { children: React.ReactNode }) => children,
+jest.mock('@core/app/components/beambox/RightPanel/contexts/RightPanelController', () => ({
+  setDisplayLayer: jest.fn(),
 }));
-
-jest.mock('./AutoFocusButton', () => () => <button type="button">AutoFocus</button>);
-jest.mock('./CommonTools', () => () => <div>CommonTools</div>);
-jest.mock('./DocumentButton', () => () => <button type="button">Document</button>);
-jest.mock('./DrawerMenu', () => () => <button type="button">DrawerMenu</button>);
-jest.mock('./FileName', () => () => <div>FileName</div>);
-jest.mock('./FrameButton', () => () => <button type="button">Frame</button>);
-jest.mock('./GoButton', () => () => <button type="button">Go</button>);
-jest.mock('./MaintenanceButton', () => () => <button type="button">Maintenance</button>);
-jest.mock('./Menu', () => () => <button type="button">Menu</button>);
-jest.mock('./PathPreviewButton', () => () => <button type="button">PathPreview</button>);
-jest.mock('./SelectMachineButton', () => () => <button type="button">SelectMachine</button>);
-jest.mock('./tabs/Tabs', () => () => <div>Tabs</div>);
-jest.mock('./TopBarHints', () => () => <div>TopBarHints</div>);
-jest.mock('./WelcomePageButton', () => () => <button type="button">Welcome</button>);
+jest.mock('@core/app/stores/cameraPreview', () => ({
+  useCameraPreviewStore: () => ({ isDrawing: false, isStarting: false }),
+}));
+jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ setMouseMode: jest.fn() }));
+jest.mock('@core/app/svgedit/text/createNewText', () => jest.fn());
+jest.mock('@core/app/svgedit/workarea', () => ({ zoom: jest.fn() }));
+jest.mock('@core/helpers/device/camera/previewMode', () => ({ handlePreviewClick: jest.fn() }));
+jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({ showSettingsModal: jest.fn() }));
 
 import TopBar from './TopBar';
 
-const renderTopBar = () =>
+const renderEditorBars = () =>
   render(
-    <CanvasContext value={{ currentUser: null, hasUnsavedChange: false, setSelectedDevice: jest.fn() } as any}>
+    <CanvasContext value={{ hasPassthroughExtension: false, setSelectedDevice: jest.fn() } as any}>
       <TopBar />
+      <CanvasTabBar />
     </CanvasContext>,
   );
 
-describe('TopBar landmark', () => {
-  it('names the bar, its hints and the web menu trigger as the Editor banner', () => {
-    mockGetIsWeb.mockReturnValue(true);
-
-    const { getByRole } = renderTopBar();
-    const banner = getByRole('banner', { name: 'Editor' });
-
-    expect(banner.tagName).toBe('HEADER');
-    // the wrapper draws no box, so the layout is the one before the landmark
-    expect(banner).toHaveClass('banner');
-    expect(banner).toContainElement(getByRole('button', { name: 'Menu' }));
-    expect(banner).toContainElement(getByRole('button', { name: 'Go' }));
-    expect(banner).toHaveTextContent('TopBarHints');
+describe('TopBar on phones', () => {
+  beforeEach(() => {
+    useHistoryStore.setState({ canRedo: true, canUndo: true });
+    useScreenStore.setState({ isMobile: false });
   });
 
-  it('is the banner in the desktop app as well', () => {
-    mockGetIsWeb.mockReturnValue(false);
+  test('Undo, Redo and Document Settings move from the top bar to the bottom tab bar', () => {
+    useScreenStore.setState({ isMobile: true });
 
-    const { getByRole } = renderTopBar();
+    const { container } = renderEditorBars();
+    const topBar = container.querySelector('.top-bar') as HTMLElement;
+    const tabBar = container.querySelector('#mobile-tab-bar') as HTMLElement;
 
-    expect(getByRole('banner', { name: 'Editor' })).toHaveTextContent('Tabs');
+    expect(within(topBar).queryByTitle(/^Undo/)).not.toBeInTheDocument();
+    expect(within(topBar).queryByTitle(/^Redo/)).not.toBeInTheDocument();
+    expect(within(topBar).queryByRole('button', { name: 'Document Settings' })).not.toBeInTheDocument();
+    expect(within(tabBar).getByRole('button', { name: 'Undo' })).toBeEnabled();
+    expect(within(tabBar).getByRole('button', { name: 'Redo' })).toBeEnabled();
+    expect(within(tabBar).getByText('Document')).toBeInTheDocument();
+    expect(
+      within(topBar)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Home', 'Select Machine', 'Maintenance Checklist', 'Framing', 'Start']);
+  });
+
+  test('desktop web keeps Undo, Redo and Document Settings in the top bar', () => {
+    const { container } = renderEditorBars();
+    const topBar = container.querySelector('.top-bar') as HTMLElement;
+
+    expect(within(topBar).getByTitle(/^Undo/)).toBeInTheDocument();
+    expect(within(topBar).getByTitle(/^Redo/)).toBeInTheDocument();
+    expect(within(topBar).getByRole('button', { name: 'Document Settings' })).toBeInTheDocument();
+    expect(container.querySelector('#mobile-tab-bar')).not.toBeInTheDocument();
   });
 });

@@ -138,13 +138,16 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
 
                 if (isWelcomeTab) {
                   return (
-                    <div
+                    <button
+                      aria-current={isCurrent ? 'page' : undefined}
+                      aria-label={t.welcome_page}
                       className={classNames(styles.tab, styles.small, { [styles.focused]: currentId === id })}
                       key={id}
                       onClick={() => tabController.focusTab(id)}
+                      type="button"
                     >
                       {renderIcon(tab)}
-                    </div>
+                    </button>
                   );
                 }
 
@@ -158,6 +161,7 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
                       <div
                         {...draggableProvided.draggableProps}
                         {...draggableProvided.dragHandleProps}
+                        aria-current={isCurrent ? 'page' : undefined}
                         className={classNames(styles.tab, { [styles.focused]: currentId === id })}
                         onClick={() => tabController.focusTab(id)}
                         onDoubleClick={() => {
@@ -167,6 +171,11 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
 
                           handleRenameCurrentTab();
                         }}
+                        // Enter switches to the tab (the drag library already makes it focusable; Space lifts it
+                        // for dragging); keys pressed on the close button inside are its own
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && e.target === e.currentTarget) tabController.focusTab(id);
+                        }}
                         ref={draggableProvided.innerRef}
                         title={title}
                       >
@@ -175,16 +184,19 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
                           {title}
                           {hasUnsavedChanges && <span className={styles.asterisk}>*</span>}
                         </span>
-                        <span
+                        <button
+                          aria-label={t.close_tab}
                           className={styles.close}
                           onClick={(e) => {
                             e.stopPropagation();
                             e.preventDefault();
                             tabController.closeTab(id);
                           }}
+                          title={t.close_tab}
+                          type="button"
                         >
-                          <CloseOutlined />
-                        </span>
+                          <CloseOutlined aria-hidden />
+                        </button>
                       </div>
                     )}
                   </Draggable>
@@ -196,9 +208,15 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
         </Droppable>
       </DragDropContext>
       {(!TabConstants.maxTab || tabs.length < TabConstants.maxTab) && (
-        <div className={styles.add} onClick={tabController.addNewTab}>
-          <PlusOutlined />
-        </div>
+        <button
+          aria-label={t.new_tab}
+          className={styles.add}
+          onClick={tabController.addNewTab}
+          title={t.new_tab}
+          type="button"
+        >
+          <PlusOutlined aria-hidden />
+        </button>
       )}
     </div>
   );

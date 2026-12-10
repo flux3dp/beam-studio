@@ -176,9 +176,14 @@ const MultiColorOptions = ({ elem }: Props): React.JSX.Element => {
         anchors={previewState.currentStep === EditStep.Color ? [0, 180] : [0, 320]}
         fixedContent={
           previewState.currentStep === EditStep.Previewing && (
-            <div className={styles.back} onClick={() => endPreviewMode(EditStep.Color)}>
-              <OptionPanelIcons.Left />
-            </div>
+            <button
+              aria-label={lang.buttons.back}
+              className={styles.back}
+              onClick={() => endPreviewMode(EditStep.Color)}
+              type="button"
+            >
+              <OptionPanelIcons.Left aria-hidden />
+            </button>
           )
         }
         forceClose={previewState.currentStep === EditStep.Closed}

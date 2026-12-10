@@ -12,6 +12,9 @@ exports[`test svg-editor should render correctly in mac 1`] = `
       <div>
         MockBanner
       </div>
+      <div>
+        MockLandscapeHint
+      </div>
       <div
         class="workarea-container"
         id="workarea-container"
@@ -48,6 +51,7 @@ exports[`test svg-editor should render correctly in mac 1`] = `
         <input
           id="text"
           size="32"
+          tabindex="-1"
           type="text"
         />
       </div>
@@ -110,6 +114,9 @@ exports[`test svg-editor should render correctly in win 1`] = `
       <div>
         MockBanner
       </div>
+      <div>
+        MockLandscapeHint
+      </div>
       <div
         class="workarea-container"
         id="workarea-container"
@@ -146,6 +153,7 @@ exports[`test svg-editor should render correctly in win 1`] = `
         <input
           id="text"
           size="32"
+          tabindex="-1"
           type="text"
         />
       </div>

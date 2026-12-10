@@ -3,6 +3,7 @@ import React from 'react';
 import { sprintf } from 'sprintf-js';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
+import type { RadioSelectOption } from '@core/app/components/dialogs/RadioSelectDialog';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -29,17 +30,18 @@ export async function determineImportType(
 ): Promise<ImportType | undefined> {
   if (currentImportType) return currentImportType;
 
-  const importTypeOptions = Array.of<{ label: string; value: ImportType }>();
+  const { import_svg: tImportSvg, layer_by_color, layer_by_layer, nolayer } = lang.beambox.popup;
+  const importTypeOptions = Array.of<RadioSelectOption<ImportType>>();
 
   if (!skipByLayer) {
-    importTypeOptions.push({ label: lang.beambox.popup.layer_by_layer, value: 'layer' });
+    importTypeOptions.push({ description: tImportSvg.by_layer_hint, label: layer_by_layer, value: 'layer' });
   }
 
   if (!printingModules.has(targetModule)) {
-    importTypeOptions.push({ label: lang.beambox.popup.layer_by_color, value: 'color' });
+    importTypeOptions.push({ description: tImportSvg.by_color_hint, label: layer_by_color, value: 'color' });
   }
 
-  importTypeOptions.push({ label: lang.beambox.popup.nolayer, value: 'nolayer' });
+  importTypeOptions.push({ description: tImportSvg.single_layer_hint, label: nolayer, value: 'nolayer' });
 
   if (importTypeOptions.length === 1) {
     return importTypeOptions[0].value;

@@ -19,6 +19,9 @@ interface Props {
   footerNotice?: React.ReactNode;
   isAllValid: boolean;
   onApply: () => void;
+  onApplyPointerCancel?: () => void;
+  /** Before the field being edited blurs, so a correction caused by this press can stop it */
+  onApplyPointerDown?: () => void;
   onCancel: () => void;
   onContentKeyDown?: (e: React.KeyboardEvent) => void;
   /** X and Esc */
@@ -36,6 +39,8 @@ const MobileSettingsPanel = memo(
     footerNotice,
     isAllValid,
     onApply,
+    onApplyPointerCancel,
+    onApplyPointerDown,
     onCancel,
     onContentKeyDown,
     onRequestClose,
@@ -53,7 +58,13 @@ const MobileSettingsPanel = memo(
             {footerNotice}
             <div className={styles['mobile-modal-footer']}>
               <Button onClick={onCancel}>{lang.settings.cancel}</Button>
-              <Button disabled={!isAllValid} onClick={onApply} type="primary">
+              <Button
+                disabled={!isAllValid}
+                onClick={onApply}
+                onPointerCancel={onApplyPointerCancel}
+                onPointerDown={onApplyPointerDown}
+                type="primary"
+              >
                 {lang.settings.done}
               </Button>
             </div>

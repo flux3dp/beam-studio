@@ -56,11 +56,17 @@
     gap: 12px;
     height: variables.$topBarHeight;
 
-    // Narrow phones: below 390px the right-hand buttons sat over Redo (by 13px at 375px). With the
-    // tighter gaps here and the left group below, everything fits down to 358px; at 360px and
-    // narrower Document Settings also hides itself (DocumentButton.module.scss), which covers 320px.
-    @media screen and (max-width: 389px) {
-      gap: 8px;
+    // Phones on web: 40px buttons 8px apart, 4px under 368px. At 320px with Autofocus:
+    // 4 + menu 40 + 4 + Home 40 | Machine, Maintenance, Autofocus, Framing 4 × 40 + 3 × 4 + 12 + Start 40 + 4 = 316.
+    @include mixins.is-mobile {
+      @include mixins.is-web {
+        gap: 8px;
+      }
+    }
+    @media screen and (max-width: 367px) {
+      @include mixins.is-web {
+        gap: 4px;
+      }
     }
 
     // Web 601-799 px, with the grid above
@@ -82,12 +88,18 @@
         width: 72px;
       }
 
-      // 70 = the 68px menu button on its left + 2; the group takes its content width
-      // (Home 22 + 8 + Undo/Redo 68 = 98) so Redo is not cut off. Right group: 190 with Document
-      // Settings (70 + 98 + 190 = 358), 152 without it (70 + 98 + 152 = 320).
-      @media screen and (max-width: 389px) {
-        width: auto;
-        margin-left: 70px;
+      // Phones on web: clear of the menu button on the left (4px inset + its width + the gap);
+      // the group is Home alone, any spare width goes to the right of it.
+      @include mixins.is-mobile {
+        @include mixins.is-web {
+          width: auto;
+          margin-left: 80px; // 4 + 68 + 8
+        }
+      }
+      @media screen and (max-width: 367px) {
+        @include mixins.is-web {
+          margin-left: 48px; // 4 + 40 + 4
+        }
       }
     }
   }
@@ -97,6 +109,12 @@
     padding-right: 8px;
     overflow: hidden;
     justify-content: flex-end;
+
+    @include mixins.is-mobile {
+      @include mixins.is-web {
+        padding-right: 4px;
+      }
+    }
 
     .drag-area {
       padding-left: 8px;
@@ -123,4 +141,9 @@
 .top-bar-menu-container {
   position: absolute;
   cursor: pointer;
+
+  // Phones: 4px from the window's left edge, like the 4px on the right
+  @include mixins.is-mobile {
+    margin-left: 4px;
+  }
 }

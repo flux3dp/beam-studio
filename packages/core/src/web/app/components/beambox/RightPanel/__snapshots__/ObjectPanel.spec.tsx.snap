@@ -790,7 +790,13 @@ exports[`should render correctly no elements 1`] = `
     class="container"
     id="object-panel"
     role="complementary"
-  />
+  >
+    <p
+      class="empty-hint"
+    >
+      Select an object on the canvas to see its properties and actions.
+    </p>
+  </div>
 </div>
 `;
 

@@ -222,7 +222,7 @@ describe('should render correctly', () => {
 
       expect(getByRole('status')).toHaveTextContent('Searching for machines…');
       expect(getByRole('button', { name: "Can't find your machine?" })).toBeInTheDocument();
-      expect(getByRole('button', { name: 'Machine Setup' })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Add or Set Up a Machine' })).toBeInTheDocument();
     });
 
     test('the first machine replaces the searching caption', () => {
@@ -253,7 +253,7 @@ describe('should render correctly', () => {
     test.each([
       [true, '#/initialize/connect/select-machine-model'],
       [false, ''],
-    ])('Machine Setup: unsaved-changes check %p sets the hash only when it passes', async (passes, hash) => {
+    ])('Add or Set Up a Machine: unsaved-changes check %p sets the hash only when it passes', async (passes, hash) => {
       window.location.hash = '';
       mockToggleUnsavedChangedDialog.mockResolvedValue(passes);
 
@@ -262,7 +262,7 @@ describe('should render correctly', () => {
       const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
 
       await act(async () => {
-        fireEvent.click(getByRole('button', { name: 'Machine Setup' }));
+        fireEvent.click(getByRole('button', { name: 'Add or Set Up a Machine' }));
       });
       expect(onSelect).toHaveBeenCalledWith(DEVICE_PICKER_EXITED);
       expect(onClose).toHaveBeenCalledTimes(1);
@@ -289,13 +289,13 @@ describe('should render correctly', () => {
       jest.useRealTimers();
     });
 
-    test('a Promark document shows only Machine Setup', () => {
+    test('a Promark document shows only Add or Set Up a Machine', () => {
       mockDocumentState.workarea = 'fpm1';
 
       const { getByRole, queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
 
       expect(queryByRole('button', { name: "Can't find your machine?" })).not.toBeInTheDocument();
-      expect(getByRole('button', { name: 'Machine Setup' })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Add or Set Up a Machine' })).toBeInTheDocument();
     });
   });
 

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 import { ContentType } from '@core/app/constants/element-panel-constants';
@@ -40,6 +40,30 @@ describe('test ElementPanelContent', () => {
     );
 
     expect(baseElement).toMatchSnapshot();
+  });
+});
+
+describe('test ElementPanelContent closing and announcing', () => {
+  test('the close button closes the drawer', () => {
+    const onClose = jest.fn();
+    const { getByRole } = render(
+      <ElementPanelContext value={{ contentType: ContentType.MainType, onClose, open: true } as any}>
+        <ElementPanelContent />
+      </ElementPanelContext>,
+    );
+
+    fireEvent.click(getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('an insert that keeps the drawer open is announced', () => {
+    const { getByRole } = render(
+      <ElementPanelContext value={{ addedCount: 1, contentType: ContentType.MainType, open: true } as any}>
+        <ElementPanelContent />
+      </ElementPanelContext>,
+    );
+
+    expect(getByRole('status')).toHaveTextContent('Element added to canvas.');
   });
 });
 

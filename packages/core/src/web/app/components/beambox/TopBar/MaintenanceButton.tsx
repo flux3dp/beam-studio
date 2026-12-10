@@ -1,4 +1,4 @@
-import React, { use, useMemo } from 'react';
+import React, { use, useId, useMemo } from 'react';
 
 import { Badge } from 'antd';
 
@@ -19,7 +19,9 @@ import styles from './MaintenanceButton.module.scss';
  * startup reminder (D8) — so it stays scoped to the selected device rather than every known machine.
  */
 const MaintenanceButton = (): React.JSX.Element => {
-  const lang = useI18n().topbar.menu;
+  const i18n = useI18n();
+  const lang = i18n.topbar.menu;
+  const overdueId = useId();
   const { selectedDevice } = use(CanvasContext);
   const records = useStorageStore((state) => state['maintenance-records']);
 
@@ -41,6 +43,7 @@ const MaintenanceButton = (): React.JSX.Element => {
 
   return (
     <button
+      aria-describedby={hasOverdueEssential ? overdueId : undefined}
       aria-label={lang.maintenance_checklist}
       className={styles.button}
       onClick={handleClick}
@@ -50,6 +53,11 @@ const MaintenanceButton = (): React.JSX.Element => {
       <Badge className={styles.badge} dot={hasOverdueEssential} offset={[-2, 2]} size="default">
         <TopBarIcons.Maintenance className={styles.icon} />
       </Badge>
+      {hasOverdueEssential && (
+        <span className={styles['visually-hidden']} id={overdueId}>
+          {i18n.maintenance.status.overdue}
+        </span>
+      )}
     </button>
   );
 };

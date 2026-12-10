@@ -10,7 +10,10 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { importPathAsStl, importSvgElementAsStl } from '@core/app/svgedit/operations/import/importStl/importPath';
 import { fixEnd } from '@core/app/svgedit/operations/pathActions';
+import type { PlaceNewContentOptions } from '@core/app/svgedit/operations/placeNewContent';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
+import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getNPIconByID } from '@core/helpers/api/flux-id';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -30,10 +33,25 @@ const TARGET_SIZE_SCENE = 500;
 const progressId = 'import-noun-project-svg';
 
 /**
+ * Moves a new element into view and records the insert and the move as one undo step.
+ */
+const addPlacedToHistory = (elem: SVGGraphicsElement, placement?: PlaceNewContentOptions): void => {
+  const batchCmd = new history.BatchCommand('Insert Element');
+
+  batchCmd.addSubCommand(new history.InsertElementCommand(elem));
+  placeNewContent([elem], batchCmd, placement);
+  undoManager.addCommandToHistory(batchCmd);
+};
+
+/**
  * Parse SVG string with paper.js, unite all paths into one, create element via addSvgElementFromJson.
  * Scale to fit 500x500 scene units (matching builtInElements convention).
  */
-const importSvgPaths = async (svgString: string, isFromNounProject = false): Promise<void> => {
+const importSvgPaths = async (
+  svgString: string,
+  isFromNounProject = false,
+  placement?: PlaceNewContentOptions,
+): Promise<null | SVGElement> => {
   const canvas = document.createElement('canvas');
   const project = new paper.Project(canvas);
 
@@ -41,7 +59,7 @@ const importSvgPaths = async (svgString: string, isFromNounProject = false): Pro
     const svgItem = project.importSVG(svgString, { expandShapes: true });
     const pathItems = collectPathItems(svgItem);
 
-    if (pathItems.length === 0) return;
+    if (pathItems.length === 0) return null;
 
     // Unite all paths into a single path
     let unitedPath = pathItems[0];
@@ -67,7 +85,7 @@ const importSvgPaths = async (svgString: string, isFromNounProject = false): Pro
     if (isInnerEngravingActive()) {
       await importPathAsStl(d, { preserveSource: true, unit: 'scene' });
 
-      return;
+      return null;
     }
 
     const pathEl = svgCanvas.addSvgElementFromJson({
@@ -87,8 +105,10 @@ const importSvgPaths = async (svgString: string, isFromNounProject = false): Pro
     pathEl.setAttribute('d', svgCanvas.pathActions.convertPath(pathEl, false));
     fixEnd(pathEl);
     updateElementColor(pathEl);
+    addPlacedToHistory(pathEl, placement);
     selectionManager.selectOnly([pathEl]);
-    undoManager.addCommandToHistory(new history.InsertElementCommand(pathEl));
+
+    return pathEl;
   } finally {
     project.remove();
   }
@@ -97,47 +117,52 @@ const importSvgPaths = async (svgString: string, isFromNounProject = false): Pro
 /**
  * Import a builtInElements jsonMap shape directly via addSvgElementFromJson.
  */
-const importJsonElement = (jsonMap: { attr: Record<string, any>; element: string }): void => {
+const importJsonElement = (
+  jsonMap: { attr: Record<string, any>; element: string },
+  placement?: PlaceNewContentOptions,
+): SVGElement => {
   const newElement = svgCanvas.addSvgElementFromJson({
     ...jsonMap,
     attr: { ...jsonMap.attr, id: svgCanvas.getNextId() },
   });
 
-  undoManager.addCommandToHistory(new history.InsertElementCommand(newElement));
   updateElementColor(newElement);
+  addPlacedToHistory(newElement as SVGGraphicsElement, placement);
   selectionManager.selectOnly([newElement]);
+
+  return newElement;
 };
 
 /**
  * Load builtin SVG icon by key (e.g. "basic/icon-arrow1"), parse and import.
  * Uses dynamic import → renderToStaticMarkup → paper.js parse.
  */
-const importBuiltinIcon = async (key: string): Promise<void> => {
+const importBuiltinIcon = async (key: string, placement?: PlaceNewContentOptions): Promise<null | SVGElement> => {
   const IconComponent: ComponentType = await importIcon(key);
   const iconString = ReactDomServer.renderToStaticMarkup(<IconComponent />).replace(
     /fill= ?"#(fff(fff)?|FFF(FFF))"/g,
     'fill="none"',
   );
 
-  await importSvgPaths(iconString);
+  return importSvgPaths(iconString, false, placement);
 };
 
 /**
  * Fetch NP icon by ID, decode base64, parse and import.
  * Shows progress indicator during fetch.
  */
-const importNPIcon = async (id: string): Promise<void> => {
+const importNPIcon = async (id: string, placement?: PlaceNewContentOptions): Promise<null | SVGElement> => {
   progressCaller.openNonstopProgress({ id: progressId });
 
   try {
     const base64 = await getNPIconByID(id);
 
-    if (!base64) return;
+    if (!base64) return null;
 
     const res = await fetch(base64);
     const svgString = await res.text();
 
-    await importSvgPaths(svgString, true);
+    return await importSvgPaths(svgString, true, placement);
   } finally {
     progressCaller.popById(progressId);
   }
@@ -149,13 +174,14 @@ const importNPIcon = async (id: string): Promise<void> => {
  * - key with builtInElements[fileName] → importJsonElement
  * - otherwise → importBuiltinIcon
  */
-export const importElementToCanvas = async (key: string): Promise<void> => {
+export const importElementToCanvas = async (
+  key: string,
+  placement?: PlaceNewContentOptions,
+): Promise<null | SVGElement> => {
   if (key.startsWith('np/')) {
     const id = key.substring(3);
 
-    await importNPIcon(id);
-
-    return;
+    return importNPIcon(id, placement);
   }
 
   // Extract fileName from key (last segment after '/')
@@ -169,13 +195,41 @@ export const importElementToCanvas = async (key: string): Promise<void> => {
       Object.entries(source.attr).forEach(([key, value]) => elem.setAttribute(key, String(value)));
       await importSvgElementAsStl(elem, { preserveSource: true, unit: 'scene' });
 
-      return;
+      return null;
     }
 
-    importJsonElement(builtInElements[fileName]);
-
-    return;
+    return importJsonElement(builtInElements[fileName], placement);
   }
 
-  await importBuiltinIcon(key);
+  return importBuiltinIcon(key, placement);
+};
+
+const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+/**
+ * On phones: zoom so the newly inserted element fills about half of the visible canvas (half its
+ * width, or half its height for tall artwork) and centre it. Runs once, two frames after the insert
+ * so the sheet has closed; skipped when the element is no longer the selection or has no size.
+ */
+export const frameInsertedElement = async (elem: SVGElement): Promise<void> => {
+  await nextFrame();
+  await nextFrame();
+
+  const selected = selectionManager.getSelectedElements();
+
+  if (selected.length !== 1 || selected[0] !== elem) return;
+
+  const { height, width } = (elem as SVGGraphicsElement).getBBox();
+  const workarea = document.getElementById('workarea');
+
+  if (!workarea || !Number.isFinite(width) || !Number.isFinite(height) || (width <= 0 && height <= 0)) return;
+
+  const ratios: number[] = [];
+
+  if (width > 0) ratios.push((0.5 * workarea.clientWidth) / width);
+
+  if (height > 0) ratios.push((0.5 * workarea.clientHeight) / height);
+
+  workareaManager.zoom(Math.min(...ratios));
+  elem.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
 };

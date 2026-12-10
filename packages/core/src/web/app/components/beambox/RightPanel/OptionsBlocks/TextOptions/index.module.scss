@@ -1,4 +1,5 @@
 @use '../../_mixins.scss' as mixins;
+@use '@core/styles/variables' as variables;
 
 .font-family-dropdown {
   :global(.ant-select-item) {
@@ -23,6 +24,17 @@
     padding: 5px 0 1px 0;
     :global(.ant-select-selector) {
       border-width: 0 0 1px 0 !important;
+    }
+
+    // focus edge, as on the number fields (UnitInput): 1 px border + 1 px inset shadow = 2 px inside the face
+    &:global(.ant-select-focused:not(.ant-select-disabled)) :global(.ant-select-selector) {
+      border-color: variables.$focus-edge-color !important;
+      box-shadow: inset 0 -1px 0 variables.$focus-edge-color !important;
+
+      // box shadows are dropped in forced colours
+      @media (forced-colors: active) {
+        border-bottom: 2px solid Highlight !important;
+      }
     }
   }
 

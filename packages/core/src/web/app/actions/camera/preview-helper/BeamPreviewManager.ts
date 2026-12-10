@@ -302,10 +302,12 @@ class BeamPreviewManager extends BasePreviewManager implements PreviewManager {
       const constrainedXY = this.constrainPreviewXY(x, y);
       const { x: newX, y: newY } = constrainedXY;
       const imgUrl = await this.getPhotoAfterMove(newX, newY);
+      const capturedAt = Date.now();
       const imgCanvas = await this.preprocessImage(imgUrl, { overlapFlag, overlapRatio });
 
       // await this if you want wait for the image to be drawn
       await PreviewModeBackgroundDrawer.drawImageToCanvas(imgCanvas, newX, newY, {
+        capturedAt,
         opacityMerge: overlapRatio > 0,
       });
 
@@ -418,11 +420,12 @@ class BeamPreviewManager extends BasePreviewManager implements PreviewManager {
     y1: number,
     x2: number,
     y2: number,
-    { overlapRatio = 0.05 }: { overlapRatio?: number } = {},
+    { overlapRatio = 0.05, stoppable = false }: { overlapRatio?: number; stoppable?: boolean } = {},
   ): Promise<boolean> => {
     return this.previewRegionFromPoints(x1, y1, x2, y2, {
       getPoints: () => this.getRegionPreviewPoints(x1, y1, x2, y2, { overlapRatio }),
       overlapRatio,
+      stoppable,
     });
   };
 }

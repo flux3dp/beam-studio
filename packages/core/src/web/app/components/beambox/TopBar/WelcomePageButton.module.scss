@@ -7,4 +7,5 @@
   align-items: center;
   font-size: 22px;
   @include mixins.button();
+  @include mixins.mobile-web-hit-area();
 }

@@ -5,7 +5,8 @@ import { concatMap } from 'rxjs/operators';
 import Constant from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import NS from '@core/app/constants/namespaces';
-import { setCameraPreviewState } from '@core/app/stores/cameraPreview';
+import type { PreviewPhotoTime } from '@core/app/stores/cameraPreview';
+import { setCameraPreviewState, useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -43,6 +44,11 @@ class PreviewModeBackgroundDrawer {
   protected backgroundDrawerSubject: Subject<ObservableInput<Blob>>;
   /** Between start() and end(): draws go through backgroundDrawerSubject */
   private isSessionOpen = false;
+  /**
+   * capture time carried by a blob on its way to the background; applied to previewPhotoTime only when the
+   * blob is actually drawn. 'replace' for a whole-area photo, 'extend' for a region tile
+   */
+  private blobCaptureTimes = new WeakMap<Blob, { capturedAt: number; type: 'extend' | 'replace' }>();
 
   constructor() {
     this.canvas = document.createElement('canvas');
@@ -117,10 +123,14 @@ class PreviewModeBackgroundDrawer {
     this.isSessionOpen = false;
   }
 
-  async drawFullWorkarea(imgUrl: string, callBack = () => {}) {
+  async drawFullWorkarea(imgUrl: string, callBack = () => {}, capturedAt = Date.now()) {
     this._isFullWorkareaDrawn = true;
 
-    const blob = this.preprocessFullWorkareaImg(imgUrl, callBack);
+    const blob = this.preprocessFullWorkareaImg(imgUrl, callBack).then((res) => {
+      if (res) this.blobCaptureTimes.set(res, { capturedAt, type: 'replace' });
+
+      return res;
+    });
 
     // Outside a preview session (e.g. auto full-area preview) nothing consumes the subject, so draw directly.
     // start() is not used for that: it clears the background and draws the preview boundary.
@@ -141,13 +151,19 @@ class PreviewModeBackgroundDrawer {
    * @param opts {
    *   @param opacityMerge: boolean whether to merge the image overlapping part with opacity
    *   @param callback: () => void callback function after the image is drawn
+   *   @param capturedAt: when the camera photo was taken (ms); omit for non-photo draws (masks, recomposites),
+   *     which leave the preview photo time unchanged
    * }
    */
   drawImageToCanvas = async (
     sourceCanvas: HTMLCanvasElement,
     x: number,
     y: number,
-    { callback, opacityMerge = false }: { callback?: () => void; opacityMerge?: boolean } = {},
+    {
+      callback,
+      capturedAt,
+      opacityMerge = false,
+    }: { callback?: () => void; capturedAt?: number; opacityMerge?: boolean } = {},
   ): Promise<void> => {
     const promise = new Promise<Blob>((resolve) => {
       const { height, width } = sourceCanvas;
@@ -211,6 +227,8 @@ class PreviewModeBackgroundDrawer {
       }
 
       this.canvas.toBlob((blob) => {
+        if (blob && capturedAt !== undefined) this.blobCaptureTimes.set(blob, { capturedAt, type: 'extend' });
+
         resolve(blob!);
 
         if (callback) {
@@ -373,6 +391,10 @@ class PreviewModeBackgroundDrawer {
   }
 
   clear() {
+    if (useCameraPreviewStore.getState().previewPhotoTime !== undefined) {
+      setCameraPreviewState({ previewPhotoTime: undefined });
+    }
+
     if (this.isClean()) {
       return;
     }
@@ -496,6 +518,24 @@ class PreviewModeBackgroundDrawer {
     this.coordinates.minY = 10000;
   }
 
+  private updatePhotoTime = (capture?: { capturedAt: number; type: 'extend' | 'replace' }) => {
+    if (!capture) return;
+
+    const { capturedAt, type } = capture;
+    const current = useCameraPreviewStore.getState().previewPhotoTime;
+    let next: PreviewPhotoTime;
+
+    if (type === 'replace' || current === undefined) {
+      next = { first: capturedAt, last: capturedAt };
+    } else if (current === 'unknown') {
+      return;
+    } else {
+      next = { first: Math.min(current.first, capturedAt), last: Math.max(current.last, capturedAt) };
+    }
+
+    setCameraPreviewState({ previewPhotoTime: next });
+  };
+
   drawBlobToBackground = (blob: Blob) => {
     if (this.cameraCanvasUrl) {
       URL.revokeObjectURL(this.cameraCanvasUrl);
@@ -505,6 +545,7 @@ class PreviewModeBackgroundDrawer {
     setCameraPreviewState({ backgroundUrl: this.cameraCanvasUrl, isClean: false });
 
     setBackgroundImage(this.cameraCanvasUrl);
+    this.updatePhotoTime(this.blobCaptureTimes.get(blob));
     // notify progressive-preview listeners (e.g. the Print and Cut dialog)
     // each time a capture is drawn; the url is revoked on the next draw
     canvasEventEmitter.emit('preview-background-updated', this.cameraCanvasUrl);
@@ -518,6 +559,11 @@ class PreviewModeBackgroundDrawer {
     this.cameraCanvasUrl = url;
     setCameraPreviewState({ backgroundUrl: this.cameraCanvasUrl, isClean: false });
     setBackgroundImage(this.cameraCanvasUrl);
+
+    // a recomposite keeps the time of the photos it is made of; imagery from nowhere has no known time
+    if (url && useCameraPreviewStore.getState().previewPhotoTime === undefined) {
+      setCameraPreviewState({ previewPhotoTime: 'unknown' });
+    }
 
     if (opts?.loadToCanvas) {
       await new Promise<void>((resolve) => {

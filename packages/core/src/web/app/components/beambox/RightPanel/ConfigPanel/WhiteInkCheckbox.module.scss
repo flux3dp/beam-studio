@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .panel {
@@ -7,11 +8,14 @@
   align-items: center;
 
   .setting {
+    padding: 0;
+    border: none;
+    background: none;
     cursor: pointer;
     width: 16px;
     height: 16px;
     font-size: 16px;
-    color: #ababab;
+    color: variables.$tertiary-gray;
   }
 }
 

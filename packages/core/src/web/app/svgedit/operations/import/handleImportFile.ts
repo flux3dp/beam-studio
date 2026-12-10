@@ -115,6 +115,10 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
   });
   selectionManager.clearSelection();
 
+  // Whether artwork reached the canvas: a cancelled dialog (SVG layering, DXF unit, the too-large
+  // warning) or a file that could not be read leaves the document's name and unsaved state alone
+  let isArtworkAdded = false;
+
   switch (fileType) {
     case 'bvg':
       await importBvg(file);
@@ -124,19 +128,23 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
       BeamFileHelper.readBeam(file);
       break;
     case 'svg':
-      await webNeedConnectionWrapper(async () => {
-        if (isInnerEngravingActive()) await importSvgFileAsStl(file);
-        else await importSvg(file);
-      });
+      isArtworkAdded = Boolean(
+        await webNeedConnectionWrapper(async () => {
+          if (isInnerEngravingActive()) return importSvgFileAsStl(file);
+
+          return Boolean((await importSvg(file))?.length);
+        }),
+      );
       // remove the loading toast if loaded or no machine connection
       Progress.popById('loading_image');
       break;
     case 'bitmap':
       await importBitmap(file);
+      isArtworkAdded = true;
       Progress.popById('loading_image');
       break;
     case 'dxf':
-      await importDxf(file);
+      isArtworkAdded = (await importDxf(file)) === 'imported';
       Progress.popById('loading_image');
       break;
     case 'stl':
@@ -151,7 +159,7 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
 
       if (blob) {
         Object.assign(blob, { name: file.name });
-        await importSvg(blob as File, { skipByLayer: true });
+        isArtworkAdded = Boolean((await importSvg(blob as File, { skipByLayer: true }))?.length);
         Progress.popById('loading_image');
       } else {
         Progress.popById('loading_image');
@@ -194,7 +202,10 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
     case 'dxf':
     case 'svg':
     case 'bitmap':
+    case 'pdf':
     case 'ai':
+      if (!isArtworkAdded) break;
+
       if (!currentFileManager.getName()) {
         currentFileManager.setFileName(file.name, { extractFromPath: true });
       }

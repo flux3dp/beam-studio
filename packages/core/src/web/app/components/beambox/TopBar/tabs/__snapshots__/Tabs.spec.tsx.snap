@@ -10,8 +10,10 @@ exports[`test Tabs should render correctly 1`] = `
       data-rfd-droppable-context-id="_r_0_"
       data-rfd-droppable-id="tabs"
     >
-      <div
+      <button
+        aria-label="Welcome page"
         class="tab small"
+        type="button"
       >
         <span
           aria-label="home"
@@ -32,8 +34,9 @@ exports[`test Tabs should render correctly 1`] = `
             />
           </svg>
         </span>
-      </div>
+      </button>
       <div
+        aria-current="page"
         aria-describedby="rfd-hidden-text-_r_0_-hidden-text-_r_1_"
         class="tab focused"
         data-rfd-drag-handle-context-id="_r_0_"
@@ -50,10 +53,14 @@ exports[`test Tabs should render correctly 1`] = `
         >
           Untitled
         </span>
-        <span
+        <button
+          aria-label="Close Tab"
           class="close"
+          title="Close Tab"
+          type="button"
         >
           <span
+            aria-hidden="true"
             aria-label="close"
             class="anticon anticon-close"
             role="img"
@@ -73,7 +80,7 @@ exports[`test Tabs should render correctly 1`] = `
               />
             </svg>
           </span>
-        </span>
+        </button>
       </div>
       <div
         aria-describedby="rfd-hidden-text-_r_0_-hidden-text-_r_1_"
@@ -95,10 +102,14 @@ exports[`test Tabs should render correctly 1`] = `
         >
           preview
         </span>
-        <span
+        <button
+          aria-label="Close Tab"
           class="close"
+          title="Close Tab"
+          type="button"
         >
           <span
+            aria-hidden="true"
             aria-label="close"
             class="anticon anticon-close"
             role="img"
@@ -118,7 +129,7 @@ exports[`test Tabs should render correctly 1`] = `
               />
             </svg>
           </span>
-        </span>
+        </button>
       </div>
       <div
         aria-describedby="rfd-hidden-text-_r_0_-hidden-text-_r_1_"
@@ -156,10 +167,14 @@ exports[`test Tabs should render correctly 1`] = `
         >
           Loading
         </span>
-        <span
+        <button
+          aria-label="Close Tab"
           class="close"
+          title="Close Tab"
+          type="button"
         >
           <span
+            aria-hidden="true"
             aria-label="close"
             class="anticon anticon-close"
             role="img"
@@ -179,7 +194,7 @@ exports[`test Tabs should render correctly 1`] = `
               />
             </svg>
           </span>
-        </span>
+        </button>
       </div>
       <div
         aria-describedby="rfd-hidden-text-_r_0_-hidden-text-_r_1_"
@@ -201,10 +216,14 @@ exports[`test Tabs should render correctly 1`] = `
         >
           Cloud File
         </span>
-        <span
+        <button
+          aria-label="Close Tab"
           class="close"
+          title="Close Tab"
+          type="button"
         >
           <span
+            aria-hidden="true"
             aria-label="close"
             class="anticon anticon-close"
             role="img"
@@ -224,7 +243,7 @@ exports[`test Tabs should render correctly 1`] = `
               />
             </svg>
           </span>
-        </span>
+        </button>
       </div>
       <div
         aria-describedby="rfd-hidden-text-_r_0_-hidden-text-_r_1_"
@@ -246,10 +265,14 @@ exports[`test Tabs should render correctly 1`] = `
         >
           Curve Engraving
         </span>
-        <span
+        <button
+          aria-label="Close Tab"
           class="close"
+          title="Close Tab"
+          type="button"
         >
           <span
+            aria-hidden="true"
             aria-label="close"
             class="anticon anticon-close"
             role="img"
@@ -269,13 +292,17 @@ exports[`test Tabs should render correctly 1`] = `
               />
             </svg>
           </span>
-        </span>
+        </button>
       </div>
     </div>
-    <div
+    <button
+      aria-label="New Tab"
       class="add"
+      title="New Tab"
+      type="button"
     >
       <span
+        aria-hidden="true"
         aria-label="plus"
         class="anticon anticon-plus"
         role="img"
@@ -297,7 +324,7 @@ exports[`test Tabs should render correctly 1`] = `
           />
         </svg>
       </span>
-    </div>
+    </button>
   </div>
 </div>
 `;
@@ -313,6 +340,7 @@ exports[`test Tabs tab controller events should be registered and unregistered c
       data-rfd-droppable-id="tabs"
     >
       <div
+        aria-current="page"
         aria-describedby="rfd-hidden-text-_r_g_-hidden-text-_r_h_"
         class="tab focused"
         data-rfd-drag-handle-context-id="_r_g_"
@@ -329,10 +357,14 @@ exports[`test Tabs tab controller events should be registered and unregistered c
         >
           Untitled
         </span>
-        <span
+        <button
+          aria-label="Close Tab"
           class="close"
+          title="Close Tab"
+          type="button"
         >
           <span
+            aria-hidden="true"
             aria-label="close"
             class="anticon anticon-close"
             role="img"
@@ -352,7 +384,7 @@ exports[`test Tabs tab controller events should be registered and unregistered c
               />
             </svg>
           </span>
-        </span>
+        </button>
       </div>
       <div
         aria-describedby="rfd-hidden-text-_r_g_-hidden-text-_r_h_"
@@ -371,10 +403,14 @@ exports[`test Tabs tab controller events should be registered and unregistered c
         >
           new tab2
         </span>
-        <span
+        <button
+          aria-label="Close Tab"
           class="close"
+          title="Close Tab"
+          type="button"
         >
           <span
+            aria-hidden="true"
             aria-label="close"
             class="anticon anticon-close"
             role="img"
@@ -394,13 +430,17 @@ exports[`test Tabs tab controller events should be registered and unregistered c
               />
             </svg>
           </span>
-        </span>
+        </button>
       </div>
     </div>
-    <div
+    <button
+      aria-label="New Tab"
       class="add"
+      title="New Tab"
+      type="button"
     >
       <span
+        aria-hidden="true"
         aria-label="plus"
         class="anticon anticon-plus"
         role="img"
@@ -422,7 +462,7 @@ exports[`test Tabs tab controller events should be registered and unregistered c
           />
         </svg>
       </span>
-    </div>
+    </button>
   </div>
 </div>
 `;

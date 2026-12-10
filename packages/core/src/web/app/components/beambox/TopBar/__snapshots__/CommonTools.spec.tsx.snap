@@ -1,28 +1,5 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`should render correctly is mobile 1`] = `
-<div>
-  <div
-    class="common-tools-container"
-  >
-    <button
-      class="button disabled"
-      disabled=""
-      title="Undo (Ctrl+Z)"
-    >
-      <svgr-url />
-    </button>
-    <button
-      class="button disabled"
-      disabled=""
-      title="Redo (Shift+Ctrl+Z)"
-    >
-      <svgr-url />
-    </button>
-  </div>
-</div>
-`;
-
 exports[`should render correctly not hiding, not mobile and in web version 1`] = `
 <div>
   <div

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import type { StlObject } from '@core/app/stores/stlStore';
@@ -622,5 +623,62 @@ describe('should render correctly in mobile', () => {
       expect(calcPathClosed).toHaveBeenCalledTimes(1);
       expect(calcPathClosed).toHaveBeenNthCalledWith(1, document.getElementById('svg_1'));
     });
+  });
+});
+
+describe('empty state hint', () => {
+  const hint = 'Select an object on the canvas to see its properties and actions.';
+  const renderPanel = (isPathEditing = false) =>
+    render(
+      <CanvasContext value={{ isPathEditing } as any}>
+        <ObjectPanelContext
+          value={{
+            activeKey: null,
+            dimensionValues: { rx: 1 },
+            getDimensionValues: jest.fn(),
+            polygonSides: 5,
+            updateActiveKey: jest.fn(),
+            updateDimensionValues: jest.fn(),
+            updateObjectPanel: jest.fn(),
+          }}
+        >
+          <ObjectPanel />
+        </ObjectPanelContext>
+      </CanvasContext>,
+    );
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    useScreenStore.setState({ isMobile: false });
+    useSelectedElementStore.getState().setSelectedElement(null);
+  });
+
+  test('shows the hint on desktop when nothing is selected', () => {
+    const { getByText } = renderPanel();
+
+    expect(getByText(hint)).toBeInTheDocument();
+  });
+
+  test('hides the hint when an element is selected', () => {
+    document.body.innerHTML = '<rect id="svg_1" />';
+    useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
+
+    const { queryByText } = renderPanel();
+
+    expect(queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  test('hides the hint on mobile', () => {
+    useScreenStore.setState({ isMobile: true });
+
+    const { queryByText } = renderPanel();
+
+    expect(queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  test('hides the hint while path editing', () => {
+    const { queryByText } = renderPanel(true);
+
+    expect(queryByText(hint)).not.toBeInTheDocument();
   });
 });

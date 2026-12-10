@@ -1,5 +1,6 @@
 @use './_mixins.scss' as rightPanelMixins;
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
 
 .container {
   &.hide {
@@ -16,6 +17,15 @@
     @include rightPanelMixins.bottom-bar();
     min-height: 0;
     height: 62px;
+  }
+
+  // shown where the first toolbar row starts when nothing is selected (desktop only)
+  .empty-hint {
+    margin: 0;
+    padding: 12px 8px 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: variables.$tertiary-gray;
   }
 
   .tools {

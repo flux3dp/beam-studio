@@ -16,6 +16,8 @@ export class UndoManager implements IUndoManager {
   private undoStack: BaseHistoryCommand[] = [];
   private undoChangeStackPointer: number = -1;
   private undoableChangeStack: Array<{ attrName: string; elements: Element[]; oldValues: Array<null | string> }> = [];
+  /** Counts every change of the history (add, merge, undo, redo, reset) */
+  private revision = 0;
 
   constructor() {}
 
@@ -35,7 +37,18 @@ export class UndoManager implements IUndoManager {
     useHistoryStore.setState({ canRedo, canUndo, version: version + 1 });
   }
 
+  /** Changes on every add, merge, undo, redo or reset, so callers can tell whether anything happened */
+  getRevision(): number {
+    return this.revision;
+  }
+
+  /** The command the next Undo would revert, or null */
+  getLastCommand(): BaseHistoryCommand | null {
+    return this.undoStackPointer > 0 ? this.undoStack[this.undoStackPointer - 1] : null;
+  }
+
   resetUndoStack(): void {
+    this.revision += 1;
     this.undoStack.length = 0;
     this.undoStackPointer = 0;
     this.updateHistoryStore();
@@ -66,6 +79,7 @@ export class UndoManager implements IUndoManager {
     if (this.undoStackPointer <= 0) return false;
 
     this.undoStackPointer--;
+    this.revision += 1;
 
     const cmd = this.undoStack[this.undoStackPointer];
 
@@ -81,6 +95,7 @@ export class UndoManager implements IUndoManager {
     const cmd = this.undoStack[this.undoStackPointer];
 
     this.undoStackPointer += 1;
+    this.revision += 1;
     cmd.apply(this.handler);
     this.updateHistoryStore();
 
@@ -100,6 +115,7 @@ export class UndoManager implements IUndoManager {
     }
 
     this.undoStack.push(cmd);
+    this.revision += 1;
 
     if (isDevMode) {
       console.log('add to undo stack: ', cmd.getText());
@@ -142,6 +158,7 @@ export class UndoManager implements IUndoManager {
     }
 
     this.undoStack.pop();
+    this.revision += 1;
 
     const batch = new history.BatchCommand(text);
 

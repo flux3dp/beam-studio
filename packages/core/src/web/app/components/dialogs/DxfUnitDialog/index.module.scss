@@ -1,0 +1,28 @@
+@use '@core/styles/variables' as variables;
+
+.container > * + * {
+  margin-top: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.control {
+  width: 100%;
+}
+
+.hint {
+  color: variables.$secondary-gray;
+}
+
+.error {
+  color: variables.$status-critical;
+}
+
+// kept in the tree (it is a live region) but takes no room while the size is hidden
+.container > .size:empty {
+  margin-top: 0;
+}
