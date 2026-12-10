@@ -279,6 +279,7 @@ const lang: ILang = {
         reviewChanges: 'Review document changes',
         unmeasuredWorkarea: 'Some artwork could not be checked against the new %(model)s work area. Saving keeps it in place.',
       },
+      object_length: 'ความยาวของวัตถุ',
       origin: 'ต้นกำเนิด',
       pass_through: 'ผ่าน',
       pass_through_height_desc: 'ป้อนความยาวของวัตถุเพื่อขยายพื้นที่การทำงาน',
@@ -1128,9 +1129,9 @@ const lang: ILang = {
     },
   },
   beamy: {
-    connecting: 'Connecting to Beamy…',
     ask: 'Ask Beamy',
     ask_assistant: 'Ask Beamy (AI assistant)',
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Beamy อาจให้ข้อมูลผิดพลาดได้ โปรดตรวจสอบข้อมูลสำคัญอีกครั้ง',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',

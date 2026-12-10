@@ -279,6 +279,7 @@ const lang: ILang = {
         reviewChanges: 'Review document changes',
         unmeasuredWorkarea: 'Some artwork could not be checked against the new %(model)s work area. Saving keeps it in place.',
       },
+      object_length: 'Μήκος Αντικειμένου',
       origin: 'Αρχή',
       pass_through: 'Διέλευση',
       pass_through_height_desc: 'Εισαγάγετε το μήκος του αντικειμένου για να επεκτείνετε την περιοχή εργασίας.',
@@ -1128,9 +1129,9 @@ const lang: ILang = {
     },
   },
   beamy: {
-    connecting: 'Connecting to Beamy…',
     ask: 'Ask Beamy',
     ask_assistant: 'Ask Beamy (AI assistant)',
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Το Beamy μπορεί να κάνει λάθη. Ελέγξτε ξανά τις σημαντικές πληροφορίες.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',

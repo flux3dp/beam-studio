@@ -673,7 +673,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
             />
             <div className={classNames(styles.sub)}>
               <div className={classNames(styles.desc, autoFeeder ? styles.left : styles.right)}>
-                {`${tPassThrough.object_length}: `}
+                {`${tDocument.object_length}: `}
                 <span className={styles.value}>
                   {autoFeeder
                     ? lengthDisplay(

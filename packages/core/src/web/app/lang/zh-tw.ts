@@ -279,6 +279,7 @@ const lang: ILang = {
         reviewChanges: '確認文件變更',
         unmeasuredWorkarea: '無法確認部分圖稿是否位於 %(model)s 的新工作範圍內。儲存後，圖稿會保留在原位。',
       },
+      object_length: '物體長度',
       origin: '原點',
       pass_through: '廣域雕刻',
       pass_through_height_desc: '輸入物體長度以擴展工作範圍。',
@@ -1128,9 +1129,9 @@ const lang: ILang = {
     },
   },
   beamy: {
-    connecting: '正在連線到 Beamy…',
     ask: '問 Beamy',
     ask_assistant: '問 Beamy（AI 助理）',
+    connecting: '正在連線到 Beamy…',
     disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
     frame_title: 'Beamy AI 助理',
     general_help: 'FLUX 產品通用說明',

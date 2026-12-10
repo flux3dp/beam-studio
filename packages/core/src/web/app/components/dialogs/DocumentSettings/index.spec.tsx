@@ -497,7 +497,7 @@ describe('test DocumentSettings', () => {
       expect(getByRole('button', { name: 'Rotary Setup' })).toBeInTheDocument();
     });
 
-    it('names the passthrough object length and makes the gear a Passthrough Mode button', () => {
+    it('names the passthrough object length and makes the gear a Passthrough button', () => {
       mockGetState.mockReturnValue({ ...mockDocumentState, workarea: 'ado1' });
 
       const { baseElement, getByRole, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
@@ -510,7 +510,7 @@ describe('test DocumentSettings', () => {
       fireEvent.click(getByText('Manual'));
       expect(baseElement.querySelector('.desc').textContent).toBe('Object Length: 320 mm');
       expect(baseElement.textContent).not.toContain('Y:');
-      expect(getByRole('button', { name: 'Passthrough Mode' })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Passthrough' })).toBeInTheDocument();
     });
   });
 

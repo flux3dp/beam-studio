@@ -279,6 +279,7 @@ const lang: ILang = {
         reviewChanges: 'Review document changes',
         unmeasuredWorkarea: 'Some artwork could not be checked against the new %(model)s work area. Saving keeps it in place.',
       },
+      object_length: 'Longitud del objeto',
       origin: 'Origen',
       pass_through: 'Paso directo',
       pass_through_height_desc: 'Introduzca la longitud del objeto para ampliar el área de trabajo.',
@@ -1128,9 +1129,9 @@ const lang: ILang = {
     },
   },
   beamy: {
-    connecting: 'Connecting to Beamy…',
     ask: 'Ask Beamy',
     ask_assistant: 'Ask Beamy (AI assistant)',
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Beamy puede cometer errores. Verifique la información importante.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',

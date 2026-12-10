@@ -1307,7 +1307,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                             </span>
                             , Scale: 1
                             <button
-                              aria-label="Passthrough Mode"
+                              aria-label="Passthrough"
                               class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only icon"
                               type="button"
                             >

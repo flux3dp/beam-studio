@@ -281,6 +281,7 @@ export interface ILang {
         reviewChanges: string;
         unmeasuredWorkarea: string;
       };
+      object_length: string;
       origin: string;
       pass_through: string;
       pass_through_height_desc: string;
@@ -1130,9 +1131,9 @@ export interface ILang {
     };
   };
   beamy: {
-    connecting: string;
     ask: string;
     ask_assistant: string;
+    connecting: string;
     disclaimer: string;
     frame_title: string;
     general_help: string;
