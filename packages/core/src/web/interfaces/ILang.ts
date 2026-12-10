@@ -474,11 +474,17 @@ export interface ILang {
       pause: string;
       play: string;
       play_speed: string;
+      prepare_from_here_failed: string;
       preparing_preview: string;
       preview_info: string;
       rapid_distance: string;
       rapid_time: string;
       remark: string;
+      send_empty_hint: string;
+      send_end_hint: string;
+      send_from_hint: string;
+      send_playing_hint: string;
+      send_whole_hint: string;
       size: string;
       speed_value: string;
       start_here: string;

@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 
 import { Button } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
+import { match } from 'ts-pattern';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -11,6 +13,8 @@ import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 
 import type { PathLegendContent } from './pathLegend';
+import type { SendState } from './sendState';
+import { isSendEnabled } from './sendState';
 import styles from './SidePanel.module.scss';
 
 const PLACEHOLDER = '—';
@@ -25,17 +29,21 @@ interface Props {
   currentPosition: string;
   cutDist: string;
   estTime: string;
-  handleStartHere: () => void;
+  handleStartHere: (e?: React.MouseEvent) => void;
   /** Invert is on: the laser swatch is drawn white on black like the paths. */
   isInverting?: boolean;
   /** Until the task is parsed, every value but the position shows a placeholder. */
   isLoaded?: boolean;
-  isStartHereEnabled: boolean;
   /** Path legend entries the task needs; the legend shows once the task is loaded. */
   legend?: PathLegendContent;
   lightTime: string;
   rapidDist: string;
   rapidTime: string;
+  /** Timeline clock (m:ss) the job would be sent from, for the `from` hint. */
+  sendElapsed: string;
+  /** While sending: whether the job was sent whole or from `sendElapsed`. */
+  sendingAs?: 'from' | 'whole';
+  sendState: SendState;
   size: string;
 }
 
@@ -46,11 +54,13 @@ function SidePanel({
   handleStartHere,
   isInverting = false,
   isLoaded = true,
-  isStartHereEnabled,
   legend,
   lightTime,
   rapidDist,
   rapidTime,
+  sendElapsed,
+  sendingAs = 'whole',
+  sendState,
   size,
 }: Props): React.JSX.Element {
   const togglePathPreview = useCanvasStore((state) => state.togglePathPreview);
@@ -75,6 +85,17 @@ function SidePanel({
   );
 
   const isStartHereHidden = useMemo(() => promarkModels.has(workareaManager.model), []);
+  const isSendable = isSendEnabled(sendState);
+  const wholeOrFromHint = (kind: 'from' | 'whole') =>
+    kind === 'whole' ? LANG.send_whole_hint : sprintf(LANG.send_from_hint, sendElapsed);
+  const sendHint = match(sendState)
+    .with('loading', () => LANG.preparing_preview)
+    .with('empty', () => LANG.send_empty_hint)
+    .with('playing', () => LANG.send_playing_hint)
+    .with('end', () => LANG.send_end_hint)
+    .with('whole', 'from', (kind) => wholeOrFromHint(kind))
+    .with('sending', () => wholeOrFromHint(sendingAs))
+    .exhaustive();
 
   const renderLegendEntry = (swatchClass: string, label: string): React.JSX.Element => (
     <li className={styles['legend-entry']}>
@@ -98,15 +119,22 @@ function SidePanel({
       <div className={styles.remark}>{LANG.remark}</div>
       <div className={styles.buttons}>
         {isStartHereHidden || (
-          <Button
-            className={styles.btn}
-            color="default"
-            disabled={!isStartHereEnabled}
-            onClick={isStartHereEnabled ? handleStartHere : undefined}
-            variant="solid"
-          >
-            {LANG.start_here}
-          </Button>
+          <div className={styles.send}>
+            <Button
+              aria-describedby="path-preview-send-hint"
+              className={classNames(styles.btn, styles['send-btn'])}
+              color="default"
+              disabled={!isSendable}
+              loading={sendState === 'sending'}
+              onClick={isSendable ? handleStartHere : undefined}
+              variant="outlined"
+            >
+              {LANG.start_here}
+            </Button>
+            <div className={styles.hint} id="path-preview-send-hint">
+              {sendHint}
+            </div>
+          </div>
         )}
         <Button className={styles.btn} color="default" onClick={togglePathPreview} variant="outlined">
           {LANG.end_preview}

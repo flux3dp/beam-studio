@@ -36,10 +36,11 @@ describe('side panel test', () => {
         cutDist="50 mm"
         estTime="60 s"
         handleStartHere={handleStartHere}
-        isStartHereEnabled
         lightTime="30 s"
         rapidDist="30 mm"
         rapidTime="10 s"
+        sendElapsed="0:00"
+        sendState="whole"
         size="100 x 100 mm"
       />,
     );
@@ -63,10 +64,11 @@ describe('side panel test', () => {
         cutDist="50 mm"
         estTime="60 s"
         handleStartHere={handleStartHere}
-        isStartHereEnabled={false}
         lightTime="30 s"
         rapidDist="30 mm"
         rapidTime="10 s"
+        sendElapsed="0:00"
+        sendState="playing"
         size="100 x 100 mm"
       />,
     );
@@ -90,10 +92,11 @@ describe('side panel test', () => {
         estTime="NaN s"
         handleStartHere={jest.fn()}
         isLoaded={false}
-        isStartHereEnabled
         lightTime="NaN s"
         rapidDist="NaN mm"
         rapidTime="NaN s"
+        sendElapsed="0:00"
+        sendState="whole"
         size="0 x 0 mm"
       />,
     );
@@ -115,10 +118,11 @@ describe('side panel test', () => {
         cutDist="50 mm"
         estTime="1 m 27 s"
         handleStartHere={jest.fn()}
-        isStartHereEnabled
         lightTime="54 s"
         rapidDist="30 mm"
         rapidTime="33 s"
+        sendElapsed="0:00"
+        sendState="whole"
         size="100 x 100 mm"
       />,
     );
@@ -147,10 +151,11 @@ describe('side panel test', () => {
         cutDist="50 mm"
         estTime="60 s"
         handleStartHere={handleStartHere}
-        isStartHereEnabled
         lightTime="30 s"
         rapidDist="30 mm"
         rapidTime="10 s"
+        sendElapsed="0:00"
+        sendState="whole"
         size="100 x 100 mm"
       />,
     );
@@ -171,10 +176,11 @@ describe('side panel test', () => {
           cutDist="50 mm"
           estTime="60 s"
           handleStartHere={jest.fn()}
-          isStartHereEnabled
           lightTime="30 s"
           rapidDist="30 mm"
           rapidTime="10 s"
+          sendElapsed="0:00"
+          sendState="whole"
           size="100 x 100 mm"
           {...props}
         />,
@@ -213,11 +219,12 @@ describe('side panel test', () => {
           cutDist="50 mm"
           estTime="60 s"
           handleStartHere={jest.fn()}
-          isStartHereEnabled
           legend={{ hasLaser: true, hasPrint: true }}
           lightTime="30 s"
           rapidDist="30 mm"
           rapidTime="10 s"
+          sendElapsed="0:00"
+          sendState="whole"
           size="100 x 100 mm"
         />,
       );
@@ -233,6 +240,83 @@ describe('side panel test', () => {
       const { container } = renderPanel({ isInverting: true, legend: { hasLaser: true, hasPrint: false } });
 
       expect(container.querySelector('.swatch.laser')).toHaveClass('inverted');
+    });
+  });
+
+  describe('send to machine', () => {
+    const renderSend = (props: Partial<React.ComponentProps<typeof SidePanel>>) => {
+      const handleStartHere = jest.fn();
+      const utils = render(
+        <SidePanel
+          currentPosition="50, 50 mm"
+          cutDist="50 mm"
+          estTime="60 s"
+          handleStartHere={handleStartHere}
+          lightTime="30 s"
+          rapidDist="30 mm"
+          rapidTime="10 s"
+          sendElapsed="1:27"
+          sendState="whole"
+          size="100 x 100 mm"
+          {...props}
+        />,
+      );
+      const button = screen.getByRole('button', { name: /Send to Machine…/ });
+
+      return { ...utils, button, handleStartHere };
+    };
+
+    it.each([
+      ['whole', 'The whole job will open in the machine dashboard.', true],
+      ['from', 'The dashboard will open the job from 1:27 onward.', true],
+      ['loading', 'Preparing preview...', false],
+      ['empty', 'No path to send.', false],
+      ['playing', 'Pause to choose a start point.', false],
+      ['end', 'Move the timeline to an earlier point to send a job.', false],
+    ] as const)('%s: hint and enabled state', (sendState, hint, enabled) => {
+      const { button, container, handleStartHere } = renderSend({ sendState });
+      const hintElement = container.querySelector('#path-preview-send-hint');
+
+      expect(hintElement).toHaveTextContent(hint);
+      expect(button).toHaveAttribute('aria-describedby', 'path-preview-send-hint');
+      expect(screen.getByRole('button', { description: hint })).toBe(button);
+
+      if (enabled) expect(button).toBeEnabled();
+      else expect(button).toBeDisabled();
+
+      fireEvent.click(button);
+      expect(handleStartHere).toHaveBeenCalledTimes(enabled ? 1 : 0);
+    });
+
+    it('shows loading and keeps the text of what is being sent while sending', () => {
+      const { button, container } = renderSend({ sendElapsed: '0:42', sendingAs: 'from', sendState: 'sending' });
+
+      expect(button).toHaveClass('ant-btn-loading');
+      expect(container.querySelector('#path-preview-send-hint')).toHaveTextContent(
+        'The dashboard will open the job from 0:42 onward.',
+      );
+    });
+
+    it('hides the button and hint for Promark', () => {
+      mockModel = 'fpm1';
+
+      const { container } = render(
+        <SidePanel
+          currentPosition="50, 50 mm"
+          cutDist="50 mm"
+          estTime="60 s"
+          handleStartHere={jest.fn()}
+          lightTime="30 s"
+          rapidDist="30 mm"
+          rapidTime="10 s"
+          sendElapsed="0:00"
+          sendState="whole"
+          size="100 x 100 mm"
+        />,
+      );
+
+      expect(screen.queryByRole('button', { name: 'Send to Machine…' })).toBeNull();
+      expect(container.querySelector('#path-preview-send-hint')).toBeNull();
     });
   });
 });

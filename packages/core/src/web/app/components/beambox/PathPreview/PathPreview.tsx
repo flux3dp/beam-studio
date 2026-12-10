@@ -54,6 +54,8 @@ import PlayControls from './PlayControls';
 import { PlayState } from './playState';
 import Pointable from './Pointable';
 import ProgressBar from './ProgressBar';
+import { getSendState, isSendEnabled } from './sendState';
+import type { SendState } from './sendState';
 import SidePanel from './SidePanel';
 import { sliceFcode } from './sliceFcode';
 import type { FcodeTask } from './sliceFcode';
@@ -578,6 +580,8 @@ interface State {
   height: number; // height of canvas
   isInverting: boolean;
   playState: PlayState;
+  /** Set while "Send to Machine…" runs: what is being sent, for the hint under the button. */
+  sending: null | { as: 'from' | 'whole'; elapsed: string };
   speedLevel: number;
   width: number; // width of canvas
   workspace: {
@@ -614,6 +618,8 @@ class PathPreview extends React.Component<Props, State> {
   private fcodeTask: FcodeTask | null = null;
   // Set once a task has been parsed; until then the side panel shows placeholders instead of NaN.
   private isTaskLoaded: boolean = false;
+  // Synchronous guard against a second activation while a send is in progress.
+  private isSending: boolean = false;
   // Which path legend entries the parsed task needs (laser on / printing).
   private legendContent: PathLegendContent = { hasLaser: false, hasPrint: false };
   private fastGradientGcodeString?: string;
@@ -668,6 +674,7 @@ class PathPreview extends React.Component<Props, State> {
       height: Math.max(dimensions.height, window.innerHeight - layoutConstants.topBarHeight - TOOLS_PANEL_HEIGHT),
       isInverting: false,
       playState: PlayState.STOP,
+      sending: null,
       speedLevel: 1,
       width: window.innerWidth - layoutConstants.sidePanelsWidth,
       workspace: defaultWorkspace,
@@ -691,9 +698,10 @@ class PathPreview extends React.Component<Props, State> {
   }
 
   shouldComponentUpdate(nextProps: Props, nextState: State): boolean {
-    const { camera, height, isInverting, playState, speedLevel, width, workspace } = this.state;
+    const { camera, height, isInverting, playState, sending, speedLevel, width, workspace } = this.state;
 
     return (
+      nextState.sending !== sending ||
       nextState.width !== width ||
       nextState.height !== height ||
       nextState.workspace.cursorPos !== workspace.cursorPos ||
@@ -1482,6 +1490,20 @@ class PathPreview extends React.Component<Props, State> {
     };
   };
 
+  private currentSendState = (): SendState => {
+    const { playState, sending, workspace } = this.state;
+
+    return getSendState({
+      endMargin: SIM_TIME_MINUTE / 2,
+      hasPath: this.gcodePreview.g0Time + this.gcodePreview.g1Time > 0,
+      isLoaded: this.isTaskLoaded,
+      isSending: sending !== null,
+      playState,
+      simTime: workspace.simTime,
+      simTimeMax: this.simTimeMax,
+    });
+  };
+
   private handleStartHere = async (e?: React.MouseEvent): Promise<void> => {
     const { workspace } = this.state;
 
@@ -1503,6 +1525,29 @@ class PathPreview extends React.Component<Props, State> {
       return;
     }
 
+    const sendState = this.currentSendState();
+
+    // Only "whole" and "from" can send; anything else (loading, no path, playing, at the end,
+    // already sending) returns before the machine selector opens.
+    if (!isSendEnabled(sendState) || this.isSending) {
+      return;
+    }
+
+    this.isSending = true;
+    this.setState({
+      sending: { as: sendState === 'whole' ? 'whole' : 'from', elapsed: this.transferTime(workspace.simTime, ':') },
+    });
+
+    try {
+      await this.sendTask(workspace);
+    } finally {
+      this.isSending = false;
+      this.setState({ sending: null });
+    }
+  };
+
+  // The Start Here flow, unchanged: whole job at simTime 0, the sliced rest of the job inside it.
+  private sendTask = async (workspace: State['workspace']): Promise<void> => {
     const { device } = await getDevice();
 
     if (!device) {
@@ -1619,9 +1664,7 @@ class PathPreview extends React.Component<Props, State> {
       const gcodeToFcodeRes = await exportFuncs.gcodeToFcode(gcode, thumbnail);
 
       if (!gcodeToFcodeRes) {
-        alertCaller.popUpError({
-          message: 'Failed to generate task: failed to convert fcode.',
-        });
+        alertCaller.popUpError({ message: i18n.lang.beambox.path_preview.prepare_from_here_failed });
 
         return;
       }
@@ -1935,9 +1978,7 @@ class PathPreview extends React.Component<Props, State> {
         }
       } catch (error) {
         console.error(error);
-        alertCaller.popUpError({
-          message: `Failed to generate task ${error}`,
-        });
+        alertCaller.popUpError({ message: i18n.lang.beambox.path_preview.prepare_from_here_failed });
       } finally {
         progressCaller.popById('path-preview');
       }
@@ -2044,7 +2085,7 @@ class PathPreview extends React.Component<Props, State> {
   }
 
   render(): React.JSX.Element {
-    const { height, isInverting, playState, speedLevel, width, workspace } = this.state;
+    const { height, isInverting, sending, speedLevel, width, workspace } = this.state;
     const LANG = i18n.lang.beambox.path_preview;
     const { g0TimeReal, g1TimeReal } = this.gcodePreview;
     const cutShare = g1TimeReal / (g0TimeReal + g1TimeReal);
@@ -2146,11 +2187,13 @@ class PathPreview extends React.Component<Props, State> {
           handleStartHere={this.handleStartHere}
           isInverting={isInverting}
           isLoaded={this.isTaskLoaded}
-          isStartHereEnabled={playState !== PlayState.PLAY}
           legend={this.legendContent}
           lightTime={durations.cut}
           rapidDist={`${Math.round(this.gcodePreview.g0DistReal)} mm`}
           rapidTime={durations.travel}
+          sendElapsed={sending?.elapsed ?? this.transferTime(workspace.simTime, ':')}
+          sendingAs={sending?.as}
+          sendState={this.currentSendState()}
           size={this.renderSize()}
         />
       </div>

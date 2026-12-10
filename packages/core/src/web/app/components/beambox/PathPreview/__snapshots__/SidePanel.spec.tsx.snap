@@ -306,15 +306,26 @@ exports[`side panel test should render correctly when disabled 1`] = `
     <div
       class="buttons"
     >
-      <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-solid btn"
-        disabled=""
-        type="button"
+      <div
+        class="send"
       >
-        <span>
-          Start Here
-        </span>
-      </button>
+        <button
+          aria-describedby="path-preview-send-hint"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn send-btn"
+          disabled=""
+          type="button"
+        >
+          <span>
+            Send to Machine…
+          </span>
+        </button>
+        <div
+          class="hint"
+          id="path-preview-send-hint"
+        >
+          Pause to choose a start point.
+        </div>
+      </div>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn"
         type="button"
@@ -449,14 +460,25 @@ exports[`side panel test should render correctly when enabled 1`] = `
     <div
       class="buttons"
     >
-      <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-solid btn"
-        type="button"
+      <div
+        class="send"
       >
-        <span>
-          Start Here
-        </span>
-      </button>
+        <button
+          aria-describedby="path-preview-send-hint"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn send-btn"
+          type="button"
+        >
+          <span>
+            Send to Machine…
+          </span>
+        </button>
+        <div
+          class="hint"
+          id="path-preview-send-hint"
+        >
+          The whole job will open in the machine dashboard.
+        </div>
+      </div>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn"
         type="button"
