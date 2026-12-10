@@ -77,4 +77,11 @@ describe('wrapGroupsAsUnits', () => {
     unwrap();
     expect(mockPushGroupProperties).not.toHaveBeenCalled();
   });
+
+  test('a group given in part is wrapped whole', () => {
+    // Smart Nest on the whole canvas leaves out the hidden and locked layers
+    const { elems } = wrapGroupsAsUnits([el('a1'), el('a2'), el('a3')]);
+
+    expect(Array.from(elems[0].children).map((child) => child.id)).toEqual(['a1', 'a3', 'b1']);
+  });
 });

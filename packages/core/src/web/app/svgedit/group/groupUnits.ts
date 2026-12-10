@@ -4,7 +4,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import NS from '../../constants/namespaces';
 import { rememberLayerPosition, returnToLayer } from '../selection/originalLayer';
 
-import { splitIntoUnits } from './crossLayerGroup';
+import { expandToGroups, splitIntoUnits } from './crossLayerGroup';
 
 let svgCanvas: ISVGCanvas;
 
@@ -19,7 +19,8 @@ getSVGAsync((globalSVG) => {
  */
 export const wrapGroupsAsUnits = (elems: Element[]): { elems: Element[]; unwrap: () => void } => {
   const wrappers: SVGGElement[] = [];
-  const units = splitIntoUnits(elems).map((unit) => {
+  // whole groups: the caller may have left out the members in hidden or locked layers
+  const units = splitIntoUnits(expandToGroups(elems)).map((unit) => {
     if (unit.length === 1) return unit[0];
 
     const wrapper = document.createElementNS(NS.SVG, 'g') as SVGGElement;
