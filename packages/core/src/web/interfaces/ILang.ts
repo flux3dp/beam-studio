@@ -2403,8 +2403,10 @@ export interface ILang {
     download: string;
     download_failed: string;
     extensionNotSupported: string;
+    file_item_name: string;
     file_preview_failed: string;
     fileExistContinue: string;
+    folder_item_name: string;
     forceStop: string;
     go: string;
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: string;
@@ -2438,6 +2440,7 @@ export interface ILang {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: string;
     HARDWARE_FAILURE: string;
     hour: string;
+    machine_storage: string;
     MAINBOARD_OFFLINE: string;
     minute: string;
     monitor: string;

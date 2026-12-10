@@ -3,15 +3,22 @@
 exports[`should render correctly should render correctly 1`] = `
 <div>
   <div
+    aria-label="file, file"
+    aria-selected="true"
     class="container"
     data-filename="file"
+    data-item-type="FILE"
     data-test-key="file"
+    id="_r_0_"
+    role="option"
+    tabindex="-1"
     title="file"
   >
     <div
       class="img-container selected"
     >
       <img
+        alt=""
         src="mock-url"
       />
     </div>
@@ -27,15 +34,22 @@ exports[`should render correctly should render correctly 1`] = `
 exports[`should render correctly should render correctly 2`] = `
 <div>
   <div
+    aria-label="file2, file"
+    aria-selected="true"
     class="container"
     data-filename="file2"
+    data-item-type="FILE"
     data-test-key="file2"
+    id="_r_0_"
+    role="option"
+    tabindex="-1"
     title="file2"
   >
     <div
       class="img-container selected"
     >
       <img
+        alt=""
         src="mock-url2"
       />
     </div>

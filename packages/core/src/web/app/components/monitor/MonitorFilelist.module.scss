@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 // the tiles and the selected-item row share the 400 px budget; the tiles shrink first
 .body {
   display: flex;
@@ -13,6 +15,12 @@
   width: 100%;
   min-height: 0;
   overflow: auto;
+
+  // the empty list is itself the tab stop
+  &:focus-visible {
+    outline: 2px solid variables.$primary-blue;
+    outline-offset: -2px;
+  }
 }
 
 // the File actions at the mobile breakpoint, right above the breadcrumbs

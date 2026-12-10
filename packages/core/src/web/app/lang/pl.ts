@@ -2505,8 +2505,10 @@ const lang: ILang = {
     download: 'Pobierz',
     download_failed: 'Nie udało się pobrać pliku z maszyny. Spróbuj ponownie.',
     extensionNotSupported: 'Ten format pliku nie jest obsługiwany',
+    file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Plik już istnieje, czy chcesz go zastąpić?',
+    folder_item_name: '%s, folder',
     forceStop: 'Czy chcesz przerwać bieżące zadanie?',
     go: 'Zacząć pracę',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Nieprawidłowość czujnika przepływu powietrza',
@@ -2540,6 +2542,7 @@ const lang: ILang = {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Błąd krytyczny: Brak odpowiedzi podsystemu. Skontaktuj się z pomocą techniczną FLUX.', // Deprecated in FW 3.3.1
     HARDWARE_FAILURE: 'Coś poszło nie tak\nProszę ponownie uruchomić komputer', // Deprecated in FW 3.3.1
     hour: 'h',
+    machine_storage: 'Machine storage',
     MAINBOARD_OFFLINE: '#905 Błąd podczas łączenia z płytą główną.\nPlease restart the machine. ',
     minute: 'm',
     monitor: 'MONITOR',

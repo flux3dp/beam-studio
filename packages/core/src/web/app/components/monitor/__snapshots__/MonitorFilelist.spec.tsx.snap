@@ -10,8 +10,10 @@ exports[`test MonitorFilelist should popUpError when ls get error 1`] = `
       class="body"
     >
       <div
+        aria-label="Machine storage"
         class="container"
-        tabindex="-1"
+        role="listbox"
+        tabindex="0"
       />
       <div>
         Dummy SelectedItemRow
@@ -31,7 +33,9 @@ exports[`test MonitorFilelist should remove usb folder when path is empty and un
       class="body"
     >
       <div
+        aria-label="Machine storage"
         class="container"
+        role="listbox"
         tabindex="-1"
       >
         <div
@@ -86,7 +90,9 @@ exports[`test MonitorFilelist should render correctly 1`] = `
       class="body"
     >
       <div
+        aria-label="Machine storage"
         class="container"
+        role="listbox"
         tabindex="-1"
       >
         <div

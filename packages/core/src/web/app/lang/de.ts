@@ -2505,8 +2505,10 @@ const lang: ILang = {
     download: 'herunterladen',
     download_failed: 'Die Datei konnte nicht von der Maschine heruntergeladen werden. Bitte versuchen Sie es erneut.',
     extensionNotSupported: 'Dieses Dateiformat wird nicht unterstützt.',
+    file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Datei existiert bereits, möchten Sie sie ersetzen?',
+    folder_item_name: '%s, folder',
     forceStop: 'Möchtest du die laufende Aufgabe abbrechen?',
     go: 'Arbeit beginnen',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Luftstromsensor anomal',
@@ -2540,6 +2542,7 @@ const lang: ILang = {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritischer Fehler: Subsystem keine Antwort. Bitte wenden Sie sich an den FLUX Support', // Deprecated in FW 3.3.1
     HARDWARE_FAILURE: 'Etwas ist schief gelaufen\nBitte starte die Maschine neu', // Deprecated in FW 3.3.1
     hour: 'h',
+    machine_storage: 'Machine storage',
     MAINBOARD_OFFLINE: '#905 Fehler beim Verbinden mit dem Mainboard.\nBitte starte die Maschine neu.',
     minute: 'm',
     monitor: 'MONITOR',

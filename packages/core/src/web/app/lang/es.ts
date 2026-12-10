@@ -2504,8 +2504,10 @@ const lang: ILang = {
     download: 'Descargar',
     download_failed: 'No se pudo descargar el archivo de la máquina. Inténtelo de nuevo.',
     extensionNotSupported: 'Este formato de archivo no es compatible',
+    file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'El archivo ya existe, ¿desea reemplazarlo?',
+    folder_item_name: '%s, folder',
     forceStop: '¿Desea cancelar la tarea actual?',
     go: 'Comenzar trabajo',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Sensor de caudal de aire anómalo',
@@ -2539,6 +2541,7 @@ const lang: ILang = {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Error crítico: El subsistema no responde. Contacte con el servicio de asistencia de FLUX.', // Deprecated in FW 3.3.1
     HARDWARE_FAILURE: 'Algo salió mal.\nPor favor, reinicie la máquina.', // Deprecated in FW 3.3.1
     hour: 'h',
+    machine_storage: 'Machine storage',
     MAINBOARD_OFFLINE: '#905 Error al conectarse a la placa base.\nPor favor, reinicie la máquina.',
     minute: 'm',
     monitor: 'MONITOR',

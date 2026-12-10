@@ -117,7 +117,15 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
   }, [LANG, report, uploadProgress]);
 
   return (
-    <DraggableModal footer={null} maskClosable={false} onCancel={onClose} open title={`${device.name} - ${statusText}`}>
+    <DraggableModal
+      footer={null}
+      maskClosable={false}
+      onCancel={onClose}
+      open
+      // short phone screens: scroll inside the dialog so the File actions stay reachable
+      scrollableContent={isMobile}
+      title={`${device.name} - ${statusText}`}
+    >
       <Tabs
         activeKey={monitorMode}
         items={tabItems}

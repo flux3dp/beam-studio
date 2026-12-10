@@ -2505,8 +2505,10 @@ const lang: ILang = {
     download: '다운로드',
     download_failed: '기계에서 파일을 다운로드할 수 없습니다. 다시 시도해 주세요.',
     extensionNotSupported: '이 파일 형식은 지원되지 않습니다.',
+    file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: '파일이 이미 있습니다. 대체하시겠습니까?',
+    folder_item_name: '%s, folder',
     forceStop: '현재 작업을 중단하시겠습니까?',
     go: '작업 시작',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 공기 흐름 센서 이상',
@@ -2540,6 +2542,7 @@ const lang: ILang = {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 치명적인 오류: 하위 시스템 응답 없음. FLUX 지원팀에 문의하세요.', // Deprecated in FW 3.3.1
     HARDWARE_FAILURE: '문제가 발생했습니다. 기계를 다시 시작하세요.', // Deprecated in FW 3.3.1
     hour: '시',
+    machine_storage: 'Machine storage',
     MAINBOARD_OFFLINE: '#905 메인보드 연결 오류. 기계를 다시 시작하세요.',
     minute: '분',
     monitor: 'MONITOR',

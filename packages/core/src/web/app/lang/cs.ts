@@ -2505,8 +2505,10 @@ const lang: ILang = {
     download: 'Stáhnout',
     download_failed: 'Soubor se nepodařilo stáhnout z přístroje. Zkuste to prosím znovu.',
     extensionNotSupported: 'Tento formát souboru není podporován',
+    file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Soubor již existuje, přejete si ho nahradit?',
+    folder_item_name: '%s, folder',
     forceStop: 'Přejete si zrušit současnou úlohu?',
     go: 'Zahájit práci',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Anomálie senzoru proudění vzduchu',
@@ -2540,6 +2542,7 @@ const lang: ILang = {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritická chyba: Subsystém neodpovídá. Kontaktujte prosím FLUX podporu.', // Deprecated in FW 3.3.1
     HARDWARE_FAILURE: 'Něco je v nepořádku\nRestartujte prosím přístroj', // Deprecated in FW 3.3.1
     hour: 'h',
+    machine_storage: 'Machine storage',
     MAINBOARD_OFFLINE: '#905 Chyba při připojování k základní desce.\nRestartujte prosím přístroj.',
     minute: 'm',
     monitor: 'MONITOR',

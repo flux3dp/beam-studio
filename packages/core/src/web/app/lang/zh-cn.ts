@@ -2505,8 +2505,10 @@ const lang: ILang = {
     download: '下载',
     download_failed: '无法从机器下载文件，请重试。',
     extensionNotSupported: '上传文件不支持此文件格式',
+    file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: '文件已存在，是否要覆盖？',
+    folder_item_name: '%s, folder',
     forceStop: '是否强制停止现在工作?',
     go: '开始工作',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 气流检测异常',
@@ -2540,6 +2542,7 @@ const lang: ILang = {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 子系统没有回应。请联系 FLUX 客服。', // Deprecated in FW 3.3.1
     HARDWARE_FAILURE: '固件发生错误\n请重新启动机器', // Deprecated in FW 3.3.1
     hour: '小时',
+    machine_storage: 'Machine storage',
     MAINBOARD_OFFLINE: '#905 连接主板时发生错误\n请重新启动机器。',
     minute: '分',
     monitor: 'MONITOR',

@@ -3,13 +3,21 @@
 exports[`test DirectoryItem should render correctly 1`] = `
 <div>
   <div
+    aria-label="directory, folder"
+    aria-selected="true"
     class="container"
+    data-filename="directory"
+    data-item-type="FOLDER"
+    id="_r_0_"
+    role="option"
+    tabindex="-1"
     title="directory"
   >
     <div
       class="img-container selected"
     >
       <img
+        alt=""
         src="img/folder.svg"
       />
     </div>
@@ -25,13 +33,21 @@ exports[`test DirectoryItem should render correctly 1`] = `
 exports[`test DirectoryItem should render correctly 2`] = `
 <div>
   <div
+    aria-label="directory, folder"
+    aria-selected="false"
     class="container"
+    data-filename="directory"
+    data-item-type="FOLDER"
+    id="_r_0_"
+    role="option"
+    tabindex="-1"
     title="directory"
   >
     <div
       class="img-container"
     >
       <img
+        alt=""
         src="img/folder.svg"
       />
     </div>

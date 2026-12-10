@@ -2505,8 +2505,10 @@ const lang: ILang = {
     download: 'ダウンロード',
     download_failed: 'マシンからファイルをダウンロードできませんでした。もう一度お試しください。',
     extensionNotSupported: 'このファイル形式はサポートされていません',
+    file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'ファイルはすでに存在します。ファイルを置き換えますか？',
+    folder_item_name: '%s, folder',
     forceStop: '現在のタスクをアボートしますか？',
     go: '作業開始',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 エアフローセンサー異常',
@@ -2540,6 +2542,7 @@ const lang: ILang = {
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 重大なエラー：サブシステムが応答しません。 FLUXサポートにお問い合わせください。', // Deprecated in FW 3.3.1
     HARDWARE_FAILURE: '何かがうまくいかなかった\nマシンを再起動してください', // Deprecated in FW 3.3.1
     hour: 'h',
+    machine_storage: 'Machine storage',
     MAINBOARD_OFFLINE: '#905 メインボードへの接続中にエラーが発生しました。\nマシンを再起動してください。',
     minute: 'm',
     monitor: 'モニター',
