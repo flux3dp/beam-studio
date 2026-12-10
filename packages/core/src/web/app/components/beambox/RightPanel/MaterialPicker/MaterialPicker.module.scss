@@ -1,0 +1,247 @@
+@use '@core/styles/variables' as variables;
+
+// below this width the two columns of a material's step stack: choices, then the review
+$stack-width: 600px;
+
+.modal {
+  :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+  }
+
+  :global(.ant-modal-body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  // the close button sits in the title row
+  padding-right: 40px;
+  min-height: 32px;
+
+  .back {
+    flex: none;
+    margin-left: -8px;
+  }
+
+  .title {
+    overflow-wrap: anywhere;
+  }
+}
+
+.context {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: variables.$tertiary-gray;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: variables.$light-blue;
+  font-size: 13px;
+}
+
+// the one scroll area above the footer
+.body {
+  flex: 1;
+  min-height: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.search {
+  margin-bottom: 12px;
+}
+
+.section-title {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: variables.$tertiary-gray;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  // a touch target of at least 44px
+  min-height: 44px;
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid variables.$panelBorderColor;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+  color: variables.$primary-gray;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(0, 0, 0, 0.04);
+  }
+
+  &.disabled {
+    color: variables.$secondary-gray;
+    cursor: not-allowed;
+  }
+
+  .row-label {
+    overflow-wrap: anywhere;
+  }
+
+  .chevron {
+    flex: none;
+    color: variables.$secondary-gray;
+  }
+}
+
+.reason {
+  display: block;
+  padding: 0 12px 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
+}
+
+.message {
+  margin: 12px 0;
+  color: variables.$tertiary-gray;
+}
+
+.empty {
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+
+  @media (max-width: $stack-width) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+.variants {
+  display: flex;
+  flex-direction: column;
+}
+
+.variant {
+  display: flex;
+  align-items: flex-start;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 0;
+
+  .variant-label {
+    display: block;
+  }
+
+  .reason {
+    padding: 4px 0 0;
+  }
+}
+
+.note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: variables.$tertiary-gray;
+}
+
+.named .source {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: variables.$tertiary-gray;
+}
+
+.review {
+  .review-list {
+    margin: 0;
+  }
+
+  .review-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid variables.$panelBorderColor;
+
+    dt {
+      color: variables.$tertiary-gray;
+    }
+
+    dd {
+      margin: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .review-layers {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .layer-name {
+      color: variables.$tertiary-gray;
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+
+  // touch targets of at least 44px where the steps stack
+  @media (max-width: $stack-width) {
+    :global(.ant-btn) {
+      min-height: 44px;
+    }
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

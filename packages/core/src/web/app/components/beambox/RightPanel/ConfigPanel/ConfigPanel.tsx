@@ -17,7 +17,6 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import { laserModules, LayerModule, UVModules } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import tutorialConstants from '@core/app/constants/tutorial-constants';
-import { getWorkarea } from '@core/app/constants/workarea-constants';
 import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -36,12 +35,10 @@ import { doesLayerContainFill, isCutPreset, showCutLayerFillAlert } from '@core/
 import {
   applyPreset,
   CUSTOM_PRESET_CONSTANT,
-  forcedKeys,
-  getConfigKeys,
   getData,
-  getDefaultConfig,
   objectConfig,
   postPresetChange,
+  resolvePresetConfig,
   writeDataLayer,
 } from '@core/helpers/layer/layer-config-helper';
 import { moveToOtherLayer } from '@core/helpers/layer/layer-helper';
@@ -54,6 +51,9 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import ColorBlock from '../ColorBlock';
 import ObjectPanelController from '../contexts/ObjectPanelController';
+import MaterialPickerTrigger from '../MaterialPicker/MaterialPickerTrigger';
+import { filterPresetOption, groupPresetOptions } from '../MaterialPicker/presetOptions';
+import useMaterialPickerShown from '../MaterialPicker/useMaterialPickerShown';
 import ObjectPanelItem from '../ObjectPanelItem';
 
 import AdvancedBlock from './AdvancedBlock';
@@ -253,32 +253,10 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       return;
     }
 
-    const changedKeys = getConfigKeys(module.value);
-    const defaultConfig = getDefaultConfig();
-    const payload: Record<string, boolean | number | string> = {};
-
-    payload.configName = value;
-
-    const { maxSpeed, minSpeed } = getWorkarea(workarea);
-    const { dpiOverrides, ...base } = preset;
-    const dpi = state.dpi.value;
-    const resolvedPreset = { ...base, ...dpiOverrides?.[dpi] };
-
-    for (const key of changedKeys) {
-      let val = resolvedPreset[key];
-
-      if (val === undefined) {
-        if (!forcedKeys.includes(key)) continue;
-
-        val = defaultConfig[key];
-      }
-
-      if (key === 'speed') {
-        val = Math.max(minSpeed, Math.min(val as number, maxSpeed));
-      }
-
-      payload[key] = val! as any;
-    }
+    const payload = {
+      ...resolvePresetConfig(preset, { dpi: state.dpi.value, module: module.value }),
+      configName: value,
+    };
 
     timeEstimationButtonEventEmitter.emit('SET_ESTIMATED_TIME', null);
     change(payload);
@@ -351,6 +329,9 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
     ) : (
       label
     );
+  // a guided laser layer chooses through the material picker instead of the flat list
+  const isMaterialPickerShown = useMaterialPickerShown(module.value);
+  const currentPresetLabel = [...hiddenOptions, ...dropdownOptions].find(({ value }) => value === dropdownValue)?.label;
   const displayName = selectedLayers.length === 1 ? selectedLayers[0] : lang.multi_layer;
   // the merged module is the current layer's: with a mixed selection, check every layer
   const isAllLaser = module.hasMultiValue
@@ -450,20 +431,26 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                 <div>
                   <ParameterTitle />
                   <div className={styles['preset-dropdown-container']}>
-                    <Select
-                      aria-labelledby={PRESET_TITLE_ID}
-                      className={styles['preset-dropdown']}
-                      id="laser-config-dropdown"
-                      onChange={handleSelectPresets}
-                      optionRender={renderPresetOption}
-                      options={[
-                        ...hiddenOptions.filter((option) => option.value === dropdownValue),
-                        ...dropdownOptions,
-                      ]}
-                      placement="bottomRight"
-                      popupMatchSelectWidth={false}
-                      value={dropdownValue}
-                    />
+                    {isMaterialPickerShown ? (
+                      <MaterialPickerTrigger currentLabel={currentPresetLabel} type={UIType} />
+                    ) : (
+                      <Select
+                        aria-labelledby={PRESET_TITLE_ID}
+                        className={styles['preset-dropdown']}
+                        filterOption={filterPresetOption}
+                        id="laser-config-dropdown"
+                        onChange={handleSelectPresets}
+                        optionRender={renderPresetOption}
+                        options={[
+                          ...hiddenOptions.filter((option) => option.value === dropdownValue),
+                          ...groupPresetOptions(presetList, dropdownOptions, fullLang),
+                        ]}
+                        placement="bottomRight"
+                        popupMatchSelectWidth={false}
+                        showSearch
+                        value={dropdownValue}
+                      />
+                    )}
                   </div>
                   {isAllLaser && (
                     <button
@@ -500,18 +487,22 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           )}
           {module.value !== LayerModule.UV_PRINT && (
             <div className={styles['item-group']}>
-              <ObjectPanelItem.Select
-                id="laser-config-dropdown"
-                label={lang.presets}
-                onChange={handleSelectPresets as any}
-                options={[...dropdownOptions, ...hiddenOptions.filter((option) => option.value === dropdownValue)]}
-                selected={
-                  dropdownOptions.find((option) => option.value === dropdownValue) || {
-                    label: dropdownValue!,
-                    value: dropdownValue!,
+              {isMaterialPickerShown ? (
+                <MaterialPickerTrigger currentLabel={currentPresetLabel} type={UIType} />
+              ) : (
+                <ObjectPanelItem.Select
+                  id="laser-config-dropdown"
+                  label={lang.presets}
+                  onChange={handleSelectPresets as any}
+                  options={[...dropdownOptions, ...hiddenOptions.filter((option) => option.value === dropdownValue)]}
+                  selected={
+                    dropdownOptions.find((option) => option.value === dropdownValue) || {
+                      label: dropdownValue!,
+                      value: dropdownValue!,
+                    }
                   }
-                }
-              />
+                />
+              )}
               {commonContent}
             </div>
           )}
@@ -630,17 +621,28 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           {module.value !== LayerModule.UV_PRINT && (
             <>
               <div className={styles.params}>
-                <ConfigProvider theme={{ components: { Select: { borderRadius: 100, controlHeight: 30 } } }}>
-                  <Select
-                    aria-label={lang.presets}
-                    className={styles.select}
-                    id="laser-config-dropdown"
-                    onChange={handleSelectPresets}
-                    optionRender={renderPresetOption}
-                    options={[...dropdownOptions, ...hiddenOptions.filter((option) => option.value === dropdownValue)]}
-                    value={dropdownValue}
+                {isMaterialPickerShown ? (
+                  <MaterialPickerTrigger
+                    currentLabel={currentPresetLabel}
+                    onStage={handleSelectPresets}
+                    type={UIType}
                   />
-                </ConfigProvider>
+                ) : (
+                  <ConfigProvider theme={{ components: { Select: { borderRadius: 100, controlHeight: 30 } } }}>
+                    <Select
+                      aria-label={lang.presets}
+                      className={styles.select}
+                      id="laser-config-dropdown"
+                      onChange={handleSelectPresets}
+                      optionRender={renderPresetOption}
+                      options={[
+                        ...dropdownOptions,
+                        ...hiddenOptions.filter((option) => option.value === dropdownValue),
+                      ]}
+                      value={dropdownValue}
+                    />
+                  </ConfigProvider>
+                )}
                 {commonContent}
               </div>
               <AdvancedBlock type={UIType} />

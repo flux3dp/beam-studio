@@ -43,16 +43,15 @@ const mockBatchCommand = jest.fn();
 jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: mockBatchCommand }));
 
 const mockApplyPreset = jest.fn();
+const mockResolvePresetConfig = jest.fn();
 
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   applyPreset: (...args: any[]) => mockApplyPreset(...args),
   CUSTOM_PRESET_CONSTANT: ' ',
-  forcedKeys: [],
-  getConfigKeys: () => ['power', 'speed'],
   getData: jest.fn(),
-  getDefaultConfig: () => ({}),
   objectConfig: [],
   postPresetChange: jest.fn(),
+  resolvePresetConfig: (...args: any[]) => mockResolvePresetConfig(...args),
   writeDataLayer: jest.fn(),
 }));
 jest.mock('@core/helpers/layer/layer-helper', () => ({ moveToOtherLayer: jest.fn() }));
@@ -112,6 +111,16 @@ jest.mock('./UVConfigs/UVLightConfigs', () => mockBlock);
 jest.mock('./UVConfigs/UVPrintingConfigs', () => mockBlock);
 jest.mock('../ColorBlock', () => mockBlock);
 
+const mockUseMaterialPickerShown = jest.fn();
+
+jest.mock('../MaterialPicker/useMaterialPickerShown', () => () => mockUseMaterialPickerShown());
+jest.mock('../MaterialPicker/MaterialPickerTrigger', () => ({ currentLabel, onStage, type }: any) => (
+  <div data-testid="material-picker-trigger">
+    {currentLabel} type:{type}
+    {onStage && <button onClick={() => onStage('wood_engraving')}>mock-stage</button>}
+  </div>
+));
+
 import ConfigPanel from './ConfigPanel';
 
 const setPanelState = (diode: { hasMultiValue?: boolean; value: number }) => {
@@ -134,6 +143,11 @@ const openDropdown = () => {
 };
 const getDiodeOption = () =>
   document.querySelector('.ant-select-item-option[title="Metal - Engraving (Diode Laser)"]') as HTMLElement;
+
+beforeEach(() => {
+  mockUseMaterialPickerShown.mockReturnValue(false);
+  mockResolvePresetConfig.mockImplementation(({ power, speed }: any) => ({ power, speed }));
+});
 
 describe('ConfigPanel preset dropdown: the diode preset', () => {
   beforeEach(() => {
@@ -237,5 +251,87 @@ describe('ConfigPanel: Material Test Generator link', () => {
     expect(screen.queryByRole('button', { name: 'Material Test Generator' })).toBeNull();
     rerender(<ConfigPanel UIType="panel-item" />);
     expect(screen.queryByRole('button', { name: 'Material Test Generator' })).toBeNull();
+  });
+});
+
+describe('ConfigPanel preset dropdown: search and groups', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useDocumentStore.setState({ 'enable-diode': true, workarea: 'fbm1' });
+    setPanelState({ value: 1 });
+  });
+
+  test('groups the presets under their material and filters them by the search text', () => {
+    render(<ConfigPanel />);
+    openDropdown();
+
+    const groups = Array.from(document.querySelectorAll('.ant-select-item-group')).map((el) => el.textContent);
+
+    expect(groups).toEqual(['Wood', 'Metal']);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'engraving wood' } });
+
+    const options = Array.from(document.querySelectorAll('.ant-select-item-option')).map((el) =>
+      el.getAttribute('title'),
+    );
+
+    expect(options).toEqual(['Wood - Engraving']);
+  });
+
+  test('applies a preset chosen from the list with the shared resolution', () => {
+    mockState.configName = { value: ' ' };
+    render(<ConfigPanel />);
+    openDropdown();
+    fireEvent.click(document.querySelector('.ant-select-item-option[title="Wood - Engraving"]') as HTMLElement);
+    expect(mockResolvePresetConfig).toHaveBeenCalledWith(mockPresetList[0], { dpi: 'medium', module: 1 });
+    expect(mockChange).toHaveBeenCalledWith({ configName: 'wood_engraving', power: 20, speed: 150 });
+    expect(mockApplyPreset).toHaveBeenCalledWith('Layer 1', mockPresetList[0], expect.anything());
+  });
+});
+
+describe('ConfigPanel: material picker in the preset slot', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useDocumentStore.setState({ 'enable-diode': false, workarea: 'fbm1' });
+    setPanelState({ value: 0 });
+    mockUseMaterialPickerShown.mockReturnValue(true);
+  });
+
+  test('replaces the preset list on the default panel and keeps the generator link under it', () => {
+    render(<ConfigPanel />);
+
+    const trigger = screen.getByTestId('material-picker-trigger');
+
+    expect(trigger).toHaveTextContent('Wood - Engraving type:default');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(trigger.parentElement).toHaveClass('preset-dropdown-container');
+    expect(trigger.parentElement!.nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Material Test Generator' }),
+    );
+  });
+
+  test('shows Custom for a layer edited by hand', () => {
+    mockState.configName = { value: ' ' };
+    render(<ConfigPanel />);
+    expect(screen.getByTestId('material-picker-trigger')).toHaveTextContent('Custom type:default');
+  });
+
+  test('replaces the mobile preset item', () => {
+    render(<ConfigPanel UIType="panel-item" />);
+    expect(screen.getByTestId('material-picker-trigger')).toHaveTextContent('type:panel-item');
+  });
+
+  test('stages the choice in the object modal without writing to the layer', () => {
+    render(<ConfigPanel UIType="modal" />);
+    fireEvent.click(screen.getByRole('button', { name: 'mock-stage' }));
+    expect(mockChange).toHaveBeenCalledWith({ configName: 'wood_engraving', power: 20, speed: 150 });
+    expect(mockApplyPreset).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('keeps the preset list when the picker is not offered (tutorial, printing, Promark)', () => {
+    mockUseMaterialPickerShown.mockReturnValue(false);
+    render(<ConfigPanel />);
+    expect(screen.queryByTestId('material-picker-trigger')).toBeNull();
+    expect(screen.getByRole('combobox')).toBeInTheDocument();
   });
 });

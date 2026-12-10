@@ -1,0 +1,29 @@
+@use '@core/styles/variables' as variables;
+
+// the current preset's name, then Choose material on the same line; the reason wraps under both
+.trigger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+
+  .current {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: variables.$primary-gray;
+    overflow-wrap: anywhere;
+  }
+
+  .button {
+    flex: none;
+  }
+
+  .reason {
+    flex-basis: 100%;
+    font-size: 12px;
+    line-height: 16px;
+    color: variables.$tertiary-gray;
+  }
+}

@@ -2537,6 +2537,37 @@ export interface ILang {
     wide_angle_per_region: string;
     wide_angle_single: string;
   };
+  material_picker: Record<
+    | 'apply_failed'
+    | 'apply_to_layer'
+    | 'apply_to_layers'
+    | 'back'
+    | 'choose_material'
+    | 'clear_search'
+    | 'context_changed'
+    | 'layer_count'
+    | 'material_list_unavailable'
+    | 'materials'
+    | 'mixed_modules'
+    | 'my_presets'
+    | 'no_laser_layer'
+    | 'no_matches'
+    | 'no_materials'
+    | 'off'
+    | 'preset_list'
+    | 'preset_names_overlap'
+    | 'reading_layers'
+    | 'result_count'
+    | 'result_count_one'
+    | 'search_placeholder'
+    | 'settings_to_apply'
+    | 'thickness_and_process'
+    | 'thickness_missing'
+    | 'thickness_unspecified'
+    | 'use_these_settings'
+    | 'varies_by_layer',
+    string
+  >;
   material_test_generator: Record<
     | 'back_to_settings'
     | 'block_settings'
