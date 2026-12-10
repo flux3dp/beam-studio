@@ -28,6 +28,18 @@ jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({
   importImage: mockImportImage,
 }));
 
+const mockShowSettingsModal = jest.fn();
+
+jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({
+  showSettingsModal: (...args) => mockShowSettingsModal(...args),
+}));
+
+const mockSetFileInAnotherTab = jest.fn();
+
+jest.mock('@core/helpers/fileImportHelper', () => ({
+  setFileInAnotherTab: (...args) => mockSetFileInAnotherTab(...args),
+}));
+
 const mockGetIsWelcomeTab = jest.fn();
 const mockAddNewTab = jest.fn();
 
@@ -165,6 +177,57 @@ describe('test Welcome', () => {
     expect(container.querySelector('mock-chat')).toBe(chat);
     expect(chat.parentElement).not.toHaveAttribute('hidden');
     expect(container.querySelector('mock-tab-help-center')).toBeNull();
+  });
+
+  it('should show a Preferences button before Open on the web', () => {
+    mockIsWeb.mockReturnValue(true);
+
+    const { getByRole } = render(<Welcome />);
+    const preferences = getByRole('button', { name: 'Preferences' });
+
+    expect(preferences).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(
+      preferences.compareDocumentPosition(getByRole('button', { name: /Open/ })) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    fireEvent.click(preferences);
+    expect(mockShowSettingsModal).toHaveBeenCalledTimes(1);
+
+    // focus goes back to the button once the dialog closes
+    jest.useFakeTimers();
+    mockShowSettingsModal.mock.calls[0][2]();
+    jest.runAllTimers();
+    jest.useRealTimers();
+    expect(preferences).toHaveFocus();
+  });
+
+  it('should not show a Preferences button in the desktop app', () => {
+    mockIsWeb.mockReturnValue(false);
+
+    const { queryByRole } = render(<Welcome />);
+
+    expect(queryByRole('button', { name: 'Preferences' })).toBeNull();
+  });
+
+  it('should open a file dropped on the page', () => {
+    const { container } = render(<Welcome />);
+    const page = container.firstElementChild;
+    const file = new File(['<svg />'], 'a.svg', { type: 'image/svg+xml' });
+
+    expect(fireEvent.dragOver(page, { dataTransfer: { types: ['Files'] } })).toBe(false);
+
+    expect(fireEvent.drop(page, { dataTransfer: { files: [file], types: ['Files'] } })).toBe(false);
+    expect(mockSetFileInAnotherTab).toHaveBeenCalledTimes(1);
+    expect(mockSetFileInAnotherTab).toHaveBeenCalledWith({ data: file, type: 'normal' });
+  });
+
+  it('should ignore drags without files', () => {
+    const { container } = render(<Welcome />);
+    const page = container.firstElementChild;
+
+    expect(fireEvent.dragOver(page, { dataTransfer: { types: ['text/plain'] } })).toBe(true);
+    expect(fireEvent.drop(page, { dataTransfer: { files: [], types: ['text/plain'] } })).toBe(true);
+    expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
   });
 
   it('should redirect to editor correctly', () => {

@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .info {
   display: flex;
   flex-direction: column;
@@ -16,8 +18,34 @@
   }
 
   .user-profile-btn {
-    border: none;
+    border: 1px solid transparent;
+    border-radius: 12px;
     padding: 0;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+
+    // the same hover and focus as the menu items in the sidebar below
+    &:hover {
+      border-color: #cecece;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1890ff;
+      outline-offset: 2px;
+    }
+  }
+
+  .text {
+    min-width: 0;
+    text-align: start;
+  }
+
+  // the AI credit balance, in the colours of the credits tag in FLUX 101
+  .credits {
+    margin: 4px 0 0;
+    background: rgba(variables.$reward-yellow, 0.25);
+    color: variables.$primary-gray;
+    white-space: normal;
   }
 
   .avatar {

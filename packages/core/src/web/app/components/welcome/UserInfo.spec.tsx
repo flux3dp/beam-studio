@@ -64,4 +64,25 @@ describe('test UserInfo', () => {
     fireEvent.click(getByText('Sign In or Sign Up'));
     expect(mockShowLoginDialog).toHaveBeenCalled();
   });
+
+  it.each([
+    [12.5, '12.5 AI Credits'],
+    [0, '0 AI Credits'],
+  ])('should show an AI credit balance of %s', (credit, text) => {
+    const { getByRole, getByText } = render(<UserInfo user={{ ...mockUser, info: { ...mockUser.info, credit } }} />);
+
+    const tag = getByText(text);
+    const button = getByRole('button', { name: `My Account, mock-nickname, mock-email, ${text}` });
+
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    fireEvent.click(tag);
+    expect(mockShowFluxCreditDialog).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not show a balance without a credit field', () => {
+    const { getByRole, queryByText } = render(<UserInfo user={mockUser} />);
+
+    expect(queryByText(/AI Credits/)).toBeNull();
+    expect(getByRole('button', { name: 'My Account, mock-nickname, mock-email' })).toBeInTheDocument();
+  });
 });

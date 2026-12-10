@@ -171,11 +171,25 @@ const SettingsModal = ({
   );
 };
 
-export const showSettingsModal = (initialCategory?: SettingCategory, scrollToId?: string): void => {
+/**
+ * @param onClosed called after the dialog is removed, e.g. to return focus to the button that opened it
+ * (the dialog is unmounted directly, so antd's own focus return does not run)
+ */
+export const showSettingsModal = (
+  initialCategory?: SettingCategory,
+  scrollToId?: string,
+  onClosed?: () => void,
+): void => {
   if (!isIdExist('settings-modal')) {
     addDialogComponent(
       'settings-modal',
-      <SettingsModal initialCategory={initialCategory} onClose={() => popDialogById('settings-modal')} />,
+      <SettingsModal
+        initialCategory={initialCategory}
+        onClose={() => {
+          popDialogById('settings-modal');
+          onClosed?.();
+        }}
+      />,
     );
 
     if (scrollToId) {

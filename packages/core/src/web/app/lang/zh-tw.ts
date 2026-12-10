@@ -3623,8 +3623,12 @@ const lang: ILang = {
     member_center_url: 'https://member.flux3dp.com/zh-TW/machine-register',
     new_project: '新增專案',
     not_login_placeholder: '註冊 FLUX 帳號即可免費獲得 AI 點數！',
+    recent_file_not_found: '找不到檔案',
+    recent_file_unavailable: '無法存取檔案',
     recent_files: '最近的檔案',
     recent_files_empty: '您開啟或儲存過的 Beam Studio 檔案會出現在這裡。',
+    recent_preview_unavailable: '無法顯示預覽',
+    remove_from_recent: '從清單移除',
     shop: '商城',
     shop_products: '選購 FLUX 商品',
     start: {

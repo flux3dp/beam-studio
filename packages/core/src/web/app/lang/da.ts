@@ -3622,8 +3622,12 @@ const lang: ILang = {
     member_center_url: 'https://member.flux3dp.com/en-US/machine-register',
     new_project: 'Nyt projekt',
     not_login_placeholder: 'Få gratis AI-kreditter fra os, når du opretter en FLUX-konto!',
+    recent_file_not_found: 'File not found',
+    recent_file_unavailable: 'File unavailable',
     recent_files: 'Seneste filer',
     recent_files_empty: 'Beam Studio-filer, du åbner eller gemmer, vises her.',
+    recent_preview_unavailable: 'Preview unavailable',
+    remove_from_recent: 'Remove from list',
     shop: 'Butik',
     shop_products: 'Køb FLUX-produkter',
     start: {

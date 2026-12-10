@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockFetch = jest.fn().mockResolvedValue({ blob: async () => 'mockBlob' });
 
@@ -20,8 +20,11 @@ jest.mock('@core/app/svgedit/currentFileManager', () => ({
 
 const mockReadBeamFileInfo = jest.fn().mockResolvedValue({ thumbnail: 'mockThumbnail', workarea: 'fbm2' });
 
+const mockReadBvgFileInfo = jest.fn().mockResolvedValue({});
+
 jest.mock('@core/helpers/beam-file-helper', () => ({
   readBeamFileInfo: mockReadBeamFileInfo,
+  readBvgFileInfo: mockReadBvgFileInfo,
 }));
 
 const mockCommunicator = {};
@@ -42,12 +45,30 @@ jest.mock('@core/implementations/fileSystem', () => ({
 }));
 
 const mockGet = jest.fn();
+const mockSet = jest.fn();
 
 jest.mock('@core/implementations/storage', () => ({
   get: mockGet,
+  set: mockSet,
 }));
 
-jest.mock('@core/app/components/welcome/GridFileLocal', () => 'mock-grid-file');
+const mockUpdateMenu = jest.fn();
+
+jest.mock('@core/implementations/recentMenuUpdater', () => ({
+  update: mockUpdateMenu,
+}));
+
+jest.mock('@core/app/components/welcome/GridFileLocal', () => ({
+  __esModule: true,
+  default: ({ file, onRemove }) => (
+    <mock-grid-file status={file.status} uuid={file.uuid}>
+      <button data-recent-focus onClick={() => onRemove(file.uuid)} type="button">
+        remove {file.uuid}
+      </button>
+    </mock-grid-file>
+  ),
+  RECENT_FOCUS_ATTR: 'data-recent-focus',
+}));
 jest.mock('@core/app/components/welcome/GridNew', () => 'mock-grid-new');
 jest.mock('@core/app/components/welcome/GridPlaceholder', () => 'mock-grid-placeholder');
 
@@ -57,6 +78,87 @@ import { TabEvents } from '@core/app/constants/ipcEvents';
 describe('test TabRecentFiles', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockExists.mockReturnValue(true);
+    mockFetch.mockResolvedValue({ blob: async () => 'mockBlob' });
+    mockReadBeamFileInfo.mockResolvedValue({ thumbnail: 'mockThumbnail', workarea: 'fbm2' });
+    mockReadBvgFileInfo.mockResolvedValue({});
+  });
+
+  it('should keep cards for files that are missing, unreadable or without a preview', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockGet.mockReturnValue(['gone.beam', 'broken.beam', 'plain.beam', 'fine.beam']);
+    mockExists.mockImplementation((path) => path !== 'gone.beam');
+    mockFetch.mockImplementation(async (path) => {
+      if (path === 'broken.beam') throw new Error('EACCES');
+
+      return { blob: async () => path };
+    });
+    mockReadBeamFileInfo.mockImplementation(async (blob) =>
+      blob === 'plain.beam' ? {} : { thumbnail: 'mockThumbnail', workarea: 'fbm2' },
+    );
+
+    const { container } = render(<TabRecentFiles />);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('mock-grid-file')).toHaveLength(4);
+    });
+
+    const statuses = [...container.querySelectorAll('mock-grid-file')].map((el) => [
+      el.getAttribute('uuid'),
+      el.getAttribute('status'),
+    ]);
+
+    expect(statuses).toEqual([
+      ['gone.beam', 'missing'],
+      ['broken.beam', 'unavailable'],
+      ['plain.beam', 'no-preview'],
+      ['fine.beam', 'ok'],
+    ]);
+    expect(container.querySelector('mock-grid-placeholder')).not.toBeInTheDocument();
+  });
+
+  it('should remove a card from the list and storage, then show the empty state', async () => {
+    let stored = ['a.beam', 'b.beam'];
+
+    mockGet.mockImplementation(() => stored);
+    mockSet.mockImplementation((_, value) => {
+      stored = value;
+    });
+
+    const { container, getByText } = render(<TabRecentFiles />);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('mock-grid-file')).toHaveLength(2);
+    });
+
+    fireEvent.click(getByText('remove a.beam'));
+    expect(mockSet).toHaveBeenLastCalledWith('recent_files', ['b.beam']);
+    expect(mockUpdateMenu).toHaveBeenCalledTimes(1);
+    expect(container.querySelectorAll('mock-grid-file')).toHaveLength(1);
+    // focus moves to the card that took its place
+    expect(getByText('remove b.beam')).toHaveFocus();
+
+    fireEvent.click(getByText('remove b.beam'));
+    expect(mockSet).toHaveBeenLastCalledWith('recent_files', []);
+    expect(container.querySelectorAll('mock-grid-file')).toHaveLength(0);
+    expect(container.querySelector('mock-grid-placeholder')).toBeInTheDocument();
+  });
+
+  it('should rescan on focus when a missing file comes back', async () => {
+    mockGet.mockReturnValue(['usb.beam']);
+    mockExists.mockReturnValue(false);
+
+    const { container } = render(<TabRecentFiles />);
+
+    await waitFor(() => {
+      expect(container.querySelector('mock-grid-file')).toHaveAttribute('status', 'missing');
+    });
+
+    mockExists.mockReturnValue(true);
+    mockOnFocused.mock.calls[0][0]();
+    await waitFor(() => {
+      expect(container.querySelector('mock-grid-file')).toHaveAttribute('status', 'ok');
+    });
   });
 
   it('should say what the list is for when there is no recent file', async () => {

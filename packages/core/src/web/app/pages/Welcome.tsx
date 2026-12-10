@@ -1,4 +1,4 @@
-import React, { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   CloudOutlined,
@@ -7,8 +7,10 @@ import {
   LikeOutlined,
   PlusOutlined,
   QuestionCircleOutlined,
+  SettingOutlined,
   ShoppingOutlined,
 } from '@ant-design/icons';
+import { Tooltip } from 'antd';
 import { CapsuleTabs } from 'antd-mobile';
 import classNames from 'classnames';
 
@@ -17,6 +19,7 @@ import funcs from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import tabController from '@core/app/actions/tabController';
 import Tabs from '@core/app/components/beambox/TopBar/tabs/Tabs';
 import Chat from '@core/app/components/Chat';
+import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import type { IBanner } from '@core/app/components/welcome/Banners';
 import Banners from '@core/app/components/welcome/Banners';
 import StartSection from '@core/app/components/welcome/StartSection';
@@ -36,6 +39,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { axiosFluxId, fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { hashMap } from '@core/helpers/hashHelper';
 import isWeb from '@core/helpers/is-web';
 import localeHelper from '@core/helpers/locale-helper';
@@ -224,6 +228,30 @@ const Welcome = (): ReactNode => {
     'recent-files': <TabRecentFiles />,
   };
 
+  // Without these the browser opens a dropped file itself and leaves the app; open it in the editor like Open does
+  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const onDrop = async (e: DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+
+    e.preventDefault();
+
+    const file = e.dataTransfer.files[0];
+
+    if (!file) return;
+
+    try {
+      await setFileInAnotherTab({ data: file, type: 'normal' });
+    } catch (error) {
+      console.error('Failed to open the dropped file:', error);
+    }
+  };
+
   const isFullTab = useMemo(() => activeKey === 'beamy' || activeKey === 'flux-101', [activeKey]);
   // Someone looking for help came with a problem: promotions stay out of the way there
   const showsBanners = !isFullTab && activeKey !== 'help-center';
@@ -231,7 +259,7 @@ const Welcome = (): ReactNode => {
   return isLoading ? (
     <div />
   ) : (
-    <div className={styles.container}>
+    <div className={styles.container} onDragOver={onDragOver} onDrop={onDrop}>
       {!isWeb() && (
         <div
           className={classNames(styles['top-bar'], {
@@ -247,6 +275,25 @@ const Welcome = (): ReactNode => {
         <div className={styles.logo}>
           <FluxIcons.FluxLogo />
         </div>
+        {isWeb() && (
+          // The desktop app reaches Preferences from its menu; the web app has no menu, so it gets a button here
+          <Tooltip title={tMenu.preferences}>
+            <ThemedButton
+              aria-haspopup="dialog"
+              aria-label={tMenu.preferences}
+              className={classNames({ [styles['touch-target']]: isMobile })}
+              ghost
+              icon={<SettingOutlined />}
+              id="welcome-preferences"
+              onClick={() =>
+                showSettingsModal(undefined, undefined, () =>
+                  setTimeout(() => document.getElementById('welcome-preferences')?.focus()),
+                )
+              }
+              theme="white"
+            />
+          </Tooltip>
+        )}
         <ThemedButton ghost icon={<FolderOpenOutlined />} onClick={funcs.importImage} theme="white">
           {!isMobile && tMenu.open}
         </ThemedButton>
@@ -292,6 +339,7 @@ const Welcome = (): ReactNode => {
                 <button
                   aria-current={activeKey === item.key ? 'page' : undefined}
                   className={classNames(styles['menu-item'], { [styles.active]: activeKey === item.key })}
+                  id={`welcome-tab-${item.key}`}
                   key={item.key}
                   onClick={() => onChangeActiveKey(item.key)}
                   type="button"
