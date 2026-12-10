@@ -122,3 +122,4 @@
 | -------------------------------------------------- | --------------------------- |
 | [00-executive-summary.md](00-executive-summary.md) | 跨區結論、優先順序、路線圖、需內部確認事項、未驗證範圍 |
 | [00-all-findings.md](00-all-findings.md)           | 所有問題一覽（自各報告的優先順序總表彙整）       |
+| [00-change-summary.md](00-change-summary.md)       | `simon` 分支依問題總表完成的改動總整理（文字版） |
