@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './_mixins.scss' as mixins;
 
 .button {
@@ -9,12 +10,43 @@
     align-items: center;
   }
 
-  // only exist in white mode
-  .text {
-    margin-right: -4px;
+  // Shown only on windows wide enough for it (below); narrower ones keep the bare play icon
+  .label {
+    display: none;
     font-size: 13px;
-    font-weight: bold;
-    letter-spacing: 0.95px;
-    color: #353535;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  // 1024 px and wider: a filled blue button with its label, in every language (never wrapped or cut)
+  @media screen and (min-width: 1024px) {
+    & {
+      gap: 4px;
+      padding: 0 8px;
+      border-radius: 4px;
+      background-color: variables.$primary-blue;
+      color: variables.$primary-gray;
+      opacity: 1;
+    }
+
+    &:hover:not(.disabled) {
+      background-color: variables.$primary-blue-hover;
+    }
+
+    &:active:not(.disabled),
+    &:focus-visible:not(.disabled) {
+      background-color: variables.$primary-blue;
+    }
+
+    // Same size and label as enabled, without the fill, faded like the other top-bar buttons
+    &.disabled {
+      background-color: transparent;
+      color: #ffffff;
+      opacity: 0.2;
+    }
+
+    .label {
+      display: inline;
+    }
   }
 }

@@ -53,6 +53,7 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
       type="button"
     >
       <TopBarIcons.Go />
+      <span className={styles.label}>{lang.tutorial.newInterface.start_work}</span>
     </button>
   );
 };

@@ -167,6 +167,8 @@ describe('test GoButton', () => {
     const button = getByRole('button', { name: 'Prepare Job File' });
 
     expect(button).toHaveAttribute('title', 'Prepare Job File (F2)');
+    // the visible label (shown from 1024 px by CSS) sits inside the button, without the shortcut
+    expect(button).toHaveTextContent(/^Prepare Job File$/);
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(mockExport).toHaveBeenCalledTimes(1);
