@@ -37,13 +37,13 @@ exports[`test MainTypeSelector should render select and handle change correctly 
           >
             <input
               aria-autocomplete="list"
-              aria-controls="rc_select_TEST_OR_SSR_list"
+              aria-controls="element-panel-category-select_list"
               aria-expanded="false"
               aria-haspopup="listbox"
-              aria-owns="rc_select_TEST_OR_SSR_list"
+              aria-owns="element-panel-category-select_list"
               autocomplete="off"
               class="ant-select-selection-search-input"
-              id="rc_select_TEST_OR_SSR"
+              id="element-panel-category-select"
               readonly=""
               role="combobox"
               style="opacity: 0;"
@@ -114,15 +114,15 @@ exports[`test MainTypeSelector should render select and handle change correctly 
             class="ant-select-selection-search"
           >
             <input
-              aria-activedescendant="rc_select_TEST_OR_SSR_list_0"
+              aria-activedescendant="element-panel-category-select_list_0"
               aria-autocomplete="list"
-              aria-controls="rc_select_TEST_OR_SSR_list"
+              aria-controls="element-panel-category-select_list"
               aria-expanded="true"
               aria-haspopup="listbox"
-              aria-owns="rc_select_TEST_OR_SSR_list"
+              aria-owns="element-panel-category-select_list"
               autocomplete="off"
               class="ant-select-selection-search-input"
-              id="rc_select_TEST_OR_SSR"
+              id="element-panel-category-select"
               readonly=""
               role="combobox"
               style="opacity: 0;"
@@ -184,14 +184,14 @@ exports[`test MainTypeSelector should render select and handle change correctly 
             <div>
               <div
                 class="rc-virtual-list-holder-inner"
-                id="rc_select_TEST_OR_SSR_list"
+                id="element-panel-category-select_list"
                 role="listbox"
                 style="display: flex; flex-direction: column;"
               >
                 <div
                   aria-selected="false"
                   class="ant-select-item ant-select-item-option ant-select-item-option-active"
-                  id="rc_select_TEST_OR_SSR_list_0"
+                  id="element-panel-category-select_list_0"
                   role="option"
                   title="Shape"
                 >
@@ -210,7 +210,7 @@ exports[`test MainTypeSelector should render select and handle change correctly 
                 <div
                   aria-selected="true"
                   class="ant-select-item ant-select-item-option ant-select-item-option-selected"
-                  id="rc_select_TEST_OR_SSR_list_1"
+                  id="element-panel-category-select_list_1"
                   role="option"
                   title="Text Frame"
                 >

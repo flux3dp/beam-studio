@@ -5,7 +5,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import type { InputRef } from 'antd';
 import { Button, Input, message } from 'antd';
 
-import { ContentType } from '@core/app/constants/element-panel-constants';
+import { ContentType, SEARCH_INPUT_ID } from '@core/app/constants/element-panel-constants';
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 import useI18n from '@core/helpers/useI18n';
 
@@ -33,6 +33,7 @@ const SearchBar = (): ReactNode => {
       <Input
         allowClear
         className={styles['search-input']}
+        id={SEARCH_INPUT_ID}
         maxLength={50}
         onChange={(e) => {
           setError(false);

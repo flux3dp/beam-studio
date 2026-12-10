@@ -6,9 +6,16 @@ import { sprintf } from 'sprintf-js';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
 import ThemedButton from '@core/app/components/common/ThemedButton';
-import { ContentType, type MainType, SearchExamples } from '@core/app/constants/element-panel-constants';
+import {
+  CATEGORY_SELECT_ID,
+  ContentType,
+  type MainType,
+  SEARCH_INPUT_ID,
+  SearchExamples,
+} from '@core/app/constants/element-panel-constants';
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 import { isMobile } from '@core/app/stores/screenStore';
+import { getCurrentUser } from '@core/helpers/api/flux-id';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Content.module.scss';
@@ -63,6 +70,39 @@ const MainContent = ({ types }: Props): ReactNode => {
   }, [contents]);
 
   const isSearch = useMemo(() => contentType === ContentType.Search, [contentType]);
+
+  // The sign-in banner disappears after signing in from it; do not leave keyboard focus on nothing
+  const focusAfterSignIn = useRef(false);
+  const moveFocusPastBanner = () => {
+    if (!focusAfterSignIn.current || !getCurrentUser()) return;
+
+    const active = document.activeElement;
+
+    // Focus is still in the sign-in dialog, or the user already moved it somewhere
+    if (active && active !== document.body && active.isConnected) return;
+
+    focusAfterSignIn.current = false;
+    document.getElementById(isSearch ? SEARCH_INPUT_ID : CATEGORY_SELECT_ID)?.focus();
+  };
+
+  useEffect(() => {
+    if (hasLogin) moveFocusPastBanner();
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, [hasLogin]);
+
+  const openSignIn = () => {
+    focusAfterSignIn.current = true;
+    dialogCaller.showLoginDialog(
+      () => {
+        if (!getCurrentUser()) focusAfterSignIn.current = false;
+        // after the dialog hands focus back to the (possibly removed) banner
+        else setTimeout(moveFocusPastBanner, 0);
+      },
+      false,
+      { context: lang.sign_in },
+    );
+  };
+
   const isSearchEmpty = useMemo(() => {
     if (!isSearch) return false;
 
@@ -77,13 +117,7 @@ const MainContent = ({ types }: Props): ReactNode => {
     <div className={styles['shadow-container']}>
       <div className={styles['scroll-content']} onScroll={handleShadow} ref={scrollDivRef}>
         {!hasLogin && (
-          <ThemedButton
-            block
-            className={styles.login}
-            onClick={() => dialogCaller.showLoginDialog()}
-            theme="yellow"
-            type="primary"
-          >
+          <ThemedButton block className={styles.login} onClick={openSignIn} theme="yellow" type="primary">
             {lang.sign_in}
           </ThemedButton>
         )}
