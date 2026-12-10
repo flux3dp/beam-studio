@@ -96,7 +96,6 @@ class BeamboxInit {
 
     const globalPreference = useGlobalPreferenceStore.getState();
     const isNewUser = Boolean(storage.get('new-user'));
-    const hasMachineConnection = discoverManager.checkConnection();
 
     if (isWeb() && navigator.maxTouchPoints >= 1) {
       const res = await fluxId.getPreference('did_gesture_tutorial', true);
@@ -114,7 +113,11 @@ class BeamboxInit {
 
     await showFirstCalibrationDialog(isNewUser);
 
-    if (hasMachineConnection && !isMobile()) {
+    // Not tied to a machine being in reach: that was sampled once, as this sequence started, while
+    // discovery was still connecting, so the same user on the same network was asked or not by timing
+    // alone, and 'new-user' is removed below either way. The new-user tutorial looks for a machine
+    // itself when it starts; the interface tutorial needs none.
+    if (!isMobile()) {
       await this.showTutorial(isNewUser);
     }
 
@@ -165,7 +168,13 @@ class BeamboxInit {
             };
 
             if (isNewUser) {
-              Tutorials.startNewUserTutorial(tutorialCallback);
+              // The rest of the start-up sequence waits for this promise, so it has to settle when
+              // the tutorial does not start too (no machine found and skipped, or none picked). That
+              // counts as "no": the tutorial stays in the Help menu and is not offered again.
+              Tutorials.startNewUserTutorial(tutorialCallback, () => {
+                AlertConfig.write('skip-interface-tutorial', true);
+                resolve(false);
+              });
             } else {
               Tutorials.startInterfaceTutorial(tutorialCallback);
             }

@@ -26,7 +26,11 @@ const getMachineForTutorial = async () =>
     }, 3000);
   });
 
-const startNewUserTutorial = async (callback: () => void): Promise<void> => {
+/**
+ * @param callback the tutorial was completed
+ * @param onSkip the tutorial did not start: no machine was found and the user skipped, or no machine was picked
+ */
+const startNewUserTutorial = async (callback: () => void, onSkip?: () => void): Promise<void> => {
   const LANG = i18n.lang.tutorial;
 
   Progress.openNonstopProgress({
@@ -41,7 +45,11 @@ const startNewUserTutorial = async (callback: () => void): Promise<void> => {
   if (isAnyMachineAvailable) {
     const { device } = await getDevice();
 
-    if (!device) return;
+    if (!device) {
+      onSkip?.();
+
+      return;
+    }
 
     const newUserTutorial = generateNewUserTutorial(device.model);
 
@@ -58,7 +66,7 @@ const startNewUserTutorial = async (callback: () => void): Promise<void> => {
       {
         className: 'btn-default primary',
         label: LANG.retry,
-        onClick: () => startNewUserTutorial(callback),
+        onClick: () => startNewUserTutorial(callback, onSkip),
       },
       {
         className: 'btn-default',
@@ -67,6 +75,7 @@ const startNewUserTutorial = async (callback: () => void): Promise<void> => {
           Alert.popUp({
             message: LANG.skip_tutorial,
           });
+          onSkip?.();
         },
       },
     ];
