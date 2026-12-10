@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { dpmm } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import workareaManager from '@core/app/svgedit/workarea';
+import getDevice from '@core/helpers/device/get-device';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 
@@ -83,23 +84,45 @@ const logRunContext = (expected: Point[]): void => {
  * Publishes the camera image, the located marks and the fit to the dialog
  * store as it goes; ends preview mode. Nothing on the canvas is modified — the
  * caller applies the transform.
- * @param applyCalibration shift the fit by the machine's stored print-and-cut
- * offset (off while the calibration measures it)
+ * @param applyCalibration resolve the machine (selector / auto-connect) and
+ * shift the fit by its stored print-and-cut offset (off while the calibration
+ * measures it)
+ * @param onNoDevice called when no machine was chosen; nothing is captured
  * @returns the fitted transform, or null when the flow failed or was stopped
  */
-export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<null | RigidTransform> => {
+export const alignByCamera = async ({
+  applyCalibration = true,
+  onNoDevice,
+}: { applyCalibration?: boolean; onNoDevice?: () => void } = {}): Promise<null | RigidTransform> => {
   const t = i18n.lang.print_and_cut.alignment;
   const { markPositions, setAlignmentFit, setCameraImageUrl, setDetectedMarkCenters } = usePrintAndCutStore.getState();
   const expected: Point[] = markPositions.map(({ cx, cy }) => ({ x: cx, y: cy }));
 
   if (expected.length === 0) return null;
 
-  logRunContext(expected);
+  let offset: PncOffset | undefined;
 
-  // read the machine's stored offset before the capture: the control socket is
-  // still free here, while preview mode may hold it in raw mode
-  const serial = deviceMaster.currentDevice?.info.serial;
-  const offset = applyCalibration && serial ? await fetchPncOffset(serial) : undefined;
+  if (applyCalibration) {
+    // the machine is chosen here (selector or auto-connect), not on entering
+    // the step: resolve it before reading its serial-specific offset, so the
+    // offset belongs to the machine that captures. The preview setup below
+    // finds it selected and connected and does not prompt again. (The
+    // calibration dialog, which passes applyCalibration: false, holds its own
+    // machine already.)
+    const { device } = await getDevice();
+
+    if (!device) {
+      onNoDevice?.();
+
+      return null;
+    }
+
+    // read the machine's stored offset before the capture: the control socket
+    // is still free here, while preview mode may hold it in raw mode
+    offset = await fetchPncOffset(device.serial);
+  }
+
+  logRunContext(expected);
 
   try {
     // 1. capture + locate: the sweep is shown progressively while it runs

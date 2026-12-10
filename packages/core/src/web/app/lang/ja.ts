@@ -2919,6 +2919,7 @@ const lang: ILang = {
     cutting_layer_name: 'プリント＆カット - カット',
     design_changed: '印刷後にデザインが変更されたため、カットパスのみ表示しています。\n以前に印刷した素材の位置合わせを続けるか、最初からやり直して現在のデザインを準備してください。',
     export_pdf: 'PDF を書き出す',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: '完了',
     fit_content: 'コンテンツに合わせる',
     generate_from_contour: '輪郭から生成',

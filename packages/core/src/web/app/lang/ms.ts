@@ -2919,6 +2919,7 @@ const lang: ILang = {
     cutting_layer_name: 'Cetak dan Potong - Pemotongan',
     design_changed: 'Reka bentuk telah berubah sejak ia dicetak, jadi hanya laluan potong ditunjukkan.\nTeruskan untuk menjajarkan bahan yang dicetak sebelum ini, atau mula semula untuk menyediakan reka bentuk semasa.',
     export_pdf: 'Eksport PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Selesai',
     fit_content: 'Muatkan kandungan',
     generate_from_contour: 'Jana daripada kontur',

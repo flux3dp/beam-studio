@@ -2920,6 +2920,7 @@ const lang: ILang = {
     cutting_layer_name: '精準對位 - 切割',
     design_changed: '設計在列印之後已經變更，因此只顯示切割路徑。\n若要對位先前列印的材料請繼續，或選擇重新開始以使用目前的設計重新準備。',
     export_pdf: '匯出 PDF',
+    export_pdf_failed: '無法匯出 PDF，請再試一次。',
     finish: '完成',
     fit_content: '貼合內容',
     generate_from_contour: '自動產生輪廓',

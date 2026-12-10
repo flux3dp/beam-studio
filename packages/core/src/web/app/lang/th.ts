@@ -2919,6 +2919,7 @@ const lang: ILang = {
     cutting_layer_name: 'พิมพ์และตัด - การตัด',
     design_changed: 'งานออกแบบมีการเปลี่ยนแปลงหลังจากพิมพ์ จึงแสดงเฉพาะเส้นทางการตัด\nดำเนินการต่อเพื่อจัดตำแหน่งวัสดุที่พิมพ์ไว้ก่อนหน้านี้ หรือเริ่มใหม่เพื่อเตรียมงานออกแบบปัจจุบัน',
     export_pdf: 'ส่งออก PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'เสร็จสิ้น',
     fit_content: 'พอดีกับเนื้อหา',
     generate_from_contour: 'สร้างจากเส้นขอบ',

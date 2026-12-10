@@ -2919,6 +2919,7 @@ const lang: ILang = {
     cutting_layer_name: 'Drukuj i tnij - Cięcie',
     design_changed: 'Projekt zmienił się od czasu wydruku, dlatego wyświetlana jest tylko ścieżka cięcia.\nKontynuuj, aby wyrównać wcześniej zadrukowany materiał, lub zacznij od nowa, aby przygotować bieżący projekt.',
     export_pdf: 'Eksportuj PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Zakończ',
     fit_content: 'Dopasuj do zawartości',
     generate_from_contour: 'Generuj z konturu',

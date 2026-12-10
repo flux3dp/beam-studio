@@ -2817,6 +2817,7 @@ export interface ILang {
     cutting_layer_name: string;
     design_changed: string;
     export_pdf: string;
+    export_pdf_failed: string;
     finish: string;
     fit_content: string;
     generate_from_contour: string;

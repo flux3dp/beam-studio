@@ -2919,6 +2919,7 @@ const lang: ILang = {
     cutting_layer_name: '인쇄 후 커팅 - 커팅',
     design_changed: '인쇄 후 디자인이 변경되어 커팅 경로만 표시됩니다.\n이전에 인쇄한 소재를 정렬하려면 계속하고, 현재 디자인으로 준비하려면 처음부터 다시 시작하세요.',
     export_pdf: 'PDF 내보내기',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: '완료',
     fit_content: '내용에 맞추기',
     generate_from_contour: '윤곽선에서 생성',

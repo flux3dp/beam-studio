@@ -2919,6 +2919,7 @@ const lang: ILang = {
     cutting_layer_name: 'In và cắt - Cắt',
     design_changed: 'Thiết kế đã thay đổi kể từ khi in, nên chỉ hiển thị đường cắt.\nTiếp tục để căn chỉnh vật liệu đã in trước đó, hoặc bắt đầu lại để chuẩn bị thiết kế hiện tại.',
     export_pdf: 'Xuất PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Hoàn tất',
     fit_content: 'Vừa với nội dung',
     generate_from_contour: 'Tạo từ đường viền',

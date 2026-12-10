@@ -2918,6 +2918,7 @@ const lang: ILang = {
     cutting_layer_name: 'Imprimir y cortar - Corte',
     design_changed: 'El diseño ha cambiado desde que se imprimió, por lo que solo se muestra la trayectoria de corte.\nContinúa para alinear un material impreso anteriormente, o empieza de nuevo para preparar el diseño actual.',
     export_pdf: 'Exportar PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Finalizar',
     fit_content: 'Ajustar al contenido',
     generate_from_contour: 'Generar a partir del contorno',
