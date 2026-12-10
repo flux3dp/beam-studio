@@ -1,4 +1,4 @@
-import React, { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { use, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -32,6 +32,8 @@ const signature = (device: IDeviceInfo): string =>
 function SelectMachineButton(): React.JSX.Element {
   const isMobile = useIsMobile();
   const i18n = useI18n();
+  const progressId = useId();
+  const identityId = useId();
   const { selectedDevice } = use(CanvasContext);
   const devices = useDeviceList('select-machine-button', { signature });
   const selectedUuid = selectedDevice?.uuid;
@@ -119,25 +121,38 @@ function SelectMachineButton(): React.JSX.Element {
     dot = <span aria-hidden className={classNames(styles.dot, styles.offline)} data-testid="machine-status-dot" />;
   }
 
+  const showProgress = !isMobile && Boolean(progress);
+  // aria-describedby outranks aria-description, so while the percentage describes the button the model and
+  // address join it through a hidden span
+  const describedBy = showProgress ? [progressId, description && identityId].filter(Boolean).join(' ') : undefined;
+
   return (
     <button
-      aria-description={description}
+      aria-describedby={describedBy}
+      aria-description={showProgress ? undefined : description}
       aria-label={ariaLabel}
       className={styles.button}
       onClick={handleClick}
       title={title}
       type="button"
     >
-      <TopBarIcons.SelectMachine />
-      {dot}
+      <span className={styles['icon-wrap']}>
+        <TopBarIcons.SelectMachine />
+        {dot}
+      </span>
       {!isMobile && (
         <span className={classNames(styles.text, { [styles.dimmed]: isOffline })} data-testid="select-machine">
           {text}
         </span>
       )}
-      {!isMobile && progress && (
-        <span className={styles.progress} data-testid="machine-progress">
+      {showProgress && (
+        <span className={styles.progress} data-testid="machine-progress" id={progressId}>
           {progress}
+        </span>
+      )}
+      {showProgress && description && (
+        <span hidden id={identityId}>
+          {description}
         </span>
       )}
     </button>

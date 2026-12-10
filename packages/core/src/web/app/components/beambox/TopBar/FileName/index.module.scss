@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
 .title {
@@ -39,6 +40,14 @@
 
   .cloud {
     flex-shrink: 0;
+  }
+
+  // Web 601-799 px: the grid column already holds the name between the two button groups
+  @media screen and (min-width: 601px) and (max-width: 799px) {
+    @include mixins.is-web {
+      max-width: none;
+      padding: 0 4px;
+    }
   }
 
   @media screen and (max-width: 600px) {

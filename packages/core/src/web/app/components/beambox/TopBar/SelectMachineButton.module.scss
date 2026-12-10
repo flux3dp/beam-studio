@@ -13,6 +13,14 @@
     gap: 4px;
   }
 
+  // icon and status dot; on narrow windows the dot becomes a badge on the icon's top-right corner
+  .icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   .text {
     font-size: 12px;
     font-style: normal;
@@ -71,6 +79,22 @@
       position: absolute;
       top: 3px;
       right: 0;
+    }
+  }
+
+  // Web windows 601-799 px wide: the file name needs the room, so the machine name gives way to the icon,
+  // the status dot as a badge, and the job percentage
+  @media screen and (min-width: 601px) and (max-width: 799px) {
+    @include coreMixins.is-web {
+      .text {
+        display: none;
+      }
+
+      .dot {
+        position: absolute;
+        top: 3px;
+        right: 0;
+      }
     }
   }
 }

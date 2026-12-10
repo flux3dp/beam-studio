@@ -237,6 +237,27 @@ describe('test SelectMachineButton', () => {
       expect(getByTestId('machine-progress')).toHaveTextContent('42%');
     });
 
+    test('running: the percentage describes the button, with model and address after it', () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, ipaddr: '192.0.2.10', st_id: 16, st_prog: 0.42 }]);
+
+      const { getByRole, getByTestId } = renderButton();
+      const button = getByRole('button', { name: 'device name · Working' });
+      const progress = getByTestId('machine-progress');
+
+      expect(progress.id).toBeTruthy();
+      expect(button.getAttribute('aria-describedby').split(' ')[0]).toBe(progress.id);
+      expect(button).toHaveAccessibleDescription('42% beamo · 192.0.2.10');
+      expect(button).not.toHaveAttribute('aria-description');
+    });
+
+    test('not running: no aria-describedby', () => {
+      mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 0 }]);
+
+      const { getByRole } = renderButton();
+
+      expect(getByRole('button', { name: 'device name · Ready' })).not.toHaveAttribute('aria-describedby');
+    });
+
     test('mobile: dot without percentage', () => {
       useScreenStore.setState({ isMobile: true });
       mockUseDeviceList.mockReturnValue([{ ...selectedDevice, st_id: 16, st_prog: 0.42 }]);
