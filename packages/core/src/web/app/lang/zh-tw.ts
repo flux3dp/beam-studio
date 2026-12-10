@@ -458,6 +458,7 @@ const lang: ILang = {
       crop_and_continue: '裁剪並繼續',
       crop_size: '裁剪尺寸（寬 × 高）',
       curve: '曲線',
+      curve_hint: '左側是暗部，右側是亮部。點選曲線可新增控制點。向上拖曳控制點可調亮該範圍，向下則可調暗。選取控制點後，按 Delete 或 Backspace 可移除。',
       diameter: '直徑',
       free: '任意',
       invert: '色彩反轉',

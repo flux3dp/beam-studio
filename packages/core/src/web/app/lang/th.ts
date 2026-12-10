@@ -458,6 +458,7 @@ const lang: ILang = {
       crop_and_continue: 'Crop and Continue',
       crop_size: 'Crop size (W × H)',
       curve: 'เส้นโค้ง',
+      curve_hint: 'Dark tones are on the left, light tones on the right. Click the curve to add a point. Drag a point up to lighten those tones or down to darken them. Select a point and press Delete or Backspace to remove it.',
       diameter: 'เส้นผ่านศูนย์กลาง',
       free: 'อิสระ',
       invert: 'กลับสี',

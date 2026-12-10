@@ -60,3 +60,26 @@
   font-size: 12px;
   line-height: 20px;
 }
+
+.curvePanel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 260px;
+  margin: 0 auto;
+
+  .hint {
+    margin: 8px 0 0;
+  }
+
+  .reset-button {
+    margin-top: 4px;
+
+    &[aria-disabled='true'],
+    &[aria-disabled='true']:hover {
+      color: rgba(0, 0, 0, 0.25);
+      background: transparent;
+      cursor: not-allowed;
+    }
+  }
+}

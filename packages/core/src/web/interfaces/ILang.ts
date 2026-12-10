@@ -460,6 +460,7 @@ export interface ILang {
       crop_and_continue: string;
       crop_size: string;
       curve: string;
+      curve_hint: string;
       diameter: string;
       free: string;
       invert: string;

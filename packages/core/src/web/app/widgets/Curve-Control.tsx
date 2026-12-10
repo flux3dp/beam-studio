@@ -1,5 +1,5 @@
 // ref: http://blog.ivank.net/interpolation-with-cubic-splines.html
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 import shortcuts from '@core/helpers/shortcuts';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -10,12 +10,20 @@ getSVGAsync((globalSVG) => {
   svgEditor = globalSVG.Editor;
 });
 
-interface IPoint {
+export interface IPoint {
   x: number;
   y: number;
 }
 
+export interface CurveControlHandle {
+  /** Restore the straight diagonal and clear the selection; the curve function becomes the identity at once */
+  reset: () => void;
+}
+
 interface CurveControlProps {
+  /** Called with the control points whenever they change */
+  onPointsChange?: (points: IPoint[]) => void;
+  ref?: React.Ref<CurveControlHandle>;
   updateCurveFunction: (curveFunction: (x: number) => number) => void;
   updateImage: () => void;
 }
@@ -121,7 +129,12 @@ const initialPoints: IPoint[] = [
   { x: 255, y: 255 },
 ];
 
-const CurveControl = ({ updateCurveFunction, updateImage }: CurveControlProps): React.JSX.Element => {
+const CurveControl = ({
+  onPointsChange,
+  ref,
+  updateCurveFunction,
+  updateImage,
+}: CurveControlProps): React.JSX.Element => {
   const [controlPoints, setControlPoints] = useState<IPoint[]>(initialPoints);
   const [splineKs, setSplineKs] = useState<number[]>(() => generateCubicSplineFromPoints(initialPoints));
   const [selectingIndex, setSelectingIndex] = useState<null | number>(null);
@@ -136,6 +149,29 @@ const CurveControl = ({ updateCurveFunction, updateImage }: CurveControlProps): 
   controlPointsRef.current = controlPoints;
   splineKsRef.current = splineKs;
   selectingIndexRef.current = selectingIndex;
+
+  useEffect(() => {
+    onPointsChange?.(controlPoints);
+  }, [controlPoints, onPointsChange]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      reset: () => {
+        const ks = generateCubicSplineFromPoints(initialPoints);
+
+        // update the refs now so the curve function is the identity before the next render
+        controlPointsRef.current = initialPoints;
+        splineKsRef.current = ks;
+        selectingIndexRef.current = null;
+        setControlPoints(initialPoints);
+        setSplineKs(ks);
+        setSelectingIndex(null);
+        setDraggingIndex(null);
+      },
+    }),
+    [],
+  );
 
   const cubicSplinesInterpolation = useCallback((x: number): number => {
     const ps = generateSafePoints(controlPointsRef.current);
