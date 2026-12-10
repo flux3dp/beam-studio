@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
 const setSelectedNodeType = jest.fn();
@@ -10,6 +11,43 @@ const mockSetSharp = jest.fn();
 const mockSetRound = jest.fn();
 const mockDisconnectNode = jest.fn();
 const toSelectMode = jest.fn();
+const mockClickSelect = jest.fn();
+
+jest.mock('@core/app/actions/canvas/clickSelect', () => ({
+  clickSelect: (...args) => mockClickSelect(...args),
+}));
+
+const mockPath = {
+  nodePoints: [
+    {
+      index: 0,
+      isRound: () => false,
+      isSharp: () => true,
+      linkType: 0,
+      next: 'mock-p1',
+      prev: 'mock-p2',
+    },
+    {
+      index: 1,
+      isRound: () => false,
+      isSharp: () => true,
+      linkType: 0,
+      next: 'mock-p2',
+      prev: 'mock-p0',
+    },
+    {
+      index: 2,
+      isRound: () => false,
+      isSharp: () => true,
+      linkType: 0,
+      next: 'mock-p0',
+      prev: 'mock-p1',
+    },
+  ],
+  selected_pts: [2],
+  selectedControlPoint: undefined,
+  setSelectedNodeType: (...args) => setSelectedNodeType(...args),
+};
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback) =>
@@ -24,35 +62,8 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
       },
       Edit: {
         path: {
-          path: {
-            nodePoints: [
-              {
-                index: 0,
-                isRound: () => false,
-                isSharp: () => true,
-                linkType: 0,
-                next: 'mock-p1',
-                prev: 'mock-p2',
-              },
-              {
-                index: 1,
-                isRound: () => false,
-                isSharp: () => true,
-                linkType: 0,
-                next: 'mock-p2',
-                prev: 'mock-p0',
-              },
-              {
-                index: 2,
-                isRound: () => false,
-                isSharp: () => true,
-                linkType: 0,
-                next: 'mock-p0',
-                prev: 'mock-p1',
-              },
-            ],
-            selected_pts: [2],
-            setSelectedNodeType: (...args) => setSelectedNodeType(...args),
+          get path() {
+            return mockPath;
           },
         },
       },
@@ -65,15 +76,22 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
 import PathEditPanel from './PathEditPanel';
 
 describe('test PathEditPanel', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPath.selected_pts = [2];
+    mockPath.selectedControlPoint = undefined;
+    mockPath.nodePoints[1].linkType = 0;
+    useCanvasStore.setState({ mouseMode: 'select' });
+    useScreenStore.setState({ isMobile: false });
+  });
 
   test('should render correctly', () => {
-    const { container, getByText, getByTitle } = render(<PathEditPanel />);
+    const { container, getByRole, getByText } = render(<PathEditPanel />);
 
     expect(container).toMatchSnapshot();
 
     expect(setSelectedNodeType).not.toHaveBeenCalled();
-    fireEvent.click(getByTitle('Smooth'));
+    fireEvent.click(getByRole('button', { name: 'Smooth' }));
     expect(setSelectedNodeType).toHaveBeenCalledTimes(1);
     expect(setSelectedNodeType).toHaveBeenLastCalledWith(1);
 
@@ -92,8 +110,9 @@ describe('test PathEditPanel', () => {
 
   test('should render correctly in mobile', async () => {
     useScreenStore.setState({ isMobile: true });
+    useCanvasStore.setState({ mouseMode: 'pathedit' });
 
-    const { container, getByText, getByTitle } = render(<PathEditPanel />);
+    const { container, getByRole, getByText } = render(<PathEditPanel />);
     const panelEl = container.querySelector('.adm-floating-panel') as HTMLElement;
 
     await waitFor(() => expect(panelEl.style.transform).toBe('translateY(calc(100% + (-300px)))'));
@@ -101,7 +120,7 @@ describe('test PathEditPanel', () => {
     expect(container).toMatchSnapshot();
 
     expect(setSelectedNodeType).not.toHaveBeenCalled();
-    fireEvent.click(getByTitle('Smooth'));
+    fireEvent.click(getByRole('button', { name: 'Smooth' }));
     expect(setSelectedNodeType).toHaveBeenCalledTimes(1);
     expect(setSelectedNodeType).toHaveBeenLastCalledWith(1);
 
@@ -125,5 +144,124 @@ describe('test PathEditPanel', () => {
     fireEvent.click(container.querySelector('.close-icon'));
     await waitFor(() => expect(panelEl.style.transform).toBe('translateY(calc(100% + (0px)))'));
     await waitFor(() => expect(toSelectMode).toHaveBeenCalledTimes(1));
+  });
+
+  describe('Done button', () => {
+    test('is shown and enabled while editing nodes, even with no node selected', () => {
+      useCanvasStore.setState({ mouseMode: 'pathedit' });
+      mockPath.selected_pts = [];
+
+      const { getByRole } = render(<PathEditPanel />);
+      const done = getByRole('button', { name: 'Done' });
+
+      expect(done).toBeEnabled();
+      expect(mockClickSelect).not.toHaveBeenCalled();
+      done.focus();
+      expect(document.activeElement).toBe(done);
+      fireEvent.click(done);
+      expect(mockClickSelect).toHaveBeenCalledTimes(1);
+      expect(toSelectMode).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(done);
+    });
+
+    test('is not shown outside node editing', () => {
+      const { queryByRole } = render(<PathEditPanel />);
+
+      expect(queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    });
+
+    test('is not shown on mobile', () => {
+      useCanvasStore.setState({ mouseMode: 'pathedit' });
+      useScreenStore.setState({ isMobile: true });
+
+      const { queryByRole } = render(<PathEditPanel />);
+
+      expect(queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('node types, Delete and empty hint', () => {
+    test('names the node types in the active language', async () => {
+      const { findByRole, getByRole } = render(<PathEditPanel />);
+      const group = getByRole('group', { name: 'Node Type' });
+
+      expect(group).toContainElement(getByRole('button', { name: 'Corner' }));
+      expect(group).toContainElement(getByRole('button', { name: 'Smooth' }));
+      expect(group).toContainElement(getByRole('button', { name: 'Symmetric' }));
+      expect(getByRole('button', { name: 'Smooth' })).not.toHaveAttribute('title');
+
+      fireEvent.mouseEnter(getByRole('button', { name: 'Smooth' }));
+      expect(await findByRole('tooltip')).toHaveTextContent('Smooth');
+    });
+
+    test('presses the type shared by every selected node, none for a mixed selection', () => {
+      const { getByRole, rerender } = render(<PathEditPanel />);
+
+      expect(getByRole('button', { name: 'Corner' })).toHaveAttribute('aria-pressed', 'true');
+      expect(getByRole('button', { name: 'Smooth' })).toHaveAttribute('aria-pressed', 'false');
+
+      mockPath.selected_pts = [0, 1];
+      mockPath.nodePoints[1].linkType = 1;
+      rerender(<PathEditPanel key="mixed" />);
+
+      ['Corner', 'Smooth', 'Symmetric'].forEach((name) =>
+        expect(getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false'),
+      );
+    });
+
+    test('shows Delete on desktop, disabled with nothing selected, and a hint instead', () => {
+      useCanvasStore.setState({ mouseMode: 'pathedit' });
+      mockPath.selected_pts = [];
+
+      const { getByRole, getByText } = render(<PathEditPanel />);
+
+      expect(getByRole('button', { name: 'Delete' })).toBeDisabled();
+      expect(
+        getByText('Click a node to edit it, or click the path outline to add one. Press Esc to finish.'),
+      ).toBeInTheDocument();
+    });
+
+    test('Delete removes the selected nodes and the hint is gone', () => {
+      useCanvasStore.setState({ mouseMode: 'pathedit' });
+
+      const { getByRole, queryByText } = render(<PathEditPanel />);
+      const deleteButton = getByRole('button', { name: 'Delete' });
+
+      expect(queryByText(/Click a node to edit it/)).not.toBeInTheDocument();
+      expect(deleteButton).toBeEnabled();
+      fireEvent.click(deleteButton);
+      expect(deleteSelected).toHaveBeenCalledTimes(1);
+    });
+
+    test('Delete is enabled for a selected control handle', () => {
+      useCanvasStore.setState({ mouseMode: 'pathedit' });
+      mockPath.selected_pts = [];
+      mockPath.selectedControlPoint = {} as any;
+
+      const { getByRole, queryByText } = render(<PathEditPanel />);
+
+      expect(getByRole('button', { name: 'Delete' })).toBeEnabled();
+      expect(queryByText(/Click a node to edit it/)).not.toBeInTheDocument();
+    });
+
+    test('outside node editing Delete is disabled and no hint is shown', () => {
+      mockPath.selected_pts = [];
+
+      const { getByRole, queryByText } = render(<PathEditPanel />);
+
+      expect(getByRole('button', { name: 'Delete' })).toBeDisabled();
+      expect(queryByText(/Click a node to edit it/)).not.toBeInTheDocument();
+    });
+
+    test('mobile shows the type names under the icons and the tap hint', () => {
+      useScreenStore.setState({ isMobile: true });
+      useCanvasStore.setState({ mouseMode: 'pathedit' });
+      mockPath.selected_pts = [];
+
+      const { getByRole, getByText } = render(<PathEditPanel />);
+
+      expect(getByRole('button', { name: 'Smooth' })).toContainElement(getByText('Smooth'));
+      expect(getByText('Tap a node to edit it, or tap the path outline to add one.')).toBeInTheDocument();
+    });
   });
 });

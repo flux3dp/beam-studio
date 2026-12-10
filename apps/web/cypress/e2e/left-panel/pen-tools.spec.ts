@@ -52,7 +52,7 @@ describe('pen tools', () => {
 
       // The "Symmetry" test doesn't click a button, it's the default.
       if (test.type !== 'Symmetry') {
-        cy.get(`[title="${test.type}"]`).click();
+        cy.get(`[aria-label="${test.type}"]`).click();
       }
 
       cy.get('#ctrlpointgrip_4c1')

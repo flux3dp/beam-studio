@@ -22,7 +22,8 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
   const inputRef = useRef<HTMLInputElement>(null);
   const objectPanelEventEmitter = useMemo(() => eventEmitterFactory.createEventEmitter('object-panel'), []);
   const isMobile = useIsMobile();
-  const t = useI18n().topbar.menu;
+  const i18n = useI18n();
+  const t = i18n.topbar.menu;
   const previewRef = useRef<{ isPreviewing: boolean; original: number }>({ isPreviewing: false, original: value });
 
   useEffect(() => {
@@ -79,10 +80,12 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
 
   return (
     <div className={styles.dimension}>
-      <div className={classNames(styles.label, styles.img)}>
+      <div aria-hidden className={classNames(styles.label, styles.img)}>
         <DimensionPanelIcons.Rotate />
       </div>
       <UnitInput
+        allowExpression
+        aria-label={i18n.beambox.right_panel.object_panel.dimension.rotation}
         className={styles.input}
         controls={false}
         fireOnChange

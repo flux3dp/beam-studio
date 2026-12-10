@@ -123,4 +123,30 @@ describe('test PositionInput', () => {
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     expect(mockOnChange).toHaveBeenLastCalledWith('x', 1);
   });
+
+  test.each([
+    ['x', 'X position'],
+    ['y', 'Y position'],
+    ['x1', 'Start point X'],
+    ['y1', 'Start point Y'],
+    ['x2', 'End point X'],
+    ['y2', 'End point Y'],
+    ['cx', 'Center X'],
+    ['cy', 'Center Y'],
+  ] as const)('desktop input %s is named "%s"', (type, name) => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { getByRole } = render(<PositionInput onChange={mockOnChange} type={type} value={0} />);
+
+    expect(getByRole('textbox', { name })).toHaveAttribute('id', `${type}_position`);
+  });
+
+  test('the visible letter labels its input on desktop', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { getByLabelText, getByText } = render(<PositionInput onChange={mockOnChange} type="x" value={0} />);
+
+    expect(getByText('X').tagName).toBe('LABEL');
+    expect(getByLabelText('X')).toHaveAttribute('id', 'x_position');
+  });
 });

@@ -1,5 +1,6 @@
 @use './_mixins.scss' as rightPanelMixins;
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
 
 .panel {
   @include mixins.is-not-mobile {
@@ -24,6 +25,26 @@
         background-color: #1890ff;
         color: #ffffff;
       }
+
+      &.with-label {
+        flex-direction: column;
+        gap: 2px;
+        height: auto;
+        min-height: 30px;
+        white-space: normal;
+
+        .node-type-label {
+          font-size: 12px;
+          line-height: 16px;
+        }
+      }
+    }
+
+    .empty-hint {
+      color: variables.$tertiary-gray;
+      font-size: 12px;
+      line-height: 16px;
+      overflow-wrap: break-word;
     }
 
     .actions {
@@ -34,8 +55,10 @@
         &:last-child {
           width: 100%;
         }
+        // desktop: Connect, Disconnect and Delete take full rows; Sharp and Round share one
         @media screen and (min-width: 601px) {
-          &:nth-last-child(2) {
+          &:nth-last-child(2),
+          &:nth-last-child(3) {
             width: 100%;
           }
         }
@@ -44,6 +67,18 @@
           @include rightPanelMixins.text-button();
         }
       }
+    }
+
+    .actions + .empty-hint {
+      margin-top: 8px;
+    }
+
+    .done {
+      @include rightPanelMixins.text-button();
+      margin-top: 8px;
+      height: auto;
+      min-height: 24px;
+      white-space: normal;
     }
   }
 
@@ -54,6 +89,10 @@
       .divider {
         border: none;
         margin: 8px 0;
+      }
+
+      .empty-hint {
+        margin-bottom: 8px;
       }
     }
   }

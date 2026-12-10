@@ -910,6 +910,19 @@ export interface ILang {
         bottom_align: string;
         center_align: string;
         difference: string;
+        dimension: {
+          cx: string;
+          cy: string;
+          height: string;
+          rotation: string;
+          width: string;
+          x: string;
+          x1: string;
+          x2: string;
+          y: string;
+          y1: string;
+          y2: string;
+        };
         distribute: string;
         flip: string;
         group: string;
@@ -959,11 +972,16 @@ export interface ILang {
         };
         path_edit_panel: {
           connect: string;
+          corner: string;
           delete: string;
           disconnect: string;
+          empty_hint_desktop: string;
+          empty_hint_mobile: string;
           node_type: string;
           round: string;
           sharp: string;
+          smooth: string;
+          symmetric: string;
         };
         right_align: string;
         section_title: {
