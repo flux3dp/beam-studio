@@ -47,13 +47,7 @@ export const ParameterLabel = ({ children, title }: { children: ReactNode; title
 };
 
 /** The mobile popover supplies its own layout. On desktop a slider starts below this entire row. */
-export const ParameterRow = ({
-  children,
-  type,
-}: {
-  children: ReactNode;
-  type?: 'default' | 'modal' | 'panel-item';
-}) =>
+export const ParameterRow = ({ children, type }: { children: ReactNode; type?: 'default' | 'modal' | 'panel-item' }) =>
   type === 'panel-item' ? (
     children
   ) : (
