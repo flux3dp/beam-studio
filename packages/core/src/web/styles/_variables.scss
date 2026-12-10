@@ -1,3 +1,6 @@
+// colours shared with Ant Design and JS come from the token manifest (helpers/designTokens/manifest.ts)
+@use 'tokens';
+
 $print-default-font-color: #4a4a4a;
 $default-button-border-radius: 4px;
 $size: 200px;
@@ -19,7 +22,7 @@ $secondary-gray: #7c7c7c;
 // secondary text (units, labels, section titles): 5:1 on #f8f8f8
 $tertiary-gray: #6b6b6b;
 // keyboard focus: the global :focus-visible ring and the focus edge of right-panel fields
-$focus-edge-color: #0091ff;
+$focus-edge-color: tokens.$field-focus;
 
 $status-normal: #4fbb30;
 $status-warning: #faa22d;

@@ -61,3 +61,33 @@ describe('Maintenance checklist Header storage note', () => {
     expect(header.lastElementChild).toHaveTextContent(DESKTOP_NOTE);
   });
 });
+
+// design-tokens-and-dark-mode PRD, rollout step 1: the ring keeps exactly its two present stroke colours
+describe('Maintenance checklist Header health ring colour', () => {
+  const getRingStroke = (container: HTMLElement): null | string => {
+    const path = container.querySelector<SVGElement>('.ant-progress-circle-path');
+
+    return path?.style.stroke || path?.getAttribute('stroke') || null;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsWeb.mockReturnValue(false);
+  });
+
+  test('green when every essential task is up to date', () => {
+    mockUseMaintenanceData.mockReturnValue({ health: { allOk: true, ok: 6, total: 6 }, record: { tasks: {} } });
+
+    const { container } = render(<Header />);
+
+    expect(getRingStroke(container)).toBe('#4fbb30');
+  });
+
+  test('blue while some essential task is due', () => {
+    mockUseMaintenanceData.mockReturnValue({ health: { allOk: false, ok: 2, total: 6 }, record: { tasks: {} } });
+
+    const { container } = render(<Header />);
+
+    expect(getRingStroke(container)).toBe('#1890ff');
+  });
+});

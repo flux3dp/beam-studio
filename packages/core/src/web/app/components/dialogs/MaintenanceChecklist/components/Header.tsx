@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Progress } from 'antd';
 import classNames from 'classnames';
 
+import { getCompatColor } from '@core/helpers/designTokens';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 
@@ -40,7 +41,7 @@ const Header = (): React.JSX.Element => {
               format={() => `${health.ok}/${health.total}`}
               percent={health.total ? Math.round((health.ok / health.total) * 100) : 0}
               size={48}
-              strokeColor={health.allOk ? '#4fbb30' : '#1890ff'}
+              strokeColor={getCompatColor(health.allOk ? 'status-normal' : 'primary-blue')}
               type="circle"
             />
           </div>

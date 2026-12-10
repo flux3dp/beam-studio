@@ -1,0 +1,98 @@
+/**
+ * The colour token manifest: the single source of truth for app colours (design-tokens-and-dark-mode PRD §8).
+ *
+ * - `colorRoles`: the two-palette semantic roles of PRD §7.3. They are the TARGET values of the visual
+ *   migration; a component adopts a role (CSS `var(--bs-<role>)`, Sass `tokens.role(<role>)`, JS
+ *   `getRoleColor`) only in a reviewed patch of rollout step 2 (light) or step 3 (dark).
+ * - `compatColors`: the exact colours some consumers paint today, under a shared name, so the same value
+ *   feeds Sass, Ant Design and JS until each consumer moves to a role. Changing one is a visible change.
+ *
+ * Generated from this file: `styles/_tokens.scss` (run the designTokens specs with UPDATE_DESIGN_TOKENS=1 to
+ * rewrite it) and the runtime custom-property stylesheet (`renderTokenStylesheet`). Keep values lower case.
+ */
+
+export const SHADES = ['light', 'dark'] as const;
+
+export type Shade = (typeof SHADES)[number];
+
+interface RoleEntry {
+  dark: string;
+  light: string;
+  /** what the role is for, from PRD §7.3 */
+  use: string;
+}
+
+export const colorRoles = {
+  action: { dark: '#8cbfff', light: '#005bb5', use: 'Solid primary controls' },
+  'action-hover': { dark: '#a5cdff', light: '#004e9c', use: 'Primary control under pointer, same on-action ink' },
+  'action-pressed': { dark: '#78afe8', light: '#003e7d', use: 'Pressed primary control, same on-action ink' },
+  brand: { dark: '#f8d464', light: '#f8d464', use: 'FLUX brand CTA, independent of warning' },
+  'canvas-bed': { dark: '#ffffff', light: '#ffffff', use: 'Document bed, fixed in both appearances' },
+  'canvas-surround': { dark: '#f0f0f0', light: '#f0f0f0', use: 'Pasteboard around the bed, fixed' },
+  chrome: { dark: '#171a1e', light: '#333333', use: 'Inverse top/title bar' },
+  'control-border': { dark: '#8593a3', light: '#747c85', use: 'Functional input boundary' },
+  danger: { dark: '#ff9da6', light: '#a32132', use: 'Status icon and text on surfaces' },
+  divider: { dark: '#424a54', light: '#d6dade', use: 'Decorative division' },
+  focus: {
+    dark: '#99c8ff',
+    light: '#005bb5',
+    use: '2 px visible focus edge (use on-chrome on the inverse bar)',
+  },
+  link: { dark: '#99c8ff', light: '#005bb5', use: 'Links' },
+  'on-action': { dark: '#122031', light: '#ffffff', use: 'Ink on a solid primary control' },
+  'on-brand': { dark: '#161a1e', light: '#161a1e', use: 'Ink on the brand CTA' },
+  'on-chrome': { dark: '#f1f3f5', light: '#ffffff', use: 'Controls and text on the inverse bar' },
+  scrim: { dark: 'rgba(0, 0, 0, 0.6)', light: 'rgba(0, 0, 0, 0.45)', use: 'Modal backdrop only' },
+  success: { dark: '#93dca2', light: '#236432', use: 'Status icon and text on surfaces' },
+  'surface-app': { dark: '#181b20', light: '#f0f0f0', use: 'App background and loading shell' },
+  'surface-hover': { dark: '#39414b', light: '#e9edf1', use: 'Neutral row under pointer' },
+  'surface-panel': { dark: '#252a30', light: '#f8f8f8', use: 'Tool and settings panels' },
+  'surface-raised': {
+    dark: '#30353e',
+    light: '#ffffff',
+    use: 'Menus, dialogs, tooltip/overlay plates and fields',
+  },
+  'surface-selected': {
+    dark: '#263e58',
+    light: '#e6f0fc',
+    use: 'Selected row with check, marker or explicit state',
+  },
+  text: { dark: '#f1f3f5', light: '#1e1e1e', use: 'Titles and body text' },
+  'text-disabled': {
+    dark: '#a8b0ba',
+    light: '#636970',
+    use: 'Inactive label, paired with disabled semantics, no extra low opacity',
+  },
+  'text-secondary': { dark: '#bac2cc', light: '#595f66', use: 'Readable hints, units, placeholders' },
+  warning: { dark: '#ffc578', light: '#804800', use: 'Status icon and text on surfaces' },
+} as const satisfies Record<string, RoleEntry>;
+
+export type ColorRole = keyof typeof colorRoles;
+
+interface CompatEntry {
+  /** the legacy styles/_variables.scss variable that must hold the same colour, if any */
+  sassVariable?: string;
+  /** who paints it today */
+  use: string;
+  value: string;
+}
+
+export const compatColors = {
+  'field-focus': {
+    sassVariable: '$focus-edge-color',
+    use: 'The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor',
+    value: '#0091ff',
+  },
+  'primary-blue': {
+    sassVariable: '$primary-blue',
+    use: 'Accent blue; the maintenance health ring while an essential task is due',
+    value: '#1890ff',
+  },
+  'status-normal': {
+    sassVariable: '$status-normal',
+    use: 'Healthy status green; the maintenance health ring once every essential task is up to date',
+    value: '#4fbb30',
+  },
+} as const satisfies Record<string, CompatEntry>;
+
+export type CompatColorName = keyof typeof compatColors;
