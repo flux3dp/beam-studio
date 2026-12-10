@@ -978,6 +978,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: '분배',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: '뒤집기',
         group: '그룹화',
         hdist: '수평 분배',

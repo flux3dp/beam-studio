@@ -978,6 +978,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: '均分',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: '翻转',
         group: '群组',
         hdist: '水平均分',

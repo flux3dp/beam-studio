@@ -978,6 +978,7 @@ const lang: ILang = {
           y2: '終點 Y',
         },
         distribute: '均分',
+        empty_hint: '在畫布上選取物件，即可查看屬性與可用動作。',
         flip: '翻轉',
         group: '群組',
         hdist: '水平均分',

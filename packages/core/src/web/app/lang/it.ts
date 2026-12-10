@@ -978,6 +978,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Distribuisci',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Capovolgi',
         group: 'Gruppo',
         hdist: 'Distribuzione orizzontale',

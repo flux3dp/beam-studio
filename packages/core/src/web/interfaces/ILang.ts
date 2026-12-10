@@ -980,6 +980,7 @@ export interface ILang {
           y2: string;
         };
         distribute: string;
+        empty_hint: string;
         flip: string;
         group: string;
         hdist: string;

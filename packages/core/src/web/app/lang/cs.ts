@@ -978,6 +978,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Rozšířit',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Převrátit',
         group: 'Sloučit do skupiny',
         hdist: 'Horizontálně rozšířit',

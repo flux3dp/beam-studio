@@ -978,6 +978,7 @@ const lang: ILang = {
           y2: 'End point Y',
         },
         distribute: 'Phân bố',
+        empty_hint: 'Select an object on the canvas to see its properties and actions.',
         flip: 'Lật',
         group: 'Nhóm',
         hdist: 'Phân bố theo chiều ngang',
