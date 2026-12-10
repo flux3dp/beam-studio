@@ -3443,6 +3443,7 @@ const lang: ILang = {
       all_files: 'Todos los archivos',
       clear_recent: 'Eliminar abierto recientemente',
       converting: 'Convirtiendo en imagen...',
+      export_bvg: 'Export BVG',
       fcode_files: 'Código FLUX',
       import: 'Importar',
       jpg_files: 'JPG',

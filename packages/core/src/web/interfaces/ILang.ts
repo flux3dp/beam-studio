@@ -3337,6 +3337,7 @@ export interface ILang {
       all_files: string;
       clear_recent: string;
       converting: string;
+      export_bvg: string;
       fcode_files: string;
       import: string;
       jpg_files: string;

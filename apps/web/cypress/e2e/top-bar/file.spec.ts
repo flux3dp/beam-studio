@@ -30,7 +30,7 @@ const checkCrc32 = (filePath, expectedValues) => {
 };
 
 const exportFile = (type: string) => {
-  cy.getMenuItem(['File', 'Export To...'], type).click();
+  cy.getMenuItem(['File', 'Export'], type).click();
 };
 
 const checkMd5 = (path, expectedValues) => {
@@ -96,21 +96,12 @@ describe('manipulate file', () => {
     checkMd5(Cypress.env('cypressDownloadBvgPath'), { default: '75e498253e28f532caa9d23a967076b2' });
   });
 
-  it('export svg file', () => {
-    exportFile('SVG');
-    checkMd5(Cypress.env('cypressDownloadSvgPath'), { default: '1b2cd72bfa12ca2048e0a5797d0fdeb1' });
-  });
-
-  it('export png file', () => {
-    exportFile('PNG');
-    checkMd5(Cypress.env('cypressDownloadPngPath'), { default: 'b20a5f0d14f9b36425dca6e22ff2712c' });
-  });
-
-  it('export jpg file', () => {
-    const path = isWindows ? Cypress.env('cypressDownloadJpgPath') : Cypress.env('cypressDownloadJpegPath');
-
-    exportFile('JPG');
-    checkCrc32(path, { default: 1826901805 });
+  // The canvas is empty here: SVG, PNG and JPG export ask for content instead of writing a blank file
+  ['SVG', 'PNG', 'JPG'].forEach((type) => {
+    it(`asks for content before exporting an empty canvas as ${type}`, () => {
+      exportFile(type);
+      cy.contains('Please add objects first').should('exist');
+    });
   });
 
   it('upload file by drag and drop', () => {

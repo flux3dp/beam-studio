@@ -205,7 +205,7 @@ export function buildFileMenu(
       id: 'EXPORT_TO',
       label: r.export_to || 'Export to',
       submenu: [
-        { click: callback, id: 'EXPORT_BVG', label: 'BVG' },
+        { click: callback, id: 'EXPORT_BVG', label: r.export_BVG },
         { click: callback, id: 'EXPORT_SVG', label: r.export_SVG },
         { click: callback, id: 'EXPORT_PNG', label: 'PNG' },
         { click: callback, id: 'EXPORT_JPG', label: 'JPG' },

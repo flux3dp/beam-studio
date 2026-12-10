@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: 'すべてのファイル',
       clear_recent: '最近開いた項目をクリア',
       converting: '画像に変換中…',
+      export_bvg: 'Export BVG',
       fcode_files: 'FLUXコード',
       import: 'インポート',
       jpg_files: 'JPG',

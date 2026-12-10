@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: 'Alla filer',
       clear_recent: 'Rensa nyligen öppnade',
       converting: 'Konverterar till bild...',
+      export_bvg: 'Export BVG',
       fcode_files: 'FLUX Code',
       import: 'Importera',
       jpg_files: 'JPG',

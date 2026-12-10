@@ -1,0 +1,72 @@
+const mockSetLocalFile = jest.fn();
+const mockSetHasUnsavedChanges = jest.fn();
+
+jest.mock('@core/app/svgedit/currentFileManager', () => ({
+  setHasUnsavedChanges: (...args: unknown[]) => mockSetHasUnsavedChanges(...args),
+  setLocalFile: (...args: unknown[]) => mockSetLocalFile(...args),
+}));
+jest.mock('@core/app/actions/progress-caller', () => ({}));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
+jest.mock('@core/app/svgedit/workarea', () => ({}));
+
+const mockUpdateRecentFiles = jest.fn();
+
+jest.mock('@core/helpers/file/recentFiles', () => ({
+  updateRecentFiles: (...args: unknown[]) => mockUpdateRecentFiles(...args),
+}));
+jest.mock('@core/helpers/image/svgStringToCanvas', () => jest.fn());
+jest.mock('@core/helpers/image/webFontFaceCss', () => ({}));
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({}));
+jest.mock('@core/helpers/layer/layersToA4Base64', () => ({}));
+jest.mock('@core/helpers/path/convertToPath', () => ({}));
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (cb: (global: unknown) => void) =>
+    cb({ Canvas: { getSvgString: () => '<svg />', removeUnusedDefs: jest.fn() } }),
+}));
+jest.mock('@core/helpers/system-helper', () => ({ isMac: () => true }));
+jest.mock('@core/helpers/variableText', () => ({ convertVariableText: jest.fn() }));
+
+const mockWriteFileDialog = jest.fn();
+
+jest.mock('@core/implementations/dialog', () => ({
+  writeFileDialog: (...args: unknown[]) => mockWriteFileDialog(...args),
+}));
+jest.mock('../utils/common', () => ({
+  getDefaultFileName: () => 'cat-coaster',
+  switchSymbolWrapper: (fn: () => unknown) => fn(),
+}));
+jest.mock('../utils/nounProject', () => ({
+  checkNounProjectElements: async () => true,
+  removeNPElementsWrapper: (fn: () => unknown) => fn(),
+}));
+
+import { exportAsBVG } from './export';
+
+describe('exportAsBVG', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('writes a copy: the open document keeps its file and unsaved state', async () => {
+    mockWriteFileDialog.mockResolvedValue('/Users/me/cat-coaster.bvg');
+
+    await expect(exportAsBVG()).resolves.toBe(true);
+
+    expect(mockWriteFileDialog).toHaveBeenCalledWith(expect.any(Function), 'Export BVG', 'cat-coaster', [
+      { extensions: ['bvg'], name: 'Beam Studio Scene (*.bvg)' },
+      { extensions: ['*'], name: 'All Files' },
+    ]);
+    expect(mockUpdateRecentFiles).toHaveBeenCalledWith('/Users/me/cat-coaster.bvg');
+    expect(mockSetLocalFile).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+  });
+
+  it('adds no recent file when the dialog is cancelled', async () => {
+    mockWriteFileDialog.mockResolvedValue(null);
+
+    await expect(exportAsBVG()).resolves.toBe(false);
+
+    expect(mockUpdateRecentFiles).not.toHaveBeenCalled();
+  });
+});

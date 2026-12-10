@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: '所有文件',
       clear_recent: '清除历史记录',
       converting: '转换成图片...',
+      export_bvg: 'Export BVG',
       fcode_files: 'FLUX Code',
       import: '导入',
       jpg_files: 'JPG',

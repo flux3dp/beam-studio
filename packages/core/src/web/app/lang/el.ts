@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: 'Όλα τα αρχεία',
       clear_recent: 'Εκκαθάριση πρόσφατων αρχείων',
       converting: 'Μετατροπή σε εικόνα...',
+      export_bvg: 'Export BVG',
       fcode_files: 'Κώδικας FLUX',
       import: 'Εισαγωγή',
       jpg_files: 'JPG',

@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: 'Alle bestanden',
       clear_recent: 'Recent geopende wissen',
       converting: 'Converteren naar afbeelding...',
+      export_bvg: 'Export BVG',
       fcode_files: 'FLUX-code',
       import: 'Importeren',
       jpg_files: 'JPG',

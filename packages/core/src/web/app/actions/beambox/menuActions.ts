@@ -82,9 +82,22 @@ export default {
 
     ExportFuncs.exportFcode();
   },
-  EXPORT_JPG: (): Promise<void> => exportAsImage('jpg'),
-  EXPORT_PNG: (): Promise<void> => exportAsImage('png'),
-  EXPORT_SVG: (): Promise<void> => exportAsSVG(),
+  // An empty canvas would only produce a blank file: say so instead, as FLUX task does
+  EXPORT_JPG: async (): Promise<void> => {
+    if (isCanvasEmpty()) return;
+
+    await exportAsImage('jpg');
+  },
+  EXPORT_PNG: async (): Promise<void> => {
+    if (isCanvasEmpty()) return;
+
+    await exportAsImage('png');
+  },
+  EXPORT_SVG: async (): Promise<void> => {
+    if (isCanvasEmpty()) return;
+
+    await exportAsSVG();
+  },
   EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
   FITS_TO_WINDOW: (): void => workareaManager.resetView(),
   FOLLOW_US: (): void => Dialog.showSocialMedia(),

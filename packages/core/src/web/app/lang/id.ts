@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: 'Semua File',
       clear_recent: 'Hapus Baru Dibuka',
       converting: 'Mengkonversi ke Gambar...',
+      export_bvg: 'Export BVG',
       fcode_files: 'Kode FLUX',
       import: 'Impor',
       jpg_files: 'JPG',

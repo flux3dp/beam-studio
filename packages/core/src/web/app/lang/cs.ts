@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: 'Všechny soubory',
       clear_recent: 'Vyčistit nedávno otevřené',
       converting: 'Konvertovat na Obrázek...',
+      export_bvg: 'Export BVG',
       fcode_files: 'FLUX kód',
       import: 'Importovat',
       jpg_files: 'JPG',

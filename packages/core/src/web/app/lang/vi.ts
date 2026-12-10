@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: 'Tất cả Tập tin',
       clear_recent: 'Xóa Mới Mở Gần Đây',
       converting: 'Đang chuyển đổi sang Hình ảnh...',
+      export_bvg: 'Export BVG',
       fcode_files: 'Mã FLUX',
       import: 'Nhập',
       jpg_files: 'JPG',

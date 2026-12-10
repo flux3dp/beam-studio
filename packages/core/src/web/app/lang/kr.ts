@@ -3444,6 +3444,7 @@ const lang: ILang = {
       all_files: '모든 파일',
       clear_recent: '최근 열린 항목 지우기',
       converting: '이미지로 변환 중...',
+      export_bvg: 'Export BVG',
       fcode_files: 'FLUX 코드',
       import: '가져오기',
       jpg_files: 'JPG',
