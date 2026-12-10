@@ -7,6 +7,7 @@ import type { Options } from 'jsbarcode';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
 import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
+import GeneratorDialog from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import {
   getRememberedSettings,
@@ -19,7 +20,6 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import Select from '@core/app/widgets/AntdSelect';
-import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -217,6 +217,46 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
     [tOptionPanel],
   );
 
+  const variableSettings = showVariableBlock && (
+    <div className={styles['variable-block']}>
+      <div className={styles.row}>
+        <div className={styles.label}>
+          {tOptionPanel.variable_text}
+          <QuestionCircleOutlined
+            className={styles.icon}
+            onClick={() => browser.open(tOptionPanel.variable_text_link)}
+          />
+        </div>
+        <Switch checked={isVTToggleOn} onChange={onToggleVTType} />
+      </div>
+      {isVTToggleOn && (
+        <div className={styles.row}>
+          <Select
+            className={styles.select}
+            onChange={(val) => setVtType(val)}
+            onKeyDown={(e) => e.stopPropagation()}
+            options={vtOptions}
+            popupMatchSelectWidth={false}
+            value={vtType}
+          />
+          {vtType !== VariableTextType.TIME && (
+            <div className={styles.offset}>
+              <div>{tOptionPanel.offset}</div>
+              <UnitInput
+                min={0}
+                onChange={(val) => {
+                  if (val) setVtOffset(val);
+                }}
+                precision={0}
+                value={vtOffset}
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   const renderContent = () =>
     tabKey === 'qrcode' ? (
       <QRCodeGenerator
@@ -234,6 +274,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
         sideLength={sideLength}
         tabSlot={tabSlot}
         text={text}
+        variableSettings={variableSettings}
       />
     ) : (
       <BarcodeGenerator
@@ -248,11 +289,12 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
         setText={setText}
         tabSlot={tabSlot}
         text={text}
+        variableSettings={variableSettings}
       />
     );
 
   return (
-    <DraggableModal
+    <GeneratorDialog
       disableMobileDrag
       footer={
         <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault} onReset={handleReset} />}>
@@ -266,50 +308,10 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
       onCancel={onClose}
       open
       title={tGenerators.code_generator}
-      width={840}
     >
       <ConfigProvider theme={{ components: { Segmented: { itemSelectedColor: '#1677ff' } } }}>
         {renderContent()}
       </ConfigProvider>
-      {showVariableBlock && (
-        <div className={styles['variable-block']}>
-          <div className={styles.row}>
-            <div className={styles.label}>
-              {tOptionPanel.variable_text}
-              <QuestionCircleOutlined
-                className={styles.icon}
-                onClick={() => browser.open(tOptionPanel.variable_text_link)}
-              />
-            </div>
-            <Switch checked={isVTToggleOn} onChange={onToggleVTType} />
-          </div>
-          {isVTToggleOn && (
-            <div className={styles.row}>
-              <Select
-                className={styles.select}
-                onChange={(val) => setVtType(val)}
-                onKeyDown={(e) => e.stopPropagation()}
-                options={vtOptions}
-                popupMatchSelectWidth={false}
-                value={vtType}
-              />
-              {vtType !== VariableTextType.TIME && (
-                <div className={styles.offset}>
-                  <div>{tOptionPanel.offset}</div>
-                  <UnitInput
-                    min={0}
-                    onChange={(val) => {
-                      if (val) setVtOffset(val);
-                    }}
-                    precision={0}
-                    value={vtOffset}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </DraggableModal>
+    </GeneratorDialog>
   );
 }

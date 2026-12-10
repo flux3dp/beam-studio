@@ -1,3 +1,5 @@
+import React from 'react';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import { SettingCategory, showSettingsModal } from '@core/app/components/settings';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
@@ -6,6 +8,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import i18n from '@core/helpers/i18n';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 
+import styles from '../index.module.scss';
 import { usePrintAndCutStore } from '../store';
 
 import { collectCanvasContents } from './collectContents';
@@ -24,10 +27,29 @@ export const startFreshRun = (): boolean => {
   const t = i18n.lang.print_and_cut;
 
   if (!useGlobalPreferenceStore.getState()['enable-uv-print-file']) {
+    const message = t.uv_print_file_disabled;
+    const settingName = i18n.lang.settings.enable_uv_print_file;
+    const nameStart = message.indexOf(settingName);
+    const before = message.slice(0, nameStart);
+    const after = message.slice(nameStart + settingName.length);
+    const opening = before.match(/["«「“„]\s*$/u)?.[0] ?? '';
+    const closing = after.match(/^\s*["»」”“]/u)?.[0] ?? '';
+
     alertCaller.popUp({
       buttonLabels: [i18n.lang.alert.cancel, t.open_preferences],
       callbacks: [() => {}, () => showSettingsModal(SettingCategory.EDITOR, 'set-enable-uv-print-file')],
-      message: t.uv_print_file_disabled,
+      message:
+        nameStart < 0
+          ? message
+          : [
+              before.slice(0, before.length - opening.length),
+              React.createElement(
+                'span',
+                { className: styles.settingName, key: 'setting' },
+                opening + settingName + closing,
+              ),
+              after.slice(closing.length),
+            ],
       primaryButtonIndex: 1,
     });
 

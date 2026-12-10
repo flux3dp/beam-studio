@@ -6,11 +6,12 @@ import type Konva from 'konva';
 import { Group, Image, Layer, Stage } from 'react-konva';
 import useImage from 'use-image';
 
+import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import useI18n from '@core/helpers/useI18n';
 
-import { COLORS, MM_PER_INCH, OVERLAY_BOTTOM, STAGE_PADDING, STROKE_PX, THUMB_PAD, THUMB_SIZE } from '../../constants';
+import { COLORS, MM_PER_INCH, STAGE_PADDING, STROKE_PX, THUMB_PAD } from '../../constants';
 import type { ViewMode } from '../../constants';
 import { computeImagePlacement, computePuzzleGeometry, drawShapeClipPath } from '../../geometry';
 import useContainerSize from '../../hooks/useContainerSize';
@@ -40,6 +41,7 @@ const Preview = ({
 }: PreviewProps): React.JSX.Element => {
   const { generators: tGenerators, puzzle_generator: t } = useI18n();
   const isMobile = useIsMobile();
+  const thumbSize = isMobile ? 40 : 44; // inner artwork, inside a 2px border
   const isInch = useStorageStore((s) => s.isInch);
   const { containerRef, size: stageSize } = useContainerSize();
 
@@ -110,7 +112,7 @@ const Preview = ({
         stageSize.width,
         stageSize.height,
         STAGE_PADDING,
-        OVERLAY_BOTTOM,
+        STAGE_PADDING,
         geometry,
         state.border.enabled,
       ),
@@ -182,10 +184,10 @@ const Preview = ({
   const thumbConfigs = useMemo(
     () =>
       (['design', 'exploded'] as const).map((mode) => ({
-        layout: computeViewLayout(mode, THUMB_SIZE, THUMB_SIZE, THUMB_PAD, THUMB_PAD, geometry, state.border.enabled),
+        layout: computeViewLayout(mode, thumbSize, thumbSize, THUMB_PAD, THUMB_PAD, geometry, state.border.enabled),
         mode,
       })),
-    [geometry, state.border.enabled],
+    [geometry, state.border.enabled, thumbSize],
   );
 
   // Legend (exploded mode only)
@@ -202,24 +204,12 @@ const Preview = ({
 
   // Dimension display
   const dimensionText = isInch
-    ? `${(dimensions.width / MM_PER_INCH).toFixed(2)}in × ${(dimensions.height / MM_PER_INCH).toFixed(2)}in`
-    : `${dimensions.width}mm × ${dimensions.height}mm`;
+    ? `${(dimensions.width / MM_PER_INCH).toFixed(2)} × ${(dimensions.height / MM_PER_INCH).toFixed(2)}\u00A0in`
+    : `${dimensions.width} × ${dimensions.height}\u00A0mm`;
 
   return (
     <div className={classNames(styles['preview-area'], { [styles.mobile]: isMobile })}>
-      <div className={styles['preview-info']}>
-        <div className={styles['preview-header']}>{dimensionText}</div>
-        {legendEntries.length > 0 && (
-          <div className={styles['color-legend']}>
-            {legendEntries.map((entry) => (
-              <div className={styles['legend-entry']} key={entry.color}>
-                <span className={styles['legend-swatch']} style={{ backgroundColor: entry.color }} />
-                <span>{entry.label}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <PreviewHeading>{dimensionText}</PreviewHeading>
 
       <div className={styles['preview-canvas']} ref={containerRef}>
         <Stage height={stageSize.height} width={stageSize.width}>
@@ -232,27 +222,36 @@ const Preview = ({
             {renderScene(viewMode, colors, viewLayout)}
           </Layer>
         </Stage>
-
-        <div className={styles['view-mode-overlay']}>
-          {thumbConfigs.map(({ layout: thumbLayout, mode }) => (
-            <Tooltip
-              key={mode}
-              title={mode === 'design' ? tGenerators.general.design_preview : tGenerators.general.exploded_view}
+      </div>
+      <div className={styles['view-mode-overlay']}>
+        {thumbConfigs.map(({ layout: thumbLayout, mode }) => (
+          <Tooltip
+            key={mode}
+            title={mode === 'design' ? tGenerators.general.design_preview : tGenerators.general.exploded_view}
+          >
+            <div
+              className={classNames(styles['view-mode-btn'], { [styles.active]: viewMode === mode })}
+              onClick={() => onViewModeChange(mode)}
             >
-              <div
-                className={classNames(styles['view-mode-btn'], { [styles.active]: viewMode === mode })}
-                onClick={() => onViewModeChange(mode)}
-              >
-                <Stage height={THUMB_SIZE} listening={false} width={THUMB_SIZE}>
-                  <Layer scaleX={thumbLayout.scale} scaleY={thumbLayout.scale} x={THUMB_SIZE / 2} y={THUMB_SIZE / 2}>
-                    {renderScene(mode, COLORS[mode], thumbLayout)}
-                  </Layer>
-                </Stage>
-              </div>
-            </Tooltip>
+              <Stage height={thumbSize} listening={false} width={thumbSize}>
+                <Layer scaleX={thumbLayout.scale} scaleY={thumbLayout.scale} x={thumbSize / 2} y={thumbSize / 2}>
+                  {renderScene(mode, COLORS[mode], thumbLayout)}
+                </Layer>
+              </Stage>
+            </div>
+          </Tooltip>
+        ))}
+      </div>
+      {legendEntries.length > 0 && (
+        <div className={styles['color-legend']}>
+          {legendEntries.map((entry) => (
+            <div className={styles['legend-entry']} key={entry.color}>
+              <span className={styles['legend-swatch']} style={{ backgroundColor: entry.color }} />
+              <span>{entry.label}</span>
+            </div>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 };

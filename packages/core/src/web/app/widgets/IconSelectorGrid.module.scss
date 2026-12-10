@@ -1,28 +1,10 @@
 @use '@core/styles/variables' as variables;
-@use '@core/styles/mixins' as mixins;
 
 .grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  max-height: 150px;
-  overflow-y: auto;
   padding: 8px;
-
-  @include mixins.is-mobile {
-    max-height: unset;
-    overflow-y: unset;
-  }
-
-  &::-webkit-scrollbar {
-    width: 4px;
-    margin-right: 4px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
-    border-radius: 2px;
-  }
 }
 
 .item {

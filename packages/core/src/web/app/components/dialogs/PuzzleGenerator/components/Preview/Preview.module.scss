@@ -1,83 +1,34 @@
+@use '@core/app/components/Generators/generator' as generator;
 @use '@core/styles/variables' as variables;
 
 .preview-area {
-  flex: 1 1 auto;
-  min-width: 300px;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #d9d9d9;
-  border-radius: 8px;
-  background-color: #fafafa;
-  position: relative;
-  overflow: hidden;
-
-  &.mobile {
-    min-height: 250px;
-    order: -1; // Show preview first on mobile
-    overflow-y: auto;
-  }
+  @include generator.preview;
 }
-
-.preview-info {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 10;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 4px 8px;
-  border-radius: 4px;
-  border: 1px solid #e8e8e8;
-}
-
-.preview-header {
-  font-size: 12px;
-  color: #666;
-}
-
 .color-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 4px;
+  @include generator.legend;
 }
-
 .legend-entry {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: variables.$tertiary-gray;
+  gap: 4px;
 }
-
 .legend-swatch {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 2px;
-  flex-shrink: 0;
+  flex: none;
 }
-
 .preview-canvas {
-  flex: 1;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  overflow: hidden;
+  @include generator.artwork(0); // The measured Stage fits the artwork with its own 12px padding.
 }
-
 .view-mode-overlay {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 12px;
-  z-index: 10;
+  @include generator.modes;
 }
 
 .view-mode-btn {
-  width: 80px;
-  height: 80px;
+  width: 48px;
+  height: 48px;
   border: 2px solid #d9d9d9;
   border-radius: 8px;
   cursor: pointer;
@@ -91,12 +42,16 @@
   align-items: center;
   justify-content: center;
 
+  @media (max-width: 600px) {
+    width: 44px;
+    height: 44px;
+  }
+
   &:hover {
     border-color: #40a9ff;
   }
 
   &.active {
-    border-color: #1890ff;
-    box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+    border-color: variables.$primary-blue;
   }
 }

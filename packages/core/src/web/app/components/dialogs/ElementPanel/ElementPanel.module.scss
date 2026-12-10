@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+@use '@core/app/components/Generators/drawer-header' as drawer;
 $header-margin: 12px;
 $icon-button-width: 32px;
 
@@ -114,7 +116,13 @@ $icon-button-width: 32px;
 
   // Overwrite antd padding
   .drawer-header {
-    padding: 12px 18px;
+    padding: 0;
+    border-bottom: 0;
+
+    :global(.ant-drawer-header-title),
+    :global(.ant-drawer-title) {
+      min-width: 0;
+    }
   }
   .drawer-body {
     padding: 0;
@@ -122,34 +130,37 @@ $icon-button-width: 32px;
   }
 
   .header {
-    display: flex;
-    align-items: center;
+    @include drawer.toolbar;
+    border-bottom: 1px solid variables.$panelBorderColor;
 
     .back-button,
     .title {
-      margin-right: auto;
+      margin-inline-end: auto;
+    }
+
+    .title {
+      @include drawer.title;
+      margin-inline-end: auto;
     }
 
     .select {
       width: 130px;
-      margin-right: 8px;
+      min-width: 0;
     }
 
     .search-bar {
       position: relative;
-      margin-left: 4px;
+      min-width: 0;
       flex: 1;
     }
 
-    &.hide-search {
-      .search-bar {
-        flex: unset;
-      }
+    &.hide-search .search-bar {
+      flex: 0 0 32px;
     }
 
-    .close-button {
-      flex-shrink: 0;
-      margin-left: 8px;
+    .close-button,
+    .search-button {
+      @include drawer.tool;
     }
   }
 
@@ -160,21 +171,5 @@ $icon-button-width: 32px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .handle {
-    width: 20px;
-    height: 48px;
-    position: absolute;
-    left: 100%;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    border-radius: 0 12px 12px 0;
-    border: 1px solid #d9d9d9;
-    border-left-width: 0;
-    box-shadow: 0px 2px 0px 0px rgba(0, 0, 0, 0.016);
-    background: #ffffff;
-    cursor: pointer;
   }
 }

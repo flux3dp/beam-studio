@@ -8,14 +8,18 @@
 
 .label {
   font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  color: variables.$primary-gray;
 }
 
 .hint {
   font-size: 12px;
-  color: variables.$secondary-gray;
+  color: variables.$tertiary-gray;
+  line-height: 16px;
 }
 
 .error {
   font-size: 12px;
-  color: variables.$status-critical;
+  color: #a8071a;
 }

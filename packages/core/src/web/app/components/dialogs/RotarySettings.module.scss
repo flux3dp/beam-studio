@@ -1,13 +1,13 @@
 @use '@core/styles/variables' as variables;
 
 .container {
-  margin: 28px 0 0;
+  margin: 16px 0 0;
   .table {
     display: grid;
     grid-template-columns: auto 1fr;
     grid-auto-rows: minmax(22px, auto);
     column-gap: 12px;
-    row-gap: 20px;
+    row-gap: 16px;
     align-items: center;
 
     .seg {
@@ -23,10 +23,10 @@
       gap: 8px;
     }
 
-    // sits 4 px under the Type row (cancels most of the 20 px row gap)
+    // sits 4 px under the Type row (cancels most of the 16 px row gap)
     .hint {
       grid-column: 1 / 3;
-      margin-top: -16px;
+      margin-top: -12px;
       color: variables.$tertiary-gray;
     }
 

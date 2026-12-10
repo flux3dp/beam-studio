@@ -1,95 +1,91 @@
+@use '@core/app/components/Generators/generator' as generator;
+
 .controller {
-  flex: 1;
-  padding: 20px 20px 0;
-  overflow-y: auto;
-  @media screen and (max-width: 600px) {
-    padding: 12px 12px 0;
+  min-width: 0;
+}
+
+.workarea {
+  @include generator.workarea;
+  margin-bottom: 24px;
+}
+
+.form {
+  width: 100%;
+  min-width: 0;
+  max-width: 400px;
+
+  :global(.ant-form-item) {
+    min-width: 0;
+    margin: 0 0 12px;
+  }
+  :global(.ant-form-item-label) {
+    padding: 0 0 4px;
+    white-space: normal;
+    > label {
+      @include generator.label;
+      height: auto;
+    }
+  }
+  :global(.ant-input-number-group-addon) {
+    padding-inline: 4px;
+  }
+  .number-input {
+    width: 100%;
+    min-width: 0;
   }
 
-  .workarea {
-    color: #7c7c7c;
-    font-size: 14px;
-    margin-left: 10px;
-    margin-bottom: 16px;
+  .toggle :global(.ant-form-item-row) {
+    flex-direction: row;
+    @include generator.switch-row;
+    :global(.ant-form-item-control) {
+      flex: none;
+      width: auto;
+    }
+    :global(.ant-form-item-label) {
+      flex: 1;
+      padding: 0;
+      text-align: start;
+    }
+  }
+
+  .dimensionsGroup {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 8px;
+    margin-bottom: 24px;
+
+    > :global(.ant-form-item),
+    :global(.ant-form-item-row) {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      margin: 0;
+    }
+
+    @media (max-width: 600px) {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+
+      > :global(.ant-form-item),
+      :global(.ant-form-item-row) {
+        display: block;
+      }
+    }
+  }
+
+  .teethLengthControls {
     display: flex;
     align-items: center;
-    column-gap: 8px;
-    @media screen and (max-width: 600px) {
-      margin-left: 0;
-    }
-    .icon {
-      font-size: 16px;
-    }
-  }
-
-  .form {
-    width: 400px;
-    @media screen and (max-width: 600px) {
-      width: 100%;
-      // Force horizontal layout for all screen sizes
-      // Override Ant Design's responsive flex: 0 0 100% at 576px breakpoint
-      :global(.ant-form-item) {
-        flex-flow: row wrap;
-        margin-bottom: 16px;
-        :global(.ant-form-item-label) {
-          flex: 0 0 100px !important;
-          padding: 0;
-          text-align: end;
-          > label {
-            font-size: 13px;
-          }
-          ::after {
-            visibility: visible;
-          }
-        }
-        :global(.ant-form-item-control) {
-          flex: 1 1 0 !important;
-          min-width: 0;
-        }
-      }
-    }
-    // Extra small screens - even narrower labels
-    @media screen and (max-width: 400px) {
-      :global(.ant-form-item) {
-        :global(.ant-form-item-label) {
-          flex: 0 0 70px !important;
-          > label {
-            font-size: 12px;
-          }
-        }
-      }
-    }
-
-    .number-input {
-      width: 100%;
-    }
-
-    .teeth-length {
-      :global(.ant-form-item-control-input-content) {
-        display: flex;
-        justify-content: space-between;
-        gap: 8px;
-        @media screen and (max-width: 600px) {
-          flex-direction: column;
-        }
-        > div {
-          width: 100%;
-        }
-      }
-    }
-
-    :global(.ant-form-item) {
-      &.small-margin {
-        margin-bottom: 8px;
-      }
-      &.no-margin {
-        margin-bottom: 0;
-      }
+    gap: 8px;
+    > div {
+      min-width: 0;
+      flex: 1;
+      margin: 0;
     }
   }
 }
 
-// sheet thickness custom dropdown
 .divider {
   margin: 8px 0;
 }

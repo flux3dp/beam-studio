@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import classNames from 'classnames';
 
@@ -16,6 +16,12 @@ interface SectionTabsProps {
 /** Tabs over the drawer's sections. Arrow keys, Home and End move between them and select. */
 const SectionTabs = ({ activeKey, items, label, onChange }: SectionTabsProps): React.JSX.Element => {
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    listRef.current
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeKey]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const index = items.findIndex(({ key }) => key === activeKey);
@@ -52,7 +58,8 @@ const SectionTabs = ({ activeKey, items, label, onChange }: SectionTabsProps): R
           tabIndex={key === activeKey ? 0 : -1}
           type="button"
         >
-          {tabLabel}
+          <span>{tabLabel}</span>
+          <span aria-hidden="true">{tabLabel}</span>
         </button>
       ))}
     </div>

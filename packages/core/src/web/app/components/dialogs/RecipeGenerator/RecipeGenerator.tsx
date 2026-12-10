@@ -5,10 +5,10 @@ import { Alert, Button } from 'antd';
 import { match, P } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
-import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
 
 import CoasterFields from './components/CoasterFields';
@@ -132,11 +132,10 @@ const RecipeGenerator = <R extends RecipeId>({ onClose, recipe }: RecipeGenerato
   };
 
   return (
-    <DraggableModal
+    <GeneratorDialog
       afterOpenChange={(open) => {
         if (open) focusFirstField(containerRef.current);
       }}
-      classNames={{ content: styles.modal }}
       closable={!isImporting}
       footer={
         <GeneratorFooter
@@ -159,50 +158,52 @@ const RecipeGenerator = <R extends RecipeId>({ onClose, recipe }: RecipeGenerato
       onCancel={requestClose}
       open
       title={title}
-      width={760}
     >
-      <div className={styles.container} data-recipe-generator={recipe} ref={containerRef}>
-        <Preview
-          build={result?.build ?? null}
-          dimensions={dimensions}
-          isStale={result !== null && result.revision !== revision && stage === null}
-          status={status}
-          subject={title}
-        />
-        <div className={styles.fields}>
-          {recipe === 'coaster' ? <CoasterFields /> : <NameplateFields />}
-          {exceedsWorkArea && (
-            <div className={styles.error} role="alert">
-              {t.errors.exceeds_work_area}
-            </div>
-          )}
-          {buildFailed && (
-            <Alert
-              action={
-                <Button onClick={retry} size="small">
-                  {t.retry}
-                </Button>
-              }
-              message={t.errors.build_failed}
-              showIcon
-              type="error"
-            />
-          )}
-          {importState === 'failed' && (
-            <Alert
-              action={
-                <Button onClick={handleImport} size="small">
-                  {t.retry}
-                </Button>
-              }
-              message={t.errors.import_failed}
-              showIcon
-              type="error"
-            />
-          )}
-        </div>
-      </div>
-    </DraggableModal>
+      <GeneratorWorkspace
+        data-recipe-generator={recipe}
+        preview={
+          <Preview
+            build={result?.build ?? null}
+            dimensions={dimensions}
+            isStale={result !== null && result.revision !== revision && stage === null}
+            status={status}
+            subject={title}
+          />
+        }
+        ref={containerRef}
+      >
+        {recipe === 'coaster' ? <CoasterFields /> : <NameplateFields />}
+        {exceedsWorkArea && (
+          <div className={styles.error} role="alert">
+            {t.errors.exceeds_work_area}
+          </div>
+        )}
+        {buildFailed && (
+          <Alert
+            action={
+              <Button onClick={retry} size="small">
+                {t.retry}
+              </Button>
+            }
+            message={t.errors.build_failed}
+            showIcon
+            type="error"
+          />
+        )}
+        {importState === 'failed' && (
+          <Alert
+            action={
+              <Button onClick={handleImport} size="small">
+                {t.retry}
+              </Button>
+            }
+            message={t.errors.import_failed}
+            showIcon
+            type="error"
+          />
+        )}
+      </GeneratorWorkspace>
+    </GeneratorDialog>
   );
 };
 

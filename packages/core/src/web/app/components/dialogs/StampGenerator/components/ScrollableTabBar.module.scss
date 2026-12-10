@@ -1,0 +1,36 @@
+.bar {
+  position: relative;
+  min-width: 0;
+  flex: none;
+
+  &::before,
+  &::after {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    width: 16px;
+    pointer-events: none;
+  }
+  &[data-start='true']::before {
+    content: '';
+    inset-inline-start: 0;
+    background: linear-gradient(to right, white, transparent);
+  }
+  &[data-end='true']::after {
+    content: '';
+    inset-inline-end: 0;
+    background: linear-gradient(to left, white, transparent);
+  }
+}
+
+.scroller {
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  :global(.ant-tabs-nav) {
+    width: max-content;
+    min-width: 100%;
+    min-height: 40px;
+    margin: 0;
+  }
+}

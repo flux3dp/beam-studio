@@ -1,12 +1,5 @@
+@use '@core/app/components/Generators/generator' as generator;
 @use './mixins' as mixins;
-
-.layout {
-  @include mixins.layout;
-}
-
-.form {
-  @include mixins.form;
-}
 
 .field {
   @include mixins.field;
@@ -20,42 +13,14 @@
   @include mixins.input;
 }
 
-.preview-column {
-  flex: 0 1 380px;
-  min-width: 0;
-
-  @media screen and (max-width: 600px) {
-    flex: 1 1 auto;
-  }
-}
-
-.artwork-size {
-  min-height: 20px;
-  color: rgba(0, 0, 0, 0.65);
-}
-
 .preview {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #f8f8f8;
-  border-radius: 8px;
-  border: 1px solid rgba(5, 5, 5, 0.06);
-  height: 380px;
-  overflow: hidden;
-
-  @media screen and (max-width: 600px) {
-    height: 200px;
-  }
+  @include generator.preview;
 }
-
+.toggle {
+  @include generator.switch-row;
+}
 .control {
-  width: 160px;
-
-  @media screen and (max-width: 600px) {
-    width: 120px;
-  }
+  width: 100%;
 }
 
 .check-text-option {

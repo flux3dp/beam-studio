@@ -1,0 +1,35 @@
+@mixin toolbar {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 20px;
+  gap: 8px;
+  box-sizing: border-box;
+}
+
+@mixin title {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+@mixin tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  line-height: 1;
+  box-shadow: none;
+
+  svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+}

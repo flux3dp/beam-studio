@@ -138,15 +138,17 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
 
   return (
     <div className={classNames(styles.container, className)} id="barcode-container">
-      <div className={styles['zoom-wrap']} style={{ transform: `scale(${zoom / 100})` }}>
-        {value ? (
-          <>
-            {renderBarcodeElement()}
-            <span className={errorClasses}>{error}</span>
-          </>
-        ) : (
-          <div className={styles.placeholder}>{tGlobal.preview}</div>
-        )}
+      <div className={styles.artwork}>
+        <div className={styles['zoom-wrap']} style={{ transform: `scale(${zoom / 100})` }}>
+          {value ? (
+            <>
+              {renderBarcodeElement()}
+              <span className={errorClasses}>{error}</span>
+            </>
+          ) : (
+            <div className={styles.placeholder}>{tGlobal.preview}</div>
+          )}
+        </div>
       </div>
       <ZoomToolbar
         onFit={() => setZoom(100)}

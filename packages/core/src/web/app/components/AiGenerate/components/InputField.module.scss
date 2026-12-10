@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use '../shared-variables' as *;
 
 .wrapper {
@@ -23,10 +24,13 @@
 }
 
 .textarea {
+  color: variables.$primary-gray;
   font-size: 14px;
+  line-height: 22px;
 
   &::placeholder {
     color: $text-placeholder;
+    opacity: 1;
   }
 }
 

@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
 
 import { Button } from 'antd';
-import classNames from 'classnames';
 
+import GeneratorDialog, { GeneratorWorkspace, PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { isSameSettings } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import { DEFAULT_EXPORT_OPTIONS, getInitialBoxData, useBoxgenStore } from '@core/app/stores/boxgenStore';
-import { useIsMobile } from '@core/app/stores/screenStore';
-import DraggableModal from '@core/app/widgets/DraggableModal';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import useI18n from '@core/helpers/useI18n';
 
@@ -24,7 +22,6 @@ interface Props {
 
 const Boxgen = ({ onClose }: Props): React.JSX.Element => {
   const lang = useI18n();
-  const isMobile = useIsMobile();
   const [isModalReady, setIsModalReady] = useState(false);
   const boxData = useBoxgenStore((state) => state.boxData);
   const exportOptions = useBoxgenStore((state) => state.exportOptions);
@@ -49,7 +46,7 @@ const Boxgen = ({ onClose }: Props): React.JSX.Element => {
   }, []);
 
   return (
-    <DraggableModal
+    <GeneratorDialog
       footer={
         <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault} onReset={handleReset} />}>
           <Button onClick={onClose}>{lang.global.cancel}</Button>
@@ -60,17 +57,19 @@ const Boxgen = ({ onClose }: Props): React.JSX.Element => {
       onCancel={onClose}
       open
       title={lang.generators.box_generator}
-      width={isMobile ? 'calc(100vw - 32px)' : 'min(1000px, calc(100vw - 32px))'}
-      wrapClassName={styles['modal-wrap']}
     >
-      <div className={classNames(styles.container, { [styles.mobile]: isMobile })}>
-        <div className={styles.controls}>
-          <BoxSelector />
-          <Controller key={controllerKey} />
-        </div>
-        <div className={styles.canvas}>{isModalReady && <BoxCanvas />}</div>
-      </div>
-    </DraggableModal>
+      <GeneratorWorkspace
+        preview={
+          <div className={styles.canvas}>
+            <PreviewHeading />
+            {isModalReady && <BoxCanvas />}
+          </div>
+        }
+      >
+        <BoxSelector />
+        <Controller key={controllerKey} />
+      </GeneratorWorkspace>
+    </GeneratorDialog>
   );
 };
 

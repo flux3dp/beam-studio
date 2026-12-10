@@ -1,3 +1,4 @@
+@use '@core/app/components/Generators/generator' as generator;
 @use '@core/styles/variables' as variables;
 
 .property-row {
@@ -7,18 +8,14 @@
 }
 
 .property-label {
-  font-size: 13px;
-  color: #333;
+  @include generator.label;
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
 .toggle-row {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
-  gap: 4px;
+  @include generator.switch-row;
 
   .property-label {
     flex: 1;
@@ -27,16 +24,15 @@
 
 .select-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
 
   .property-label {
     flex-shrink: 0;
   }
 
   :global(.ant-select) {
-    width: 120px;
+    width: 100%;
   }
 }
 
@@ -63,16 +59,19 @@
 .slider-property {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  padding-bottom: 4px;
 
   .slider-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .slider-input-group {
+    > div {
+      flex: 1;
+      min-width: 0;
+    }
     display: flex;
     align-items: center;
     gap: 4px;
@@ -100,28 +99,24 @@
   }
 
   .number-input {
-    width: 120px;
+    width: 100%;
   }
 
   .slider {
-    margin: 11px 12px;
+    height: 16px;
+    margin: 4px 8px;
   }
 }
 
 // Group/Accordion styles
 .property-group {
-  border: 1px solid #e8e8e8;
-  border-radius: 6px;
-  overflow: hidden;
-  margin-bottom: 4px;
+  @include generator.card;
 }
 
 .group-header {
-  display: flex;
+  @include generator.card-header;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  background: #fafafa;
   cursor: pointer;
   transition: background-color 0.2s;
 
@@ -138,11 +133,8 @@
 }
 
 .group-content {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border-top: 1px solid #e8e8e8;
+  @include generator.card-body;
+  border-top: 1px solid variables.$panelBorderColor;
 }
 
 // Image upload area

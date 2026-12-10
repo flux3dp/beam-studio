@@ -1,11 +1,11 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 import { Button } from 'antd';
-import classNames from 'classnames';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import {
   getRememberedSettings,
@@ -14,8 +14,6 @@ import {
 } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import alertConstants from '@core/app/constants/alert-constants';
-import { useIsMobile } from '@core/app/stores/screenStore';
-import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
 
 import OptionsPanel from './components/OptionsPanel';
@@ -35,7 +33,6 @@ interface PuzzleGeneratorProps {
 
 const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element => {
   const { generators: tGenerators, global: tGlobal, puzzle_generator: t } = useI18n();
-  const isMobile = useIsMobile();
 
   const defaultType = getDefaultPuzzleType();
   // the settings of the last import in this tab, if its puzzle type still exists, in the initial view
@@ -130,7 +127,7 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
   }, [state, currentTypeConfig, onClose, t]);
 
   return (
-    <DraggableModal
+    <GeneratorDialog
       footer={
         <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || isExporting} onReset={handleReset} />}>
           <Button disabled={isExporting} onClick={onClose}>
@@ -141,41 +138,46 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
           </Button>
         </GeneratorFooter>
       }
+      large
       maskClosable={false}
       onCancel={onClose}
       open
       title={tGenerators.puzzle_generator}
-      wrapClassName={styles['modal-wrap']}
     >
-      <div className={classNames(styles.container, { [styles.mobile]: isMobile })}>
-        <TypeSelector currentTypeId={state.typeId} onTypeChange={handleTypeChange} puzzleTypes={PUZZLE_TYPES} />
-        <ErrorBoundary
-          fallbackRender={({ error }) => (
-            <div className={styles['preview-error']}>
-              <p>Preview failed to render. Try adjusting parameters.</p>
-              <pre>{error.message}</pre>
-            </div>
-          )}
-        >
-          <Preview
-            dimensions={puzzleDimensions}
-            onGeometryComputed={(geo) => {
-              geometryRef.current = geo;
-            }}
-            onViewModeChange={handleViewModeChange}
-            state={state}
-            typeConfig={currentTypeConfig}
-            viewMode={state.viewMode}
-          />
-        </ErrorBoundary>
+      <GeneratorWorkspace
+        preview={
+          <ErrorBoundary
+            fallbackRender={({ error }) => (
+              <div className={styles['preview-error']}>
+                <p>Preview failed to render. Try adjusting parameters.</p>
+                <pre>{error.message}</pre>
+              </div>
+            )}
+          >
+            <Preview
+              dimensions={puzzleDimensions}
+              onGeometryComputed={(geo) => {
+                geometryRef.current = geo;
+              }}
+              onViewModeChange={handleViewModeChange}
+              state={state}
+              typeConfig={currentTypeConfig}
+              viewMode={state.viewMode}
+            />
+          </ErrorBoundary>
+        }
+        templates={
+          <TypeSelector currentTypeId={state.typeId} onTypeChange={handleTypeChange} puzzleTypes={PUZZLE_TYPES} />
+        }
+      >
         <OptionsPanel
           onNestedStateChange={handleNestedStateChange}
           onStateChange={handleStateChange}
           state={state}
           typeConfig={currentTypeConfig}
         />
-      </div>
-    </DraggableModal>
+      </GeneratorWorkspace>
+    </GeneratorDialog>
   );
 };
 

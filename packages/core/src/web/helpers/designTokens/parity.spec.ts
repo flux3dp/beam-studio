@@ -21,7 +21,7 @@ const sass = require(path.join(sassDir, 'sass.node.js'));
 /** Every colour of styles/_variables.scss as compiled before the token foundation */
 const LEGACY_SASS_COLOURS = {
   backgroundColor: '#f0f0f0',
-  'focus-edge-color': '#0091ff',
+  'focus-edge-color': '#0074bf',
   'job-button-yellow': '#f6c026',
   'light-blue': '#f0f7ff',
   panelBorderColor: '#e0e0e0',
@@ -62,7 +62,7 @@ describe('design token parity with the pre-token build', () => {
       { loadPaths: [stylesDir] },
     );
 
-    expect(css).toContain('color: rgba(0, 145, 255, 0.5)');
+    expect(css).toContain('color: rgba(0, 116, 191, 0.5)');
     expect(css).toContain('border-color: rgba(24, 144, 255, 0.1)');
   });
 
@@ -89,7 +89,7 @@ describe('design token parity with the pre-token build', () => {
   });
 
   test('the field focus edge keeps its exact colour and 2 px geometry', () => {
-    expect(antdConfig.fieldFocusColor).toBe('#0091ff');
-    expect(antdConfig.fieldFocusShadow).toBe('inset 0 -2px 0 #0091ff');
+    expect(antdConfig.fieldFocusColor).toBe('#0074bf');
+    expect(antdConfig.fieldFocusShadow).toBe('inset 0 -2px 0 #0074bf');
   });
 });

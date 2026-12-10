@@ -1,0 +1,198 @@
+@use '@core/styles/variables' as variables;
+
+.dialog {
+  --dialog-width: min(840px, calc(100vw - 64px));
+  --workspace-height: 480px;
+  --settings-width: 320px;
+  --inset: 24px;
+  --close-size: 32px;
+  width: var(--dialog-width) !important;
+  max-width: var(--dialog-width);
+  padding: 0;
+
+  &.large {
+    --dialog-width: min(1280px, calc(100vw - 64px));
+    --workspace-height: min(716px, calc(100dvh - 152px));
+    --settings-width: 280px;
+  }
+
+  @media (max-width: 800px) {
+    &,
+    &.large {
+      --dialog-width: calc(100vw - 32px);
+      --inset: 16px;
+      --settings-width: 280px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    &,
+    &.large {
+      --dialog-width: calc(100vw - 16px);
+      --close-size: 44px;
+    }
+  }
+
+  > div > :global(.react-draggable) {
+    left: 50%;
+    width: var(--dialog-width);
+    max-width: var(--dialog-width);
+    min-width: 0 !important;
+    @media (max-width: 600px) {
+      top: var(--viewport-center-offset, 0px);
+    }
+  }
+
+  :global(.react-draggable) > :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    max-height: calc(100dvh - 32px);
+    border-radius: 8px;
+    @media (max-width: 600px) {
+      height: calc(var(--visible-height, 100dvh) - 32px);
+    }
+  }
+
+  :global(.ant-modal-header) {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin: 0;
+    padding: 12px calc(var(--inset) + var(--close-size) + 12px) 12px var(--inset);
+    @media (max-width: 600px) {
+      padding-block: 6px;
+    }
+  }
+
+  :global(.ant-modal-title) {
+    width: 100%;
+    color: variables.$primary-gray;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.ant-modal-close) {
+    inset-block-start: 12px;
+    inset-inline-end: var(--inset);
+    width: var(--close-size);
+    height: var(--close-size);
+    @media (max-width: 600px) {
+      inset-block-start: 6px;
+    }
+  }
+
+  :global(.react-draggable) :global(.ant-modal-body) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: var(--workspace-height);
+    padding-inline: var(--inset);
+    @media (max-width: 600px) {
+      flex: 1;
+      height: auto;
+      max-height: none;
+      overflow-y: auto;
+    }
+  }
+
+  :global(.ant-modal-footer) {
+    flex: none;
+    margin: 0;
+    padding: 12px var(--inset) 20px;
+    @media (max-width: 600px) {
+      padding-bottom: 16px;
+    }
+  }
+}
+
+.body {
+  display: contents;
+}
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.tabs {
+  flex: none;
+  margin-bottom: 8px;
+}
+
+.columns {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) var(--settings-width, 320px);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+.catalog {
+  grid-template-columns: 168px minmax(0, 1fr) var(--settings-width, 280px);
+  @media (width < 1060px) {
+    grid-template-columns: minmax(0, 1fr) var(--settings-width, 280px);
+    grid-template-rows: 64px minmax(0, 1fr);
+    row-gap: 8px;
+  }
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 12px;
+
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .workspace {
+    height: auto;
+    flex: none;
+  }
+  .columns {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .catalog {
+    row-gap: 8px;
+  }
+  .settings {
+    overflow: visible;
+  }
+}
+
+.heading {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 28px;
+  padding: 12px 12px 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.size {
+  margin-inline-start: auto;
+  color: variables.$tertiary-gray;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}

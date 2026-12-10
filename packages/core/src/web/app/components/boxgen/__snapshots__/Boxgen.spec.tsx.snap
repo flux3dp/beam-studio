@@ -12,25 +12,44 @@ exports[`test Boxgen should render correctly 1`] = `
     </div>
     <div>
       <div
-        class="container"
+        class="body"
       >
         <div
-          class="controls"
+          class="workspace"
         >
           <div
-            data-testid="mock-box-selector"
+            class="columns"
           >
-            mock-box-selector
-          </div>
-          <div
-            data-testid="mock-box-controller"
-          >
-            mock-box-controller
+            <div
+              class="canvas"
+            >
+              <div
+                class="heading"
+              >
+                <span>
+                  Design Preview
+                </span>
+                <span
+                  class="size"
+                />
+              </div>
+            </div>
+            <div
+              class="settings"
+            >
+              <div
+                data-testid="mock-box-selector"
+              >
+                mock-box-selector
+              </div>
+              <div
+                data-testid="mock-box-controller"
+              >
+                mock-box-controller
+              </div>
+            </div>
           </div>
         </div>
-        <div
-          class="canvas"
-        />
       </div>
     </div>
     <div>

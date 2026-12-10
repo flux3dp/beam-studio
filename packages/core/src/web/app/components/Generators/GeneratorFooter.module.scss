@@ -2,12 +2,39 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+
+  button {
+    min-height: 32px;
+    height: auto;
+    max-width: 100%;
+    padding: 4px 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 20px;
+  }
 }
 
 .actions {
   display: flex;
   gap: 8px;
-  margin-left: auto;
+  max-width: 100%;
+  margin-inline-start: auto;
+
+  > button + button {
+    margin-inline-start: 0 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer button {
+    min-height: 44px;
+  }
+  .actions {
+    flex: 1 0 100%;
+    button {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
 }

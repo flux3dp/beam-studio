@@ -39,20 +39,27 @@ $messages-area-bg: #daedff;
   min-height: 0;
   overflow: hidden;
 
-  &::before {
-    // Block rounded corners in the top of iframe
+  &::before,
+  &::after {
     content: ' ';
     position: absolute;
-    width: 100%;
-    height: 16px;
+    inset-block-start: 0;
+    width: 8px;
+    height: 8px;
     background: variables.$primary-blue;
-    z-index: 1;
     pointer-events: none;
+  }
+  &::before {
+    left: 0;
+  }
+  &::after {
+    right: 0;
   }
 }
 
 .chat-iframe {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 0;
   border: none;
@@ -68,17 +75,16 @@ $messages-area-bg: #daedff;
   justify-content: center;
   flex: 0 0 auto;
   background: #e9eff4;
-  border: 0.5px solid variables.$primary-blue;
-  border-width: 0 0.5px 0.5px 0.5px;
+  box-shadow: inset 0 1px variables.$panelBorderColor;
   width: 100%;
   height: auto;
-  min-height: 20px;
-  padding: 2px 12px;
+  min-height: 24px;
+  padding: 4px 12px;
   box-sizing: border-box;
 
   @media (prefers-color-scheme: dark) {
     background: #1c2028;
-    border-width: 0 0.5px;
+    box-shadow: inset 0 1px #29292d;
   }
 }
 
@@ -152,14 +158,12 @@ $messages-area-bg: #daedff;
       background: #202023;
     }
 
-    .chat-viewport::before {
+    .chat-viewport::before,
+    .chat-viewport::after {
       background: #f6f9fb;
-      border: 1px solid #e4e6ea;
-      border-bottom: 0;
 
       @media (prefers-color-scheme: dark) {
         background: #202023;
-        border-color: #2e2f31;
       }
     }
 
@@ -179,12 +183,11 @@ $messages-area-bg: #daedff;
 
     .floating-area {
       background: #f0f2f4;
-      border-color: #dfe2e8;
-      border-width: 0 1px 1px 1px;
+      box-shadow: inset 0 1px variables.$panelBorderColor;
 
       @media (prefers-color-scheme: dark) {
         background: #19191b;
-        border-color: #29292d;
+        box-shadow: inset 0 1px #29292d;
       }
     }
   }

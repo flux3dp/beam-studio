@@ -53,18 +53,13 @@ const ChooseFavoritesBar = (): ReactNode => {
       {choosing ? (
         <div className={styles['choose-row']}>
           <span className={styles['choose-hint']}>{lang.choose_icons_to_keep}</span>
-          <Button onClick={() => library.setChoosing(false)} ref={doneRef} size="small" type="primary">
+          <Button onClick={() => library.setChoosing(false)} ref={doneRef} type="primary">
             {lang.done}
           </Button>
         </div>
       ) : (
         <div className={styles['choose-row']}>
-          <Button
-            icon={<StarOutlined aria-hidden />}
-            onClick={() => library.setChoosing(true)}
-            ref={chooseRef}
-            size="small"
-          >
+          <Button icon={<StarOutlined aria-hidden />} onClick={() => library.setChoosing(true)} ref={chooseRef}>
             {lang.choose_favorites}
           </Button>
         </div>

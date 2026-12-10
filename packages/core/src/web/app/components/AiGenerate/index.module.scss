@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+@use '@core/app/components/Generators/drawer-header' as drawer;
 @use './shared-variables' as *;
 
 .ai-generate-container {
@@ -9,21 +11,14 @@
 }
 
 .header {
-  display: flex;
-  align-items: center;
+  @include drawer.toolbar;
   justify-content: space-between;
-  gap: 8px;
-  padding: 16px 20px;
   border-bottom: 1px solid $border-color;
 }
 
 .title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  @include drawer.title;
   color: $text-primary;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .actions {
@@ -41,6 +36,7 @@
 }
 
 .icon-button {
+  @include drawer.tool;
   color: $text-secondary;
   &:hover {
     color: $text-primary;
@@ -77,10 +73,11 @@
   text-align: left;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
 
   .img {
     justify-content: center;
+    flex: none;
     width: 96px;
     height: 72px;
     object-fit: contain;
@@ -90,19 +87,17 @@
   .button-content {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    min-width: 0;
     gap: 4px;
     flex: 1;
   }
   .button-label {
-    font-size: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-weight: 600;
-  }
-}
-
-.textarea {
-  font-size: 14px;
-  &::placeholder {
-    color: $text-placeholder;
   }
 }
 

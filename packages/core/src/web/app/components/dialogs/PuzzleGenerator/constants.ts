@@ -98,7 +98,7 @@ export const ORIENTATION_SEEDS: Record<1 | 2 | 3 | 4, number> = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Padding around the stage area */
-export const STAGE_PADDING = 40;
+export const STAGE_PADDING = 12;
 
 /** Target stroke width in screen pixels — divided by scale to get puzzle-space width */
 export const STROKE_PX = 1.5;
@@ -106,14 +106,8 @@ export const STROKE_PX = 1.5;
 /** Guide lines are thinner than main strokes (ratio relative to STROKE_PX) */
 export const GUIDE_STROKE_RATIO = 0.6;
 
-/** Thumbnail button size in pixels */
-export const THUMB_SIZE = 80;
-
 /** Padding inside thumbnail buttons */
 export const THUMB_PAD = 8;
-
-/** Bottom offset for overlay positioning */
-export const OVERLAY_BOTTOM = THUMB_SIZE + 24;
 
 /** Millimeters per inch for unit conversion */
 export const MM_PER_INCH = 25.4;

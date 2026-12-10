@@ -6,7 +6,6 @@ import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
-import ThemedButton from '@core/app/components/common/ThemedButton';
 import {
   CATEGORY_SELECT_ID,
   ContentType,
@@ -120,13 +119,12 @@ const MainContent = ({ types }: Props): ReactNode => {
   return (
     <div className={styles['shadow-container']}>
       <div className={styles['scroll-content']} onScroll={handleShadow} ref={scrollDivRef}>
-        {/* the canvas drawer only; renders nothing in the generators' picker */}
-        <ChooseFavoritesBar />
         {!hasLogin && (
-          <ThemedButton block className={styles.login} onClick={openSignIn} theme="yellow" type="primary">
+          <Button block className={styles.login} onClick={openSignIn}>
             {lang.sign_in}
-          </ThemedButton>
+          </Button>
         )}
+        <ChooseFavoritesBar />
         {isSearch && (
           <>
             <ul className={styles.hints} id={searchHintsId}>
