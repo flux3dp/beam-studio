@@ -52,7 +52,7 @@
 | 06-3 | 返回／跳過／重新整理／上一頁行為不一致（含兩個死路） | P1 | 80 | M | [06](06-first-run-flow-overall.md) | ad9581eb0, 85696b941, 03b310127 | **Fixed**<br>修正 機器設定各頁「返回」行為不一致且可能走進死路的問題。<br>Fixed Back behaving differently on each machine setup page, including dead ends; setup pages now share Back and Set Up Later. | |
 | 06-6 | 桌面版可自動探索卻要手抄 IP | P1 | 80 | M–L | [06](06-first-run-flow-overall.md) | 9d510fd75, 6e2229204, 99d1a3822, 20acb7720 | **Added**<br>新增 輸入 IP 頁列出已在網路上找到的機器，點選即可開始測試。<br>Added a list of machines already found on your network to the IP page; picking one fills in its address and tests it.<br>**Added**<br>新增 桌面版首次設定時列出網路上找到的機器，點選即可直接測試連線。<br>Added a list of machines found on your network to the desktop app's first-run machine picker, so you can test one without typing its IP. | |
 | 10-3 | 網頁版預設是不能點的雲端登入空狀態 | P1 | 80 | S | [10](10-welcome-page.md) | 371db6cf1, ac9474baf | **Fixed**<br>修正 未登入時「我的雲端」只叫人登入卻無法點擊的問題，現在說明好處並提供登入按鈕。<br>Fixed the signed-out My Cloud card asking you to sign in with no way to do so; it now explains why and has a Sign In or Sign Up button. | |
-| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L | [10](10-welcome-page.md) |  |  | 需先撰寫 PRD：網頁版最近檔案與草稿復原是新功能，需先決定儲存容量、清理方式與共用電腦的隱私。 |
+| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L | [10](10-welcome-page.md) |  |  | 需先撰寫 PRD：網頁版最近檔案與草稿復原是新功能，需先決定儲存容量、清理方式與共用電腦的隱私。 PRD 草稿：`docs/prd/web-recent-files-and-draft-recovery.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 25-1 | 換機型：無確認、無警告、不可復原 | P1 | 80 | M | [25](25-document-settings.md) | a69510aed | **Added**<br>新增 文件設定縮小工作範圍時，若有圖稿會超出範圍則先提示確認。<br>Added a confirmation in Document Settings when a smaller work area would leave artwork outside it, showing how many objects are affected. | |
 | 33-1 | 字級單位 px | P1 | 80 | M | [33](33-text-editing.md) | 5940166df, 9bed0a3f1 | **Changed**<br>變更 字級欄位改以 mm 或 inch 顯示，並說明實際字高會隨字型而異。<br>Changed the font size field to show millimetres or inches instead of pixels, with a hint that letter height depends on the font. | |
 | 40-4 | 元素全插在 (0,0) 並重疊 | P1 | 80 | M | [40](40-elements-library.md) | ad4257236 | **Fixed**<br>修正 從元素庫插入的物件總是疊在工作範圍左上角的問題。<br>Fixed elements inserted from the Elements library always landing stacked in the top-left corner of the work area. | |
@@ -141,7 +141,7 @@
 | 06-1 | 全程沒有進度指示 | P1 | 72 | S–M | ad9581eb0 | **Added**<br>新增 機器設定頁面頂端的進度步驟：選擇機器、連線、完成。<br>Added a progress indicator to the machine setup pages: Select Machine, Connect, Done. | |
 | 06-4 | 成功後落在歡迎頁＋連續彈窗；略過者沒有教學 | P1 | 72 | M | 部分：ad9581eb0 | **Changed**<br>變更 網頁版首次連上機器後直接進入畫布，不再先經過歡迎頁。<br>First-time web users who connect a machine now land on the canvas instead of the welcome page. | 待產品負責人決定：其餘的合併開機對話框涉及錯誤回報同意，且與 FLUX 101 PRD 規定的順序衝突。 |
 | 06-5 | 只用鍵盤走不完 | P2 | 70 | S–M | 0aee5d35b, f7aa9859f | **Fixed**<br>修正 無法只用鍵盤完成機器設定流程的問題。<br>Fixed machine setup not being completable with the keyboard alone. | |
-| 06-7 | 日後新增機器要離開編輯器並重新載入 | P2 | 62 | M–L |  |  | 需先撰寫 PRD：在編輯器內新增機器而不重新載入，需改寫約 10 個設定頁並保留文件，需先以 PRD 定義。 |
+| 06-7 | 日後新增機器要離開編輯器並重新載入 | P2 | 62 | M–L |  |  | 需先撰寫 PRD：在編輯器內新增機器而不重新載入，需改寫約 10 個設定頁並保留文件，需先以 PRD 定義。 PRD 草稿：`docs/prd/in-editor-machine-setup.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 06-9 | 沒有漏斗事件 | P2 | 40 | M |  |  | |
 | 06-8 | 三套樣式、兩種稱謂 | P3 | 45 | S–M | 部分：173b8d1ea, ad9581eb0 | **Fixed**<br>修正 繁體中文介面稱呼使用者時「你」「您」混用的問題。<br>Fixed Traditional Chinese text mixing two forms of address for the user. | |
 
@@ -152,7 +152,7 @@
 | 10-1 | 「開始創作」落在歡迎頁、新手無引導 | P1 | 82 | S／M | ad9581eb0, 371db6cf1 | **Added**<br>新增 首頁頂端「開始」區塊；網頁版首次設定完成後直接進入編輯器。<br>Added a Start section at the top of the home page; on the web, finishing first-time setup now opens the editor directly. | |
 | 10-3 | 網頁版預設是不能點的雲端登入空狀態 | P1 | 80 | S | 371db6cf1, ac9474baf | **Fixed**<br>修正 未登入時「我的雲端」只叫人登入卻無法點擊的問題，現在說明好處並提供登入按鈕。<br>Fixed the signed-out My Cloud card asking you to sign in with no way to do so; it now explains why and has a Sign In or Sign Up button. | |
 | 10-2 | 首屏導購 21% vs 創作 0.47% | P1 | 72 | M | 部分：371db6cf1, 1a55001b8 | **Changed**<br>變更 首頁只保留「新增專案」為黃色主按鈕，「選購 FLUX 商品」改為外連文字連結。<br>The home page now keeps yellow for New Project only; Shop FLUX Products is a plain external link and Sign In uses an outlined button. | 待產品負責人決定：其餘部分是首頁促銷橫幅占多少空間，屬商店與促銷的比重。 |
-| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L |  |  | 需先撰寫 PRD：網頁版最近檔案與草稿復原是新功能，需先決定儲存容量、清理方式與共用電腦的隱私。 |
+| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L |  |  | 需先撰寫 PRD：網頁版最近檔案與草稿復原是新功能，需先決定儲存容量、清理方式與共用電腦的隱私。 PRD 草稿：`docs/prd/web-recent-files-and-draft-recovery.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 10-M1 | 從範例開始 | — | 68 | S–M | 96a851ae1 | **Added**<br>新增 首頁「開啟範例」卡片，可直接開啟適用於目前機型的雷射設計。<br>Added an Open an Example card on the home page that opens a ready-made laser design for your machine. | |
 | 10-7 | AI 點數訊息模糊、登入後看不到點數 | P2 | 58 | S | 769455db8 | **Added**<br>新增 登入後在首頁個人資訊區顯示 AI 點數餘額。<br>Added the AI credit balance to the profile box on the home page when signed in. | |
 | 10-5 | 輪播不能暫停、無指示、無障礙缺失 | P2 | 58 | S | 371db6cf1, f07facff6 | **Fixed**<br>修正 首頁橫幅輪播切換過快、無法暫停且無法用鍵盤或螢幕閱讀器操作的問題。<br>Fixed home page banners rotating too fast, not pausing, and not working with a keyboard or screen reader. | |
@@ -365,10 +365,10 @@
 | 40-6 | 登入框無脈絡、社群按鈕未翻譯 | P2 | 62 | S–M | 部分：85696b941, 6887383f3 | **Fixed**<br>修正 登入視窗的 Facebook、Google 登入按鈕與「或」未翻譯的問題。<br>Fixed the Facebook and Google sign-in buttons and the or divider in the sign-in dialog not being translated.<br>**Changed**<br>變更 從元素庫登入橫幅開啟登入視窗時，會顯示登入可取得的免費圖示。<br>Changed the sign-in dialog opened from the Elements library banner to repeat that signing in unlocks over 10,000 free icons. | |
 | 40-8 | 主分類藏在下拉 | P2 | 60 | S |  |  | 設計師判斷不需更動：下拉選單一次列出所有分類，改成標籤列在 400 px 抽屜裡，長譯名會被藏到橫向捲動。 |
 | 40-7 | 縮圖過小、無名稱、不可鍵盤操作 | P2 | 65 | S–M | e2185a2d9 | **Fixed**<br>修正 元素庫縮圖沒有名稱、無法用鍵盤選取與插入的問題。<br>Fixed Elements library thumbnails having no names and not being usable with the keyboard. | |
-| 40-M1 | 缺專案範本 | — | 60 | L |  |  | 需先撰寫 PRD：可直接切割的專案範本是新內容類型與新分頁，需其他團隊製作內容，超過兩天。 |
+| 40-M1 | 缺專案範本 | — | 60 | L |  |  | 需先撰寫 PRD：可直接切割的專案範本是新內容類型與新分頁，需其他團隊製作內容，超過兩天。 PRD 草稿：`docs/prd/project-templates.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 40-9 | 子分類命名 | P3 | 50 | S | 38e1bd8c5 | **Changed**<br>變更 元素庫部分子分類名稱，例如「花圈」、「陸上動物」、「對話框」，更清楚表達內容。<br>Changed several Elements sub-category names, such as Wreaths, Land Animals and Speech Bubbles, to say what they contain. | |
 | 40-M3 | 無法選切割／雕刻 | — | 50 | S–M |  |  | 設計師判斷不需更動：插入後關閉物件面板的「填充」即可得到切割外框，懸停按鈕在觸控與鍵盤下無法使用。 |
-| 40-M2 | 無收藏／我的素材 | — | 55 | M–L |  |  | 需先撰寫 PRD：收藏與我的素材是需要儲存機制的新子系統，同步到帳號可能還需要後端。 |
+| 40-M2 | 無收藏／我的素材 | — | 55 | M–L |  |  | 需先撰寫 PRD：收藏與我的素材是需要儲存機制的新子系統，同步到帳號可能還需要後端。 PRD 草稿：`docs/prd/favorites-and-my-assets.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 40-10 | 最近使用造成位移、Esc 不一致 | P3 | 45 | S |  |  | |
 
 ### [41 產生器（盒子／條碼／拼圖／鑰匙圈／印章／材質測試）](41-generators.md)
@@ -387,7 +387,7 @@
 | 41-9 | 關閉行為不一致 | P3 | 50 | S | c8bb8d4d8 | **Fixed**<br>修正 點擊盒子、條碼與材質測試產生器外側會直接關閉並遺失設定的問題。<br>Fixed the box, QR and barcode, and material test generators closing and losing settings when clicking outside the dialog. | |
 | 41-11 | 盒子默默改值、命名 | P3 | 48 | S |  |  | |
 | 41-12 | 拼圖／鑰匙圈／印章細節 | P3 | 45 | S |  |  | |
-| 41-M1 | 缺新手題材產生器 | — | 50 | L |  |  | 需先撰寫 PRD：每個新手題材產生器都是大型工作，需各自的 PRD，優先順序需社群或 Design Market 數據。 |
+| 41-M1 | 缺新手題材產生器 | — | 50 | L |  |  | 需先撰寫 PRD：每個新手題材產生器都是大型工作，需各自的 PRD，優先順序需社群或 Design Market 數據。 PRD 草稿：`docs/prd/beginner-generators.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 41-M2 | 匯入後缺下一步引導 | — | 45 | M |  |  | |
 
 ### [42 AI 創作（AI Generate）與點數／訂閱提示](42-ai-generate.md)
@@ -484,7 +484,7 @@
 | 51-9 | 進度與錯誤呈現 | P2 | 60 | M | d28dbfcd5 | **Changed**<br>變更 機器回報未知錯誤時，改為說明錯誤並提示聯絡 FLUX 客服提供錯誤代碼。<br>Unknown machine errors now explain that the error is unknown and ask you to contact FLUX Support with the code. | |
 | 51-8 | 從檔案開始跳過檢查 | P2 | 55 | S–M | 7c7843959, 3517e67ff | **Fixed**<br>修正 從機器檔案開始工作時，可能啟動到非預覽中檔案的問題。<br>Fixed Start Job in the Dashboard sometimes starting a different file from the machine file being previewed. | |
 | 51-10 | 尺寸固定、無障礙 | P3 | 50 | S–M | 964202f12 | **Fixed**<br>修正 機器檔案列表與路徑列無法以鍵盤操作的問題。<br>Fixed the machine file grid and its folder path not being usable with the keyboard. | |
-| 51-13 | 沒有工作紀錄 | P3 | 50 | M–L |  |  | 需先撰寫 PRD：本機工作紀錄是新的儲存子系統，已規劃於 Work Manager PRD 草案，應依其實作。 |
+| 51-13 | 沒有工作紀錄 | P3 | 50 | M–L |  |  | 需先撰寫 PRD：本機工作紀錄是新的儲存子系統，已規劃於 Work Manager PRD 草案，應依其實作。 PRD 草稿：`docs/prd/job-history-and-resend.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 
 ### [52 機器選單與維護](52-machine-menu-and-maintenance.md)
 
@@ -492,13 +492,13 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 52-3 | 手動刷主板與一般更新並列無警示 | P1 | 70 | S–M | 0f15fd540 | **Changed**<br>變更 手動更新電路板韌體前會顯示目標機器與警示，且只接受 .bin 檔案。<br>Changed manual board firmware updates to name the target machine, show a warning, and accept only .bin files. | |
 | 52-1 | 選單結構過深、常用與危險混雜 | P1 | 78 | M | c76321960, 6db7fe801 | **Changed**<br>變更 機器選單：常用項目在前，日誌與手動更新電路板移至「進階」，並標示目前選取的機器。<br>Changed the Machines menu: common items come first, logs and manual board updates moved to Advanced, and the selected machine is marked. | |
-| 52-2 | 新手必做事項無可追蹤清單；四連彈窗 | P1 | 72 | M | 部分：29f2e254e | **Fixed**<br>修正 首次使用時的相機校正提示中，選單路徑少了「校正」一層的問題。<br>Fixed the first-run camera calibration prompt giving a menu path that skipped the Calibration submenu. | 需先撰寫 PRD：其餘的每台機器新手清單是需保存狀態的新功能，減少首次彈窗則與 62-1 是同一決定。 |
+| 52-2 | 新手必做事項無可追蹤清單；四連彈窗 | P1 | 72 | M | 部分：29f2e254e | **Fixed**<br>修正 首次使用時的相機校正提示中，選單路徑少了「校正」一層的問題。<br>Fixed the first-run camera calibration prompt giving a menu path that skipped the Calibration submenu. | 需先撰寫 PRD：其餘的每台機器新手清單是需保存狀態的新功能，減少首次彈窗則與 62-1 是同一決定。 PRD 草稿：`docs/prd/machine-newcomer-checklist.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 52-5 | 維護檢查表空狀態與本機儲存 | P2 | 74 | S–L | 部分：b56ff98c8 | **Added**<br>新增 維護檢查表說明維護紀錄只儲存在本機。<br>Added a note in the maintenance checklist saying where its records are saved. | |
 | 52-4 | 日誌 9 個英文子項 | P2 | 75 | M | 5e458e4f3, 2e9bb2e4a | **Fixed**<br>修正 下載機器日誌時進度視窗顯示未翻譯英文的問題。<br>Fixed the progress window showing untranslated English while downloading a machine log.<br>**Changed**<br>變更 機器日誌選單的英文名稱為「Export Machine Logs」。<br>Changed the machine log submenu name to Export Machine Logs. | |
 | 52-7 | 網路檢測命名與 IP 帶入 | P3 | 68 | S | ae15ba330 | **Changed**<br>變更 網路檢測統一名稱，並自動帶入目前選取機器的 IP。<br>Changed Network Test to use one name everywhere and prefill the selected machine's IP. | |
 | 52-6 | 機器資訊型號代碼、不能複製 | P3 | 62 | S | 646f0e950 | **Added**<br>新增 機器資訊顯示產品名稱，並可一鍵複製機器資訊。<br>Added the product name and a Copy Info button to Machine Info. | |
 | 52-8 | 命名零碎不一致 | P3 | 58 | S | 0326ad51d, e17b5dcea | **Fixed**<br>修正 選單「校正相機（開蓋模式）」名稱用字錯誤與全形半形括號混用的問題。<br>Fixed the wrong word and mixed brackets in the Chinese name of Calibrate Camera (Open Bottom).<br>**Fixed**<br>修正 行動版校正項目標示為未翻譯英文「PC Only」的問題。<br>Fixed the untranslated PC Only mark on calibration items in the mobile menu, and renamed Machine Setup to Add or Set Up a Machine. | |
-| 52-9 | 沒有搜尋／指令面板 | P3 | 55 | M |  |  | 需先撰寫 PRD：指令面板需索引網頁與桌面兩套選單、機器項目與快捷鍵，是新子系統。 |
+| 52-9 | 沒有搜尋／指令面板 | P3 | 55 | M |  |  | 需先撰寫 PRD：指令面板需索引網頁與桌面兩套選單、機器項目與快捷鍵，是新子系統。 PRD 草稿：`docs/prd/command-palette.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 52-10 | 改名／密碼／網路無入口 | P3 | 40 | M |  |  | |
 
 ### [53 開始工作流程](53-job-start-flow.md)
@@ -620,7 +620,7 @@
 | 71-5 | 次要文字灰全部對比不及格 | P2 | 75 | S～M | 5e1cbb041 | **Fixed**<br>修正 多個對話框與面板中的灰色提示文字對比不足、不易閱讀的問題。<br>Fixed light grey hints, placeholders and small icons in several dialogs and panels being hard to read. | |
 | 71-1 | 主要按鈕 8 種長相、藍 14 種 | P1 | 72 | M | 部分：b1d6d15da | **Changed**<br>變更 統一歡迎頁與元素面板按鈕的樣式實作，外觀不變。<br>Changed the welcome page and Elements buttons to share one implementation, with no change in how they look. | |
 | 71-4 | 字級 37 種、最小 9px | P2 | 60 | M～L | 部分：d31a3856c | **Changed**<br>變更 手機物件面板的說明文字與進階功率設定的單位改為較大字級。<br>The phone object panel captions and the units in advanced power settings are now slightly larger. | |
-| 71-9 | 無深色模式（先做 token） | P2 | 55 | L |  |  | 需先撰寫 PRD：深色模式需先建立色彩 token，並依賴同屬負責人或 PRD 層級的 71-1 與 71-5。 |
+| 71-9 | 無深色模式（先做 token） | P2 | 55 | L |  |  | 需先撰寫 PRD：深色模式需先建立色彩 token，並依賴同屬負責人或 PRD 層級的 71-1 與 71-5。 PRD 草稿：`docs/prd/design-tokens-and-dark-mode.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 71-6 | 圖示多套混用 | P2 | 50 | M | 部分：7c1deba81 | **Changed**<br>調整 Beamy、FLUX 101、鋼筆、維護、畫布調整、參數設定、Wi‑Fi 與儀表板資料夾圖示，線條粗細與圓角和相鄰圖示一致。<br>Redrew the Beamy, FLUX 101, Pen, maintenance, canvas zoom, preset settings, Wi‑Fi and dashboard folder icons so their line weight and corners match the icons around them. | 設計師判斷不需更動：其餘的統一網格新圖示組屬設計師的素材製作，不是工程修改。 |
 | 71-10 | 舊版全域 SCSS 與分歧複本 | P2 | 45 | M～L |  |  | |
 | 71-8 | 字型堆疊中文字型無效 | P3 | 45 | S |  |  | |
@@ -653,12 +653,12 @@
 | 81-6(a) | 送出前固定顯示預估時間 | P2 | 66 | S–M |  |  | 先前已修正：送出前的儀表板預覽已固定顯示預估時間，按下「開始工作」才會執行。 |
 | 81-15(a)(c) | 首次安全確認與送出前安全檢查 | P2 | 60 | S |  |  | 待產品負責人決定：首次安全頁需放進 81-3 的 PRD，送出前安全檢查需產品負責人與安全團隊核准文案。 |
 | 81-12(a) | App 內快捷鍵一覽 | P2 | 62 | M |  |  | 併入其他項目：與 21-1 及 63-8 相同。 |
-| 81-1 | 材質選擇器 | P1 | 74 | M |  |  | 需先撰寫 PRD：兩步驟材質選擇器需新元件與有人負責的材質分類，搜尋與分組已留在 31-4。 |
-| 81-3 | 首次作品導引 | P1 | 70 | M–L |  |  | 需先撰寫 PRD：首次作品導引是新流程，步驟與內容需產品決定，各機型起始檔需其他團隊提供。 |
-| 81-5 | 重送 → 歷史 → 佇列 | P1 | 76／62／45 | M → L |  |  | 需先撰寫 PRD：紀錄與佇列依 Work Manager PRD，佇列需韌體支援，重送上一份工作也需先做產品決定。 |
+| 81-1 | 材質選擇器 | P1 | 74 | M |  |  | 需先撰寫 PRD：兩步驟材質選擇器需新元件與有人負責的材質分類，搜尋與分組已留在 31-4。 PRD 草稿：`docs/prd/material-picker.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 81-3 | 首次作品導引 | P1 | 70 | M–L |  |  | 需先撰寫 PRD：首次作品導引是新流程，步驟與內容需產品決定，各機型起始檔需其他團隊提供。 PRD 草稿：`docs/prd/first-project-guide.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 81-5 | 重送 → 歷史 → 佇列 | P1 | 76／62／45 | M → L |  |  | 需先撰寫 PRD：紀錄與佇列依 Work Manager PRD，佇列需韌體支援，重送上一份工作也需先做產品決定。 PRD 草稿：`docs/prd/job-history-and-resend.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 81-2 | 自訂參數雲端同步 | P2 | 58 | M |  |  | 需後端、韌體或其他團隊配合：自訂參數目前只存在本機，需 FLUX ID 後端提供參數的端點或欄位。 |
 | 81-16(a) | Beamy 帶入錯誤上下文 | P2 | 58 | M |  |  | 需後端、韌體或其他團隊配合：Beamy 是外部 Dify 聊天機器人，需對方先宣告輸入變數，才能帶入機型與錯誤資訊。 |
-| 81-15(b) | 維護 Phase 2（依使用量） | P2 | 60 | M |  |  | 需先撰寫 PRD：依使用量的維護提醒已列為待辦，需先在維護清單 PRD 決定提醒時機。 |
+| 81-15(b) | 維護 Phase 2（依使用量） | P2 | 60 | M |  |  | 需先撰寫 PRD：依使用量的維護提醒已列為待辦，需先在維護清單 PRD 決定提醒時機。 PRD 草稿：`docs/prd/maintenance-checklist-phase-2.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
 | 81-4(b) | App 內 Design Market | P1 | 55 | L |  |  | 需後端、韌體或其他團隊配合：App 內 Design Market 需要 Design Market API 與授權流程，目前都不存在。 |
 | 81-14 | 行動端監看 | P2 | 50 | L |  |  | 待產品負責人決定：需先決定行動策略是 Beam Go 或 Beam Studio 行動網頁，遠端監看還需雲端中繼。 |
 | 81-8(b) | 遠端推播／Email | P1 | 52 | L |  |  | 需後端、韌體或其他團隊配合：手機推播或 Email 需雲端中繼，以及 FLUX ID 或 Beam Go 後端配合。 |
@@ -671,13 +671,13 @@
 
 | ID | 問題 | 嚴重度 | 信心 | 成本 | Commit | Changelog | 備註 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 90-1 | 偏好設定數值欄下方的範圍提示太窄，「mm」被擠到下一行 | P3 | — | S |  |  | 拍截圖時發現，60-4 的後續。 |
-| 90-2 | 手機底部工具列的「復原」「重做」文字比其他按鈕低 | P3 | — | S |  |  | 拍截圖時發現，70-6 的後續。 |
-| 90-3 | 空白畫布的提示與畫布內容重疊：材質測試預覽時仍顯示；鍵盤提示壓在文件左邊框線上 | P3 | — | S |  |  | 拍截圖時發現，20-1 與 72-9 的後續。 |
-| 90-4 | 路徑編輯面板浮動時，操作提示與「完成」要捲動才看得到 | P3 | — | S |  |  | 拍截圖時發現，32-3 與 32-4 的後續。 |
-| 90-5 | 圖層參數破版：功率、速度的數值欄掉到滑桿那一列，和滑桿重疊 | P1 | — | S |  |  |  |
-| 90-6 | 「材質測試產生器」在圖層參數的入口不好看 | P2 | — | S |  |  | 31-9 的後續。 |
-| 90-7 | 畫布物件的選取框是純藍色（#0000FF），改用 Ant Design 的藍色 | P2 | — | S |  |  |  |
-| 90-8 | 陣列缺少環形陣列（比照 LightBurn 的 Circular Array） | P2 | — | M |  |  | 45-4 與 45-10 的延伸。 |
-| 90-9 | 相容模式的頂部工具列，給從 LightBurn、Silhouette Studio 轉來的使用者 | P1 | — | L |  |  | 設計來自「LightBurn 與 Silhouette 轉換痛點」報告第 4 節。 |
-| 90-10 | 13 條標為「需先撰寫 PRD」的問題還沒有 PRD | P2 | — | L |  |  | 對應 06-7、10-4、40-M1、40-M2、41-M1、51-13、52-2、52-9、71-9、81-1、81-3、81-5、81-15(b)。 |
+| 90-1 | 偏好設定數值欄下方的範圍提示太窄，「mm」被擠到下一行 | P3 | — | S | edd1989fb | **Fixed**<br>修正 偏好設定數值欄下方的範圍提示被擠成兩行，以及修正值出現時欄位標題會跳動的問題。<br>Fixed the range hint under number fields in Preferences wrapping onto two lines, and the field label shifting when a correction notice appears. | 拍截圖時發現，60-4 的後續。 |
+| 90-2 | 手機底部工具列的「復原」「重做」文字比其他按鈕低 | P3 | — | S | 289531aa4 | **Fixed**<br>修正 手機底部工具列的「復原」與「重做」比其他按鈕低的問題。<br>Fixed Undo and Redo sitting lower than the other items in the mobile bottom bar. | 拍截圖時發現，70-6 的後續。 |
+| 90-3 | 空白畫布的提示與畫布內容重疊：材質測試預覽時仍顯示；鍵盤提示壓在文件左邊框線上 | P3 | — | S | a2dcfccb8 | **Fixed**<br>修正 空白畫布的提示在材質測試等預覽顯示時仍留在畫面上的問題，並為畫布提示加上底色，不再壓在文件框線上。<br>Fixed the empty-canvas hint staying on screen over previews such as the Material Test preview, and gave canvas hints a background so they no longer sit on the document border. | 拍截圖時發現，20-1 與 72-9 的後續。 |
+| 90-4 | 路徑編輯面板浮動時，操作提示與「完成」要捲動才看得到 | P3 | — | S | 1baeb3795 | **Fixed**<br>修正 路徑編輯面板浮動時，操作提示與「完成」按鈕要捲動才看得到的問題；因編輯而自動開啟的面板也不再被記進版面配置。<br>Fixed the floating Path Edit panel hiding its hint and Done button below the fold, and a panel opened by editing being saved into the layout. | 拍截圖時發現，32-3 與 32-4 的後續。使用者自己從「視窗」選單開啟的路徑編輯面板仍會保留。 |
+| 90-5 | 圖層參數破版：功率、速度的數值欄掉到滑桿那一列，和滑桿重疊 | P1 | — | S | b98265ac5 | **Fixed**<br>修正 圖層參數的數值欄掉到滑桿那一列、與滑桿重疊的問題；數值欄現在固定在標題右側。<br>Fixed layer parameter fields dropping onto the slider row and overlapping the slider; each field now stays beside its title. | 在最窄、預設、最寬三種面板寬度與中、英、德、日四種語言量測過。 |
+| 90-6 | 「材質測試產生器」在圖層參數的入口不好看 | P2 | — | S | d55df2858 | **Changed**<br>變更 圖層參數中的「材質測試產生器」入口改為帶圖示的工具按鈕。<br>Changed the Material Test Generator entry in the layer parameters to a tool button with its icon. | 31-9 的後續。 |
+| 90-7 | 畫布物件的選取框是純藍色（#0000FF），改用 Ant Design 的藍色 | P2 | — | S | eec73a5ae | **Changed**<br>變更 畫布上的選取框、框選範圍與旋轉控制點改用 Ant Design 的藍色（#1677FF）。<br>Changed the selection box, rubber band and rotate handle on the canvas to Ant Design blue (#1677FF). | 新藍色在白底的對比是 4.1:1（原本 8.6:1），在畫布灰底是 3.6:1。節點編輯的藍色與文字選取沒有改。 |
+| 90-8 | 陣列缺少環形陣列（比照 LightBurn 的 Circular Array） | P2 | — | M | ea72b4715, 8bdd27d63, 9c78baa16, 0f1ea3a66, 037b50d3a | **Added**<br>新增 陣列的「環形」模式：可設定數量、中心（可在畫布上指定）、起始與結束角度，以及是否旋轉複本。<br>Added a Circular mode to Array, with count, center (which can be picked on the canvas), start and end angle, and an option to rotate the copies. | 45-4 與 45-10 的延伸。PRD：`docs/prd/circular-array.md`。待決定：起始角度目前只和結束角度的差有作用（原物件就是起點）。外部圖片與匯入的 SVG 元件沒有實測。 |
+| 90-9 | 相容模式的頂部工具列，給從 LightBurn、Silhouette Studio 轉來的使用者 | P1 | — | L | dc2058d4a, 97e2361c1, ff2611b76, 037b50d3a, c648b71f5, 28e0344df | **Added**<br>新增 標準工具列（預設關閉，可在「檢視 › 工具列」或偏好設定開啟）：開啟、儲存、匯入、復原、重做、複製、剪下、貼上、刪除，以及群組、翻轉、對齊、同寬、同高、均分。<br>Added a Standard Toolbar, off by default (View › Toolbars, or Preferences): Open, Save, Import, Undo, Redo, Copy, Cut, Paste, Delete, and Group, Flip, Align, Make Same Width, Make Same Height, Distribute.<br>**Added**<br>新增「同寬」與「同高」命令，把選取的物件改成最寬或最高那一個的尺寸。<br>Added Make Same Width and Make Same Height, which resize the selected objects to the widest or tallest one.<br>**Changed**<br>變更 頂列的執行按鈕在寬視窗改為黃色，英文標示為「Go」，中文為「準備工作」。<br>Changed the run button in the top bar to yellow on wide windows, labelled Go. | 設計來自「LightBurn 與 Silhouette 轉換痛點」報告第 4 節。PRD：`docs/prd/compatibility-toolbar.md`。網頁版已在瀏覽器檢查；桌面版那一列只用開發用的切換檢查過，沒有在 Electron 視窗、Windows 或原生選單上驗證。待決定：旋轉過的物件，同寬／同高以物件本身的寬高為準。設計中沒有實作的：首次啟動詢問、按鈕文字標籤、快捷鍵方案、觸控版。執行按鈕的名稱與顏色改掉了 53 區先前的「準備工作檔」藍色按鈕。 |
+| 90-10 | 13 條標為「需先撰寫 PRD」的問題還沒有 PRD | P2 | — | L | ce9d9331a | — | 已寫 12 份 PRD 草稿（`docs/prd/`），都待產品負責人審閱，尚未實作。對應：06-7 in-editor-machine-setup、10-4 web-recent-files-and-draft-recovery、40-M1 project-templates、40-M2 favorites-and-my-assets、41-M1 beginner-generators、51-13 與 81-5 job-history-and-resend、52-2 machine-newcomer-checklist、52-9 command-palette、71-9 design-tokens-and-dark-mode、81-1 material-picker、81-3 first-project-guide、81-15(b) maintenance-checklist-phase-2。 |
