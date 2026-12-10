@@ -18,7 +18,9 @@ describe('test monitor-status', () => {
 
     expect(label).toBe('PREPARING');
     expect(MonitorStatus.getDisplayStatus(label)).toBe('Preparing');
-    expect(MonitorStatus.getDisplayStatus(label)).toBe(getMachineStatusText(DeviceConstants.status.PREPARING, i18n.lang));
+    expect(MonitorStatus.getDisplayStatus(label)).toBe(
+      getMachineStatusText(DeviceConstants.status.PREPARING, i18n.lang),
+    );
     expect(MonitorStatus.getDisplayStatus('"PREPARING"')).toBe('Preparing');
     expect(MonitorStatus.getDisplayStatus(label)).not.toBe(MonitorStatus.getDisplayStatus('COMPLETED'));
   });

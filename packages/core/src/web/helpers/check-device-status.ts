@@ -29,14 +29,7 @@ interface TakeOverQuestion {
  * Asks before the machine is taken from whatever is using it. Cancel is the primary button, has the
  * focus (so Enter cancels) and is the one Esc presses; the action is never the default.
  */
-const askBeforeTakingOver = ({
-  actionLabel,
-  id,
-  message,
-  messageIcon,
-  onAction,
-  onCancel,
-}: TakeOverQuestion): void => {
+const askBeforeTakingOver = ({ actionLabel, id, message, messageIcon, onAction, onCancel }: TakeOverQuestion): void => {
   alertCaller.popUp({
     buttons: [
       { label: actionLabel, onClick: onAction },
@@ -251,9 +244,7 @@ export default async function (device: IDeviceInfo, allowPause?: boolean, forceA
               actionLabel: i18n.lang.monitor.stop_job,
               id: 'abort',
               message:
-                percentage === null
-                  ? t.device_job_in_progress
-                  : sprintf(t.device_job_in_progress_percent, percentage),
+                percentage === null ? t.device_job_in_progress : sprintf(t.device_job_in_progress_percent, percentage),
               messageIcon: 'warning',
               onAction: () => onYes('abort'),
               onCancel: () => resolve(false),
