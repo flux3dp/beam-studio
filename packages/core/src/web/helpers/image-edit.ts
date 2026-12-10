@@ -14,6 +14,7 @@ import { estimateUpscaleMs, processImageWithAi } from '@core/helpers/api/ai-imag
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 import imageData from '@core/helpers/image-data';
+import { createImageTracerWorker, createPotraceWorker } from '@core/helpers/image-edit-workers';
 import jimpHelper from '@core/helpers/jimp-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -165,9 +166,7 @@ const traceImage = async (img = getSelectedElem()): Promise<void> => {
     return;
   }
 
-  const worker = new Worker(
-    new URL(/* webpackChunkName: "image-tracer.worker" */ './image-tracer/image-tracer.worker.ts', import.meta.url),
-  );
+  const worker = createImageTracerWorker();
   let canceled = false;
 
   progress.openNonstopProgress({
@@ -267,7 +266,6 @@ const traceImage = async (img = getSelectedElem()): Promise<void> => {
   moveElements([dx], [dy], [path], false);
   setRotationAngle(path, angle, { addToHistory: false });
   updateElementColor(path);
-  selectionManager.selectOnly([path], true);
   batchCmd.addSubCommand(new history.InsertElementCommand(path));
 
   const cmd = deleteElements([img], true);
@@ -275,6 +273,9 @@ const traceImage = async (img = getSelectedElem()): Promise<void> => {
   if (cmd && !cmd.isEmpty()) {
     batchCmd.addSubCommand(cmd);
   }
+
+  // after the delete, whose clearSelection would otherwise drop the new path from the selection
+  selectionManager.selectOnly([path], true);
 
   svgCanvas.addCommandToHistory(batchCmd);
   progress.popById('vectorize-image');
@@ -411,9 +412,7 @@ const potrace = async (elem?: SVGImageElement): Promise<void> => {
     return;
   }
 
-  const worker = new Worker(
-    new URL(/* webpackChunkName: "potrace.worker" */ './potrace/potrace.worker.ts', import.meta.url),
-  );
+  const worker = createPotraceWorker();
   let canceled = false;
 
   progress.openNonstopProgress({

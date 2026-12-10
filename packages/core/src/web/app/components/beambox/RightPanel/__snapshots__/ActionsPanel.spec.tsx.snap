@@ -904,9 +904,9 @@ exports[`should render correctly image 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Replace the image with a filled vector shape traced from its black areas."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="trace"
-            title="Trace"
             type="button"
           >
             <span
@@ -925,9 +925,9 @@ exports[`should render correctly image 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Add a filled vector shape over the image. The original stays underneath."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="potrace"
-            title="Outline"
             type="button"
           >
             <span
@@ -1388,7 +1388,7 @@ exports[`should render correctly in mobile image 1`] = `
       <div
         class="label"
       >
-        Outline
+        Outline (keep image)
       </div>
     </div>
     <div
@@ -1493,7 +1493,7 @@ exports[`should render correctly in mobile image 1`] = `
       <div
         class="label"
       >
-        Trace
+        Trace (replace image)
       </div>
     </div>
     <div

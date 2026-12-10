@@ -329,6 +329,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => imageEdit.potrace(elem as SVGImageElement),
         <ActionPanelIcons.Outline />,
         <ActionPanelIcons.Outline />,
+        { description: lang.outline_desc, mobileLabel: lang.outline_mobile },
       ),
       replace_with: renderButtons(
         'replace_with',
@@ -361,7 +362,12 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => imageEdit.traceImage(elem as SVGImageElement),
         <ActionPanelIcons.Trace />,
         <ActionPanelIcons.Trace />,
-        { isDisabled: isShading, tooltipIfDisabled: lang.disabled_by_gradient },
+        {
+          description: lang.trace_desc,
+          isDisabled: isShading,
+          mobileLabel: lang.trace_mobile,
+          tooltipIfDisabled: lang.disabled_by_gradient,
+        },
       ),
       trapezoid: renderButtons(
         'trapezoid',

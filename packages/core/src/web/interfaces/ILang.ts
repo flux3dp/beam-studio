@@ -885,6 +885,8 @@ export interface ILang {
           offset: string;
           offset_desc: string;
           outline: string;
+          outline_desc: string;
+          outline_mobile: string;
           replace_with: string;
           replace_with_short: string;
           sharpen: string;
@@ -898,6 +900,8 @@ export interface ILang {
           to_image: string;
           to_path: string;
           trace: string;
+          trace_desc: string;
+          trace_mobile: string;
           ungrouping: string;
           uploading_font_to_machine: string;
           wait_for_parsing_font: string;

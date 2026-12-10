@@ -530,6 +530,37 @@ describe('should render correctly', () => {
       expect(queryByText(tActionPanel.disassemble_use_desc)).not.toBeInTheDocument();
     });
 
+    test.each([
+      ['trace', 'trace_desc'],
+      ['potrace', 'outline_desc'],
+    ] as const)('the image %s button says what it produces and what happens to the original', async (id, key) => {
+      document.body.innerHTML = '<image id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector(`button#${id}`) as Element;
+
+      expect(button).not.toHaveAttribute('title');
+      expect(button).toHaveAttribute('aria-description', tActionPanel[key]);
+      await hover(button);
+      expect(await findByText(tActionPanel[key])).toBeInTheDocument();
+    });
+
+    test('a Trace button disabled by gradient shows the reason instead', async () => {
+      document.body.innerHTML = '<image id="svg_1" data-shading="true" />';
+
+      const { container, findByText, queryByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#trace') as Element;
+
+      expect(button).toBeDisabled();
+      await hover(button);
+      expect(await findByText(tActionPanel.disabled_by_gradient)).toBeInTheDocument();
+      expect(queryByText(tActionPanel.trace_desc)).not.toBeInTheDocument();
+    });
+
     test('buttons without a description keep their label as title and their disabled tooltip', async () => {
       document.body.innerHTML = '<path id="svg_1" data-np="1" />';
 
@@ -770,7 +801,7 @@ describe('should render correctly in mobile', () => {
     await tick();
     expect(replaceBitmap).not.toHaveBeenCalled();
 
-    fireEvent.click(getAllByText(container, tActionPanel.outline)[0]);
+    fireEvent.click(getByText(tActionPanel.outline_mobile));
     expect(mockPotrace).toHaveBeenCalledTimes(1);
     expect(mockPotrace).toHaveBeenNthCalledWith(1, document.getElementById('svg_1'));
 
@@ -793,7 +824,7 @@ describe('should render correctly in mobile', () => {
     fireEvent.click(getByText(tActionPanel.array));
     expect(mockShowArrayModal).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(getByText(tActionPanel.trace));
+    fireEvent.click(getByText(tActionPanel.trace_mobile));
     expect(mockTraceImage).toHaveBeenCalledTimes(1);
 
     fireEvent.click(getByText(tActionPanel.ai_bg_removal_short));
