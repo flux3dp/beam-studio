@@ -8,6 +8,9 @@ jest.mock('@core/helpers/fileImportHelper', () => ({
   setFileInAnotherTab: mockSetFileInAnotherTab,
 }));
 
+// The wording of a date depends on the ICU data of the Node version: formatFileDate has its own spec
+jest.mock('@core/helpers/formatFileDate', () => () => 'mock-date');
+
 import GridFileLocal from './GridFileLocal';
 
 const mockFile = {

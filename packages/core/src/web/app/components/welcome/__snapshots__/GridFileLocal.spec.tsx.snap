@@ -34,7 +34,7 @@ exports[`test GridFileLocal should render correctly 1`] = `
          • 
         5.8KB
       </div>
-      01/09/2024 02:42 PM
+      mock-date
     </div>
   </div>
 </div>
@@ -74,7 +74,7 @@ exports[`test GridFileLocal should render correctly if selected 1`] = `
          • 
         5.8KB
       </div>
-      01/09/2024 02:42 PM
+      mock-date
     </div>
   </div>
 </div>

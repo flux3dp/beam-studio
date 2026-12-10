@@ -42,6 +42,9 @@ jest.mock('@core/app/contexts/MyCloudContext', () => ({
   MyCloudContext: React.createContext(null),
 }));
 
+// The wording of a date depends on the ICU data of the Node version: formatFileDate has its own spec
+jest.mock('@core/helpers/formatFileDate', () => () => 'mock-date');
+
 import GridFile from './GridFile';
 
 describe('test GridFile', () => {

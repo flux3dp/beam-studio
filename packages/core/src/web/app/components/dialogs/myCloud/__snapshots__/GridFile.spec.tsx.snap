@@ -57,7 +57,7 @@ exports[`test GridFile should behave correctly 1`] = `
          • 
         5.8KB
       </div>
-      01/09/2024 02:42 PM
+      mock-date
     </div>
   </div>
 </div>
@@ -291,7 +291,7 @@ exports[`test GridFile should behave correctly 2`] = `
          • 
         5.8KB
       </div>
-      01/09/2024 02:42 PM
+      mock-date
     </div>
   </div>
 </div>
@@ -526,7 +526,7 @@ exports[`test GridFile should behave correctly 3`] = `
          • 
         5.8KB
       </div>
-      01/09/2024 02:42 PM
+      mock-date
     </div>
   </div>
 </div>
@@ -761,7 +761,7 @@ exports[`test GridFile should behave correctly 4`] = `
            • 
           5.8KB
         </div>
-        01/09/2024 02:42 PM
+        mock-date
       </div>
     </div>
   </div>
@@ -910,7 +910,7 @@ exports[`test GridFile should rendered correctly in mobile 1`] = `
          • 
         5.8KB
       </div>
-      01/09/2024 02:42 PM
+      mock-date
     </div>
   </div>
 </div>

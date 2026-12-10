@@ -4,12 +4,12 @@ import type { Dispatch, SetStateAction } from 'react';
 import React, { useMemo } from 'react';
 
 import classNames from 'classnames';
-import dayjs from 'dayjs';
 
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { isInnerEngravingFile } from '@core/helpers/addOn/innerEngraving';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
+import formatFileDate from '@core/helpers/formatFileDate';
 import type { IFile } from '@core/interfaces/IMyCloud';
 
 import styles from './GridFile.module.scss';
@@ -70,7 +70,7 @@ const GridFileLocal = ({ file, selectedId, setSelectedId }: Props): React.JSX.El
         <div>
           {workarea?.label} &bull; {getFileSize(file.size)}
         </div>
-        {dayjs(file.last_modified_at).format('MM/DD/YYYY hh:mm A')}
+        {formatFileDate(file.last_modified_at)}
       </div>
     </div>
   );

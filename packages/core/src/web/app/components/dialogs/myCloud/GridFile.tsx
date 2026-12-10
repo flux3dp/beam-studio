@@ -12,13 +12,13 @@ import {
 import type { InputRef } from 'antd';
 import { Dropdown, Input, Modal } from 'antd';
 import classNames from 'classnames';
-import dayjs from 'dayjs';
 
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { MyCloudContext } from '@core/app/contexts/MyCloudContext';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { isInnerEngravingFile } from '@core/helpers/addOn/innerEngraving';
+import formatFileDate from '@core/helpers/formatFileDate';
 import useI18n from '@core/helpers/useI18n';
 import type { IFile } from '@core/interfaces/IMyCloud';
 
@@ -192,7 +192,7 @@ const GridFile = ({ file }: Props): React.JSX.Element => {
         <div>
           {workarea?.label} &bull; {getFileSize(file.size)}
         </div>
-        {dayjs(file.last_modified_at).format('MM/DD/YYYY hh:mm A')}
+        {formatFileDate(file.last_modified_at)}
       </div>
     </div>
   );
