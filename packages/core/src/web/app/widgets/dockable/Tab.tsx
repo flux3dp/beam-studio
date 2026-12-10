@@ -11,7 +11,6 @@ import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
 import ObjectPanelIcons from '@core/app/icons/object-panel/ObjectPanelIcons';
 import TabBarIcons from '@core/app/icons/tab-bar/TabBarIcons';
 import type { TDynamicPanelKey } from '@core/app/stores/dockableStore';
-import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import useI18n from '@core/helpers/useI18n';
 
 import { borderSize } from './constants';
@@ -20,7 +19,6 @@ import { addFloatingPanel, removePanel, setMovedPanel } from './utils';
 
 const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
   const lang = useI18n();
-  const nodeType = useSelectedElementStore((state) => state.nodeType);
   const tabRef = useRef<HTMLDivElement>(null);
   const tempElemRef = useRef<HTMLDivElement>(null);
   const [isFloating, setIsFloating] = useState(panelApi.location.type === 'floating');
@@ -59,19 +57,40 @@ const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
     [panelApi],
   );
 
-  const [icon, title, tutorialKey] = useMemo(() => {
-    const { menu: tMenu, tag_names: tTag } = lang.topbar;
+  // fixed tab names so the tab strip does not change width with the selection; the shortcut only shows in the tooltip
+  const [icon, label, tooltip, shortcut, tutorialKey] = useMemo<
+    [typeof TabBarIcons.Layers, string, string, null | string, null | string]
+  >(() => {
+    const { menu: tMenu } = lang.topbar;
 
     if (panelApi.component === 'rightPanelLayer') {
-      return [TabBarIcons.Layers, `${tMenu.tab_layers} (L)`, tutorialConstants.TO_LAYER_PANEL];
+      return [TabBarIcons.Layers, tMenu.tab_layers, `${tMenu.tab_layers} (L)`, 'L', tutorialConstants.TO_LAYER_PANEL];
     }
 
     if (panelApi.component === 'rightPanelPath') {
-      return [ActionPanelIcons.EditPath, tMenu.tab_path_edit, null];
+      return [ActionPanelIcons.EditPath, tMenu.tab_path_edit, tMenu.tab_path_edit, null, null];
     }
 
-    return [ObjectPanelIcons.Parameter, `${tTag[nodeType]} (O)`, tutorialConstants.TO_OBJECT_PANEL];
-  }, [lang, panelApi.component, nodeType]);
+    return [
+      ObjectPanelIcons.Parameter,
+      tMenu.tab_objects,
+      `${tMenu.tab_objects} (O)`,
+      'O',
+      tutorialConstants.TO_OBJECT_PANEL,
+    ];
+  }, [lang, panelApi.component]);
+
+  // dockview's .dv-tab wrapper is the element that takes focus, so it carries the name and shortcut
+  useEffect(() => {
+    const dvTab = tabRef.current?.closest<HTMLElement>('.dv-tab');
+
+    if (!dvTab) return;
+
+    dvTab.setAttribute('aria-label', tooltip);
+
+    if (shortcut) dvTab.setAttribute('aria-keyshortcuts', shortcut);
+    else dvTab.removeAttribute('aria-keyshortcuts');
+  }, [tooltip, shortcut]);
 
   const handleDragStart = useCallback(
     (e: DragEvent<HTMLDivElement>) => {
@@ -130,10 +149,10 @@ const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
       onDragEndCapture={handleDragEnd}
       onDragStartCapture={handleDragStart}
       ref={tabRef}
-      title={title}
+      title={tooltip}
     >
-      <Icon className={styles.icon} component={icon} />
-      <span>{title}</span>
+      <Icon aria-hidden className={styles.icon} component={icon} />
+      <span className={styles.label}>{label}</span>
       {showCloseButton && (
         <Tooltip title={lang.topbar.menu.close_panel}>
           <Button

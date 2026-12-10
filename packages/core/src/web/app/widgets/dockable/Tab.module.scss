@@ -12,6 +12,12 @@
     font-size: 24px;
   }
 
+  .label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .action {
     padding: 4px;
     color: currentColor;

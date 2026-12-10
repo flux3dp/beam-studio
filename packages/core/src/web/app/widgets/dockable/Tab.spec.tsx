@@ -157,69 +157,63 @@ describe('test Tab', () => {
     expect(container).toMatchSnapshot();
   });
 
-  describe('objects tab', () => {
-    beforeEach(() => {
+  describe('tab names', () => {
+    const renderInDvTab = () => {
+      const dvTab = document.createElement('div');
+
+      dvTab.className = 'dv-tab';
+      document.body.appendChild(dvTab);
+
+      const result = render(<Tab api={mockApi} {...dummyProps} />, { container: dvTab });
+
+      return { dvTab, ...result };
+    };
+
+    test('layers tab reads Layers with the shortcut only in the tooltip and name', () => {
+      const { container, dvTab } = renderInDvTab();
+
+      expect(container.querySelector('.label')).toHaveTextContent(/^Layers$/);
+      expect(container.querySelector('.tab')).toHaveAttribute('title', 'Layers (L)');
+      expect(dvTab).toHaveAttribute('aria-label', 'Layers (L)');
+      expect(dvTab).toHaveAttribute('aria-keyshortcuts', 'L');
+      dvTab.remove();
+    });
+
+    test.each([
+      ['no selection', null],
+      ['a rectangle', '<rect id="svg_1"></rect>'],
+      ['multiple objects', '<g id="svg_1" data-tempgroup="true"></g>'],
+    ])('objects tab reads Objects with %s', (_, html) => {
       mockApi.component = 'rightPanelObject';
+      document.body.innerHTML = html ?? '';
+      useSelectedElementStore.getState().setSelectedElement(html ? document.getElementById('svg_1') : null);
+
+      const { container, dvTab } = renderInDvTab();
+
+      expect(container.querySelector('.label')).toHaveTextContent(/^Objects$/);
+      expect(container.querySelector('.tab')).toHaveAttribute('title', 'Objects (O)');
+      expect(dvTab).toHaveAttribute('aria-label', 'Objects (O)');
+      expect(dvTab).toHaveAttribute('aria-keyshortcuts', 'O');
+      dvTab.remove();
     });
 
-    test('no selected element', () => {
-      const { container } = render(<Tab api={mockApi} {...dummyProps} />);
+    test('path edit tab has no shortcut', () => {
+      mockApi.component = 'rightPanelPath';
 
-      expect(container).toMatchSnapshot();
+      const { container, dvTab } = renderInDvTab();
+
+      expect(container.querySelector('.label')).toHaveTextContent(/^Path Edit$/);
+      expect(dvTab).toHaveAttribute('aria-label', 'Path Edit');
+      expect(dvTab).not.toHaveAttribute('aria-keyshortcuts');
+      dvTab.remove();
     });
+  });
 
-    test('simple type object', () => {
-      document.body.innerHTML = '<ellipse id="svg_1"></ellipse>';
-      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
+  test('objects tab', () => {
+    mockApi.component = 'rightPanelObject';
 
-      const { container } = render(<Tab api={mockApi} {...dummyProps} />);
+    const { container } = render(<Tab api={mockApi} {...dummyProps} />);
 
-      expect(container).toMatchSnapshot();
-    });
-
-    test('multiple objects', () => {
-      document.body.innerHTML = '<g id="svg_3" data-tempgroup="true"></g>';
-      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_3'));
-
-      const { container } = render(<Tab api={mockApi} {...dummyProps} />);
-
-      expect(container).toMatchSnapshot();
-    });
-
-    test('dxf object', () => {
-      document.body.innerHTML = '<use id="svg_1" data-dxf="true"></use>';
-      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
-
-      const { container } = render(<Tab api={mockApi} {...dummyProps} />);
-
-      expect(container).toMatchSnapshot();
-    });
-
-    test('svg object', () => {
-      document.body.innerHTML = '<use id="svg_1" data-svg="true"></use>';
-      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
-
-      const { container } = render(<Tab api={mockApi} {...dummyProps} />);
-
-      expect(container).toMatchSnapshot();
-    });
-
-    test('textpath object', () => {
-      document.body.innerHTML = '<g id="svg_1" data-textpath-g="1"></g>';
-      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
-
-      const { container } = render(<Tab api={mockApi} {...dummyProps} />);
-
-      expect(container).toMatchSnapshot();
-    });
-
-    test('other types', () => {
-      document.body.innerHTML = '<use id="svg_1"></use>';
-      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
-
-      const { container } = render(<Tab api={mockApi} {...dummyProps} />);
-
-      expect(container).toMatchSnapshot();
-    });
+    expect(container).toMatchSnapshot();
   });
 });
