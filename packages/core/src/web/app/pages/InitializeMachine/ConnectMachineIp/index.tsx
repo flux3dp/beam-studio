@@ -250,7 +250,9 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
                 setIsIpEdited(true);
               }}
               onKeyDown={(e) => {
-                e.stopPropagation();
+                // in the editor's dialog Escape still reaches the dialog, which closes
+                if (!(editorFlow && e.key === 'Escape')) e.stopPropagation();
+
                 handleInputKeyDown(e);
               }}
               placeholder={t.ip_placeholder}

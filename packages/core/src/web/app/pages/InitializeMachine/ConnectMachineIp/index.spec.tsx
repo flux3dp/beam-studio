@@ -519,6 +519,13 @@ describe('test ConnectMachineIp', () => {
       useInitializeMachineStore.setState({ pickedDevice: null });
     });
 
+    test('Escape in the address field closes the dialog', () => {
+      const { container } = renderInEditor();
+
+      fireEvent.keyDown(getInput(container), { key: 'Escape' });
+      expect(flow.cancel).toHaveBeenCalledTimes(1);
+    });
+
     test('without a pick goes back to the chooser inside the dialog', () => {
       useInitializeMachineStore.setState({ pickedDevice: null });
       renderInEditor('model=fbb2&via=found');
