@@ -39,12 +39,24 @@ exports[`test TabFollowUs should render correctly 1`] = `
       <div
         class="imgs"
       >
-        <img
-          src="mock-youtube-subs-src"
-        />
-        <img
-          src="mock-instagram-subs-src"
-        />
+        <button
+          aria-label="YouTube"
+          type="button"
+        >
+          <img
+            alt=""
+            src="mock-youtube-subs-src"
+          />
+        </button>
+        <button
+          aria-label="Instagram"
+          type="button"
+        >
+          <img
+            alt=""
+            src="mock-instagram-subs-src"
+          />
+        </button>
       </div>
       <div
         class="buttons"
@@ -77,7 +89,7 @@ exports[`test TabFollowUs should render correctly 1`] = `
             </span>
           </span>
           <span>
-            User Group
+            Facebook User Group
           </span>
         </button>
         <button

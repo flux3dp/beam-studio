@@ -24,8 +24,13 @@ const TabFollowUs = () => {
       <div className={styles.subtitle}>{tFollowUs.subtitle}</div>
       <div className={styles.content}>
         <div className={styles.imgs}>
-          <img onClick={() => browser.open(socialMedia.youtube.link)} src={socialMedia.youtube.subscribeSrc} />
-          <img onClick={() => browser.open(socialMedia.instagram.link)} src={socialMedia.instagram.subscribeSrc} />
+          {/* Buttons, so the keyboard reaches them; the brand name stands for the promotional picture */}
+          <button aria-label="YouTube" onClick={() => browser.open(socialMedia.youtube.link)} type="button">
+            <img alt="" src={socialMedia.youtube.subscribeSrc} />
+          </button>
+          <button aria-label="Instagram" onClick={() => browser.open(socialMedia.instagram.link)} type="button">
+            <img alt="" src={socialMedia.instagram.subscribeSrc} />
+          </button>
         </div>
         <div className={styles.buttons}>
           <Button

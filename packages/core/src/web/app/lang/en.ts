@@ -3547,7 +3547,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     },
     follow_us: {
       subtitle: 'Get inspirations, deals, freebies and engage with FLUXers!',
-      user_group: 'User Group',
+      user_group: 'Facebook User Group',
     },
     help_center: {
       guides: 'Guides',

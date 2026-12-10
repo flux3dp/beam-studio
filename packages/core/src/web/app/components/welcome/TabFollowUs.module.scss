@@ -20,15 +20,29 @@
     gap: 20px 32px;
     line-height: 0;
 
-    img {
+    button {
+      padding: 0;
+      border: none;
       border-radius: 12px;
-      width: 420px;
+      background: none;
+      line-height: 0;
       cursor: pointer;
       transition: all 0.2s ease-in-out;
 
       &:hover {
         opacity: 0.9;
       }
+
+      &:focus-visible {
+        outline: 2px solid #1890ff;
+        outline-offset: 2px;
+      }
+    }
+
+    img {
+      border-radius: 12px;
+      width: 420px;
+      max-width: 100%;
     }
   }
 

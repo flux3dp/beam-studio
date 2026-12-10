@@ -170,10 +170,11 @@ const Welcome = (): ReactNode => {
       key: 'my-cloud',
       label: tMyCloud.title,
     },
+    // What helps with the work comes before the links that lead out of the app
     {
-      icon: <LikeOutlined />,
-      key: 'follow',
-      label: tMenu.follow_us,
+      icon: <LeftPanelIcons.Book className={styles['book-icon']} />,
+      key: 'flux-101',
+      label: tFlux101.title,
     },
     {
       icon: <QuestionCircleOutlined />,
@@ -181,14 +182,14 @@ const Welcome = (): ReactNode => {
       label: tMenu.help_center,
     },
     {
-      icon: <LeftPanelIcons.Book className={styles['book-icon']} />,
-      key: 'flux-101',
-      label: tFlux101.title,
-    },
-    {
       icon: <LeftPanelIcons.Beamy className={styles['beamy-icon']} />,
       key: 'beamy',
       label: 'Beamy',
+    },
+    {
+      icon: <LikeOutlined />,
+      key: 'follow',
+      label: tMenu.follow_us,
     },
     {
       icon: <DmktIcon className={styles['dmkt-icon']} />,

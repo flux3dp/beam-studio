@@ -3547,7 +3547,7 @@ const lang: ILang = {
     },
     follow_us: {
       subtitle: '掌握靈感、優惠與免費好康，並與 FLUX 用戶互動！',
-      user_group: '用戶社群',
+      user_group: 'Facebook 用戶社團',
     },
     help_center: {
       guides: '指南',
