@@ -30,8 +30,13 @@
       display: flex;
       min-width: 0;
       width: 100%;
+      // two to a row while both labels fit; a label whose longest word does not fit takes a row of
+      // its own instead of being cut inside the word
       &.half {
-        width: calc(50% - 4px);
+        flex: 1 1 calc(50% - 4px);
+        width: auto;
+        min-width: min-content;
+        max-width: 100%;
       }
 
       .btn {
@@ -51,7 +56,8 @@
 
 .label {
   white-space: normal;
-  overflow-wrap: anywhere;
+  // break-word, not anywhere: the longest word still counts toward the button's minimum width
+  overflow-wrap: break-word;
   min-width: 0;
   line-height: 16px;
 }
