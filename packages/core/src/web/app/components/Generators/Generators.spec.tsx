@@ -60,7 +60,7 @@ describe('Generators', () => {
     const { getByText } = render(<Generators />);
 
     expect(getByText('Box Generator')).toBeInTheDocument();
-    expect(getByText('Code Generator')).toBeInTheDocument();
+    expect(getByText('QR & Barcode Generator')).toBeInTheDocument();
     expect(getByText('Material Test Generator')).toBeInTheDocument();
   });
 
@@ -85,7 +85,7 @@ describe('Generators', () => {
   it('should handle keyboard Space key on generator items', () => {
     const { getByText } = render(<Generators />);
 
-    fireEvent.keyDown(getByText('Code Generator'), { key: ' ' });
+    fireEvent.keyDown(getByText('QR & Barcode Generator'), { key: ' ' });
 
     expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
     expect(mockOnClick).toHaveBeenCalledTimes(1);

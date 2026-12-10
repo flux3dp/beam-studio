@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Boksgenerator',
-    code_generator: 'Kodegenerator',
+    code_generator: 'QR- og strekkodegenerator',
     general: {
       design_preview: 'Designforhåndsvisning',
       exploded_view: 'Eksplodert visning',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Hold mellomromstasten og dra for å panorere over lerretet.',
     feature_auto_fit: 'Etter kameraforhåndsvisning, bruk Handlinger → Auto Fit for automatisk å plassere objekter på materialet ditt.',
     feature_box_generator: 'Bruk Generatorer → Boksegenerator for å lage esker i tilpasset størrelse på sekunder.',
-    feature_code_generator: 'Bruk Generatorer → Strekkodegenerator for å lage QR-koder og strekkoder.',
+    feature_code_generator: 'Bruk Generatorer → QR- og strekkodegenerator for å lage QR-koder og strekkoder.',
     feature_elements: 'Elements-panelet inneholder nå over en million grafikk klare til bruk.',
     feature_layer_color_configurations: 'Koble SVG-lagfarger til hastighet og effekt via Rediger → Lag → Fargeinnstillinger.',
     feature_material_test: 'Bruk Generatorer → Materialtestgenerator i venstre verktøylinje for raskt å finne de beste innstillingene for et materiale.',

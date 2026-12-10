@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Lådgenerator',
-    code_generator: 'Kodgenerator',
+    code_generator: 'QR- och streckkodsgenerator',
     general: {
       design_preview: 'Designförhandsvisning',
       exploded_view: 'Expanderad vy',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Håll ner mellanslag och dra för att panorera över duken.',
     feature_auto_fit: 'Efter kameraförhandsgranskning, använd Åtgärder → Automatisk anpassning för att automatiskt placera objekt på ditt material.',
     feature_box_generator: 'Använd Generatorer → Lådgenerator för att skapa lådor i anpassad storlek på några sekunder.',
-    feature_code_generator: 'Använd Generatorer → Streckkodsgenenerator för att skapa QR-koder och streckkoder.',
+    feature_code_generator: 'Använd Generatorer → QR- och streckkodsgenerator för att skapa QR-koder och streckkoder.',
     feature_elements: 'Elements-panelen innehåller nu över en miljon grafik redo att använda.',
     feature_layer_color_configurations: 'Mappa SVG-lagerfärger till hastighet och effekt via Redigera → Lager → Färginställningar.',
     feature_material_test: 'Använd Generatorer → Materialtestgenerator i den vänstra verktygsfältet för att snabbt hitta de bästa inställningarna för ett material.',

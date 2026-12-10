@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Generador de caixes',
-    code_generator: 'Generador de codis',
+    code_generator: 'Generador de codis QR i de barres',
     general: {
       design_preview: 'Previsualització del disseny',
       exploded_view: 'Vista expandida',
@@ -3100,7 +3100,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     canvas_hold_space_to_pan: 'Mantén premut Espai i arrossega per desplaçar-te pel llenç.',
     feature_auto_fit: 'Després de la vista prèvia de la càmera, utilitza Accions → Ajust automàtic per col·locar automàticament objectes al teu material.',
     feature_box_generator: 'Utilitza Generadors → Generador de caixes per crear caixes de mida personalitzada en segons.',
-    feature_code_generator: 'Utilitza Generadors → Generador de codis de barres per crear codis QR i codis de barres.',
+    feature_code_generator: 'Utilitza Generadors → Generador de codis QR i de barres per crear codis QR i codis de barres.',
     feature_elements: "El panell Elements ara inclou més d'un milió de gràfics llestos per utilitzar.",
     feature_layer_color_configurations: 'Mapeja colors de capes SVG a velocitat i potència mitjançant Editar → Capa → Configuració de color.',
     feature_material_test: "Utilitza Generadors → Generador de proves de material a la barra d'eines esquerra per trobar ràpidament la millor configuració per a un material.",

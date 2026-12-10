@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Générateur de Boîtes',
-    code_generator: 'Générateur de code',
+    code_generator: 'Générateur de codes QR et codes-barres',
     general: {
       design_preview: 'Aperçu du design',
       exploded_view: 'Vue éclatée',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: "Maintenez la barre d'espace et faites glisser pour déplacer la vue sur le canevas.",
     feature_auto_fit: "Après l'aperçu de la caméra, utilisez Actions → Ajustement automatique pour placer automatiquement les objets sur votre matériau.",
     feature_box_generator: 'Utilisez Générateurs → Générateur de boîtes pour créer des boîtes de taille personnalisée en quelques secondes.',
-    feature_code_generator: 'Utilisez Générateurs → Générateur de codes-barres pour créer des codes QR et des codes-barres.',
+    feature_code_generator: 'Utilisez Générateurs → Générateur de codes QR et codes-barres pour créer des codes QR et des codes-barres.',
     feature_elements: "Le panneau Éléments comprend désormais plus d'un million de graphiques prêts à l'emploi.",
     feature_layer_color_configurations: 'Associez les couleurs des calques SVG à la vitesse et à la puissance via Édition → Calque → Paramètres de couleur.',
     feature_material_test: "Utilisez Générateurs → Générateur de test de matériau dans la barre d'outils de gauche pour trouver rapidement les meilleurs paramètres pour un matériau.",

@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Penjana Kotak',
-    code_generator: 'Penjana Kod',
+    code_generator: 'Penjana Kod QR & Kod Bar',
     general: {
       design_preview: 'Pratonton Reka Bentuk',
       exploded_view: 'Paparan Terperinci',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Tahan kekunci Spasi dan seret untuk menggerakkan kanvas.',
     feature_auto_fit: 'Selepas pratonton kamera, gunakan Tindakan → Muat Automatik untuk meletakkan objek secara automatik pada bahan anda.',
     feature_box_generator: 'Gunakan Penjana → Penjana Kotak untuk membuat kotak bersaiz tersuai dalam beberapa saat.',
-    feature_code_generator: 'Gunakan Penjana → Penjana Kod Bar untuk membuat kod QR dan kod bar.',
+    feature_code_generator: 'Gunakan Penjana → Penjana Kod QR & Kod Bar untuk membuat kod QR dan kod bar.',
     feature_elements: 'Panel Elemen kini merangkumi lebih satu juta grafik yang sedia untuk digunakan.',
     feature_layer_color_configurations: 'Petakan warna lapisan SVG kepada kelajuan dan kuasa melalui Edit → Lapisan → Tetapan Warna.',
     feature_material_test: 'Gunakan Penjana → Penjana Ujian Bahan di bar alat kiri untuk mencari tetapan terbaik untuk bahan dengan cepat.',

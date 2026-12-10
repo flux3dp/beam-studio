@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Generator Pudełek',
-    code_generator: 'Generator kodu',
+    code_generator: 'Generator kodów QR i kreskowych',
     general: {
       design_preview: 'Podgląd projektu',
       exploded_view: 'Widok rozstrzelony',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Przytrzymaj spację i przeciągnij, aby przesuwać widok po płótnie.',
     feature_auto_fit: 'Po podglądzie kamery użyj Akcje → Automatyczne dopasowanie, aby automatycznie umieścić obiekty na materiale.',
     feature_box_generator: 'Użyj Generatory → Generator pudełek, aby w kilka sekund utworzyć pudełka o niestandardowych rozmiarach.',
-    feature_code_generator: 'Użyj Generatory → Generator kodów kreskowych, aby tworzyć kody QR i kody kreskowe.',
+    feature_code_generator: 'Użyj Generatory → Generator kodów QR i kreskowych, aby tworzyć kody QR i kody kreskowe.',
     feature_elements: 'Panel Elementy zawiera teraz ponad milion grafik gotowych do użycia.',
     feature_layer_color_configurations: 'Mapuj kolory warstw SVG na prędkość i moc poprzez Edycja → Warstwa → Ustawienia kolorów.',
     feature_material_test: 'Użyj Generatory → Generator testu materiału na lewym pasku narzędzi, aby szybko znaleźć najlepsze ustawienia dla materiału.',

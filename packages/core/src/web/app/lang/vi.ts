@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Trình Tạo Hộp',
-    code_generator: 'Trình tạo mã',
+    code_generator: 'Trình tạo mã QR và mã vạch',
     general: {
       design_preview: 'Xem trước thiết kế',
       exploded_view: 'Chế độ xem phân rã',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Giữ phím Space và kéo để di chuyển trên canvas.',
     feature_auto_fit: 'Sau khi xem trước camera, sử dụng Hành động → Tự động khớp để tự động đặt các đối tượng trên vật liệu của bạn.',
     feature_box_generator: 'Sử dụng Trình tạo → Trình tạo hộp để tạo hộp kích thước tùy chỉnh trong vài giây.',
-    feature_code_generator: 'Sử dụng Trình tạo → Trình tạo mã vạch để tạo mã QR và mã vạch.',
+    feature_code_generator: 'Sử dụng Trình tạo → Trình tạo mã QR và mã vạch để tạo mã QR và mã vạch.',
     feature_elements: 'Bảng điều khiển Phần tử hiện bao gồm hơn một triệu đồ họa sẵn sàng sử dụng.',
     feature_layer_color_configurations: 'Ánh xạ màu lớp SVG với tốc độ và công suất thông qua Chỉnh sửa → Lớp → Cài đặt màu.',
     feature_material_test: 'Sử dụng Trình tạo → Trình tạo kiểm tra vật liệu trong thanh công cụ bên trái để nhanh chóng tìm cài đặt tốt nhất cho vật liệu.',

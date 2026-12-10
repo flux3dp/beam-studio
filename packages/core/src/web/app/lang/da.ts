@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Boksgenerator',
-    code_generator: 'Kodegenerator',
+    code_generator: 'QR- og stregkodegenerator',
     general: {
       design_preview: 'Designforhåndsvisning',
       exploded_view: 'Eksploderet visning',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Hold mellemrumstasten nede og træk for at panorere på lærredet.',
     feature_auto_fit: 'Efter kameraforhåndsvisning, brug Handlinger → Auto Fit for automatisk at placere objekter på dit materiale.',
     feature_box_generator: 'Brug Generatorer → Kassegenerator for at oprette kasser i tilpassede størrelser på få sekunder.',
-    feature_code_generator: 'Brug Generatorer → QR-kodegenerator for at oprette QR-koder og stregkoder.',
+    feature_code_generator: 'Brug Generatorer → QR- og stregkodegenerator for at oprette QR-koder og stregkoder.',
     feature_elements: 'Elements-panelet indeholder nu over en million grafik klar til brug.',
     feature_layer_color_configurations: 'Kortlæg SVG-lagfarver til hastighed og effekt via Rediger → Lag → Farvindstillinger.',
     feature_material_test: 'Brug Generatorer → Materialetestgenerator i venstre værktøjslinje for hurtigt at finde de bedste indstillinger for et materiale.',

@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Box-Generator',
-    code_generator: 'Code-Generator',
+    code_generator: 'QR- & Barcode-Generator',
     general: {
       design_preview: 'Designvorschau',
       exploded_view: 'Explosionsansicht',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Halten Sie die Leertaste gedrückt und ziehen Sie, um über die Leinwand zu schwenken.',
     feature_auto_fit: 'Nach der Kameravorschau verwenden Sie Aktionen → Auto Fit, um Objekte automatisch auf Ihrem Material zu platzieren.',
     feature_box_generator: 'Verwenden Sie Generatoren → Box-Generator, um in Sekunden Boxen in individueller Größe zu erstellen.',
-    feature_code_generator: 'Verwenden Sie Generatoren → Barcode-Generator, um QR-Codes und Barcodes zu erstellen.',
+    feature_code_generator: 'Verwenden Sie Generatoren → QR- & Barcode-Generator, um QR-Codes und Barcodes zu erstellen.',
     feature_elements: 'Das Elements-Panel enthält jetzt über eine Million Grafiken, die sofort einsatzbereit sind.',
     feature_layer_color_configurations: 'Ordnen Sie SVG-Ebenenfarben über Bearbeiten → Ebene → Farbeinstellungen zu Geschwindigkeit und Leistung zu.',
     feature_material_test: 'Verwenden Sie Generatoren → Material-Test-Generator in der linken Symbolleiste, um schnell die besten Einstellungen für ein Material zu finden.',

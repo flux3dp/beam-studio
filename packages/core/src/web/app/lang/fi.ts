@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Laatikkogeneraattori',
-    code_generator: 'Koodigeneraattori',
+    code_generator: 'QR- ja viivakoodigeneraattori',
     general: {
       design_preview: 'Suunnitelman esikatselu',
       exploded_view: 'Räjäytysnäkymä',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Pidä välilyöntiä pohjassa ja vedä panoroidaksesi kankaalla.',
     feature_auto_fit: 'Kameran esikatselun jälkeen käytä Toiminnot → Automaattinen sovitus sijoittaaksesi kohteet automaattisesti materiaalillesi.',
     feature_box_generator: 'Käytä Generaattorit → Laatikkogeneraattori luodaksesi mukautetun kokoisia laatikoita sekunneissa.',
-    feature_code_generator: 'Käytä Generaattorit → Viivakoodigeneraattori luodaksesi QR-koodeja ja viivakoodeja.',
+    feature_code_generator: 'Käytä Generaattorit → QR- ja viivakoodigeneraattori luodaksesi QR-koodeja ja viivakoodeja.',
     feature_elements: 'Elementit-paneeli sisältää nyt yli miljoona grafiikkaa käyttövalmiina.',
     feature_layer_color_configurations: 'Kartoita SVG-tasovärit nopeuteen ja tehoon kautta Muokkaa → Taso → Väriasetukset.',
     feature_material_test: 'Käytä Generaattorit → Materiaalitestigeneraattori vasemmassa työkalupalkissa löytääksesi nopeasti parhaat asetukset materiaalille.',

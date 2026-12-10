@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: '盒子生成器',
-    code_generator: '条码生成器',
+    code_generator: 'QR Code／条码生成器',
     general: {
       design_preview: '设计预览',
       exploded_view: '分解视图',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: '按住 Space 可拖动整张画布。',
     feature_auto_fit: '相机预览后，可使用「动作 → 自动适配」将对象自动对齐到材料上。',
     feature_box_generator: '使用「生成器 → 盒子生成器」可快速生成自定义尺寸的盒子。',
-    feature_code_generator: '使用「生成器 → 条码生成器」可生成 QR Code 与条码。',
+    feature_code_generator: '使用「生成器 → QR Code／条码生成器」可生成 QR Code 与条码。',
     feature_elements: '「元素面板」现在提供超过一百万个图像元素可使用。',
     feature_layer_color_configurations: '可在「编辑 → 图层 → 颜色设置」中设置 SVG 导入时的颜色对应功率与速度。',
     feature_material_test: '使用「左侧工具栏 → 生成器 → 材质测试生成器」快速找到材料的最佳参数。',

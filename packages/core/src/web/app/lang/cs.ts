@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Generátor boxů',
-    code_generator: 'Generátor kódu',
+    code_generator: 'Generátor QR a čárových kódů',
     general: {
       design_preview: 'Náhled designu',
       exploded_view: 'Rozložený pohled',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Podržte mezerník a táhněte pro posunutí plátna.',
     feature_auto_fit: 'Po náhledu kamery použijte Akce → Automatické přizpůsobení pro automatické umístění objektů na materiál.',
     feature_box_generator: 'Použijte Generátory → Generátor krabic k vytvoření krabic na míru během několika sekund.',
-    feature_code_generator: 'Použijte Generátory → Generátor čárových kódů k vytvoření QR kódů a čárových kódů.',
+    feature_code_generator: 'Použijte Generátory → Generátor QR a čárových kódů k vytvoření QR kódů a čárových kódů.',
     feature_elements: 'Panel Prvky nyní obsahuje přes milion grafik připravených k použití.',
     feature_layer_color_configurations: 'Namapujte barvy vrstev SVG na rychlost a výkon pomocí Upravit → Vrstva → Nastavení barev.',
     feature_material_test: 'Použijte Generátory → Generátor testu materiálu v levém panelu nástrojů pro rychlé nalezení nejlepších nastavení pro materiál.',

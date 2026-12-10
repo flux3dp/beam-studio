@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Generador de cajas',
-    code_generator: 'Generador de códigos',
+    code_generator: 'Generador de códigos QR y de barras',
     general: {
       design_preview: 'Vista previa del diseño',
       exploded_view: 'Vista expandida',
@@ -3099,7 +3099,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Mantenga presionada la barra espaciadora y arrastre para desplazarse por el lienzo.',
     feature_auto_fit: 'Después de la vista previa de la cámara, use Acciones → Ajuste automático para colocar automáticamente objetos en su material.',
     feature_box_generator: 'Use Generadores → Generador de cajas para crear cajas de tamaño personalizado en segundos.',
-    feature_code_generator: 'Use Generadores → Generador de códigos de barras para crear códigos QR y códigos de barras.',
+    feature_code_generator: 'Use Generadores → Generador de códigos QR y de barras para crear códigos QR y códigos de barras.',
     feature_elements: 'El panel Elementos ahora incluye más de un millón de gráficos listos para usar.',
     feature_layer_color_configurations: 'Asigne colores de capa SVG a velocidad y potencia a través de Editar → Capa → Configuración de color.',
     feature_material_test: 'Use Generadores → Generador de prueba de material en la barra de herramientas izquierda para encontrar rápidamente la mejor configuración para un material.',

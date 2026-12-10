@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Box Generator',
-    code_generator: 'Code Generator',
+    code_generator: 'QR & Barcode Generator',
     general: {
       design_preview: 'Design Preview',
       exploded_view: 'Exploded View',
@@ -3101,7 +3101,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     canvas_hold_space_to_pan: 'Hold Space and drag to pan across the canvas.',
     feature_auto_fit: 'After camera preview, use Actions → Auto Fit to automatically place objects on your material.',
     feature_box_generator: 'Use Generators → Box Generator to create custom-sized boxes in seconds.',
-    feature_code_generator: 'Use Generators → Code Generator to create QR codes and barcodes.',
+    feature_code_generator: 'Use Generators → QR & Barcode Generator to create QR codes and barcodes.',
     feature_elements: 'The Elements panel now includes over one million graphics ready to use.',
     feature_layer_color_configurations: 'Map SVG layer colors to speed and power via Edit → Layer → Color Settings.',
     feature_material_test: 'Use Generators → Material Test Generator in the left toolbar to quickly find the best settings for a material.',

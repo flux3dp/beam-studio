@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Generatore di Scatole',
-    code_generator: 'Generatore di codice',
+    code_generator: 'Generatore di codici QR e a barre',
     general: {
       design_preview: 'Anteprima del design',
       exploded_view: 'Vista esplosa',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Tieni premuta la barra spaziatrice e trascina per spostarti sulla tela.',
     feature_auto_fit: "Dopo l'anteprima della fotocamera, usa Azioni → Adattamento automatico per posizionare automaticamente gli oggetti sul materiale.",
     feature_box_generator: 'Usa Generatori → Generatore di scatole per creare scatole di dimensioni personalizzate in pochi secondi.',
-    feature_code_generator: 'Usa Generatori → Generatore di codici a barre per creare codici QR e codici a barre.',
+    feature_code_generator: 'Usa Generatori → Generatore di codici QR e a barre per creare codici QR e codici a barre.',
     feature_elements: "Il pannello Elementi ora include oltre un milione di grafici pronti all'uso.",
     feature_layer_color_configurations: 'Mappa i colori dei livelli SVG a velocità e potenza tramite Modifica → Livello → Impostazioni colore.',
     feature_material_test: 'Usa Generatori → Generatore di test materiali nella barra degli strumenti a sinistra per trovare rapidamente le migliori impostazioni per un materiale.',

@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'ボックスジェネレーター',
-    code_generator: 'コードジェネレーター',
+    code_generator: 'QRコード・バーコードジェネレーター',
     general: {
       design_preview: 'デザインプレビュー',
       exploded_view: '分解ビュー',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'スペースキーを押しながらドラッグすると、キャンバス全体を移動できます。',
     feature_auto_fit: 'カメラプレビュー後、「アクション → 自動配置」を使用して、素材上に自動的にオブジェクトを配置できます。',
     feature_box_generator: '「ジェネレーター → ボックスジェネレーター」を使用すると、カスタムサイズのボックスを数秒で作成できます。',
-    feature_code_generator: '「ジェネレーター → バーコードジェネレーター」を使用して、QRコードとバーコードを作成できます。',
+    feature_code_generator: '「ジェネレーター → QRコード・バーコードジェネレーター」を使用して、QRコードとバーコードを作成できます。',
     feature_elements: 'エレメントパネルには、100万点以上のグラフィックが用意されています。',
     feature_layer_color_configurations: '「編集 → レイヤー → カラー設定」でSVGレイヤーの色を速度とパワーにマッピングできます。',
     feature_material_test: '左側のツールバーにある「ジェネレーター → マテリアルテストジェネレーター」を使用して、素材に最適な設定をすばやく見つけることができます。',

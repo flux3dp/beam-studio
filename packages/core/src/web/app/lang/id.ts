@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Generator Kotak',
-    code_generator: 'Pembuat Kode',
+    code_generator: 'Generator Kode QR & Barcode',
     general: {
       design_preview: 'Pratinjau Desain',
       exploded_view: 'Tampilan Terurai',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Tahan tombol Spasi dan seret untuk menggeser kanvas.',
     feature_auto_fit: 'Setelah pratinjau kamera, gunakan Tindakan → Penyesuaian Otomatis untuk menempatkan objek secara otomatis pada material Anda.',
     feature_box_generator: 'Gunakan Generator → Generator Kotak untuk membuat kotak berukuran khusus dalam hitungan detik.',
-    feature_code_generator: 'Gunakan Generator → Generator Barcode untuk membuat kode QR dan barcode.',
+    feature_code_generator: 'Gunakan Generator → Generator Kode QR & Barcode untuk membuat kode QR dan barcode.',
     feature_elements: 'Panel Elemen sekarang mencakup lebih dari satu juta grafis yang siap digunakan.',
     feature_layer_color_configurations: 'Petakan warna lapisan SVG ke kecepatan dan daya melalui Edit → Lapisan → Pengaturan Warna.',
     feature_material_test: 'Gunakan Generator → Generator Uji Material di toolbar kiri untuk dengan cepat menemukan pengaturan terbaik untuk material.',

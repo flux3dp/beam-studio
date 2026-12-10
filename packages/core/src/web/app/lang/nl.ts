@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: 'Doos Generator',
-    code_generator: 'Codegenerator',
+    code_generator: 'QR-code- en barcodegenerator',
     general: {
       design_preview: 'Ontwerpvoorbeeld',
       exploded_view: 'Exploded weergave',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: 'Houd de spatiebalk ingedrukt en sleep om over het canvas te bewegen.',
     feature_auto_fit: 'Na cameravoorbeeld kunt u Acties → Automatisch aanpassen gebruiken om objecten automatisch op uw materiaal te plaatsen.',
     feature_box_generator: 'Gebruik Generatoren → Box Generator om in enkele seconden dozen van aangepast formaat te maken.',
-    feature_code_generator: 'Gebruik Generatoren → Barcode Generator om QR-codes en barcodes te maken.',
+    feature_code_generator: 'Gebruik Generatoren → QR-code- en barcodegenerator om QR-codes en barcodes te maken.',
     feature_elements: 'Het Elements-paneel bevat nu meer dan een miljoen graphics die klaar zijn voor gebruik.',
     feature_layer_color_configurations: 'Koppel SVG-laagkleuren aan snelheid en vermogen via Bewerken → Laag → Kleurinstellingen.',
     feature_material_test: 'Gebruik Generatoren → Material Test Generator in de linkerwerkbalk om snel de beste instellingen voor een materiaal te vinden.',

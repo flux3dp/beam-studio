@@ -87,7 +87,7 @@ exports[`test Tips should render correctly 1`] = `
                 >
                   Tips:
                    
-                  Use Generators → Code Generator to create QR codes and barcodes.
+                  Use Generators → QR & Barcode Generator to create QR codes and barcodes.
                 </div>
               </div>
             </div>
@@ -474,7 +474,7 @@ exports[`test Tips should render correctly 2`] = `
                 >
                   Tips:
                    
-                  Use Generators → Code Generator to create QR codes and barcodes.
+                  Use Generators → QR & Barcode Generator to create QR codes and barcodes.
                 </div>
               </div>
             </div>
@@ -861,7 +861,7 @@ exports[`test Tips should show diffent tips with Promark 1`] = `
                 >
                   Tips:
                    
-                  Use Generators → Code Generator to create QR codes and barcodes.
+                  Use Generators → QR & Barcode Generator to create QR codes and barcodes.
                 </div>
               </div>
             </div>

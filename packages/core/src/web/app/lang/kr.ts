@@ -1609,7 +1609,7 @@ const lang: ILang = {
   },
   generators: {
     box_generator: '박스 생성기',
-    code_generator: '코드 생성기',
+    code_generator: 'QR 코드·바코드 생성기',
     general: {
       design_preview: '디자인 미리보기',
       exploded_view: '분해 보기',
@@ -3100,7 +3100,7 @@ const lang: ILang = {
     canvas_hold_space_to_pan: '스페이스 키를 누른 채로 드래그하여 캔버스를 이동할 수 있습니다.',
     feature_auto_fit: '카메라 미리보기 후 액션 → 자동 맞춤을 사용하여 재료에 자동으로 객체를 배치할 수 있습니다.',
     feature_box_generator: '생성기 → 박스 생성기를 사용하여 맞춤형 크기의 박스를 몇 초 만에 만들 수 있습니다.',
-    feature_code_generator: '생성기 → 바코드 생성기를 사용하여 QR 코드와 바코드를 만들 수 있습니다.',
+    feature_code_generator: '생성기 → QR 코드·바코드 생성기를 사용하여 QR 코드와 바코드를 만들 수 있습니다.',
     feature_elements: '요소 패널에는 이제 백만 개 이상의 그래픽이 사용 가능합니다.',
     feature_layer_color_configurations: '편집 → 레이어 → 색상 설정을 통해 SVG 레이어 색상을 속도 및 출력에 매핑할 수 있습니다.',
     feature_material_test: '왼쪽 도구 모음의 생성기 → 재료 테스트 생성기를 사용하여 재료에 가장 적합한 설정을 빠르게 찾을 수 있습니다.',
