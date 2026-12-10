@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Lagre',
       save_to_cloud: 'Lagre til skyen',
       scale: 'Skaler',
+      select_all: 'Select All',
       service: 'Tjenester',
       set_as_default: 'Angi som standard',
       show_gesture_tutorial: 'Håndbevegelseintroduksjon',

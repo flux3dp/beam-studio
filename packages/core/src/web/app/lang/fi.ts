@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Tallenna',
       save_to_cloud: 'Tallenna pilvipalveluun',
       scale: 'Skaalaa',
+      select_all: 'Select All',
       service: 'Palvelut',
       set_as_default: 'Aseta oletukseksi',
       show_gesture_tutorial: 'Käden eleiden esittely',

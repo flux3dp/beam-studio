@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Opslaan',
       save_to_cloud: 'Opslaan in cloud',
       scale: 'Schalen',
+      select_all: 'Select All',
       service: 'Diensten',
       set_as_default: 'Instellen als standaard',
       show_gesture_tutorial: 'Introductie handgebaren',

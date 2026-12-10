@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Lưu',
       save_to_cloud: 'Lưu lên đám mây',
       scale: 'Tỷ lệ',
+      select_all: 'Select All',
       service: 'Dịch vụ',
       set_as_default: 'Đặt làm mặc định',
       show_gesture_tutorial: 'Hướng dẫn cử chỉ',

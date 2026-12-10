@@ -15,7 +15,30 @@ jest.mock('@core/helpers/file/export', () => ({
 const mockExportFcode = jest.fn();
 
 jest.mock('@core/app/actions/beambox/export-funcs', () => ({ exportFcode: () => mockExportFcode() }));
-jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
+
+const mockSelectAll = jest.fn();
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (svg: unknown) => void) => callback({ Canvas: { selectAll: mockSelectAll }, Editor: {} }),
+}));
+
+const mockGetMouseMode = jest.fn();
+
+jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ getMouseMode: () => mockGetMouseMode() }));
+
+const mockIsFocusingOnInputs = jest.fn();
+
+jest.mock('@core/helpers/shortcuts', () => ({ isFocusingOnInputs: () => mockIsFocusingOnInputs() }));
+
+const mockTextSelectAll = jest.fn();
+
+jest.mock('@core/app/svgedit/text/textactions', () => ({ selectAll: () => mockTextSelectAll() }));
+
+const mockSetTextContent = jest.fn();
+
+jest.mock('@core/app/svgedit/text/textedit', () => ({
+  setTextContent: (...args: unknown[]) => mockSetTextContent(...args),
+}));
 
 jest.mock('@core/app/actions/alert-caller', () => ({}));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
@@ -91,5 +114,44 @@ describe('export menu actions', () => {
     expect(mockExportAsSVG).toHaveBeenCalledTimes(1);
     expect(mockExportAsImage).toHaveBeenNthCalledWith(1, 'png');
     expect(mockExportAsImage).toHaveBeenNthCalledWith(2, 'jpg');
+  });
+});
+
+describe('SELECT_ALL', () => {
+  const execCommand = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.execCommand = execCommand;
+    mockGetMouseMode.mockReturnValue('select');
+    mockIsFocusingOnInputs.mockReturnValue(false);
+  });
+
+  it('selects every object on the canvas when no field is focused', () => {
+    menuActions.SELECT_ALL();
+
+    expect(mockSelectAll).toHaveBeenCalledTimes(1);
+    expect(execCommand).not.toHaveBeenCalled();
+  });
+
+  it("selects the focused field's text instead of the canvas", () => {
+    mockIsFocusingOnInputs.mockReturnValue(true);
+
+    menuActions.SELECT_ALL();
+
+    expect(execCommand).toHaveBeenCalledWith('selectAll');
+    expect(mockSelectAll).not.toHaveBeenCalled();
+  });
+
+  it('selects the whole text of the canvas text being edited', () => {
+    mockGetMouseMode.mockReturnValue('textedit');
+    mockIsFocusingOnInputs.mockReturnValue(true);
+
+    menuActions.SELECT_ALL();
+
+    expect(mockTextSelectAll).toHaveBeenCalledTimes(1);
+    expect(mockSetTextContent).toHaveBeenCalledTimes(1);
+    expect(execCommand).not.toHaveBeenCalled();
+    expect(mockSelectAll).not.toHaveBeenCalled();
   });
 });

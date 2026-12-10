@@ -3409,6 +3409,7 @@ const lang: ILang = {
       save_scene: '儲存',
       save_to_cloud: '儲存到雲端',
       scale: '縮放',
+      select_all: '全選',
       service: '服務',
       set_as_default: '設為預設',
       show_gesture_tutorial: '觸控手勢說明',

@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'บันทึก',
       save_to_cloud: 'บันทึกไปยังคลาวด์',
       scale: 'ปรับมาตราส่วน',
+      select_all: 'Select All',
       service: 'บริการ',
       set_as_default: 'ตั้งเป็นค่าเริ่มต้น',
       show_gesture_tutorial: 'แนะนําท่ามือ',

@@ -3301,6 +3301,7 @@ export interface ILang {
       save_scene: string;
       save_to_cloud: string;
       scale: string;
+      select_all: string;
       service: string;
       set_as_default: string;
       show_gesture_tutorial: string;

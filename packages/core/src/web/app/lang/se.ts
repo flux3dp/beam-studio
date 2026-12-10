@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Spara',
       save_to_cloud: 'Spara till molnet',
       scale: 'Skala',
+      select_all: 'Select All',
       service: 'Tjänster',
       set_as_default: 'Ange som standard',
       show_gesture_tutorial: 'Handgester Introduktion',

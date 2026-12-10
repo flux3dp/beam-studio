@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'シーンを保存',
       save_to_cloud: 'クラウドに保存',
       scale: '拡大縮小',
+      select_all: 'Select All',
       service: 'サービス',
       set_as_default: 'デフォルトに設定',
       show_gesture_tutorial: 'タッチスクリーンジェスチャー説明',

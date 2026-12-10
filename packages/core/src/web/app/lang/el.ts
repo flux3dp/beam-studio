@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Αποθήκευση',
       save_to_cloud: 'Αποθήκευση στο Cloud',
       scale: 'Κλίμακα',
+      select_all: 'Select All',
       service: 'Υπηρεσίες',
       set_as_default: 'Ορισμός ως προεπιλογή',
       show_gesture_tutorial: 'Εισαγωγή χειρονομιών',

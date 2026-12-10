@@ -517,6 +517,16 @@ class MenuManager extends EventEmitter {
           id: 'DELETE',
           label: r.delete || 'Delete',
         },
+        {
+          // Windows/Linux: shown only, the keypress keeps its renderer path. macOS ignores
+          // registerAccelerator, so Cmd+A runs SELECT_ALL, which covers canvas, canvas text and fields alike
+          accelerator: `${fnKey}+A`,
+          click: callback,
+          enabled: false,
+          id: 'SELECT_ALL',
+          label: r.select_all || 'Select All',
+          registerAccelerator: false,
+        },
         { type: 'separator' },
         {
           accelerator: `${fnKey}+G`,
@@ -613,7 +623,15 @@ class MenuManager extends EventEmitter {
           id: 'ZOOM_OUT',
           label: r.zoom_out || 'Zoom Out',
         },
-        { click: callback, enabled: false, id: 'FITS_TO_WINDOW', label: r.fit_to_window || 'Fit to Window' },
+        {
+          // shown only on Windows/Linux; on macOS Cmd+0 runs the same resetView through the menu
+          accelerator: `${fnKey}+0`,
+          click: callback,
+          enabled: false,
+          id: 'FITS_TO_WINDOW',
+          label: r.fit_to_window || 'Fit to Window',
+          registerAccelerator: false,
+        },
         { type: 'separator' },
         {
           click: callback,

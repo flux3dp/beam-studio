@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: '저장하기',
       save_to_cloud: '클라우드에 저장',
       scale: '스케일',
+      select_all: 'Select All',
       service: '서비스',
       set_as_default: '기본값으로 설정',
       show_gesture_tutorial: '손 제스처 소개',

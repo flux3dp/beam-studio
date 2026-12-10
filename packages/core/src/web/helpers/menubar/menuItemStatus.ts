@@ -18,6 +18,7 @@ const EDIT_MENU_ITEMS = [
   'PASTE_IN_PLACE',
   'DUPLICATE',
   'DELETE',
+  'SELECT_ALL',
   'GROUP',
   'UNGROUP',
   'PATH',

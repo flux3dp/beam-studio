@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: '保存',
       save_to_cloud: '保存到云端',
       scale: '缩放',
+      select_all: 'Select All',
       service: '服务',
       set_as_default: '设为默认',
       show_gesture_tutorial: '触控手势说明',

@@ -792,7 +792,16 @@ exports[`should render correctly test checkbox menu item 2`] = `
             role="menuitem"
             tabindex="-1"
           >
-            Fit to Window
+            <span
+              class="action"
+            >
+              Fit to Window
+            </span>
+            <span
+              class="hotkey"
+            >
+              ⌘0
+            </span>
           </li>
           <li
             class="szh-menu__divider"
@@ -1060,7 +1069,16 @@ exports[`should render correctly test checkbox menu item 3`] = `
             role="menuitem"
             tabindex="-1"
           >
-            Fit to Window
+            <span
+              class="action"
+            >
+              Fit to Window
+            </span>
+            <span
+              class="hotkey"
+            >
+              ⌘0
+            </span>
           </li>
           <li
             class="szh-menu__divider"

@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Uložit',
       save_to_cloud: 'Uložit do cloudu',
       scale: 'Škálovat',
+      select_all: 'Select All',
       service: 'Služby',
       set_as_default: 'Nastavit jako výchozí',
       show_gesture_tutorial: 'Návod k dotykovým gestům',

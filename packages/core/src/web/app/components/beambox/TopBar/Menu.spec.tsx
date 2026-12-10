@@ -50,7 +50,7 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
 }));
 
 jest.mock('@core/helpers/system-helper', () => ({
-  isMac: () => true,
+  isMac: jest.fn(() => true),
 }));
 
 jest.mock('@core/app/stores/screenStore', () => ({
@@ -62,12 +62,14 @@ __setMockOS('MacOS');
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { INITIALLY_DISABLED_MENU_ITEMS } from '@core/helpers/menubar/menuItemStatus';
+import { isMac } from '@core/helpers/system-helper';
 
 import Menu from './Menu';
 
 describe('should render correctly', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(isMac).mockReturnValue(true);
     Object.assign(mockGlobalPreference, defaultGlobalPreference);
     mockUseGlobalPreferenceStore.mockImplementation((selector) => selector(mockGlobalPreference));
     mockRegister.mockReturnValue(mockUnregister);
@@ -191,6 +193,48 @@ describe('should render correctly', () => {
     fireEvent.click(getByText('Delete'));
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenNthCalledWith(1, MenuEvents.MenuClick, null, { id: 'DELETE' });
+  });
+
+  test('Edit has Select All after Delete, with display-only shortcut hints', () => {
+    useMenuItemStatusStore.getState().disable(['SELECT_ALL']);
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+
+    const deleteItem = getByText('Delete').closest('li');
+    const selectAllItem = getByText('Select All').closest('li');
+
+    expect(deleteItem.nextElementSibling).toBe(selectAllItem);
+    expect(selectAllItem.nextElementSibling).toHaveAttribute('role', 'separator');
+    expect(selectAllItem.nextElementSibling.nextElementSibling).toHaveTextContent('Group');
+    expect(deleteItem).toHaveTextContent('Delete⌫');
+    expect(selectAllItem).toHaveTextContent('Select All⌘A');
+
+    // disabled until the editor attaches the menu
+    expect(selectAllItem).toHaveAttribute('aria-disabled', 'true');
+    act(() => useMenuItemStatusStore.getState().enable(['SELECT_ALL']));
+    expect(selectAllItem).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(getByText('Select All'));
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'SELECT_ALL' });
+
+    fireEvent.click(getByText('View'));
+    expect(getByText('Fit to Window').closest('li')).toHaveTextContent('Fit to Window⌘0');
+  });
+
+  test('shortcut hints use Ctrl and Delete off macOS', () => {
+    jest.mocked(isMac).mockReturnValue(false);
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+    expect(getByText('Select All').closest('li')).toHaveTextContent('Select AllCtrl+A');
+    expect(getByText('Select All').closest('li').previousElementSibling).toHaveTextContent('DeleteDelete');
+
+    fireEvent.click(getByText('View'));
+    expect(getByText('Fit to Window').closest('li')).toHaveTextContent('Fit to WindowCtrl+0');
   });
 
   test('disabled status follows menu item status store', () => {

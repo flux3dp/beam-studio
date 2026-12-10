@@ -14,6 +14,7 @@ import { checkBM24C } from '@core/helpers/checkFeature';
 import isWeb from '@core/helpers/is-web';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import { getExampleLabel } from '@core/helpers/menubar/exampleLabels';
+import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -24,6 +25,8 @@ export interface MenuNode {
   children?: MenuNode[];
   device?: IDeviceInfo;
   disabled?: boolean;
+  /** display-only shortcut text for items whose key is handled elsewhere (no menuItems entry) */
+  hint?: string;
   hotkey?: MenuItemKey;
   id?: string;
   label?: string;
@@ -523,7 +526,8 @@ const useMenuData = (email?: string): MenuNode[] => {
       { hotkey: 'paste_in_place', id: 'PASTE_IN_PLACE', type: 'item' },
       { hotkey: 'duplicate', id: 'DUPLICATE', type: 'item' },
       // no hotkey: a menuItems entry would register a second Delete shortcut next to the editor's own
-      { id: 'DELETE', label: menuCms.delete, type: 'item' },
+      { hint: isMac() ? '⌫' : 'Delete', id: 'DELETE', label: menuCms.delete, type: 'item' },
+      { hint: isMac() ? '⌘A' : 'Ctrl+A', id: 'SELECT_ALL', label: menuCms.select_all, type: 'item' },
       divider,
       { hotkey: 'group', id: 'GROUP', type: 'item' },
       { hotkey: 'ungroup', id: 'UNGROUP', type: 'item' },
@@ -574,7 +578,7 @@ const useMenuData = (email?: string): MenuNode[] => {
     children: [
       { hotkey: 'zoom_in', id: 'ZOOM_IN', type: 'item' },
       { hotkey: 'zoom_out', id: 'ZOOM_OUT', type: 'item' },
-      { id: 'FITS_TO_WINDOW', label: menuCms.fit_to_window, type: 'item' },
+      { hint: isMac() ? '⌘0' : 'Ctrl+0', id: 'FITS_TO_WINDOW', label: menuCms.fit_to_window, type: 'item' },
       divider,
       { checked: shouldZoomWithWindow, id: 'ZOOM_WITH_WINDOW', label: menuCms.zoom_with_window, type: 'checkbox' },
       divider,

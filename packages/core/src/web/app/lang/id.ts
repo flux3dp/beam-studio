@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Simpan',
       save_to_cloud: 'Simpan ke Awan',
       scale: 'Skala',
+      select_all: 'Select All',
       service: 'Layanan',
       set_as_default: 'Atur sebagai Default',
       show_gesture_tutorial: 'Pengenalan Gerakan Tangan',

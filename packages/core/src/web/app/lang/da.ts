@@ -3408,6 +3408,7 @@ const lang: ILang = {
       save_scene: 'Gem',
       save_to_cloud: 'Gem i skyen',
       scale: 'Skalér',
+      select_all: 'Select All',
       service: 'Tjenester',
       set_as_default: 'Sæt som standard',
       show_gesture_tutorial: 'Introduktion til håndbevægelser',

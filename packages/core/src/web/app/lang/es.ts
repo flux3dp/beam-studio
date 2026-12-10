@@ -3407,6 +3407,7 @@ const lang: ILang = {
       save_scene: 'Guardar',
       save_to_cloud: 'Guardar en la nube',
       scale: 'Escala',
+      select_all: 'Select All',
       service: 'Servicios',
       set_as_default: 'Establecido como predeterminado',
       show_gesture_tutorial: 'Introducción a los gestos manuales',

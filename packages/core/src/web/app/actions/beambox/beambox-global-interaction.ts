@@ -110,6 +110,7 @@ class BeamboxGlobalInteraction {
       'SHOW_OBJECT_CONTROLS_PANEL',
       'SHOW_PATH_CONTROLS_PANEL',
       'RESET_LAYOUT',
+      'SELECT_ALL',
     ];
 
     if (isAtPage('editor') && !isPathPreviewMode) {

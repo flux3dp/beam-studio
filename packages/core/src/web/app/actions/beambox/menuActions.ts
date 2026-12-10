@@ -13,11 +13,14 @@ import { showPrintAndCut } from '@core/app/components/dialogs/PrintAndCut';
 import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
+import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import historyUtils from '@core/app/svgedit/history/utils';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
+import textActions from '@core/app/svgedit/text/textactions';
+import textEdit from '@core/app/svgedit/text/textedit';
 import workareaManager from '@core/app/svgedit/workarea';
 import { loadLayout, togglePanel } from '@core/app/widgets/dockable/utils';
 import { externalLinkMemberDashboard, signOut } from '@core/helpers/api/flux-id';
@@ -39,6 +42,7 @@ import imageEdit from '@core/helpers/image-edit';
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
 import viewMenu from '@core/helpers/menubar/view';
 import OutputError from '@core/helpers/output-error';
+import { isFocusingOnInputs } from '@core/helpers/shortcuts';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import browser from '@core/implementations/browser';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -53,6 +57,22 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
   svgEditor = globalSVG.Editor;
 });
+
+/**
+ * Edit > Select All, mirroring the Cmd/Ctrl+A keyboard paths: canvas text being edited selects its
+ * whole text (checked first, its hidden input is an <input> too), a focused field selects its text,
+ * otherwise every selectable object on the canvas.
+ */
+const selectAll = (): void => {
+  if (getMouseMode() === 'textedit') {
+    textActions.selectAll();
+    textEdit.setTextContent((document.getElementById('text') as HTMLInputElement | null)?.value ?? '');
+  } else if (isFocusingOnInputs()) {
+    document.execCommand('selectAll');
+  } else {
+    svgCanvas.selectAll();
+  }
+};
 
 export default {
   ABOUT_BEAM_STUDIO: (): void => Dialog.showAboutBeamStudio(),
@@ -158,6 +178,7 @@ export default {
   SAVE_AS: (): Promise<boolean> => saveAsFile(),
   SAVE_SCENE: (): Promise<boolean> => saveFile(),
   SAVE_TO_CLOUD: (): Promise<boolean> => saveToCloud(),
+  SELECT_ALL: (): void => selectAll(),
   SHOW_GRIDS: (): boolean => viewMenu.toggleGrid(),
   SHOW_LAYER_COLOR: (): boolean => viewMenu.toggleLayerColor(),
   SHOW_LAYER_CONTROLS_PANEL: () => togglePanel('panelLayerControls'),
