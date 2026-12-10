@@ -1,0 +1,53 @@
+@use '@core/styles/variables' as variables;
+
+.title {
+  outline: none;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// phone width: a full-height sheet whose body scrolls under a pinned title and Close
+.sheet {
+  top: 0;
+  max-width: 100vw;
+  margin: 0;
+  padding: 0;
+
+  :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  :global(.ant-modal-body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

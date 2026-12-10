@@ -1,0 +1,383 @@
+import React from 'react';
+
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+import en from '@core/app/lang/en';
+import { getStorage } from '@core/app/stores/storageStore';
+import {
+  getDecision,
+  getTaskStatus,
+  reloadMachineProgress,
+  rememberMachine,
+  setTaskStatus,
+  useMachineProgressStore,
+} from '@core/helpers/machineChecklist/progress';
+import storage from '@core/implementations/storage';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+const mockDevices = jest.fn<IDeviceInfo[], []>(() => []);
+
+jest.mock('@core/helpers/hooks/useDeviceList', () => ({ useDeviceList: () => mockDevices() }));
+
+const mockCalibrateCamera = jest.fn();
+
+jest.mock('@core/app/components/dialogs/camera', () => ({
+  calibrateCamera: (...args: unknown[]) => mockCalibrateCamera(...args),
+}));
+
+const mockShowMaintenanceChecklist = jest.fn();
+
+jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({
+  MAINTENANCE_CHECKLIST_DIALOG_ID: 'maintenance-checklist',
+  showMaintenanceChecklist: (...args: unknown[]) => mockShowMaintenanceChecklist(...args),
+}));
+
+const mockGetDevice = jest.fn();
+
+jest.mock('@core/helpers/device/get-device', () => (...args: unknown[]) => mockGetDevice(...args));
+
+const mockIsIdExist = jest.fn(() => false);
+const mockAddDialogComponent = jest.fn();
+const mockPopDialogById = jest.fn();
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  addDialogComponent: (...args: unknown[]) => mockAddDialogComponent(...args),
+  isIdExist: (...args: unknown[]) => mockIsIdExist(...args),
+  popDialogById: (...args: unknown[]) => mockPopDialogById(...args),
+}));
+jest.mock('@core/helpers/hashHelper', () => ({ checkIsAtEditor: () => true, isAtPage: () => true }));
+
+const mockIsMobile = jest.fn(() => false);
+
+jest.mock('@core/app/stores/screenStore', () => ({
+  isMobile: () => mockIsMobile(),
+  useIsMobile: () => mockIsMobile(),
+}));
+
+const mockGetSelectedDevice = jest.fn();
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => mockGetSelectedDevice(),
+}));
+
+import { showMachineChecklist, showMachineChecklistFromHelp } from './showMachineChecklist';
+import { useMachineChecklistStore } from './useMachineChecklistStore';
+
+import MachineChecklist from './index';
+
+const t = en.machine_checklist;
+const KEY_A = 'serial:FAKESN0001';
+const KEY_B = 'serial:FAKESN0002';
+
+const deviceA = {
+  ipaddr: '192.168.1.23',
+  model: 'fbm1',
+  name: 'Lab A',
+  serial: 'FAKESN0001',
+  st_id: 0,
+  uuid: 'fake-uuid-a',
+} as IDeviceInfo;
+// the same display name on purpose
+const deviceB = { ...deviceA, ipaddr: '192.168.1.24', serial: 'FAKESN0002', uuid: 'fake-uuid-b' } as IDeviceInfo;
+
+const open = (key?: string) => {
+  useMachineChecklistStore.getState().reset(key);
+
+  return render(<MachineChecklist onClose={jest.fn()} />);
+};
+
+const row = (task: string) => document.querySelector<HTMLElement>(`[data-task="${task}"]`)!;
+const summary = () => screen.getByTestId('checklist-summary').textContent;
+const calibrateButton = () =>
+  within(row('camera-basic')).getByRole('button', { name: en.topbar.menu.calibrate_beambox_camera });
+
+describe('MachineChecklist', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    storage.clearAll();
+    reloadMachineProgress();
+    useMachineProgressStore.setState({ saveFailed: false, unsaved: {} });
+    mockIsMobile.mockReturnValue(false);
+    mockIsIdExist.mockReturnValue(false);
+    mockDevices.mockReturnValue([deviceA, deviceB]);
+    rememberMachine(deviceA);
+    rememberMachine(deviceB);
+  });
+
+  test('names the machine and lists its three rows, all To do', () => {
+    open(KEY_A);
+
+    expect(screen.getByTestId('checklist-machine')).toHaveTextContent('Lab A · beamo · 192.168.1.23');
+    expect(summary()).toBe('0 done · 0 skipped');
+    expect(within(row('camera-basic')).getByTestId('status-camera-basic')).toHaveTextContent(t.status.todo);
+    expect(row('test-engraving')).toBeInTheDocument();
+    expect(row('maintenance-review')).toBeInTheDocument();
+  });
+
+  describe('calibration (AC2)', () => {
+    test('a cancelled calibration leaves the row To do; a completed one marks it Done', async () => {
+      open(KEY_A);
+      mockCalibrateCamera.mockResolvedValueOnce(false);
+      fireEvent.click(calibrateButton());
+
+      await waitFor(() => expect(mockCalibrateCamera).toHaveBeenCalledWith(deviceA));
+      // the checklist steps aside while calibration has focus, and comes back
+      expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
+      await waitFor(() => expect(mockAddDialogComponent).toHaveBeenCalledTimes(1));
+      expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('todo');
+
+      mockCalibrateCamera.mockResolvedValueOnce(true);
+      fireEvent.click(calibrateButton());
+
+      await waitFor(() => expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('done'));
+      expect(getDecision(KEY_A, 'camera-basic')?.source).toBe('calibration-result');
+      expect(within(row('camera-basic')).getByTestId('status-camera-basic')).toHaveTextContent(t.status.done);
+    });
+
+    test('a failed or busy launch credits nothing', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      open(KEY_A);
+      mockCalibrateCamera.mockRejectedValueOnce(new Error('disconnected'));
+      fireEvent.click(calibrateButton());
+
+      await waitFor(() => expect(mockAddDialogComponent).toHaveBeenCalled());
+      expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('todo');
+    });
+
+    test('a result that arrives after switching machines marks only the machine it was launched for', async () => {
+      let finish: (value: boolean) => void = () => {};
+
+      mockCalibrateCamera.mockReturnValueOnce(new Promise<boolean>((resolve) => (finish = resolve)));
+      open(KEY_A);
+      fireEvent.click(calibrateButton());
+      await waitFor(() => expect(mockCalibrateCamera).toHaveBeenCalled());
+
+      // meanwhile the operator opens B's list
+      mockIsIdExist.mockReturnValue(true);
+      act(() => {
+        showMachineChecklist(KEY_B);
+      });
+
+      await act(async () => finish(true));
+
+      expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('done');
+      expect(getTaskStatus(KEY_B, 'camera-basic')).toBe('todo');
+      // the return does not take the open list away from B
+      expect(useMachineChecklistStore.getState().machineKey).toBe(KEY_B);
+    });
+
+    test('a Skip made while calibration ran wins over its late result', async () => {
+      let finish: (value: boolean) => void = () => {};
+
+      mockCalibrateCamera.mockReturnValueOnce(new Promise<boolean>((resolve) => (finish = resolve)));
+      open(KEY_A);
+      fireEvent.click(calibrateButton());
+      await waitFor(() => expect(mockCalibrateCamera).toHaveBeenCalled());
+
+      setTaskStatus(KEY_A, 'camera-basic', 'skipped');
+      await act(async () => finish(true));
+
+      expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('skipped');
+    });
+  });
+
+  describe('decisions and closure (AC3)', () => {
+    test('two done and one skipped collapse the list; Show steps reopens it for correction', () => {
+      open(KEY_A);
+
+      fireEvent.click(within(row('camera-basic')).getByText(t.already_done));
+      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
+      fireEvent.click(screen.getByText(t.i_made_test_engraving));
+      fireEvent.click(within(row('maintenance-review')).getByText(t.skip));
+
+      expect(summary()).toBe('2 done · 1 skipped');
+      expect(document.querySelector('[data-task]')).toBeNull();
+
+      const showSteps = screen.getByRole('button', { name: t.show_steps });
+
+      expect(showSteps).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(showSteps);
+      expect(screen.getByRole('button', { name: t.hide_steps })).toHaveAttribute('aria-expanded', 'true');
+
+      // undo the skip
+      fireEvent.click(within(row('maintenance-review')).getByText(t.mark_todo));
+      expect(getTaskStatus(KEY_A, 'maintenance-review')).toBe('todo');
+      expect(summary()).toBe('2 done · 0 skipped');
+      expect(screen.getByTestId('checklist-announcement')).toHaveTextContent(
+        `${t.tasks.maintenance_review}: ${t.status.todo}`,
+      );
+    });
+
+    test('opening the maintenance checklist logs nothing; review is acknowledged explicitly', () => {
+      open(KEY_A);
+
+      fireEvent.click(within(row('maintenance-review')).getByText(t.open_checklist));
+
+      expect(mockShowMaintenanceChecklist).toHaveBeenCalledWith('FAKESN0001', expect.any(Function));
+      expect(getTaskStatus(KEY_A, 'maintenance-review')).toBe('todo');
+
+      // the operator closes the maintenance checklist and comes back
+      act(() => mockShowMaintenanceChecklist.mock.calls[0][1]());
+      expect(mockAddDialogComponent).toHaveBeenCalled();
+
+      fireEvent.click(within(row('maintenance-review')).getByText(t.i_reviewed_checklist));
+
+      expect(getTaskStatus(KEY_A, 'maintenance-review')).toBe('done');
+      expect(getStorage('maintenance-records')).toEqual({});
+    });
+
+    test('switching machines reads the other list without touching the first', () => {
+      setTaskStatus(KEY_A, 'camera-basic', 'done');
+      open(KEY_A);
+      expect(summary()).toBe('1 done · 0 skipped');
+
+      act(() => {
+        mockIsIdExist.mockReturnValue(true);
+        showMachineChecklist(KEY_B);
+      });
+
+      expect(screen.getByTestId('checklist-machine')).toHaveTextContent('Lab A · beamo · 192.168.1.24');
+      expect(summary()).toBe('0 done · 0 skipped');
+      expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('done');
+    });
+  });
+
+  describe('no machine, offline and phone (AC4)', () => {
+    test('without a machine it offers the ordinary picker and credits nothing', async () => {
+      open(undefined);
+
+      expect(screen.getByText(t.no_machine)).toBeInTheDocument();
+      expect(document.querySelector('[data-task]')).toBeNull();
+
+      mockGetDevice.mockResolvedValueOnce({ device: deviceA });
+      fireEvent.click(screen.getByText(t.select_machine));
+
+      await waitFor(() => expect(mockGetDevice).toHaveBeenCalledWith(true));
+      await waitFor(() => expect(useMachineChecklistStore.getState().machineKey).toBe(KEY_A));
+    });
+
+    test('an offline machine keeps its saved rows, and says why calibration is unavailable', () => {
+      jest.useFakeTimers();
+      setTaskStatus(KEY_A, 'test-engraving', 'done');
+      // only B is online: it never enables A's actions
+      mockDevices.mockReturnValue([deviceB]);
+      open(KEY_A);
+
+      expect(calibrateButton()).toBeDisabled();
+      expect(row('camera-basic')).toHaveTextContent('Looking for Lab A…');
+
+      act(() => jest.advanceTimersByTime(5000));
+
+      expect(row('camera-basic')).toHaveTextContent('Lab A is offline. Reconnect to use this action.');
+      expect(within(row('test-engraving')).getByTestId('status-test-engraving')).toHaveTextContent(t.status.done);
+      // never been opened in maintenance and not in reach: not selectable there
+      expect(within(row('maintenance-review')).getByRole('button', { name: t.open_checklist })).toBeDisabled();
+      expect(row('maintenance-review')).toHaveTextContent(t.maintenance_offline);
+      // reading and acknowledging still work
+      expect(within(row('camera-basic')).getByText(t.already_done)).toBeEnabled();
+      jest.useRealTimers();
+    });
+
+    test('on a phone a connected machine still cannot start calibration', () => {
+      mockIsMobile.mockReturnValue(true);
+      open(KEY_A);
+
+      expect(calibrateButton()).toBeDisabled();
+      expect(row('camera-basic')).toHaveTextContent(t.computer_only);
+      fireEvent.click(within(row('camera-basic')).getByText(t.skip));
+      expect(getTaskStatus(KEY_A, 'camera-basic')).toBe('skipped');
+    });
+
+    test('a model without checklist steps says so', () => {
+      rememberMachine({ ...deviceA, model: 'fuv1' as never, serial: 'FAKESN0003', uuid: 'fake-uuid-c' });
+      mockDevices.mockReturnValue([]);
+      open('serial:FAKESN0003');
+
+      expect(screen.getByText(t.no_steps)).toBeInTheDocument();
+    });
+  });
+
+  describe('persistence (AC6)', () => {
+    test('a denied write is shown as not saved, with a retry', () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      const set = jest.spyOn(storage, 'set').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+
+      open(KEY_A);
+      fireEvent.click(within(row('camera-basic')).getByText(t.skip));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(t.save_failed);
+      expect(within(row('camera-basic')).getByTestId('status-camera-basic')).toHaveTextContent(
+        `${t.status.skipped} · ${t.not_saved}`,
+      );
+
+      set.mockRestore();
+      fireEvent.click(screen.getByText(t.retry));
+
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(within(row('camera-basic')).getByTestId('status-camera-basic')).toHaveTextContent(t.status.skipped);
+    });
+  });
+
+  test('Escape leaves the reading panel before it closes the dialog', () => {
+    const onClose = jest.fn();
+
+    useMachineChecklistStore.getState().reset(KEY_A);
+    render(<MachineChecklist onClose={onClose} />);
+    fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
+
+    const back = screen.getByText(t.back_to_checklist);
+
+    fireEvent.keyDown(back, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(row('test-engraving')).toBeInTheDocument();
+
+    fireEvent.keyDown(row('test-engraving'), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('showMachineChecklistFromHelp', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    storage.clearAll();
+    reloadMachineProgress();
+    mockIsIdExist.mockReturnValue(false);
+  });
+
+  test('opens the selected machine', () => {
+    mockGetSelectedDevice.mockReturnValue(deviceA);
+    showMachineChecklistFromHelp();
+
+    expect(useMachineChecklistStore.getState().machineKey).toBe(KEY_A);
+    expect(mockAddDialogComponent).toHaveBeenCalledWith('machine-checklist', expect.anything());
+  });
+
+  test('otherwise the list last opened on this profile', () => {
+    rememberMachine(deviceB);
+    showMachineChecklist(KEY_B);
+    mockGetSelectedDevice.mockReturnValue(null);
+    showMachineChecklistFromHelp();
+
+    expect(useMachineChecklistStore.getState().machineKey).toBe(KEY_B);
+  });
+
+  test('an offline selected machine opens by the identity this profile remembers', () => {
+    rememberMachine(deviceA);
+    storage.set('selected-device', 'fake-uuid-a');
+    mockGetSelectedDevice.mockReturnValue(null);
+    showMachineChecklistFromHelp();
+
+    expect(useMachineChecklistStore.getState().machineKey).toBe(KEY_A);
+  });
+
+  test('otherwise the select-a-machine state, never a nearby machine', () => {
+    mockGetSelectedDevice.mockReturnValue(null);
+    mockDevices.mockReturnValue([deviceA]);
+    showMachineChecklistFromHelp();
+
+    expect(useMachineChecklistStore.getState().machineKey).toBeUndefined();
+  });
+});

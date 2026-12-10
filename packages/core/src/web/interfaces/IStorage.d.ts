@@ -6,6 +6,7 @@ import type { SetupProgress } from '@core/app/pages/InitializeMachine/utils/setu
 import type { IRecord as AnnouncementRecord } from '@core/helpers/announcement-helper';
 import type { DeviceStore } from '@core/helpers/device/deviceStore';
 import type { CooldownEntry } from '@core/helpers/error-report/throttle';
+import type { MachineOnboardingData } from '@core/helpers/machineChecklist/types';
 import type { MachineMaintenanceRecord } from '@core/helpers/maintenance/records';
 import type { IRecord as RatingRecord } from '@core/helpers/rating-helper';
 
@@ -69,6 +70,8 @@ export interface Storage {
   'layer-color-config': { array: ColorConfig[]; dict: Record<string, number> };
   'layer-panel-height': number;
   loop_compensation: number;
+  /** Getting-started checklist progress per physical machine, local to this profile (machine-newcomer-checklist PRD §8) */
+  'machine-onboarding'?: MachineOnboardingData;
   /** Per-machine maintenance records, keyed by serial (fallback UUID). */
   'maintenance-records': Record<string, MachineMaintenanceRecord>;
   'new-user': boolean;

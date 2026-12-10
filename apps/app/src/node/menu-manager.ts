@@ -833,6 +833,8 @@ class MenuManager extends EventEmitter {
       // Learning
       { click: callback, enabled: false, id: 'START_TUTORIAL', label: r.show_start_tutorial },
       { click: callback, enabled: false, id: 'START_UI_INTRO', label: r.show_ui_intro },
+      // editor only, like the tutorials: enabled by menu.attach() in the editor
+      { click: callback, enabled: false, id: 'MACHINE_CHECKLIST', label: i18n.lang.machine_checklist.title },
       { click: callback, id: 'START_101_COURSE', label: r.flux_101 },
       { click: callback, id: 'KEYBOARD_SHORTCUTS', label: r.keyboard_shortcuts },
       separator,

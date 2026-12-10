@@ -248,6 +248,7 @@ describe('MenuManager help menu', () => {
       '---',
       'START_TUTORIAL',
       'START_UI_INTRO',
+      'MACHINE_CHECKLIST',
       'START_101_COURSE',
       'KEYBOARD_SHORTCUTS',
       '---',
@@ -288,6 +289,11 @@ describe('MenuManager help menu', () => {
     expect(items.find((item) => item.id === 'CONNECTION_ISSUE_GUIDE')!.label).toBe(
       en.connection_issue_guide.alert_link,
     );
+    // editor only: disabled until the editor attaches the menu, like the tutorials
+    expect(items.find((item) => item.id === 'MACHINE_CHECKLIST')).toMatchObject({
+      enabled: false,
+      label: en.machine_checklist.title,
+    });
   });
 });
 

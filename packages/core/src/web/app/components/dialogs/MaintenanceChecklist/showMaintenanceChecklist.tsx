@@ -6,13 +6,26 @@ import { useMaintenanceStore } from './useMaintenanceStore';
 
 import MaintenanceChecklist from './index';
 
-const DIALOG_ID = 'maintenance-checklist';
+export const MAINTENANCE_CHECKLIST_DIALOG_ID = 'maintenance-checklist';
 
-export const showMaintenanceChecklist = (initialMachineKey?: string): void => {
-  if (isIdExist(DIALOG_ID)) return;
+/**
+ * Opens the maintenance checklist, on `initialMachineKey` when given; does nothing while it is open.
+ * `onClosed` runs after this open's dialog is closed (the machine checklist uses it to come back
+ * when the operator returns).
+ */
+export const showMaintenanceChecklist = (initialMachineKey?: string, onClosed?: () => void): void => {
+  if (isIdExist(MAINTENANCE_CHECKLIST_DIALOG_ID)) return;
 
   // Seed before mounting so the first render already has this open's state, rather than the
   // previous session's leftovers plus a correcting effect.
   useMaintenanceStore.getState().reset(initialMachineKey);
-  addDialogComponent(DIALOG_ID, <MaintenanceChecklist onClose={() => popDialogById(DIALOG_ID)} />);
+  addDialogComponent(
+    MAINTENANCE_CHECKLIST_DIALOG_ID,
+    <MaintenanceChecklist
+      onClose={() => {
+        popDialogById(MAINTENANCE_CHECKLIST_DIALOG_ID);
+        onClosed?.();
+      }}
+    />,
+  );
 };

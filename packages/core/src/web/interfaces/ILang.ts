@@ -2373,6 +2373,45 @@ export interface ILang {
     process_linking: string;
     use_without_linking: string;
   };
+  machine_checklist: {
+    already_done: string;
+    announce_status: string;
+    back_to_checklist: string;
+    change_machine: string;
+    computer_only: string;
+    dismiss: string;
+    getting_started: string;
+    hide_steps: string;
+    i_made_test_engraving: string;
+    i_reviewed_checklist: string;
+    looking_for: string;
+    maintenance_offline: string;
+    mark_todo: string;
+    no_machine: string;
+    no_steps: string;
+    not_saved: string;
+    offline: string;
+    open_checklist: string;
+    retry: string;
+    save_failed: string;
+    select_machine: string;
+    show_steps: string;
+    skip: string;
+    status: {
+      done: string;
+      skipped: string;
+      todo: string;
+    };
+    summary: string;
+    tasks: {
+      camera_basic: string;
+      maintenance_review: string;
+      test_engraving: string;
+    };
+    test_engraving_steps: string;
+    title: string;
+    view_steps: string;
+  };
   machine_status: {
     '-17': string;
     '-10': string;
