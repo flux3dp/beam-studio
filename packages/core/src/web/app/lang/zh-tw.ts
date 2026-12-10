@@ -1,6 +1,18 @@
 import type { ILang } from '@core/interfaces/ILang';
 
 const lang: ILang = {
+  about: {
+    browser_line: '瀏覽器：%s',
+    copy_failed: '請手動複製下方的系統資訊。',
+    copy_system_info: '複製系統資訊',
+    language_line: '語言：%s',
+    os_line: '作業系統：%s',
+    system_info: '系統資訊',
+    system_info_copied: '已複製系統資訊。',
+    unavailable: '無法取得',
+    web_build: '網頁版建置日期：%s',
+    web_edition: '網頁版',
+  },
   alert: {
     abort: '停止',
     buy: '購買',

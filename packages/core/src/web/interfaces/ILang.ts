@@ -3,6 +3,18 @@ import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import type { WideAngleRegion } from './FisheyePreview';
 
 export interface ILang {
+  about: {
+    browser_line: string;
+    copy_failed: string;
+    copy_system_info: string;
+    language_line: string;
+    os_line: string;
+    system_info: string;
+    system_info_copied: string;
+    unavailable: string;
+    web_build: string;
+    web_edition: string;
+  };
   alert: {
     abort: string;
     buy: string;
