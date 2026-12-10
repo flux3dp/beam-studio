@@ -1132,6 +1132,7 @@ const lang: ILang = {
     restore: '還原為寫入前的值',
     reverse_x: 'X 反向',
     reverse_y: 'Y 反向',
+    saved: '已儲存',
     settings: 'BeamGo 機器設定',
     swap_xy: 'XY 交換',
     tilt_check: '傾斜偵測',

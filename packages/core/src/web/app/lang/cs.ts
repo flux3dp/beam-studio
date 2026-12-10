@@ -1132,6 +1132,7 @@ const lang: ILang = {
     restore: 'Obnovit předchozí hodnoty',
     reverse_x: 'X ↦ −X',
     reverse_y: 'Y ↦ −Y',
+    saved: 'Saved',
     settings: 'Nastavení BeamGo',
     swap_xy: 'X ↔ Y',
     tilt_check: 'Detekce náklonu',

@@ -1132,6 +1132,7 @@ const lang: ILang = {
     restore: 'Restore Previous Values',
     reverse_x: 'Reverse X',
     reverse_y: 'Reverse Y',
+    saved: 'Saved',
     settings: 'BeamGo Settings',
     swap_xy: 'Swap X/Y',
     tilt_check: 'Tilt Detection',

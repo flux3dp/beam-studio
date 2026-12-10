@@ -1,0 +1,114 @@
+import React from 'react';
+
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+import BeamGoSettings from './BeamGoSettings';
+
+const mockBeamGoAction = jest.fn();
+
+jest.mock('@core/helpers/device/beamgo/api', () => ({
+  beamGoAction: (...args: unknown[]) => mockBeamGoAction(...args),
+}));
+
+const mockSetBeamGoWatt = jest.fn();
+
+jest.mock('@core/helpers/device/beamgo/settings', () => ({
+  getBeamGoWatt: () => 10,
+  setBeamGoWatt: (...args: unknown[]) => mockSetBeamGoWatt(...args),
+}));
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { SUCCESS: 'success' },
+}));
+
+// The real modules pull in device-master and its camera/p-queue chain; only showBeamGoSettings uses them.
+jest.mock('@core/helpers/device-master', () => ({}));
+jest.mock('@core/helpers/check-device-status', () => jest.fn());
+jest.mock('@core/app/actions/dialog-controller', () => ({}));
+
+const device = { model: 'fbg1', name: 'BeamGo-1', serial: 'SN1', uuid: 'beamgo', version: 'V2.0.79' } as IDeviceInfo;
+const calibration = {
+  bucketX: 1,
+  bucketY: 1,
+  fieldMm: 90,
+  paralleX: 1,
+  paralleY: 1,
+  reverseX: false,
+  reverseY: false,
+  scaleX: 0.85,
+  scaleY: 0.85,
+  swapXY: false,
+  trapeX: 1,
+  trapeY: 1,
+};
+
+const respond = (writeResult: Record<string, unknown>) =>
+  mockBeamGoAction.mockImplementation(async (_device, action: string) => {
+    if (action === 'getSafetySettings') return { doorCheck: true, mask: 255, success: true, tiltCheck: true };
+
+    if (action === 'getCalibration') return { ...calibration, success: true };
+
+    if (action === 'getDeviceInfo') return { success: true };
+
+    return writeResult;
+  });
+
+const clickSave = async () => {
+  // While loading, antd prefixes the accessible name with its spinner icon ("loading Save").
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled(), { timeout: 5000 });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+};
+
+// The antd calibration form (11 inputs) renders slowly in jsdom.
+jest.setTimeout(20000);
+
+describe('BeamGoSettings', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('closes after the safety settings are saved', async () => {
+    respond({ doorCheck: false, mask: 253, success: true, tiltCheck: true });
+
+    const onClose = jest.fn();
+
+    render(<BeamGoSettings device={device} onClose={onClose} />);
+    await clickSave();
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setSafetySettings', { doorCheck: true, tiltCheck: true });
+    expect(mockSetBeamGoWatt).toHaveBeenCalledWith('SN1', 10);
+    expect(mockOpenMessage).not.toHaveBeenCalled();
+  });
+
+  it('stays open and shows the error when the safety save fails', async () => {
+    respond({ error: 'JOB_RUNNING', success: false });
+
+    const onClose = jest.fn();
+
+    render(<BeamGoSettings device={device} onClose={onClose} />);
+    await clickSave();
+
+    expect(await screen.findByText('Error: JOB_RUNNING')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockSetBeamGoWatt).not.toHaveBeenCalled();
+  });
+
+  it('keeps calibration open after saving so the backup can be restored', async () => {
+    respond({ backupHex: 'aa', readback: { ...calibration, scaleX: 0.86 }, success: true });
+
+    const onClose = jest.fn();
+
+    render(<BeamGoSettings calibration device={device} onClose={onClose} />);
+    await clickSave();
+
+    await waitFor(() => expect(mockOpenMessage).toHaveBeenCalledWith({ content: 'Saved', level: 'success' }));
+    expect(screen.getByRole('button', { name: 'Restore Previous Values' })).toBeInTheDocument();
+    expect(mockOpenMessage).toHaveBeenCalledWith({ content: 'Saved', level: 'success' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

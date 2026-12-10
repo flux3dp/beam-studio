@@ -1132,6 +1132,7 @@ const lang: ILang = {
     restore: 'Gjenopprett tidligere verdier',
     reverse_x: 'X ↦ −X',
     reverse_y: 'Y ↦ −Y',
+    saved: 'Saved',
     settings: 'BeamGo-innstillinger',
     swap_xy: 'X ↔ Y',
     tilt_check: 'Registrering av helning',

@@ -1132,6 +1132,7 @@ const lang: ILang = {
     restore: 'Pulihkan Nilai Sebelumnya',
     reverse_x: 'X ↦ −X',
     reverse_y: 'Y ↦ −Y',
+    saved: 'Saved',
     settings: 'Pengaturan BeamGo',
     swap_xy: 'X ↔ Y',
     tilt_check: 'Deteksi Kemiringan',

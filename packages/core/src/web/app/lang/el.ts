@@ -1132,6 +1132,7 @@ const lang: ILang = {
     restore: 'Επαναφορά προηγούμενων τιμών',
     reverse_x: 'X ↦ −X',
     reverse_y: 'Y ↦ −Y',
+    saved: 'Saved',
     settings: 'Ρυθμίσεις BeamGo',
     swap_xy: 'X ↔ Y',
     tilt_check: 'Ανίχνευση κλίσης',

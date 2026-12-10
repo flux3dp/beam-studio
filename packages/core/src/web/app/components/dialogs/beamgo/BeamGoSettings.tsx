@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, Descriptions, Flex, Form, InputNumber, Modal, Select, Spin, Switch } from 'antd';
 
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { beamGoAction } from '@core/helpers/device/beamgo/api';
 import type { BeamGoCalibration, BeamGoSafety, CalibrationWrite } from '@core/helpers/device/beamgo/api';
@@ -88,9 +89,14 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
 
       if (!result.success) throw new Error(calibration ? `${t.readback_error} (${result.error})` : result.error);
 
-      form.setFieldsValue(calibration ? result.readback! : result);
-
-      if (!calibration) setBeamGoWatt(device.serial, watt);
+      if (calibration) {
+        // Stay open so the pre-edit backup can still be restored after a test cut.
+        form.setFieldsValue(result.readback!);
+        MessageCaller.openMessage({ content: t.saved, level: MessageLevel.SUCCESS });
+      } else {
+        setBeamGoWatt(device.serial, watt);
+        onClose();
+      }
     } catch (cause) {
       setError(String(cause));
     } finally {

@@ -1126,6 +1126,7 @@ export interface ILang {
     restore: string;
     reverse_x: string;
     reverse_y: string;
+    saved: string;
     settings: string;
     swap_xy: string;
     tilt_check: string;

@@ -1132,6 +1132,7 @@ const lang: ILang = {
     restore: '还原原值',
     reverse_x: 'X ↦ −X',
     reverse_y: 'Y ↦ −Y',
+    saved: 'Saved',
     settings: 'BeamGo 设置',
     swap_xy: 'X ↔ Y',
     tilt_check: '倾斜检测',
