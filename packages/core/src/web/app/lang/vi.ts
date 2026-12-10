@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Đã xảy ra lỗi\nVui lòng khởi động lại máy',
     download: 'Tải xuống',
     download_failed: 'Không thể tải tệp xuống từ máy. Vui lòng thử lại.',
+    empty_folder: 'Thư mục này trống.',
     extensionNotSupported: 'Định dạng tệp không được hỗ trợ',
     file_item_name: '%s, tệp',
     file_preview_failed: 'Không thể mở bản xem trước của tệp. Hãy chọn tệp và thử lại.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Đang cập nhật bản xem trước…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Độ phân giải',
     values: {
       detailed: 'Siêu Mịn',

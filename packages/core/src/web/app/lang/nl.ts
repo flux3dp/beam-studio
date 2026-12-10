@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Er ging iets mis. Start de machine opnieuw op.',
     download: 'Downloaden',
     download_failed: 'Kan het bestand niet van het apparaat downloaden. Probeer het opnieuw.',
+    empty_folder: 'Deze map is leeg.',
     extensionNotSupported: 'Dit bestandsformaat wordt niet ondersteund',
     file_item_name: '%s, bestand',
     file_preview_failed: 'Kan het bestandsvoorbeeld niet openen. Selecteer het bestand en probeer het opnieuw.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Voorbeeld bijwerken…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolutie',
     values: {
       detailed: 'Ultra Fijn',

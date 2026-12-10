@@ -9,7 +9,6 @@ import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { ItemType } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
-import en from '@core/app/lang/en';
 import DeviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 import useI18n from '@core/helpers/useI18n';
@@ -280,7 +279,7 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
           {isShown && status === 'success' && items.length === 0 && (
             <div className={styles.empty}>
               <FolderOpenOutlined aria-hidden />
-              {lang.monitor.empty_folder ?? en.monitor.empty_folder}
+              {lang.monitor.empty_folder}
             </div>
           )}
           {items.map(({ name, type }, i) =>

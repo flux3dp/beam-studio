@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Något gick fel. Starta om maskinen',
     download: 'Ladda ner',
     download_failed: 'Det gick inte att ladda ner filen från maskinen. Försök igen.',
+    empty_folder: 'Den här mappen är tom.',
     extensionNotSupported: 'Det här filformatet stöds inte',
     file_item_name: '%s, fil',
     file_preview_failed: 'Det gick inte att öppna förhandsvisningen av filen. Välj filen och försök igen.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Uppdaterar förhandsgranskningen…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Upplösning',
     values: {
       detailed: 'Ultra Fin',

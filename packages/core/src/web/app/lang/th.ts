@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'เกิดข้อผิดพลาด\nโปรดรีสตาร์ทเครื่อง',
     download: 'ดาวน์โหลด',
     download_failed: 'ไม่สามารถดาวน์โหลดไฟล์จากเครื่องได้ โปรดลองอีกครั้ง',
+    empty_folder: 'โฟลเดอร์นี้ว่างเปล่า',
     extensionNotSupported: 'รูปแบบไฟล์ไม่รองรับ',
     file_item_name: '%s, ไฟล์',
     file_preview_failed: 'ไม่สามารถเปิดตัวอย่างไฟล์ได้ โปรดเลือกไฟล์แล้วลองอีกครั้ง',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'กำลังอัปเดตตัวอย่าง…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'ความละเอียด',
     values: {
       detailed: 'ละเอียดพิเศษ',

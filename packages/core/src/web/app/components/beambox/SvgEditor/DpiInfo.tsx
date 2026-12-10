@@ -17,7 +17,7 @@ const DpiInfo = (): ReactNode => {
 
   if (!laserModules.has(module.value)) return null;
 
-  const readout = sprintf(lang.readout ?? '%(title)s: %(dpi)s DPI', { dpi: dpiValueMap[dpi.value], title: lang.title });
+  const readout = sprintf(lang.readout, { dpi: dpiValueMap[dpi.value], title: lang.title });
 
   const [label, value] = readout.split(/( ?\d+ DPI)$/);
 

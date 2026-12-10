@@ -3157,6 +3157,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Algo salió mal.\nPor favor, reinicie la máquina.', // Deprecated in FW 3.3.1
     download: 'Descargar',
     download_failed: 'No se pudo descargar el archivo de la máquina. Inténtelo de nuevo.',
+    empty_folder: 'Esta carpeta está vacía.',
     extensionNotSupported: 'Este formato de archivo no es compatible',
     file_item_name: '%s, archivo',
     file_preview_failed: 'No se pudo abrir la vista previa del archivo. Seleccione el archivo e inténtelo de nuevo.',
@@ -3693,6 +3694,7 @@ const lang: ILang = {
     updating_preview: 'Actualizando vista previa…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolución',
     values: {
       detailed: 'Detallada',

@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: '固件发生错误\n请重新启动机器', // Deprecated in FW 3.3.1
     download: '下载',
     download_failed: '无法从机器下载文件，请重试。',
+    empty_folder: '文件夹是空的。',
     extensionNotSupported: '上传文件不支持此文件格式',
     file_item_name: '%s，文件',
     file_preview_failed: '无法打开文件预览，请重新选择文件后重试。',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: '正在更新预览…',
   },
   resolution: {
+    readout: '%(title)s：%(dpi)s DPI',
     title: '分辨率',
     values: {
       detailed: '详细',

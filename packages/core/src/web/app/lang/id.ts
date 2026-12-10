@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Ada kesalahan\nHarap mulai ulang mesin',
     download: 'Unduh',
     download_failed: 'Tidak dapat mengunduh file dari mesin. Silakan coba lagi.',
+    empty_folder: 'Folder ini kosong.',
     extensionNotSupported: 'Format file ini tidak didukung',
     file_item_name: '%s, file',
     file_preview_failed: 'Tidak dapat membuka pratinjau file. Pilih file tersebut dan coba lagi.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Memperbarui pratinjau…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolusi',
     values: {
       detailed: 'Ultra Halus',

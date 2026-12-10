@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Κάτι πήγε στραβά\nΠαρακαλώ επανεκκινήστε το μηχάνημα',
     download: 'Λήψη',
     download_failed: 'Δεν ήταν δυνατή η λήψη του αρχείου από τη συσκευή. Δοκιμάστε ξανά.',
+    empty_folder: 'Αυτός ο φάκελος είναι κενός.',
     extensionNotSupported: 'Αυτή η μορφή αρχείου δεν υποστηρίζεται',
     file_item_name: '%s, αρχείο',
     file_preview_failed: 'Δεν ήταν δυνατό το άνοιγμα της προεπισκόπησης αρχείου. Επιλέξτε το αρχείο και δοκιμάστε ξανά.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Ενημέρωση προεπισκόπησης…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Ανάλυση',
     values: {
       detailed: 'Εξαιρετικά Λεπτό',

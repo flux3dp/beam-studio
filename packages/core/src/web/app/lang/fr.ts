@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: "Quelque chose s'est mal passé\nVeuillez redémarrer la machine",
     download: 'Télécharger',
     download_failed: 'Impossible de télécharger le fichier depuis la machine. Veuillez réessayer.',
+    empty_folder: 'Ce dossier est vide.',
     extensionNotSupported: "Ce format de fichier n'est pas pris en charge",
     file_item_name: '%s, fichier',
     file_preview_failed: 'Impossible d’ouvrir l’aperçu du fichier. Sélectionnez le fichier et réessayez.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Mise à jour de l’aperçu…',
   },
   resolution: {
+    readout: '%(title)s : %(dpi)s DPI',
     title: 'Résolution',
     values: {
       detailed: 'Ultra Fin',

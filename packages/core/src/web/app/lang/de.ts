@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Etwas ist schief gelaufen\nBitte starte die Maschine neu', // Deprecated in FW 3.3.1
     download: 'herunterladen',
     download_failed: 'Die Datei konnte nicht von der Maschine heruntergeladen werden. Bitte versuchen Sie es erneut.',
+    empty_folder: 'Dieser Ordner ist leer.',
     extensionNotSupported: 'Dieses Dateiformat wird nicht unterstützt.',
     file_item_name: '%s, Datei',
     file_preview_failed: 'Die Dateivorschau konnte nicht geöffnet werden. Wählen Sie die Datei aus und versuchen Sie es erneut.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Vorschau wird aktualisiert…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Auflösung',
     values: {
       detailed: 'Ultra Fein',

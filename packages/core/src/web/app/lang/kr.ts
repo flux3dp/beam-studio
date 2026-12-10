@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: '문제가 발생했습니다. 기계를 다시 시작하세요.', // Deprecated in FW 3.3.1
     download: '다운로드',
     download_failed: '기계에서 파일을 다운로드할 수 없습니다. 다시 시도해 주세요.',
+    empty_folder: '이 폴더는 비어 있습니다.',
     extensionNotSupported: '이 파일 형식은 지원되지 않습니다.',
     file_item_name: '%s, 파일',
     file_preview_failed: '파일 미리보기를 열 수 없습니다. 파일을 다시 선택하고 시도하세요.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: '미리보기 업데이트 중…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: '해상도',
     values: {
       detailed: '초정밀',

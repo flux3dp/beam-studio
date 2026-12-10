@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Jotain meni pieleen\nKäynnistä uudelleen',
     download: 'Lataa',
     download_failed: 'Tiedoston lataus koneelta epäonnistui. Yritä uudelleen.',
+    empty_folder: 'Tämä kansio on tyhjä.',
     extensionNotSupported: 'Tätä tiedostomuotoa ei tueta',
     file_item_name: '%s, tiedosto',
     file_preview_failed: 'Tiedoston esikatselua ei voitu avata. Valitse tiedosto ja yritä uudelleen.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Päivitetään esikatselua…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Tarkkuus',
     values: {
       detailed: 'Ultra Hieno',

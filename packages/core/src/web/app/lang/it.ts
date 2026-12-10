@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Errore imprevisto\nRiavvia la macchina',
     download: 'Scarica',
     download_failed: 'Impossibile scaricare il file dalla macchina. Riprova.',
+    empty_folder: 'Questa cartella è vuota.',
     extensionNotSupported: 'Formato file non supportato',
     file_item_name: '%s, file',
     file_preview_failed: 'Impossibile aprire l’anteprima del file. Seleziona il file e riprova.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Aggiornamento dell’anteprima…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Risoluzione',
     values: {
       detailed: 'Ultra Fine',

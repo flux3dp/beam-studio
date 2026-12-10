@@ -3056,7 +3056,7 @@ export interface ILang {
     DEVICE_ERROR: string;
     download: string;
     download_failed: string;
-    empty_folder?: string;
+    empty_folder: string;
     extensionNotSupported: string;
     file_item_name: string;
     file_preview_failed: string;
@@ -3595,7 +3595,7 @@ export interface ILang {
     updating_preview: string;
   };
   resolution: {
-    readout?: string;
+    readout: string;
     title: string;
     values: Record<'mixed' | EngraveDpiOption, string>;
   };

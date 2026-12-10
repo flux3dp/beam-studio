@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Ocorreu um erro. Por favor, reinicie a máquina',
     download: 'Baixar',
     download_failed: 'Não foi possível baixar o arquivo da máquina. Tente novamente.',
+    empty_folder: 'Esta pasta está vazia.',
     extensionNotSupported: 'Este formato de arquivo não é suportado',
     file_item_name: '%s, arquivo',
     file_preview_failed: 'Não foi possível abrir a pré-visualização do arquivo. Selecione o arquivo e tente novamente.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Atualizando pré-visualização…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolução',
     values: {
       detailed: 'Ultra Fino',

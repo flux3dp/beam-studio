@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: '何かがうまくいかなかった\nマシンを再起動してください', // Deprecated in FW 3.3.1
     download: 'ダウンロード',
     download_failed: 'マシンからファイルをダウンロードできませんでした。もう一度お試しください。',
+    empty_folder: 'このフォルダーは空です。',
     extensionNotSupported: 'このファイル形式はサポートされていません',
     file_item_name: '%s、ファイル',
     file_preview_failed: 'ファイルのプレビューを開けませんでした。ファイルを選択し直して、もう一度お試しください。',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'プレビューを更新中…',
   },
   resolution: {
+    readout: '%(title)s：%(dpi)s DPI',
     title: '解像度',
     values: {
       detailed: 'ウルトラファイン',

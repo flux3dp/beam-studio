@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Sesuatu telah berlaku\nSila mulakan semula mesin',
     download: 'Muat Turun',
     download_failed: 'Tidak dapat memuat turun fail daripada mesin. Sila cuba lagi.',
+    empty_folder: 'Folder ini kosong.',
     extensionNotSupported: 'Format fail ini tidak disokong',
     file_item_name: '%s, fail',
     file_preview_failed: 'Tidak dapat membuka pratonton fail. Pilih fail dan cuba lagi.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Mengemas kini pratonton…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolusi',
     values: {
       detailed: 'Ultra Halus',

@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Něco je v nepořádku\nRestartujte prosím přístroj', // Deprecated in FW 3.3.1
     download: 'Stáhnout',
     download_failed: 'Soubor se nepodařilo stáhnout z přístroje. Zkuste to prosím znovu.',
+    empty_folder: 'Tato složka je prázdná.',
     extensionNotSupported: 'Tento formát souboru není podporován',
     file_item_name: '%s, soubor',
     file_preview_failed: 'Náhled souboru se nepodařilo otevřít. Vyberte soubor a zkuste to znovu.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Aktualizuji náhled…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Rozlišení',
     values: {
       detailed: 'Ultra Jemný',

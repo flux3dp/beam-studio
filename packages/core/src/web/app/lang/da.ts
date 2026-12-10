@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Der opstod en fejl. \nGenstart venligst maskinen',
     download: 'Download',
     download_failed: 'Filen kunne ikke downloades fra maskinen. Prøv igen.',
+    empty_folder: 'Denne mappe er tom.',
     extensionNotSupported: 'Dette filformat understøttes ikke',
     file_item_name: '%s, fil',
     file_preview_failed: 'Filens forhåndsvisning kunne ikke åbnes. Vælg filen, og prøv igen.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Opdaterer forhåndsvisning…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Opløsning',
     values: {
       detailed: 'Ultra Fin',

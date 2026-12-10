@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Coś poszło nie tak\nProszę ponownie uruchomić komputer', // Deprecated in FW 3.3.1
     download: 'Pobierz',
     download_failed: 'Nie udało się pobrać pliku z maszyny. Spróbuj ponownie.',
+    empty_folder: 'Ten folder jest pusty.',
     extensionNotSupported: 'Ten format pliku nie jest obsługiwany',
     file_item_name: '%s, plik',
     file_preview_failed: 'Nie udało się otworzyć podglądu pliku. Wybierz plik i spróbuj ponownie.',
@@ -3694,6 +3695,7 @@ const lang: ILang = {
     updating_preview: 'Aktualizowanie podglądu…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Rozdzielczość',
     values: {
       detailed: 'Ultra Precyzyjny',
