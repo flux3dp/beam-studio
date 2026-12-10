@@ -2,7 +2,7 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
-import { DEVICE_PICKER_EXITED, type SelectionResult } from '@core/app/constants/connection-constants';
+import { isPickerExited, type SelectionResult } from '@core/app/constants/connection-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import backgroundTasks from '@core/helpers/device/background';
@@ -71,7 +71,7 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
 
     // picker dismissed (close, Esc, #801 cancel) or left through its footer: end the flow that asked for a machine
     // here, keeping the current selection as it is and connecting nothing
-    if (!picked || picked === DEVICE_PICKER_EXITED) {
+    if (!picked || isPickerExited(picked)) {
       return { device: null };
     }
 

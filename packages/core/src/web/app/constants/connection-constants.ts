@@ -24,3 +24,6 @@ export interface SelectionResult {
 export const DEVICE_PICKER_EXITED = Object.freeze({ exited: true as const });
 
 export type DevicePickerResult = IDeviceInfo | null | typeof DEVICE_PICKER_EXITED;
+
+export const isPickerExited = (result: DevicePickerResult): result is typeof DEVICE_PICKER_EXITED =>
+  result === DEVICE_PICKER_EXITED;
