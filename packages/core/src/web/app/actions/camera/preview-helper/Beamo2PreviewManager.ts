@@ -31,7 +31,8 @@ class Beamo2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
   private fisheyeParams?: FisheyeCameraParametersV4;
   private fisheyePreviewManager?: FisheyePreviewManagerV4;
   private fullAreaGrid = bm2FullAreaPerspectiveGrid;
-  private doorChecker = new DoorChecker();
+  // manual preview: the user retries by selecting the camera button again (no auto-continue when the door closes)
+  private doorChecker = new DoorChecker({ openErrorMessage: i18n.lang.message.camera.door_opened_preview_retry });
   private originalExposure: null | number = null;
   /** Set by cancel(): stop setup at its next step boundary, or finish the in-flight camera step but draw nothing */
   private cancelled = false;

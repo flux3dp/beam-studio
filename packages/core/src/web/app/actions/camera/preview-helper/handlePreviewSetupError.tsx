@@ -1,3 +1,5 @@
+import React from 'react';
+
 import { CameraOutlined, UploadOutlined } from '@ant-design/icons';
 
 import alertCaller from '@core/app/actions/alert-caller';
@@ -8,6 +10,18 @@ import i18n from '@core/helpers/i18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import CalibrationDataMissingError from './CalibrationDataMissingError';
+
+/** the raw diagnostic, collapsed under the friendly #803 message; nothing when there is none */
+const renderTechnicalDetails = (raw: string | undefined): React.ReactNode => {
+  if (!raw) return null;
+
+  return (
+    <details>
+      <summary>{i18n.lang.message.camera.technical_details}</summary>
+      <pre style={{ margin: 0, userSelect: 'text', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{raw}</pre>
+    </details>
+  );
+};
 
 const handlePreviewSetupError = (device: IDeviceInfo, error: unknown): void => {
   const { lang } = i18n;
@@ -23,7 +37,6 @@ const handlePreviewSetupError = (device: IDeviceInfo, error: unknown): void => {
           icon: <UploadOutlined />,
           label: lang.topbar.menu.import_calibration_data,
           onClick: () => backUpCalibrationData(device, 'upload'),
-          type: 'primary',
         },
         {
           icon: <CameraOutlined />,
@@ -33,12 +46,13 @@ const handlePreviewSetupError = (device: IDeviceInfo, error: unknown): void => {
         },
       ],
       caption: lang.message.camera.calibration_data_missing,
+      footerLayout: 'stack-below-600',
       message: lang.message.camera.calibration_data_missing_message,
     });
   } else if (error instanceof Error && error.message.startsWith('Camera WS')) {
     alertCaller.popUpError(
       withErrorReportConsent(
-        { message: `${lang.topbar.alerts.fail_to_connect_with_camera}<br/>${error.message || ''}` },
+        { children: renderTechnicalDetails(error.message), message: lang.topbar.alerts.fail_to_connect_with_camera },
         { device, errorCode: '#803' },
       ),
     );
@@ -57,7 +71,7 @@ const handlePreviewSetupError = (device: IDeviceInfo, error: unknown): void => {
 
     alertCaller.popUpError(
       withErrorReportConsent(
-        { message: `${lang.topbar.alerts.fail_to_start_preview}<br/>${errorMessage}` },
+        { children: renderTechnicalDetails(errorMessage), message: lang.topbar.alerts.fail_to_start_preview },
         { device, errorCode: '#803' },
       ),
     );

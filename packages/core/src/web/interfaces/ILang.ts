@@ -2407,9 +2407,11 @@ export interface ILang {
       camera_cable_unstable: string;
       continue_preview: string;
       door_opened: string;
+      door_opened_preview_retry: string;
       door_opened_text: string;
       fail_to_transmit_image: string;
       switching_camera: string;
+      technical_details: string;
       wide_angle_open_door: string;
       wide_angle_open_door_text: string;
       ws_closed_unexpectedly: string;
