@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 マシンとの安定した接続を構築できません',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'AI 輪郭検出',
     ai_contour_detection_tooltip: 'AI モデルでカメラプレビュー内の対象物を検出します。質感のある素材でより正確ですが、古いパソコンでは処理が遅くなります。オフにすると従来の検出方式を使用します。自動フィットで使用されます。',
     anti_aliasing: 'アンチエイリアス',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'プリンターの高級なモード',
     printing_offset_tooltip: '印刷結果が左または上にずれている場合は、X/Yオフセットを減らしてください。右または下にずれている場合は、X/Yオフセットを増やしてください。',
     remove_default_machine_button: '削除する',
+    remove_ip: 'Remove IP address',
     reset: 'Beam Studioをリセット',
     reset_now: 'Beam Studioをリセット',
     segmented_engraving: 'セグメント彫刻',

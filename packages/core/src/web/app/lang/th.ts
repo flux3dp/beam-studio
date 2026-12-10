@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 ไม่สามารถสร้างการเชื่อมต่อที่มั่นคงกับเครื่อง',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'การตรวจจับเส้นขอบด้วย AI',
     ai_contour_detection_tooltip: 'ใช้โมเดล AI ค้นหาวัตถุในภาพตัวอย่างจากกล้อง แม่นยำกว่าบนวัสดุที่มีลวดลาย แต่ช้ากว่าบนคอมพิวเตอร์รุ่นเก่า ปิดเพื่อใช้การตรวจจับแบบดั้งเดิม ใช้กับ: ปรับให้พอดีอัตโนมัติ',
     anti_aliasing: 'ความต่อเนื่องของเส้น',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'โหมดขั้นสูงของเครื่องพิมพ์',
     printing_offset_tooltip: 'หากผลการพิมพ์เลื่อนไปทางซ้ายหรือขึ้นด้านบน กรุณาลดค่าออฟเซ็ต X/Y หากเลื่อนไปทางขวาหรือลงด้านล่าง กรุณาเพิ่มค่าออฟเซ็ต X/Y',
     remove_default_machine_button: 'ลบ',
+    remove_ip: 'Remove IP address',
     reset: 'รีเซ็ต Beam Studio',
     reset_now: 'รีเซ็ต Beam Studio',
     segmented_engraving: 'การแกะสลักแบบแบ่งส่วน',

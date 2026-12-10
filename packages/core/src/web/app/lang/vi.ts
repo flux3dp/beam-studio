@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Không thể kết nối ổn định với máy',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'Phát hiện đường viền bằng AI',
     ai_contour_detection_tooltip: 'Dùng mô hình AI để tìm vật thể trong bản xem trước camera. Chính xác hơn trên vật liệu có vân, nhưng chậm hơn trên máy tính cũ; tắt để dùng phát hiện truyền thống. Dùng cho: Tự Động Vừa Khít.',
     anti_aliasing: 'Làm mịn cạnh',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Chế độ nâng cao Máy in',
     printing_offset_tooltip: 'Khi kết quả in bị lệch sang trái hoặc lên trên, vui lòng giảm giá trị bù X/Y; khi bị lệch sang phải hoặc xuống dưới, vui lòng tăng giá trị bù X/Y.',
     remove_default_machine_button: 'Xóa',
+    remove_ip: 'Remove IP address',
     reset: 'Đặt lại Beam Studio',
     reset_now: 'Đặt lại Beam Studio',
     segmented_engraving: 'Khắc phân đoạn',

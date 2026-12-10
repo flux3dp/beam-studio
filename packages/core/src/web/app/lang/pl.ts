@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Nie można zbudować stabilnego połączenia z maszyną',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'Wykrywanie kontur przez AI',
     ai_contour_detection_tooltip: 'Używa modelu AI do wykrywania obiektów w podglądzie kamery. Dokładniejsze na materiałach z teksturą, ale wolniejsze na starszych komputerach; wyłącz, aby użyć klasycznego wykrywania. Używane przez: Dopasowanie Automatyczne.',
     anti_aliasing: 'Wygładzanie krawędzi',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Tryb zaawansowany drukarki',
     printing_offset_tooltip: 'Jeśli wynik wydruku jest przesunięty w lewo lub w górę, zmniejsz przesunięcie X/Y; jeśli jest przesunięty w prawo lub w dół, zwiększ przesunięcie X/Y.',
     remove_default_machine_button: 'Usuń',
+    remove_ip: 'Remove IP address',
     reset: 'Zresetuj Beam Studio',
     reset_now: 'Zresetuj Beam Studio',
     segmented_engraving: 'Grawerowanie segmentowe',

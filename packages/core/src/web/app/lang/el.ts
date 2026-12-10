@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Αδυναμία δημιουργίας σταθερής σύνδεσης με τη μηχανή',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'Ανίχνευση περιγράμματος με AI',
     ai_contour_detection_tooltip: 'Χρησιμοποιεί μοντέλο AI για να εντοπίσει αντικείμενα στην προεπισκόπηση κάμερας. Πιο ακριβής σε υλικά με υφή, αλλά πιο αργή σε παλαιότερους υπολογιστές· απενεργοποιήστε για κλασική ανίχνευση. Χρησιμοποιείται από: Αυτόματη Προσαρμογή.',
     anti_aliasing: 'Αντι-aliasing',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Προηγμένη λειτουργία εκτυπωτή',
     printing_offset_tooltip: 'Αν το αποτέλεσμα εκτύπωσης μετατοπίζεται προς τα αριστερά ή προς τα πάνω, μειώστε την μετατόπιση X/Y· αν μετατοπίζεται προς τα δεξιά ή προς τα κάτω, αυξήστε την μετατόπιση X/Y.',
     remove_default_machine_button: 'Αφαίρεση',
+    remove_ip: 'Remove IP address',
     reset: 'Επαναφορά Beam Studio',
     reset_now: 'Επαναφορά Beam Studio',
     segmented_engraving: 'Τμηματική χάραξη',

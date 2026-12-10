@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Es kann keine stabile Verbindung zur Maschine hergestellt werden',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'KI-Konturerkennung',
     ai_contour_detection_tooltip: 'Erkennt Objekte in der Kameravorschau mit einem KI-Modell. Genauer auf strukturierten Materialien, aber langsamer auf älteren Computern; ausschalten, um die klassische Erkennung zu verwenden. Verwendet von: Automatische Anpassung.',
     anti_aliasing: 'Anti-Aliasing',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Druckerfortgeschrittener Modus',
     printing_offset_tooltip: 'Wenn das Druckergebnis nach links oder oben verschoben ist, verringern Sie den X/Y-Versatz; wenn es nach rechts oder unten verschoben ist, erhöhen Sie den X/Y-Versatz.',
     remove_default_machine_button: 'Entfernen',
+    remove_ip: 'Remove IP address',
     reset: 'Beam Studio zurücksetzen',
     reset_now: 'Beam Studio zurücksetzen',
     segmented_engraving: 'Segmentierte Gravur',

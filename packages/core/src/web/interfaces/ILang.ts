@@ -2749,6 +2749,7 @@ export interface ILang {
     unable_to_connect: string;
   };
   settings: {
+    add_ip: string;
     ai_contour_detection: string;
     ai_contour_detection_tooltip: string;
     anti_aliasing: string;
@@ -2870,6 +2871,7 @@ export interface ILang {
     printer_advanced_mode: string;
     printing_offset_tooltip: string;
     remove_default_machine_button: string;
+    remove_ip: string;
     reset: string;
     reset_now: string;
     segmented_engraving: string;

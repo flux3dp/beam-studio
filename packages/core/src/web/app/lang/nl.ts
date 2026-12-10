@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Kan geen stabiele verbinding maken met machine',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'AI-contourdetectie',
     ai_contour_detection_tooltip: 'Gebruikt een AI-model om objecten in het cameravoorbeeld te vinden. Nauwkeuriger op materialen met textuur, maar langzamer op oudere computers; schakel uit om klassieke detectie te gebruiken. Gebruikt door: Auto Aanpassen.',
     anti_aliasing: 'Antialiasing',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Printer geavanceerde modus',
     printing_offset_tooltip: 'Als het afdrukresultaat naar links of omhoog is verschoven, verlaag dan de X/Y-verschuiving; als het naar rechts of omlaag is verschoven, verhoog dan de X/Y-verschuiving.',
     remove_default_machine_button: 'Verwijderen',
+    remove_ip: 'Remove IP address',
     reset: 'Beam Studio resetten',
     reset_now: 'Beam Studio resetten',
     segmented_engraving: 'Gesegmenteerd graveren',

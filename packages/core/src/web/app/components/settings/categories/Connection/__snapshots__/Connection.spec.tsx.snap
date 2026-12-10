@@ -65,7 +65,9 @@ exports[`should render correctly invalid ip address is given 1`] = `
         class="ip-buttons"
       >
         <button
+          aria-label="Add IP address"
           class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only ip-button"
+          title="Add IP address"
           type="button"
         >
           <span
@@ -96,8 +98,10 @@ exports[`should render correctly invalid ip address is given 1`] = `
           </span>
         </button>
         <button
+          aria-label="Remove IP address"
           class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only ip-button"
           disabled=""
+          title="Remove IP address"
           type="button"
         >
           <span

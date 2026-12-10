@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Tidak dapat membina sambungan stabil dengan mesin',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'Pengesanan Kontur AI',
     ai_contour_detection_tooltip: 'Menggunakan model AI untuk mencari objek dalam pratonton kamera. Lebih tepat pada bahan bertekstur, tetapi lebih perlahan pada komputer lama; matikan untuk menggunakan pengesanan klasik. Digunakan oleh: Muat Auto.',
     anti_aliasing: 'Anti-Aliasing',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Mod Lanjutan Pencetak',
     printing_offset_tooltip: 'Jika hasil cetakan beralih ke kiri atau ke atas, sila kurangkan ofset X/Y; jika beralih ke kanan atau ke bawah, sila tambahkan ofset X/Y.',
     remove_default_machine_button: 'Buang',
+    remove_ip: 'Remove IP address',
     reset: 'Tetapkan Semula Beam Studio',
     reset_now: 'Tetapkan Semula Beam Studio',
     segmented_engraving: 'Ukiran bersegmen',

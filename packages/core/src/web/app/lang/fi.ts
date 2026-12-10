@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Yhteyden muodostaminen laitteeseen epäonnistui',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'Tekoälypohjainen ääriviivojen tunnistus',
     ai_contour_detection_tooltip: 'Käyttää tekoälymallia kohteiden tunnistamiseen kameran esikatselusta. Tarkempi kuvioiduilla materiaaleilla, mutta hitaampi vanhemmilla tietokoneilla; poista käytöstä käyttääksesi perinteistä tunnistusta. Käytössä: Automaattinen Sovitus.',
     anti_aliasing: 'Anti-Aliasing',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Tulostimen lisäasetukset',
     printing_offset_tooltip: 'Jos tulostustulos siirtyy vasemmalle tai ylös, pienennä X/Y-siirtymää; jos se siirtyy oikealle tai alas, suurenna X/Y-siirtymää.',
     remove_default_machine_button: 'Poista',
+    remove_ip: 'Remove IP address',
     reset: 'Nollaa Beam Studio',
     reset_now: 'Nollaa Beam Studio',
     segmented_engraving: 'Segmentoitu kaiverrus',

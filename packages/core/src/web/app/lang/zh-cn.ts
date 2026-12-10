@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 无法与机器创建稳定连接',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'AI 轮廓检测',
     ai_contour_detection_tooltip: '使用 AI 模型在相机预览中寻找对象。在有纹理的材料上更准确，但在较旧的电脑上速度较慢；关闭则使用传统检测。用于自动适配功能。',
     anti_aliasing: '抗锯齿',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: '打印机高级模式',
     printing_offset_tooltip: '如果打印结果向左或向上偏移，请减少 X/Y 偏移量；如果向右或向下偏移，请增加 X/Y 偏移量。',
     remove_default_machine_button: '删除',
+    remove_ip: 'Remove IP address',
     reset: '重置所有设置',
     reset_now: '重置 Beam Studio',
     segmented_engraving: '分段雕刻',

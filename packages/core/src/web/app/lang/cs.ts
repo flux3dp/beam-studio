@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Nepodařilo se navázat stabilní připojení s přístrojem',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'Detekce obrysů pomocí AI',
     ai_contour_detection_tooltip: 'Používá model AI k nalezení objektů v náhledu kamery. Přesnější na texturovaných materiálech, ale pomalejší na starších počítačích; vypněte pro klasickou detekci. Používá: Automaticky přizpůsobit.',
     anti_aliasing: 'Vyhlazování',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Pokročilý mód tiskárny',
     printing_offset_tooltip: 'Pokud je výsledek tisku posunut doleva nebo nahoru, snižte posun X/Y; pokud je posunut doprava nebo dolů, zvyšte posun X/Y.',
     remove_default_machine_button: 'Odstranit',
+    remove_ip: 'Remove IP address',
     reset: 'Restartovat Beam Studio',
     reset_now: 'Restartovat Beam Studio',
     segmented_engraving: 'Segmentované gravírování',

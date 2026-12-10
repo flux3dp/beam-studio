@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Incapaz de estabelecer uma conexão estável com a máquina',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'Detecção de contornos por IA',
     ai_contour_detection_tooltip: 'Usa um modelo de IA para localizar objetos na pré-visualização da câmera. Mais preciso em materiais com textura, porém mais lento em computadores antigos; desative para usar a detecção clássica. Usado por: Ajuste Automático.',
     anti_aliasing: 'Suavização de serrilhado',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Modo avançado da impressora',
     printing_offset_tooltip: 'Quando o resultado da impressão estiver deslocado para a esquerda ou para cima, diminua o deslocamento X/Y; se estiver deslocado para a direita ou para baixo, aumente o deslocamento X/Y.',
     remove_default_machine_button: 'Remover',
+    remove_ip: 'Remove IP address',
     reset: 'Redefinir Beam Studio',
     reset_now: 'Redefinir Beam Studio agora',
     segmented_engraving: 'Gravação segmentada',

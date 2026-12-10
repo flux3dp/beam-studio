@@ -2856,6 +2856,7 @@ const lang: ILang = {
     unable_to_connect: '#810 Kan inte bygga en stabil anslutning med maskinen',
   },
   settings: {
+    add_ip: 'Add IP address',
     ai_contour_detection: 'AI-konturdetektering',
     ai_contour_detection_tooltip: 'Använder en AI-modell för att hitta objekt i kameraförhandsvisningen. Mer exakt på texturerade material men långsammare på äldre datorer; stäng av för att använda klassisk detektering. Används av: Auto Fit.',
     anti_aliasing: 'Kantutjämning',
@@ -2977,6 +2978,7 @@ const lang: ILang = {
     printer_advanced_mode: 'Avancerat Skrivarläge',
     printing_offset_tooltip: 'Om utskriftsresultatet förskjuts till vänster eller uppåt, minska X/Y-förskjutningen; om det förskjuts till höger eller nedåt, öka X/Y-förskjutningen.',
     remove_default_machine_button: 'Ta bort',
+    remove_ip: 'Remove IP address',
     reset: 'Återställ Beam Studio',
     reset_now: 'Återställ Beam Studio',
     segmented_engraving: 'Segmenterad gravyr',
