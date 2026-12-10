@@ -50,8 +50,8 @@ const Canvas = (): React.JSX.Element => {
   useEffect(() => {
     // the base disc shows only where its color is picked: over the camera image
     // of the align step it would hide the photographed mark
-    canvasManager.setMarks(markPositions, step === 'export' && markBase.enabled ? markBase.color : null);
-  }, [canvasManager, markBase, markPositions, step]);
+    canvasManager.setMarks(markPositions, markType, step === 'export' && markBase.enabled ? markBase.color : null);
+  }, [canvasManager, markBase, markPositions, markType, step]);
 
   useEffect(() => {
     canvasManager.setContourPath(contourSource === 'outline' ? contourPathD : null);

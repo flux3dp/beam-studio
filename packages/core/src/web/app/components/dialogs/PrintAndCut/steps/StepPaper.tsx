@@ -24,6 +24,7 @@ const StepPaper = (): React.JSX.Element => {
   const orientation = usePrintAndCutStore((state) => state.orientation);
   const paperKey = usePrintAndCutStore((state) => state.paperKey);
   const setGrid = usePrintAndCutStore((state) => state.setGrid);
+  const setMarkType = usePrintAndCutStore((state) => state.setMarkType);
   const setOrientation = usePrintAndCutStore((state) => state.setOrientation);
   const setPaperKey = usePrintAndCutStore((state) => state.setPaperKey);
 
@@ -85,6 +86,18 @@ const StepPaper = (): React.JSX.Element => {
       <div className={styles.row}>
         <span className={styles.label}>{t.grid_spacing}</span>
         <InputNumber max={100} min={0} onChange={(value) => setGrid({ gridGapMm: value ?? 0 })} value={gridGapMm} />
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>{t.mark_type}</span>
+        <Radio.Group
+          onChange={(e) => setMarkType(e.target.value)}
+          options={[
+            { label: t.mark_type_dot, value: 'dot' },
+            { label: t.mark_type_aruco, value: 'aruco' },
+          ]}
+          optionType="button"
+          value={markType}
+        />
       </div>
     </div>
   );
