@@ -16,6 +16,9 @@ import VersionChecker from '@core/helpers/version-checker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { ILang } from '@core/interfaces/ILang';
 
+import { showFirmwareTooOldAlert } from '../showFirmwareTooOldAlert';
+import { showUnavailableWorkareaAlert } from '../showUnavailableWorkareaAlert';
+
 export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: ILang): Promise<void> => {
   const showForceUpdateAlert = (id: string) => {
     alertCaller.popUp({
@@ -64,11 +67,7 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
   }
 
   if (!versionCheckResult.meetRequirement('USABLE_VERSION')) {
-    alertCaller.popUp({
-      id: 'fatal-occurred',
-      message: lang.beambox.popup.should_update_firmware_to_continue,
-      type: alertConstants.SHOW_POPUP_ERROR,
-    });
+    showFirmwareTooOldAlert('fatal-occurred');
 
     return;
   }
@@ -84,11 +83,7 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
 
   if (currentWorkarea && allowedWorkareas) {
     if (!allowedWorkareas.includes(currentWorkarea)) {
-      alertCaller.popUp({
-        id: 'workarea unavailable',
-        message: lang.message.unavailableWorkarea,
-        type: alertConstants.SHOW_POPUP_ERROR,
-      });
+      showUnavailableWorkareaAlert();
 
       return;
     }

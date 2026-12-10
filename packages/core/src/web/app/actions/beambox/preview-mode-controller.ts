@@ -1,5 +1,6 @@
 import Alert from '@core/app/actions/alert-caller';
 import Constant, { promarkModels } from '@core/app/actions/beambox/constant';
+import { showFirmwareTooOldAlert } from '@core/app/actions/beambox/export/showFirmwareTooOldAlert';
 import PreviewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-background-drawer';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
@@ -92,10 +93,7 @@ class PreviewModeController {
     const { lang } = i18n;
 
     if (!vc.meetRequirement('USABLE_VERSION')) {
-      Alert.popUp({
-        message: lang.beambox.popup.should_update_firmware_to_continue,
-        type: AlertConstants.SHOW_POPUP_ERROR,
-      });
+      showFirmwareTooOldAlert();
       Progress.popById('start-preview-controller');
 
       return false;

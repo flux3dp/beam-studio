@@ -445,14 +445,15 @@ export default {
       />,
     );
   },
-  showDocumentSettings: (): void => {
+  /** `focusWorkarea` puts focus on the machine field when the dialog opens */
+  showDocumentSettings: (opts?: { focusWorkarea?: boolean }): void => {
     if (isIdExist('docu-setting')) {
       return;
     }
 
     const unmount = () => popDialogById('docu-setting');
 
-    addDialogComponent('docu-setting', <DocumentSettings unmount={unmount} />);
+    addDialogComponent('docu-setting', <DocumentSettings focusWorkarea={opts?.focusWorkarea} unmount={unmount} />);
   },
   showDxfDpiSelector: (defaultValue: number): Promise<null | number> =>
     new Promise<null | number>((resolve) => {

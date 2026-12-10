@@ -515,6 +515,7 @@ export interface ILang {
       send_from_hint: string;
       send_playing_hint: string;
       send_whole_hint: string;
+      settings_ends_preview: string;
       size: string;
       speed_value: string;
       start_here: string;
@@ -660,7 +661,6 @@ export interface ILang {
         message: string;
         title: string;
       };
-      should_update_firmware_to_continue: string;
       speed_too_high_lower_the_quality: string;
       still_continue: string;
       successfully_uploaded: string;

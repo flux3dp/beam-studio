@@ -142,10 +142,12 @@ const countObjectsLeavingWorkarea = (
 };
 
 interface Props {
+  /** Focus the machine field once the dialog has opened (e.g. from the #804 work area alert) */
+  focusWorkarea?: boolean;
   unmount: () => void;
 }
 
-const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
+const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.Element => {
   const {
     alert: tAlert,
     beambox: { document_panel: tDocument },
@@ -721,6 +723,10 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
       }}
     >
       <DraggableModal
+        // autoFocus alone is lost when the modal moves focus to itself after its open animation
+        afterOpenChange={(open) => {
+          if (open && focusWorkarea) document.getElementById('workareaSelect')?.focus();
+        }}
         cancelText={tGlobal.cancel}
         okText={tGlobal.save}
         onCancel={unmount}

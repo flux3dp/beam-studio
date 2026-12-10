@@ -8,12 +8,13 @@ import { funnel } from 'remeda';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
+import { showFirmwareTooOldAlert } from '@core/app/actions/beambox/export/showFirmwareTooOldAlert';
+import { showUnavailableWorkareaAlert } from '@core/app/actions/beambox/export/showUnavailableWorkareaAlert';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
 import { dpiTextMap } from '@core/app/actions/beambox/export-funcs-swiftray';
 import progressCaller from '@core/app/actions/progress-caller';
 import ZoomBlock from '@core/app/components/common/ZoomBlock';
 import { getAddOnInfo } from '@core/app/constants/addOn';
-import alertConstants from '@core/app/constants/alert-constants';
 import layoutConstants from '@core/app/constants/layout-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
@@ -1566,11 +1567,8 @@ class PathPreview extends React.Component<Props, State> {
 
     if (currentWorkarea && allowedWorkareas) {
       if (!allowedWorkareas.includes(currentWorkarea)) {
-        alertCaller.popUp({
-          id: 'workarea unavailable',
-          message: i18n.lang.message.unavailableWorkarea,
-          type: alertConstants.SHOW_POPUP_ERROR,
-        });
+        // Cancel keeps the preview where it is; Document Settings ends the preview first
+        showUnavailableWorkareaAlert({ endsPreview: () => useCanvasStore.getState().togglePathPreview() });
 
         return;
       }
@@ -1580,11 +1578,7 @@ class PathPreview extends React.Component<Props, State> {
       const vc = VersionChecker(device.version);
 
       if (!vc.meetRequirement('USABLE_VERSION')) {
-        alertCaller.popUp({
-          id: 'fatal-occurred',
-          message: i18n.lang.beambox.popup.should_update_firmware_to_continue,
-          type: alertConstants.SHOW_POPUP_ERROR,
-        });
+        showFirmwareTooOldAlert('fatal-occurred');
 
         return;
       }
