@@ -64,13 +64,7 @@ const LengthInputItem = ({
   };
 
   return (
-    <Form.Item
-      help={notice}
-      hidden={hidden}
-      label={label}
-      name={name}
-      validateStatus={notice ? 'warning' : undefined}
-    >
+    <Form.Item help={notice} hidden={hidden} label={label} name={name} validateStatus={notice ? 'warning' : undefined}>
       <InputNumber
         addonAfter={unit}
         className={styles['number-input']}
@@ -226,9 +220,7 @@ const Controller = (): React.JSX.Element => {
         </Tooltip>
         <span>
           {lang.workarea} : {workarea.label}{' '}
-          <span className={styles.dimensions}>
-            {`(${width} × ${height}\u00A0${unit})`}
-          </span>
+          <span className={styles.dimensions}>{`(${width} × ${height}\u00A0${unit})`}</span>
         </span>
       </div>
       <Form

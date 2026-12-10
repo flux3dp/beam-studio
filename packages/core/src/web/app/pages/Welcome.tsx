@@ -68,7 +68,7 @@ const welcomeEvents = eventEmitterFactory.createEventEmitter('welcome');
  * so a `?tab=` query would make every caller think the app is elsewhere.
  */
 const LAST_TAB_KEY = 'welcome-last-tab';
-const RESTORABLE_TABS: readonly MenuKey[] = [
+const RESTORABLE_TABS: ReadonlyArray<MenuKey> = [
   'beamy',
   'flux-101',
   'follow',
@@ -215,7 +215,7 @@ const Welcome = (): ReactNode => {
         communicator.off(MiscEvents.WindowFullscreen, onFullScreenChange);
       };
     }
-  }, []);
+  }, [selectTab]);
 
   useEffect(() => {
     fluxIDEvents.on('update-user', setUser);

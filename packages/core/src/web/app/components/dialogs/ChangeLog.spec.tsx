@@ -40,7 +40,11 @@ jest.mock('@core/implementations/changelog', () => ({
       '移除偏好設定內「文字路徑計算優化」設定，並且預設開啟。',
       '更改物件群組後圖層歸屬邏輯。\n- 當選取物件圖層一致時，群組後的新物件會在原圖層。\n- 當選取物件圖層不一致時，群組後的新物件會建立在選取物件中的最上層。',
     ],
-    fixed: ['提升匯入 SVG 檔案的速度。', '提升「解散圖檔」的速度。', { desktopOnly: true, text: '修正 Windows 安裝程式。' }],
+    fixed: [
+      '提升匯入 SVG 檔案的速度。',
+      '提升「解散圖檔」的速度。',
+      { desktopOnly: true, text: '修正 Windows 安裝程式。' },
+    ],
   },
 }));
 
