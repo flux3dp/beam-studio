@@ -4,6 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 import { SearchExamples } from '@core/app/constants/element-panel-constants';
 import { getCurrentUser, getNPIconsByTerm } from '@core/helpers/api/flux-id';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import { ElementPanelContext, ElementPanelProvider } from './ElementPanelContext';
 
@@ -15,11 +16,15 @@ const SearchProbe = ({ term }: { term: string }) => {
       <button onClick={() => setSearchKey('')} type="button">
         open search
       </button>
+      <button onClick={() => setSearchKey(term)} type="button">
+        type term
+      </button>
       <button onClick={() => updateSearchContents(term)} type="button">
         search
       </button>
       <div data-testid="term">{contents[0]?.term}</div>
       <div data-testid="builtin-count">{contents[0]?.fileNames?.length ?? 0}</div>
+      <div data-testid="np-count">{contents[0]?.npIcons?.length ?? 0}</div>
     </>
   );
 };
@@ -70,4 +75,78 @@ describe('ElementPanelContext search', () => {
       expect(getNPIconsByTerm).toHaveBeenCalledWith(term, undefined);
     },
   );
+});
+
+describe('ElementPanelContext sign-in change', () => {
+  const emitUser = async (user: null | { email: string }) => {
+    await act(async () => {
+      eventEmitterFactory.createEventEmitter('flux-id').emit('update-user', user);
+    });
+  };
+
+  const renderProbe = (term: string) =>
+    render(
+      <ElementPanelProvider onClose={jest.fn()} onElementSelect={jest.fn()} open>
+        <SearchProbe term={term} />
+      </ElementPanelProvider>,
+    );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('signing in searches the shown keyword again in the Noun Project', async () => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    const { getByTestId, getByText } = renderProbe('school building');
+
+    fireEvent.click(getByText('type term'));
+    fireEvent.click(getByText('search'));
+    expect(getByTestId('term')).toHaveTextContent('school building');
+    expect(getNPIconsByTerm).not.toHaveBeenCalled();
+
+    // still within the one-second hold-off for repeating the same term
+    await emitUser({ email: 'test@flux3dp.com' });
+
+    expect(getNPIconsByTerm).toHaveBeenCalledTimes(1);
+    expect(getNPIconsByTerm).toHaveBeenCalledWith('school building', undefined);
+    expect(getByTestId('term')).toHaveTextContent('school building');
+  });
+
+  test('signing in without a search shown fetches nothing extra', async () => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    renderProbe('school building');
+    await emitUser({ email: 'test@flux3dp.com' });
+
+    expect(getNPIconsByTerm).not.toHaveBeenCalled();
+  });
+
+  test('signing out keeps the built-in results and drops the account-only icons', async () => {
+    (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@flux3dp.com' });
+    (getNPIconsByTerm as jest.Mock).mockResolvedValueOnce({ icons: [{ id: '1' }], next_page: 'next' });
+
+    const { getByTestId, getByText } = renderProbe('flower');
+
+    fireEvent.click(getByText('type term'));
+    fireEvent.click(getByText('search'));
+    await act(async () => {});
+
+    const builtinCount = Number(getByTestId('builtin-count').textContent);
+
+    expect(builtinCount).toBeGreaterThan(0);
+    expect(getByTestId('np-count')).toHaveTextContent('1');
+
+    await emitUser(null);
+
+    expect(getByTestId('term')).toHaveTextContent('flower');
+    expect(getByTestId('np-count')).toHaveTextContent('0');
+    expect(Number(getByTestId('builtin-count').textContent)).toBe(builtinCount);
+    expect(getNPIconsByTerm).toHaveBeenCalledTimes(1);
+  });
 });

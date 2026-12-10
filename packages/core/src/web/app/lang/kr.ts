@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: '예시:',
       search_invalid_characters: '검색은 영어 키워드만 지원합니다. "flower"와 같은 단어로 검색해 보세요.',
       search_no_results: '"%s"에 대한 검색 결과가 없습니다. 다른 키워드를 사용해 보세요.',
+      search_no_results_signed_out: 'No built-in icons match "%s". Sign in to search more icons.',
       search_with_english: '영어, 숫자, 쉼표, 공백만 사용할 수 있습니다.',
       shape: '모양',
       sign_in: '로그인하여 10,000개 이상의 무료 아이콘을 받으세요',

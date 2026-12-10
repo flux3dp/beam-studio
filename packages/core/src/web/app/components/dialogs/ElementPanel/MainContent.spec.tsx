@@ -126,6 +126,28 @@ describe('test MainContent', () => {
     expect(renderHints(true).getByText(/flower, school building\./)).toBeInTheDocument();
   });
 
+  it('should tell signed-out users that signing in searches more icons', () => {
+    const renderEmpty = (hasLogin: boolean) =>
+      render(
+        <ElementPanelContext
+          value={{ contents: [{ term: 'robot' }], contentType: ContentType.Search, hasLogin, historyIcons: [] } as any}
+        >
+          <MainContent types={[]} />
+        </ElementPanelContext>,
+      );
+
+    const signedOut = renderEmpty(false);
+
+    expect(signedOut.container.querySelector('.empty')).toHaveTextContent(
+      'No built-in icons match "robot". Sign in to search more icons.',
+    );
+    signedOut.unmount();
+
+    expect(renderEmpty(true).container.querySelector('.empty')).toHaveTextContent(
+      'No results for "robot". Try a different keyword.',
+    );
+  });
+
   it('should render search hint correctly when no result', () => {
     const { container } = render(
       <ElementPanelContext

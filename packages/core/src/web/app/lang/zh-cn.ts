@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: '示例：',
       search_invalid_characters: '目前仅支持英文关键字，请改用英文搜索（例如 flower）。',
       search_no_results: '未找到“%s”的结果，请尝试其他关键字。',
+      search_no_results_signed_out: 'No built-in icons match "%s". Sign in to search more icons.',
       search_with_english: '仅允许输入英文、数字、逗号和空格。',
       shape: '形状',
       sign_in: '登录以获取 10,000+ 免费图标',

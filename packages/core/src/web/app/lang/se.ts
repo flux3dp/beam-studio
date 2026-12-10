@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Exempel:',
       search_invalid_characters: 'Sökningen stöder bara engelska sökord. Prova ett ord som "flower".',
       search_no_results: 'Inga resultat för "%s". Prova ett annat sökord.',
+      search_no_results_signed_out: 'No built-in icons match "%s". Sign in to search more icons.',
       search_with_english: 'Endast engelska bokstäver, siffror, kommatecken och mellanslag är tillåtna.',
       shape: 'Form',
       sign_in: 'Logga in för att få över 10 000 gratis ikoner',

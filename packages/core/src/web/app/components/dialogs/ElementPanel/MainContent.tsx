@@ -99,7 +99,9 @@ const MainContent = ({ types }: Props): ReactNode => {
             {isSearchEmpty && (
               <>
                 {contents[0]?.term && (
-                  <div className={styles.empty}>{sprintf(lang.search_no_results, contents[0].term)}</div>
+                  <div className={styles.empty}>
+                    {sprintf(hasLogin ? lang.search_no_results : lang.search_no_results_signed_out, contents[0].term)}
+                  </div>
                 )}
                 <div className={styles.bold}>{lang.browse_categories}</div>
                 <div className={styles.categories}>

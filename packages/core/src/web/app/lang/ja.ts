@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: '例:',
       search_invalid_characters: '検索は英語のキーワードのみ対応しています。「flower」のような英単語で検索してください。',
       search_no_results: '「%s」に該当する結果はありません。別のキーワードを試してください。',
+      search_no_results_signed_out: 'No built-in icons match "%s". Sign in to search more icons.',
       search_with_english: '英字、数字、カンマ、スペースのみ使用できます。',
       shape: '形状',
       sign_in: 'サインインして10.000点以上の無料アイコンをゲット',
