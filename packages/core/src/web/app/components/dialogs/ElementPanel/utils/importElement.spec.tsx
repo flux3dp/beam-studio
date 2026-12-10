@@ -97,9 +97,17 @@ jest.mock('@core/app/svgedit/operations/pathActions', () => ({
 }));
 
 const mockSelectOnly = jest.fn();
+const mockGetSelectedElements = jest.fn();
 
 jest.mock('@core/app/svgedit/selection', () => ({
+  getSelectedElements: () => mockGetSelectedElements(),
   selectOnly: mockSelectOnly,
+}));
+
+const mockZoom = jest.fn();
+
+jest.mock('@core/app/svgedit/workarea', () => ({
+  zoom: (...args: unknown[]) => mockZoom(...args),
 }));
 
 const mockUpdateElementColor = jest.fn();
@@ -141,7 +149,7 @@ const mockFetch = jest.fn().mockResolvedValue({ text: () => Promise.resolve('<sv
 
 global.fetch = mockFetch as any;
 
-import { importElementToCanvas } from './importElement';
+import { frameInsertedElement, importElementToCanvas } from './importElement';
 
 describe('importElementToCanvas', () => {
   beforeEach(() => {
@@ -165,7 +173,7 @@ describe('importElementToCanvas', () => {
     });
 
     it('places the new shape in view within the same undo step as the insert', async () => {
-      await importElementToCanvas('basic/icon-circle');
+      await expect(importElementToCanvas('basic/icon-circle')).resolves.toBe(mockPathEl);
 
       const batch = mockAddCommandToHistory.mock.calls[0][0];
 
@@ -182,7 +190,7 @@ describe('importElementToCanvas', () => {
     it('keeps the editable source when importing a predefined element in 3D', async () => {
       mockIsInnerEngravingActive.mockReturnValue(true);
 
-      await importElementToCanvas('basic/icon-circle');
+      await expect(importElementToCanvas('basic/icon-circle')).resolves.toBeNull();
 
       expect(mockImportSvgElementAsStl).toHaveBeenCalledTimes(1);
       expect(mockImportSvgElementAsStl).toHaveBeenCalledWith(expect.objectContaining({ tagName: 'ellipse' }), {
@@ -216,7 +224,7 @@ describe('importElementToCanvas', () => {
       mockGroup.children = [mockPathItem];
       mockImportSVG.mockReturnValue(mockGroup);
 
-      await importElementToCanvas('basic/mock-svg-icon');
+      await expect(importElementToCanvas('basic/mock-svg-icon')).resolves.toBe(mockPathEl);
 
       expect(mockImportIcon).toHaveBeenCalledWith('basic/mock-svg-icon');
       expect(mockImportSVG).toHaveBeenCalled();
@@ -241,7 +249,7 @@ describe('importElementToCanvas', () => {
       mockImportSVG.mockReturnValue(mockGroup);
       mockIsInnerEngravingActive.mockReturnValue(true);
 
-      await importElementToCanvas('basic/mock-svg-icon');
+      await expect(importElementToCanvas('basic/mock-svg-icon')).resolves.toBeNull();
 
       expect(mockImportPathAsStl).toHaveBeenCalledWith('M0,0 L10,10', { preserveSource: true, unit: 'scene' });
       expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
@@ -273,7 +281,7 @@ describe('importElementToCanvas', () => {
       mockGroup.children = [];
       mockImportSVG.mockReturnValue(mockGroup);
 
-      await importElementToCanvas('basic/empty-icon');
+      await expect(importElementToCanvas('basic/empty-icon')).resolves.toBeNull();
 
       expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
       expect(mockAddCommandToHistory).not.toHaveBeenCalled();
@@ -303,7 +311,7 @@ describe('importElementToCanvas', () => {
       mockGroup.children = [mockPathItem];
       mockImportSVG.mockReturnValue(mockGroup);
 
-      await importElementToCanvas('np/5678');
+      await expect(importElementToCanvas('np/5678')).resolves.toBe(mockPathEl);
 
       expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'import-noun-project-svg' });
       expect(mockGetNPIconByID).toHaveBeenCalledWith('5678');
@@ -318,7 +326,7 @@ describe('importElementToCanvas', () => {
     it('should handle null base64 response', async () => {
       mockGetNPIconByID.mockResolvedValueOnce(null);
 
-      await importElementToCanvas('np/9999');
+      await expect(importElementToCanvas('np/9999')).resolves.toBeNull();
 
       expect(mockGetNPIconByID).toHaveBeenCalledWith('9999');
       expect(mockFetch).not.toHaveBeenCalled();
@@ -331,6 +339,66 @@ describe('importElementToCanvas', () => {
 
       await expect(importElementToCanvas('np/error')).rejects.toThrow('Network error');
       expect(mockPopById).toHaveBeenCalledWith('import-noun-project-svg');
+    });
+  });
+
+  describe('frameInsertedElement', () => {
+    let elem: SVGGraphicsElement;
+
+    beforeEach(() => {
+      jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+        callback(0);
+
+        return 0;
+      });
+      document.body.innerHTML = '<div id="workarea"></div>';
+
+      const workarea = document.getElementById('workarea')!;
+
+      Object.defineProperty(workarea, 'clientWidth', { value: 375 });
+      Object.defineProperty(workarea, 'clientHeight', { value: 600 });
+      elem = document.createElementNS(NS.SVG, 'rect') as SVGGraphicsElement;
+      elem.getBBox = () => ({ height: 500, width: 500, x: 0, y: 0 }) as DOMRect;
+      elem.scrollIntoView = jest.fn();
+      mockGetSelectedElements.mockReturnValue([elem]);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('zooms so the element fills half of the visible canvas and centres it', async () => {
+      await frameInsertedElement(elem);
+
+      expect(mockZoom).toHaveBeenCalledTimes(1);
+      expect(mockZoom).toHaveBeenCalledWith(Math.min((0.5 * 375) / 500, (0.5 * 600) / 500));
+      expect(elem.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(elem.scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'center', inline: 'center' });
+    });
+
+    it('uses the length of a line', async () => {
+      elem.getBBox = () => ({ height: 0, width: 1000, x: 0, y: 0 }) as DOMRect;
+
+      await frameInsertedElement(elem);
+
+      expect(mockZoom).toHaveBeenCalledWith((0.5 * 375) / 1000);
+    });
+
+    it('does nothing when the element is no longer selected', async () => {
+      mockGetSelectedElements.mockReturnValue([]);
+
+      await frameInsertedElement(elem);
+
+      expect(mockZoom).not.toHaveBeenCalled();
+      expect(elem.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('does nothing for an element without size', async () => {
+      elem.getBBox = () => ({ height: 0, width: 0, x: 0, y: 0 }) as DOMRect;
+
+      await frameInsertedElement(elem);
+
+      expect(mockZoom).not.toHaveBeenCalled();
     });
   });
 });
