@@ -180,4 +180,26 @@ describe('should render correctly', () => {
 
     expect(container.querySelector('#set-notifications')).not.toBeInTheDocument();
   });
+
+  test('the language select is named and lists languages in the fixed display order', () => {
+    mockIsWeb.mockReturnValue(true);
+
+    const { getByLabelText } = render(
+      <General changeActiveLang={jest.fn()} supportedLangs={jest.requireActual('@core/app/lang').supportedLangs} />,
+    );
+
+    const select = getByLabelText('Language');
+
+    expect(select).toHaveAttribute('id', 'select-lang');
+
+    const optionsText = select.parentElement!.textContent!;
+    const labels = (JSON.parse(optionsText.slice(optionsText.indexOf('options:') + 8)) as Array<{ label: string }>).map(
+      ({ label }) => label,
+    );
+
+    expect(labels[0]).toBe('Bahasa Indonesia');
+    expect(labels.indexOf('Suomi') + 1).toBe(labels.indexOf('Svenska'));
+    expect(labels.slice(-2)).toEqual(['简体中文', '繁體中文']);
+    expect(labels).toHaveLength(23);
+  });
 });

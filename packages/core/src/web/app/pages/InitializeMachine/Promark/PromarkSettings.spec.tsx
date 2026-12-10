@@ -4,6 +4,8 @@ import { fireEvent, render } from '@testing-library/react';
 
 import { LaserType } from '@core/app/constants/promark-constants';
 
+import { useInitializeMachineStore } from '../store';
+
 import PromarkSettings from './PromarkSettings';
 
 jest.mock('@core/app/components/dialogs/promark/FieldBlock', () => ({ field, setField }) => (
@@ -67,6 +69,12 @@ jest.mock('@core/helpers/device/promark/lens-profiles-cloud', () => ({
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
 jest.mock('@core/app/actions/dialog-caller', () => ({ showLoadingWindow: jest.fn() }));
 jest.mock('@core/helpers/hashHelper', () => ({ getHomePage: () => '#/studio/beambox' }));
+
+const mockCompleteSetup = jest.fn();
+
+jest.mock('../utils/exitSetup', () => ({
+  completeSetup: (...args) => mockCompleteSetup(...args),
+}));
 
 const mockShowSetupPageLayoutDialog = jest.fn();
 
@@ -133,6 +141,20 @@ describe('test InitializeMachine PromarkSettings', () => {
     fireEvent.click(getByText('Back'));
     expect(back).toHaveBeenCalledTimes(1);
     back.mockRestore();
+  });
+
+  test.each([true, false])('skipping calibration finishes setup with first run = %s', async (wasFirstRun) => {
+    useInitializeMachineStore.setState({ wasFirstRun });
+
+    const { getByText } = render(<PromarkSettings />);
+
+    await act(async () => fireEvent.click(getByText('Next')));
+
+    const { buttons } = mockShowSetupPageLayoutDialog.mock.lastCall[0];
+
+    buttons[0].onClick();
+    expect(mockCompleteSetup).toHaveBeenCalledTimes(1);
+    expect(mockCompleteSetup).toHaveBeenCalledWith(wasFirstRun);
   });
 
   test('values out of range disable Next', () => {

@@ -57,6 +57,7 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
       )}
       <Wrapper>
         <SettingSelect
+          ariaLabel={lang.settings.language}
           defaultValue={i18n.getActiveLang()}
           id="select-lang"
           label={lang.settings.language}

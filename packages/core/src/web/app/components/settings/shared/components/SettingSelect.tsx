@@ -10,6 +10,7 @@ import SettingFormItem from './SettingFormItem';
 import { getSettingDescriptionId, getSettingLabelId } from './settingIds';
 
 type CommonProps = {
+  ariaLabel?: string;
   description?: string;
   id: string;
   label: string;
@@ -21,7 +22,18 @@ type CommonProps = {
 
 type Props = CommonProps & OneOf<{ defaultValue: boolean | number | string }, { value: string }>;
 
-function SettingSelect({ defaultValue, description, id, label, onChange, options, tooltip, url, value }: Props) {
+function SettingSelect({
+  ariaLabel,
+  defaultValue,
+  description,
+  id,
+  label,
+  onChange,
+  options,
+  tooltip,
+  url,
+  value,
+}: Props) {
   const isMobile = useIsMobile();
   const rowId = `${id}-label`;
 
@@ -29,7 +41,9 @@ function SettingSelect({ defaultValue, description, id, label, onChange, options
     <SettingFormItem description={description} id={rowId} label={label} stackOnMobile tooltip={tooltip} url={url}>
       <Select
         aria-describedby={description ? getSettingDescriptionId(rowId) : undefined}
-        aria-labelledby={getSettingLabelId(rowId)}
+        aria-label={ariaLabel}
+        // an explicit name (the language select) replaces the visible label as the accessible name
+        aria-labelledby={ariaLabel ? undefined : getSettingLabelId(rowId)}
         defaultValue={defaultValue}
         id={id}
         onChange={onChange}

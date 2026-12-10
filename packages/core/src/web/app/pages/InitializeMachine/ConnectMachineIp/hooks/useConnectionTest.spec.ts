@@ -48,7 +48,7 @@ jest.mock(
       mockCheckCamera(...args),
 );
 
-jest.mock('@core/helpers/device-master', () => ({}));
+jest.mock('@core/helpers/device-master', () => ({ select: jest.fn().mockResolvedValue({ success: true }) }));
 
 const mockIsWeb = jest.fn();
 
@@ -76,6 +76,7 @@ jest.mock('../utils/finishWithDevice', () => ({
   finishWithDevice: (...args: any[]) => mockFinishWithDevice(...args),
 }));
 
+import { useInitializeMachineStore } from '../../store';
 import { CAMERA_SLOW_HINT_DELAY, MACHINE_CONNECTION_TIMEOUT } from '../constants';
 
 import { useConnectionTest } from './useConnectionTest';
@@ -156,6 +157,20 @@ describe('test useConnectionTest', () => {
     expect(result.current.state.device).toBe(device);
     expect(mockCheckCamera).toHaveBeenCalledWith(device, { showProgress: false });
     expect(result.current.state.testState).toBe(TestState.TEST_COMPLETED);
+  });
+
+  test('with an expected machine, another one answering at the same address does not complete the test', async () => {
+    const { result } = renderHook(() => useConnectionTest('fbb2', false, ip, jest.fn(), { expectedUuid: 'uuid' }));
+
+    await startTest(result);
+    mockDiscoverCallback([{ ...device, uuid: 'someone-else' }]);
+    await advance(1);
+    expect(result.current.state.device).toBeNull();
+    expect(result.current.state.testState).toBe(TestState.CONNECTION_TESTING);
+
+    mockDiscoverCallback([{ ...device, uuid: 'someone-else' }, device]);
+    await advance(1);
+    expect(result.current.state.device).toBe(device);
   });
 
   test('says the camera check is slow without blocking the finish', async () => {
@@ -257,6 +272,26 @@ describe('test useConnectionTest', () => {
     });
 
     expect(mockCompleteSetup).toHaveBeenCalledWith(false);
+  });
+
+  test.each([true, false])('Promark keeps first run = %s for its settings pages', async (wasFirstRun) => {
+    mockIsFirstRun.mockReturnValue(wasFirstRun);
+    useInitializeMachineStore.setState({ wasFirstRun: !wasFirstRun });
+
+    const promark = { ...device, model: 'fpm1' } as IDeviceInfo;
+    const { result } = renderHook(() => useConnectionTest('fpm1', true, '', jest.fn(), { skipCameraTest: true }));
+
+    await act(async () => {});
+    mockDiscoverCallback([promark]);
+    await advance(1);
+    expect(result.current.state.testState).toBe(TestState.TEST_COMPLETED);
+    await act(async () => {
+      await result.current.onFinish();
+    });
+
+    expect(useInitializeMachineStore.getState().wasFirstRun).toBe(wasFirstRun);
+    expect(window.location.hash).toBe('#/initialize/connect/promark/select-laser-source');
+    expect(mockCompleteSetup).not.toHaveBeenCalled();
   });
 
   describe('on web, where the tested address becomes the backend address', () => {

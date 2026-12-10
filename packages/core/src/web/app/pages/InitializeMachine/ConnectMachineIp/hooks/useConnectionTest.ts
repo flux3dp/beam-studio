@@ -20,6 +20,7 @@ import versionChecker from '@core/helpers/version-checker';
 import network from '@core/implementations/network';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import { useInitializeMachineStore } from '../../store';
 import { completeSetup, isFirstRun } from '../../utils/exitSetup';
 import { CAMERA_SLOW_HINT_DELAY, MACHINE_CONNECTION_TIMEOUT } from '../constants';
 import type { State } from '../state';
@@ -31,7 +32,16 @@ export const useConnectionTest = (
   isUsb: boolean,
   ipValue: string,
   setIpValue: (ip: string) => void,
-  { discoverId = 'connect-machine-ip', skipCameraTest = false }: { discoverId?: string; skipCameraTest?: boolean } = {},
+  {
+    discoverId = 'connect-machine-ip',
+    expectedUuid,
+    skipCameraTest = false,
+  }: {
+    discoverId?: string;
+    /** only this machine completes the test, not another one answering at the same address */
+    expectedUuid?: string;
+    skipCameraTest?: boolean;
+  } = {},
 ) => {
   const lang = useI18n();
   const [state, setState] = useState<State>(initialState);
@@ -284,7 +294,9 @@ export const useConnectionTest = (
 
     testingIps.forEach((testingIp) => discoverManager.poke(testingIp));
 
-    const device = await testConnection();
+    const device = await testConnection(
+      expectedUuid ? ({ ipaddr, uuid }) => uuid === expectedUuid && testingIps.includes(ipaddr) : undefined,
+    );
 
     if (run !== runId.current) return;
 
@@ -338,6 +350,8 @@ export const useConnectionTest = (
     await finishWithDevice(device);
 
     if (isPromark) {
+      // its settings pages finish setup after the device is stored, so they need the value read here
+      useInitializeMachineStore.getState().set('wasFirstRun', wasFirstRun);
       window.location.hash = '#/initialize/connect/promark/select-laser-source';
 
       return;

@@ -19,6 +19,13 @@ const guideRoutes = new Set(['ethernet', 'usb', 'wi-fi', 'wired']);
 
 /** "Back" from the connection test: to the guide the user came through, named by the `via` parameter. */
 export const backToGuide = (model: string, via: null | string): void => {
+  // picked from the machines found on the network: there was no guide, only the machine picker
+  if (via === 'found') {
+    window.location.hash = hashMap.machineSetup;
+
+    return;
+  }
+
   if (!via || !guideRoutes.has(via)) {
     backToConnectionTypes(model);
 

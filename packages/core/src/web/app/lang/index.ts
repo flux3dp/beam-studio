@@ -81,29 +81,36 @@ export const matchSupportedLang = (locale: string): string => {
   return appCode in langs ? appCode : DEFAULT_LANG;
 };
 
-/** App lang code → native display name, for language selectors */
+/**
+ * App lang code → native display name, for language selectors.
+ * The order is the display order of both language pickers (first-run Home and Preferences):
+ * native names, alphabetical, non-Latin scripts after Latin. Insert new languages in that order;
+ * do not sort at runtime, the order must not change with the interface language.
+ */
+/* eslint-disable perfectionist/sort-objects */
 export const supportedLangs = {
+  id: 'Bahasa Indonesia',
   ca: 'Català',
   cs: 'Čeština',
   da: 'Dansk',
   de: 'Deutsch',
-  el: 'Ελληνικά',
   en: 'English',
   es: 'Español',
-  fi: 'Suomi',
   fr: 'Français',
-  id: 'Bahasa Indonesia',
   it: 'Italiano',
-  ja: '日本語',
-  kr: '한국어',
   ms: 'Melayu',
   nl: 'Nederlands',
   no: 'Norsk',
   pl: 'Polski',
   pt: 'Português',
+  fi: 'Suomi',
   se: 'Svenska',
-  th: 'ภาษาไทย',
   vi: 'Tiếng Việt',
+  el: 'Ελληνικά',
+  th: 'ภาษาไทย',
+  kr: '한국어',
+  ja: '日本語',
   'zh-cn': '简体中文',
   'zh-tw': '繁體中文',
 };
+/* eslint-enable perfectionist/sort-objects */
