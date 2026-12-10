@@ -175,7 +175,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       class="separator"
     />
     <button
-      aria-label="FLUX 101"
+      aria-label="FLUX 101 (23 of 23 lessons left)"
       class="container"
       id="left-Flux101"
       type="button"
@@ -423,7 +423,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       class="separator"
     />
     <button
-      aria-label="FLUX 101"
+      aria-label="FLUX 101 (23 of 23 lessons left)"
       class="container"
       id="left-Flux101"
       type="button"

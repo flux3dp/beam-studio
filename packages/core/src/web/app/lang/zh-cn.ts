@@ -1570,6 +1570,7 @@ const lang: ILang = {
     sync_login: '登录以同步进度并获得点数',
     synced: '已同步',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: '目前无法在这里播放此视频。',
     view_certificate: '查看证书',
     water_tank_note: 'beamo / beamo II 首次使用无需此步骤。',

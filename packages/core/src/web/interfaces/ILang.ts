@@ -1538,6 +1538,7 @@ export interface ILang {
     sync_login: string;
     synced: string;
     title: string;
+    toolbar_label: string;
     video_error: string;
     view_certificate: string;
     water_tank_note: string;

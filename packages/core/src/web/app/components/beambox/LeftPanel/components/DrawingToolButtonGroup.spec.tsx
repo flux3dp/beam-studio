@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { isParamsLabelDev } from '@core/helpers/is-dev';
 
@@ -28,6 +29,13 @@ const mockUseSelectTool = jest.fn();
 const mockImportImage = jest.fn();
 
 jest.mock('@core/app/components/dialogs/Flux101', () => ({ showFlux101: jest.fn() }));
+
+let mockCompletedCount = 0;
+
+jest.mock('@core/app/components/dialogs/Flux101/progress', () => ({
+  completedCount: () => mockCompletedCount,
+  useFlux101Bucket: () => ({}),
+}));
 
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({
   importImage: mockImportImage,
@@ -98,6 +106,29 @@ describe('test DrawingToolButtonGroup', () => {
     mockInnerEngraving = false;
     mockMouseMode = undefined;
     mockDrawerMode = 'none';
+    mockCompletedCount = 0;
+  });
+
+  test('the FLUX 101 button names how many lessons are left', () => {
+    mockCompletedCount = 3;
+
+    const first = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(first.container.querySelector('#left-Flux101')).toHaveAttribute(
+      'aria-label',
+      `FLUX 101 (${LESSONS.length - 3} of ${LESSONS.length} lessons left)`,
+    );
+    expect(first.container.querySelector('#left-Flux101 .ant-badge-count')).toHaveTextContent(
+      String(LESSONS.length - 3),
+    );
+    first.unmount();
+
+    mockCompletedCount = LESSONS.length;
+
+    const { container } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container.querySelector('#left-Flux101')).toHaveAttribute('aria-label', 'FLUX 101');
+    expect(container.querySelector('#left-Flux101 .ant-badge-count')).toBeNull();
   });
 
   test('mode tools expose their pressed state, action tools do not', () => {

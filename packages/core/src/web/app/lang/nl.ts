@@ -1570,6 +1570,7 @@ const lang: ILang = {
     sync_login: 'Log in om je voortgang te synchroniseren en credits te verdienen',
     synced: 'Gesynchroniseerd',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Deze video kan hier nu niet worden afgespeeld.',
     view_certificate: 'Certificaat bekijken',
     water_tank_note: 'Niet nodig bij het eerste gebruik van beamo / beamo II.',

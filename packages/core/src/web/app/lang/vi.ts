@@ -1570,6 +1570,7 @@ const lang: ILang = {
     sync_login: 'Đăng nhập để đồng bộ tiến trình và nhận tín dụng',
     synced: 'Đã đồng bộ',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Hiện không thể phát video này tại đây.',
     view_certificate: 'Xem chứng chỉ',
     water_tank_note: 'Không cần thiết khi dùng beamo / beamo II lần đầu.',

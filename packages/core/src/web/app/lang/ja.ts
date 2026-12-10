@@ -1570,6 +1570,7 @@ const lang: ILang = {
     sync_login: 'サインインして進捗を同期し、クレジットを獲得',
     synced: '同期済み',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'この動画は現在ここでは再生できません。',
     view_certificate: '修了証を見る',
     water_tank_note: 'beamo / beamo II の初回使用時は不要です。',

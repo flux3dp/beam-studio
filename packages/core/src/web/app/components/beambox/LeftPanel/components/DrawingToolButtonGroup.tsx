@@ -1,6 +1,7 @@
 import React, { memo, use, useMemo, useRef } from 'react';
 
 import { Badge } from 'antd';
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
@@ -275,7 +276,10 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
           </Badge>
         ),
         id: 'Flux101',
-        label: lang.flux_101.title,
+        label:
+          lessonsLeft > 0
+            ? sprintf(lang.flux_101.toolbar_label, { count: lessonsLeft, total: LESSONS.length })
+            : lang.flux_101.title,
         onClick: () => showFlux101(),
       })}
       {renderToolButton({
