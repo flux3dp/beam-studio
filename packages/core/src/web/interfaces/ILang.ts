@@ -374,6 +374,7 @@ export interface ILang {
         adjust_height: string;
         array: string;
         boxgen: string;
+        capture_work_area: string;
         choose_camera: string;
         clear_preview: string;
         cursor: string;
@@ -396,10 +397,10 @@ export interface ILang {
         photo: string;
         polygon: string;
         preview: string;
-        preview_precise: string;
-        preview_wide_angle: string;
         qr_code: string;
         rect: string;
+        select_precise_preview_area: string;
+        select_preview_area: string;
         text: string;
         trace: string;
       };
