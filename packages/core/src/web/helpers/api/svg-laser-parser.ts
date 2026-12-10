@@ -45,6 +45,13 @@ import type { IWrappedTaskFile } from '@core/interfaces/IWrappedFile';
 import versionChecker from '../version-checker';
 
 /**
+ * The backend's error text for an alert, followed by the warnings it sent before failing. With no
+ * warnings nothing is added: the line used to read "Warning:" with nothing after it.
+ */
+const withWarnings = (message: string, warnings: string[]): string =>
+  warnings.length > 0 ? `${message}\nWarning: ${warnings.join('\n')}` : message;
+
+/**
  * Smallest machine-Z bucket the backend accepts for inner engraving, in mm. Below this the job has
  * been observed to stall at runtime; the Z axis resolves 0.000625mm per pulse anyway.
  */
@@ -983,7 +990,7 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
                 warningCollection.push(data.message);
                 break;
               case 'Error':
-                resolve({ message: `${data.message}\nWarning: ${warningCollection.join('\n')}`, res: false });
+                resolve({ message: withWarnings(data.message, warningCollection), res: false });
                 break;
               default:
                 console.warn('Unknown Status:', data.status);
@@ -991,9 +998,9 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
           };
 
           events.onError = (data) => {
-            const errorMessages = `${data.message || data.symbol?.join('_') || String(data) || 'Unknown Error'}\nWarnings: ${warningCollection.join('\n')}`;
+            const errorMessage = data.message || data.symbol?.join('_') || String(data) || 'Unknown Error';
 
-            resolve({ message: errorMessages, res: false });
+            resolve({ message: withWarnings(errorMessage, warningCollection), res: false });
           };
 
           if (forceArgString) {
