@@ -1505,6 +1505,9 @@ export interface ILang {
     ask: string;
     consent_checkbox: string;
     consent_design_checkbox: string;
+    manual_download_requested: string;
+    manual_file_failed: string;
+    manual_file_saved: string;
     never: string;
     prompt_caption: string;
     prompt_message: string;

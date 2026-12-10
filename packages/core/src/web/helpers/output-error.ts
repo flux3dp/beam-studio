@@ -1,11 +1,17 @@
 /**
  * output error log
  */
+import { sprintf } from 'sprintf-js';
+
+import alertCaller from '@core/app/actions/alert-caller';
 import { getPrintAndCutReport } from '@core/app/components/dialogs/PrintAndCut/utils/align/alignLog';
+import alertConstants from '@core/app/constants/alert-constants';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import { SCRUBBED_STORAGE_KEYS, scrubReport } from '@core/helpers/error-report/scrub';
 import { getOS } from '@core/helpers/getOS';
+import isWeb from '@core/helpers/is-web';
 import Logger from '@core/helpers/logger';
+import browser from '@core/implementations/browser';
 import dialog from '@core/implementations/dialog';
 import fs from '@core/implementations/fileSystem';
 import os from '@core/implementations/os';
@@ -15,6 +21,14 @@ import type { StorageKey } from '@core/interfaces/IStorage';
 import i18n from './i18n';
 
 const TRUNCATED_MARKER = '[... truncated for upload ...]\n';
+
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 /** The user-chosen machine name is personal; the model is what diagnostics need. */
 const anonymizeDiscover = (discover: '' | Array<Record<string, { model: string }>>) =>
@@ -129,13 +143,49 @@ export default {
   downloadErrorLog: async (): Promise<void> => {
     console.log('Output error log');
 
-    const output = getOutput();
-    const fileName = `bug_report_${Math.floor(Date.now() / 1000)}.txt`;
-    const getContent = () => output.join('');
+    const { lang } = i18n;
+    let filename: string;
 
-    await dialog.writeFileDialog(getContent, i18n.lang.beambox.popup.bug_report, fileName, [
-      { extensions: ['txt'], name: getOS() === 'MacOS' ? 'txt (*.txt)' : 'txt' },
-    ]);
+    try {
+      const output = getOutput();
+      const fileName = `bug_report_${Math.floor(Date.now() / 1000)}.txt`;
+      const getContent = () => output.join('');
+      const savedPath = await dialog.writeFileDialog(getContent, lang.beambox.popup.bug_report, fileName, [
+        { extensions: ['txt'], name: getOS() === 'MacOS' ? 'txt (*.txt)' : 'txt' },
+      ]);
+
+      if (isWeb()) {
+        // web always resolves null after asking the browser to download the suggested name
+        filename = fileName;
+      } else {
+        // desktop resolves null when the user cancels the save dialog
+        if (!savedPath) return;
+
+        filename = savedPath.split(/[/\\]/).pop() || fileName;
+      }
+    } catch (error) {
+      console.error('Failed to create the bug report file', error);
+      alertCaller.popUpError({
+        buttonLabels: [lang.alert.close],
+        buttonType: alertConstants.CUSTOM,
+        callbacks: () => {},
+        message: lang.error_report.manual_file_failed,
+      });
+
+      return;
+    }
+
+    const message = isWeb() ? lang.error_report.manual_download_requested : lang.error_report.manual_file_saved;
+
+    alertCaller.popUp({
+      buttonLabels: [lang.alert.close, lang.welcome_page.help_center.submit_request],
+      buttonType: alertConstants.CUSTOM,
+      callbacks: [() => {}, () => browser.open(lang.topbar.menu.link.contact_us)],
+      caption: lang.topbar.menu.bug_report,
+      // Alert renders string messages as HTML; the file name is user-chosen text
+      message: sprintf(message, { filename: escapeHtml(filename) }),
+      primaryButtonIndex: 1,
+    });
   },
   getOutput,
 };
