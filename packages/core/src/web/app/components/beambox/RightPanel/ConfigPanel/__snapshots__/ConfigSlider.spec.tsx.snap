@@ -10,11 +10,11 @@ exports[`test ConfigSlider should render correctly when isGradient is true 1`] =
       Mock Antd ConfigProvider
       <p>
         theme: 
-        {"components":{"Slider":{"handleSize":16,"handleSizeHover":20,"dotActiveBorderColor":"#494949","handleActiveColor":"#494949","handleColor":"#cecece","trackBg":"transparent","trackBgDisabled":"transparent","trackHoverBg":"transparent"}},"token":{"colorPrimary":"#494949","colorPrimaryBorder":"#cecece","colorPrimaryBorderHover":"#494949"}}
+        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":2,"handleLineWidthHover":2,"handleSize":16,"handleSizeHover":20,"dotActiveBorderColor":"#494949","handleActiveColor":"#494949","handleColor":"#7c7c7c","trackBg":"transparent","trackBgDisabled":"transparent","trackHoverBg":"transparent"}},"token":{"colorPrimary":"#494949","colorPrimaryBorder":"#7c7c7c","colorPrimaryBorderHover":"#494949"}}
       </p>
       <div
         data-tabindex="0"
-        data-tooltip-open="undefined"
+        data-tooltip-open="false"
       >
         Mock Antd Slider
         <p>
@@ -59,11 +59,11 @@ exports[`test ConfigSlider should work 1`] = `
       Mock Antd ConfigProvider
       <p>
         theme: 
-        {"components":{"Slider":{"handleSize":16,"handleSizeHover":20}}}
+        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":2,"handleLineWidthHover":2,"handleSize":16,"handleSizeHover":20,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#d9d9d9","railHoverBg":"#d9d9d9","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
       </p>
       <div
         data-tabindex="0"
-        data-tooltip-open="undefined"
+        data-tooltip-open="false"
       >
         Mock Antd Slider
         <p>
@@ -109,11 +109,11 @@ exports[`test ConfigSlider should work 2`] = `
       Mock Antd ConfigProvider
       <p>
         theme: 
-        {"components":{"Slider":{"handleSize":16,"handleSizeHover":20}}}
+        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":2,"handleLineWidthHover":2,"handleSize":16,"handleSizeHover":20,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#d9d9d9","railHoverBg":"#d9d9d9","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
       </p>
       <div
         data-tabindex="0"
-        data-tooltip-open="undefined"
+        data-tooltip-open="false"
       >
         Mock Antd Slider
         <p>
@@ -159,11 +159,11 @@ exports[`test ConfigSlider should work 3`] = `
       Mock Antd ConfigProvider
       <p>
         theme: 
-        {"components":{"Slider":{"handleSize":16,"handleSizeHover":20}}}
+        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":2,"handleLineWidthHover":2,"handleSize":16,"handleSizeHover":20,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#d9d9d9","railHoverBg":"#d9d9d9","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
       </p>
       <div
         data-tabindex="0"
-        data-tooltip-open="undefined"
+        data-tooltip-open="false"
       >
         Mock Antd Slider
         <p>

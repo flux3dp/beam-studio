@@ -35,7 +35,7 @@ import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import { useHighPowerWarning } from './highPowerWarning';
 import initState from './initState';
-import ParameterHelp, { ParameterDescription } from './ParameterHelp';
+import ParameterHelp, { ParameterDescription, ParameterLabel, ParameterRow } from './ParameterHelp';
 import { clearMinPower } from './sideEffects';
 import usePromarkLimit, { useIsPromarkUV } from './usePromarkLimit';
 import useRangeNotice from './useRangeNotice';
@@ -159,36 +159,39 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
 
   const content = (
     <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
-      <span className={styles.title}>
-        {t.strength}
-        {type !== 'panel-item' && <ParameterHelp description={helpText} title={t.strength} />}
-        {type !== 'panel-item' && hasPwmImages && (
-          <button
-            aria-label={t.pwm_advanced_setting}
-            className={styles.icon}
-            onClick={openModal}
-            title={t.pwm_advanced_setting}
-            type="button"
-          >
-            <ConfigPanelIcons.ColorAdjustment aria-hidden />
-          </button>
-        )}
-      </span>
-      {type === 'panel-item' && <ParameterDescription id={helpTextId}>{helpText}</ParameterDescription>}
-      <ConfigValueDisplay
-        ariaDescribedBy={describedBy}
-        ariaLabel={t.strength}
-        decimal={1}
-        hasMultiValue={preview === null && power.hasMultiValue}
-        inputId="power-input"
-        max={max}
-        min={min}
-        onChange={handleChange}
-        type={type}
-        unit="%"
-        value={preview ?? power.value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow pinned type={type}>
+        <span className={styles.title}>
+          <ParameterLabel title={t.strength}>
+            {type !== 'panel-item' && <ParameterHelp description={helpText} title={t.strength} />}
+            {type !== 'panel-item' && hasPwmImages && (
+              <button
+                aria-label={t.pwm_advanced_setting}
+                className={styles.icon}
+                onClick={openModal}
+                title={t.pwm_advanced_setting}
+                type="button"
+              >
+                <ConfigPanelIcons.ColorAdjustment aria-hidden />
+              </button>
+            )}
+          </ParameterLabel>
+        </span>
+        {type === 'panel-item' && <ParameterDescription id={helpTextId}>{helpText}</ParameterDescription>}
+        <ConfigValueDisplay
+          ariaDescribedBy={describedBy}
+          ariaLabel={t.strength}
+          decimal={1}
+          hasMultiValue={preview === null && power.hasMultiValue}
+          inputId="power-input"
+          max={max}
+          min={min}
+          onChange={handleChange}
+          type={type}
+          unit="%"
+          value={preview ?? power.value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       <ConfigSlider
         ariaDescribedBy={warningText ? warningId : undefined}
         hasMultiValue={power.hasMultiValue}
@@ -200,6 +203,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         min={Math.ceil(min)}
         onChange={handleChange}
         onPreview={setPreview}
+        type={type}
         value={power.value}
       />
       <div aria-live="polite">

@@ -1,6 +1,8 @@
 @use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
+@use '@core/app/components/beambox/RightPanel/mixins' as panel;
+
 div.modal-wrap {
   overflow: unset !important;
 
@@ -33,11 +35,11 @@ div.modal-wrap {
 
   .list {
     box-sizing: border-box;
-    // up to 10 rows of 28px inside the 2px border; the list gives up height first, down to 4 rows
-    flex: 0 1 284px;
-    min-height: 116px;
+    flex: 0 1 280px;
+    min-height: 112px;
     overflow-y: scroll;
-    border: 2px solid #e0e0e0;
+    outline: 1px solid variables.$panelBorderColor;
+    outline-offset: -1px;
 
     &::-webkit-scrollbar {
       width: 16px;
@@ -59,13 +61,13 @@ div.modal-wrap {
       align-items: center;
       height: 28px;
       padding: 4px 8px;
-      border: 1px solid #e0e0e0;
+      border: 1px solid variables.$backgroundColor;
       border-width: 0 0 1px;
       background: #ffffff;
 
       &.dragging {
-        border-width: 1px;
-        margin-top: -1px;
+        outline: 1px solid variables.$panelBorderColor;
+        outline-offset: -1px;
       }
 
       &:last-of-type {
@@ -73,14 +75,23 @@ div.modal-wrap {
       }
 
       &.preset {
-        color: #888888;
+        color: #595959;
+      }
+
+      &:not(.selected):hover {
+        background: rgba(0, 0, 0, 0.04);
+      }
+      &:not(.selected):active {
+        background: rgba(0, 0, 0, 0.08);
       }
 
       &.selected {
-        background: #e0e0e0;
+        background: #e6f4ff;
+        color: variables.$primary-gray;
+        font-weight: 600;
       }
 
-      $right-width: 22px;
+      $right-width: 24px;
 
       .left {
         width: calc(100% - #{$right-width});
@@ -91,11 +102,13 @@ div.modal-wrap {
         .mark {
           height: 20px;
           line-height: 20px;
-          padding: 0 6px;
-          background: #3f3f3f;
+          padding: 0 4px;
+          flex: none;
+          font-weight: 400;
+          background: variables.$backgroundColor;
           border-radius: 4px;
-          color: #ffffff;
-          font-size: 10px;
+          color: #595959;
+          font-size: 12px;
         }
 
         .name {
@@ -106,7 +119,8 @@ div.modal-wrap {
       }
 
       .eye {
-        font-size: 22px;
+        @include panel.tool-states;
+        font-size: 24px;
         width: #{$right-width};
         height: #{$right-width};
         display: flex;
@@ -124,7 +138,7 @@ div.modal-wrap {
     justify-content: space-between;
 
     .icon {
-      font-size: 20px;
+      font-size: 16px;
 
       &.highlight {
         color: variables.$primary-blue;
@@ -141,20 +155,24 @@ div.modal-wrap {
       align-items: center;
       color: variables.$primary-gray;
 
-      &:hover {
-        color: variables.$secondary-gray;
+      border-radius: 4px;
+      justify-content: center;
+      @include panel.tool-states;
+
+      &:not(.add) {
+        width: 28px;
       }
     }
 
     > div {
-      height: 20px;
+      height: 28px;
       display: inline-flex;
-      gap: 12px;
+      gap: 4px;
     }
 
     .add {
       .icon {
-        margin-right: 6px;
+        margin-right: 4px;
       }
     }
   }
@@ -179,11 +197,22 @@ div.modal-wrap {
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      color: variables.$secondary-gray;
+      color: variables.$tertiary-gray;
 
       @include mixins.is-mobile {
         flex-direction: column;
         align-items: flex-start;
+      }
+    }
+
+    &:has(.read-only) .inputs {
+      :global(.ant-input-number-disabled),
+      input:disabled,
+      :global(.ant-input-number-group-addon) {
+        color: variables.$tertiary-gray;
+        -webkit-text-fill-color: variables.$tertiary-gray;
+        background: #f5f5f5;
+        opacity: 1;
       }
     }
 
@@ -199,7 +228,11 @@ div.modal-wrap {
       }
 
       > div {
-        flex-grow: 1;
+        flex: 1 1 0;
+        min-width: 0;
+        @include mixins.is-mobile {
+          flex: none;
+        }
 
         .field {
           display: flex;
@@ -210,10 +243,20 @@ div.modal-wrap {
             margin: 12px 0 0;
           }
 
+          gap: 8px;
+
           .label {
-            &::after {
-              content: ':';
-            }
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: break-word;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 20px;
+            color: #333;
+          }
+
+          > :last-child {
+            flex: none;
           }
 
           .input {
@@ -236,7 +279,7 @@ div.modal-wrap {
 
           &.with-switch {
             // match height with input
-            height: 32px;
+            min-height: 32px;
           }
         }
       }

@@ -416,18 +416,21 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
 
   const getContent = () => {
     if (UIType === 'default') {
+      const heading =
+        selectedLayers.length >= 2
+          ? sprintf(lang.parameters_for_layers, { count: selectedLayers.length })
+          : sprintf(lang.preset_setting, displayName);
+
       return (
         <div className={styles['config-panel']} id="laser-panel">
           {/* names the parameter scroll region in LayerPanel */}
           <div className={classNames(styles.layername, 'hidden-mobile')} id="layer-parameters-title">
-            {selectedLayers.length >= 2
-              ? sprintf(lang.parameters_for_layers, { count: selectedLayers.length })
-              : sprintf(lang.preset_setting, displayName)}
+            <span title={heading}>{heading}</span>
           </div>
           <ModuleBlock />
           {module.value !== LayerModule.UV_PRINT && (
             <>
-              <div className={styles.container} id="layer-parameters">
+              <div className={styles.container} data-field-group id="layer-parameters">
                 <div>
                   <ParameterTitle />
                   <div className={styles['preset-dropdown-container']}>
@@ -446,6 +449,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                           ...groupPresetOptions(presetList, dropdownOptions, fullLang),
                         ]}
                         placement="bottomRight"
+                        popupClassName={styles['preset-menu']}
                         popupMatchSelectWidth={false}
                         showSearch
                         value={dropdownValue}
@@ -620,7 +624,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           )}
           {module.value !== LayerModule.UV_PRINT && (
             <>
-              <div className={styles.params}>
+              <div className={styles.params} data-field-group>
                 {isMaterialPickerShown ? (
                   <MaterialPickerTrigger
                     currentLabel={currentPresetLabel}

@@ -1,5 +1,38 @@
 @use '@core/styles/variables' as variables;
 
+@use '../mixins' as panelStyles;
+
+@mixin switch-colors {
+  :global(.ant-switch:not(.ant-switch-checked, .ant-switch-disabled)) {
+    background: #8c8c8c;
+    &:hover {
+      background: variables.$secondary-gray;
+    }
+    &:active {
+      background: variables.$tertiary-gray;
+    }
+  }
+}
+
+@mixin notice {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+@mixin notice-icon {
+  align-self: start;
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  line-height: 16px;
+  color: #333;
+}
+
 @mixin input {
   width: 80px;
   float: right;
@@ -29,11 +62,12 @@
 }
 
 @mixin panel {
-  padding: 0 20px;
+  padding: 0;
   clear: both;
 
   .title {
-    line-height: 32px;
+    @include panelStyles.panel-text;
+    color: #333;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
@@ -52,16 +86,27 @@
 
     .icon {
       cursor: pointer;
-      line-height: 16px;
-      height: 16px;
-      margin: 0 6px;
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      flex: none;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: variables.$tertiary-gray;
+      @include panelStyles.tool-states;
+      &:hover {
+        color: #333;
+      }
 
-      // icon buttons (depth-mode power, channel adjustment): no native button look
-      &:is(button) {
-        padding: 0;
-        border: none;
-        background: none;
-        color: inherit;
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+      svg path {
+        fill: currentColor;
       }
     }
   }
@@ -87,59 +132,28 @@
 
   &.without-drag {
     min-height: 32px;
-
-    .title {
-      line-height: 32px;
-    }
   }
 
-  // a number parameter (title, ConfigValueDisplay, slider, notes): the title and its field share the
-  // first line at every panel width, the title takes what is left and wraps with its help button
-  // beside it, the field keeps its width; the slider and any note take the full width under them.
-  // Kept after .without-drag so a wrapped title keeps 20px lines there too
   &.with-field {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 8px;
+    flex-direction: column;
 
-    > * {
-      flex: 0 0 100%;
-    }
-
-    // a block, so a long title wraps between words (hyphenated where the language allows) and its
-    // help and adjustment buttons flow after the last word
-    > .title {
+    .title {
       display: block;
-      flex: 1 1 0;
       min-width: 0;
-      line-height: 20px;
-      overflow-wrap: break-word;
       hyphens: auto;
-
-      > * {
-        display: inline-flex;
-        vertical-align: middle;
-      }
-    }
-
-    // ConfigValueDisplay's field, value or mixed-value select, right after the title
-    > .title + * {
-      flex: none;
-      margin-left: auto;
+      overflow-wrap: break-word;
     }
   }
 
   &.switch {
-    height: 16px;
-    line-height: 16px;
-
-    .title {
-      line-height: 16px;
-    }
+    min-height: 32px;
+    display: flex;
+    align-items: center;
 
     > .switch {
-      float: right;
+      flex: none;
+      margin-inline-start: auto;
 
       &.partial {
         opacity: 0.5;
@@ -147,7 +161,6 @@
     }
 
     .hint {
-      padding: 1px;
       width: 16px;
       height: 16px;
     }
@@ -158,20 +171,17 @@
   }
 
   .warning {
-    display: flex;
-    margin-top: 15px;
-
+    @include notice;
     .warning-icon {
-      width: 16px;
-      height: 16px;
-      font-size: 16px;
-      color: #333333;
+      @include notice-icon;
     }
+  }
 
-    .warning-text {
-      padding-left: 8px;
-      font-size: 12px;
-    }
+  // Notices may be nested in a persistent live region (including an empty one).
+  > [aria-live]:has(> *) ~ [aria-live] > :first-child,
+  > .warning ~ [aria-live] > :first-child,
+  > [aria-live]:has(> *) ~ .warning {
+    margin-top: 4px;
   }
 }
 

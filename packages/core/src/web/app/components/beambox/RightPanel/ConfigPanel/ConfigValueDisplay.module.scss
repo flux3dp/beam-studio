@@ -2,8 +2,16 @@
 
 .value {
   float: right;
-  line-height: 32px;
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 88px;
+  min-height: 32px;
+  padding-inline: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .panel-item {
@@ -53,7 +61,7 @@
   line-height: 32px;
 
   .select {
-    min-width: 80px;
+    min-width: 88px;
   }
 }
 

@@ -53,6 +53,7 @@ exports[`test AdvancedBlock should render correctly for autofocus, diode 1`] = `
         >
           <div
             class="panel"
+            data-field-group="true"
           >
             <div>
               Mock AutoFocus
@@ -124,6 +125,7 @@ exports[`test AdvancedBlock should render correctly for lower focus, diode 1`] =
         >
           <div
             class="panel"
+            data-field-group="true"
           >
             <div>
               Mock FocusBlock: 
@@ -245,6 +247,7 @@ exports[`test AdvancedBlock should render correctly for printer 1`] = `
         >
           <div
             class="panel"
+            data-field-group="true"
           >
             <div>
               Mock SingleColorBlock
@@ -310,6 +313,7 @@ exports[`test AdvancedBlock should render correctly for printer 4c 1`] = `
         >
           <div
             class="panel"
+            data-field-group="true"
           >
             <div>
               Mock AmDensityBlock
@@ -381,6 +385,7 @@ exports[`test AdvancedBlock should render correctly with curve engraving 1`] = `
         >
           <div
             class="panel"
+            data-field-group="true"
           >
             <div>
               Mock CurveEngravingZHighSpeed

@@ -42,9 +42,13 @@ describe('test AddLayerButton', () => {
   });
 
   test('add new layer when name is not used', () => {
-    mockHasLayer.mockReturnValue(false);
+    const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const onAdded = jest.fn();
 
-    const { container } = render(<AddLayerButton />);
+    mockHasLayer.mockReturnValue(false);
+    mockCreateLayer.mockReturnValueOnce({ layer, name: 'Layer 1' });
+
+    const { container } = render(<AddLayerButton onAdded={onAdded} />);
 
     fireEvent.click(container.querySelector('.btn'));
     expect(mockHasLayer).toHaveBeenCalledTimes(1);
@@ -52,6 +56,7 @@ describe('test AddLayerButton', () => {
     expect(mockCreateLayer).toHaveBeenLastCalledWith('Layer 1', { initConfig: true });
     expect(mockSetSelectedLayers).toHaveBeenCalledTimes(1);
     expect(mockSetSelectedLayers).toHaveBeenLastCalledWith(['Layer 1']);
+    expect(onAdded).toHaveBeenCalledWith(layer);
   });
 
   test('add new layer when name is used', () => {

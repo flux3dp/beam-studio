@@ -356,12 +356,12 @@ describe('test LayerList', () => {
     expect(mockSetLayerVisibility).toHaveBeenCalledTimes(1);
     expect(mockSetLayerVisibility).toHaveBeenLastCalledWith('layer1');
 
-    const layerLocks = container.querySelectorAll('.lock');
+    const lock = container.querySelector('#layerlock-1');
+
+    expect(container.querySelector('#layerlock-0')).toBeNull();
 
     expect(mockUnLockLayers).not.toHaveBeenCalled();
-    fireEvent.click(layerLocks[1]);
-    expect(mockUnLockLayers).not.toHaveBeenCalled();
-    fireEvent.click(layerLocks[0]);
+    fireEvent.click(lock!);
     expect(mockUnLockLayers).toHaveBeenCalledTimes(1);
     expect(mockUnLockLayers).toHaveBeenLastCalledWith('layer2');
   });
@@ -384,7 +384,7 @@ describe('test LayerList', () => {
       selectedLayers: [],
     });
 
-    const { getAllByLabelText, getAllByRole, getByLabelText, getByRole } = render(
+    const { getAllByLabelText, getByLabelText, getByRole } = render(
       <LayerList
         draggingDestIndex={null}
         highlightLayer={mockHighlightLayer}
@@ -407,7 +407,6 @@ describe('test LayerList', () => {
 
     expect(getByRole('button', { name: 'Show/Hide layer layer1' })).toBeInTheDocument();
     expect(getByRole('button', { name: 'Show/Hide layer layer2' })).toBeInTheDocument();
-    expect(getAllByRole('button', { name: 'Unlock' })).toHaveLength(2);
     expect(getByLabelText('Layer color')).toBeInTheDocument();
     // the editable cell is one button named after its layer; the full-colour cell opens nothing
     expect(getByLabelText('Layer color')).toHaveClass('editable');
@@ -416,7 +415,7 @@ describe('test LayerList', () => {
     expect(getByLabelText('Full color')).not.toHaveTextContent('MockColorPicker');
     expect(getAllByLabelText('Laser')).toHaveLength(2);
 
-    fireEvent.click(getAllByRole('button', { name: 'Unlock' })[1]);
+    fireEvent.click(getByRole('button', { name: 'Unlock' }));
     expect(mockUnLockLayers).toHaveBeenLastCalledWith('layer1');
   });
 
@@ -599,53 +598,6 @@ describe('test LayerList', () => {
       const { queryByRole } = renderRows(['Layer 1']);
 
       expect(queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument();
-    });
-  });
-
-  describe('processing order hint', () => {
-    const renderList = (count: number) => {
-      const layerObjects = Array.from({ length: count }, (_, i) => ({
-        getGroup: () => ({ getAttribute: () => 'false' }),
-        getName: () => `layer${i + 1}`,
-        isVisible: () => i !== 0,
-      }));
-
-      useLayerStore.setState({ layers: layerObjects as unknown as Layer[], selectedLayers: [] });
-
-      return render(
-        <LayerList
-          draggingDestIndex={null}
-          highlightLayer={mockHighlightLayer}
-          onLayerCenterDragEnter={mockOnLayerCenterDragEnter}
-          onLayerClick={mockOnLayerClick}
-          onLayerColorChange={mockOnLayerColorChange}
-          onLayerDoubleClick={mockOnLayerDoubleClick}
-          onLayerDragEnd={mockOnLayerDragEnd}
-          onLayerDragStart={mockOnLayerDragStart}
-          onLayerTouchEnd={mockOnLayerTouchEnd}
-          onLayerTouchMove={mockOnLayerTouchMove}
-          onLayerTouchStart={mockOnLayerTouchStart}
-          onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
-          renameLayer={mockRenameLayer}
-          selectOnlyLayer={mockSelectOnlyLayer}
-          setLayerVisibility={mockSetLayerVisibility}
-          unLockLayers={mockUnLockLayers}
-        />,
-      );
-    };
-
-    it('is not shown for a single layer', () => {
-      const { queryByText } = renderList(1);
-
-      expect(queryByText('Layers normally run from top to bottom')).not.toBeInTheDocument();
-    });
-
-    it('is shown before the first row when there are two layers, hidden ones included', () => {
-      const { container, getByText } = renderList(2);
-      const hint = getByText('Layers normally run from top to bottom');
-
-      expect(container.querySelector('#layerlist')?.firstElementChild).toBe(hint);
-      expect(hint).toHaveAttribute('draggable', 'false');
     });
   });
 });

@@ -108,7 +108,7 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
         components: {
           Collapse: {
             contentPadding: 0,
-            headerPadding: '0 20px',
+            headerPadding: '4px 16px',
           },
         },
       }}
@@ -119,7 +119,11 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
         ghost
         items={[
           {
-            children: <div className={styles.panel}>{contents}</div>,
+            children: (
+              <div className={styles.panel} data-field-group>
+                {contents}
+              </div>
+            ),
             key: '1',
             label: lang.advanced,
           },

@@ -2,13 +2,15 @@
 @use './mixins' as mixins;
 
 .container {
-  margin-top: 20px;
+  margin-top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  @include mixins.switch-colors;
+  gap: 4px;
 
-  > div {
-    height: 32px;
+  > div:not(.subtitle, .hint) {
+    min-height: 32px;
+    gap: 8px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -24,12 +26,21 @@
 }
 
 .subtitle {
-  margin-top: 20px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
 }
 
+// Tooltip glyphs keep their original size; only the explanation uses the smaller caption.
 .hint {
-  font-size: 14px;
   color: variables.$tertiary-gray;
-  line-height: 1.2;
+  font-size: 14px;
+}
+
+.subtitle + .hint {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: variables.$tertiary-gray;
+  line-height: 20px;
 }

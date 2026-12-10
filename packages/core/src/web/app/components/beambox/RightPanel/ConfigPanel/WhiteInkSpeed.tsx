@@ -11,6 +11,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
 
@@ -52,21 +53,23 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
 
   return (
     <div className={classNames(styles.panel, styles['with-field'])}>
-      <span className={styles.title}>{t.speed}</span>
-      <ConfigValueDisplay
-        ariaDescribedBy={rangeNotice.describedBy}
-        ariaLabel={t.speed}
-        decimal={decimal}
-        hasMultiValue={preview === null && hasMultiValue}
-        inputId="white-speed-input"
-        max={maxValue}
-        min={minValue}
-        onChange={onChange}
-        options={sliderOptions}
-        unit={displayUnit}
-        value={preview ?? value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow pinned>
+        <span className={styles.title}>{t.speed}</span>
+        <ConfigValueDisplay
+          ariaDescribedBy={rangeNotice.describedBy}
+          ariaLabel={t.speed}
+          decimal={decimal}
+          hasMultiValue={preview === null && hasMultiValue}
+          inputId="white-speed-input"
+          max={maxValue}
+          min={minValue}
+          onChange={onChange}
+          options={sliderOptions}
+          unit={displayUnit}
+          value={preview ?? value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       <ConfigSlider
         decimal={decimal}
         hasMultiValue={hasMultiValue}
@@ -78,6 +81,7 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
         onPreview={setPreview}
         options={sliderOptions}
         step={0.1}
+        type="modal"
         unit={displayUnit}
         value={value}
       />

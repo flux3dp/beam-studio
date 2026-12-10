@@ -1,9 +1,52 @@
 @use '@core/styles/variables' as variables;
 
+@mixin panel-text {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: -2px;
+
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@mixin tool-states {
+  &:hover:not(:disabled, [aria-disabled='true']) {
+    background-color: rgba(0, 0, 0, 0.06);
+  }
+
+  &:active:not(:disabled, [aria-disabled='true']) {
+    background-color: rgba(0, 0, 0, 0.15);
+  }
+
+  @include focus-ring;
+}
+
+@mixin secondary-button {
+  &:hover:not(:disabled) {
+    color: #0958d9;
+    border-color: #1677ff;
+    background: white;
+  }
+
+  &:active:not(:disabled) {
+    color: #002c8c;
+    border-color: #003eb3;
+  }
+
+  @include focus-ring;
+}
+
 @mixin bottom-bar() {
   display: flex;
   padding: 8px 12px;
-  color: #7c7c7c;
+  color: variables.$tertiary-gray;
   background-color: #f8f8f8;
   overflow: auto;
   border: none;
@@ -18,6 +61,7 @@
   display: flex;
   width: auto;
   height: auto;
+  min-height: 44px;
   column-gap: 10px;
   flex-wrap: nowrap;
   border: none;

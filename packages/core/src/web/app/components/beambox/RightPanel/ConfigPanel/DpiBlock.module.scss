@@ -5,14 +5,31 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  column-gap: 8px;
+  gap: 4px 8px;
 
   .title {
+    display: block;
+    flex: 1 1 min-content;
+    hyphens: auto;
+  }
+}
+
+.dpi-field {
+  display: grid;
+  width: max-content;
+  min-width: 88px;
+  margin-inline-start: auto;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+  .measure {
+    visibility: hidden;
+    padding-inline: 12px 32px;
+    font-size: 14px;
     white-space: nowrap;
   }
-
   .select {
-    width: 120px;
+    width: 100%;
   }
 }

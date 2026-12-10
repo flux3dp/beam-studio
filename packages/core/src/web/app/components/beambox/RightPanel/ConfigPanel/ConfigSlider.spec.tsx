@@ -22,10 +22,10 @@ jest.mock('antd', () => ({
       <p>max: {max}</p>
       <p>step: {step}</p>
       <p>value: {value}</p>
-      <button onClick={() => onChangeComplete(MOCK_AFTER_CHANGE_VALUE)} type="button">
+      <button onClick={() => onChangeComplete(Math.min(MOCK_AFTER_CHANGE_VALUE, max))} type="button">
         onChangeComplete
       </button>
-      <button onClick={() => onChange(MOCK_CHANGE_VALUE)} type="button">
+      <button onClick={() => onChange(Math.min(MOCK_CHANGE_VALUE, max))} type="button">
         onChange
       </button>
     </div>
@@ -98,7 +98,7 @@ describe('test ConfigSlider', () => {
     expect(mockPropOnChange).toHaveBeenLastCalledWith(MOCK_AFTER_CHANGE_VALUE);
   });
 
-  test('option sliders do not preview', () => {
+  test('a panel-item option slider keeps its tooltip preview', () => {
     const mockOnPreview = jest.fn();
     const { getByText } = render(
       <ConfigSlider
@@ -109,6 +109,7 @@ describe('test ConfigSlider', () => {
           { label: 'a', value: 1 },
           { label: 'b', value: 2 },
         ]}
+        type="panel-item"
         value={1}
       />,
     );
@@ -116,6 +117,30 @@ describe('test ConfigSlider', () => {
     fireEvent.click(getByText('onChange'));
     expect(mockOnPreview).not.toHaveBeenCalled();
   });
+  test('previews and commits the option value instead of its slider index', () => {
+    const onPreview = jest.fn();
+    const { getByText } = render(
+      <ConfigSlider
+        onChange={mockPropOnChange}
+        onPreview={onPreview}
+        options={[
+          { label: 'Low', value: 10 },
+          { label: 'High', value: 30 },
+        ]}
+        type="modal"
+        value={10}
+      />,
+    );
+
+    fireEvent.click(getByText('onChange'));
+    expect(onPreview).toHaveBeenLastCalledWith(30);
+    expect(mockPropOnChange).not.toHaveBeenCalled();
+    fireEvent.click(getByText('onChangeComplete'));
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+    expect(mockPropOnChange).toHaveBeenCalledTimes(1);
+    expect(mockPropOnChange).toHaveBeenLastCalledWith(30);
+  });
+
   describe('hasMultiValue', () => {
     const renderMixed = () =>
       render(
@@ -177,8 +202,8 @@ describe('test ConfigSlider', () => {
     const { getByText, rerender } = render(<ConfigSlider max={100} min={0} onChange={mockPropOnChange} value={10} />);
     const getTheme = () => JSON.parse(getByText(/^theme: /).textContent!.replace(/^theme: /, ''));
 
-    expect(getTheme().components.Slider).toEqual({ handleSize: 16, handleSizeHover: 20 });
+    expect(getTheme().components.Slider).toMatchObject({ handleColor: '#1677ff', handleSize: 16, handleSizeHover: 20 });
     rerender(<ConfigSlider isGradient max={100} min={0} onChange={mockPropOnChange} value={10} />);
-    expect(getTheme().components.Slider).toMatchObject({ handleColor: '#cecece', handleSize: 16, handleSizeHover: 20 });
+    expect(getTheme().components.Slider).toMatchObject({ handleColor: '#7c7c7c', handleSize: 16, handleSizeHover: 20 });
   });
 });

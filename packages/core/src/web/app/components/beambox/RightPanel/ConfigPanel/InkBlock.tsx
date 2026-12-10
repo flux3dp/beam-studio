@@ -28,6 +28,7 @@ import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
 import styles from './InkBlock.module.scss';
+import { ParameterLabel, ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 
 let svgCanvas: ISVGCanvas;
@@ -88,34 +89,37 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
 
   const content = (
     <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
-      <span className={styles.title}>
-        {t.ink_saturation}
-        {!fullcolor.hasMultiValue && type !== 'panel-item' && (
-          <button
-            aria-label={t.color_adjustment}
-            className={styles.icon}
-            onClick={openModal}
-            title={t.color_adjustment}
-            type="button"
-          >
-            <ConfigPanelIcons.ColorAdjustment aria-hidden />
-          </button>
-        )}
-      </span>
-      <ConfigValueDisplay
-        ariaDescribedBy={rangeNotice.describedBy}
-        ariaLabel={t.ink_saturation}
-        hasMultiValue={preview === null && ink.hasMultiValue}
-        inputId="saturation-input"
-        max={maxValue}
-        min={MIN_VALUE}
-        onChange={handleChange}
-        options={sliderOptions}
-        type={type}
-        unit={unit}
-        value={preview ?? ink.value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow type={type}>
+        <span className={styles.title}>
+          <ParameterLabel title={t.ink_saturation}>
+            {!fullcolor.hasMultiValue && type !== 'panel-item' && (
+              <button
+                aria-label={t.color_adjustment}
+                className={styles.icon}
+                onClick={openModal}
+                title={t.color_adjustment}
+                type="button"
+              >
+                <ConfigPanelIcons.ColorAdjustment aria-hidden />
+              </button>
+            )}
+          </ParameterLabel>
+        </span>
+        <ConfigValueDisplay
+          ariaDescribedBy={rangeNotice.describedBy}
+          ariaLabel={t.ink_saturation}
+          hasMultiValue={preview === null && ink.hasMultiValue}
+          inputId="saturation-input"
+          max={maxValue}
+          min={MIN_VALUE}
+          onChange={handleChange}
+          options={sliderOptions}
+          type={type}
+          unit={unit}
+          value={preview ?? ink.value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       <ConfigSlider
         hasMultiValue={ink.hasMultiValue}
         id="saturation"
@@ -125,6 +129,7 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
         onPreview={setPreview}
         options={sliderOptions}
         step={1}
+        type={type}
         value={ink.value}
       />
       {rangeNotice.notice}

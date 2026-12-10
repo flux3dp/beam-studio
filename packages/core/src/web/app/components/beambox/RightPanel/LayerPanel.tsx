@@ -7,7 +7,7 @@ import { match } from 'ts-pattern';
 import Alert from '@core/app/actions/alert-caller';
 import Dialog from '@core/app/actions/dialog-caller';
 import layoutConstants from '@core/app/constants/layout-constants';
-import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
+import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -70,18 +70,25 @@ interface State {
   disableScroll?: boolean;
   draggingDestIndex?: null | number;
   draggingLayer?: string;
+  focusLayer?: SVGGElement;
 }
+
+const OrderHint = () => {
+  const show = useLayerStore((state) => state.layers.length >= 2);
+
+  return show ? (
+    <span className={styles['order-hint']} draggable={false}>
+      {i18n.lang.beambox.right_panel.layer_panel.processing_order_hint}
+    </span>
+  ) : null;
+};
 
 const Handle = ({
   handleAxis: _,
   ref,
   ...props
 }: React.HTMLProps<HTMLDivElement> & { handleAxis?: string; ref?: React.Ref<HTMLDivElement> }) => {
-  return (
-    <div className={styles.handle} ref={ref} {...props}>
-      <LayerPanelIcons.Handle />
-    </div>
-  );
+  return <div className={styles.handle} ref={ref} {...props} />;
 };
 
 // TODO: extract layer operation methods as they don't need context now
@@ -93,6 +100,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
   private draggingScrollDirection = 0;
   private layerListContainerRef: React.RefObject<HTMLDivElement | null>;
   private containerRef = React.createRef<HTMLDivElement>();
+  private observedViewport?: HTMLDivElement | null;
   private resizeObserver?: ResizeObserver;
   private isDoingTutorial = false;
   private currentHeight = defaultLayerHeight;
@@ -116,14 +124,57 @@ class LayerPanel extends React.PureComponent<Props, State> {
   }
 
   componentDidMount(): void {
-    this.measureAvailableHeight();
+    this.syncViewport();
     window.addEventListener('resize', this.measureAvailableHeight);
-
-    if (typeof ResizeObserver !== 'undefined' && this.containerRef.current) {
-      this.resizeObserver = new ResizeObserver(() => this.measureAvailableHeight());
-      this.resizeObserver.observe(this.containerRef.current);
-    }
   }
+
+  componentDidUpdate(): void {
+    this.syncViewport();
+  }
+
+  focusAddedLayer = (layer: SVGGElement): void => {
+    this.setState({ focusLayer: layer });
+  };
+
+  focusMountedName = (name: HTMLDivElement | null): void => {
+    if (!name) return;
+
+    name.focus();
+    this.setState({ focusLayer: undefined });
+  };
+
+  syncViewport = (): void => {
+    const viewport = this.layerListContainerRef.current;
+
+    if (viewport === this.observedViewport) return;
+
+    this.resizeObserver?.disconnect();
+    this.observedViewport = viewport;
+
+    if (!viewport) return;
+
+    const measure = () => {
+      this.measureAvailableHeight();
+      // The viewport has no border. Native overlay scrollbars take up zero layout width.
+      this.containerRef.current?.style.setProperty(
+        '--layer-scrollbar',
+        `${viewport.offsetWidth - viewport.clientWidth}px`,
+      );
+    };
+
+    measure();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(measure);
+      this.resizeObserver.observe(viewport);
+
+      if (this.containerRef.current) this.resizeObserver.observe(this.containerRef.current);
+
+      const list = viewport.querySelector('#layerlist');
+
+      if (list) this.resizeObserver.observe(list);
+    }
+  };
 
   componentWillUnmount(): void {
     window.removeEventListener('resize', this.measureAvailableHeight);
@@ -507,8 +558,18 @@ class LayerPanel extends React.PureComponent<Props, State> {
   renderLayerPanel(): React.JSX.Element {
     const { draggingDestIndex, draggingLayer } = this.state;
 
+    const mobile = isMobile();
+    const fallback = !mobile && this.getListLayout().fallback;
+    const toolbar = (
+      <div className={styles.toolbar}>
+        <OrderHint />
+        <AddLayerButton onAdded={this.focusAddedLayer} />
+      </div>
+    );
+
     return (
       <div className={styles['layer-panel']} id="layerpanel" onBlur={() => {}} onMouseOut={() => highlightLayer()}>
+        {!mobile && !fallback && toolbar}
         <LayerContextMenu renameLayer={this.renameLayer} selectOnlyLayer={this.selectOnlyLayer}>
           <div
             aria-label={i18n.lang.beambox.right_panel.layer_panel.layers.layers}
@@ -517,9 +578,13 @@ class LayerPanel extends React.PureComponent<Props, State> {
             ref={this.layerListContainerRef}
             role="region"
           >
+            {fallback && toolbar}
+            {mobile && <OrderHint />}
             <LayerList
               draggingDestIndex={draggingDestIndex ?? null}
+              focusLayer={this.state.focusLayer}
               highlightLayer={highlightLayer}
+              onFocusNameMount={this.focusMountedName}
               onLayerCenterDragEnter={this.onLayerCenterDragEnter}
               onLayerClick={this.handleLayerClick}
               onLayerColorChange={this.setLayerColor}
@@ -537,12 +602,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
             />
           </div>
         </LayerContextMenu>
-        {!isMobile() && (
-          <>
-            <DragImage draggingLayer={draggingLayer!} />
-            <AddLayerButton />
-          </>
-        )}
+        {!mobile && <DragImage draggingLayer={draggingLayer!} />}
       </div>
     );
   }
@@ -578,10 +638,14 @@ class LayerPanel extends React.PureComponent<Props, State> {
             <FloatingPanel
               anchors={[0, 328, window.innerHeight * 0.6, window.innerHeight - layoutConstants.menubarHeight]}
               className={styles['floating-panel']}
-              fixedContent={<AddLayerButton />}
               forceClose={hide}
               onClose={() => RightPanelController.setDisplayLayer(false)}
-              title={lang.layers.layer}
+              title={
+                <div className={styles['drawer-header']}>
+                  <AddLayerButton onAdded={this.focusAddedLayer} />
+                  <span>{lang.layers.layer}</span>
+                </div>
+              }
             >
               <ObjectPanelItem.Mask />
               {this.renderLayerPanel()}

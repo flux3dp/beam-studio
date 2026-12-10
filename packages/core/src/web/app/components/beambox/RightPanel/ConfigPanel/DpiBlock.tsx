@@ -20,7 +20,7 @@ import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './DpiBlock.module.scss';
 import initState from './initState';
-import ParameterHelp from './ParameterHelp';
+import ParameterHelp, { ParameterLabel } from './ParameterHelp';
 import { applyDpiOverrides } from './sideEffects';
 
 const DpiBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }) => {
@@ -71,17 +71,23 @@ const DpiBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>
-        {lang.resolution.title}
-        <ParameterHelp description={lang.beambox.right_panel.laser_panel.dpi_desc} title={lang.resolution.title} />
+        <ParameterLabel title={lang.resolution.title}>
+          <ParameterHelp description={lang.beambox.right_panel.laser_panel.dpi_desc} title={lang.resolution.title} />
+        </ParameterLabel>
       </span>
-      <Select
-        className={styles.select}
-        id="dpi-select"
-        onChange={handleChange}
-        options={options}
-        placeholder="-"
-        value={dpi.hasMultiValue ? undefined : dpiNumber}
-      />
+      <div className={styles['dpi-field']}>
+        <span aria-hidden className={styles.measure}>
+          {options.reduce((longest, { label }) => (label.length > longest.length ? label : longest), '')}
+        </span>
+        <Select
+          className={styles.select}
+          id="dpi-select"
+          onChange={handleChange}
+          options={options}
+          placeholder="-"
+          value={dpi.hasMultiValue ? undefined : dpiNumber}
+        />
+      </div>
     </div>
   );
 

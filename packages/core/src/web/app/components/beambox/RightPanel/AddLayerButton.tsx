@@ -12,7 +12,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './AddLayerButton.module.scss';
 
-function AddLayerButton(): React.JSX.Element {
+function AddLayerButton({ onAdded }: { onAdded?: (layer: SVGGElement) => void }): React.JSX.Element {
   const lang = useI18n().beambox.right_panel.layer_panel;
 
   const addNewLayer = (): void => {
@@ -24,13 +24,14 @@ function AddLayerButton(): React.JSX.Element {
       uniqName = `${lang.layers.layer} ${i}`;
     }
 
-    createLayer(uniqName, { initConfig: true });
+    const created = createLayer(uniqName, { initConfig: true });
 
     if (TutorialController.getNextStepRequirement() === TutorialConstants.ADD_NEW_LAYER) {
       TutorialController.handleNextStep();
     }
 
     layerManager.setSelectedLayers([uniqName]);
+    onAdded?.(created.layer);
   };
 
   return (

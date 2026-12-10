@@ -4,6 +4,7 @@ import type { TooltipProps } from 'antd';
 import { ConfigProvider, Slider } from 'antd';
 import classNames from 'classnames';
 
+import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import units from '@core/helpers/units';
 import type ConfigOption from '@core/interfaces/ConfigOption';
 import type { OneOf } from '@core/interfaces/utils';
@@ -24,10 +25,11 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
   onChange: (value: number) => void;
   /**
    * The value under the handle while it is dragged, null once it is released; nothing is committed
-   * until release. Not called for option sliders.
+   * until release. Desktop option sliders preview the underlying option value.
    */
   onPreview?: (value: null | number) => void;
   step?: number;
+  type?: 'default' | 'modal' | 'panel-item';
   unit?: string;
   value: number;
   /**
@@ -37,7 +39,13 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
 };
 
 // a larger thumb, also on focus and while dragged (antd's hover size); the grab area around it is CSS
-const handleSizes = { handleSize: 16, handleSizeHover: 20 } as const;
+const handleSizes = {
+  handleActiveOutlineColor: 'transparent',
+  handleLineWidth: 2,
+  handleLineWidthHover: 2,
+  handleSize: 16,
+  handleSizeHover: 20,
+} as const;
 
 const ConfigSlider = ({
   ariaDescribedBy,
@@ -51,6 +59,7 @@ const ConfigSlider = ({
   onPreview,
   options,
   step = 1,
+  type = 'default',
   unit,
   value,
   warningPercent,
@@ -95,29 +104,28 @@ const ConfigSlider = ({
 
   const [displayValue, setDisplayValue] = useState(getDisplayValueFromValue(value));
 
-  useEffect(() => setDisplayValue(getDisplayValueFromValue(value)), [value, getDisplayValueFromValue]);
-
-  // a value changed from outside (another selection, undo) ends any preview
-  useEffect(() => {
-    if (!optionValues) onPreview?.(null);
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [value]);
-
-  // mixed values: the handle shows only while the user presses on the rail
+  const selectedLayers = useLayerStore((state) => state.selectedLayers);
   const [isPressing, setIsPressing] = useState(false);
   const cancelledRef = useRef(false);
+  const interacting = useRef(false);
   const showMixed = hasMultiValue && !isPressing;
+  const preview = !optionValues || type !== 'panel-item' ? onPreview : undefined;
 
   const cancelPress = useCallback(() => {
-    cancelledRef.current = true;
+    if (interacting.current) cancelledRef.current = true;
+
+    interacting.current = false;
     setIsPressing(false);
     setDisplayValue(getDisplayValueFromValue(value));
+    preview?.(null);
+  }, [getDisplayValueFromValue, preview, value]);
 
-    if (!optionValues) onPreview?.(null);
-  }, [getDisplayValueFromValue, onPreview, optionValues, value]);
+  // Undo, a different selection (even with the same value), or a changed option domain
+  // invalidates a pending drag. Ignore its late release.
+  useEffect(cancelPress, [cancelPress, selectedLayers, hasMultiValue, unit, min, max]);
 
   useEffect(() => {
-    if (!hasMultiValue || !isPressing) return undefined;
+    if (!isPressing) return undefined;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') cancelPress();
@@ -130,29 +138,23 @@ const ConfigSlider = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('pointercancel', cancelPress);
     };
-  }, [hasMultiValue, isPressing, cancelPress]);
+  }, [isPressing, cancelPress]);
 
   const handlePointerDown = () => {
     cancelledRef.current = false;
 
-    if (hasMultiValue) setIsPressing(true);
+    interacting.current = true;
+    setIsPressing(true);
   };
 
   const handleChangeComplete = (val: number) => {
     setIsPressing(false);
 
-    if (cancelledRef.current) {
-      cancelledRef.current = false;
+    if (cancelledRef.current) return;
 
-      return;
-    }
-
-    if (optionValues) {
-      onChange(optionValues[val]);
-    } else {
-      onPreview?.(null);
-      onChange(val);
-    }
+    interacting.current = false;
+    preview?.(null);
+    onChange(optionValues ? optionValues[val] : val);
   };
 
   const handleChange = (val: number) => {
@@ -160,7 +162,9 @@ const ConfigSlider = ({
 
     setDisplayValue(val);
 
-    if (!optionValues) onPreview?.(val);
+    interacting.current = true;
+    setIsPressing(true);
+    preview?.(optionValues ? optionValues[val] : val);
   };
   const maxValue = sliderOptions ? sliderOptions.length - 1 : max;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -184,6 +188,13 @@ const ConfigSlider = ({
         [styles.mixed]: showMixed,
       })}
       id={id}
+      onKeyDownCapture={(event) => {
+        if (
+          ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'].includes(event.key)
+        ) {
+          cancelledRef.current = false;
+        }
+      }}
       onPointerDownCapture={handlePointerDown}
       ref={containerRef}
       style={
@@ -201,7 +212,7 @@ const ConfigSlider = ({
                     ...handleSizes,
                     dotActiveBorderColor: '#494949',
                     handleActiveColor: '#494949',
-                    handleColor: '#cecece',
+                    handleColor: '#7c7c7c',
                     trackBg: 'transparent',
                     trackBgDisabled: 'transparent',
                     trackHoverBg: 'transparent',
@@ -209,16 +220,33 @@ const ConfigSlider = ({
                 },
                 token: {
                   colorPrimary: '#494949',
-                  colorPrimaryBorder: '#cecece',
+                  colorPrimaryBorder: '#7c7c7c',
                   colorPrimaryBorderHover: '#494949',
                 },
               }
-            : { components: { Slider: handleSizes } }
+            : {
+                components: {
+                  Slider: {
+                    ...handleSizes,
+                    dotActiveBorderColor: '#1677ff',
+                    handleActiveColor: '#1677ff',
+                    handleColor: '#1677ff',
+                    railBg: '#d9d9d9',
+                    railHoverBg: '#d9d9d9',
+                    trackBg: '#1677ff',
+                    trackHoverBg: '#1677ff',
+                  },
+                },
+                token: { colorPrimaryBorderHover: '#1677ff' },
+              }
         }
       >
         <Slider
           // antd's types leave out rc-slider's tabIndex, which antd forwards to the handle
-          {...({ tabIndex: showMixed ? -1 : 0 } as object)}
+          {...({
+            ariaValueTextFormatterForHandle: optionLabels && ((index: number) => String(optionLabels[index])),
+            tabIndex: showMixed ? -1 : 0,
+          } as object)}
           max={sliderOptions ? sliderOptions.length - 1 : max}
           min={sliderOptions ? 0 : min}
           onChange={handleChange}
@@ -230,7 +258,7 @@ const ConfigSlider = ({
               formatter: (val: number) =>
                 sliderOptions ? optionLabels?.[val] : units.convertUnit(val, fakeUnit, 'mm').toFixed(decimal),
               // no number to show for a rail without a handle
-              ...(showMixed && { open: false }),
+              ...((type !== 'panel-item' || showMixed) && { open: false }),
               // hack because antd tooltip of slider won't auto slide
               placement: displayValue === maxValue ? 'topLeft' : 'top',
             } as TooltipProps as any

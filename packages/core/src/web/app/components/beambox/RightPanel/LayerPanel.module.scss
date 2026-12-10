@@ -2,7 +2,7 @@
 @use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
-$handle-height: 10px;
+$handle-height: 12px;
 $layer-background: white;
 
 .hide {
@@ -12,7 +12,7 @@ $layer-background: white;
 .container {
   width: 100%;
   height: 100%;
-  font-size: 10pt;
+  @include rightPanelMixins.panel-text;
 
   @include mixins.is-not-mobile {
     @include rightPanelMixins.panel();
@@ -28,7 +28,10 @@ $layer-background: white;
   }
 
   .list-box {
+    position: relative;
     flex: 0 0 auto;
+    padding-bottom: $handle-height;
+    box-sizing: border-box;
   }
 
   .params-region {
@@ -36,11 +39,6 @@ $layer-background: white;
     min-height: 0;
     overflow-y: auto;
   }
-}
-
-.handle:focus-visible {
-  outline: 2px solid variables.$primary-blue;
-  outline-offset: -2px;
 }
 
 .floating-panel [class*='scroll-content'] {
@@ -57,53 +55,113 @@ $layer-background: white;
 }
 
 .layer-panel {
-  background-color: $layer-background;
-  display: block;
-  overflow: initial;
-  height: calc(100% - $handle-height);
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  position: relative;
-  @include mixins.is-mobile {
-    width: 100vw;
-    height: 100%;
-    border: none;
-  }
+  height: 100%;
+  min-height: 0;
+  background-color: $layer-background;
 
-  :global(.ant-dropdown-trigger) {
-    // set to height 100% for overflow scroll to work
-    height: 100%;
-  }
-
-  .layerlist-container {
-    position: relative;
-    overflow-x: hidden;
-    overflow-y: scroll;
-    height: 100%;
-    @include mixins.is-mobile {
-      left: 0;
-      width: 100vw;
-    }
-    &::-webkit-scrollbar {
-      display: none;
+  > :global(.ant-dropdown-trigger) {
+    min-height: 0;
+    flex: 1;
+    // On iOS the context menu adds a long-press wrapper.
+    > div:has(> .layerlist-container) {
+      height: 100%;
     }
   }
 }
 
-.handle {
-  cursor: ns-resize;
-  position: absolute;
-  bottom: 0;
-  background-color: $layer-background;
-  border: 1px #e5e5e5 solid;
-  border-width: 1px 0;
+.layerlist-container {
+  position: relative;
+  overflow: hidden auto;
+  height: 100%;
+}
+
+.toolbar {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: center;
+  flex: none;
+  gap: 8px;
+  padding: 2px calc(8px + var(--layer-scrollbar, 0px)) 2px 12px;
+  min-height: 32px;
+  background: white;
+
+  > button {
+    margin-inline-start: auto;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 48px;
+  }
+}
+
+// In the unsplit 100px viewport a tall translated hint scrolls with the rows.
+.layerlist-container > .toolbar {
+  padding-inline-end: 8px;
+}
+
+.order-hint {
+  min-width: 0;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: break-word;
+}
+
+.handle {
+  @include rightPanelMixins.focus-ring;
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  place-items: center;
   width: 100%;
   height: $handle-height;
-  font-size: 18px;
-  box-sizing: content-box;
+  box-sizing: border-box;
+  background-color: $layer-background;
+  border-block: 1px solid variables.$panelBorderColor;
+  cursor: ns-resize;
+
+  &::after {
+    content: '';
+    width: 16px;
+    height: 2px;
+    background: #494949;
+    border-radius: 2px;
+  }
+
   &:hover {
-    background-color: #f8f8f8;
+    background-color: variables.$backgroundColor;
+  }
+}
+
+.drawer-header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding-inline: 8px;
+  min-height: 48px;
+}
+
+.floating-panel {
+  [class*='close-icon'] {
+    @include rightPanelMixins.tool-states;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    top: calc(var(--header-height) + 1px);
+    right: 8px;
+    width: 44px;
+    height: 44px;
+  }
+
+  [class*='title']:has(> .drawer-header) {
+    margin-bottom: 0;
+  }
+
+  .layerlist-container > .order-hint {
+    display: block;
+    padding: 4px 12px;
   }
 }

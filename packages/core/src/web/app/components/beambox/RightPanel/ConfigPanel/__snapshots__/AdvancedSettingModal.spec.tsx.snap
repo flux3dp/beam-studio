@@ -70,6 +70,7 @@ exports[`test AdvancedSettingModal should render correctly 1`] = `
               </div>
               <div
                 class="ant-modal-body"
+                style="--number-slot: 44px; --unit-slot: 32px;"
               >
                 <div
                   class="container"
@@ -244,26 +245,46 @@ exports[`test AdvancedSettingModal should render correctly 1`] = `
                     <span>
                       Fill Angle
                     </span>
-                    <div>
-                      UnitInput: 
-                      fillAngle
-                      <p>
-                        precision: 
-                        1
-                      </p>
-                      <p>
-                        underline
-                      </p>
-                      <p>
-                        unit: 
-                        deg
-                      </p>
-                      <input
-                        id="fillAngle"
-                        max="360"
-                        min="-360"
-                        value="0"
-                      />
+                    <div
+                      class="field"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="sample"
+                      >
+                        <span>
+                          <span>
+                            -360.0
+                          </span>
+                          <span>
+                            360.0
+                          </span>
+                        </span>
+                        <span>
+                          deg
+                        </span>
+                      </span>
+                      <div>
+                        UnitInput: 
+                        fillAngle
+                        <p>
+                          precision: 
+                          1
+                        </p>
+                        <p>
+                          underline
+                        </p>
+                        <p>
+                          unit: 
+                          deg
+                        </p>
+                        <input
+                          id="fillAngle"
+                          max="360"
+                          min="-360"
+                          value="0"
+                        />
+                      </div>
                     </div>
                   </div>
                   <div>

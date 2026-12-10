@@ -1,23 +1,41 @@
 @use '@core/styles/variables' as variables;
 
 // the current preset's name, then Choose material on the same line; the reason wraps under both
+@use '../mixins' as panel;
+
 .trigger {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding-block: 4px;
   gap: 4px 8px;
   width: 100%;
 
   .current {
-    flex: 1;
-    min-width: 0;
-    font-size: 13px;
-    color: variables.$primary-gray;
-    overflow-wrap: anywhere;
+    flex: 1 1 64px;
+    padding-top: 2px;
+    min-width: 64px;
+    @include panel.panel-text;
+    font-weight: 400;
+    color: #333;
+    overflow-wrap: break-word;
   }
 
   .button {
     flex: none;
+    max-width: 100%;
+    min-height: 24px;
+    height: auto;
+    padding: 0 7px;
+    line-height: 22px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    &:not(:disabled) {
+      color: variables.$primary-gray;
+    }
+    @include panel.secondary-button;
   }
 
   .reason {
