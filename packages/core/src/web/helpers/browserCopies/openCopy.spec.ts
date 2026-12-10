@@ -107,6 +107,22 @@ describe('openBrowserCopy', () => {
     expect(useBrowserCopiesStore.getState().drafts.map(({ id }) => id)).toEqual(['draft-1']);
   });
 
+  it('runs once when Restore is activated again while it is opening', async () => {
+    await putDraft();
+    await loadBrowserCopies();
+
+    const first = openBrowserCopy({ id: 'draft-1', kind: 'draft', revision: 3 });
+    const second = openBrowserCopy({ id: 'draft-1', kind: 'draft', revision: 3 });
+
+    await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+    expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(1);
+    expect(mockReadBeam).toHaveBeenCalledTimes(1);
+
+    // once it has finished, a later Restore opens again
+    await openBrowserCopy({ id: 'draft-1', kind: 'draft', revision: 3 });
+    expect(mockReadBeam).toHaveBeenCalledTimes(2);
+  });
+
   it('restores an untitled draft as Untitled', async () => {
     await putDraft({ name: null });
     await openBrowserCopy({ id: 'draft-1', kind: 'draft' });

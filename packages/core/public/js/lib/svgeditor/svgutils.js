@@ -339,6 +339,15 @@ const path = require('path');
     let defs = svgContents.getElementsByTagNameNS(NS.SVG, 'defs');
     if (defs.length > 0) {
       defs = defs[0];
+      const defsHolder = document.getElementById('svg_defs');
+
+      // the defs moveDefsIntoSvgContent took (serializing the scene): put the same element back, so
+      // undo history that holds it (an opened file's Load command) still finds it in the page
+      if (defsHolder && !defsHolder.getElementsByTagNameNS(NS.SVG, 'defs').length) {
+        defsHolder.insertBefore(defs, defsHolder.firstChild);
+        return;
+      }
+
       const origDefs = svgedit.utilities.findDefs();
       Array.from(defs.childNodes).forEach((child) => {
         origDefs.appendChild(child);
