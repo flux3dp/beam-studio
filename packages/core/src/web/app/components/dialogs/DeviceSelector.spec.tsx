@@ -298,4 +298,39 @@ describe('should render correctly', () => {
       expect(getByRole('button', { name: 'Machine Setup' })).toBeInTheDocument();
     });
   });
+
+  describe('dismissing the picker', () => {
+    const selected = { name: 'selected', serial: 'S-SEL', st_id: 0, uuid: 'uuid-sel' };
+
+    test('the close button ends with null even when the selected machine is listed', () => {
+      mockGetSelectedDevice.mockReturnValue(selected);
+
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener([selected]);
+      });
+      fireEvent.click(getByRole('button', { name: 'Close' }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledWith(null);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('Escape ends with null', () => {
+      mockGetSelectedDevice.mockReturnValue(selected);
+
+      const onSelect = jest.fn();
+      const { baseElement } = render(<DeviceSelector onClose={jest.fn()} onSelect={onSelect} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener([selected]);
+      });
+      fireEvent.keyDown(baseElement.querySelector('.ant-modal-wrap')!, { key: 'Escape', keyCode: 27 });
+      expect(onSelect).toHaveBeenCalledWith(null);
+    });
+  });
 });

@@ -221,10 +221,10 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
   return (
     <Modal
       centered
-      closable={false}
       footer={null}
+      // close button, Esc and mask click: end the flow that asked for a machine, never fall back to the old one
       onCancel={() => {
-        onSelect(deviceList.some((device) => device.serial === selectedKey) ? selectedDevice : null);
+        onSelect(null);
         onClose();
       }}
       open

@@ -69,8 +69,9 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
 
     const picked = !showModal && autoSelect && devices.length === 1 ? devices[0] : await dialogCaller.selectDevice();
 
-    // left through the picker's footer (connection help / Machine Setup): end here and keep the current selection
-    if (picked === DEVICE_PICKER_EXITED) {
+    // picker dismissed (close, Esc, #801 cancel) or left through its footer: end the flow that asked for a machine
+    // here, keeping the current selection as it is and connecting nothing
+    if (!picked || picked === DEVICE_PICKER_EXITED) {
       return { device: null };
     }
 

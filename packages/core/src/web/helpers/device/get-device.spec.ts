@@ -87,4 +87,24 @@ describe('getDevice', () => {
     expect(mockStorageSet).toHaveBeenCalledWith('selected-device', 'u2');
     expect(mockSelect).toHaveBeenCalledWith(picked);
   });
+
+  it('ends the flow and keeps the selection when the picker is dismissed', async () => {
+    mockSelectDevice.mockResolvedValue(null);
+
+    expect(await getDevice(true)).toEqual({ device: null });
+    expect(mockSetSelectedDevice).not.toHaveBeenCalled();
+    expect(mockStorageSet).not.toHaveBeenCalled();
+    expect(mockSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not reconnect the old machine when the picker opened after a failed reconnect is dismissed', async () => {
+    mockYieldTo.mockResolvedValue(true);
+    mockGetReport.mockResolvedValue(undefined);
+    mockSelectDevice.mockResolvedValue(null);
+
+    expect(await getDevice()).toEqual({ device: null });
+    expect(mockSelectDevice).toHaveBeenCalledTimes(1);
+    expect(mockSetSelectedDevice).not.toHaveBeenCalled();
+    expect(mockSelect).not.toHaveBeenCalled();
+  });
 });
