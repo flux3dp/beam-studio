@@ -76,4 +76,47 @@ describe('handleImageGeneration', () => {
       expect(mockNotifyGenerationReady).not.toHaveBeenCalled();
     });
   });
+
+  describe('reference images', () => {
+    const style = (id: string, modes: string[]) => ({
+      displayName: id,
+      id,
+      inputFields: [{ key: 'description', label: 'Description', placeholder: '', required: false }],
+      modes,
+      previewImage: '',
+      tags: [],
+    });
+    const STYLES = [style('edit-style', ['edit', 'text-to-image']), style('text-style', ['text-to-image'])] as any;
+    const image = { file: new File(['a'], 'a.png', { type: 'image/png' }), id: 'img-1', type: 'file' as const };
+
+    beforeEach(() => {
+      useAiGenerateStore.getState().resetForm();
+      useAiGenerateStore.setState({ imageInputs: [image], inputFields: { description: 'a cat' }, user: null });
+      useCanvasStore.setState({ drawerMode: 'ai-generate' });
+      mockCreateAiImageTask.mockResolvedValue({ error: 'stop here' });
+    });
+
+    it('are sent with a style that takes them', async () => {
+      await handleImageGeneration({ style: 'edit-style', styles: STYLES, user: USER });
+
+      expect(mockCreateAiImageTask.mock.calls[0][0].image_inputs).toEqual([image.file]);
+    });
+
+    it('are neither sent nor counted with a text-only style, and stay in the store', async () => {
+      await handleImageGeneration({ style: 'text-style', styles: STYLES, user: USER });
+
+      expect(mockCreateAiImageTask.mock.calls[0][0].image_inputs).toEqual([]);
+      expect(useAiGenerateStore.getState().imageInputs).toEqual([image]);
+    });
+
+    it('do not stand in for a description with a text-only style', async () => {
+      const noFields = [{ ...STYLES[1], inputFields: [] }];
+
+      useAiGenerateStore.setState({ inputFields: {} });
+      await handleImageGeneration({ style: 'text-style', styles: noFields, user: USER });
+
+      expect(mockCreateAiImageTask).not.toHaveBeenCalled();
+      expect(useAiGenerateStore.getState().errorMessage).toBeTruthy();
+    });
+  });
 });
