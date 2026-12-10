@@ -11,8 +11,9 @@ export interface MenuDeviceRef {
 
 export type SelectedDeviceRef = null | Pick<MenuDeviceRef, 'source' | 'uuid'>;
 
+/** Same comparison as the machine picker (DeviceSelector.tsx), so both list machines alike. */
 export const compareDeviceNames = (a: Pick<MenuDeviceRef, 'name'>, b: Pick<MenuDeviceRef, 'name'>): number =>
-  a.name >= b.name ? 1 : -1;
+  a.name.localeCompare(b.name);
 
 /**
  * Matched by uuid, never by name, so two machines with the same name are told apart. When both

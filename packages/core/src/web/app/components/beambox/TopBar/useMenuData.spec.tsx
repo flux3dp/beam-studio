@@ -212,4 +212,14 @@ describe('useMenuData machines menu', () => {
   test('the setup command reads Add or Set Up a Machine', () => {
     expect(t.add_new_machine).toBe('Add or Set Up a Machine');
   });
+
+  test('machines are sorted like the picker, not uppercase first, without touching the shared list', () => {
+    const devices = ['beamo', 'Ador', 'BM2', 'HX2'].map((name, i) =>
+      makeDevice({ name, serial: `S${i}`, uuid: `u${i}` }),
+    );
+    const { machinesMenu } = setup(devices);
+
+    expect(machinesMenu.children!.slice(3).map((node) => node.label)).toEqual(['Ador', 'beamo', 'BM2', 'HX2']);
+    expect(devices.map((device) => device.name)).toEqual(['beamo', 'Ador', 'BM2', 'HX2']);
+  });
 });

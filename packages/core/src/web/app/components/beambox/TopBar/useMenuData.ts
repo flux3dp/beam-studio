@@ -68,8 +68,9 @@ const useMenuData = (email?: string): MenuNode[] => {
   const isPanelPathControlsShown = useDockableStore((state) => state.panelPathEdit);
 
   useEffect(() => {
-    const unregister = discoverManager.register('top-bar-menu', (newDevices: IDeviceInfo[]) => {
-      newDevices.sort(compareDeviceNames);
+    const unregister = discoverManager.register('top-bar-menu', (discovered: IDeviceInfo[]) => {
+      // discoverManager hands every listener the same array: sort a copy
+      const newDevices = [...discovered].sort(compareDeviceNames);
 
       if (newDevices.map((d) => d.name).join('') !== devices.map((d) => d.name).join('')) {
         setDevices(newDevices);
