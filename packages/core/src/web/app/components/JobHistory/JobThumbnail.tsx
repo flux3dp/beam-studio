@@ -18,18 +18,20 @@ interface JobThumbnailProps {
 /** Loads the saved image only when shown, and frees it when it goes */
 const JobThumbnail = ({ asset, size = 'large' }: JobThumbnailProps): React.JSX.Element => {
   const lang = useI18n();
+  // every read of history gives new record objects: the image is reloaded only for another file
+  const digest = asset?.digest;
   const [url, setUrl] = useState<null | string>(null);
-  const [isLoaded, setIsLoaded] = useState(!asset);
+  const [isLoaded, setIsLoaded] = useState(!digest);
 
   useEffect(() => {
     let objectUrl: null | string = null;
     let isCancelled = false;
 
     setUrl(null);
-    setIsLoaded(!asset);
+    setIsLoaded(!digest);
 
-    if (asset) {
-      getAsset(asset.digest)
+    if (digest) {
+      getAsset(digest)
         .then((blob) => {
           if (isCancelled) return;
 
@@ -49,7 +51,7 @@ const JobThumbnail = ({ asset, size = 'large' }: JobThumbnailProps): React.JSX.E
 
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [asset]);
+  }, [digest]);
 
   const className = classNames(styles.thumbnail, styles[size]);
 
