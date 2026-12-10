@@ -14,6 +14,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './EmptyCanvasHint.module.scss';
 import { useKeyboardShapeHintStore } from './keyboardShapeHintStore';
+import useCanvasHasDrawing from './useCanvasHasDrawing';
 
 /** Dialog ids of the guided tutorials (app/constants/tutorial-constants.tsx) */
 const TUTORIAL_DIALOG_IDS = ['NEW_USER_TUTORIAL', 'INTERFACE_TUTORIAL'];
@@ -22,7 +23,8 @@ const TUTORIAL_DIALOG_IDS = ['NEW_USER_TUTORIAL', 'INTERFACE_TUTORIAL'];
  * One line of guidance on a fresh, untouched blank drawing. Plain text that every pointer action
  * and file drop passes through; it goes away for good with the document's first edit, import, open
  * or save (freshDocumentStore) and is hidden, not retired, while a tool, drawer, tutorial, preview or
- * 3D canvas is active and at phone widths.
+ * 3D canvas is active, while anything is drawn on the canvas that is not committed yet (a dialog's
+ * preview, a camera photo) and at phone widths.
  */
 const EmptyCanvasHint = (): React.ReactNode => {
   const { beambox: t } = useI18n();
@@ -38,18 +40,20 @@ const EmptyCanvasHint = (): React.ReactNode => {
   // the keyboard shape hint takes this spot while the canvas has keyboard focus (72-9); hidden, not retired
   const isKeyboardHintShown = useKeyboardShapeHintStore((state) => state.isShown);
 
-  if (
-    !isFresh ||
-    isMobile ||
-    isInnerEngraving ||
-    mode !== CanvasMode.Draw ||
-    mouseMode !== 'select' ||
-    drawerMode !== 'none' ||
-    isTutorialRunning ||
-    isKeyboardHintShown
-  ) {
-    return null;
-  }
+  const isOtherwiseShown =
+    isFresh &&
+    !isMobile &&
+    !isInnerEngraving &&
+    mode === CanvasMode.Draw &&
+    mouseMode === 'select' &&
+    drawerMode === 'none' &&
+    !isTutorialRunning &&
+    !isKeyboardHintShown;
+  // a fresh document can still have something drawn over it: the material test generator previews
+  // its table in the document before it is committed, and Cancel takes it away again
+  const hasDrawing = useCanvasHasDrawing(isOtherwiseShown);
+
+  if (!isOtherwiseShown || hasDrawing) return null;
 
   return (
     <div className={classNames(styles.hint, { [styles['with-rulers']]: showRulers })}>

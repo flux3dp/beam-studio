@@ -104,6 +104,55 @@ describe('EmptyCanvasHint', () => {
     expect(queryByText(hintText)).toBeInTheDocument();
   });
 
+  describe('with something drawn on the canvas', () => {
+    let layer: SVGGElement;
+    let previewSvg: SVGSVGElement;
+
+    beforeEach(() => {
+      document.body.innerHTML = `
+        <svg id="svgroot">
+          <svg id="canvasBackground"><svg id="previewSvg"></svg></svg>
+          <svg id="svgcontent"><g class="layer"><title>Layer 1</title><filter id="f"></filter></g></svg>
+        </svg>`;
+      layer = document.querySelector('g.layer');
+      previewSvg = document.querySelector('#previewSvg');
+    });
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('shows on a document whose layer holds only its title and filter', () => {
+      const { queryByText } = render(<EmptyCanvasHint />);
+
+      expect(queryByText(hintText)).toBeInTheDocument();
+    });
+
+    it('hides while a preview is drawn into the fresh document and comes back when it is taken away', async () => {
+      const { findByText, queryByText } = render(<EmptyCanvasHint />);
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+      await act(async () => {
+        layer.appendChild(rect);
+      });
+      expect(queryByText(hintText)).not.toBeInTheDocument();
+
+      await act(async () => {
+        rect.remove();
+      });
+      expect(await findByText(hintText)).toBeInTheDocument();
+    });
+
+    it('hides over a camera preview photo', async () => {
+      const { queryByText } = render(<EmptyCanvasHint />);
+
+      await act(async () => {
+        previewSvg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'image'));
+      });
+      expect(queryByText(hintText)).not.toBeInTheDocument();
+    });
+  });
+
   it('hides while a tutorial runs', () => {
     const { queryByText } = render(
       <DialogContext value={{ dialogComponents: [{ component: <div />, id: 'NEW_USER_TUTORIAL' }] }}>
