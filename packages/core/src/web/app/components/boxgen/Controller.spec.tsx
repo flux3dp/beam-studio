@@ -62,4 +62,44 @@ describe('test Controller', () => {
       width: 96,
     });
   });
+
+  test('says so when a typed dimension is pulled back to the work area limit', () => {
+    const { container, queryByText } = render(<Controller />);
+    const width = container.querySelector('input#width')!;
+
+    fireEvent.change(width, { target: { value: 500 } });
+    expect(queryByText('Set to the maximum, 300 mm.')).not.toBeInTheDocument();
+    fireEvent.blur(width);
+    expect(queryByText('Set to the maximum, 300 mm.')).toBeInTheDocument();
+    expect(mockSetBoxData).toHaveBeenLastCalledWith(expect.objectContaining({ width: 300 }));
+
+    // the note goes with the next edit
+    fireEvent.change(width, { target: { value: 120 } });
+    expect(queryByText('Set to the maximum, 300 mm.')).not.toBeInTheDocument();
+  });
+
+  test('says nothing when the typed dimension is within range', () => {
+    const { container, queryByText } = render(<Controller />);
+    const depth = container.querySelector('input#depth')!;
+
+    fireEvent.change(depth, { target: { value: 150 } });
+    fireEvent.blur(depth);
+    expect(queryByText(/Set to the m/)).not.toBeInTheDocument();
+  });
+
+  test('says so when a typed height is below the minimum', () => {
+    const { container, getByText } = render(<Controller />);
+    const height = container.querySelector('input#height')!;
+
+    fireEvent.change(height, { target: { value: 0 } });
+    fireEvent.keyDown(height, { key: 'Enter' });
+    expect(getByText('Set to the minimum, 1 mm.')).toBeInTheDocument();
+  });
+
+  test('shows the work area as a length, not an area', () => {
+    const { container } = render(<Controller />);
+
+    expect(container.querySelector('sup')).toBeNull();
+    expect(container.textContent).toContain('(300 × 210\u00A0mm)');
+  });
 });

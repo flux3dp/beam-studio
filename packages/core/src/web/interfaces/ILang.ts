@@ -1270,6 +1270,7 @@ export interface ILang {
     depth: string;
     edge: string;
     finger: string;
+    finger_length: string;
     finger_warning: string;
     import: string;
     inner: string;
