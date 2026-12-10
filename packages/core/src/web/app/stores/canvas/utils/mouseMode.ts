@@ -28,6 +28,16 @@ export const setMouseMode = (mode: CanvasMouseMode) => {
   if (currentMode === 'textedit') textActions.clear();
 };
 
+/**
+ * Put the nodes away before switching tools from node editing, the way the select tool does: the
+ * nodes are hidden and the path is handed back selected. setMouseMode cannot do this itself,
+ * because pathActions.clear() leaves node editing by calling setMouseMode (back to the mode node
+ * editing was entered from), so callers that switch tools call this first.
+ */
+export const leaveNodeEditing = (): void => {
+  if (getMouseMode() === 'pathedit') clearPathActions();
+};
+
 export const setCursor = (cursor: string, objectsCursor?: string) => {
   const innerEngravingCanvas = document.getElementById('inner-engraving-canvas');
   const workarea = document.getElementById('workarea');

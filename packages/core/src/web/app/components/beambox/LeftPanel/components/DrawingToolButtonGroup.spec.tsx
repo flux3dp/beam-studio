@@ -6,10 +6,12 @@ import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { isParamsLabelDev } from '@core/helpers/is-dev';
 
 const mockSetMouseMode = jest.fn();
+const mockLeaveNodeEditing = jest.fn();
 const mockInsertDefaultTextAsStl = jest.fn();
 let mockInnerEngraving = false;
 
 jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({
+  leaveNodeEditing: mockLeaveNodeEditing,
   setMouseMode: mockSetMouseMode,
 }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({
@@ -152,6 +154,23 @@ describe('test DrawingToolButtonGroup', () => {
 
     fireEvent.click(container.querySelector('#left-Cursor')!);
     expect(mockUseSelectTool).toHaveBeenCalledTimes(1);
+
+    // every tool that sets a mouse mode leaves node editing first
+    expect(mockLeaveNodeEditing).toHaveBeenCalledTimes(7);
+  });
+
+  test('a drawing tool leaves node editing, then starts with nothing selected', () => {
+    const calls: string[] = [];
+
+    mockLeaveNodeEditing.mockImplementation(() => calls.push('leaveNodeEditing'));
+    mockClearSelection.mockImplementation(() => calls.push('clearSelection'));
+    mockSetMouseMode.mockImplementation((mode: string) => calls.push(`setMouseMode:${mode}`));
+
+    const { container } = render(<DrawingToolButtonGroup className="flux" />);
+
+    calls.length = 0;
+    fireEvent.click(container.querySelector('#left-Rectangle')!);
+    expect(calls.slice(-3)).toEqual(['leaveNodeEditing', 'clearSelection', 'setMouseMode:rect']);
   });
 
   test('preview button should render correctly', () => {

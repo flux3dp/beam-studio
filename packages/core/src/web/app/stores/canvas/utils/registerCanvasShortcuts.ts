@@ -1,4 +1,5 @@
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
+import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import type { HashMapKey } from '@core/helpers/hashHelper';
@@ -6,8 +7,9 @@ import { isAtPage } from '@core/helpers/hashHelper';
 import shortcuts from '@core/helpers/shortcuts';
 
 import { useCanvasStore } from '../canvasStore';
+import type { CanvasMouseMode } from '../canvasStore';
 
-import { setMouseMode } from './mouseMode';
+import { leaveNodeEditing, setMouseMode } from './mouseMode';
 
 type ConditionChecker = {
   targetMode?: CanvasMode;
@@ -41,17 +43,23 @@ const exitPathPreview = () => {
  * counterpart (DrawingToolButtonGroup hides their buttons) and would only leave the 3D canvas with
  * a crosshair cursor and nothing to draw.
  */
+const drawWith = (mode: CanvasMouseMode) => () => {
+  leaveNodeEditing();
+  setMouseMode(mode);
+};
+
 const shortcutsMap: Array<{
   callback: () => void;
   condition?: ConditionChecker;
   keys: string[];
   supportedIn3D?: boolean;
 }> = [
-  { callback: () => setMouseMode('line'), keys: ['\\'], supportedIn3D: false },
-  { callback: () => setMouseMode('ellipse'), keys: ['c'], supportedIn3D: false },
-  { callback: () => setMouseMode('rect'), keys: ['m'], supportedIn3D: false },
-  { callback: () => setMouseMode('path'), keys: ['p'], supportedIn3D: false },
-  { callback: () => setMouseMode('select'), keys: ['v'] },
+  { callback: drawWith('line'), keys: ['\\'], supportedIn3D: false },
+  { callback: drawWith('ellipse'), keys: ['c'], supportedIn3D: false },
+  { callback: drawWith('rect'), keys: ['m'], supportedIn3D: false },
+  { callback: drawWith('path'), keys: ['p'], supportedIn3D: false },
+  // like a right click: leaves node editing with the path still selected, keeps any other selection
+  { callback: () => clickSelect(false), keys: ['v'] },
   { callback: () => useCanvasStore.getState().toggleDrawerMode('element-panel'), keys: ['e'] },
   { callback: () => FnWrapper.importImage(), keys: ['i'] },
   { callback: exitPathPreview, condition: { targetMode: CanvasMode.PathPreview }, keys: ['Escape'] },

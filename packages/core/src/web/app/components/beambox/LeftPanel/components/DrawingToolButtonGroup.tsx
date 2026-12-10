@@ -15,7 +15,8 @@ import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
 import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
-import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import type { CanvasMouseMode } from '@core/app/stores/canvas/canvasStore';
+import { leaveNodeEditing, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import insertDefaultTextAsStl from '@core/app/svgedit/operations/import/importStl/insertDefaultText';
 import selectionManager from '@core/app/svgedit/selection';
 import { createParamsLabel } from '@core/app/svgedit/text/paramsLabel';
@@ -82,6 +83,13 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     // eslint-disable-next-line hooks/rules-of-hooks
     FnWrapper.useSelectTool();
   }, [isInnerEngravingMode]);
+
+  // leaving node editing hands the path back selected; a drawing tool still starts with nothing selected
+  const startDrawing = (mode: CanvasMouseMode) => {
+    leaveNodeEditing();
+    selectionManager.clearSelection();
+    setMouseMode(mode);
+  };
 
   const renderToolButton = ({
     className = undefined,
@@ -151,8 +159,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
               if (isInnerEngravingMode) {
                 insertDefault3dText('text');
               } else {
-                selectionManager.clearSelection();
-                setMouseMode('text');
+                startDrawing('text');
               }
             },
             title: t.label.text,
@@ -165,8 +172,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
               if (isInnerEngravingMode) {
                 insertDefault3dText('fit-text');
               } else {
-                selectionManager.clearSelection();
-                setMouseMode('fit-text');
+                startDrawing('fit-text');
               }
             },
           },
@@ -186,35 +192,35 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         id: 'Rectangle',
         isToggle: true,
         label: `${t.label.rect} (M)`,
-        onClick: () => setMouseMode('rect'),
+        onClick: () => startDrawing('rect'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Oval />,
         id: 'Ellipse',
         isToggle: true,
         label: `${t.label.oval} (C)`,
-        onClick: () => setMouseMode('ellipse'),
+        onClick: () => startDrawing('ellipse'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Polygon />,
         id: 'Polygon',
         isToggle: true,
         label: t.label.polygon,
-        onClick: () => setMouseMode('polygon'),
+        onClick: () => startDrawing('polygon'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Line />,
         id: 'Line',
         isToggle: true,
         label: `${t.label.line} (\\)`,
-        onClick: () => setMouseMode('line'),
+        onClick: () => startDrawing('line'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Draw />,
         id: 'Pen',
         isToggle: true,
         label: `${t.label.pen} (P)`,
-        onClick: () => setMouseMode('path'),
+        onClick: () => startDrawing('path'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.AiGenerate />,
