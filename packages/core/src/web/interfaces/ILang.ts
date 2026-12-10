@@ -2549,6 +2549,8 @@ export interface ILang {
     cant_connect_to_device: string;
     connected: string;
     connecting: string;
+    connecting_slow_network: string;
+    connecting_slow_usb: string;
     connectingCamera: string;
     connectingMachine: string;
     connectionTimeout: string;

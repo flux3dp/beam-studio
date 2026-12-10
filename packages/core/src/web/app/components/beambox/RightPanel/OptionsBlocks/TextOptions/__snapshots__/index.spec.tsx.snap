@@ -22,6 +22,10 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
       </select>
     </div>
     <div
+      aria-live="polite"
+      role="status"
+    />
+    <div
       class="row"
     >
       <div
@@ -194,6 +198,10 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
       </select>
     </div>
     <div
+      aria-live="polite"
+      role="status"
+    />
+    <div
       class="row"
     >
       <div
@@ -361,6 +369,10 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         <option />
       </select>
     </div>
+    <div
+      aria-live="polite"
+      role="status"
+    />
     <div
       class="row"
     >

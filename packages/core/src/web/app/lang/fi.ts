@@ -2651,6 +2651,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 Ei voi muodostaa yhteyttä koneeseen, tarkista yhteys',
     connected: 'Yhdistetty',
     connecting: 'Yhdistetään...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Yhdistetään kameraan...',
     connectingMachine: 'Yhdistetään %s...',
     connectionTimeout: '#805 Laitteen yhteys katkaistiin. Tarkista verkkoyhteytesi ja laitteen Wi-Fi-merkkivalo.',

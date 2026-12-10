@@ -38,6 +38,11 @@ export interface IProgressDialog {
   revealOnEsc?: boolean;
   showTips?: boolean;
   /**
+   * Nonstop dialogs: shown at once in place of the generic "taking longer than usual" line, which then
+   * never appears while it is set. Set and cleared through progressCaller.update.
+   */
+  slowHint?: string;
+  /**
    * Offer Hide Progress only after the percentage has not changed for this long (stepping dialogs),
    * instead of 30 s after opening.
    */

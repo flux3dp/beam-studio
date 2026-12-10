@@ -2652,6 +2652,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 無法連線到機器，請確認機器是否已開機，以及與機器的連線方式',
     connected: '已連線',
     connecting: '連線中…',
+    connecting_slow_network: '連線時間比平常久。請確認機器已開機，且與這台裝置連到同一個網路。',
+    connecting_slow_usb: '連線時間比平常久。請確認機器已開機，且 USB 線已接妥。',
     connectingCamera: '正在連線至相機…',
     connectingMachine: '正在連線…（%s）',
     connectionTimeout: '#805 與機器連線逾時，請確認您的網路狀態和機器的 Wi-Fi 指示燈。',

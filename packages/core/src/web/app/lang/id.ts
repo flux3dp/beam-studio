@@ -2651,6 +2651,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 Tidak dapat terhubung ke mesin, harap periksa koneksi Anda',
     connected: 'Terhubung',
     connecting: 'Menghubungkan...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Menghubungkan kamera...',
     connectingMachine: 'Menghubungkan %s...',
     connectionTimeout: '#805 Waktu Koneksi Perangkat Habis. Silakan periksa koneksi jaringan Anda dan indikator Wi-Fi mesin.',

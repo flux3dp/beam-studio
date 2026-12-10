@@ -14,6 +14,7 @@ import {
   findMissingGlyphs,
   formatMissingChars,
   getDistinctChars,
+  getLoadedFontObj,
   getSubstitutePopMessage,
   isMissingGlyphCheckExempt,
 } from './missingGlyphs';
@@ -117,5 +118,47 @@ describe('missingGlyphs', () => {
 
     expect(getSubstitutePopMessage('A&B', null)).toBe(generic);
     expect(getSubstitutePopMessage('A&B', [])).toBe(generic);
+  });
+
+  describe('getLoadedFontObj never downloads a font', () => {
+    const face = makeFont();
+    const webFont = { family: 'Arimo', postscriptName: 'Arimo-Regular', style: 'Regular' } as any;
+    const localFont = { ...webFont, path: '/fonts/Arimo.ttf' };
+    const deps = () => ({
+      getCached: jest.fn().mockReturnValue(undefined),
+      getInFlight: jest.fn().mockReturnValue(undefined),
+      readLocalFont: jest.fn().mockResolvedValue(face),
+    });
+
+    test('uses the cached face', async () => {
+      const d = deps();
+
+      d.getCached.mockReturnValue(face);
+      await expect(getLoadedFontObj(webFont, d)).resolves.toBe(face);
+      expect(d.readLocalFont).not.toHaveBeenCalled();
+    });
+
+    test('waits for a load already in flight', async () => {
+      const d = deps();
+
+      d.getInFlight.mockReturnValue(Promise.resolve(face));
+      await expect(getLoadedFontObj(webFont, d)).resolves.toBe(face);
+      expect(d.readLocalFont).not.toHaveBeenCalled();
+    });
+
+    test('reads a desktop font from this computer', async () => {
+      const d = deps();
+
+      await expect(getLoadedFontObj(localFont, d)).resolves.toBe(face);
+      expect(d.readLocalFont).toHaveBeenCalledWith(localFont);
+    });
+
+    test('is inconclusive for a web font that is not loaded yet, or without a postscript name', async () => {
+      const d = deps();
+
+      await expect(getLoadedFontObj(webFont, d)).resolves.toBeUndefined();
+      await expect(getLoadedFontObj({ ...localFont, postscriptName: '' }, d)).resolves.toBeUndefined();
+      expect(d.readLocalFont).not.toHaveBeenCalled();
+    });
   });
 });

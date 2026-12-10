@@ -2651,6 +2651,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 Kan ikke koble til maskinen, sjekk tilkoblingen',
     connected: 'Tilkoblet',
     connecting: 'Kobler til...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Kobler til kamera...',
     connectingMachine: 'Kobler til %s...',
     connectionTimeout: '#805 Tilkobling til enhet tidsavbrudd. Sjekk nettverkstilstanden og maskinens Wi-Fi-indikator.',

@@ -61,6 +61,33 @@ export const checkMissingGlyphs = async (
   }
 };
 
+/**
+ * The parsed face for a passive check, without ever downloading one: the cached face, a load already in
+ * flight, or a desktop font read from this computer (it has a `path`); otherwise undefined (inconclusive).
+ */
+export const getLoadedFontObj = async <T>(
+  font: GeneralFont,
+  {
+    getCached,
+    getInFlight,
+    readLocalFont,
+  }: {
+    getCached: (postscriptName: string) => T | undefined;
+    getInFlight: (postscriptName: string) => Promise<T | undefined> | undefined;
+    readLocalFont: (font: GeneralFont) => Promise<T | undefined>;
+  },
+): Promise<T | undefined> => {
+  const { postscriptName } = font;
+
+  if (!postscriptName) return undefined;
+
+  const loaded = getCached(postscriptName) ?? (await getInFlight(postscriptName));
+
+  if (loaded) return loaded;
+
+  return 'path' in font && typeof font.path === 'string' ? readLocalFont(font) : undefined;
+};
+
 const toVisibleChar = (char: string): string =>
   /^[\p{C}\p{Z}]$/u.test(char) ? `U+${char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}` : char;
 

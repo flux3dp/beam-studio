@@ -22,7 +22,7 @@ interface NonStopProgressProps {
 const NonStopProgress = ({ data, isTopmost = true }: NonStopProgressProps): React.JSX.Element => {
   const lang = useI18n();
   const { popById } = use(AlertProgressContext);
-  const { caption, id, key, onCancel, timeout } = data;
+  const { caption, id, key, onCancel, slowHint, timeout } = data;
   const [isSlow, setIsSlow] = useState(false);
   const hideState = useHideProgress(data);
   const { canHide } = hideState;
@@ -83,7 +83,9 @@ const NonStopProgress = ({ data, isTopmost = true }: NonStopProgressProps): Reac
           <div className={styles.caption} id={nameDialog ? captionId : undefined} ref={nameDialog}>
             {caption}
           </div>
-          {isSlow && <div className={styles['slow-hint']}>{lang.alert.taking_longer_than_usual}</div>}
+          {(slowHint || isSlow) && (
+            <div className={styles['slow-hint']}>{slowHint || lang.alert.taking_longer_than_usual}</div>
+          )}
         </div>
         {data.showTips && <Tips />}
         <HideProgressBlock align="center" data={data} isTopmost={isTopmost} state={hideState} />

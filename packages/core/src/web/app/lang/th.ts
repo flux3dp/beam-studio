@@ -2651,6 +2651,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 ไม่สามารถเชื่อมต่อกับเครื่องได้ โปรดตรวจสอบการเชื่อมต่อของคุณ',
     connected: 'เชื่อมต่อแล้ว',
     connecting: 'กําลังเชื่อมต่อ...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'เชื่อมต่อกล้อง...',
     connectingMachine: 'กําลังเชื่อมต่อ %s...',
     connectionTimeout: '#805 หมดเวลาเชื่อมต่ออุปกรณ์ โปรดตรวจสอบสถานะเครือข่ายและตัวบ่งชี้ Wi-Fi ของเครื่อง',

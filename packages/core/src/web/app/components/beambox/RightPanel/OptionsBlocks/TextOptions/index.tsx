@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { ExclamationCircleOutlined } from '@ant-design/icons';
 import type { RefSelectProps } from 'antd';
 import { Button, ConfigProvider, Switch } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
 import FontFuncs from '@core/app/actions/beambox/font-funcs';
+import { formatMissingChars } from '@core/app/actions/beambox/missingGlyphs';
 import { VerticalAlign } from '@core/app/actions/beambox/textPathEdit';
 import textPathEdit from '@core/app/actions/beambox/textPathEdit';
 import dialogCaller from '@core/app/actions/dialog-caller';
@@ -60,6 +63,7 @@ import StartOffsetBlock from './components/StartOffsetBlock';
 import TextContentBlock from './components/TextContentBlock';
 import VerticalAlignBlock from './components/VerticalAlignBlock';
 import { useFontHandlers } from './hooks/useFontHandlers';
+import { useMissingGlyphs } from './hooks/useMissingGlyphs';
 import styles from './index.module.scss';
 import { getGoogleFontsPreviewText } from './utils/getGoogleFontsPreviewText';
 
@@ -153,6 +157,11 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
     styleOptions,
     waitForWebFont,
   } = useFontHandlers({ elem, fontFamily, onConfigChange, textElements });
+  const missingChars = useMissingGlyphs(
+    textElements,
+    `${fontFamily.hasMultiValue ? '-' : fontFamily.value}|${configs.fontStyle.hasMultiValue ? '-' : configs.fontStyle.value}`,
+  );
+  const missingCharsNoteId = useId();
   const addToHistory = useGoogleFontStore((s) => s.addToHistory);
   const binaryLoader = useGoogleFontStore((s) => s.loadGoogleFontBinary);
   const registerGoogleFont = useGoogleFontStore((s) => s.registerGoogleFont);
@@ -489,6 +498,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
 
     return (
       <Select
+        aria-describedby={missingChars ? missingCharsNoteId : undefined}
         aria-label={langOptionPanel.font_family}
         className={styles['font-family']}
         disabled={isOnlyOneOption}
@@ -535,6 +545,20 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
       />
     );
   };
+
+  // Desktop only: the mobile object strip has no place for a persistent note
+  const renderMissingCharsNote = (): ReactNode => (
+    <div aria-live="polite" role="status">
+      {missingChars && (
+        <div className={styles['missing-chars']} id={missingCharsNoteId}>
+          <ExclamationCircleOutlined aria-hidden className={styles['missing-chars-icon']} />
+          <div className={styles['missing-chars-text']}>
+            {sprintf(lang.beambox.object_panels.text_to_path.missing_chars_inline, formatMissingChars(missingChars))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   const renderFontStyleBlock = (): ReactNode => {
     const { fontStyle } = configs;
@@ -653,6 +677,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
           <div className={styles.panel}>
             {renderTextContentBlock()}
             {renderFontFamilyBlock()}
+            {renderMissingCharsNote()}
             <div className={styles.row}>
               <FontSizeBlock onSizeChange={handleSizeChange} textElements={textElements} />
               {renderFontStyleBlock()}

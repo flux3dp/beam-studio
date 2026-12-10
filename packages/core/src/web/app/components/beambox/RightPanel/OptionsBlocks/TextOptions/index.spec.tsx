@@ -266,6 +266,12 @@ jest.mock('../TextOptions/hooks/useFontHandlers', () => ({
   })),
 }));
 
+const mockUseMissingGlyphs = jest.fn();
+
+jest.mock('../TextOptions/hooks/useMissingGlyphs', () => ({
+  useMissingGlyphs: (...args: any[]) => mockUseMissingGlyphs(...args),
+}));
+
 jest.mock('../TextOptions/components/TextContentBlock', () => ({ textElement }: any) => (
   <div>mock-text-content-block textElement:{textElement?.tagName}</div>
 ));
@@ -299,7 +305,16 @@ jest.mock('../VariableTextBlock', () => ({ elems, id, withDivider }: any) => (
 jest.mock(
   '@core/app/widgets/AntdSelect',
   () =>
-    ({ 'aria-label': ariaLabel, className, dropdownRender, onChange, options, title, value }: any) => {
+    ({
+      'aria-describedby': ariaDescribedBy,
+      'aria-label': ariaLabel,
+      className,
+      dropdownRender,
+      onChange,
+      options,
+      title,
+      value,
+    }: any) => {
       mockDesktopSelectOptions[title] = options;
       mockDesktopDropdownRender[title] = dropdownRender;
 
@@ -335,6 +350,7 @@ jest.mock(
         <div className={className}>
           mock-select title:{title} value:{value}
           <select
+            aria-describedby={ariaDescribedBy}
             aria-label={ariaLabel}
             onChange={(e) => {
               let selectedOption: any = null;
@@ -412,6 +428,7 @@ describe('TextOptions', () => {
     jest.clearAllMocks();
 
     mockFontHistory = ['Arial', 'Times New Roman'];
+    mockUseMissingGlyphs.mockReturnValue(null);
     mockElem.setAttribute('id', 'test-elem');
     mockTextElement.setAttribute('font-family', 'Arial');
 
@@ -853,6 +870,38 @@ describe('TextOptions', () => {
 
       // The component should have the font handling hooks initialized
       expect(require('../TextOptions/hooks/useFontHandlers').useFontHandlers).toHaveBeenCalled();
+    });
+  });
+
+  describe('characters the font cannot display', () => {
+    test('names them under the font picker and describes the picker with the note', () => {
+      mockUseMissingGlyphs.mockReturnValue(['雷', '射']);
+
+      const { getByLabelText, getByRole } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+      const note = getByRole('status');
+
+      expect(mockUseMissingGlyphs).toHaveBeenCalledWith([mockTextElement], 'Arial|Regular');
+      expect(note).toHaveTextContent(
+        "This font can't display 雷, 射. The canvas may use another font for these characters.",
+      );
+      expect(note).toHaveAttribute('aria-live', 'polite');
+      expect(getByLabelText('Font')).toHaveAttribute('aria-describedby', note.firstElementChild!.id);
+    });
+
+    test('shows nothing when every character is available or the check is pending', () => {
+      const { getByLabelText, getByRole } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      expect(getByRole('status')).toBeEmptyDOMElement();
+      expect(getByLabelText('Font')).not.toHaveAttribute('aria-describedby');
+    });
+
+    test('has no note in the mobile object strip', () => {
+      useScreenStore.setState({ isMobile: true });
+      mockUseMissingGlyphs.mockReturnValue(['雷']);
+
+      const { queryByText } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      expect(queryByText(/This font can't display/)).not.toBeInTheDocument();
     });
   });
 });

@@ -2650,6 +2650,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 No se ha podido conectar la máquina, compruebe su conexión.',
     connected: 'Conectada',
     connecting: 'Conectando...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Conectando cámara ...',
     connectingMachine: 'Conectando %s...',
     connectionTimeout: '#805 Tiempo de espera de conexión del dispositivo agotado. Comprueba el estado de su red y el indicador WiFi de su máquina.',
