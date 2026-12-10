@@ -283,6 +283,8 @@ describe('MenuManager help menu', () => {
     expect(ids.join(',')).not.toContain('---,---');
     expect(items.find((item) => item.id === 'DEV_TOOL')!.accelerator).toBe('Cmd+Option+J');
     expect(items.find((item) => item.id === 'ASK_BEAMY')!.label).toBe(en.beamy.ask_assistant);
+    // the in-app reference, through the renderer, instead of the online article
+    expect(typeof items.find((item) => item.id === 'KEYBOARD_SHORTCUTS')!.click).toBe('function');
     expect(items.find((item) => item.id === 'CONNECTION_ISSUE_GUIDE')!.label).toBe(
       en.connection_issue_guide.alert_link,
     );

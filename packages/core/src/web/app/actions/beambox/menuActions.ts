@@ -10,6 +10,7 @@ import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBa
 import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
+import { showKeyboardShortcuts } from '@core/app/components/dialogs/KeyboardShortcuts';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showPrintAndCut } from '@core/app/components/dialogs/PrintAndCut';
@@ -176,6 +177,7 @@ export default {
   IMAGE_STAMP: (): void => Dialog.showStampMakerPanel(),
   IMAGE_VECTORIZE: (): Promise<void> => imageEdit.traceImage(),
   IMPORT: (): void => void FnWrapper.importArtwork(),
+  KEYBOARD_SHORTCUTS: (): void => showKeyboardShortcuts(),
   LAYER_COLOR_CONFIG: (): void => Dialog.showLayerColorConfig(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),

@@ -109,6 +109,12 @@ jest.mock('@core/app/actions/message-caller', () => ({
   MessageLevel: { SUCCESS: 'success' },
 }));
 jest.mock('@core/app/components/dialogs/Flux101', () => ({}));
+
+const mockShowKeyboardShortcuts = jest.fn();
+
+jest.mock('@core/app/components/dialogs/KeyboardShortcuts', () => ({
+  showKeyboardShortcuts: () => mockShowKeyboardShortcuts(),
+}));
 jest.mock('@core/app/components/dialogs/image', () => ({}));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
 jest.mock('@core/app/components/dialogs/OffsetModal', () => ({}));
@@ -399,4 +405,10 @@ describe('CONNECTION_ISSUE_GUIDE', () => {
 
     expect(mockShowConnectionIssueGuide).not.toHaveBeenCalled();
   });
+});
+
+test('KEYBOARD_SHORTCUTS opens the in-app reference', () => {
+  menuActions.KEYBOARD_SHORTCUTS();
+
+  expect(mockShowKeyboardShortcuts).toHaveBeenCalledTimes(1);
 });

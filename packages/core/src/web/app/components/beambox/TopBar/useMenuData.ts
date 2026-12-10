@@ -754,7 +754,13 @@ const useMenuData = (email?: string): MenuNode[] => {
           ]
         : []),
       { id: 'START_101_COURSE', label: menuCms.flux_101, type: 'item' },
-      { id: 'KEYBOARD_SHORTCUTS', label: menuCms.keyboard_shortcuts, type: 'item', url: menuCms.link.shortcuts },
+      // phones keep the online article; elsewhere the in-app reference opens
+      {
+        id: 'KEYBOARD_SHORTCUTS',
+        label: menuCms.keyboard_shortcuts,
+        type: 'item',
+        url: isMobile ? menuCms.link.shortcuts : undefined,
+      },
       ...(hasTouchScreen
         ? [{ id: 'START_GESTURE_INTRO', label: menuCms.show_gesture_tutorial, type: 'item' as const }]
         : []),

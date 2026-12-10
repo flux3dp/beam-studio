@@ -4,7 +4,7 @@ exports[`should render correctly already signed in 1`] = `
 <div>
   <span
     hidden=""
-    id="_r_k_"
+    id="_r_l_"
   >
     Opens in a new tab or window
   </span>
@@ -142,7 +142,7 @@ exports[`should render correctly already signed in 1`] = `
             Sign Out (tester@flux3dp.com)
           </li>
           <li
-            aria-describedby="_r_k_"
+            aria-describedby="_r_l_"
             class="szh-menu__item"
             role="menuitem"
             tabindex="-1"
@@ -610,37 +610,11 @@ exports[`should render correctly open the browser and reach the correct page 3`]
             FLUX 101
           </li>
           <li
-            aria-describedby="_r_1_"
             class="szh-menu__item"
             role="menuitem"
             tabindex="-1"
           >
-            <span
-              class="action"
-            >
-              Keyboard shortcuts
-            </span>
-            <span
-              aria-hidden="true"
-              aria-label="export"
-              class="anticon anticon-export external"
-              role="img"
-            >
-              <svg
-                aria-hidden="true"
-                data-icon="export"
-                fill="currentColor"
-                fill-rule="evenodd"
-                focusable="false"
-                height="1em"
-                viewBox="64 64 896 896"
-                width="1em"
-              >
-                <path
-                  d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
-                />
-              </svg>
-            </span>
+            Keyboard shortcuts
           </li>
           <li
             class="szh-menu__divider"
@@ -821,7 +795,7 @@ exports[`should render correctly test checkbox menu item 1`] = `
 <div>
   <span
     hidden=""
-    id="_r_4_"
+    id="_r_5_"
   >
     Opens in a new tab or window
   </span>
@@ -851,7 +825,7 @@ exports[`should render correctly test checkbox menu item 2`] = `
 <div>
   <span
     hidden=""
-    id="_r_4_"
+    id="_r_5_"
   >
     Opens in a new tab or window
   </span>
@@ -1141,7 +1115,7 @@ exports[`should render correctly test checkbox menu item 3`] = `
 <div>
   <span
     hidden=""
-    id="_r_4_"
+    id="_r_5_"
   >
     Opens in a new tab or window
   </span>

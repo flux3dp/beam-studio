@@ -158,6 +158,17 @@ describe('should render correctly', () => {
     expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'BUG_REPORT' });
   });
 
+  test('Help > Keyboard Shortcuts opens the in-app reference instead of the browser', () => {
+    const { container, getByText } = render(<Menu email={undefined} />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Help'));
+    fireEvent.click(getByText('Keyboard shortcuts'));
+
+    expect(open).not.toHaveBeenCalled();
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'KEYBOARD_SHORTCUTS' });
+  });
+
   test('links that leave the app are marked and described, other items are not', () => {
     const { container, getByRole, getByText } = render(<Menu email={undefined} />);
 

@@ -133,4 +133,13 @@ describe('useMenuData help menu', () => {
       expect(ids.slice(0, 4)).toEqual(['ABOUT_BEAM_STUDIO', '---', 'START_101_COURSE', 'KEYBOARD_SHORTCUTS']);
     });
   });
+
+  test('Keyboard Shortcuts opens the in-app reference, phones keep the online article', () => {
+    const find = () => getHelpMenu().children!.find((node) => node.id === 'KEYBOARD_SHORTCUTS')!;
+
+    expect(find().url).toBeUndefined();
+
+    mockIsMobile.mockReturnValue(true);
+    expect(find().url).toBe(i18n.lang.topbar.menu.link.shortcuts);
+  });
 });
