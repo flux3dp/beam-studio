@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: '选择参数',
         preset_management: {
           add_new: '添加新参数',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: '删除',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: '导出参数',
           export_preset_title: '导出参数',
           import: '导入参数',

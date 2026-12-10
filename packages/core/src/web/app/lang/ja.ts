@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'パラメーター',
         preset_management: {
           add_new: '新規追加',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: '削除する',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: '書き出す',
           export_preset_title: 'パラメータのエクスポート',
           import: 'インポート',

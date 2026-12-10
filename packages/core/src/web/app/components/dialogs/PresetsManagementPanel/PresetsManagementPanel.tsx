@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { DownloadOutlined, PlusCircleFilled, UploadOutlined } from '@ant-design/icons';
 import { Button, Dropdown, Modal } from 'antd';
@@ -54,6 +54,9 @@ const Filter = {
   PRINT: '2',
 } as const;
 
+// the only built-in that needs the diode add-on; a custom copy could not carry that requirement
+const DIODE_PRESET_KEY = 'stainless_steel_bw_engraving_diode';
+
 interface Props {
   currentModule: LayerModuleType;
   initPreset?: string;
@@ -70,6 +73,9 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
   const isPromark = useMemo(() => promarkModels.has(workarea), [workarea]);
   const [filter, setFilter] = useState<(typeof Filter)[keyof typeof Filter]>(hasModule ? Filter.ALL : Filter.LASER);
   const listRef = useRef<HTMLDivElement>(null);
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const focusFirstFieldRef = useRef(false);
+  const readOnlyTextId = useId();
   const isInch = useStorageStore((state) => state.isInch);
   const lengthUnit = useMemo(() => (isInch ? 'in' : 'mm'), [isInch]);
   const moduleTranslations = useMemo(() => getModulesTranslations(), []);
@@ -129,6 +135,22 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
     if (itemBottom < listTop || itemTop > listBottom) {
       item?.scrollIntoView({ behavior: 'auto' });
     }
+  }, [selectedPreset]);
+
+  // after a duplicate, move focus to the copy's first editable field once it has rendered
+  useEffect(() => {
+    if (!focusFirstFieldRef.current) return undefined;
+
+    focusFirstFieldRef.current = false;
+
+    // a timeout, so the closing name prompt does not take the focus back
+    const timeout = setTimeout(() => {
+      fieldsRef.current
+        ?.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled]), [tabindex="0"]')
+        ?.focus();
+    });
+
+    return () => clearTimeout(timeout);
   }, [selectedPreset]);
 
   const availableModules = useMemo(() => {
@@ -332,6 +354,52 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
     setSelectedPreset(newPreset);
   };
 
+  const handleDuplicate = async () => {
+    if (!selectedPreset?.isDefault) return;
+
+    // the values shown: the built-in for the current model and the module variant picked in the Select
+    const source = displayPreset as Preset;
+    const name = await new Promise<string>((resolve) => {
+      dialogCaller.promptDialog({
+        caption: t.new_preset_name,
+        message: source.dpiOverrides ? t.copy_fixed_values : undefined,
+        onCancel: () => resolve(''),
+        onYes: (value) => {
+          const trimmed = value?.trim() ?? '';
+
+          if (!trimmed) return false;
+
+          if (editingPresets.some((p) => p.name === trimmed || p.key === trimmed)) {
+            alertCaller.popUpError({ message: tLaserPanel.existing_name });
+
+            return false;
+          }
+
+          resolve(trimmed);
+
+          return true;
+        },
+      });
+    });
+
+    if (!name) return;
+
+    const newPreset: Preset = { ...source, name };
+
+    delete newPreset.dpiOverrides;
+    delete newPreset.hide;
+    delete newPreset.isDefault;
+    delete newPreset.key;
+
+    setEditingPresets([...editingPresets, newPreset]);
+    setSelectedPreset(newPreset);
+    focusFirstFieldRef.current = true;
+
+    if (filter !== Filter.ALL && (filter === Filter.PRINT) !== printingModules.has(newPreset.module ?? 0)) {
+      setFilter(Filter.ALL);
+    }
+  };
+
   return (
     <Modal
       centered
@@ -386,7 +454,11 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
             )}
           </div>
         </div>
-        <div className={styles.detail}>
+        <div
+          aria-describedby={selectedPreset?.isDefault ? readOnlyTextId : undefined}
+          className={styles.detail}
+          role="group"
+        >
           <div className={styles.header}>
             <div className={styles.title}>{selectedPreset?.name}</div>
             {!displayPreset.isDefault && (
@@ -404,34 +476,46 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
               </Select>
             )}
           </div>
-          {isPromark ? (
-            <PromarkInputs
-              handleChange={handleChange}
-              isInch={isInch}
-              lengthUnit={lengthUnit}
-              maxSpeed={workareaObj.maxSpeed}
-              minSpeed={workareaObj.minSpeed}
-              preset={displayPreset}
-            />
-          ) : isPrinting ? (
-            <PrintingInputs
-              handleChange={handleChange}
-              isInch={isInch}
-              lengthUnit={lengthUnit}
-              maxSpeed={workareaObj.maxSpeed}
-              minSpeed={workareaObj.minSpeed}
-              preset={displayPreset}
-            />
-          ) : (
-            <LaserInputs
-              handleChange={handleChange}
-              isInch={isInch}
-              lengthUnit={lengthUnit}
-              maxSpeed={workareaObj.maxSpeed}
-              minSpeed={workareaObj.minSpeed}
-              preset={displayPreset}
-            />
+          {selectedPreset?.isDefault && (
+            <div className={styles['read-only']}>
+              <span id={readOnlyTextId}>{tLaserPanel.do_not_adjust_default_para}</span>
+              {selectedPreset.key !== DIODE_PRESET_KEY && (
+                <Button data-testid="duplicate" onClick={handleDuplicate}>
+                  {t.duplicate_as_custom}
+                </Button>
+              )}
+            </div>
           )}
+          <div ref={fieldsRef}>
+            {isPromark ? (
+              <PromarkInputs
+                handleChange={handleChange}
+                isInch={isInch}
+                lengthUnit={lengthUnit}
+                maxSpeed={workareaObj.maxSpeed}
+                minSpeed={workareaObj.minSpeed}
+                preset={displayPreset}
+              />
+            ) : isPrinting ? (
+              <PrintingInputs
+                handleChange={handleChange}
+                isInch={isInch}
+                lengthUnit={lengthUnit}
+                maxSpeed={workareaObj.maxSpeed}
+                minSpeed={workareaObj.minSpeed}
+                preset={displayPreset}
+              />
+            ) : (
+              <LaserInputs
+                handleChange={handleChange}
+                isInch={isInch}
+                lengthUnit={lengthUnit}
+                maxSpeed={workareaObj.maxSpeed}
+                minSpeed={workareaObj.minSpeed}
+                preset={displayPreset}
+              />
+            )}
+          </div>
         </div>
       </div>
     </Modal>

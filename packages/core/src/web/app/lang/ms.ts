@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Parameter',
         preset_management: {
           add_new: 'Tambah Baru',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Padam',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Eksport',
           export_preset_title: 'Eksport Praset',
           import: 'Import',

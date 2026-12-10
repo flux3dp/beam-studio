@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Parametere',
         preset_management: {
           add_new: 'Legg til Ny',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Slett',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Eksporter',
           export_preset_title: 'Eksporter forhåndsinnstillinger',
           import: 'Importer',

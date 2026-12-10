@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Παράμετροι',
         preset_management: {
           add_new: 'Προσθήκη Νέου',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Διαγραφή',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Εξαγωγή',
           export_preset_title: 'Εξαγωγή Προεπιλογών',
           import: 'Εισαγωγή',

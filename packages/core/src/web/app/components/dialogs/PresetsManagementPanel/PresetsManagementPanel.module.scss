@@ -145,6 +145,20 @@ div.modal-wrap {
       }
     }
 
+    .read-only {
+      margin: 0 0 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      color: variables.$secondary-gray;
+
+      @include mixins.is-mobile {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
     .inputs {
       display: flex;
       gap: 12%;

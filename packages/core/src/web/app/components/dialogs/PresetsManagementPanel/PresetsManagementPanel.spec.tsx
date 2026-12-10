@@ -3,6 +3,7 @@ import React, { forwardRef } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import presets from '@core/app/constants/presets';
 import * as presetHelper from '@core/helpers/presets/preset-helper';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 
@@ -315,6 +316,128 @@ describe('test PresetsManagementPanel', () => {
     fireEvent.click(baseElement.querySelector('#footer-close'));
     expect(mockPostPresetChange).not.toHaveBeenCalled();
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('built-in presets', () => {
+    const tManagement = i18n.lang.beambox.right_panel.laser_panel.preset_management;
+    const readOnlyText = i18n.lang.beambox.right_panel.laser_panel.do_not_adjust_default_para;
+    const builtIns = (): Preset[] => [
+      { hide: false, isDefault: true, key: 'pre1', name: 'Preset 1' },
+      { hide: false, isDefault: true, key: 'stainless_steel_bw_engraving_diode', name: 'Metal - Engraving (Diode)' },
+      { module: LayerModule.LASER_UNIVERSAL, name: 'custom1', power: 10, speed: 20 },
+    ];
+
+    beforeAll(() => {
+      // the mocked catalogue lacks these two
+      presets.stainless_steel_bw_engraving_diode = {
+        fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 10 } },
+      };
+      presets.test_dpi = {
+        fbm1: { [LayerModule.LASER_UNIVERSAL]: { dpiOverrides: { high: { power: 20 } }, power: 50, speed: 100 } },
+      };
+    });
+
+    afterAll(() => {
+      delete presets.stainless_steel_bw_engraving_diode;
+      delete presets.test_dpi;
+    });
+
+    beforeEach(() => {
+      mockUseWorkarea.mockReturnValue('fbm1');
+      jest.spyOn(presetHelper, 'getAllPresets').mockReturnValue(builtIns());
+    });
+
+    test('explain read-only state and offer duplicate', () => {
+      const { baseElement, getByTestId, getByText, queryByTestId, queryByText } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_UNIVERSAL} onClose={mockOnClose} />,
+      );
+
+      const text = getByText(readOnlyText);
+
+      expect(getByTestId('duplicate')).toHaveTextContent(tManagement.duplicate_as_custom);
+      expect(baseElement.querySelector('[role="group"]')).toHaveAttribute('aria-describedby', text.id);
+
+      // the diode preset keeps the explanation but cannot be copied
+      fireEvent.click(baseElement.querySelector('#stainless_steel_bw_engraving_diode'));
+      expect(getByText(readOnlyText)).toBeInTheDocument();
+      expect(queryByTestId('duplicate')).not.toBeInTheDocument();
+
+      // a custom preset has neither
+      fireEvent.click(baseElement.querySelector('#custom1'));
+      expect(queryByText(readOnlyText)).not.toBeInTheDocument();
+      expect(queryByTestId('duplicate')).not.toBeInTheDocument();
+      expect(baseElement.querySelector('[role="group"]')).not.toHaveAttribute('aria-describedby');
+    });
+
+    test('duplicate rejects blank and used names', () => {
+      const { baseElement, getByTestId } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_UNIVERSAL} onClose={mockOnClose} />,
+      );
+
+      fireEvent.click(getByTestId('duplicate'));
+      expect(mockPromptDialog).toHaveBeenCalledTimes(1);
+
+      const { caption, message, onYes } = mockPromptDialog.mock.calls[0][0];
+
+      expect(caption).toBe(tManagement.new_preset_name);
+      expect(message).toBeUndefined();
+      expect(onYes('   ')).toBe(false);
+      expect(mockPopUpError).not.toHaveBeenCalled();
+      // names and keys of every preset count, hidden ones included
+      expect(onYes(' custom1 ')).toBe(false);
+      expect(onYes('pre1')).toBe(false);
+      expect(mockPopUpError).toHaveBeenCalledTimes(2);
+      expect(mockPopUpError).toHaveBeenLastCalledWith({
+        message: i18n.lang.beambox.right_panel.laser_panel.existing_name,
+      });
+      expect(baseElement.querySelectorAll('[data-selected]')).toHaveLength(3);
+    });
+
+    test('duplicate copies the displayed values into an editable custom preset', async () => {
+      const mockSavePresetList = jest.spyOn(presetHelper, 'savePresetList');
+      const { baseElement, getByTestId, queryByText } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_UNIVERSAL} onClose={mockOnClose} />,
+      );
+
+      fireEvent.click(getByTestId('duplicate'));
+
+      const { onYes } = mockPromptDialog.mock.calls[0][0];
+
+      expect(onYes('  my copy ')).toBe(true);
+      await waitFor(() => expect(baseElement.querySelector('#my\\ copy')).toBeTruthy());
+      expect(baseElement.querySelector('#my\\ copy')).toHaveAttribute('data-selected', 'true');
+      expect(queryByText(i18n.lang.beambox.right_panel.laser_panel.do_not_adjust_default_para)).toBeNull();
+      // the fbm1 values of pre1, without the built-in identity
+      expect(queryByText(`preset: ${JSON.stringify({ name: 'my copy', power: 30, speed: 30 })}`)).toBeTruthy();
+
+      const powerInput = getByTestId('power') as HTMLInputElement;
+
+      fireEvent.change(powerInput, { target: { value: '30' } });
+      expect(powerInput.value).toBe('30');
+      // nothing is stored until Save and Exit
+      expect(mockSavePresetList).not.toHaveBeenCalled();
+      fireEvent.click(baseElement.querySelector('#footer-save'));
+      expect(mockSavePresetList).toHaveBeenLastCalledWith([...builtIns(), { name: 'my copy', power: 30, speed: 30 }]);
+    });
+
+    test('duplicate of a preset with resolution overrides explains the fixed values', async () => {
+      jest
+        .spyOn(presetHelper, 'getAllPresets')
+        .mockReturnValue([{ hide: false, isDefault: true, key: 'test_dpi', name: 'Test DPI' }]);
+
+      const { findByText, getByTestId } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_UNIVERSAL} onClose={mockOnClose} />,
+      );
+
+      fireEvent.click(getByTestId('duplicate'));
+
+      const { message, onYes } = mockPromptDialog.mock.calls[0][0];
+
+      expect(message).toBe(tManagement.copy_fixed_values);
+      onYes('fixed');
+      // the copy keeps the shown values only, at every resolution
+      expect(await findByText(`preset: ${JSON.stringify({ name: 'fixed', power: 50, speed: 100 })}`)).toBeTruthy();
+    });
   });
 
   test('add preset', async () => {

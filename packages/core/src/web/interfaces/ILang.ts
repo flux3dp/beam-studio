@@ -732,7 +732,10 @@ export interface ILang {
         parameters: string;
         preset_management: {
           add_new: string;
+          copy_fixed_values: string;
           delete: string;
+          discard_confirm: string;
+          duplicate_as_custom: string;
           export: string;
           export_preset_title: string;
           import: string;

@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: '파라미터',
         preset_management: {
           add_new: '새로 추가',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: '삭제',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: '내보내기',
           export_preset_title: '프리셋 내보내기',
           import: '가져오기',
