@@ -14,12 +14,15 @@ jest.mock('@core/app/actions/message-caller', () => ({
   default: { openMessage: (...args: any[]) => mockOpenMessage(...args) },
   MessageLevel: { ERROR: 2 },
 }));
+jest.mock('@core/helpers/api/ai-image', () => ({ getAiImageHistory: jest.fn() }));
 jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => mockIsMobile() }));
 jest.mock('./LoadingState', () => ({ LoadingState: () => <div>loading</div> }));
 jest.mock('./ErrorState', () => ({ ErrorState: () => <div>error</div> }));
 jest.mock('../ImageCard', () => ({ onImport, url }: any) => (
   <button onClick={() => onImport(url)}>import {url}</button>
 ));
+
+import { useAiGenerateStore } from '../../useAiGenerateStore';
 
 import ImageResults from './index';
 
@@ -74,5 +77,29 @@ describe('ImageResults', () => {
 
     await waitFor(() => expect(mockImportAiImage).toHaveBeenCalledWith('url-1'));
     expect(queryByText(detail)).not.toBeInTheDocument();
+  });
+
+  it('focuses the Results heading once when opened from "View results"', async () => {
+    useAiGenerateStore.setState({ focusResultsOnOpen: true });
+
+    const { getByRole } = render(
+      <ImageResults errorMessage={null} generatedImages={['url-1']} generationStatus="success" />,
+    );
+    const heading = getByRole('heading', { name: 'Results' });
+
+    await waitFor(() => expect(useAiGenerateStore.getState().focusResultsOnOpen).toBe(false));
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('leaves focus alone when opened normally', async () => {
+    useAiGenerateStore.setState({ focusResultsOnOpen: false });
+
+    const { getByRole } = render(
+      <ImageResults errorMessage={null} generatedImages={['url-1']} generationStatus="success" />,
+    );
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(getByRole('heading', { name: 'Results' })).not.toHaveFocus();
   });
 });

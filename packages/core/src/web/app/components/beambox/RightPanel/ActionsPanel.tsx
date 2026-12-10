@@ -2,11 +2,16 @@ import React, { useCallback, useEffect } from 'react';
 
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match, P } from 'ts-pattern';
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import textPathEdit from '@core/app/actions/beambox/textPathEdit';
 import Dialog from '@core/app/actions/dialog-caller';
+import {
+  addCanvasImageAsReference,
+  USE_IN_AI_CREATE_ID,
+} from '@core/app/components/AiGenerate/utils/addCanvasImageAsReference';
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import {
   showCurvePanel,
@@ -18,6 +23,7 @@ import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
+import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -26,6 +32,7 @@ import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import selectionManager from '@core/app/svgedit/selection';
 import textEdit from '@core/app/svgedit/text/textedit';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
+import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { convertSvgToImage } from '@core/helpers/convertToImage';
 import { isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/singleLineFont';
@@ -67,6 +74,8 @@ interface Props {
 }
 
 interface ButtonOpts {
+  /** Mobile only: accessible name when mobileLabel shortens the label */
+  ariaLabel?: string;
   autoClose?: boolean;
   /** Shown as a tooltip on desktop while the button is enabled; replaces the native title */
   description?: string;
@@ -114,6 +123,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       icon: React.JSX.Element,
       mobileIcon: React.JSX.Element,
       {
+        ariaLabel,
         autoClose,
         description,
         isDisabled,
@@ -128,6 +138,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
 
       return isMobile() ? (
         <ObjectPanelItem.Item
+          ariaLabel={ariaLabel}
           autoClose={autoClose}
           content={mobileIcon}
           disabled={disabled}
@@ -279,6 +290,9 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
 
   const renderImageActions = (): Section[] => {
     const isShading = elem.getAttribute('data-shading') === 'true';
+    // Signed out, the AI tools open the sign-in dialog first; say so before the click
+    const aiSignInHint = (label: string) =>
+      getCurrentUser() ? undefined : sprintf(i18n.flux_id_login.ai_image_sign_in, label);
     const content = {
       array: renderArrayButton(),
       autoFit: renderAutoFitButton(),
@@ -288,7 +302,12 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => imageEdit.removeBackground(elem as SVGImageElement),
         <ActionPanelIcons.BackgroundRemoval />,
         <ActionPanelIcons.BackgroundRemovalMobile />,
-        { isFullLine: true, mobileLabel: lang.ai_bg_removal_short, supportedIn3D: true },
+        {
+          description: aiSignInHint(lang.ai_bg_removal),
+          isFullLine: true,
+          mobileLabel: lang.ai_bg_removal_short,
+          supportedIn3D: true,
+        },
       ),
       crop: renderButtons(
         'crop',
@@ -383,7 +402,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => showUpscaleModal(elem as SVGImageElement),
         <ActionPanelIcons.Upscale />,
         <ActionPanelIcons.Upscale />,
-        { isFullLine: true, mobileLabel: lang.ai_upscale_short },
+        { description: aiSignInHint(lang.ai_upscale), isFullLine: true, mobileLabel: lang.ai_upscale_short },
+      ),
+      useInAiCreate: renderButtons(
+        USE_IN_AI_CREATE_ID,
+        lang.use_in_ai_create,
+        () => addCanvasImageAsReference(elem),
+        <LeftPanelIcons.AiGenerate />,
+        <LeftPanelIcons.AiGenerate />,
+        { ariaLabel: lang.use_in_ai_create, isFullLine: true, mobileLabel: i18n.beambox.ai_generate.header.title },
       ),
     };
 
@@ -401,6 +428,8 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         'trace',
         'bg-removal',
         'upscale',
+        // an ordinary 2D bitmap only, not a 3D projection
+        ...(is3d ? [] : (['useInAiCreate'] as const)),
         'smartNest',
         'trapezoid',
       ];
@@ -427,7 +456,13 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         title: sectionTitle.conversions,
       },
       {
-        buttons: [content.stampMakerPanel, content['bg-removal'], content.upscale, content.trapezoid],
+        buttons: [
+          content.stampMakerPanel,
+          content['bg-removal'],
+          content.upscale,
+          ...(is3d ? [] : [content.useInAiCreate]),
+          content.trapezoid,
+        ],
         title: sectionTitle.optimizations,
       },
     ];
@@ -818,6 +853,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
 
     return () => observer.disconnect(); // Cleanup
   }, [elem, forceUpdate]);
+
+  // The AI image tools' sign-in hint depends on the account
+  useEffect(() => {
+    fluxIDEvents.on('update-user', forceUpdate);
+
+    return () => {
+      fluxIDEvents.off('update-user', forceUpdate);
+    };
+  }, [forceUpdate]);
 
   if (isMobile()) {
     const content = sections?.flatMap((s) => s.buttons) ?? null;

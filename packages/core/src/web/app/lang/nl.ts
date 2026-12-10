@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Geschiedenis',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Alles resetten',
         title: 'AI-creatie',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Downloaden',
         import: 'Importeren',
+        ready: 'AI generation complete.',
         title: 'Resultaten',
+        view_results: 'View results',
       },
       retry: 'Opnieuw proberen',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Uit geschiedenis',
         images: 'Afbeeldingen uploaden',
         max_images_error: 'Maximaal %s afbeeldingen toegestaan',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s geselecteerd',
         supported_formats: 'JPEG, PNG, WebP • Max %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Geef een beschrijving of upload minimaal één afbeelding',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Groepering opheffen...',
           uploading_font_to_machine: 'Lettertype uploaden naar machine...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Lettertype aan het parseren... Een moment geduld',
           weld_text: 'Tekst lassen',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Niet nodig bij het eerste gebruik van beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Log in voor cloudopslag, AI-credits en Design Market-bestanden. Snijden en graveren kan ook zonder account.',
     connection_fail: '#847 Verbinding met FLUX-lidservice mislukt.',
     continue_with_facebook: 'Doorgaan met Facebook',

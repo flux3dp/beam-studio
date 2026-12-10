@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Historie',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Resetovat vše',
         title: 'AI tvorba',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Stáhnout',
         import: 'Importovat',
+        ready: 'AI generation complete.',
         title: 'Výsledky',
+        view_results: 'View results',
       },
       retry: 'Opakovat',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Z historie',
         images: 'Nahrát obrázky',
         max_images_error: 'Maximálně %s obrázků povoleno',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s vybráno',
         supported_formats: 'JPEG, PNG, WebP • Max %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Zadejte popis nebo nahrajte alespoň jeden obrázek',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Rozděluji skupinu...',
           uploading_font_to_machine: 'Uploaduji font do přístroje...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Analyzuji font... Počkejte prosím chvíli.',
           weld_text: 'Přivařit text',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Při prvním použití beamo / beamo II není potřeba.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Přihlaste se a získejte cloudové úložiště, AI kredity a soubory z Design Market. Řezat a gravírovat můžete i bez účtu.',
     connection_fail: '#847 Nepodařilo se připojit k členské službě FLUX.',
     continue_with_facebook: 'Pokračovat přes Facebook',

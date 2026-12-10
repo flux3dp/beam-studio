@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Lịch sử',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Đặt lại tất cả',
         title: 'Tạo bằng AI',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Tải xuống',
         import: 'Nhập',
+        ready: 'AI generation complete.',
         title: 'Kết quả',
+        view_results: 'View results',
       },
       retry: 'Thử lại',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Từ lịch sử',
         images: 'Tải lên hình ảnh',
         max_images_error: 'Tối đa %s hình ảnh được phép',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: 'Đã chọn %s / %s',
         supported_formats: 'JPEG, PNG, WebP • Tối đa %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Vui lòng cung cấp mô tả hoặc tải lên ít nhất một hình ảnh',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Đang bỏ nhóm...',
           uploading_font_to_machine: 'Đang tải phông chữ lên máy...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Đang phân tích phông chữ... Vui lòng đợi',
           weld_text: 'Ghép chữ',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Không cần thiết khi dùng beamo / beamo II lần đầu.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Đăng nhập để dùng lưu trữ đám mây, tín dụng AI và các tệp Design Market. Bạn vẫn có thể cắt và khắc mà không cần tài khoản.',
     connection_fail: '#847 Lỗi kết nối dịch vụ thành viên FLUX.',
     continue_with_facebook: 'Tiếp tục với Facebook',

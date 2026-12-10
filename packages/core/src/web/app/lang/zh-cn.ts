@@ -129,7 +129,9 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: '历史',
-        reset_tooltip: '全部重置',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
+        reset_tooltip: '重置表单',
         title: 'AI 创作',
       },
       history: {
@@ -138,7 +140,7 @@ const lang: ILang = {
         error_message: '历史记录加载失败',
         login_required: '登录后可查看最近 10 条生成记录',
         not_generated: '❌ 未生成',
-        recreate: '重新生成',
+        recreate: '套用这组设置',
         status_failed: '请求失败',
         status_generating: '正在生成...',
         status_success: '成功',
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: '下载',
         import: '导入',
+        ready: 'AI generation complete.',
         title: '结果',
+        view_results: 'View results',
       },
       retry: '重试',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: '来自历史记录',
         images: '上传图片',
         max_images_error: '最多允许 %s 张图片',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '已选择 %s / %s',
         supported_formats: 'JPEG、PNG、WebP • 最多 %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: '请提供提示描述或上传至少一张图片',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: '解散群组中...',
           uploading_font_to_machine: '上传字体到机器中',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: '解析字体中...',
           weld_text: '合并文字',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'beamo / beamo II 首次使用无需此步骤。',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: '登录后可使用云存储、AI 点数和 Design Market 设计文件。不登录也能正常切割和雕刻。',
     connection_fail: '#847 无法连接至 FLUX 会员中心。',
     continue_with_facebook: '使用 Facebook 帐号继续',

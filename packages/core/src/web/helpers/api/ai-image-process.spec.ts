@@ -49,6 +49,17 @@ describe('processImageWithAi', () => {
 
     expect(await processImageWithAi(imageBlob, options)).toBeNull();
     expect(mockShowLoginDialog).toHaveBeenCalledTimes(1);
+    expect(mockShowLoginDialog).toHaveBeenCalledWith(undefined, false, undefined);
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  test('names the tool in the login dialog when a feature name is given', async () => {
+    mockGetCurrentUser.mockReturnValue(null);
+
+    expect(await processImageWithAi(imageBlob, { ...options, featureName: 'AI Upscale' })).toBeNull();
+    expect(mockShowLoginDialog).toHaveBeenCalledWith(undefined, false, {
+      context: 'Sign in to your FLUX account to use AI Upscale, an AI image tool.',
+    });
     expect(mockPost).not.toHaveBeenCalled();
   });
 

@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: '履歴',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'すべてリセット',
         title: 'AI作成',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'ダウンロード',
         import: 'インポート',
+        ready: 'AI generation complete.',
         title: '結果',
+        view_results: 'View results',
       },
       retry: '再試行',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: '履歴から',
         images: '画像をアップロード',
         max_images_error: '最大%s枚の画像が許可されています',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s 選択済み',
         supported_formats: 'JPEG、PNG、WebP • 最大%s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'プロンプトの説明を入力するか、少なくとも1枚の画像をアップロードしてください',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'グループ解除中…',
           uploading_font_to_machine: 'フォントアップロード中…',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'フォントの解析中です… 少々お待ちください',
           weld_text: 'テキストを結合',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'beamo / beamo II の初回使用時は不要です。',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'ログインすると、クラウドストレージ、AI クレジット、Design Market のファイルを利用できます。アカウントがなくてもカットや彫刻は行えます。',
     connection_fail: '#847 FLUXメンバーサービスへの接続に失敗しました。',
     continue_with_facebook: 'Facebook で続行',

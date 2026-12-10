@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'ประวัติ',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'รีเซ็ตทั้งหมด',
         title: 'การสร้าง AI',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'ดาวน์โหลด',
         import: 'นำเข้า',
+        ready: 'AI generation complete.',
         title: 'ผลลัพธ์',
+        view_results: 'View results',
       },
       retry: 'ลองใหม่',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'จากประวัติ',
         images: 'อัปโหลดรูปภาพ',
         max_images_error: 'อนุญาตสูงสุด %s รูปภาพ',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: 'เลือก %s / %s',
         supported_formats: 'JPEG, PNG, WebP • สูงสุด %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'กรุณาระบุคำอธิบายหรืออัปโหลดรูปภาพอย่างน้อยหนึ่งรูป',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'กําลังแยกกลุ่ม...',
           uploading_font_to_machine: 'กําลังอัปโหลดฟอนต์ไปยังเครื่อง...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'กําลังวิเคราะห์ฟอนต์... กรุณารอสักครู่',
           weld_text: 'เชื่อมติดข้อความ',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'ไม่จำเป็นสำหรับการใช้งาน beamo / beamo II ครั้งแรก',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'เข้าสู่ระบบเพื่อใช้พื้นที่จัดเก็บข้อมูลบนคลาวด์ เครดิต AI และไฟล์จาก Design Market คุณสามารถตัดและแกะสลักได้โดยไม่ต้องมีบัญชี',
     connection_fail: '#847 เชื่อมต่อกับบริการสมาชิก FLUX ไม่สําเร็จ',
     continue_with_facebook: 'ดำเนินการต่อด้วย Facebook',

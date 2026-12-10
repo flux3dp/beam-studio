@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Historia',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Nollaa kaikki',
         title: 'AI-luonti',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Lataa',
         import: 'Tuo',
+        ready: 'AI generation complete.',
         title: 'Tulokset',
+        view_results: 'View results',
       },
       retry: 'Yritä uudelleen',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Historiasta',
         images: 'Lataa kuvia',
         max_images_error: 'Korkeintaan %s kuvaa sallittu',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s valittu',
         supported_formats: 'JPEG, PNG, WebP • Max %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Anna kuvaus tai lataa vähintään yksi kuva',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Poista ryhmitys...',
           uploading_font_to_machine: 'Ladataan fontti koneeseen...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Jäsennetään fonttia... Odota hetki',
           weld_text: 'Yhdistä teksti',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Ei tarvita beamo / beamo II:n ensimmäisellä käyttökerralla.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Kirjaudu sisään, niin saat käyttöösi pilvitallennustilan, AI-krediitit ja Design Market -tiedostot. Voit leikata ja kaivertaa myös ilman tiliä.',
     connection_fail: '#847 Yhteyden muodostaminen FLUX-jäsenyyteen epäonnistui.',
     continue_with_facebook: 'Jatka Facebook-tilillä',

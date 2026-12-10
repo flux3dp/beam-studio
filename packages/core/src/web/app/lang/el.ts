@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Ιστορικό',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Επαναφορά όλων',
         title: 'AI Δημιουργία',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Λήψη',
         import: 'Εισαγωγή',
+        ready: 'AI generation complete.',
         title: 'Αποτελέσματα',
+        view_results: 'View results',
       },
       retry: 'Επανάληψη',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Από το ιστορικό',
         images: 'Μεταφόρτωση εικόνων',
         max_images_error: 'Επιτρέπονται έως %s εικόνες',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s επιλεγμένα',
         supported_formats: 'JPEG, PNG, WebP • Μέγιστο %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Παρακαλώ δώστε μια περιγραφή ή ανεβάστε τουλάχιστον μία εικόνα',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Κατάργηση ομαδοποίησης...',
           uploading_font_to_machine: 'Μεταφόρτωση γραμματοσειράς στο μηχάνημα...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Επεξεργασία γραμματοσειράς... Παρακαλώ περιμένετε',
           weld_text: 'Συγχώνευση κειμένου',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Δεν απαιτείται κατά την πρώτη χρήση του beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Συνδεθείτε για αποθήκευση στο cloud, πιστώσεις AI και αρχεία Design Market. Μπορείτε να κόβετε και να χαράσσετε και χωρίς λογαριασμό.',
     connection_fail: '#847 Αποτυχία σύνδεσης στην υπηρεσία μέλους FLUX.',
     continue_with_facebook: 'Συνέχεια με το Facebook',

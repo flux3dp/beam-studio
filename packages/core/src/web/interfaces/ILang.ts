@@ -131,6 +131,8 @@ export interface ILang {
       };
       header: {
         history_tooltip: string;
+        reset_confirm_description: string;
+        reset_confirm_title: string;
         reset_tooltip: string;
         title: string;
       };
@@ -159,7 +161,9 @@ export interface ILang {
       results: {
         download: string;
         import: string;
+        ready: string;
         title: string;
+        view_results: string;
       };
       retry: string;
       style: {
@@ -178,8 +182,16 @@ export interface ILang {
         from_history: string;
         images: string;
         max_images_error: string;
+        no_reference_style: string;
+        read_failed: string;
+        reference_image: string;
+        reference_limit: string;
+        remove_reference: string;
         selected: string;
         supported_formats: string;
+        switch_and_add: string;
+        switch_style_description: string;
+        switch_style_title: string;
       };
       validation: {
         description_or_image_required: string;
@@ -959,6 +971,7 @@ export interface ILang {
           trace_mobile: string;
           ungrouping: string;
           uploading_font_to_machine: string;
+          use_in_ai_create: string;
           wait_for_parsing_font: string;
           weld_text: string;
         };
@@ -1657,6 +1670,7 @@ export interface ILang {
     water_tank_note: string;
   };
   flux_id_login: {
+    ai_image_sign_in: string;
     benefits: string;
     connection_fail: string;
     continue_with_facebook: string;

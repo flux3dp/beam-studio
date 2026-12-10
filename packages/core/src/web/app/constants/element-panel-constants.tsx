@@ -1091,3 +1091,7 @@ export const SubTypeSearchKeyMap: { [key in SubType]?: string } = {
   Xmas: 'christmas',
   zodiac: 'zodiac sign',
 };
+
+/** Focus targets in the panel header after the sign-in banner goes away */
+export const SEARCH_INPUT_ID = 'element-panel-search-input';
+export const CATEGORY_SELECT_ID = 'element-panel-category-select';

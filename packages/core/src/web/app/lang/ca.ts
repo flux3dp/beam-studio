@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Historial',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Restablir tot',
         title: 'Creació IA',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Descarregar',
         import: 'Importar',
+        ready: 'AI generation complete.',
         title: 'Resultats',
+        view_results: 'View results',
       },
       retry: 'Reintentar',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: "De l'historial",
         images: 'Pujar imatges',
         max_images_error: 'Màxim %s imatges permeses',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s seleccionats',
         supported_formats: 'JPEG, PNG, WebP • Màx %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Si us plau, proporciona una descripció o puja almenys una imatge',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Desagrupant...',
           uploading_font_to_machine: 'Pujant font a la màquina...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Analitzant font... Si us plau, espera un segon',
           weld_text: 'Soldar text',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'No cal en el primer ús de beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: "Inicia sessió per gaudir d'emmagatzematge al núvol, crèdits IA i fitxers de Design Market. Pots tallar i gravar sense un compte.",
     connection_fail: '#847 Error en connectar al servei de membres FLUX.',
     continue_with_facebook: 'Continua amb Facebook',

@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Verlauf',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Alles zurücksetzen',
         title: 'AI-Erstellung',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Herunterladen',
         import: 'Importieren',
+        ready: 'AI generation complete.',
         title: 'Ergebnisse',
+        view_results: 'View results',
       },
       retry: 'Erneut versuchen',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Aus Verlauf',
         images: 'Bilder hochladen',
         max_images_error: 'Maximal %s Bilder erlaubt',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s ausgewählt',
         supported_formats: 'JPEG, PNG, WebP • Max %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Bitte geben Sie eine Beschreibung ein oder laden Sie mindestens ein Bild hoch',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Gruppierung aufheben...',
           uploading_font_to_machine: 'Schriftenstilen auf das Maschine aufladen...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Schriftart analysieren ... Bitte warten.',
           weld_text: 'Text schweißen',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Bei der ersten Nutzung von beamo / beamo II nicht erforderlich.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Melden Sie sich an, um Cloudspeicher, AI-Credits und Dateien aus dem Design Market zu nutzen. Schneiden und gravieren können Sie auch ohne Konto.',
     connection_fail: '#847 Verbindung zum FLUX Mitgliederservice fehlgeschlagen.',
     continue_with_facebook: 'Weiter mit Facebook',

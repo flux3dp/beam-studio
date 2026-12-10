@@ -32,9 +32,10 @@ exports[`test ElementPanelContent in mobile should render MainType correctly 1`]
         class="adm-floating-panel-content"
       >
         <span
+          aria-label="Close panel"
           class="anticon close-icon"
-          role="img"
-          tabindex="-1"
+          role="button"
+          tabindex="0"
         >
           <svgr-url
             aria-hidden="true"
@@ -100,9 +101,10 @@ exports[`test ElementPanelContent in mobile should render Search correctly 1`] =
         class="adm-floating-panel-content"
       >
         <span
+          aria-label="Close panel"
           class="anticon close-icon"
-          role="img"
-          tabindex="-1"
+          role="button"
+          tabindex="0"
         >
           <svgr-url
             aria-hidden="true"
@@ -168,9 +170,10 @@ exports[`test ElementPanelContent in mobile should render SubType correctly 1`] 
         class="adm-floating-panel-content"
       >
         <span
+          aria-label="Close panel"
           class="anticon close-icon"
-          role="img"
-          tabindex="-1"
+          role="button"
+          tabindex="0"
         >
           <svgr-url
             aria-hidden="true"

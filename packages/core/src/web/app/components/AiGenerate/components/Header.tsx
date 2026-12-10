@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { ClockCircleOutlined, CloseOutlined, ReloadOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, CloseOutlined } from '@ant-design/icons';
 import { Button, Tooltip } from 'antd';
 import classNames from 'classnames';
 
@@ -10,9 +10,12 @@ import useI18n from '@core/helpers/useI18n';
 import styles from '../index.module.scss';
 import { useAiGenerateStore } from '../useAiGenerateStore';
 
+import ResetFormButton from './ResetFormButton';
+
 const Header = () => {
-  const t = useI18n().beambox.ai_generate;
-  const { resetForm, showHistory, toggleHistory } = useAiGenerateStore();
+  const lang = useI18n();
+  const t = lang.beambox.ai_generate;
+  const { showHistory, toggleHistory } = useAiGenerateStore();
   const { setDrawerMode } = useCanvasStore();
 
   return (
@@ -21,6 +24,8 @@ const Header = () => {
       <div className={styles.actions}>
         <Tooltip title={t.header.history_tooltip}>
           <Button
+            aria-label={t.header.history_tooltip}
+            aria-pressed={showHistory}
             className={classNames(styles['icon-button'], { [styles.active]: showHistory })}
             icon={<ClockCircleOutlined />}
             onClick={toggleHistory}
@@ -28,16 +33,9 @@ const Header = () => {
             type="text"
           />
         </Tooltip>
-        <Tooltip title={t.header.reset_tooltip}>
-          <Button
-            className={styles['icon-button']}
-            icon={<ReloadOutlined />}
-            onClick={resetForm}
-            shape="circle"
-            type="text"
-          />
-        </Tooltip>
+        <ResetFormButton className={styles['text-button']} />
         <Button
+          aria-label={lang.topbar.menu.close_panel}
           className={styles['icon-button']}
           icon={<CloseOutlined />}
           onClick={() => setDrawerMode('none')}

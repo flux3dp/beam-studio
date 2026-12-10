@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Sejarah',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Set Semula Semua',
         title: 'Penjanaan AI',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Muat Turun',
         import: 'Import',
+        ready: 'AI generation complete.',
         title: 'Keputusan',
+        view_results: 'View results',
       },
       retry: 'Cuba Lagi',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Dari sejarah',
         images: 'Muat naik imej',
         max_images_error: 'Maksimum %s imej dibenarkan',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s dipilih',
         supported_formats: 'JPEG, PNG, WebP • Maks %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Sila berikan penerangan atau muat naik sekurang-kurangnya satu imej',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Menyahkumpul...',
           uploading_font_to_machine: 'Memuat naik fon ke mesin...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Mohon tunggu sebentar',
           weld_text: 'Kimpal Teks',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Tidak diperlukan untuk penggunaan pertama beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Log masuk untuk mendapatkan storan awan, kredit AI dan fail Design Market. Anda masih boleh memotong dan mengukir tanpa akaun.',
     connection_fail: '#847 Gagal menyambung ke perkhidmatan ahli FLUX.',
     continue_with_facebook: 'Teruskan dengan Facebook',

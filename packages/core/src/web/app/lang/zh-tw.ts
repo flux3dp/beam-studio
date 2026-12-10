@@ -129,7 +129,9 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: '歷史',
-        reset_tooltip: '全部重設',
+        reset_confirm_description: '這會清除輸入內容、參考圖片和目前的結果，並還原預設值。生成紀錄會保留。',
+        reset_confirm_title: '要重設表單嗎？',
+        reset_tooltip: '重設表單',
         title: 'AI 創作',
       },
       history: {
@@ -138,7 +140,7 @@ const lang: ILang = {
         error_message: '歷史紀錄載入失敗',
         login_required: '登入後可查看最近 10 筆生成紀錄',
         not_generated: '❌ 未生成',
-        recreate: '重新生成',
+        recreate: '套用這組設定',
         status_failed: '請求失敗',
         status_generating: '正在生成…',
         status_success: '成功',
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: '下載',
         import: '匯入',
+        ready: 'AI 圖片已生成。',
         title: '結果',
+        view_results: '檢視結果',
       },
       retry: '重試',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: '來自歷史紀錄',
         images: '上傳圖片',
         max_images_error: '最多允許 %s 張圖片',
+        no_reference_style: '目前沒有支援參考圖片的樣式。',
+        read_failed: '無法讀取所選圖片。',
+        reference_image: '參考圖片 %s',
+        reference_limit: '已有 %s 張參考圖片。請先移除一張，再試一次。',
+        remove_reference: '移除參考圖片 %s',
         selected: '已選擇 %s / %s',
         supported_formats: 'JPEG、PNG、WebP • 最多 %s',
+        switch_and_add: '切換並加入圖片',
+        switch_style_description: '目前的樣式不支援參考圖片。切換後會清除新樣式未使用的欄位。',
+        switch_style_title: '要切換到「%s」以加入這張圖片嗎？',
       },
       validation: {
         description_or_image_required: '請提供提示描述或上傳至少一張圖片',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: '向量化（取代原圖）',
           ungrouping: '解散群組中…',
           uploading_font_to_machine: '上傳字型到機器中…',
+          use_in_ai_create: '在 AI 創作中使用',
           wait_for_parsing_font: '解析字型中…',
           weld_text: '合併文字',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'beamo / beamo II 首次使用不需要此步驟。',
   },
   flux_id_login: {
+    ai_image_sign_in: '使用 AI 影像工具「%s」需要登入 FLUX 帳號。',
     benefits: '登入後可使用雲端儲存、AI 點數與 Design Market 設計檔。不登入也能正常切割與雕刻。',
     connection_fail: '#847 無法連線至 FLUX 會員中心。',
     continue_with_facebook: '使用 Facebook 帳號繼續',

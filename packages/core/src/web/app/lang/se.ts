@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Historik',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Återställ allt',
         title: 'AI-skapande',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Ladda ner',
         import: 'Importera',
+        ready: 'AI generation complete.',
         title: 'Resultat',
+        view_results: 'View results',
       },
       retry: 'Försök igen',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Från historik',
         images: 'Ladda upp bilder',
         max_images_error: 'Högst %s bilder tillåtna',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s vald(a)',
         supported_formats: 'JPEG, PNG, WebP • Max %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Ange en beskrivning eller ladda upp minst en bild',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Avgrupperar...',
           uploading_font_to_machine: 'Laddar upp font till maskin...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Tolkar font... Vänta en sekund',
           weld_text: 'Svetsa text',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Behövs inte vid första användningen av beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Logga in för att få molnlagring, AI-krediter och Design Market-filer. Du kan skära och gravera utan konto.',
     connection_fail: '#847 Misslyckades att ansluta till FLUX medlemstjänst.',
     continue_with_facebook: 'Fortsätt med Facebook',

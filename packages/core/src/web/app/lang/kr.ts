@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: '기록',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: '모두 초기화',
         title: 'AI 생성',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: '다운로드',
         import: '가져오기',
+        ready: 'AI generation complete.',
         title: '결과',
+        view_results: 'View results',
       },
       retry: '재시도',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: '기록에서',
         images: '이미지 업로드',
         max_images_error: '최대 %s개의 이미지가 허용됩니다',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s 선택됨',
         supported_formats: 'JPEG, PNG, WebP • 최대 %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: '프롬프트 설명을 입력하거나 최소 1개의 이미지를 업로드하세요',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: '그룹해제...',
           uploading_font_to_machine: '기계로 글꼴 업로드 중...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: '글꼴 구문 분석 중... 잠시만 기다려주세요.',
           weld_text: '텍스트 용접',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'beamo / beamo II 첫 사용 시에는 필요하지 않습니다.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: '로그인하면 클라우드 스토리지, AI 크레딧, Design Market 파일을 이용할 수 있습니다. 계정이 없어도 절단과 조각은 그대로 할 수 있습니다.',
     connection_fail: '#847 FLUX 멤버 서비스에 연결하지 못했습니다.',
     continue_with_facebook: 'Facebook으로 계속하기',

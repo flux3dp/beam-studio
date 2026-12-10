@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Historique',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Tout réinitialiser',
         title: 'Création AI',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Télécharger',
         import: 'Importer',
+        ready: 'AI generation complete.',
         title: 'Résultats',
+        view_results: 'View results',
       },
       retry: 'Réessayer',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: "Depuis l'historique",
         images: 'Télécharger des images',
         max_images_error: 'Maximum %s images autorisées',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s sélectionné(s)',
         supported_formats: 'JPEG, PNG, WebP • Max %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Veuillez fournir une description ou télécharger au moins une image',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Dégroupement en cours...',
           uploading_font_to_machine: 'Téléchargement de la police vers la machine...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Analyse de la police... Veuillez patienter une seconde',
           weld_text: 'Souder le texte',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Non requis lors de la première utilisation de beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Connectez-vous pour profiter du stockage cloud, des crédits IA et des fichiers Design Market. Vous pouvez découper et graver sans compte.',
     connection_fail: '#847 Échec de la connexion au service de membres FLUX.',
     continue_with_facebook: 'Continuer avec Facebook',

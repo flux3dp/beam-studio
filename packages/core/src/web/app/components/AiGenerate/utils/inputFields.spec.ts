@@ -1,5 +1,5 @@
 import type { Style } from '@core/helpers/api/ai-image-config';
-import { getInputFieldsForStyle } from './inputFields';
+import { acceptsReferenceImages, getInputFieldsForStyle } from './inputFields';
 
 const STYLES: Style[] = [
   {
@@ -72,5 +72,29 @@ describe('getInputFieldsForStyle', () => {
         required: true,
       });
     });
+  });
+});
+
+describe('acceptsReferenceImages', () => {
+  const style = (id: string, modes: Style['modes'], keys: string[]): Style => ({
+    displayName: id,
+    id,
+    inputFields: keys.map((key) => ({ key, label: key, placeholder: '', required: false })),
+    modes,
+    previewImage: '',
+    tags: [],
+  });
+  const styles = [
+    style('edit-desc', ['edit', 'text-to-image'], ['description']),
+    style('edit-no-desc', ['edit'], ['textToDisplay']),
+    style('text-desc', ['text-to-image'], ['description']),
+  ];
+
+  it.each([
+    ['edit-desc', true],
+    ['edit-no-desc', false],
+    ['text-desc', false],
+  ])('%s -> %s', (id, expected) => {
+    expect(acceptsReferenceImages(id, styles)).toBe(expected);
   });
 });

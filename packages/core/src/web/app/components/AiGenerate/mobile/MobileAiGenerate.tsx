@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-import { ReloadOutlined, RightOutlined } from '@ant-design/icons';
+import { RightOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider, Switch } from 'antd';
 import { Popup, Tabs } from 'antd-mobile';
 import classNames from 'classnames';
@@ -15,11 +15,15 @@ import ImageHistory from '../components/ImageHistory';
 import ImageResults from '../components/ImageResults';
 import InputFieldsSection from '../components/InputFieldsSection';
 import LoadingView from '../components/LoadingView';
+import ReferenceNotice from '../components/ReferenceNotice';
+import ResetFormButton from '../components/ResetFormButton';
 import StickyFooter from '../components/StickyFooter';
 import { useAiConfigQuery } from '../hooks/useAiConfigQuery';
 import { useAiGenerateEffects } from '../hooks/useAiGenerateEffects';
+import { usePendingReference } from '../hooks/usePendingReference';
 import { useAiGenerateStore } from '../useAiGenerateStore';
 import { getStyleConfig } from '../utils/categories';
+import { dismissGenerationReady } from '../utils/notifyGenerationReady';
 
 import MobileStyleSelector from './components/MobileStyleSelector';
 import UniformSelector from './components/UniformSelector';
@@ -91,9 +95,9 @@ const MobileAiGenerate = memo(() => {
     isLaserFriendly,
     maxImages,
     removeImageInput,
-    resetForm,
     setInputField,
     showHistory,
+    styleFocusRequest,
     styleId,
     toggleHistory,
     toggleLaserFriendly,
@@ -109,8 +113,11 @@ const MobileAiGenerate = memo(() => {
   const { generateButtonRef, isGenerateDisabled, onGenerate, onSignIn, showFooter } = useAiGenerateEffects({
     scrollTarget: panelHandle,
   });
+  // mounted only while AI Create is open
+  const referenceConfirmHolder = usePendingReference(true);
   const style = getStyleConfig(styleId, aiStyles);
   const headerRef = useRef<HTMLDivElement>(null);
+  const styleButtonRef = useRef<HTMLButtonElement>(null);
   const [footerElement, setFooterElement] = useState<HTMLDivElement | null>(null);
   const [footerHeight, setFooterHeight] = useState<null | number>(null);
 
@@ -130,6 +137,16 @@ const MobileAiGenerate = memo(() => {
     headerRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, []);
   const closeSelector = () => setActiveSelector('none');
+
+  // Opening AI Create makes a "generation complete" message pointless
+  useEffect(() => {
+    dismissGenerationReady();
+  }, []);
+
+  // After Reset form or Reuse settings, continue from the style selector
+  useEffect(() => {
+    if (styleFocusRequest) styleButtonRef.current?.focus();
+  }, [styleFocusRequest]);
 
   const handleTabChange = (key: string) => {
     if ((key === 'history' && !showHistory) || (key === 'editor' && showHistory)) {
@@ -159,12 +176,13 @@ const MobileAiGenerate = memo(() => {
         <div className={styles.section}>
           <div className={styles['section-header']}>
             <h3 className={styles['section-title']}>{t.style.choose}</h3>
-            <Button className={styles['reset-button']} icon={<ReloadOutlined />} onClick={resetForm} type="text" />
+            <ResetFormButton className={styles['reset-button']} />
           </div>
           <Button
             block
             className={styles['style-selection-button']}
             onClick={() => setActiveSelector('style')}
+            ref={styleButtonRef}
             size="large"
           >
             {style.previewImage && (
@@ -175,6 +193,7 @@ const MobileAiGenerate = memo(() => {
               <RightOutlined />
             </div>
           </Button>
+          <ReferenceNotice />
         </div>
 
         {/* Input Fields */}
@@ -268,6 +287,8 @@ const MobileAiGenerate = memo(() => {
           />
         )}
       </FloatingPanel>
+
+      {referenceConfirmHolder}
 
       {/* Popups */}
       <Popup

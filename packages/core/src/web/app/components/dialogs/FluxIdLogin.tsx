@@ -22,12 +22,17 @@ import storage from '@core/implementations/storage';
 import styles from './FluxIdLogin.module.scss';
 import FluxPlusModal from './FluxPlusModal';
 
+const contextId = 'flux-id-login-context';
+const benefitsId = 'flux-id-login-benefits';
+
 interface Props {
+  /** What needs the account (e.g. an AI tool); shown under the title and read as the dialog's description */
+  context?: string;
   onClose: () => void;
   silent: boolean;
 }
 
-const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
+const FluxIdLogin = ({ context, onClose, silent }: Props): React.JSX.Element => {
   const {
     flux_id_login: lang,
     topbar: { menu: tMenu },
@@ -45,6 +50,10 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
       fluxIDEvents.off('DISMISS_FLUX_LOGIN', onClose);
     };
   }, [onClose]);
+
+  // antd's Modal has no prop for aria-describedby on its dialog element, so set it from here
+  const describeDialog = (el: HTMLParagraphElement | null) =>
+    el?.closest('[role="dialog"]')?.setAttribute('aria-describedby', `${contextId} ${benefitsId}`);
 
   const renderOAuthContent = () => (
     <div className={styles.oauth}>
@@ -100,7 +109,14 @@ const FluxIdLogin = ({ onClose, silent }: Props): React.JSX.Element => {
     <FluxPlusModal className={styles['flux-login']} hideMobileBanner onClose={onClose}>
       <>
         <h2 className={styles.title}>{tMenu.login_or_register}</h2>
-        <p className={styles.benefits}>{lang.benefits}</p>
+        {context && (
+          <p className={classNames(styles.benefits, styles.context)} id={contextId} ref={describeDialog}>
+            {context}
+          </p>
+        )}
+        <p className={styles.benefits} id={context ? benefitsId : undefined}>
+          {lang.benefits}
+        </p>
         {renderOAuthContent()}
         <Divider>{lang.or}</Divider>
         <Form className={styles['login-inputs']}>

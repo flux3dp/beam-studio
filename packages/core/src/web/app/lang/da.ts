@@ -129,6 +129,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Historik',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Nulstil alt',
         title: 'AI-skabelse',
       },
@@ -157,7 +159,9 @@ const lang: ILang = {
       results: {
         download: 'Download',
         import: 'Importer',
+        ready: 'AI generation complete.',
         title: 'Resultater',
+        view_results: 'View results',
       },
       retry: 'Prøv igen',
       style: {
@@ -176,8 +180,16 @@ const lang: ILang = {
         from_history: 'Fra historik',
         images: 'Upload billeder',
         max_images_error: 'Maksimalt %s billeder tilladt',
+        no_reference_style: 'No available style accepts reference images.',
+        read_failed: "Couldn't read the selected image.",
+        reference_image: 'Reference image %s',
+        reference_limit: 'You already have %s reference images. Remove one, then try again.',
+        remove_reference: 'Remove reference image %s',
         selected: '%s / %s valgt',
         supported_formats: 'JPEG, PNG, WebP • Maks %s',
+        switch_and_add: 'Switch and add image',
+        switch_style_description: "The current style doesn't accept reference images. Switching clears fields that the new style doesn't use.",
+        switch_style_title: 'Switch to %s to add this image?',
       },
       validation: {
         description_or_image_required: 'Angiv venligst en beskrivelse eller upload mindst ét billede',
@@ -957,6 +969,7 @@ const lang: ILang = {
           trace_mobile: 'Trace (replace image)',
           ungrouping: 'Skiller gruppe ad...',
           uploading_font_to_machine: 'Uploader skrift til maskinen...',
+          use_in_ai_create: 'Use in AI Create',
           wait_for_parsing_font: 'Fortolker tekst... Vent venligst',
           weld_text: 'Svejs tekst',
         },
@@ -1689,6 +1702,7 @@ const lang: ILang = {
     water_tank_note: 'Ikke nødvendigt ved første brug af beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Log ind for at få sky-lager, AI-kreditter og Design Market-filer. Du kan skære og gravere uden en konto.',
     connection_fail: '#847 Kunne ikke oprette forbindelse til FLUX medlemsservice.',
     continue_with_facebook: 'Fortsæt med Facebook',
