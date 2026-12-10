@@ -11,6 +11,10 @@
 }
 
 .layername {
+  // stays in view while the parameters scroll, so the user always sees which layer they edit
+  position: sticky;
+  top: 0;
+  z-index: 1;
   line-height: 20px;
   padding: 10px 15px;
   background: #f2f2f2;
