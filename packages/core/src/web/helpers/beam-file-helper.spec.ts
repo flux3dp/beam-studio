@@ -37,6 +37,7 @@ import { Buffer } from 'buffer';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { encodePointCloud } from '@core/app/svgedit/stl/pointCloud';
 
+import { isCapturePaused } from '@core/helpers/browserCopies/signals';
 import beamFileHelper from './beam-file-helper';
 
 const readVInt = (buffer: Buffer, start: number): { offset: number; value: number } => {
@@ -262,5 +263,39 @@ describe('beam-file-helper generateSvgOnlyBeamBuffer', () => {
 
     expect(mockImportBvgString).toHaveBeenCalledTimes(1);
     expect(mockImportBvgString.mock.calls[0][0]).toBe(svgString);
+  });
+});
+
+describe('beam-file-helper readBeam result', () => {
+  const svgString = '<svg id="svgcontent"></svg>';
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = svgString;
+  });
+
+  test('resolves true once the whole scene is applied, with web draft capture paused meanwhile', async () => {
+    let isPausedDuringLoad = false;
+
+    mockImportBvgString.mockImplementation(async () => {
+      isPausedDuringLoad = isCapturePaused();
+
+      return true;
+    });
+
+    await expect(
+      beamFileHelper.readBeam(new File([beamFileHelper.generateSvgOnlyBeamBuffer(svgString)], 'card.beam')),
+    ).resolves.toBe(true);
+    expect(isPausedDuringLoad).toBe(true);
+    expect(isCapturePaused()).toBe(false);
+  });
+
+  test('resolves false when the SVG content could not be loaded', async () => {
+    mockImportBvgString.mockResolvedValue(false);
+
+    await expect(
+      beamFileHelper.readBeam(new File([beamFileHelper.generateSvgOnlyBeamBuffer(svgString)], 'card.beam')),
+    ).resolves.toBe(false);
+    expect(isCapturePaused()).toBe(false);
   });
 });

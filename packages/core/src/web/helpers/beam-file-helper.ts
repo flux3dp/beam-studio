@@ -148,6 +148,7 @@ import { createPointCloudGeometry, decodePointCloud } from '@core/app/svgedit/st
 import { syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { parseStlTransform } from '@core/app/svgedit/stl/transformAttr';
 import workareaManager from '@core/app/svgedit/workarea';
+import { pauseCapture } from '@core/helpers/browserCopies/signals';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
 import { hasVariableText } from '@core/helpers/variableText';
 import type { CurveEngraving } from '@core/interfaces/ICurveEngraving';
@@ -623,6 +624,8 @@ const readBlocks = async (
   command?: IBatchCommand,
   stlObjects: StlObject[] = [],
   pointCloudObjects: StlObject[] = [],
+  // filled in by the SVG content block: whether the scene reached the canvas
+  result: { isSvgApplied: boolean } = { isSvgApplied: false },
 ) => {
   if (offset >= buf.length) {
     console.warn('offset exceed buffer length');
@@ -649,7 +652,7 @@ const readBlocks = async (
 
     const svgString = buf.toString('utf-8', currentOffset, currentOffset + value);
 
-    await importBvgString(svgString, { parentCmd: command });
+    result.isSvgApplied = await importBvgString(svgString, { parentCmd: command });
     currentOffset += value;
   } else if (blockType === 2) {
     // image source
@@ -732,7 +735,22 @@ const readBlocks = async (
   return currentOffset;
 };
 
-const readBeam = async (file: File): Promise<void> => {
+/**
+ * Load a .beam into the editor as one undoable step. Resolves true once the whole scene (SVG and
+ * every extension block) is applied, false when its SVG content could not be loaded; a malformed
+ * file still throws, as before. Web draft checkpoints are paused while it runs.
+ */
+const readBeam = async (file: File): Promise<boolean> => {
+  const resumeCapture = pauseCapture();
+
+  try {
+    return await readBeamContent(file);
+  } finally {
+    resumeCapture();
+  }
+};
+
+const readBeamContent = async (file: File): Promise<boolean> => {
   const data = await new Promise<ArrayBuffer>((resolve) => {
     const fr = new FileReader();
 
@@ -766,9 +784,10 @@ const readBeam = async (file: File): Promise<void> => {
   const command = new history.BatchCommand('Load Beam File');
   const stlObjects: StlObject[] = [];
   const pointCloudObjects: StlObject[] = [];
+  const result = { isSvgApplied: false };
 
   while (offset > 0) {
-    offset = await readBlocks(buf, offset, command, stlObjects, pointCloudObjects);
+    offset = await readBlocks(buf, offset, command, stlObjects, pointCloudObjects, result);
   }
 
   const photoObjects = readPhotoPlaneObjects();
@@ -786,6 +805,8 @@ const readBeam = async (file: File): Promise<void> => {
 
   undoManager.addCommandToHistory(command);
   Progress.popById('loading_image');
+
+  return result.isSvgApplied;
 };
 
 const readBeamFileInfo = async (

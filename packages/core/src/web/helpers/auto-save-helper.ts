@@ -6,6 +6,7 @@ import tabController from '@core/app/actions/tabController';
 import { SettingCategory, showSettingsModal } from '@core/app/components/settings';
 import { getStorage, setStorage, useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { notifyDirtyChange } from '@core/helpers/browserCopies/signals';
 import { generateBeamBuffer } from '@core/helpers/file/export';
 import { isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
@@ -164,7 +165,10 @@ const stopAutoSave = (): void => {
 };
 
 const toggleAutoSave = (start = false): void => {
+  // the web has no disk backups: the dirty change goes to the browser-copy draft writer instead
   if (isWeb()) {
+    notifyDirtyChange(start);
+
     return;
   }
 

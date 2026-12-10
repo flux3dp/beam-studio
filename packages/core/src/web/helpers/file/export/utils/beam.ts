@@ -84,7 +84,11 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
   return blob.arrayBuffer();
 };
 
-export const generateBeamBuffer = async (): Promise<Buffer> =>
+/**
+ * @param options.thumbnail false leaves the preview block out (the web draft checkpoints, which run
+ * every few seconds of editing and are never listed with a preview); the file is otherwise the same
+ */
+export const generateBeamBuffer = async ({ thumbnail = true }: { thumbnail?: boolean } = {}): Promise<Buffer> =>
   pipe(
     {
       depthSource: getDepthSources(),
@@ -93,7 +97,7 @@ export const generateBeamBuffer = async (): Promise<Buffer> =>
       // inner engraving only: the meshes the `data-stl` placeholder rects in svgString stand for
       stlSource: getStlSources(),
       svgString: svgCanvas.getSvgString(),
-      thumbnail: (await generateBeamThumbnail()) || undefined,
+      thumbnail: (thumbnail && (await generateBeamThumbnail())) || undefined,
     },
     ({ depthSource, imageSource, pointCloudSource, stlSource, svgString, thumbnail }) =>
       beamFileHelper.generateBeamBuffer(svgString, imageSource, thumbnail, stlSource, pointCloudSource, depthSource),

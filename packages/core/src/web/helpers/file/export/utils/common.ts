@@ -3,6 +3,7 @@ import { sprintf } from 'sprintf-js';
 import Alert from '@core/app/actions/alert-caller';
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { markDiscardIntent } from '@core/helpers/browserCopies/signals';
 import i18n from '@core/helpers/i18n';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import communicator from '@core/implementations/communicator';
@@ -39,7 +40,15 @@ export const toggleUnsavedChangedDialog = async (): Promise<boolean> =>
       Alert.popById('unsaved_change_dialog');
       Alert.popUp({
         buttons: [
-          { isLeft: true, label: lang.alert.dont_save, onClick: () => resolve(true) },
+          {
+            isLeft: true,
+            label: lang.alert.dont_save,
+            onClick: () => {
+              // a replacement that completes now retires the web draft of the work left unsaved
+              markDiscardIntent();
+              resolve(true);
+            },
+          },
           // A cancelled or failed save answers false, so the caller stays where it is
           {
             autoFocus: true,

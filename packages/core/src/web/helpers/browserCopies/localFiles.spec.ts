@@ -1,0 +1,223 @@
+let mockUuid = 0;
+
+jest.mock('uuid', () => ({ v4: () => `uuid-${(mockUuid += 1)}` }));
+jest.mock('@core/helpers/is-web', () => () => true);
+jest.mock('@core/app/svgedit/currentFileManager', () => ({ getName: () => null, isCloudFile: false }));
+
+const mockGenerateBeamBuffer = jest.fn();
+
+jest.mock('@core/helpers/file/export/utils/beam', () => ({
+  generateBeamBuffer: (...args: unknown[]) => mockGenerateBeamBuffer(...args),
+}));
+
+const mockReadBeamFileInfo = jest.fn();
+
+jest.mock('@core/helpers/beam-file-helper', () => ({
+  readBeamFileInfo: (...args: unknown[]) => mockReadBeamFileInfo(...args),
+}));
+
+import { useDocumentStore } from '@core/app/stores/documentStore';
+
+import { readBlobBytes } from './bytes';
+import { getWriterSnapshot, initDraftWriter, resetDraftWriterForTesting } from './draftWriter';
+import { recordLocalOpen, recordLocalSave, retireAfterCloudSave } from './localFiles';
+import { createMemoryBackend } from './memoryBackend';
+import type { MemoryBackend } from './memoryBackend';
+import { chooseRetention, loadBrowserCopies, setBackendForTesting } from './service';
+import { notifyDirtyChange, notifyDocumentReplaced } from './signals';
+import { useBrowserCopiesStore } from './store';
+
+const beam = (...rest: number[]) => new Uint8Array([66, 101, 97, 109, 2, ...rest]);
+
+describe('browser copies of local files', () => {
+  let backend: MemoryBackend;
+
+  const state = () => useBrowserCopiesStore.getState();
+
+  const writeDraft = async () => {
+    notifyDirtyChange(true);
+    await jest.advanceTimersByTimeAsync(2000);
+    await loadBrowserCopies();
+  };
+
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    mockUuid = 0;
+    mockGenerateBeamBuffer.mockResolvedValue(Buffer.from(beam(9, 9)));
+    mockReadBeamFileInfo.mockResolvedValue({ thumbnail: 'data:image/png;base64,AA', workarea: 'fbm1' });
+    useDocumentStore.setState({ workarea: 'ado1' });
+    backend = createMemoryBackend();
+    setBackendForTesting(backend);
+    resetDraftWriterForTesting();
+    initDraftWriter();
+    await loadBrowserCopies();
+  });
+
+  afterEach(() => {
+    resetDraftWriterForTesting();
+    jest.useRealTimers();
+  });
+
+  describe('recordLocalOpen', () => {
+    it('keeps a completed .beam open as a recent copy of the file itself', async () => {
+      await chooseRetention('keep');
+
+      const file = new File([beam(1)], 'Tags.beam');
+
+      await recordLocalOpen({ file, isBvg: false, name: 'Tags' });
+
+      expect(state().recents).toEqual([
+        expect.objectContaining({ byteCount: 6, name: 'Tags', revision: 1, workarea: 'ado1' }),
+      ]);
+      expect(state().recents[0].thumbnailBytes).toBeGreaterThan(0);
+      expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+      // this document is now that recent: a later save updates it
+      expect(getWriterSnapshot()).toMatchObject({ recentBaseRevision: 1, recentId: state().recents[0].id });
+    });
+
+    it('normalizes a .bvg into a complete .beam after the import', async () => {
+      await chooseRetention('keep');
+      await recordLocalOpen({ file: new File(['<svg/>'], 'Tags.bvg'), isBvg: true, name: 'Tags' });
+
+      expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
+      expect(state().recents).toEqual([expect.objectContaining({ byteCount: 7 })]);
+    });
+
+    it('two same-named files opened one after the other are two rows', async () => {
+      await chooseRetention('keep');
+      await recordLocalOpen({ file: new File([beam(1)], 'Tags.beam'), isBvg: false, name: 'Tags' });
+      notifyDocumentReplaced();
+      await recordLocalOpen({ file: new File([beam(2, 2)], 'Tags.beam'), isBvg: false, name: 'Tags' });
+
+      expect(
+        state()
+          .recents.map(({ byteCount }) => byteCount)
+          .sort(),
+      ).toEqual([6, 7]);
+    });
+
+    it('persists nothing before the choice, then keeps the opened file if the user opts in', async () => {
+      await recordLocalOpen({ file: new File([beam(1)], 'Tags.beam'), isBvg: false, name: 'Tags' });
+
+      expect(backend.tables().payloads.size).toBe(0);
+      expect(state().askRetention).toBe(true);
+
+      await chooseRetention('keep');
+      await jest.advanceTimersByTimeAsync(0);
+      await loadBrowserCopies();
+
+      expect(state().recents).toEqual([expect.objectContaining({ name: 'Tags' })]);
+    });
+
+    it('keeps nothing when skipped, when not a native scene, or when another document took over meanwhile', async () => {
+      await chooseRetention('skip');
+      await recordLocalOpen({ file: new File([beam(1)], 'Tags.beam'), isBvg: false, name: 'Tags' });
+
+      await chooseRetention('keep');
+      await recordLocalOpen({ file: new File(['not a beam'], 'Broken.beam'), isBvg: false, name: 'Broken' });
+
+      let release: (value: Buffer) => void = () => {};
+
+      mockGenerateBeamBuffer.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+
+      const opening = recordLocalOpen({ file: new File(['<svg/>'], 'Late.bvg'), isBvg: true, name: 'Late' });
+
+      notifyDocumentReplaced();
+      release(Buffer.from(beam(1)));
+      await opening;
+
+      expect(state().recents).toEqual([]);
+    });
+  });
+
+  describe('recordLocalSave', () => {
+    it('an untitled first save creates a recent and retires the draft it covers in one step', async () => {
+      await chooseRetention('keep');
+      await writeDraft();
+      expect(state().drafts).toHaveLength(1);
+
+      await recordLocalSave({ blob: new Blob([beam(3)]), isRenamed: false, name: 'Coaster', revision: 1 });
+
+      expect(state().drafts).toEqual([]);
+      expect(state().recents).toEqual([expect.objectContaining({ name: 'Coaster', revision: 1 })]);
+      expect(state().writeState).toBe('idle');
+    });
+
+    it('the next save replaces that recent’s content; Save As under a new name forks it', async () => {
+      await chooseRetention('keep');
+      await recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Coaster', revision: 0 });
+
+      const [first] = state().recents;
+
+      await recordLocalSave({ blob: new Blob([beam(2, 2)]), isRenamed: false, name: 'Coaster', revision: 0 });
+      expect(state().recents).toEqual([expect.objectContaining({ byteCount: 7, id: first.id, revision: 2 })]);
+
+      await recordLocalSave({ blob: new Blob([beam(3, 3, 3)]), isRenamed: true, name: 'Coaster v2', revision: 0 });
+
+      const old = state().recents.find(({ id }) => id === first.id)!;
+
+      expect(state().recents).toHaveLength(2);
+      expect(old).toMatchObject({ byteCount: 7, name: 'Coaster' });
+
+      // the old row still opens its old content
+      const payload = backend.tables().payloads.get(`recent:${first.id}`) as { blob: Blob };
+
+      expect(await readBlobBytes(payload.blob)).toEqual(beam(2, 2));
+    });
+
+    it('a revision edited after the handoff keeps its draft', async () => {
+      await chooseRetention('keep');
+      await writeDraft();
+      await writeDraft();
+      expect(state().drafts[0].revision).toBe(2);
+
+      await recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Coaster', revision: 1 });
+
+      expect(state().drafts).toHaveLength(1);
+      expect(state().recents).toHaveLength(1);
+    });
+
+    it('never throws: a full store leaves the draft and the Save as they were', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      await chooseRetention('keep');
+      await writeDraft();
+      backend.failNextWrite(new DOMException('full', 'QuotaExceededError'));
+
+      await expect(
+        recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Coaster', revision: 1 }),
+      ).resolves.toBeUndefined();
+      expect(state().drafts).toHaveLength(1);
+    });
+
+    it('waits for the first read of the copies when a save comes right after the page opened', async () => {
+      await chooseRetention('keep');
+      useBrowserCopiesStore.setState({ status: 'idle' });
+
+      await recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Early', revision: 0 });
+
+      expect(state()).toMatchObject({ recents: [expect.objectContaining({ name: 'Early' })], status: 'ready' });
+    });
+
+    it('keeps nothing when the copies are off', async () => {
+      await chooseRetention('skip');
+      await recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Coaster', revision: 1 });
+
+      expect(backend.tables().payloads.size).toBe(0);
+    });
+  });
+
+  it('a successful cloud upload retires the local draft and stops drafting it', async () => {
+    await chooseRetention('keep');
+    await recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Coaster', revision: 0 });
+    await writeDraft();
+    expect(state().drafts).toHaveLength(1);
+
+    await retireAfterCloudSave();
+
+    expect(state().drafts).toEqual([]);
+    // earlier local recents stay manageable
+    expect(state().recents).toHaveLength(1);
+    expect(getWriterSnapshot().draftId).toBeNull();
+  });
+});

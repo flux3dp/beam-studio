@@ -1,3 +1,4 @@
+import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 import type { IFile } from '@core/interfaces/IMyCloud';
 
 import currentFileManager from './currentFileManager';
@@ -65,6 +66,22 @@ describe('test currentFileManager', () => {
     expect(currentFileManager.getPath()).toBe(null);
     expect(currentFileManager.isCloudFile).toBe(false);
     expect(mockUpdateTitle).toHaveBeenCalledTimes(2);
+  });
+
+  test('a cleared or cloud-replaced document is a new document generation for the web drafts', () => {
+    const generation = getDocumentGeneration();
+
+    currentFileManager.clear();
+    expect(getDocumentGeneration()).toBe(generation + 1);
+
+    currentFileManager.setCloudFile({ name: 'cloud', uuid: 'uuid' } as IFile);
+    expect(getDocumentGeneration()).toBe(generation + 2);
+
+    // naming, saving and binding a cloud uuid keep the same document
+    currentFileManager.setFileName('named');
+    currentFileManager.setCloudUUID('uuid-2');
+    currentFileManager.setHasUnsavedChanges(true);
+    expect(getDocumentGeneration()).toBe(generation + 2);
   });
 
   test('setHasUnsavedChanges', () => {

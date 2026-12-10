@@ -10,6 +10,7 @@ import currentFileManager from '@core/app/svgedit/currentFileManager';
 import selectionManager from '@core/app/svgedit/selection';
 import type { ResponseWithError } from '@core/helpers/api/flux-id';
 import { axiosFluxId, getCurrentUser, getDefaultHeader } from '@core/helpers/api/flux-id';
+import { retireAfterCloudSave } from '@core/helpers/browserCopies/localFiles';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -119,6 +120,9 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
       }
 
       currentFileManager.setHasUnsavedChanges(false, false);
+
+      // a local document now lives in My Cloud: its web draft retires only after the server said yes
+      if (!uuid) retireAfterCloudSave().catch((error) => console.warn('Failed to retire the draft', error));
 
       return true;
     }

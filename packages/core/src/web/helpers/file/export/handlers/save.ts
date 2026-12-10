@@ -6,6 +6,8 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import selectionManager from '@core/app/svgedit/selection';
+import { getWriterRevision } from '@core/helpers/browserCopies/draftWriter';
+import { recordLocalSave } from '@core/helpers/browserCopies/localFiles';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
@@ -40,18 +42,19 @@ const WEB_SAVE_ID = 'web-save';
 
 /**
  * Hand a copy of the scene to the browser as `${stem}.beam`. Only a failure up to the handoff is
- * visible here; the browser owns the download from then on.
+ * visible here; the browser owns the download from then on. Resolves the handed-off bytes, or null.
  */
-const downloadSceneCopy = async (stem: string): Promise<boolean> => {
+const downloadSceneCopy = async (stem: string): Promise<Blob | null> => {
   const { lang } = i18n;
   const fileName = `${stem}.beam`;
+  let blob: Blob;
 
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
   await Progress.openNonstopProgress({ id: WEB_SAVE_ID });
 
   try {
-    const blob = await getBeamBlob();
+    blob = await getBeamBlob();
 
     await dialog.writeFileDialog(() => blob, lang.topmenu.file.save_scene, fileName, [
       { extensions: ['beam'], name: lang.topmenu.file.scene_files },
@@ -64,7 +67,7 @@ const downloadSceneCopy = async (stem: string): Promise<boolean> => {
       level: MessageLevel.ERROR,
     });
 
-    return false;
+    return null;
   } finally {
     Progress.popById(WEB_SAVE_ID);
   }
@@ -76,12 +79,13 @@ const downloadSceneCopy = async (stem: string): Promise<boolean> => {
     level: MessageLevel.INFO,
   });
 
-  return true;
+  return blob;
 };
 
 const saveOnWeb = async ({ askName, title }: { askName: boolean; title: string }): Promise<boolean> => {
   const isCloudDocument = currentFileManager.isCloudFile;
-  let stem = currentFileManager.getName() ?? '';
+  const previousStem = currentFileManager.getName();
+  let stem = previousStem ?? '';
 
   if (askName || !stem) {
     const name = await dialogCaller.promptSceneDownloadName(title);
@@ -91,13 +95,24 @@ const saveOnWeb = async ({ askName, title }: { askName: boolean; title: string }
     stem = name;
   }
 
-  if (!(await downloadSceneCopy(stem))) return false;
+  // the revision being handed off; edits made after it keep their draft
+  const handoffRevision = getWriterRevision();
+  const blob = await downloadSceneCopy(stem);
+
+  if (!blob) return false;
 
   // A local copy of a cloud file leaves the cloud title, link and owed edits as they are
   if (!isCloudDocument) {
     currentFileManager.setFileName(stem);
     currentFileManager.setHasConfirmedLocalName(true);
     currentFileManager.setHasUnsavedChanges(false, false);
+    // the browser copy of this download; it never decides whether the Save succeeded
+    recordLocalSave({
+      blob,
+      isRenamed: askName && previousStem !== null && previousStem !== stem,
+      name: stem,
+      revision: handoffRevision,
+    }).catch((error) => console.warn('Failed to keep a browser copy of the saved file', error));
   }
 
   return true;

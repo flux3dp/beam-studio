@@ -18,6 +18,12 @@ const mockSaveFile = jest.fn();
 jest.mock('../handlers/save', () => ({ saveFile: () => mockSaveFile() }));
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ switchImageSymbolForAll: jest.fn() }));
 
+import {
+  cancelDiscardIntent,
+  notifyDocumentReplaced,
+  subscribeDocumentSignals,
+} from '@core/helpers/browserCopies/signals';
+
 import { toggleUnsavedChangedDialog } from './common';
 
 describe('toggleUnsavedChangedDialog', () => {
@@ -94,5 +100,26 @@ describe('toggleUnsavedChangedDialog', () => {
     mockPopUp.mockClear();
     await expect(answer('Cancel')).resolves.toBe(false);
     expect(mockSaveFile).not.toHaveBeenCalled();
+  });
+
+  it("lets only Don't Save retire the web draft of the replaced document", async () => {
+    const replaced: unknown[] = [];
+
+    // an earlier test's Don't Save
+    cancelDiscardIntent();
+
+    const off = subscribeDocumentSignals((signal) => signal.type === 'replaced' && replaced.push(signal));
+
+    await answer('Cancel');
+    notifyDocumentReplaced();
+    mockPopUp.mockClear();
+    await answer("Don't Save");
+    notifyDocumentReplaced();
+    off();
+
+    expect(replaced).toEqual([
+      { discarded: false, type: 'replaced' },
+      { discarded: true, type: 'replaced' },
+    ]);
   });
 });

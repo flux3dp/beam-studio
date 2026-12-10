@@ -49,6 +49,12 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     }),
 }));
 
+const mockRetireAfterCloudSave = jest.fn().mockResolvedValue(undefined);
+
+jest.mock('@core/helpers/browserCopies/localFiles', () => ({
+  retireAfterCloudSave: () => mockRetireAfterCloudSave(),
+}));
+
 const mockGenerateBeamBuffer = jest.fn();
 
 jest.mock('../utils/beam', () => ({
@@ -121,6 +127,8 @@ describe('saveToCloud', () => {
     expect(mockSetCloudUUID).not.toHaveBeenCalled();
     expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(false, false);
     expect(result).toBe(true);
+    // already a cloud document: it never had a web draft
+    expect(mockRetireAfterCloudSave).not.toHaveBeenCalled();
   });
 
   test('save without uuid asks for a name and POSTs a new file (save-as)', async () => {
@@ -147,6 +155,11 @@ describe('saveToCloud', () => {
     expect(mockSetCloudUUID).toHaveBeenCalledWith('uuid-new');
     expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(false, false);
     expect(result).toBe(true);
+    // the local document's web draft retires only after the server accepted it
+    expect(mockRetireAfterCloudSave).toHaveBeenCalledTimes(1);
+    expect(mockSetCloudUUID.mock.invocationCallOrder[0]).toBeLessThan(
+      mockRetireAfterCloudSave.mock.invocationCallOrder[0],
+    );
   });
 
   test('cancelling the save-as name dialog aborts without a request', async () => {
@@ -161,6 +174,7 @@ describe('saveToCloud', () => {
     // Naming comes first, so a cancelled name never opens the progress
     expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
     expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+    expect(mockRetireAfterCloudSave).not.toHaveBeenCalled();
   });
 
   test('a new cloud file is named before the progress opens', async () => {
@@ -192,6 +206,8 @@ describe('saveToCloud', () => {
     expect(mockPopUpError).toHaveBeenCalledWith({ message: langEn.my_cloud.save_file.storage_limit_exceeded });
     expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
     expect(result).toBe(false);
+    // a denied upload leaves the draft
+    expect(mockRetireAfterCloudSave).not.toHaveBeenCalled();
     expect(mockPopById).toHaveBeenCalledWith('upload-cloud-file');
   });
 
