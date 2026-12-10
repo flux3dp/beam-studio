@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .input {
   position: relative;
 
@@ -27,5 +29,5 @@
   right: 0;
   top: calc(50% - 6px);
   font-size: 12px;
-  color: #bbbbbb;
+  color: variables.$tertiary-gray;
 }

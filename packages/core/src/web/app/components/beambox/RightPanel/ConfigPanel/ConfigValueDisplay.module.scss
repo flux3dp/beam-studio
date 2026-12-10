@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .value {
   float: right;
   line-height: 32px;
@@ -19,7 +21,7 @@
 
   :global(.ant-input-number-suffix) {
     font-size: 9px;
-    color: #bbbbbb;
+    color: variables.$tertiary-gray;
   }
 
   .unit {
