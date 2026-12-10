@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 
 import type { AnnotatedWorkareaModel } from '@core/app/constants/workarea-constants';
 import { useInitializeMachineStore } from '@core/app/pages/InitializeMachine/store';
@@ -11,29 +11,10 @@ import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
 import SetupPageLayout from './Components/SetupPageLayout';
+import { laserModelItems, promarkModelItems } from './modelItems';
 import styles from './SelectMachineModel.module.scss';
 import { isFirstRun } from './utils/exitSetup';
-
-type ModelItem = {
-  imageSrc: string;
-  label: string;
-  model: AnnotatedWorkareaModel;
-};
-
-const laserModels: ModelItem[] = [
-  { imageSrc: 'core-img/init-panel/ador-real.png', label: 'Ador', model: 'ado1' },
-  { imageSrc: 'core-img/init-panel/beamo-real.webp', label: 'beamo', model: 'fbm1' },
-  { imageSrc: 'core-img/init-panel/beamo2-real.webp', label: 'beamo II', model: 'fbm2' },
-  { imageSrc: 'core-img/init-panel/beambox-pro-real.png', label: 'Beambox (Pro)', model: 'fbb1p' },
-  { imageSrc: 'core-img/init-panel/beambox-2-real.png', label: 'Beambox II', model: 'fbb2' },
-  { imageSrc: 'core-img/init-panel/hexa-real.webp', label: 'HEXA', model: 'fhexa1' },
-  { imageSrc: 'core-img/init-panel/hexa-rf-real.webp', label: 'HEXA RF', model: 'fhx2rf' },
-];
-
-const promarkModels: ModelItem[] = [
-  { imageSrc: 'core-img/init-panel/promark-real.png', label: 'Promark', model: 'fpm1' },
-  { imageSrc: 'core-img/init-panel/promark-safe-real.png', label: 'Promark (Safe+)', model: 'fpm1_safe' },
-];
+import { clearSetupProgress } from './utils/setupProgress';
 
 /**
  * One flat list of machines. The model picked here only chooses which guide to show; the settings are
@@ -42,7 +23,13 @@ const promarkModels: ModelItem[] = [
 const SelectMachineModel = (): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.initialize;
-  const modelList = useMemo(() => (!isMobile() && checkFpm1() ? [...laserModels, ...promarkModels] : laserModels), []);
+  const modelList = useMemo(
+    () => (!isMobile() && checkFpm1() ? [...laserModelItems, ...promarkModelItems] : laserModelItems),
+    [],
+  );
+
+  // Back at the picker the setup starts afresh: the first-run Home page stops offering to continue it
+  useEffect(() => clearSetupProgress(), []);
 
   const handleSelect = (model: AnnotatedWorkareaModel) => {
     const { annotation, workarea } = decodeWorkareaAnnotation(model);

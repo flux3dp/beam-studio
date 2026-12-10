@@ -12,6 +12,7 @@ import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
 import { openCollapseWithSpace } from './utils/collapseKeys';
 import { backToConnectionTypes } from './utils/navigation';
+import { useSaveSetupProgress } from './utils/setupProgress';
 
 const ConnectWiFi = (): React.JSX.Element => {
   const lang = useI18n().initialize;
@@ -21,6 +22,8 @@ const ConnectWiFi = (): React.JSX.Element => {
 
     return [model, adorModels.has(model), nxModels.has(model)];
   }, [searchParams]);
+
+  useSaveSetupProgress(model, `#/initialize/connect/connect-wi-fi?${new URLSearchParams({ model })}`, 'wifi');
 
   const imageSrc = useMemo(() => {
     if (isAdor) {

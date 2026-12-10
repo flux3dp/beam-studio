@@ -12,6 +12,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './SelectConnectionType.module.scss';
+import { useSaveSetupProgress } from './utils/setupProgress';
 
 type ConnectionType = 'ether2ether' | 'usb' | 'wifi' | 'wired';
 
@@ -32,6 +33,11 @@ const SelectConnectionType = (): React.JSX.Element => {
   useEffect(() => {
     if (!isKnownModel) window.location.replace(hashMap.machineSetup);
   }, [isKnownModel]);
+
+  useSaveSetupProgress(
+    model,
+    `#/initialize/connect/select-connection-type?${new URLSearchParams({ model: model ?? '' })}`,
+  );
 
   const handleBack = () => {
     window.location.hash = hashMap.machineSetup;

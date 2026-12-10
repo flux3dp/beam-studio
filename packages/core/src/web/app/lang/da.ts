@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Har du problemer?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Udforsk uden maskine',
       get_started: 'Kom i gang',
       language: 'Sprog',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Start forfra',
       subtitle: 'Lad os forbinde din maskine. Det tager cirka 2 minutter.',
     },
   },

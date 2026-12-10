@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Onko ongelmia?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Tutustu ilman laitetta',
       get_started: 'Aloita',
       language: 'Kieli',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Aloita alusta',
       subtitle: 'Yhdistetään laitteesi. Se vie noin 2 minuuttia.',
     },
   },

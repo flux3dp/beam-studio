@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import storage from '@core/implementations/storage';
+
 import i18n from '@core/helpers/i18n';
 
 import ConnectWifi from './ConnectWiFi';
@@ -25,6 +27,7 @@ jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
 describe('test ConnectWiFi', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    storage.clearAll();
     window.location.hash = '';
   });
 
@@ -98,6 +101,25 @@ describe('test ConnectWiFi', () => {
 
       expect(container).toBeTruthy();
       // Component should still render with fallback
+    });
+  });
+
+  describe('setup progress', () => {
+    test('remembers this page on first run so setup can be continued', () => {
+      render(<ConnectWifi />);
+
+      expect(storage.get('setup-last-route')).toEqual({
+        connection: 'wifi',
+        model: 'ado1',
+        route: '#/initialize/connect/connect-wi-fi?model=ado1',
+      });
+    });
+
+    test('remembers nothing when setup was opened from the menu', () => {
+      storage.set('printer-is-ready', true);
+      render(<ConnectWifi />);
+
+      expect(storage.get('setup-last-route')).toBeUndefined();
     });
   });
 });

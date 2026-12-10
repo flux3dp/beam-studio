@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: '遇到问题？',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: '先不连接机器，直接看看',
       get_started: '开始设置',
       language: '语言',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: '重新开始',
       subtitle: '先连接您的机器，大约需要 2 分钟。',
     },
   },

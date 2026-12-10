@@ -24,6 +24,8 @@ import SetupPageLayout from '../Components/SetupPageLayout';
 import UsbConnectionImage from '../Components/UsbConnectionImage';
 import styles from '../ConnectionPage.module.scss';
 import { backToGuide } from '../utils/navigation';
+import type { SetupConnection } from '../utils/setupProgress';
+import { useSaveSetupProgress } from '../utils/setupProgress';
 
 import AccountCard from './components/AccountCard';
 import DiscoveredMachines from './components/DiscoveredMachines';
@@ -31,6 +33,31 @@ import HelpCard from './components/HelpCard';
 import Hint from './components/Hint';
 import useNextButtonConfig from './components/useNextButtonConfig';
 import { useConnectionTest } from './hooks/useConnectionTest';
+
+const viaConnections: Partial<Record<string, SetupConnection>> = {
+  ethernet: 'ether2ether',
+  'wi-fi': 'wifi',
+  wired: 'wired',
+};
+
+/**
+ * Where setup resumes from this page: the page itself without the typed IP or any test state, or, over USB,
+ * the USB guide, so that resuming never starts a test.
+ */
+const getResumeRoute = (model: string, isUsb: boolean): string => {
+  if (isUsb) return `#/initialize/connect/connect-usb?${new URLSearchParams({ model })}`;
+
+  const urlParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
+  const resumeParams = new URLSearchParams();
+
+  ['model', 'via', 'wired'].forEach((key) => {
+    const value = urlParams.get(key);
+
+    if (value !== null) resumeParams.set(key, value);
+  });
+
+  return `#/initialize/connect/connect-machine-ip?${resumeParams}`;
+};
 
 const ConnectMachineIp = (): React.JSX.Element => {
   const lang = useI18n();
@@ -50,6 +77,10 @@ const ConnectMachineIp = (): React.JSX.Element => {
       via: urlParams.get('via'),
     };
   }, []);
+  const resumeRoute = useMemo(() => getResumeRoute(model, isUsb), [model, isUsb]);
+
+  useSaveSetupProgress(model, resumeRoute, isUsb ? 'usb' : viaConnections[via ?? '']);
+
   const { handleStartTest, handleStopTest, isPromark, onFinish, state } = useConnectionTest(
     model,
     isUsb,

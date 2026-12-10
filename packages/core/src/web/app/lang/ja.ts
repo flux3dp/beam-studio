@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'お困りですか？',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'マシンなしで試す',
       get_started: '開始する',
       language: '言語',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: '最初からやり直す',
       subtitle: 'まずはマシンを接続しましょう。約2分で完了します。',
     },
   },

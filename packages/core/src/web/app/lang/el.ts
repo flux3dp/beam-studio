@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Αντιμετωπίζετε πρόβλημα;',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Εξερεύνηση χωρίς μηχάνημα',
       get_started: 'Ξεκινήστε',
       language: 'Γλώσσα',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Έναρξη από την αρχή',
       subtitle: 'Ας συνδέσουμε το μηχάνημά σας. Διαρκεί περίπου 2 λεπτά.',
     },
   },

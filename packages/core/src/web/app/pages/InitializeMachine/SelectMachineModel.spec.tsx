@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import storage from '@core/implementations/storage';
 
 const mockExitSetup = jest.fn();
 const mockIsFirstRun = jest.fn();
@@ -48,6 +49,13 @@ describe('test SelectMachineModel', () => {
       'Promark',
       'Promark (Safe+)',
     ].forEach((name) => expect(getByText(name)).toBeInTheDocument());
+  });
+
+  test('should drop the offer to continue an earlier setup', () => {
+    storage.set('setup-last-route', { model: 'fbm2', route: '#/initialize/connect/connect-wi-fi?model=fbm2' });
+    render(<SelectMachineModel />);
+
+    expect(storage.get('setup-last-route')).toBeUndefined();
   });
 
   test('should go to the connection types of the picked machine', () => {

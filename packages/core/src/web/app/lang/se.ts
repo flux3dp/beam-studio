@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Har du problem?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Utforska utan maskin',
       get_started: 'Kom igång',
       language: 'Språk',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Börja om',
       subtitle: 'Nu ansluter vi din maskin. Det tar ungefär 2 minuter.',
     },
   },

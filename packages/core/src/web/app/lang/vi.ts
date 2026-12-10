@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Gặp sự cố?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Khám phá mà không cần máy',
       get_started: 'Bắt đầu',
       language: 'Ngôn ngữ',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Bắt đầu lại',
       subtitle: 'Hãy kết nối máy của bạn. Chỉ mất khoảng 2 phút.',
     },
   },

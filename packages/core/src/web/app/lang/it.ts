@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Hai problemi?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Esplora senza macchina',
       get_started: 'Inizia',
       language: 'Lingua',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Ricomincia',
       subtitle: 'Connettiamo la tua macchina. Ci vogliono circa 2 minuti.',
     },
   },

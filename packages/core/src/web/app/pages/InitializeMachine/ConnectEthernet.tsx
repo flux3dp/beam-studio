@@ -10,6 +10,7 @@ import EthernetImage from './Components/EthernetImage';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
 import { backToConnectionTypes } from './utils/navigation';
+import { useSaveSetupProgress } from './utils/setupProgress';
 
 const ConnectEthernet = (): React.JSX.Element => {
   const lang = useI18n().initialize;
@@ -20,6 +21,12 @@ const ConnectEthernet = (): React.JSX.Element => {
 
     return { model: urlParams.get('model')! };
   }, []);
+
+  useSaveSetupProgress(
+    model,
+    `#/initialize/connect/connect-ethernet?${new URLSearchParams({ model: model ?? '' })}`,
+    'ether2ether',
+  );
 
   const guideHref =
     getOS() === 'MacOS' ? lang.connect_ethernet.tutorial2_a_href_mac : lang.connect_ethernet.tutorial2_a_href_win;

@@ -1866,9 +1866,12 @@ export interface ILang {
     };
     troubleshooting: string;
     welcome: {
+      continue_setup: string;
       explore_without_machine: string;
       get_started: string;
       language: string;
+      resume_details: string;
+      start_over: string;
       subtitle: string;
     };
   };

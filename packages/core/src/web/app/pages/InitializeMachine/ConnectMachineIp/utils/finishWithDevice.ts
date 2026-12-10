@@ -2,6 +2,7 @@
 import { adorModels, promarkModels } from '@core/app/actions/beambox/constant';
 import { workAreaSet } from '@core/app/constants/workarea-constants';
 import { useInitializeMachineStore } from '@core/app/pages/InitializeMachine/store';
+import { clearSetupProgress } from '@core/app/pages/InitializeMachine/utils/setupProgress';
 import type { DocumentStore } from '@core/app/stores/documentStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -32,6 +33,8 @@ export const finishWithDevice = async (device: IDeviceInfo): Promise<void> => {
     storage.set('new-user', true);
   }
 
+  // Setup is done: the first-run Home page no longer offers to continue it
+  clearSetupProgress();
   storage.set('printer-is-ready', true);
   storage.set('selected-device', device.uuid);
 

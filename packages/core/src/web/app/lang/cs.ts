@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Máte potíže?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Prozkoumat bez přístroje',
       get_started: 'Začít',
       language: 'Jazyk',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Začít znovu',
       subtitle: 'Pojďme připojit váš přístroj. Zabere to asi 2 minuty.',
     },
   },

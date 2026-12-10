@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: '문제가 있으신가요?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: '기계 없이 둘러보기',
       get_started: '시작하기',
       language: '언어',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: '처음부터 다시 시작',
       subtitle: '먼저 기계를 연결해 보세요. 약 2분 정도 걸립니다.',
     },
   },

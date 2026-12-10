@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Lukt het niet?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Verkennen zonder machine',
       get_started: 'Aan de slag',
       language: 'Taal',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Opnieuw beginnen',
       subtitle: 'Laten we uw machine verbinden. Dit duurt ongeveer 2 minuten.',
     },
   },

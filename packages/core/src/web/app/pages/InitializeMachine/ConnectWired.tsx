@@ -12,6 +12,7 @@ import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
 import { openCollapseWithSpace } from './utils/collapseKeys';
 import { backToConnectionTypes } from './utils/navigation';
+import { useSaveSetupProgress } from './utils/setupProgress';
 
 const ConnectWired = (): React.JSX.Element => {
   const lang = useI18n().initialize;
@@ -21,6 +22,8 @@ const ConnectWired = (): React.JSX.Element => {
 
     return [model, adorModels.has(model), nxModels.has(model)];
   }, [searchParams]);
+
+  useSaveSetupProgress(model, `#/initialize/connect/connect-wired?${new URLSearchParams({ model })}`, 'wired');
 
   const imageSrc = useMemo(() => {
     if (isAdor) {

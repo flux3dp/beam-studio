@@ -1902,9 +1902,12 @@ const lang: ILang = {
     },
     troubleshooting: 'Mengalami masalah?',
     welcome: {
+      continue_setup: 'Continue Setup',
       explore_without_machine: 'Jelajahi Tanpa Mesin',
       get_started: 'Mulai',
       language: 'Bahasa',
+      resume_details: '%(model)s · %(connection)s',
+      start_over: 'Mulai ulang',
       subtitle: 'Mari sambungkan mesin Anda. Hanya perlu sekitar 2 menit.',
     },
   },

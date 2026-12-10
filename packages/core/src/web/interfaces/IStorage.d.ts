@@ -2,6 +2,7 @@ import type { Flux101Storage } from '@core/app/components/dialogs/Flux101/progre
 import type { PncOffset } from '@core/app/components/dialogs/PrintAndCut/calibration/offsetStore';
 import type { ColorConfig } from '@core/app/constants/color-constants';
 import type { History } from '@core/app/contexts/ElementPanelContext';
+import type { SetupProgress } from '@core/app/pages/InitializeMachine/utils/setupProgress';
 import type { IRecord as AnnouncementRecord } from '@core/helpers/announcement-helper';
 import type { DeviceStore } from '@core/helpers/device/deviceStore';
 import type { CooldownEntry } from '@core/helpers/error-report/throttle';
@@ -84,6 +85,8 @@ export interface Storage {
   'selected-device'?: string;
   /** map with key: device uuid value: firmware version */
   'sentry-send-devices'?: Record<string, string>;
+  /** Last page of an interrupted first-run setup, offered as "Continue Setup" on the first-run Home page */
+  'setup-last-route'?: SetupProgress;
   /** machine serial list that should not ask for linking */
   skip_machine_linking?: string[];
   /** Last good flux-id web font catalog, read synchronously at startup (remote-web-font-catalog PRD §8.1) */
