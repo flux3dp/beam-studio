@@ -2834,6 +2834,7 @@ export interface ILang {
     default_font_family: string;
     default_font_style: string;
     default_laser_module: string;
+    default_laser_module_description: string;
     default_machine: string;
     default_machine_button: string;
     default_units: string;
@@ -2913,11 +2914,14 @@ export interface ILang {
     low_laser_for_preview: string;
     mask: string;
     medium: string;
+    module_new_document_defaults: string;
     module_offset_2w_ir: string;
     module_offset_10w: string;
     module_offset_20w: string;
     module_offset_laser: string;
     module_offset_printer: string;
+    module_offsets_scope_desktop: string;
+    module_offsets_scope_web: string;
     none: string;
     normal: string;
     notification_blocked: string;

@@ -8,6 +8,8 @@ import type { SettingUnitInputProps } from './SettingUnitInput';
 import SettingUnitInput from './SettingUnitInput';
 
 interface Props {
+  /** Id of a note outside the row that also describes both inputs */
+  describedBy?: string;
   description?: string;
   id: string;
   label: string;
@@ -22,6 +24,7 @@ interface Props {
 }
 
 const XYItem = ({
+  describedBy: externalDescribedBy,
   description,
   id,
   label,
@@ -34,7 +37,8 @@ const XYItem = ({
   unitInputProps,
   values: [x, y],
 }: Props): React.JSX.Element => {
-  const describedBy = description ? getSettingDescriptionId(id) : undefined;
+  const describedBy =
+    [description ? getSettingDescriptionId(id) : undefined, externalDescribedBy].filter(Boolean).join(' ') || undefined;
 
   return (
     <SettingFormItem description={description} id={id} label={label} tooltip={tooltip}>

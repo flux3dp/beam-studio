@@ -16,6 +16,10 @@ import {
   XYItem,
 } from '../../shared';
 
+import OffsetsScopeNote from './OffsetsScopeNote';
+
+const OFFSETS_NOTE_ID = 'ador-offsets-scope';
+
 interface Props {
   unitInputProps: Partial<SettingUnitInputProps>;
 }
@@ -71,6 +75,7 @@ const AdorSettings = ({ unitInputProps }: Props): React.JSX.Element => {
     <>
       <SettingSelect
         defaultValue={getPreference('default-laser-module')}
+        description={lang.settings.default_laser_module_description}
         id="default-laser-module"
         label={lang.settings.default_laser_module}
         onChange={(e) => setPreference('default-laser-module', e)}
@@ -87,8 +92,10 @@ const AdorSettings = ({ unitInputProps }: Props): React.JSX.Element => {
           value={getPreference('low_power')}
         />
       </SettingFormItem>
+      <OffsetsScopeNote id={OFFSETS_NOTE_ID} model="Ador" />
       <XYItem
         {...commonProps}
+        describedBy={OFFSETS_NOTE_ID}
         id="10w-laser-offset"
         label={lang.settings.module_offset_10w}
         onChange={(axis, val) => editModuleOffsets(LayerModule.LASER_10W_DIODE, axis, val)}
@@ -97,6 +104,7 @@ const AdorSettings = ({ unitInputProps }: Props): React.JSX.Element => {
       />
       <XYItem
         {...commonProps}
+        describedBy={OFFSETS_NOTE_ID}
         id="20w-laser-offset"
         label={lang.settings.module_offset_20w}
         onChange={(axis, val) => editModuleOffsets(LayerModule.LASER_20W_DIODE, axis, val)}
@@ -105,6 +113,7 @@ const AdorSettings = ({ unitInputProps }: Props): React.JSX.Element => {
       />
       <XYItem
         {...commonProps}
+        describedBy={OFFSETS_NOTE_ID}
         id="printer-offset"
         label={lang.settings.module_offset_printer}
         onChange={(axis, val) => editModuleOffsets(LayerModule.PRINTER, axis, val)}
@@ -113,6 +122,7 @@ const AdorSettings = ({ unitInputProps }: Props): React.JSX.Element => {
       />
       <XYItem
         {...commonProps}
+        describedBy={OFFSETS_NOTE_ID}
         id="2w-ir-laser-offset"
         label={lang.settings.module_offset_2w_ir}
         onChange={(axis, val) => editModuleOffsets(LayerModule.LASER_1064, axis, val)}
