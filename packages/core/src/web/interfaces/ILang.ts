@@ -1721,6 +1721,9 @@ export interface ILang {
     confirm: string;
     connect: string;
     connect_ethernet: {
+      ip_blank_help: string;
+      ip_link_local_help: string;
+      ip_question: string;
       title: string;
       tutorial1: string;
       tutorial2_1: string;
@@ -1794,6 +1797,7 @@ export interface ILang {
       tutorial1: string;
       tutorial1_ador: string;
       tutorial2: string;
+      tutorial3: string;
       what_if_1: string;
       what_if_1_content: string;
       what_if_2: string;
@@ -1869,9 +1873,12 @@ export interface ILang {
     };
     troubleshooting: string;
     welcome: {
+      continue_setup: string;
       explore_without_machine: string;
       get_started: string;
       language: string;
+      resume_details: string;
+      start_over: string;
       subtitle: string;
     };
   };

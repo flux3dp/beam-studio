@@ -110,6 +110,9 @@ exports[`test ConnectWiFi should render correctly 1`] = `
           <div>
             2. Select and connect your preferred Wi-Fi.
           </div>
+          <div>
+            3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.
+          </div>
         </div>
         <div
           class="troubleshooting"

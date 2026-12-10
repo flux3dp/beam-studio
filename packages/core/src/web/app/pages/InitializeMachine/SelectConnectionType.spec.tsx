@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import storage from '@core/implementations/storage';
+
 import SelectConnectionType from './SelectConnectionType';
 
 const mockUseSearchParams = jest.fn(() => [new URLSearchParams('model=ado1'), jest.fn()]);
@@ -21,6 +23,7 @@ jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
 describe('test SelectConnectionType', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    storage.clearAll();
     window.location.hash = '?model=ado1';
   });
 
@@ -69,5 +72,23 @@ describe('test SelectConnectionType', () => {
 
     fireEvent.click(getByText('Set Up Later'));
     expect(mockExitSetup).toHaveBeenCalledTimes(1);
+  });
+
+  describe('setup progress', () => {
+    test('remembers this page on first run so setup can be continued', () => {
+      render(<SelectConnectionType />);
+
+      expect(storage.get('setup-last-route')).toEqual({
+        model: 'ado1',
+        route: '#/initialize/connect/select-connection-type?model=ado1',
+      });
+    });
+
+    test('remembers nothing when setup was opened from the menu', () => {
+      storage.set('printer-is-ready', true);
+      render(<SelectConnectionType />);
+
+      expect(storage.get('setup-last-route')).toBeUndefined();
+    });
   });
 });

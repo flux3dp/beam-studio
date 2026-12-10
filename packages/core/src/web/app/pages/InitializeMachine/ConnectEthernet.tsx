@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 
+import { Collapse } from 'antd';
 import classNames from 'classnames';
 
 import { getOS } from '@core/helpers/getOS';
@@ -9,7 +10,9 @@ import browser from '@core/implementations/browser';
 import EthernetImage from './Components/EthernetImage';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
+import { openCollapseWithSpace } from './utils/collapseKeys';
 import { backToConnectionTypes } from './utils/navigation';
+import { useSaveSetupProgress } from './utils/setupProgress';
 
 const ConnectEthernet = (): React.JSX.Element => {
   const lang = useI18n().initialize;
@@ -20,6 +23,12 @@ const ConnectEthernet = (): React.JSX.Element => {
 
     return { model: urlParams.get('model')! };
   }, []);
+
+  useSaveSetupProgress(
+    model,
+    `#/initialize/connect/connect-ethernet?${new URLSearchParams({ model: model ?? '' })}`,
+    'ether2ether',
+  );
 
   const guideHref =
     getOS() === 'MacOS' ? lang.connect_ethernet.tutorial2_a_href_mac : lang.connect_ethernet.tutorial2_a_href_win;
@@ -57,6 +66,24 @@ const ConnectEthernet = (): React.JSX.Element => {
             </a>
             {lang.connect_ethernet.tutorial2_2}
           </div>
+        </div>
+        <div className={styles.troubleshooting}>{lang.troubleshooting}</div>
+        <div onKeyDown={openCollapseWithSpace}>
+          <Collapse
+            accordion
+            items={[
+              {
+                children: (
+                  <div className={classNames(styles.contents, styles.collapse)}>
+                    <p>{lang.connect_ethernet.ip_blank_help}</p>
+                    <p>{lang.connect_ethernet.ip_link_local_help}</p>
+                  </div>
+                ),
+                key: '1',
+                label: lang.connect_ethernet.ip_question,
+              },
+            ]}
+          />
         </div>
       </div>
     </SetupPageLayout>

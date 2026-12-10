@@ -41,6 +41,13 @@ describe('test exitSetup', () => {
     expect(mockReload).toHaveBeenCalledTimes(1);
   });
 
+  test('leaving setup drops the offer to continue it', () => {
+    storage.set('setup-last-route', { model: 'fbm2', route: '#/initialize/connect/select-connection-type?model=fbm2' });
+    exitSetup();
+
+    expect(storage.get('setup-last-route')).toBeUndefined();
+  });
+
   test('cancelling when adding a machine later does not mark the user as new', () => {
     storage.set('printer-is-ready', true);
     exitSetup();

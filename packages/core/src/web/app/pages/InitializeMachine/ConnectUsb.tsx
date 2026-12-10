@@ -11,6 +11,7 @@ import SetupPageLayout from './Components/SetupPageLayout';
 import UsbConnectionImage from './Components/UsbConnectionImage';
 import styles from './ConnectionPage.module.scss';
 import { backToConnectionTypes } from './utils/navigation';
+import { useSaveSetupProgress } from './utils/setupProgress';
 
 type RenderInformation = {
   steps: string[];
@@ -21,6 +22,8 @@ export default function ConnectUsb(): React.JSX.Element {
   const { initialize: t } = useI18n();
   const [searchParams] = useSearchParams();
   const model = searchParams.get('model') as SupportUsbModels;
+
+  useSaveSetupProgress(model, `#/initialize/connect/connect-usb?${new URLSearchParams({ model: model ?? '' })}`, 'usb');
 
   const renderInfo = useMemo(() => {
     const renderInformation: Partial<Record<SupportUsbModels, RenderInformation>> = {

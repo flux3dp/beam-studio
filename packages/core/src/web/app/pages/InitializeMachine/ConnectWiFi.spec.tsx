@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import storage from '@core/implementations/storage';
+
 import i18n from '@core/helpers/i18n';
 
 import ConnectWifi from './ConnectWiFi';
@@ -25,6 +27,7 @@ jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
 describe('test ConnectWiFi', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    storage.clearAll();
     window.location.hash = '';
   });
 
@@ -60,6 +63,20 @@ describe('test ConnectWiFi', () => {
       const { getByText } = render(<ConnectWifi />);
 
       expect(getByText(i18n.lang.initialize.connect_wifi.tutorial1_ador)).toBeInTheDocument();
+    });
+
+    test('should tell the user to note the Wi-Fi IP for every model', () => {
+      const { container, getByText, rerender } = render(<ConnectWifi />);
+      const { connect_wifi } = i18n.lang.initialize;
+
+      expect(container.querySelector('.tutorial')?.children).toHaveLength(3);
+      expect(getByText(connect_wifi.tutorial3)).toBeInTheDocument();
+
+      mockUseSearchParams.mockReturnValueOnce([new URLSearchParams('model=fbm2'), mockSetSearchParams]);
+      rerender(<ConnectWifi />);
+      expect(getByText(connect_wifi.tutorial1)).toBeInTheDocument();
+      expect(getByText(connect_wifi.tutorial3)).toBeInTheDocument();
+      expect(container.querySelector('.tutorial')?.children).toHaveLength(3);
     });
 
     test('should render nx-specific image', () => {
@@ -98,6 +115,25 @@ describe('test ConnectWiFi', () => {
 
       expect(container).toBeTruthy();
       // Component should still render with fallback
+    });
+  });
+
+  describe('setup progress', () => {
+    test('remembers this page on first run so setup can be continued', () => {
+      render(<ConnectWifi />);
+
+      expect(storage.get('setup-last-route')).toEqual({
+        connection: 'wifi',
+        model: 'ado1',
+        route: '#/initialize/connect/connect-wi-fi?model=ado1',
+      });
+    });
+
+    test('remembers nothing when setup was opened from the menu', () => {
+      storage.set('printer-is-ready', true);
+      render(<ConnectWifi />);
+
+      expect(storage.get('setup-last-route')).toBeUndefined();
     });
   });
 });

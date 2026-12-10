@@ -4,8 +4,11 @@ import { getHomePage, hashMap } from '@core/helpers/hashHelper';
 import isWeb from '@core/helpers/is-web';
 import storage from '@core/implementations/storage';
 
-/** True until a machine has been set up or setup has been skipped once. */
-export const isFirstRun = (): boolean => !storage.get('printer-is-ready');
+import { isFirstRun } from './firstRun';
+import { clearSetupProgress } from './setupProgress';
+
+// Kept in its own light module so that setup progress can use it without pulling in the dialogs
+export { isFirstRun };
 
 const leaveSetup = (target: string): void => {
   dialog.showLoadingWindow();
@@ -20,6 +23,7 @@ const leaveSetup = (target: string): void => {
 export const exitSetup = (): void => {
   if (isFirstRun()) storage.set('new-user', true);
 
+  clearSetupProgress();
   storage.set('printer-is-ready', true);
   leaveSetup(getHomePage());
 };

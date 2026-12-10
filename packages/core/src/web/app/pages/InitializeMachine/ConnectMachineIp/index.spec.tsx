@@ -5,6 +5,7 @@ import { sprintf } from 'sprintf-js';
 
 import { TestState } from '@core/app/constants/connection-test';
 import i18n from '@core/helpers/i18n';
+import storage from '@core/implementations/storage';
 
 const mockHandleStartTest = jest.fn();
 const mockHandleStopTest = jest.fn();
@@ -89,6 +90,7 @@ const getInput = (container: HTMLElement) => container.querySelector('#ip-input'
 describe('test ConnectMachineIp', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    storage.clearAll();
     setState({});
     mockGetCurrentUser.mockReturnValue(null);
     mockUseConnectionTest.mockImplementation(() => ({
@@ -319,5 +321,36 @@ describe('test ConnectMachineIp', () => {
     expect(getInput(container)).not.toBeInTheDocument();
     expect(getByText(tIp.check_usb)).toBeInTheDocument();
     expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', true, '', expect.any(Function));
+  });
+
+  describe('setup progress', () => {
+    test('remembers this page without the typed IP on first run', () => {
+      window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2&via=wi-fi&wired=0&ip=192.168.1.23';
+      render(<ConnectMachineIp />);
+
+      expect(storage.get('setup-last-route')).toEqual({
+        connection: 'wifi',
+        model: 'fbb2',
+        route: '#/initialize/connect/connect-machine-ip?model=fbb2&via=wi-fi&wired=0',
+      });
+    });
+
+    test('remembers the USB guide over USB, so that continuing never starts a test', () => {
+      window.location.hash = '#/initialize/connect/connect-machine-ip?model=ado1&usb=1&via=usb';
+      render(<ConnectMachineIp />);
+
+      expect(storage.get('setup-last-route')).toEqual({
+        connection: 'usb',
+        model: 'ado1',
+        route: '#/initialize/connect/connect-usb?model=ado1',
+      });
+    });
+
+    test('remembers nothing when setup was opened from the menu', () => {
+      storage.set('printer-is-ready', true);
+      render(<ConnectMachineIp />);
+
+      expect(storage.get('setup-last-route')).toBeUndefined();
+    });
   });
 });
