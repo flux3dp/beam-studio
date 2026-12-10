@@ -54,7 +54,7 @@ export default function TextSettingForm({ className, handleChange, isInch, setti
     handleChange({
       ...setting,
       [key]: Math.min(max, Math.max(min, value)),
-      select: { label: 'Custom', value: 'custom' },
+      select: { label: 'custom', value: 'custom' },
     });
   };
 
@@ -72,6 +72,8 @@ export default function TextSettingForm({ className, handleChange, isInch, setti
 
       <Flex gap="20px" justify="space-between">
         <Select
+          // 'custom' (edited values) is not one of the presets, so name it here rather than show the raw value
+          labelRender={({ label, value }) => (value === 'custom' ? tLaserPanel.custom_preset : label)}
           onChange={handleSelectChange}
           options={dropdownOptions}
           style={{ width: '160px' }}

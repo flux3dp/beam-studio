@@ -67,6 +67,28 @@ describe('useStampStore.selectTemplate', () => {
     expect(useStampStore.getState().template?.id).toBe(plain);
   });
 
+  it('restores earlier settings of the same template without counting them as a change', async () => {
+    const plain = STAMP_TEMPLATES.find((t) => !t.preferredFonts)!.id;
+
+    deferred.get('ArialMT')?.resolve();
+    await useStampStore.getState().selectTemplate(plain);
+
+    const defaults = useStampStore.getState().state!;
+    const restored = { ...defaults, flipHorizontal: !defaults.flipHorizontal };
+
+    useStampStore.getState().reset();
+    await useStampStore.getState().selectTemplate(plain, restored);
+    await flush();
+    expect(useStampStore.getState().state).toBe(restored);
+    expect(useStampStore.getState().isModified).toBe(false);
+
+    // settings of another template are not applied
+    useStampStore.getState().reset();
+    await useStampStore.getState().selectTemplate(plain, { ...restored, templateId: 'other' });
+    await flush();
+    expect(useStampStore.getState().state?.flipHorizontal).toBe(defaults.flipHorizontal);
+  });
+
   it('drops a selection whose probe resolves after reset()', async () => {
     const jpTemplate = withFonts(['HiraMinProN-W6']);
     const pending = useStampStore.getState().selectTemplate(jpTemplate);

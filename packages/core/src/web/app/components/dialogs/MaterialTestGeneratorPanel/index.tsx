@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button, Flex, Radio } from 'antd';
 
@@ -27,6 +27,8 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { BlockInfo, BlockSetting } from './BlockSetting';
 import { getBlockSetting } from './BlockSetting';
 import BlockSettingForm from './BlockSettingForm';
+import CanvasPreviewToggle from './CanvasPreviewToggle';
+import { captureEditorState } from './editorState';
 import type { SvgInfo } from './generateSvgInfo';
 import generateSvgInfo from './generateSvgInfo';
 import styles from './index.module.scss';
@@ -88,6 +90,10 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
     { label: t.material_test_generator.engrave, value: 'engrave' },
   ];
   const batchCmd = useRef(new history.BatchCommand('Material Test Generator'));
+  // what Cancel puts back: the selection, the layer selection and the view from before the dialog opened
+  const [editorState] = useState(() => captureEditorState({ withView: true }));
+  const [collapsed, setCollapsed] = useState(false);
+  const hintId = useId();
 
   const generateText = (svgInfos: SvgInfo[], blockSetting: BlockSetting, batchCmd: IBatchCommand) => {
     const { column, row } = blockSetting;
@@ -302,61 +308,81 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
     batchCmd.current.unapply();
     // to prevent layer id conflict
     layerManager.identifyLayers();
+    editorState.restore();
 
     onClose();
   };
 
-  React.useEffect(() => {
+  // fit the work area once, so a panned view can find the test; regenerating never refits
+  useEffect(() => {
     workareaManager.resetView();
+  }, []);
+
+  useEffect(() => {
     handlePreview();
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [tableSetting, blockSetting, textSetting, blockOption]);
 
   return (
     <DraggableModal
+      defaultPosition={{ x: -16, y: 16 }}
       footer={
-        <div className={styles.footer}>
-          <Button onClick={handleCancel}>{t.global.cancel}</Button>
-          <Button onClick={handleExport} type="primary">
-            {t.material_test_generator.export}
-          </Button>
-        </div>
+        collapsed ? null : (
+          <div className={styles.footer}>
+            <Button onClick={handleCancel}>{t.global.cancel}</Button>
+            <Button onClick={handleExport} type="primary">
+              {t.material_test_generator.export}
+            </Button>
+          </div>
+        )
       }
+      maskClosable={false}
       onCancel={handleCancel}
       open
+      scrollableContent
       title={t.material_test_generator.title}
+      // reduced to its title and Back to settings while the canvas is inspected
+      width={collapsed ? 0 : 520}
       wrapClassName={styles['modal-wrap']}
+      xRef="right"
+      yRef="top"
     >
-      <Flex className={styles['mb-28']} justify="space-between">
-        <WorkAreaInfo isInch={isInch} />
-        <Radio.Group
-          onChange={({ target: { value } }) => {
-            setBlockOption(value);
-          }}
-          options={blockOptions}
-          optionType="button"
-          value={blockOption}
+      <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
+      {/* hidden, not unmounted, so the settings survive the toggle */}
+      <div hidden={collapsed}>
+        <Flex className={styles['mb-28']} justify="space-between">
+          <WorkAreaInfo isInch={isInch} />
+          <Radio.Group
+            onChange={({ target: { value } }) => {
+              setBlockOption(value);
+            }}
+            options={blockOptions}
+            optionType="button"
+            value={blockOption}
+          />
+        </Flex>
+
+        <TableSettingForm
+          axisHeadings
+          blockOption={blockOption}
+          className={styles['mb-28']}
+          handleChange={setTableSetting}
+          isInch={isInch}
+          laserType={laserType}
+          tableSetting={tableSetting}
+          workarea={workarea}
         />
-      </Flex>
 
-      <TableSettingForm
-        blockOption={blockOption}
-        className={styles['mb-28']}
-        handleChange={setTableSetting}
-        isInch={isInch}
-        laserType={laserType}
-        tableSetting={tableSetting}
-        workarea={workarea}
-      />
+        <BlockSettingForm
+          axisHeadings
+          blockSetting={blockSetting}
+          className={styles['mb-28']}
+          handleChange={setBlockSetting}
+          isInch={isInch}
+        />
 
-      <BlockSettingForm
-        blockSetting={blockSetting}
-        className={styles['mb-28']}
-        handleChange={setBlockSetting}
-        isInch={isInch}
-      />
-
-      <TextSettingForm handleChange={setTextSetting} isInch={isInch} setting={textSetting} />
+        <TextSettingForm handleChange={setTextSetting} isInch={isInch} setting={textSetting} />
+      </div>
     </DraggableModal>
   );
 };

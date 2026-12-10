@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Μέγεθος γραμματοσειράς',
     hide_text: 'Απόκρυψη κειμένου',
     invert_color: 'Αντιστροφή χρώματος',
+    placeholder: 'Enter numbers or text',
     text: 'Κείμενο',
     text_margin: 'Περιθώριο κειμένου',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Οι ρυθμίσεις συγχρονίστηκαν στο cloud με επιτυχία.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Γραμμωτός κώδικας',
     content: 'Περιεχόμενο',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Εισαγωγή στον καμβά',
     qr_code: 'QR Κωδικός',
     type: 'Τύπος',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Γεννήτρια Κουτιού',
     code_generator: 'Γεννήτρια QR και barcode',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Προεπισκόπηση σχεδίου',
       exploded_view: 'Ανεπτυγμένη όψη',
       import_to_canvas: 'Εισαγωγή στον καμβά',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Γεννήτρια μπρελόκ',
     material_test_generator: 'Γεννήτρια Δοκιμής Υλικού',
     puzzle_generator: 'Γεννήτρια παζλ',
+    review_settings: 'Review settings',
     stamp_generator: 'Γεννήτρια σφραγίδων',
     text_options: {
       font_family: 'Οικογένεια γραμματοσειράς',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Μία μετατόπιση',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Ρυθμίσεις Μπλοκ',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Στήλες',
+    columns_x: 'Columns (X)',
     count: 'Ποσότητα',
     cut: 'Κοπή',
     engrave: 'Χάραξη',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Ελάχ',
     parameter: 'Παράμετρος',
     rows: 'Σειρές',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Μέγεθος μπλοκ μετά την κλιμάκωση: %s %s',
     scaled_block_spacing: 'Απόσταση μπλοκ μετά την κλιμάκωση (X x Y): %s %s',
     size: 'Μέγεθος (ΥxΠ)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Ρυθμίσεις Πίνακα',
     text_settings: 'Ρυθμίσεις κειμένου',
     title: 'Γεννήτρια Δοκιμής Υλικού',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Ίντσες',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Αντιστροφή χρωμάτων φόντου',
     placeholder: 'Εισαγωγή κειμένου',
+    side_length: 'Side length',
     title: 'Δημιουργός κωδικού QR',
   },
   resolution: {

@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Velikost písma',
     hide_text: 'Skrýt text',
     invert_color: 'Invertovat barvu',
+    placeholder: 'Enter numbers or text',
     text: 'Text',
     text_margin: 'Okraj textu',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Nastavení byla úspěšně synchronizována do cloudu.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Čárový kód',
     content: 'Obsah',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Importovat na plátno',
     qr_code: 'QR kód',
     type: 'Typ',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Generátor boxů',
     code_generator: 'Generátor QR a čárových kódů',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Náhled designu',
       exploded_view: 'Rozložený pohled',
       import_to_canvas: 'Importovat na plátno',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Generátor přívěsků',
     material_test_generator: 'Generátor testování materiálu',
     puzzle_generator: 'Generátor puzzle',
+    review_settings: 'Review settings',
     stamp_generator: 'Generátor razítek',
     text_options: {
       font_family: 'Rodina písem',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Jeden posun',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Nastavení bloků',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Sloupce',
+    columns_x: 'Columns (X)',
     count: 'Počet',
     cut: 'Řez',
     engrave: 'Gravírování',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parametr',
     rows: 'Řádky',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Velikost bloku po změně měřítka: %s %s',
     scaled_block_spacing: 'Rozestup bloků po změně měřítka (X x Y): %s %s',
     size: 'Velikost (VxŠ)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Nastavení tabulky',
     text_settings: 'Nastavení textu',
     title: 'Generátor testování materiálu',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'palců',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Obrátit barvu pozadí',
     placeholder: 'Zadejte text',
+    side_length: 'Side length',
     title: 'Generátor QR kódu',
   },
   resolution: {

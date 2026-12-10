@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Skriftstørrelse',
     hide_text: 'Skjul tekst',
     invert_color: 'Inverter farge',
+    placeholder: 'Enter numbers or text',
     text: 'Tekst',
     text_margin: 'Tekstmarg',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Innstillinger synkronisert til skyen.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Strekkode',
     content: 'Innhold',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Importer til lerret',
     qr_code: 'QR-kode',
     type: 'Type',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Boksgenerator',
     code_generator: 'QR- og strekkodegenerator',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Designforhåndsvisning',
       exploded_view: 'Eksplodert visning',
       import_to_canvas: 'Importer til lerret',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Nøkkelringgenerator',
     material_test_generator: 'Materialtestgenerator',
     puzzle_generator: 'Puslespillgenerator',
+    review_settings: 'Review settings',
     stamp_generator: 'Stempelgenerator',
     text_options: {
       font_family: 'Skriftfamilie',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Ett offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Blokkinstillinger',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Kolonner',
+    columns_x: 'Columns (X)',
     count: 'Antall',
     cut: 'Klipp',
     engrave: 'Gravere',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parameter',
     rows: 'Rader',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Blokkstørrelse etter skalering: %s %s',
     scaled_block_spacing: 'Blokkavstand etter skalering (X x Y): %s %s',
     size: 'Størrelse (HxB)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Tabellinnstillinger',
     text_settings: 'Tekstinnstillinger',
     title: 'Materialtestgenerator',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'tommer',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Inverter bakgrunnsfarge',
     placeholder: 'Skriv inn tekst',
+    side_length: 'Side length',
     title: 'QR-kodegenerator',
   },
   resolution: {

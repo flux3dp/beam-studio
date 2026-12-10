@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: '글꼴 크기',
     hide_text: '텍스트 숨기기',
     invert_color: '색상 반전',
+    placeholder: 'Enter numbers or text',
     text: '텍스트',
     text_margin: '텍스트 여백',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: '설정이 클라우드에 성공적으로 동기화되었습니다.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: '바코드',
     content: '내용',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: '캔버스로 가져오기',
     qr_code: 'QR 코드',
     type: '유형',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: '박스 생성기',
     code_generator: 'QR 코드·바코드 생성기',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: '디자인 미리보기',
       exploded_view: '분해 보기',
       import_to_canvas: '캔버스로 가져오기',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: '키체인 생성기',
     material_test_generator: '재질 테스트 생성기',
     puzzle_generator: '퍼즐 생성기',
+    review_settings: 'Review settings',
     stamp_generator: '도장 생성기',
     text_options: {
       font_family: '글꼴 모음',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: '단일',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: '블록 설정',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: '열',
+    columns_x: 'Columns (X)',
     count: '수량',
     cut: '자르기',
     engrave: '새기기',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: '최소',
     parameter: '매개변수',
     rows: '행',
+    rows_y: 'Rows (Y)',
     scaled_block_size: '크기 조정 후 블록 크기: %s %s',
     scaled_block_spacing: '크기 조정 후 블록 간격 (X x Y): %s %s',
     size: '크기 (HxW)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: '테이블 설정',
     text_settings: '텍스트 설정',
     title: '재질 테스트 생성기',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: '인치',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: '배경색 반전',
     placeholder: '텍스트 입력',
+    side_length: 'Side length',
     title: 'QR 코드 생성기',
   },
   resolution: {

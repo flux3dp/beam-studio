@@ -3,6 +3,7 @@
 exports[`test Boxgen should render correctly 1`] = `
 <div>
   <div
+    data-mask-closable="false"
     data-testid="draggable-modal"
   >
     <div>
@@ -37,19 +38,32 @@ exports[`test Boxgen should render correctly 1`] = `
         class="footer"
       >
         <button
-          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text"
+          disabled=""
           type="button"
         >
           <span>
-            Cancel
+            Reset to default
           </span>
         </button>
-        <button
-          data-testid="mock-export-button"
-          type="button"
+        <div
+          class="actions"
         >
-          mock-export-button
-        </button>
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+            type="button"
+          >
+            <span>
+              Cancel
+            </span>
+          </button>
+          <button
+            data-testid="mock-export-button"
+            type="button"
+          >
+            mock-export-button
+          </button>
+        </div>
       </div>
     </div>
     <button

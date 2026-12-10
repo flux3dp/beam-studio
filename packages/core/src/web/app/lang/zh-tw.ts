@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: '字型大小',
     hide_text: '隱藏文字',
     invert_color: '反轉顏色',
+    placeholder: '輸入數字或文字',
     text: '文字',
     text_margin: '文字邊距',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: '設定已成功同步到雲端。',
   },
   code_generator: {
+    artwork_size: '圖案尺寸：%s × %s %s',
     barcode: '條碼',
     content: '內容',
+    dimension_range: '請輸入 %s 至 %s %s 之間的數值。',
     import: '匯入至畫布',
     qr_code: 'QR Code',
     type: '類型',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: '盒子產生器',
     code_generator: 'QR Code／條碼產生器',
+    cut_settings_body: '切割圖層使用預設參數。請依材質確認功率與速度。',
+    cut_settings_title: '確認切割參數',
     descriptions: {
       box: '設定盒子的尺寸與接合方式。',
       code: '將文字或數字轉成 QR Code 或條碼。',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: '選擇印章範本，調整文字與邊框。',
     },
     general: {
+      confirm_reset: '要將目前設定還原為預設值嗎？',
       design_preview: '設計預覽',
       exploded_view: '分解檢視',
       import_to_canvas: '匯入至畫布',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: '鑰匙圈產生器',
     material_test_generator: '材質測試產生器',
     puzzle_generator: '拼圖產生器',
+    review_settings: '查看參數',
     stamp_generator: '印章產生器',
     text_options: {
       font_family: '字型',
@@ -2609,8 +2616,11 @@ const lang: ILang = {
     wide_angle_single: '單一',
   },
   material_test_generator: {
+    back_to_settings: '返回設定',
     block_settings: '區塊設定',
+    canvas_preview_hint: '測試表會顯示在畫布上。選擇「匯入至畫布」即可保留。',
     columns: '欄',
+    columns_x: '欄（X 軸）',
     count: '數量',
     cut: '切割',
     engrave: '雕刻',
@@ -2622,6 +2632,7 @@ const lang: ILang = {
     min: '最小值',
     parameter: '參數',
     rows: '列',
+    rows_y: '列（Y 軸）',
     scaled_block_size: '縮放後單一方塊尺寸：%s %s',
     scaled_block_spacing: '縮放後方塊間距 (X x Y)：%s %s',
     size: '尺寸（高 x 寬）',
@@ -2629,6 +2640,7 @@ const lang: ILang = {
     table_settings: '參數設定',
     text_settings: '文字設定',
     title: '材質測試產生器',
+    view_canvas: '檢視畫布',
   },
   menu: {
     inches: '英吋',
@@ -3166,7 +3178,8 @@ const lang: ILang = {
     error_tolerance: '容錯率',
     error_tolerance_link: 'https://support.flux3dp.com/hc/zh-tw/articles/9113705072143',
     invert: '反轉背景顏色',
-    placeholder: '輸入文字',
+    placeholder: '輸入網址或文字',
+    side_length: '邊長',
     title: 'QR Code 產生器',
   },
   resolution: {

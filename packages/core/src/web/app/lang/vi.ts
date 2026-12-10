@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Kích thước phông chữ',
     hide_text: 'Ẩn văn bản',
     invert_color: 'Đảo màu',
+    placeholder: 'Enter numbers or text',
     text: 'Văn bản',
     text_margin: 'Lề văn bản',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Cài đặt đã được đồng bộ lên đám mây thành công.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Mã vạch',
     content: 'Nội dung',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Nhập vào canvas',
     qr_code: 'Mã QR',
     type: 'Loại',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Trình Tạo Hộp',
     code_generator: 'Trình tạo mã QR và mã vạch',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Xem trước thiết kế',
       exploded_view: 'Chế độ xem phân rã',
       import_to_canvas: 'Nhập vào canvas',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Trình tạo móc khóa',
     material_test_generator: 'Trình tạo thử nghiệm vật liệu',
     puzzle_generator: 'Trình tạo ghép hình',
+    review_settings: 'Review settings',
     stamp_generator: 'Trình tạo con dấu',
     text_options: {
       font_family: 'Họ phông chữ',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Một độ lệch',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Cài đặt khối',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Cột',
+    columns_x: 'Columns (X)',
     count: 'Số lượng',
     cut: 'Cắt',
     engrave: 'Khắc',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Tối thiểu',
     parameter: 'Tham số',
     rows: 'Hàng',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Kích thước khối sau khi thu phóng: %s %s',
     scaled_block_spacing: 'Khoảng cách khối sau khi thu phóng (X x Y): %s %s',
     size: 'Kích thước (CxR)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Cài đặt bảng',
     text_settings: 'Cài đặt văn bản',
     title: 'Trình tạo thử nghiệm vật liệu',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Inches',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Đảo ngược màu nền',
     placeholder: 'Nhập văn bản',
+    side_length: 'Side length',
     title: 'Tạo mã QR',
   },
   resolution: {

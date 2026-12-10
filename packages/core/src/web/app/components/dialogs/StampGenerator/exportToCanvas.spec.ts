@@ -19,8 +19,28 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({ setSelectedLayers: jest.fn() }));
 
+const mockCreateLayer = jest.fn();
+
 jest.mock('@core/helpers/layer/layer-helper', () => ({
-  createLayer: (name: string) => ({ name }),
+  createLayer: (name: string, ...args: unknown[]) => {
+    mockCreateLayer(name, ...args);
+
+    return { layer: { id: name }, name };
+  },
+}));
+
+const mockPlaceNewContent = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
+  __esModule: true,
+  default: (...args: unknown[]) => mockPlaceNewContent(...args),
+}));
+
+const mockShowCutSettingsNotice = jest.fn();
+
+jest.mock('@core/app/components/Generators/cutSettingsNotice', () => ({
+  getCutLayers: (names: string[]) => names.map((name) => ({ name })),
+  showCutSettingsNotice: (...args: unknown[]) => mockShowCutSettingsNotice(...args),
 }));
 
 const mockSelectOnly = jest.fn();
@@ -57,9 +77,22 @@ describe('StampGenerator exportToCanvas', () => {
 
     await exportToCanvas();
 
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual(['Stamp - Engrave', 'Stamp - Outline']);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    // both layers are placed in view by one offset, in the import's undo step
+    expect(mockPlaceNewContent).toHaveBeenCalledTimes(1);
+    expect(mockPlaceNewContent).toHaveBeenCalledWith(
+      [...engraved, ...outline],
+      mockAddCommandToHistory.mock.calls[0][0],
+    );
+    expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+      mockAddCommandToHistory.mock.invocationCallOrder[0],
+    );
     expect(mockSelectOnly).toHaveBeenCalledTimes(1);
     expect(mockSelectOnly).toHaveBeenCalledWith([...engraved, ...outline], true);
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([
+      { element: { id: 'Stamp - Outline' }, name: 'Stamp - Outline' },
+    ]);
     expect(mockTempGroupSelectedElements).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory.mock.invocationCallOrder[0]).toBeLessThan(
       mockSelectOnly.mock.invocationCallOrder[0],
@@ -72,5 +105,7 @@ describe('StampGenerator exportToCanvas', () => {
     await exportToCanvas();
 
     expect(mockSelectOnly).not.toHaveBeenCalled();
+    expect(mockPlaceNewContent).not.toHaveBeenCalled();
+    expect(mockShowCutSettingsNotice).not.toHaveBeenCalled();
   });
 });

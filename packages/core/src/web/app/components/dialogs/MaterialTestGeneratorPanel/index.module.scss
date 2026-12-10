@@ -38,3 +38,19 @@
 .mt-8 {
   margin-top: 8px;
 }
+
+.canvas-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.view-canvas {
+  padding-inline: 0;
+}
+
+.collapsed {
+  margin-bottom: 0;
+}

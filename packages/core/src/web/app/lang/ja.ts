@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'フォントサイズ',
     hide_text: 'テキストを隠す',
     invert_color: '色を反転',
+    placeholder: 'Enter numbers or text',
     text: 'テキスト',
     text_margin: 'テキスト余白',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: '設定がクラウドに正常に同期されました。',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'バーコード',
     content: 'コンテンツ',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'キャンバスにインポート',
     qr_code: 'QRコード',
     type: 'タイプ',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'ボックスジェネレーター',
     code_generator: 'QRコード・バーコードジェネレーター',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'デザインプレビュー',
       exploded_view: '分解ビュー',
       import_to_canvas: 'キャンバスにインポート',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'キーホルダージェネレーター',
     material_test_generator: '材料テストジェネレーター',
     puzzle_generator: 'パズルジェネレーター',
+    review_settings: 'Review settings',
     stamp_generator: 'スタンプジェネレーター',
     text_options: {
       font_family: 'フォントファミリー',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: '一括',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'ブロック設定',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: '列',
+    columns_x: 'Columns (X)',
     count: '数量',
     cut: '切断',
     engrave: '彫刻',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: '最小',
     parameter: 'パラメータ',
     rows: '行',
+    rows_y: 'Rows (Y)',
     scaled_block_size: '縮小後のブロックサイズ：%s %s',
     scaled_block_spacing: '縮小後のブロック間隔 (X x Y)：%s %s',
     size: 'サイズ (H×W)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'テーブル設定',
     text_settings: 'テキスト設定',
     title: '材料テストジェネレーター',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'インチ',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: '背景色を反転',
     placeholder: 'テキストを入力',
+    side_length: 'Side length',
     title: 'QRコードジェネレーター',
   },
   resolution: {

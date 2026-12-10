@@ -1,10 +1,12 @@
 import { dpmm } from '@core/app/actions/beambox/constant';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
+import { getCutLayers, showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
@@ -348,7 +350,8 @@ const getUniqueLayerNames = <T extends string>(nameMap: Record<T, string>): Reco
  * @param typeConfig - Puzzle type configuration
  * @param geometry - Optional pre-computed geometry (from Preview). If not provided, computes fresh.
  *
- * Every created element is selected afterwards so the import can be moved as one piece.
+ * The result is placed in view as one piece (placeNewContent), and every created element is selected
+ * afterwards so the import can be moved as one piece.
  */
 export const exportToCanvas = async (
   state: PuzzleState,
@@ -461,10 +464,15 @@ export const exportToCanvas = async (
   svgEditor.updateContextPanel();
   layerManager.resync();
 
+  // every layer moves by one offset, so the image stays registered on the pieces
+  if (createdElements.length > 0) placeNewContent(createdElements as SVGGraphicsElement[], batchCmd);
+
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 
   if (createdElements.length > 0) {
     selectionManager.selectOnly(createdElements, true);
     selectionManager.tempGroupSelectedElements();
+    // the cut layers this import created, in this order; image and guide lines are not cut
+    showCutSettingsNotice(getCutLayers([layerNames.pieces, layerNames.raisedEdges, layerNames.boardBase]));
   }
 };

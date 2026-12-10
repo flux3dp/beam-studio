@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button } from 'antd';
 import classNames from 'classnames';
@@ -18,6 +18,8 @@ import useI18n from '@core/helpers/useI18n';
 
 import { getBlockSetting } from '../BlockSetting';
 import BlockSettingForm from '../BlockSettingForm';
+import CanvasPreviewToggle from '../CanvasPreviewToggle';
+import { captureEditorState } from '../editorState';
 import type { SvgInfo } from '../generateSvgInfo';
 import generateSvgInfo from '../generateSvgInfo';
 import styles from '../index.module.scss';
@@ -69,6 +71,10 @@ const InnerEngravingMaterialTestPanel = ({ onClose }: InnerEngravingMaterialTest
    *  size, null before the first preview. */
   const [scaledBlock, setScaledBlock] = useState<null | { size: Vec3; spacing: [number, number] }>(null);
   const batchCmd = useRef(new history.BatchCommand('Material Test Generator'));
+  // what Cancel puts back besides the document; the 3D camera is never moved, so no view
+  const [editorState] = useState(() => captureEditorState({ withView: false }));
+  const [collapsed, setCollapsed] = useState(false);
+  const hintId = useId();
   // bumped by every preview and on close, so a preview whose outlines arrive late is dropped
   const generation = useRef(0);
   const outlineCache = useRef(new Map<string, Promise<LabelOutline | null>>());
@@ -193,6 +199,9 @@ const InnerEngravingMaterialTestPanel = ({ onClose }: InnerEngravingMaterialTest
   };
 
   useEffect(() => {
+    // Import waits for this rebuild, including its debounce
+    setIsGenerating(true);
+
     const timer = setTimeout(() => {
       handlePreview().catch((error: unknown) => {
         console.error('Failed to generate the material test', error);
@@ -219,65 +228,83 @@ const InnerEngravingMaterialTestPanel = ({ onClose }: InnerEngravingMaterialTest
   };
 
   const handleCancel = () => {
+    // a rebuild still in progress sees the new generation and drops its result
     generation.current += 1;
     batchCmd.current.unapply();
     // to prevent layer id conflict
     layerManager.identifyLayers();
+    editorState.restore();
 
     onClose();
   };
 
   return (
     <DraggableModal
+      defaultPosition={{ x: -16, y: 16 }}
       footer={
-        <div className={styles.footer}>
-          <Button onClick={handleCancel}>{t.global.cancel}</Button>
-          <Button disabled={isGenerating} loading={isGenerating} onClick={handleExport} type="primary">
-            {t.material_test_generator.export}
-          </Button>
-        </div>
+        collapsed ? null : (
+          <div className={styles.footer}>
+            <Button onClick={handleCancel}>{t.global.cancel}</Button>
+            <Button disabled={isGenerating} loading={isGenerating} onClick={handleExport} type="primary">
+              {t.material_test_generator.export}
+            </Button>
+          </div>
+        )
       }
+      maskClosable={false}
       onCancel={handleCancel}
       open
+      scrollableContent
       title={t.material_test_generator.title}
-      width={640}
+      // reduced to its title and Back to settings while the canvas is inspected
+      width={collapsed ? 0 : 640}
       wrapClassName={styles['modal-wrap']}
+      xRef="right"
+      yRef="top"
     >
-      <div className={styles['mb-28']}>
-        <WorkAreaInfo isInch={isInch} />
-      </div>
+      <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
+      {/* hidden, not unmounted, so the settings survive the toggle */}
+      <div hidden={collapsed}>
+        <div className={styles['mb-28']}>
+          <WorkAreaInfo isInch={isInch} />
+        </div>
 
-      <TableSettingForm
-        blockOption="cut"
-        className={styles['mb-28']}
-        handleChange={setTableSetting}
-        isInch={isInch}
-        tableSetting={tableSetting}
-        workarea={workarea}
-      />
+        <TableSettingForm
+          blockOption="cut"
+          className={styles['mb-28']}
+          handleChange={setTableSetting}
+          isInch={isInch}
+          tableSetting={tableSetting}
+          workarea={workarea}
+        />
 
-      <BlockSettingForm
-        blockSetting={blockSetting}
-        className={styles['mb-28']}
-        handleChange={setBlockSetting}
-        isInch={isInch}
-      />
+        <BlockSettingForm
+          blockSetting={blockSetting}
+          className={styles['mb-28']}
+          handleChange={setBlockSetting}
+          isInch={isInch}
+        />
 
-      <div className={styles['mb-28']}>
-        <ForceTransformForm handleChange={setForce} isInch={isInch} value={force} />
-        {scaledBlock && (
-          <div className={classNames(styles['preview-subtext'], styles['mt-8'])}>
-            <div>
-              {sprintf(t.material_test_generator.scaled_block_size, formatLengths(scaledBlock.size), lengthUnit)}
+        <div className={styles['mb-28']}>
+          <ForceTransformForm handleChange={setForce} isInch={isInch} value={force} />
+          {scaledBlock && (
+            <div className={classNames(styles['preview-subtext'], styles['mt-8'])}>
+              <div>
+                {sprintf(t.material_test_generator.scaled_block_size, formatLengths(scaledBlock.size), lengthUnit)}
+              </div>
+              <div>
+                {sprintf(
+                  t.material_test_generator.scaled_block_spacing,
+                  formatLengths(scaledBlock.spacing),
+                  lengthUnit,
+                )}
+              </div>
             </div>
-            <div>
-              {sprintf(t.material_test_generator.scaled_block_spacing, formatLengths(scaledBlock.spacing), lengthUnit)}
-            </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
-      <TextSettingForm handleChange={setTextSetting} isInch={isInch} setting={textSetting} />
+        <TextSettingForm handleChange={setTextSetting} isInch={isInch} setting={textSetting} />
+      </div>
     </DraggableModal>
   );
 };

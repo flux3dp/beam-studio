@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Schriftgröße',
     hide_text: 'Text ausblenden',
     invert_color: 'Farben umkehren',
+    placeholder: 'Enter numbers or text',
     text: 'Text',
     text_margin: 'Textabstand',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Einstellungen erfolgreich in die Cloud synchronisiert.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Barcode',
     content: 'Inhalt',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'In Leinwand importieren',
     qr_code: 'QR-Code',
     type: 'Typ',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Box-Generator',
     code_generator: 'QR- & Barcode-Generator',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Designvorschau',
       exploded_view: 'Explosionsansicht',
       import_to_canvas: 'In Leinwand importieren',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Schlüsselanhänger-Generator',
     material_test_generator: 'Materialtest-Generator',
     puzzle_generator: 'Puzzle-Generator',
+    review_settings: 'Review settings',
     stamp_generator: 'Stempel-Generator',
     text_options: {
       font_family: 'Schriftfamilie',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Ein Offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Blockeinstellungen',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Spalten',
+    columns_x: 'Columns (X)',
     count: 'Anzahl',
     cut: 'Schneiden',
     engrave: 'Gravieren',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parameter',
     rows: 'Zeilen',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Blockgröße nach Skalierung: %s %s',
     scaled_block_spacing: 'Blockabstand nach Skalierung (X x Y): %s %s',
     size: 'Größe (HxB)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Tabelleneinstellungen',
     text_settings: 'Texteinstellungen',
     title: 'Materialtest-Generator',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Zoll',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Hintergrundfarbe umkehren',
     placeholder: 'Text eingeben',
+    side_length: 'Side length',
     title: 'QR-Code-Generator',
   },
   resolution: {

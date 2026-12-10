@@ -93,6 +93,7 @@ export interface ILang {
     font_size: string;
     hide_text: string;
     invert_color: string;
+    placeholder: string;
     text: string;
     text_margin: string;
   };
@@ -1507,8 +1508,10 @@ export interface ILang {
     sync_success: string;
   };
   code_generator: {
+    artwork_size: string;
     barcode: string;
     content: string;
+    dimension_range: string;
     import: string;
     qr_code: string;
     type: string;
@@ -1823,6 +1826,8 @@ export interface ILang {
   generators: {
     box_generator: string;
     code_generator: string;
+    cut_settings_body: string;
+    cut_settings_title: string;
     descriptions: {
       box: string;
       code: string;
@@ -1832,6 +1837,7 @@ export interface ILang {
       stamp: string;
     };
     general: {
+      confirm_reset: string;
       design_preview: string;
       exploded_view: string;
       import_to_canvas: string;
@@ -1841,6 +1847,7 @@ export interface ILang {
     keychain_generator: string;
     material_test_generator: string;
     puzzle_generator: string;
+    review_settings: string;
     stamp_generator: string;
     text_options: {
       font_family: string;
@@ -2503,8 +2510,11 @@ export interface ILang {
     wide_angle_single: string;
   };
   material_test_generator: Record<
+    | 'back_to_settings'
     | 'block_settings'
+    | 'canvas_preview_hint'
     | 'columns'
+    | 'columns_x'
     | 'count'
     | 'cut'
     | 'engrave'
@@ -2517,6 +2527,7 @@ export interface ILang {
     | 'parameter'
     // table setting form
     | 'rows'
+    | 'rows_y'
     | 'scaled_block_size'
     | 'scaled_block_spacing'
     | 'size'
@@ -2524,7 +2535,8 @@ export interface ILang {
     // block setting form
     | 'table_settings'
     | 'text_settings'
-    | 'title',
+    | 'title'
+    | 'view_canvas',
     string
   >;
   menu: {
@@ -3064,6 +3076,7 @@ export interface ILang {
     error_tolerance_link: string;
     invert: string;
     placeholder: string;
+    side_length: string;
     title: string;
   };
   resolution: {

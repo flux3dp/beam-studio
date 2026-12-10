@@ -4,8 +4,13 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockData = {};
 
+const mockExportOptions = { compRadius: 0.1, joinOutput: false, textLabel: false };
+const mockSetExportOptions = jest.fn();
+
 jest.mock('@core/app/stores/boxgenStore', () => ({
-  useBoxgenStore: jest.fn((selector) => selector({ boxData: mockData })),
+  useBoxgenStore: jest.fn((selector) =>
+    selector({ boxData: mockData, exportOptions: mockExportOptions, setExportOptions: mockSetExportOptions }),
+  ),
 }));
 
 jest.mock('./useBoxgenWorkarea', () => () => ({
@@ -48,6 +53,13 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   resync: () => mockResync(),
 }));
 
+const mockPlaceNewContent = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
+  __esModule: true,
+  default: (...args: unknown[]) => mockPlaceNewContent(...args),
+}));
+
 const mockDisassembleUse = jest.fn();
 
 jest.mock(
@@ -74,6 +86,13 @@ const mockGetObjectLayer = jest.fn();
 
 jest.mock('@core/helpers/layer/layer-helper', () => ({
   getObjectLayer: (...args: unknown[]) => mockGetObjectLayer(...args),
+}));
+
+const mockShowCutSettingsNotice = jest.fn();
+
+jest.mock('@core/app/components/Generators/cutSettingsNotice', () => ({
+  getCutLayers: (names: string[]) => names.map((name) => ({ name })),
+  showCutSettingsNotice: (...args: unknown[]) => mockShowCutSettingsNotice(...args),
 }));
 
 const mockOnClose = jest.fn();
@@ -155,6 +174,7 @@ describe('test ExportButton', () => {
 
     await waitFor(() => expect(modal).toBeInTheDocument());
     expect(baseElement).toMatchSnapshot();
+    expect(modal!.querySelector('.ant-btn-primary')).toHaveTextContent('Import to Canvas');
     expect(mockGetLayouts).toHaveBeenCalledTimes(1);
     expect(mockGetLayouts).toHaveBeenCalledWith(300, 210, mockData, {
       compRadius: 0.1,
@@ -225,6 +245,21 @@ describe('test ExportButton', () => {
       parentCmd: mockBatchCommand,
       type: 'layer',
     });
+    // all pages and labels are placed in view by one offset, before they are disassembled and hidden
+    expect(mockPlaceNewContent).toHaveBeenCalledTimes(1);
+    expect(mockPlaceNewContent).toHaveBeenCalledWith(
+      ['mock-svg-object-2', 'mock-svg-object-2-label', 'mock-svg-object-1', 'mock-svg-object-1-label'],
+      mockBatchCommand,
+    );
+    expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+      mockDisassembleUse.mock.invocationCallOrder[0],
+    );
+    expect(mockNewLayer2.setVisible.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockPlaceNewContent.mock.invocationCallOrder[0],
+    );
+    expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+      mockAddCommandToHistory.mock.invocationCallOrder[0],
+    );
     expect(mockDisassembleUse).toHaveBeenCalledTimes(1);
     expect(mockDisassembleUse).toHaveBeenNthCalledWith(
       1,
@@ -247,5 +282,49 @@ describe('test ExportButton', () => {
     expect(mockNewLayer2Label.setVisible).toHaveBeenCalledTimes(1);
     expect(mockNewLayer2Label.setVisible).toHaveBeenCalledWith(false, { addToHistory: false });
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    // the layout choices are remembered for the next import
+    expect(mockSetExportOptions).toHaveBeenCalledWith({ compRadius: 0.1, joinOutput: true, textLabel: true });
+    // the shape layers of every page, in page order, without the label layers
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledTimes(1);
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([{ name: 'Box 3-1' }, { name: 'Box 3-2' }]);
+  });
+
+  test('shows no cut settings notice when the import is cancelled', async () => {
+    const { baseElement, container } = render(<ExportButton onClose={mockOnClose} />);
+
+    mockGetLayouts.mockReturnValue({ pages: [{ label: [], shape: ['layer1'] }] });
+    fireEvent.click(container.querySelector('button')!);
+    await waitFor(() => expect(baseElement.querySelector('.ant-modal-root')).toBeInTheDocument());
+    fireEvent.click(baseElement.querySelector('.ant-modal-footer .ant-btn-default')!);
+
+    expect(mockImportSvgString).not.toHaveBeenCalled();
+    expect(mockPlaceNewContent).not.toHaveBeenCalled();
+    expect(mockSetExportOptions).not.toHaveBeenCalled();
+    expect(mockShowCutSettingsNotice).not.toHaveBeenCalled();
+  });
+
+  test('reopens with the layout choices of the last import, on page 1', async () => {
+    Object.assign(mockExportOptions, { compRadius: 0.2, textLabel: true });
+    mockGetLayouts.mockReturnValue({
+      pages: [
+        { label: [], shape: ['layer1'] },
+        { label: [], shape: ['layer2'] },
+      ],
+    });
+
+    try {
+      const { baseElement, container } = render(<ExportButton onClose={mockOnClose} />);
+
+      fireEvent.click(container.querySelector('button')!);
+      await waitFor(() => expect(baseElement.querySelector('.ant-modal-root')).toBeInTheDocument());
+      expect(mockGetLayouts).toHaveBeenLastCalledWith(300, 210, mockData, {
+        compRadius: 0.2,
+        joinOutput: false,
+        textLabel: true,
+      });
+      expect(baseElement.querySelector('.ant-pagination-item-1')).toHaveClass('ant-pagination-item-active');
+    } finally {
+      Object.assign(mockExportOptions, { compRadius: 0.1, textLabel: false });
+    }
   });
 });

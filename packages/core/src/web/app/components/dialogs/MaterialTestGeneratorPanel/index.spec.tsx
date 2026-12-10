@@ -1,0 +1,189 @@
+import React from 'react';
+
+import { fireEvent, render, screen } from '@testing-library/react';
+
+jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, onCancel, width, xRef, yRef }: any) => (
+  <div data-testid="modal" data-width={width} data-x-ref={xRef} data-y-ref={yRef}>
+    <div role="dialog">{children}</div>
+    {footer && <div data-testid="footer">{footer}</div>}
+    <button onClick={onCancel} type="button">
+      close-x
+    </button>
+  </div>
+));
+jest.mock('./WorkAreaInfo', () => () => null);
+jest.mock('./TableSettingForm', () => () => null);
+jest.mock('./TextSettingForm', () => () => null);
+jest.mock('./BlockSettingForm', () => ({ blockSetting, handleChange }: any) => (
+  <button
+    onClick={() =>
+      handleChange({ ...blockSetting, row: { ...blockSetting.row, count: { ...blockSetting.row.count, value: 3 } } })
+    }
+    type="button"
+  >
+    {`row-count-${blockSetting.row.count.value}`}
+  </button>
+));
+
+jest.mock('@core/app/actions/beambox/svg-editor', () => ({ updateContextPanel: jest.fn() }));
+jest.mock('@core/helpers/device/promark/promark-info', () => ({ getPromarkInfo: () => ({}) }));
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({ writeDataLayer: jest.fn() }));
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  createLayer: (name: string) => ({ layer: document.createElementNS('http://www.w3.org/2000/svg', 'g'), name }),
+}));
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+jest.mock(
+  '@core/app/svgedit/text/createNewText',
+  () => () => document.createElementNS('http://www.w3.org/2000/svg', 'text'),
+);
+jest.mock('@core/app/svgedit/transform/rotation', () => ({ setRotationAngle: jest.fn() }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (globalSVG: unknown) => void) =>
+    callback({
+      Canvas: {
+        addSvgElementFromJson: () => document.createElementNS('http://www.w3.org/2000/svg', 'rect'),
+        getNextId: () => 'svg_1',
+      },
+    }),
+}));
+
+const mockAddCommandToHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
+}));
+
+const mockUnapply = jest.fn();
+
+jest.mock('@core/app/svgedit/history/history', () => ({
+  BatchCommand: class {
+    unapply = () => mockUnapply();
+  },
+}));
+
+const mockSetSelectedLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getCurrentLayerName: () => 'Layer 2',
+  getLayerByName: (name: string) => (['Layer 1', 'Layer 2'].includes(name) ? {} : null),
+  getSelectedLayers: () => ['Layer 2'],
+  identifyLayers: jest.fn(),
+  resync: jest.fn(),
+  setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
+}));
+
+const mockSelected: Element[] = [];
+const mockSelectOnly = jest.fn();
+const mockClearSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({
+  clearSelection: () => mockClearSelection(),
+  getSelectedElements: () => mockSelected,
+  selectOnly: (...args: unknown[]) => mockSelectOnly(...args),
+}));
+
+const mockResetView = jest.fn();
+const mockZoom = jest.fn();
+
+jest.mock('@core/app/svgedit/workarea', () => ({
+  resetView: () => mockResetView(),
+  zoom: (...args: unknown[]) => mockZoom(...args),
+  zoomRatio: 0.5,
+}));
+
+import MaterialTestGeneratorPanel from './index';
+
+describe('test MaterialTestGeneratorPanel', () => {
+  let workarea: HTMLDivElement;
+  let selectedElem: SVGRectElement;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = '';
+    workarea = document.createElement('div');
+    workarea.id = 'workarea';
+    document.body.appendChild(workarea);
+    workarea.scrollLeft = 120;
+    workarea.scrollTop = 80;
+    selectedElem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    document.body.appendChild(selectedElem);
+    mockSelected.splice(0, mockSelected.length, selectedElem);
+  });
+
+  it('opens at the top right and fits the view once, not on every change', () => {
+    render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+
+    expect(screen.getByTestId('modal')).toHaveAttribute('data-x-ref', 'right');
+    expect(screen.getByTestId('modal')).toHaveAttribute('data-y-ref', 'top');
+    expect(mockResetView).toHaveBeenCalledTimes(1);
+    expect(mockUnapply).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByText('row-count-10'));
+
+    expect(screen.getByText('row-count-3')).toBeInTheDocument();
+    expect(mockUnapply).toHaveBeenCalledTimes(2);
+    expect(mockResetView).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the history, selection, layers and view as they were on Cancel', () => {
+    const onClose = jest.fn();
+
+    render(<MaterialTestGeneratorPanel onClose={onClose} />);
+    // the view moves while the dialog is open
+    workarea.scrollLeft = 0;
+    workarea.scrollTop = 0;
+    fireEvent.click(screen.getByText('Cancel'));
+
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockUnapply).toHaveBeenCalledTimes(2);
+    expect(mockSelectOnly).toHaveBeenCalledWith([selectedElem]);
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Layer 2'], 'Layer 2');
+    expect(mockZoom).toHaveBeenCalledWith(0.5);
+    expect(workarea.scrollLeft).toBe(120);
+    expect(workarea.scrollTop).toBe(80);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the same way from the close button and keeps the view on Import', () => {
+    const { unmount } = render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+
+    fireEvent.click(screen.getByText('close-x'));
+    expect(mockZoom).toHaveBeenCalledTimes(1);
+    unmount();
+    jest.clearAllMocks();
+
+    render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+    fireEvent.click(screen.getByText('Import to Canvas'));
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(mockZoom).not.toHaveBeenCalled();
+    expect(mockSelectOnly).not.toHaveBeenCalled();
+  });
+
+  it('reduces the dialog to View canvas and back without losing the settings', () => {
+    render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+
+    expect(screen.getByText(/The test grid is previewed on the canvas/)).toBeVisible();
+    expect(screen.getByRole('dialog')).toHaveAttribute(
+      'aria-describedby',
+      screen.getByText(/The test grid is previewed on the canvas/).id,
+    );
+    fireEvent.click(screen.getByText('row-count-10'));
+
+    const toggle = screen.getByRole('button', { name: 'View canvas' });
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+
+    expect(screen.queryByTestId('footer')).not.toBeInTheDocument();
+    expect(screen.getByTestId('modal')).toHaveAttribute('data-width', '0');
+    expect(screen.getByText('row-count-3')).not.toBeVisible();
+    expect(screen.getByText(/The test grid is previewed on the canvas/)).not.toBeVisible();
+    expect(toggle).toHaveTextContent('Back to settings');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('footer')).toBeInTheDocument();
+    expect(screen.getByText('row-count-3')).toBeVisible();
+    expect(screen.getByTestId('modal')).toHaveAttribute('data-width', '520');
+  });
+});

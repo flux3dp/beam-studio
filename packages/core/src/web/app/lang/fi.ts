@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Fontin koko',
     hide_text: 'Piilota teksti',
     invert_color: 'Käännä värit',
+    placeholder: 'Enter numbers or text',
     text: 'Teksti',
     text_margin: 'Tekstin marginaali',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Asetukset synkronoitu pilveen onnistuneesti.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Viivakoodi',
     content: 'Sisältö',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Tuo kankaalle',
     qr_code: 'QR-koodi',
     type: 'Tyyppi',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Laatikkogeneraattori',
     code_generator: 'QR- ja viivakoodigeneraattori',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Suunnitelman esikatselu',
       exploded_view: 'Räjäytysnäkymä',
       import_to_canvas: 'Tuo kankaalle',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Avaimenperägeneraattori',
     material_test_generator: 'Materiaalitestin Generaattori',
     puzzle_generator: 'Palapeligeneraattori',
+    review_settings: 'Review settings',
     stamp_generator: 'Leimageneraattori',
     text_options: {
       font_family: 'Kirjasinperhe',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Yksi siirtymä',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Lohkon Asetukset',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Sarakkeet',
+    columns_x: 'Columns (X)',
     count: 'Määrä',
     cut: 'Leikkaa',
     engrave: 'Kaiverra',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parametri',
     rows: 'Rivit',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Lohkon koko skaalauksen jälkeen: %s %s',
     scaled_block_spacing: 'Lohkojen väli skaalauksen jälkeen (X x Y): %s %s',
     size: 'Koko (KxL)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Taulukon Asetukset',
     text_settings: 'Tekstiasetukset',
     title: 'Materiaalitestin Generaattori',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'tuumaa',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Käännä värit',
     placeholder: 'Kirjoita teksti',
+    side_length: 'Side length',
     title: 'QR-koodigeneraattori',
   },
   resolution: {

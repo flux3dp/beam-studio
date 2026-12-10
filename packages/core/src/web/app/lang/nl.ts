@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Lettergrootte',
     hide_text: 'Tekst verbergen',
     invert_color: 'Kleur omkeren',
+    placeholder: 'Enter numbers or text',
     text: 'Tekst',
     text_margin: 'Tekstmarge',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Instellingen succesvol gesynchroniseerd met de cloud.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Streepjescode',
     content: 'Inhoud',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Importeren naar canvas',
     qr_code: 'QR-code',
     type: 'Type',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Doos Generator',
     code_generator: 'QR-code- en barcodegenerator',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Ontwerpvoorbeeld',
       exploded_view: 'Exploded weergave',
       import_to_canvas: 'Importeren naar canvas',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Sleutelhangergenerator',
     material_test_generator: 'Materiaaltestgenerator',
     puzzle_generator: 'Puzzelgenerator',
+    review_settings: 'Review settings',
     stamp_generator: 'Stempelgenerator',
     text_options: {
       font_family: 'Lettertype-familie',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Eén offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Blokinstellingen',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Kolommen',
+    columns_x: 'Columns (X)',
     count: 'Aantal',
     cut: 'Knippen',
     engrave: 'Graveren',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parameter',
     rows: 'Rijen',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Blokgrootte na schalen: %s %s',
     scaled_block_spacing: 'Blokafstand na schalen (X x Y): %s %s',
     size: 'Grootte (HxB)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Tabelinstellingen',
     text_settings: 'Tekstinstellingen',
     title: 'Materiaaltestgenerator',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Duimen',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Achtergrondkleur omkeren',
     placeholder: 'Tekst invoeren',
+    side_length: 'Side length',
     title: 'QR-codegenerator',
   },
   resolution: {

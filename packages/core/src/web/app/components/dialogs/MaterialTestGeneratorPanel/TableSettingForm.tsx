@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useId, useMemo } from 'react';
 
 import { Flex } from 'antd';
 
@@ -13,6 +13,8 @@ import styles from './Form.module.scss';
 import type { Detail, tableParams, TableSetting } from './TableSetting';
 
 interface Props {
+  /** Head the two input groups 'Rows (Y)' and 'Columns (X)' (2D grid) instead of 'Columns' and 'Rows' */
+  axisHeadings?: boolean;
   blockOption?: 'cut' | 'engrave';
   className?: string;
   handleChange: (tableSetting: TableSetting) => void;
@@ -32,6 +34,7 @@ function camelToSnake(str: string): string {
 }
 
 export default function TableSettingForm({
+  axisHeadings = false,
   blockOption,
   className,
   handleChange,
@@ -48,6 +51,13 @@ export default function TableSettingForm({
     material_test_generator: tMaterial,
   } = useI18n();
   const lengthUnit = isInch ? 'in' : 'mm';
+  const idPrefix = useId();
+  const rowLabelIds = { max: `${idPrefix}-max`, min: `${idPrefix}-min`, parameter: `${idPrefix}-parameter` };
+  const getHeading = (index: number): string => {
+    if (axisHeadings) return index ? tMaterial.columns_x : tMaterial.rows_y;
+
+    return index ? tMaterial.rows : tMaterial.columns;
+  };
   const { options, settingEntries } = useMemo(() => {
     // params whose label is not the laser panel key of the same name
     const labels: Record<string, string> = {
@@ -132,11 +142,22 @@ export default function TableSettingForm({
   const renderInputGroup = (index: number) => {
     const [key, detail] = settingEntries.find(([, { selected }]) => selected === index) || [];
     const useInch = isInch && key === 'speed';
+    const headingId = `${idPrefix}-heading-${index}`;
 
     return (
-      <Flex gap="8px" justify="space-between" key={`table-setting-${index}`} vertical>
-        <div className={styles['sub-title']}>{tMaterial[index ? 'rows' : 'columns']}</div>
+      <Flex
+        aria-labelledby={headingId}
+        gap="8px"
+        justify="space-between"
+        key={`table-setting-${index}`}
+        role="group"
+        vertical
+      >
+        <div className={styles['sub-title']} id={headingId}>
+          {getHeading(index)}
+        </div>
         <Select
+          aria-labelledby={`${headingId} ${rowLabelIds.parameter}`}
           className={styles.input}
           onChange={(value) => handleSelectChange(value, index)}
           options={options}
@@ -177,6 +198,7 @@ export default function TableSettingForm({
           return (
             <UnitInput
               addonAfter={addonAfter()}
+              aria-labelledby={`${headingId} ${rowLabelIds[prefix as 'max' | 'min']}`}
               className={styles.input}
               data-testid={`${prefix}-${key}`}
               isInch={useInch}
@@ -198,9 +220,15 @@ export default function TableSettingForm({
     <Flex className={className} justify="space-between">
       <Flex gap="8px" justify="space-between" vertical>
         <div className={styles.title}>{tMaterial.table_settings}</div>
-        <div className={styles.label}>{tMaterial.parameter}</div>
-        <div className={styles.label}>{tMaterial.min}</div>
-        <div className={styles.label}>{tMaterial.max}</div>
+        <div className={styles.label} id={rowLabelIds.parameter}>
+          {tMaterial.parameter}
+        </div>
+        <div className={styles.label} id={rowLabelIds.min}>
+          {tMaterial.min}
+        </div>
+        <div className={styles.label} id={rowLabelIds.max}>
+          {tMaterial.max}
+        </div>
       </Flex>
 
       <Flex className={styles.inputs} gap="20px" justify="flex-end">

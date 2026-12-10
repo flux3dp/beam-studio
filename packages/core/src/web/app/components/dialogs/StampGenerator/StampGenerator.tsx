@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { Button, Tabs } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import { rememberSettings } from '@core/app/components/Generators/rememberedSettings';
 import alertConstants from '@core/app/constants/alert-constants';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
@@ -74,6 +75,11 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
 
     try {
       await exportToCanvas();
+
+      const { state } = useStampStore.getState();
+
+      if (state) rememberSettings('stamp', state);
+
       onClose();
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);

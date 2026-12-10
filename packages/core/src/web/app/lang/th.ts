@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'ขนาดฟอนต์',
     hide_text: 'ซ่อนข้อความ',
     invert_color: 'กลับสี',
+    placeholder: 'Enter numbers or text',
     text: 'ข้อความ',
     text_margin: 'ระยะขอบข้อความ',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'ซิงค์การตั้งค่าไปยังคลาวด์สำเร็จ',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'บาร์โค้ด',
     content: 'เนื้อหา',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'นำเข้าไปยังแคนวาส',
     qr_code: 'คิวอาร์โค้ด',
     type: 'ประเภท',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'เครื่องสร้างกล่อง',
     code_generator: 'ตัวสร้าง QR Code และบาร์โค้ด',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'ตัวอย่างการออกแบบ',
       exploded_view: 'มุมมองแยกส่วน',
       import_to_canvas: 'นำเข้าไปยังแคนวาส',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'เครื่องสร้างพวงกุญแจ',
     material_test_generator: 'ตัวสร้างการทดสอบวัสดุ',
     puzzle_generator: 'เครื่องสร้างจิ๊กซอว์',
+    review_settings: 'Review settings',
     stamp_generator: 'เครื่องสร้างตราประทับ',
     text_options: {
       font_family: 'ตระกูลตัวอักษร',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'ค่าเดียว',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'การตั้งค่าบล็อก',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'คอลัมน์',
+    columns_x: 'Columns (X)',
     count: 'จำนวน',
     cut: 'ตัด',
     engrave: 'แกะสลัก',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'น้อยสุด',
     parameter: 'พารามิเตอร์',
     rows: 'แถว',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'ขนาดบล็อกหลังปรับขนาด: %s %s',
     scaled_block_spacing: 'ระยะห่างบล็อกหลังปรับขนาด (X x Y): %s %s',
     size: 'ขนาด (สxก)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'การตั้งค่าตาราง',
     text_settings: 'การตั้งค่าข้อความ',
     title: 'ตัวสร้างการทดสอบวัสดุ',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'นิ้ว',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'สีพื้นหลังกลับกัน',
     placeholder: 'ป้อนข้อความ',
+    side_length: 'Side length',
     title: 'ตัวสร้างคิวอาร์โค้ด',
   },
   resolution: {

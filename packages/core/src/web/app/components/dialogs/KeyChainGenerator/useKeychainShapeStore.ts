@@ -299,6 +299,14 @@ const useKeychainShapeStore = create(
       set({ ...initialState, state: getDefaultState() });
     },
 
+    /**
+     * Opens the editor on earlier settings (the last import): the category and variant they name are
+     * rebuilt by the preview as usual. Not counted as a modification.
+     */
+    restoreState: (state: KeyChainState) => {
+      set({ category: resolveCategory(getCategoryById(state.categoryId), state.variantKey), isModified: false, state });
+    },
+
     setCategoryState: (category: KeyChainCategory) => {
       // Drop cached paper objects so the next buildBaseShape call rebuilds for the new category
       const { basePath, innerPath, project, shape } = get();

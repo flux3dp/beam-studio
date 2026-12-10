@@ -4,12 +4,14 @@ import React, { useMemo, useState } from 'react';
 import { DownloadOutlined } from '@ant-design/icons';
 import { Button, Form, InputNumber, Modal, Pagination, Switch } from 'antd';
 
+import { getCutLayers, showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import { getLayouts } from '@core/helpers/boxgen/Layout';
 import wrapSVG from '@core/helpers/boxgen/wrapSVG';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -26,17 +28,16 @@ interface ExportDialogProps {
 }
 
 const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): ReactNode => {
-  const lang = useI18n().boxgen;
+  const { boxgen: lang, generators: tGenerators } = useI18n();
   const boxData = useBoxgenStore((state) => state.boxData);
+  const rememberedOptions = useBoxgenStore((state) => state.exportOptions);
+  const setExportOptions = useBoxgenStore((state) => state.setExportOptions);
   const { lengthUnit, workarea } = useBoxgenWorkarea();
   const { decimal, unit, unitRatio } = lengthUnit;
   const isInch = useMemo(() => unit === 'inch', [unit]);
   const [page, setPage] = useState(1);
-  const [options, setOptions] = useState<IExportOptions>({
-    compRadius: 0.1,
-    joinOutput: false,
-    textLabel: false,
-  });
+  // the dialog is remounted on each opening: the choices of the last import (or the defaults after a reset), on page 1
+  const [options, setOptions] = useState<IExportOptions>(rememberedOptions);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   if (!visible) {
@@ -100,6 +101,10 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
       .flat();
     const newLayers = elems.map((elem) => getObjectLayer(elem)?.title).filter(Boolean);
 
+    // Place every page and its labels in view by one offset while all pages are still visible and the
+    // parts are still one <use> per layer; disassembling keeps their position.
+    if (elems.length > 0) placeNewContent(elems, batchCmd);
+
     await disassembleUse(elems, { parentCmd: batchCmd, showProgress: false, skipConfirm: true });
     newLayers.reverse();
     newLayers.slice(options.textLabel ? 2 : 1).forEach((layerName) => {
@@ -109,9 +114,15 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
     });
     layerManager.resync();
     undoManager.addCommandToHistory(batchCmd);
+    setExportOptions(options);
     setConfirmLoading(false);
     setVisible(false);
     onClose();
+
+    // the shape layers of every page, in page order; label layers are engraved, not cut
+    if (elems.length > 0) {
+      showCutSettingsNotice(getCutLayers(layouts.pages.map((_, idx) => `${uniqBoxName}-${idx + 1}`)));
+    }
   };
 
   return (
@@ -120,7 +131,7 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
       centered
       confirmLoading={confirmLoading}
       okButtonProps={{ icon: <DownloadOutlined /> }}
-      okText={lang.import}
+      okText={tGenerators.general.import_to_canvas}
       onCancel={() => setVisible(false)}
       onOk={handleOk}
       open={visible}
@@ -195,13 +206,20 @@ interface ExportButtonProps {
 const ExportButton = ({ onClose }: ExportButtonProps): React.JSX.Element => {
   const lang = useI18n().boxgen;
   const [visible, setVisible] = useState(false);
+  const [openCount, setOpenCount] = useState(0);
 
   return (
     <>
-      <Button onClick={() => setVisible(true)} type="primary">
+      <Button
+        onClick={() => {
+          setOpenCount((count) => count + 1);
+          setVisible(true);
+        }}
+        type="primary"
+      >
         {lang.continue_import}
       </Button>
-      <ExportDialog onClose={onClose} setVisible={setVisible} visible={visible} />
+      <ExportDialog key={openCount} onClose={onClose} setVisible={setVisible} visible={visible} />
     </>
   );
 };

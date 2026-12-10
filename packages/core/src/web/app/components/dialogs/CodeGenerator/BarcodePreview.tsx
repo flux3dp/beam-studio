@@ -50,7 +50,7 @@ export const defaultOptions: Options = {
   fontOptions: '',
   fontSize: 20,
   format: 'CODE128',
-  height: 100,
+  height: 30,
   lineColor: '#000000',
   margin: 10,
   textAlign: 'center',
@@ -59,8 +59,15 @@ export const defaultOptions: Options = {
   width: 2,
 };
 
+export interface ArtworkSize {
+  height: number;
+  width: number;
+}
+
 export interface BarcodeProps {
   className?: string;
+  /** called with the size of the rendered artwork (1 px = 1 mm once imported), or null when there is none */
+  onRender?: (size: ArtworkSize | null) => void;
   options?: Options;
   renderer?: Renderer;
   value: string;
@@ -72,7 +79,7 @@ export interface BarcodeRef {
 }
 
 const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<BarcodeRef> }>): React.JSX.Element => {
-  const { className, options = defaultOptions, ref, renderer = 'svg', value } = props;
+  const { className, onRender, options = defaultOptions, ref, renderer = 'svg', value } = props;
   const {
     barcode_generator: { barcode: t },
     global: tGlobal,
@@ -80,10 +87,14 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
   const containerRef = useRef(null);
   const [error, setError] = useState<null | string>(null);
   const [zoom, setZoom] = useState(100);
+  const onRenderRef = useRef(onRender);
+
+  onRenderRef.current = onRender;
 
   useEffect(() => {
     if (!value) {
       setError(null);
+      onRenderRef.current?.(null);
 
       return;
     }
@@ -92,8 +103,15 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
       try {
         JsBarcode(containerRef.current, value, options);
         setError(null);
+
+        const element = containerRef.current as Element;
+        const width = Number.parseFloat(element.getAttribute('width') ?? '');
+        const height = Number.parseFloat(element.getAttribute('height') ?? '');
+
+        onRenderRef.current?.(Number.isFinite(width) && Number.isFinite(height) ? { height, width } : null);
       } catch {
         setError(t.invalid_value);
+        onRenderRef.current?.(null);
       }
     }
   }, [value, options, t]);

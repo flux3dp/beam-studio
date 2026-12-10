@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: '字体大小',
     hide_text: '隐藏文本',
     invert_color: '反转颜色',
+    placeholder: 'Enter numbers or text',
     text: '文字',
     text_margin: '文本边距',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: '设置已成功同步到云端。',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: '条形码',
     content: '内容',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: '导入至画布',
     qr_code: '二维码',
     type: '类型',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: '盒子生成器',
     code_generator: 'QR Code／条码生成器',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: '设计预览',
       exploded_view: '分解视图',
       import_to_canvas: '导入至画布',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: '钥匙扣生成器',
     material_test_generator: '材质测试生成器',
     puzzle_generator: '拼图生成器',
+    review_settings: 'Review settings',
     stamp_generator: '印章生成器',
     text_options: {
       font_family: '字体系列',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: '单一',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: '块设置',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: '列',
+    columns_x: 'Columns (X)',
     count: '数量',
     cut: '切割',
     engrave: '雕刻',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: '最小值',
     parameter: '参数',
     rows: '行',
+    rows_y: 'Rows (Y)',
     scaled_block_size: '缩放后单一方块尺寸：%s %s',
     scaled_block_spacing: '缩放后方块间距 (X x Y)：%s %s',
     size: '尺寸 (高x宽)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: '表格设置',
     text_settings: '文本设置',
     title: '材质测试生成器',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: '英寸',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: '反转背景色',
     placeholder: '输入文字',
+    side_length: 'Side length',
     title: '二维码生成器',
   },
   resolution: {

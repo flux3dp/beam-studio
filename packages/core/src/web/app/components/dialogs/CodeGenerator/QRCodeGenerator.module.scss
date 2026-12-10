@@ -70,3 +70,11 @@
     color: variables.$tertiary-gray;
   }
 }
+
+.side-length {
+  width: 100%;
+}
+
+.error {
+  color: variables.$status-critical;
+}

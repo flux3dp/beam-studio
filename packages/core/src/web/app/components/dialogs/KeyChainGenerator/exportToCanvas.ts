@@ -1,9 +1,12 @@
 import paper from 'paper';
 import { PaperOffset } from 'paperjs-offset';
 
+import type { CutLayer } from '@core/app/components/Generators/cutSettingsNotice';
+import { showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import { exportPathsToSvgCanvas, pathItemToSvgPath } from '@core/helpers/generator/exportPaths';
 import { removeDegenerateCurves } from '@core/helpers/generator/removeDegenerateCurves';
@@ -20,10 +23,15 @@ const exportBaseLayer = async (
   shape: KeyChainShape,
   batchCmd: IBatchCommand,
   sizeRatio: number,
+  cutLayers: CutLayer[],
 ): Promise<SVGPathElement[]> => {
   const { layers: tLayers } = i18n.lang.keychain_generator;
-  const { name } = createLayer(tLayers.keychain, { hexCode: KEYCHAIN_COLORS.exploded.base, parentCmd: batchCmd });
+  const { layer, name } = createLayer(tLayers.keychain, {
+    hexCode: KEYCHAIN_COLORS.exploded.base,
+    parentCmd: batchCmd,
+  });
 
+  cutLayers.push({ element: layer, name });
   layerManager.setSelectedLayers([name]);
 
   const paths = [pathItemToSvgPath(shape.resultBasePath)];
@@ -103,6 +111,7 @@ const exportEmbossLayers = async (
   shape: KeyChainShape,
   batchCmd: IBatchCommand,
   sizeRatio: number,
+  cutLayers: CutLayer[],
 ): Promise<SVGPathElement[]> => {
   let combinedInnerPath = shape.innerPath?.clone() ?? null;
 
@@ -138,10 +147,12 @@ const exportEmbossLayers = async (
   const guidePaths = await exportPathsToSvgCanvas([pathItemToSvgPath(insetPath)], shape.bounds, batchCmd, sizeRatio);
 
   // Standalone layer — translated below the base by `bounds.height + GAP`.
-  const { name: aloneName } = createLayer(tLayers.keychain_deco_emboss, {
+  const { layer: aloneLayer, name: aloneName } = createLayer(tLayers.keychain_deco_emboss, {
     hexCode: KEYCHAIN_COLORS.exploded.emboss,
     parentCmd: batchCmd,
   });
+
+  cutLayers.push({ element: aloneLayer, name: aloneName });
 
   layerManager.setSelectedLayers([aloneName]);
 
@@ -172,7 +183,8 @@ const exportEmbossLayers = async (
  *   the base region by `bounds.height + EXPLODED_GAP_MM`).
  *
  * Reads the already-computed shape from the store; rebuilds it on demand if missing.
- * Every created element is selected afterwards so the import can be moved as one piece.
+ * The result is placed in view as one piece (placeNewContent) and every created element is selected
+ * afterwards so the import can be moved as one piece.
  */
 export const exportToCanvas = async (): Promise<void> => {
   let { shape } = useKeychainShapeStore.getState();
@@ -186,17 +198,23 @@ export const exportToCanvas = async (): Promise<void> => {
 
   const { sizeRatio } = useKeychainShapeStore.getState();
   const batchCmd = new history.BatchCommand('Export Keychain');
+  // the outline, then the separate emboss piece; engraving and the emboss guide are not cut
+  const cutLayers: CutLayer[] = [];
 
   const createdElements = [
-    ...(await exportBaseLayer(shape, batchCmd, sizeRatio)),
+    ...(await exportBaseLayer(shape, batchCmd, sizeRatio, cutLayers)),
     ...(await exportEngravingLayer(shape, batchCmd, sizeRatio)),
-    ...(await exportEmbossLayers(shape, batchCmd, sizeRatio)),
+    ...(await exportEmbossLayers(shape, batchCmd, sizeRatio, cutLayers)),
   ];
+
+  // every layer moves by one offset, so the emboss guide stays aligned with the base
+  if (createdElements.length > 0) placeNewContent(createdElements, batchCmd);
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 
   if (createdElements.length > 0) {
     selectionManager.selectOnly(createdElements, true);
     selectionManager.tempGroupSelectedElements();
+    showCutSettingsNotice(cutLayers);
   }
 };

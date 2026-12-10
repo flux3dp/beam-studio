@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Saiz Font',
     hide_text: 'Sembunyikan Teks',
     invert_color: 'Balik Warna',
+    placeholder: 'Enter numbers or text',
     text: 'Teks',
     text_margin: 'Margin Teks',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Tetapan berjaya disegerakkan ke awan.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Kod Bar',
     content: 'Kandungan',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Import ke kanvas',
     qr_code: 'Kod QR',
     type: 'Jenis',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Penjana Kotak',
     code_generator: 'Penjana Kod QR & Kod Bar',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Pratonton Reka Bentuk',
       exploded_view: 'Paparan Terperinci',
       import_to_canvas: 'Import ke kanvas',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Penjana Rantai Kunci',
     material_test_generator: 'Penjana Ujian Bahan',
     puzzle_generator: 'Penjana teka-teki',
+    review_settings: 'Review settings',
     stamp_generator: 'Penjana Cop',
     text_options: {
       font_family: 'Keluarga fon',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Satu offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Tetapan Blok',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Lajur',
+    columns_x: 'Columns (X)',
     count: 'Kuantiti',
     cut: 'Potong',
     engrave: 'Ukir',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parameter',
     rows: 'Baris',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Saiz blok selepas penskalaan: %s %s',
     scaled_block_spacing: 'Jarak blok selepas penskalaan (X x Y): %s %s',
     size: 'Saiz (HxW)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Tetapan Jadual',
     text_settings: 'Tetapan Teks',
     title: 'Penjana Ujian Bahan',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Inci',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Songsangkan warna latar belakang',
     placeholder: 'Masukkan teks',
+    side_length: 'Side length',
     title: 'Penjana Kod QR',
   },
   resolution: {

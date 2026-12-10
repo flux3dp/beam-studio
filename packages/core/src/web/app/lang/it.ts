@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Dimensione del carattere',
     hide_text: 'Nascondi testo',
     invert_color: 'Inverti colore',
+    placeholder: 'Enter numbers or text',
     text: 'Testo',
     text_margin: 'Margine del testo',
   },
@@ -1503,8 +1504,10 @@ const lang: ILang = {
     sync_success: 'Impostazioni sincronizzate nel cloud con successo.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Codice a barre',
     content: 'Contenuto',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Importa nel canvas',
     qr_code: 'Codice QR',
     type: 'Tipo',
@@ -1855,6 +1858,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Generatore di Scatole',
     code_generator: 'Generatore di codici QR e a barre',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1864,6 +1869,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Anteprima del design',
       exploded_view: 'Vista esplosa',
       import_to_canvas: 'Importa nel canvas',
@@ -1873,6 +1879,7 @@ const lang: ILang = {
     keychain_generator: 'Generatore di portachiavi',
     material_test_generator: 'Generatore di Test Materiale',
     puzzle_generator: 'Generatore di puzzle',
+    review_settings: 'Review settings',
     stamp_generator: 'Generatore di timbri',
     text_options: {
       font_family: 'Famiglia di caratteri',
@@ -2608,8 +2615,11 @@ const lang: ILang = {
     wide_angle_single: 'Un solo offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Impostazioni Blocco',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Colonne',
+    columns_x: 'Columns (X)',
     count: 'Quantità',
     cut: 'Taglia',
     engrave: 'Incidi',
@@ -2621,6 +2631,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parametro',
     rows: 'Righe',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Dimensione del blocco dopo il ridimensionamento: %s %s',
     scaled_block_spacing: 'Spaziatura dei blocchi dopo il ridimensionamento (X x Y): %s %s',
     size: 'Dimensioni (AxL)',
@@ -2628,6 +2639,7 @@ const lang: ILang = {
     table_settings: 'Impostazioni Tabella',
     text_settings: 'Impostazioni testo',
     title: 'Generatore di Test Materiale',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Pollici',
@@ -3166,6 +3178,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Inverti colore sfondo',
     placeholder: 'Inserisci testo',
+    side_length: 'Side length',
     title: 'Generatore codici QR',
   },
   resolution: {
