@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: 'Sambung',
+          corner: 'Corner',
           delete: 'Padam',
           disconnect: 'Putuskan',
+          empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
+          empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
           node_type: 'JENIS NOD',
           round: 'Bulat',
           sharp: 'Tajam',
+          smooth: 'Smooth',
+          symmetric: 'Symmetric',
         },
         right_align: 'Jajar Kanan',
         section_title: {

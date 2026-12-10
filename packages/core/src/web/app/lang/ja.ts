@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: '接続する ',
+          corner: 'Corner',
           delete: '削除',
           disconnect: '切断する',
+          empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
+          empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
           node_type: 'ノードタイプ',
           round: '滑らか',
           sharp: '鋭い',
+          smooth: 'Smooth',
+          symmetric: 'Symmetric',
         },
         right_align: '右に整列',
         section_title: {

@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: 'Łączyć',
+          corner: 'Corner',
           delete: 'Usuwać',
           disconnect: 'Odłączyć',
+          empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
+          empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
           node_type: 'TYP WĘZŁA',
           round: 'Okrągłe',
           sharp: 'Ostre',
+          smooth: 'Smooth',
+          symmetric: 'Symmetric',
         },
         right_align: 'Wyrównaj do prawej',
         section_title: {

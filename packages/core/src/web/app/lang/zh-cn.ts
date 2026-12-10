@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: '连接',
+          corner: '尖角',
           delete: '删除',
           disconnect: '断开',
+          empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
+          empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
           node_type: '节点类型',
           round: '平滑',
           sharp: '锐利',
+          smooth: '平顺',
+          symmetric: '对称',
         },
         right_align: '右对齐',
         section_title: {

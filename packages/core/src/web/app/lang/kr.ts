@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: '연결',
+          corner: 'Corner',
           delete: '삭제',
           disconnect: '연결 해제',
+          empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
+          empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
           node_type: '노드 타입',
           round: '둥근',
           sharp: '날카로운',
+          smooth: 'Smooth',
+          symmetric: 'Symmetric',
         },
         right_align: '오른쪽 맞춤',
         section_title: {

@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: '連接',
+          corner: '尖角',
           delete: '刪除',
           disconnect: '斷開',
+          empty_hint_desktop: '點選節點即可編輯，點一下路徑輪廓可新增節點。按 Esc 結束編輯。',
+          empty_hint_mobile: '輕點節點即可編輯，輕點路徑輪廓可新增節點。',
           node_type: '節點類型',
           round: '平滑',
           sharp: '銳利',
+          smooth: '平順',
+          symmetric: '對稱',
         },
         right_align: '靠右對齊',
         section_title: {

@@ -48,13 +48,13 @@ describe('mobile pen tools', () => {
   });
 
   it('path corner', () => {
-    cy.get('.ant-btn[title="Symmetry"]').invoke('attr', 'class').should('not.contain', 'active');
+    cy.get('.ant-btn[aria-label="Symmetric"]').invoke('attr', 'class').should('not.contain', 'active');
     cy.wait(100); // wait for the path edit panel rendered and registered event listener
     cy.get('#pathpointgrip_3').click({ force: true });
-    cy.get('.ant-btn[title="Symmetry"]').invoke('attr', 'class').should('contain', 'active');
-    cy.get('[title="Corner"]').click();
-    cy.get('.ant-btn[title="Symmetry"]').invoke('attr', 'class').should('not.contain', 'active');
-    cy.get('.ant-btn[title="Corner"]').invoke('attr', 'class').should('contain', 'active');
+    cy.get('.ant-btn[aria-label="Symmetric"]').invoke('attr', 'class').should('contain', 'active');
+    cy.get('[aria-label="Corner"]').click();
+    cy.get('.ant-btn[aria-label="Symmetric"]').invoke('attr', 'class').should('not.contain', 'active');
+    cy.get('.ant-btn[aria-label="Corner"]').invoke('attr', 'class').should('contain', 'active');
     cy.get('#ctrlpointgrip_4c1')
       .trigger('mousedown', { which: 1, pageX: 50, pageY: 50, force: true })
       .trigger('mousemove', { which: 1, pageX: 100, pageY: 400, force: true })

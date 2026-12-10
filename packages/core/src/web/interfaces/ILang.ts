@@ -952,11 +952,16 @@ export interface ILang {
         };
         path_edit_panel: {
           connect: string;
+          corner: string;
           delete: string;
           disconnect: string;
+          empty_hint_desktop: string;
+          empty_hint_mobile: string;
           node_type: string;
           round: string;
           sharp: string;
+          smooth: string;
+          symmetric: string;
         };
         right_align: string;
         section_title: {

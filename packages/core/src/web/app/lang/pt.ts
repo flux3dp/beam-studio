@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: 'Conectar',
+          corner: 'Corner',
           delete: 'Excluir',
           disconnect: 'Desconectar',
+          empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
+          empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
           node_type: 'TIPO DE NÓ',
           round: 'Arredondado',
           sharp: 'Afiado',
+          smooth: 'Smooth',
+          symmetric: 'Symmetric',
         },
         right_align: 'Alinhar à direita',
         section_title: {

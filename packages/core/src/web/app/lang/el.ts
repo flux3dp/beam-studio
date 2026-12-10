@@ -950,11 +950,16 @@ const lang: ILang = {
         },
         path_edit_panel: {
           connect: 'Συνδέστε',
+          corner: 'Corner',
           delete: 'Διαγράψτε',
           disconnect: 'Αποσυνδέστε',
+          empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
+          empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
           node_type: 'ΤΥΠΟΣ ΚΟΜΒΟΥ',
           round: 'Στρογγυλό',
           sharp: 'Αιχμηρό',
+          smooth: 'Smooth',
+          symmetric: 'Symmetric',
         },
         right_align: 'Ευθυγράμμιση δεξιά',
         section_title: {

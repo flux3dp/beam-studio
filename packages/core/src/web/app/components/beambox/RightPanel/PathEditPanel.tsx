@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-import { Button, ConfigProvider, Divider, Space } from 'antd';
+import { Button, ConfigProvider, Divider, Space, Tooltip } from 'antd';
 import classNames from 'classnames';
 
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
@@ -89,32 +89,67 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
 
   const canConnect = selectedNodes?.length === 2 && selectedNodes.every((point) => !point.prevSeg || !point.nextSeg);
   const canDisconnect = selectedNodes?.length === 1 && selectedNodes[0].prev && selectedNodes[0].next;
-  const canDelete = selectedNodes?.length > 0;
+  const hasSelectedControlPoint = Boolean(currentPath?.selectedControlPoint);
+  const canDelete = isPathEditing && (selectedNodes?.length > 0 || hasSelectedControlPoint);
+  const showEmptyHint = isPathEditing && !selectedNodes?.length && !hasSelectedControlPoint;
   const buttonShape = isMobile ? 'round' : 'default';
+  const emptyHint = showEmptyHint && (
+    <div className={styles['empty-hint']}>{isMobile ? lang.empty_hint_mobile : lang.empty_hint_desktop}</div>
+  );
+
+  const onDelete = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const button = e.currentTarget;
+
+    svgEditor.deleteSelected();
+    // deleting usually leaves nothing to delete (or ends the edit); don't strand focus on a dead button
+    setTimeout(() => {
+      const { activeElement } = document;
+
+      if (activeElement !== button && activeElement !== document.body) return;
+
+      if (button.disabled || !button.isConnected) focusCanvas();
+    });
+  };
 
   return (
     <div className={styles['node-type-panel']}>
       {!isMobile && <div className={styles.title}>{lang.node_type}</div>}
+      {isMobile && emptyHint}
       <ConfigProvider theme={textButtonTheme}>
         <ConfigProvider theme={{ token: { borderRadius: 4, controlHeight: isMobile ? 30 : 24 } }}>
-          <Space.Compact block>
+          <Space.Compact aria-label={lang.node_type} block role="group">
             {[
-              { icon: <PathEditIcons.Corner />, title: 'Corner', value: LINKTYPE_CORNER },
-              { icon: <PathEditIcons.Smooth />, title: 'Smooth', value: LINKTYPE_SMOOTH },
-              { icon: <PathEditIcons.Symmetry />, title: 'Symmetry', value: LINKTYPE_SYMMETRIC },
-            ].map(({ icon, title, value }) => (
-              <Button
-                className={classNames(styles['compact-button'], {
-                  [styles.active]: selectedNodeTypes.includes(value),
-                })}
-                disabled={isDisabled}
-                icon={icon}
-                key={title}
-                onClick={() => onNodeTypeChange(value)}
-                shape={buttonShape}
-                title={title}
-              />
-            ))}
+              { icon: <PathEditIcons.Corner />, name: lang.corner, value: LINKTYPE_CORNER },
+              { icon: <PathEditIcons.Smooth />, name: lang.smooth, value: LINKTYPE_SMOOTH },
+              { icon: <PathEditIcons.Symmetry />, name: lang.symmetric, value: LINKTYPE_SYMMETRIC },
+            ].map(({ icon, name, value }) => {
+              const isPressed = selectedNodeTypes.includes(value);
+              const button = (
+                <Button
+                  aria-label={name}
+                  aria-pressed={isPressed}
+                  className={classNames(styles['compact-button'], {
+                    [styles.active]: isPressed,
+                    [styles['with-label']]: isMobile,
+                  })}
+                  disabled={isDisabled}
+                  icon={icon}
+                  key={value}
+                  onClick={() => onNodeTypeChange(value)}
+                  shape={buttonShape}
+                >
+                  {isMobile && <span className={styles['node-type-label']}>{name}</span>}
+                </Button>
+              );
+
+              return isMobile ? (
+                button
+              ) : (
+                <Tooltip key={value} title={name}>
+                  {button}
+                </Tooltip>
+              );
+            })}
           </Space.Compact>
         </ConfigProvider>
         <Divider className={styles.divider} />
@@ -159,19 +194,18 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
           >
             <span className={styles.label}>{lang.disconnect}</span>
           </Button>
-          {isMobile && (
-            <Button
-              block
-              className={styles.button}
-              disabled={!canDelete}
-              icon={<TrashIcon />}
-              onClick={() => svgEditor.deleteSelected()}
-              shape={buttonShape}
-            >
-              <span className={styles.label}>{lang.delete}</span>
-            </Button>
-          )}
+          <Button
+            block
+            className={styles.button}
+            disabled={!canDelete}
+            icon={<TrashIcon />}
+            onClick={onDelete}
+            shape={buttonShape}
+          >
+            <span className={styles.label}>{lang.delete}</span>
+          </Button>
         </Space>
+        {!isMobile && emptyHint}
         {!isMobile && isPathEditing && (
           <Button
             block
