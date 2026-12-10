@@ -1,0 +1,96 @@
+export type RecipeId = 'coaster' | 'nameplate';
+
+/** A font face picked for the text; `null` in a form means the editor's default font */
+export interface FontRef {
+  family: string;
+  postscriptName: string;
+}
+
+export type CoasterShape = 'circle' | 'rounded-square';
+export type CoasterMotif = 'leaf' | 'none';
+export type NameplateHoles = 'none' | 'pair';
+
+/**
+ * What the user typed, as typed: numbers stay strings so a temporarily blank or invalid entry stays
+ * visible instead of being replaced. Only a successful import remembers a form.
+ */
+export interface CoasterForm {
+  font: FontRef | null;
+  motif: CoasterMotif;
+  shape: CoasterShape;
+  /** diameter of a circle, side of a rounded square (mm) */
+  size: string;
+  text: string;
+}
+
+export interface NameplateForm {
+  font: FontRef | null;
+  height: string;
+  holes: NameplateHoles;
+  text: string;
+  width: string;
+}
+
+export interface RecipeForms {
+  coaster: CoasterForm;
+  nameplate: NameplateForm;
+}
+
+/** A validated form: numbers in mm, text trimmed (empty when there is none) */
+export interface CoasterValues {
+  font: FontRef | null;
+  motif: CoasterMotif;
+  shape: CoasterShape;
+  sizeMm: number;
+  text: string;
+}
+
+export interface NameplateValues {
+  font: FontRef | null;
+  heightMm: number;
+  holes: NameplateHoles;
+  text: string;
+  widthMm: number;
+}
+
+export interface RecipeValues {
+  coaster: CoasterValues;
+  nameplate: NameplateValues;
+}
+
+export type IssueField = 'font' | 'height' | 'size' | 'text' | 'width';
+
+export type FieldIssue =
+  | { characters: string[]; code: 'missing_glyphs' }
+  | { code: 'decimal' }
+  | { code: 'font_unavailable' }
+  | { code: 'range'; max: number; min: number }
+  | { code: 'required' }
+  | { code: 'text_format' }
+  | { code: 'too_small' };
+
+export type IssueMap = Partial<Record<IssueField, FieldIssue>>;
+
+export type ParseResult<V> = { issues: IssueMap; ok: false } | { ok: true; values: V };
+
+/**
+ * One resolved build: the same result drives the preview and the import. Path data is in scene units
+ * (10 per mm), with the design's top-left corner at the origin.
+ */
+export interface RecipeBuild {
+  /** Closed contours to cut, unfilled: internal holes first, the outer boundary last */
+  cut: string[];
+  /** Filled outlines to engrave (motif, lettering) */
+  engrave: string[];
+  /** The face the lettering was outlined with; null when there is no text */
+  font: FontRef | null;
+  heightMm: number;
+  widthMm: number;
+}
+
+export type GeometryResult = { build: Omit<RecipeBuild, 'font'>; ok: true } | { issues: IssueMap; ok: false };
+
+export interface Dimensions {
+  heightMm: number;
+  widthMm: number;
+}
