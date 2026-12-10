@@ -34,7 +34,7 @@ export const OUT_OF_RANGE_OPACITY = 0.4;
 export const AXIS_COLORS = ['#ff0000', '#00a000', '#0000ff'] as const;
 
 /** The blue the 2D canvas outlines a selection with (`svgedit/selector.ts`). */
-export const SELECTION_COLOR = '#0000FF';
+export { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 
 /** How far the floor reaches past the work area, so its edge is not flush with the boundary. */
 export const FLOOR_MARGIN = 10 * MM_TO_SCENE;

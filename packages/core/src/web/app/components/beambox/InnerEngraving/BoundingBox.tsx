@@ -4,6 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Object3D } from 'three';
 import { BoxHelper, Color } from 'three';
 
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
+
 interface Props {
   color?: string;
   target: null | Object3D;
@@ -15,7 +17,7 @@ interface Props {
  * `BoxHelper` is added straight to the scene rather than rendered as a child, because it derives its
  * own world transform from the target and would be transformed twice if it were parented to it.
  */
-const BoundingBox = ({ color = '#0000FF', target }: Props): null => {
+const BoundingBox = ({ color = SELECTION_COLOR, target }: Props): null => {
   const helperRef = useRef<BoxHelper | null>(null);
   const { scene } = useThree();
 

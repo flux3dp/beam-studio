@@ -4,6 +4,7 @@ import * as paper from 'paper';
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { type CanvasMouseMode } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -310,7 +311,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
       svgedit.utilities.assignAttributes(stretchy, {
         fill: 'none',
         id: 'path_stretch_line',
-        stroke: '#22C',
+        stroke: SELECTION_COLOR,
         'stroke-width': '0.5',
       });
       stretchy = svgedit.utilities.getElem('selectorParentGroup').appendChild(stretchy);

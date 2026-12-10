@@ -8,6 +8,7 @@
  */
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import { getValue } from '@core/app/components/beambox/RightPanel/DimensionPanel/utils';
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { isMobile } from '@core/app/stores/screenStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
@@ -100,7 +101,7 @@ export class Selector {
       attr: {
         fill: 'none',
         id: `selectedBox_${elem.id}`,
-        stroke: '#0000FF',
+        stroke: SELECTION_COLOR,
         'stroke-dasharray': '5,5',
         'stroke-width': '1',
         // need to specify this so that the rect is not selectable
@@ -150,7 +151,7 @@ export class Selector {
 
     this.rotateGripConnector = document.createElementNS(NS.SVG, 'line') as unknown as SVGLineElement;
     this.rotateGripConnector.setAttribute('id', 'selectorGrip_rotateconnector');
-    this.rotateGripConnector.setAttribute('stroke', '#0000FF');
+    this.rotateGripConnector.setAttribute('stroke', SELECTION_COLOR);
     this.rotateGripConnector.setAttribute('stroke-width', '1');
     this.rotateGripConnector.setAttribute('class', 'hidden-mobile');
     this.gripsGroup.appendChild(this.rotateGripConnector);
@@ -159,7 +160,7 @@ export class Selector {
     this.rotateGripTop.setAttribute('id', 'selectorGrip_rotate');
     this.rotateGripTop.setAttribute('r', gripRadius.toString());
     this.rotateGripTop.setAttribute('fill', '#12B700');
-    this.rotateGripTop.setAttribute('stroke', '#0000FF');
+    this.rotateGripTop.setAttribute('stroke', SELECTION_COLOR);
     this.rotateGripTop.setAttribute('stroke-width', '2');
     this.rotateGripTop.setAttribute('style', `cursor:url(core-img/rotate.png) 12 12, auto;`);
     this.rotateGripTop.setAttribute('class', 'hidden-mobile');
@@ -716,9 +717,9 @@ export class SelectorManager {
     if (!this.rubberBandBox) {
       this.rubberBandBox = document.createElementNS(NS.SVG, 'rect') as unknown as SVGRectElement;
       this.rubberBandBox.setAttribute('id', 'selectorRubberBand');
-      this.rubberBandBox.setAttribute('stroke', '#0000FF');
+      this.rubberBandBox.setAttribute('stroke', SELECTION_COLOR);
       this.rubberBandBox.setAttribute('stroke-width', '0.5');
-      this.rubberBandBox.setAttribute('fill', '#0000FF');
+      this.rubberBandBox.setAttribute('fill', SELECTION_COLOR);
       this.rubberBandBox.setAttribute('fill-opacity', '0.15');
       this.rubberBandBox.setAttribute('display', 'none');
       this.rubberBandBox.setAttribute(
