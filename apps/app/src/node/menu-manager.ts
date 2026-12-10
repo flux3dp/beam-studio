@@ -796,6 +796,7 @@ class MenuManager extends EventEmitter {
         { click: callback, id: 'START_101_COURSE', label: r.flux_101 },
         { click: callback, id: 'MAINTENANCE_CHECKLIST', label: r.maintenance_checklist },
         { click: callback, id: 'CHANGE_LOGS', label: r.change_logs },
+        { click: callback, id: 'ASK_BEAMY', label: i18n.lang.beamy.ask_assistant },
         {
           click() {
             shell.openExternal(r.link.help_center);

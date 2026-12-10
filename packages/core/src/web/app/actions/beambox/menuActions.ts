@@ -111,6 +111,12 @@ export default {
     }
   },
   ANTI_ALIASING: (): boolean => viewMenu.toggleAntiAliasing(),
+  ASK_BEAMY: (): void => {
+    // the Welcome page has Beamy as a tab; in the editor it is the drawer the toolbar button toggles,
+    // set here rather than toggled, so asking again leaves it open
+    if (isAtPage('welcome')) eventEmitterFactory.createEventEmitter('welcome').emit('select-tab', 'beamy');
+    else useCanvasStore.getState().setDrawerMode('ai-chat');
+  },
   AUTO_ALIGN: (): boolean => autoAlign.toggle(),
   BUG_REPORT: (): void => void OutputError.downloadErrorLog(),
   CHANGE_LOGS: (): void => Dialog.showChangLog(),

@@ -24,6 +24,21 @@ class BeamboxGlobalInteraction {
     useDocumentStore.subscribe(resolveInnerEngravingActive, (active) => {
       if (isAtPage('editor')) this.onInnerEngravingChange(active);
     });
+    useCanvasStore.subscribe(
+      (state) => state.mode,
+      (mode) => {
+        if (isAtPage('editor')) this.updateAskBeamy(mode);
+      },
+    );
+  }
+
+  /**
+   * Help > Ask Beamy opens the editor's Beamy drawer, which only the drawing mode shows. Not in
+   * MENU_ITEMS, so attach/detach leave it alone and it stays available on the welcome page.
+   */
+  updateAskBeamy(mode = useCanvasStore.getState().mode) {
+    if (mode === CanvasMode.Draw) menu.enable(['ASK_BEAMY']);
+    else menu.disable(['ASK_BEAMY']);
   }
 
   /**
@@ -49,7 +64,7 @@ class BeamboxGlobalInteraction {
 
   attach = () => {
     if (isAtPage('welcome')) {
-      menu.attach(['CLEAR_SCENE', 'OPEN', 'RECENT', 'SAMPLES']);
+      menu.attach(['CLEAR_SCENE', 'OPEN', 'RECENT', 'SAMPLES', 'ASK_BEAMY']);
     } else if (isAtPage('editor')) {
       // enable all
       menu.attach();
@@ -58,12 +73,14 @@ class BeamboxGlobalInteraction {
       this.onObjectBlur();
       this.onObjectFocus();
       this.onCanvasModeChange();
+      this.updateAskBeamy();
 
       // `menu.attach()` above has just enabled everything, so the mode has to be applied after it
       if (isInnerEngravingActive()) this.onInnerEngravingChange(true);
     } else {
       // disable all
       menu.attach([]);
+      menu.disable(['ASK_BEAMY']);
     }
   };
 

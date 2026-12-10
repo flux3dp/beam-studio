@@ -1,6 +1,8 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 
 import type { FileData } from '@core/helpers/fileImportHelper';
 
@@ -24,6 +26,14 @@ jest.mock('./CanvasControl', () => () => <div>MockCanvasControl</div>);
 jest.mock('./TimeEstimationButton', () => () => <div>MockTimeEstimationButton</div>);
 jest.mock('@core/app/widgets/dockable/ToolBarDrawer', () => ({ children }) => <div>{children}</div>);
 jest.mock('@core/app/components/Chat', () => () => <div>MockChat</div>);
+jest.mock('@core/app/components/Chat/MobileBeamy', () => () => <div>MockMobileBeamy</div>);
+
+const mockIsMobile = jest.fn(() => false);
+
+jest.mock('@core/app/stores/screenStore', () => ({
+  ...jest.requireActual('@core/app/stores/screenStore'),
+  useIsMobile: () => mockIsMobile(),
+}));
 jest.mock('@core/app/components/AiGenerate', () => () => <div>MockAiGenerate</div>);
 jest.mock('@core/app/components/AiGenerate/mobile/MobileAiGenerate', () => () => <div>MockAiGenerate</div>);
 jest.mock('@core/app/components/Generators', () => () => <div>MockGenerators</div>);
@@ -69,5 +79,31 @@ describe('test svg-editor', () => {
     render(<SvgEditor />);
     expect(mockImportFileInCurrentTab).toHaveBeenCalledWith(mockFile);
     expect(window.importingFile).toBe(undefined);
+  });
+
+  describe('Beamy', () => {
+    afterEach(() => {
+      mockIsMobile.mockReturnValue(false);
+      act(() => useCanvasStore.getState().setDrawerMode('none'));
+    });
+
+    test('phones get the full-screen Beamy, not the side drawer', () => {
+      mockIsMobile.mockReturnValue(true);
+      render(<SvgEditor />);
+      expect(screen.queryByText('MockMobileBeamy')).toBeNull();
+      expect(screen.queryByText('MockChat')).toBeNull();
+
+      act(() => useCanvasStore.getState().setDrawerMode('ai-chat'));
+      expect(screen.getByText('MockMobileBeamy')).toBeInTheDocument();
+      expect(screen.queryByText('MockChat')).toBeNull();
+    });
+
+    test('wider screens keep the side drawer', () => {
+      render(<SvgEditor />);
+      act(() => useCanvasStore.getState().setDrawerMode('ai-chat'));
+
+      expect(screen.getByText('MockChat')).toBeInTheDocument();
+      expect(screen.queryByText('MockMobileBeamy')).toBeNull();
+    });
   });
 });

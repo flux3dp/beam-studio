@@ -119,8 +119,18 @@ jest.mock('@core/app/svgedit/workarea', () => ({}));
 jest.mock('@core/app/widgets/dockable/utils', () => ({}));
 jest.mock('@core/helpers/api/flux-id', () => ({}));
 jest.mock('@core/helpers/check-questionnaire', () => ({}));
-jest.mock('@core/helpers/eventEmitterFactory', () => ({}));
-jest.mock('@core/helpers/hashHelper', () => ({}));
+
+const mockEmit = jest.fn();
+const mockCreateEventEmitter = jest.fn((_id: string) => ({ emit: mockEmit }));
+
+jest.mock('@core/helpers/eventEmitterFactory', () => ({
+  createEventEmitter: (id: string) => mockCreateEventEmitter(id),
+}));
+
+const mockIsAtPage = jest.fn();
+
+jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: (...args: unknown[]) => mockIsAtPage(...args) }));
+
 jest.mock('@core/helpers/image-edit', () => ({}));
 jest.mock('@core/helpers/menubar/view', () => ({}));
 jest.mock('@core/helpers/output-error', () => ({}));
@@ -330,5 +340,31 @@ describe('START_TUTORIAL', () => {
 
     expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
     expect(mockOpenMessage).toHaveBeenCalledTimes(messages);
+  });
+});
+
+describe('ASK_BEAMY', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('switches the welcome page to its Beamy tab', () => {
+    mockIsAtPage.mockImplementation((page: string) => page === 'welcome');
+    menuActions.ASK_BEAMY();
+
+    expect(mockCreateEventEmitter).toHaveBeenCalledWith('welcome');
+    expect(mockEmit).toHaveBeenCalledWith('select-tab', 'beamy');
+    expect(mockSetDrawerMode).not.toHaveBeenCalled();
+  });
+
+  it('opens the Beamy drawer in the editor and leaves it open when asked again', () => {
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    menuActions.ASK_BEAMY();
+    menuActions.ASK_BEAMY();
+
+    expect(mockSetDrawerMode).toHaveBeenCalledTimes(2);
+    expect(mockSetDrawerMode).toHaveBeenNthCalledWith(1, 'ai-chat');
+    expect(mockSetDrawerMode).toHaveBeenNthCalledWith(2, 'ai-chat');
+    expect(mockEmit).not.toHaveBeenCalled();
   });
 });
