@@ -2896,6 +2896,8 @@ export interface ILang {
       uv_print_export: string;
       vector_speed_constraint: string;
     };
+    help_for: string;
+    help_opens_externally: string;
     high: string;
     image_downsampling: string;
     image_downsampling_description: string;

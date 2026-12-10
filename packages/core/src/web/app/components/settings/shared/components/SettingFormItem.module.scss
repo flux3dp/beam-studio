@@ -44,20 +44,6 @@
   line-height: 1.4;
 }
 
-.icon {
-  font-size: 14px;
-  color: #999;
-  flex-shrink: 0;
-
-  &.link {
-    cursor: pointer;
-  }
-
-  &:hover {
-    color: #666;
-  }
-}
-
 .control-container {
   display: flex;
   align-items: center;

@@ -3003,6 +3003,8 @@ const lang: ILang = {
       uv_print_export: 'https://support.flux3dp.com/hc/en-us/articles/12320887477135',
       vector_speed_constraint: 'https://support.flux3dp.com/hc/en-us/articles/360004496495',
     },
+    help_for: 'Help for %(setting)s',
+    help_opens_externally: 'Opens outside Beam Studio',
     high: 'Vysoká',
     image_downsampling: 'Kvalita bitmapového náhledu',
     image_downsampling_description: 'Lower resolution uses less memory to display large images on the canvas.',

@@ -3004,6 +3004,8 @@ const lang: ILang = {
       uv_print_export: 'https://support.flux3dp.com/hc/zh-tw/articles/12320887477135',
       vector_speed_constraint: 'https://support.flux3dp.com/hc/zh-tw/articles/360004496495',
     },
+    help_for: '「%(setting)s」的說明',
+    help_opens_externally: '在 Beam Studio 外開啟',
     high: '高',
     image_downsampling: '點陣圖預覽品質',
     image_downsampling_description: '降低解析度可減少在畫布上顯示大型圖片時使用的記憶體。',

@@ -1,8 +1,11 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 const mockUseIsMobile = jest.fn();
+const mockOpen = jest.fn();
+
+jest.mock('@core/implementations/browser', () => ({ open: (...args: any[]) => mockOpen(...args) }));
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockUseIsMobile() }));
 
@@ -88,5 +91,115 @@ describe('SettingFormItem', () => {
     expect(plain.querySelector('.stacked')).toBeNull();
     expect(select.querySelector('.stacked')).not.toBeNull();
     expect(select.querySelector('.ant-select')).toHaveStyle({ width: '100%' });
+  });
+});
+
+describe('SettingFormItem help', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseIsMobile.mockReturnValue(false);
+  });
+
+  test('a row without help has no help button', () => {
+    const { queryByRole } = render(
+      <SettingFormItem id="row" label="Setting">
+        <span />
+      </SettingFormItem>,
+    );
+
+    expect(queryByRole('button')).toBeNull();
+  });
+
+  test('a Help Center row opens help in place and leaves only from the link', () => {
+    const onChange = jest.fn();
+    const { getByRole, queryByRole } = render(
+      <SettingSwitch checked={false} id="sw" label="Setting" onChange={onChange} url="https://help/article" />,
+    );
+    const button = getByRole('button', { name: 'Help for Setting' });
+
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(queryByRole('button', { name: 'Visit Help Center' })).toBeNull();
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(mockOpen).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+
+    const link = getByRole('button', { name: 'Visit Help Center' });
+
+    expect(button.getAttribute('aria-controls')).toBeTruthy();
+    expect(document.getElementById(button.getAttribute('aria-controls'))).toContainElement(link);
+    expect(link).toHaveAccessibleDescription('Opens outside Beam Studio');
+
+    fireEvent.click(link);
+    expect(mockOpen).toHaveBeenCalledTimes(1);
+    expect(mockOpen).toHaveBeenCalledWith('https://help/article');
+
+    // a second activation closes it
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('tooltip help shows its text on focus and describes the button', () => {
+    const { getAllByText, getByRole } = render(
+      <SettingFormItem id="row" label="Setting" tooltip="Some help.">
+        <span />
+      </SettingFormItem>,
+    );
+    const button = getByRole('button', { name: 'Help for Setting' });
+
+    expect(button).toHaveAccessibleDescription('Some help.');
+
+    fireEvent.focus(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(getAllByText('Some help.').length).toBe(2);
+  });
+
+  test('Escape closes only the help, not the dialog around it', () => {
+    const onDialogKeyDown = jest.fn();
+    const { getByRole } = render(
+      <div onKeyDown={onDialogKeyDown}>
+        <SettingFormItem id="row" label="Setting" url="https://help/article">
+          <span />
+        </SettingFormItem>
+      </div>,
+    );
+    const button = getByRole('button', { name: 'Help for Setting' });
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(getByRole('button', { name: 'Visit Help Center' }), { key: 'Escape' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(onDialogKeyDown).not.toHaveBeenCalled();
+
+    // with the help closed, Escape reaches the dialog again
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(onDialogKeyDown).toHaveBeenCalledTimes(1);
+  });
+
+  test('only one row shows its help at a time, and an outside click closes it', () => {
+    const { getByRole } = render(
+      <>
+        <SettingFormItem id="a" label="A" url="https://help/a">
+          <span />
+        </SettingFormItem>
+        <SettingFormItem id="b" label="B" url="https://help/b">
+          <span />
+        </SettingFormItem>
+      </>,
+    );
+    const a = getByRole('button', { name: 'Help for A' });
+    const b = getByRole('button', { name: 'Help for B' });
+
+    fireEvent.click(a);
+    fireEvent.click(b);
+    expect(a).toHaveAttribute('aria-expanded', 'false');
+    expect(b).toHaveAttribute('aria-expanded', 'true');
+
+    act(() => {
+      fireEvent.mouseDown(document.body);
+    });
+    expect(b).toHaveAttribute('aria-expanded', 'false');
   });
 });

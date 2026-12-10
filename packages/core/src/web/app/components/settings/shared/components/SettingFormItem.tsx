@@ -1,13 +1,12 @@
 import React from 'react';
 
-import { InfoCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { theme, Tooltip } from 'antd';
+import { theme } from 'antd';
 import classNames from 'classnames';
 
 import { useIsMobile } from '@core/app/stores/screenStore';
-import browser from '@core/implementations/browser';
 
 import styles from './SettingFormItem.module.scss';
+import SettingHelp from './SettingHelp';
 import { getSettingDescriptionId, getSettingLabelId } from './settingIds';
 
 type Props = {
@@ -37,22 +36,6 @@ function SettingFormItem({
   const { token } = theme.useToken();
   const isStacked = isMobile && (Boolean(description) || stackOnMobile);
 
-  const renderInfo = (): React.ReactNode => {
-    if (url) {
-      return <InfoCircleOutlined className={classNames(styles.icon, styles.link)} onClick={() => browser.open(url)} />;
-    }
-
-    if (tooltip) {
-      return (
-        <Tooltip title={tooltip}>
-          <QuestionCircleOutlined className={styles.icon} />
-        </Tooltip>
-      );
-    }
-
-    return null;
-  };
-
   return (
     <div className={classNames(styles['setting-row'], { [styles.stacked]: isStacked })} id={id}>
       <div className={styles['label-group']}>
@@ -60,7 +43,7 @@ function SettingFormItem({
           <span className={styles.label} id={id ? getSettingLabelId(id) : undefined}>
             {label}
           </span>
-          {renderInfo()}
+          <SettingHelp label={label} tooltip={tooltip} url={url} />
         </div>
         {description && (
           <div
