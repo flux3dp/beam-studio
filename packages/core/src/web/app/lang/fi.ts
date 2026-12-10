@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'Terävä',
         },
         right_align: 'Tasaa oikealle',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'Vähennä',
         top_align: 'Tasaa ylös',
         ungroup: 'Poista ryhmitys',

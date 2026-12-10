@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'Tajam',
         },
         right_align: 'Jajar Kanan',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'Tolak',
         top_align: 'Jajar Atas',
         ungroup: 'Nyahgabung',

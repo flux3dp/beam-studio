@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'Ostrý',
         },
         right_align: 'Zarovnání vpravo',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'Ubrat',
         top_align: 'Zarovnání nahoru',
         ungroup: 'Rozdělit skupinu',

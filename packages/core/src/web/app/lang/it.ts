@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'Affilato',
         },
         right_align: 'Allinea a destra',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'Sottrazione',
         top_align: 'Allinea in alto',
         ungroup: 'Separa',

@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'Sắc nét',
         },
         right_align: 'Căn phải',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'Trừ',
         top_align: 'Căn trên',
         ungroup: 'Bỏ nhóm',

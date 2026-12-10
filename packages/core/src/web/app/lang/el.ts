@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'Αιχμηρό',
         },
         right_align: 'Ευθυγράμμιση δεξιά',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'Αφαίρεση',
         top_align: 'Ευθυγράμμιση επάνω',
         ungroup: 'Κατάργηση ομαδοποίησης',

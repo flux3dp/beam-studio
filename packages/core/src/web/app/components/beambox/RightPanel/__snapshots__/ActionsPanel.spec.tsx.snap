@@ -11,7 +11,7 @@ exports[`should render correctly ellipse 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -66,7 +66,7 @@ exports[`should render correctly ellipse 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -121,7 +121,7 @@ exports[`should render correctly ellipse 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -206,7 +206,7 @@ exports[`should render correctly g multiple selection 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -261,7 +261,7 @@ exports[`should render correctly g multiple selection 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -295,7 +295,7 @@ exports[`should render correctly g multiple selection 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -359,7 +359,7 @@ exports[`should render correctly g multiple selection with use 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -435,7 +435,7 @@ exports[`should render correctly g multiple selection with use 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -469,7 +469,7 @@ exports[`should render correctly g multiple selection with use 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -533,7 +533,7 @@ exports[`should render correctly g single selection 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -588,7 +588,7 @@ exports[`should render correctly g single selection 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -622,7 +622,7 @@ exports[`should render correctly g single selection 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -686,7 +686,7 @@ exports[`should render correctly image 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -867,7 +867,7 @@ exports[`should render correctly image 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -922,7 +922,7 @@ exports[`should render correctly image 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -2444,7 +2444,7 @@ exports[`should render correctly line 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -2499,7 +2499,7 @@ exports[`should render correctly line 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -2554,7 +2554,7 @@ exports[`should render correctly line 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -2647,7 +2647,7 @@ exports[`should render correctly path 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -2744,7 +2744,7 @@ exports[`should render correctly path 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -2778,7 +2778,7 @@ exports[`should render correctly path 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -2884,7 +2884,7 @@ exports[`should render correctly polygon 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -2939,7 +2939,7 @@ exports[`should render correctly polygon 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -2994,7 +2994,7 @@ exports[`should render correctly polygon 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -3079,7 +3079,7 @@ exports[`should render correctly rect 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -3134,7 +3134,7 @@ exports[`should render correctly rect 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -3189,7 +3189,7 @@ exports[`should render correctly rect 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -3274,7 +3274,7 @@ exports[`should render correctly text 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -3350,7 +3350,7 @@ exports[`should render correctly text 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -3405,7 +3405,7 @@ exports[`should render correctly text 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -3490,7 +3490,7 @@ exports[`should render correctly text 2`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -3567,7 +3567,7 @@ exports[`should render correctly text 2`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -3624,7 +3624,7 @@ exports[`should render correctly text 2`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -3710,7 +3710,7 @@ exports[`should render correctly use 1`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -3786,7 +3786,7 @@ exports[`should render correctly use 1`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -3820,7 +3820,7 @@ exports[`should render correctly use 1`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"
@@ -3905,7 +3905,7 @@ exports[`should render correctly use 2`] = `
       <div
         class="section-title"
       >
-        ACTIONS
+        Actions
       </div>
       <div
         class="btns-container"
@@ -3982,7 +3982,7 @@ exports[`should render correctly use 2`] = `
       <div
         class="section-title"
       >
-        CONVERSIONS
+        Conversions
       </div>
       <div
         class="btns-container"
@@ -4017,7 +4017,7 @@ exports[`should render correctly use 2`] = `
       <div
         class="section-title"
       >
-        OPTIMIZATIONS
+        Optimizations
       </div>
       <div
         class="btns-container"

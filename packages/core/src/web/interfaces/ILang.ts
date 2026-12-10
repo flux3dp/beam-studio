@@ -935,6 +935,12 @@ export interface ILang {
           sharp: string;
         };
         right_align: string;
+        section_title: {
+          actions: string;
+          conversions: string;
+          optimizations: string;
+          options: string;
+        };
         subtract: string;
         top_align: string;
         ungroup: string;

@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: '鋭い',
         },
         right_align: '右に整列',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: '引く',
         top_align: '上部に整列',
         ungroup: 'グループ化解除',

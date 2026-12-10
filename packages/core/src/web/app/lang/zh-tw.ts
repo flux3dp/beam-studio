@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: '銳利',
         },
         right_align: '靠右對齊',
+        section_title: {
+          actions: '動作',
+          conversions: '轉換',
+          optimizations: '最佳化',
+          options: '選項',
+        },
         subtract: '去除前面形狀',
         top_align: '頂端對齊',
         ungroup: '解散群組',

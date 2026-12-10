@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'Tajam',
         },
         right_align: 'Rata Kanan',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'Kurang',
         top_align: 'Rata Atas',
         ungroup: 'Pisah Kelompok',

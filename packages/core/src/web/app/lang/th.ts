@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: 'แหลม',
         },
         right_align: 'ชิดขวา',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: 'ลบ',
         top_align: 'บนสุด',
         ungroup: 'แยกกลุ่ม',

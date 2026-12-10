@@ -933,6 +933,12 @@ const lang: ILang = {
           sharp: '날카로운',
         },
         right_align: '오른쪽 맞춤',
+        section_title: {
+          actions: 'Actions',
+          conversions: 'Conversions',
+          optimizations: 'Optimizations',
+          options: 'Options',
+        },
         subtract: '빼기',
         top_align: '상단 맞춤',
         ungroup: '그룹 해제',
