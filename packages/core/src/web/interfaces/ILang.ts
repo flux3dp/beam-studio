@@ -101,6 +101,7 @@ export interface ILang {
     open_settings: string;
     path_not_correct: string;
     path_not_correct_desc: string;
+    restore_failed: string;
   };
   barcode_generator: {
     bar_height: string;

@@ -6,7 +6,7 @@ import { MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
 import router from '@core/app/router';
 import { useAppearanceStore } from '@core/app/stores/appearanceStore';
 import { getTitlebarColor } from '@core/helpers/appearance/applyAppearance';
-import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
+import { handleWindowClose } from '@core/helpers/autoSaveRecovery/handleWindowClose';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { getOS } from '@core/helpers/getOS';
 import { setCurrentVersion } from '@core/helpers/websocket';
@@ -87,13 +87,8 @@ export default function main(): void {
     }
   });
 
-  communicator.on(MiscEvents.WindowClose, async () => {
-    const res = await toggleUnsavedChangedDialog();
-
-    if (res) {
-      communicator.send(MiscEvents.CloseReply, true);
-    }
-  });
+  // asks about unsaved changes, then replies; a tab closed this way leaves no backup to recover
+  communicator.on(MiscEvents.WindowClose, handleWindowClose);
 
   globalEvents(() => {
     $('body').addClass(getOS().toLowerCase());

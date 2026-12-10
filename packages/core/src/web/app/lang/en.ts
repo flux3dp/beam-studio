@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Open Settings',
     path_not_correct: 'The Auto Save location no longer exists.',
     path_not_correct_desc: 'Please choose a new folder in <b>%(preferences)s > %(autosave)s > %(path)s</b> to continue saving your work.',
+    restore_failed: "Couldn't restore “%s”. The Auto Save file is missing or incomplete. Look for an earlier one in the Auto Save folder.",
   },
   barcode_generator: {
     bar_height: 'Bar Height',

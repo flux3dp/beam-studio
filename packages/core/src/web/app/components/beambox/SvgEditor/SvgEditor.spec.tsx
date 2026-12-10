@@ -55,6 +55,9 @@ jest.mock('@core/app/components/Generators/mobile/MobileGenerators', () => () =>
 jest.mock('@core/app/components/dialogs/ElementPanel/ElementPanel', () => () => <div>MockElementPanel</div>);
 
 jest.mock('@core/app/components/browserCopies/EditorBrowserCopies', () => () => <div>MockEditorBrowserCopies</div>);
+jest.mock('@core/app/components/autoSaveRecovery/EditorBackupRecovery', () => () => (
+  <div>MockEditorBackupRecovery</div>
+));
 jest.mock('./Banner', () => () => <div>MockBanner</div>);
 jest.mock('./DpiInfo', () => () => <div>MockDpiInfo</div>);
 jest.mock('./ElementTitle', () => () => <div>MockElementTitle</div>);

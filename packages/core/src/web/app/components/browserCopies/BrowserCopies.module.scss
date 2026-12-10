@@ -59,6 +59,19 @@
   }
 }
 
+// Desktop auto-save recovery with several backups to offer: one heading, then a row for each
+.region.backup-list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+
+  .rows {
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+}
+
 .panel,
 .welcome-panel {
   display: flex;
