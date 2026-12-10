@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: '按住看原圖',
       contrast: '對比',
       crop: '裁剪',
+      crop_and_continue: '裁剪並繼續',
+      crop_size: '裁剪尺寸（寬 × 高）',
       curve: '曲線',
       diameter: '直徑',
       free: '任意',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: '先提高銳化強度。銳化半徑以原圖像素計算，決定邊緣周圍的銳化範圍。',
       sharpness: '銳化強度',
       start: '開始',
+      undo_crop: '復原裁剪',
       warp: '變形',
     },
     popup: {

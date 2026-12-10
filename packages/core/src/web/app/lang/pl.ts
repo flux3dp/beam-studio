@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: 'Przytrzymaj, aby zobaczyć oryginał',
       contrast: 'Kontrast',
       crop: 'Przytnij',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: 'Krzywa',
       diameter: 'Średnica',
       free: 'Bezpłatny',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'Ostrość',
       start: 'Rozpocznij',
+      undo_crop: 'Undo Crop',
       warp: 'Zniekształcenie',
     },
     popup: {

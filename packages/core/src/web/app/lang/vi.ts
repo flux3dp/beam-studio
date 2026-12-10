@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: 'Nhấn giữ để xem ảnh gốc',
       contrast: 'Độ tương phản',
       crop: 'Cắt',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: 'Đường cong',
       diameter: 'Đường kính',
       free: 'Tự do',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'Độ sắc nét',
       start: 'Bắt đầu',
+      undo_crop: 'Undo Crop',
       warp: 'Biến Dạng',
     },
     popup: {

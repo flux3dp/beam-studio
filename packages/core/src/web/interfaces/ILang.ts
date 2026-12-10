@@ -457,6 +457,8 @@ export interface ILang {
       compare: string;
       contrast: string;
       crop: string;
+      crop_and_continue: string;
+      crop_size: string;
       curve: string;
       diameter: string;
       free: string;
@@ -472,6 +474,7 @@ export interface ILang {
       sharpen_hint: string;
       sharpness: string;
       start: string;
+      undo_crop: string;
       warp: string;
     };
     popup: {

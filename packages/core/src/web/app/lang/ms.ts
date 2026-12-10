@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: 'Tahan untuk lihat asal',
       contrast: 'Kontras',
       crop: 'Pangkas',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: 'Lengkung',
       diameter: 'Diameter',
       free: 'Bebas',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'Ketajaman',
       start: 'Mula',
+      undo_crop: 'Undo Crop',
       warp: 'Herot',
     },
     popup: {

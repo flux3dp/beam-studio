@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: '길게 눌러 원본 보기',
       contrast: '명암 대비',
       crop: '자르기',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: '곡선',
       diameter: '직경',
       free: '임의',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: '선명도',
       start: '시작',
+      undo_crop: 'Undo Crop',
       warp: '왜곡',
     },
     popup: {

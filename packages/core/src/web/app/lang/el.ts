@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: 'Κρατήστε πατημένο για το αρχικό',
       contrast: 'Αντίθεση',
       crop: 'Περικοπή',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: 'Καμπύλη',
       diameter: 'Διάμετρος',
       free: 'Ελεύθερο',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'Ευκρίνεια',
       start: 'Έναρξη',
+      undo_crop: 'Undo Crop',
       warp: 'Παραμόρφωση',
     },
     popup: {

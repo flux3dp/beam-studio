@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: '長押しで元画像を表示',
       contrast: 'コントラスト',
       crop: '切り抜き',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: '曲線',
       diameter: '直径',
       free: '任意',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'シャープネス',
       start: '開始',
+      undo_crop: 'Undo Crop',
       warp: 'ゆがみ',
     },
     popup: {

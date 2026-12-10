@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button, ConfigProvider, Modal } from 'antd';
 import Cropper from 'cropperjs';
 
+import constant from '@core/app/actions/beambox/constant';
 import progressCaller from '@core/app/actions/progress-caller';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import Select from '@core/app/widgets/AntdSelect';
 import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
 import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
@@ -27,7 +29,14 @@ interface HistoryItem {
 }
 
 const MODAL_PADDING_X = 80;
-const MODAL_PADDING_Y = 170;
+// title, footer and modal padding (170) + crop buttons row, aspect ratio row and crop size row (110)
+const MODAL_PADDING_Y = 280;
+const MIN_PREVIEW_SIZE = 120;
+
+interface CropSize {
+  height: number;
+  width: number;
+}
 
 const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
   const {
@@ -38,6 +47,15 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
   const previewImageRef = useRef<HTMLImageElement>(null);
   const originalSizeRef = useRef({ height: 0, width: 0 });
   const historyRef = useRef<HistoryItem[]>([]);
+  const cropFrameRef = useRef<null | number>(null);
+  const isInch = useStorageStore((storageState) => storageState.isInch);
+  const ratioLabelId = useId();
+  const [isProcessing, setIsProcessing] = useState(false);
+  // crop size in element units along the image's own axes, as OK would commit it; null until a valid box exists
+  const [cropSize, setCropSize] = useState<CropSize | null>(null);
+  // the same size, updated only when a crop interaction ends, for screen readers
+  const [announcedSize, setAnnouncedSize] = useState<CropSize | null>(null);
+  const [isFullFrame, setIsFullFrame] = useState(true);
   const { isFullColor, isShading, threshold } = useMemo(
     () => ({
       isFullColor: image.getAttribute('data-fullcolor') === '1',
@@ -92,24 +110,11 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
 
     return () => {
       cleanUpHistory();
+
+      if (cropFrameRef.current !== null) cancelAnimationFrame(cropFrameRef.current);
     };
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
-
-  const startCropper = (aspectRatio = Number.NaN) => {
-    if (cropperRef.current) {
-      cropperRef.current.destroy();
-    }
-
-    cropperRef.current = new Cropper(previewImageRef.current, {
-      aspectRatio,
-      autoCropArea: 1,
-      minCropBoxHeight: 1,
-      minCropBoxWidth: 1,
-      viewMode: 2,
-      zoomable: false,
-    });
-  };
 
   const getDimensionFromCropper = () => {
     const cropData = cropperRef.current.getData();
@@ -122,11 +127,8 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     return { height, width, x, y };
   };
 
-  const handleComplete = async () => {
-    if (!cropperRef.current) {
-      return;
-    }
-
+  /** The crop rectangle in source-image pixels, as OK commits it (current box + staged crops) */
+  const getCommitRect = () => {
     let { height, width, x, y } = getDimensionFromCropper();
     const { height: resizedH, width: resizedW } = historyRef.current[0].dimension;
     const { x: currentX, y: currentY } = historyRef.current[historyRef.current.length - 1].dimension;
@@ -139,6 +141,66 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     y = Math.floor(y * ratio);
     width = Math.floor(width * ratio);
     height = Math.floor(height * ratio);
+
+    return { height, width, x, y };
+  };
+
+  const updateCropInfo = (announce: boolean) => {
+    if (!cropperRef.current || !previewImageRef.current || historyRef.current.length === 0) return;
+
+    const { height: boxH, width: boxW, x: boxX, y: boxY } = getDimensionFromCropper();
+    const previewImage = previewImageRef.current;
+
+    setIsFullFrame(
+      boxX === 0 && boxY === 0 && boxW === previewImage.naturalWidth && boxH === previewImage.naturalHeight,
+    );
+
+    const { height, width } = getCommitRect();
+    const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
+    const elemW = Number.parseFloat(image.getAttribute('width'));
+    const elemH = Number.parseFloat(image.getAttribute('height'));
+    const size =
+      width > 0 && height > 0 && originalWidth > 0 && originalHeight > 0
+        ? { height: (elemH * height) / originalHeight, width: (elemW * width) / originalWidth }
+        : null;
+
+    setCropSize(size);
+
+    if (announce) setAnnouncedSize(size);
+  };
+
+  const startCropper = (aspectRatio = Number.NaN) => {
+    if (cropperRef.current) {
+      cropperRef.current.destroy();
+    }
+
+    cropperRef.current = new Cropper(previewImageRef.current, {
+      aspectRatio,
+      autoCropArea: 1,
+      crop: () => {
+        if (cropFrameRef.current !== null) return;
+
+        cropFrameRef.current = requestAnimationFrame(() => {
+          cropFrameRef.current = null;
+          updateCropInfo(false);
+        });
+      },
+      cropend: () => updateCropInfo(true),
+      minCropBoxHeight: 1,
+      minCropBoxWidth: 1,
+      ready: () => updateCropInfo(true),
+      viewMode: 2,
+      zoomable: false,
+    });
+  };
+
+  const handleComplete = async () => {
+    if (!cropperRef.current) {
+      return;
+    }
+
+    const { height, width, x, y } = getCommitRect();
+    const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
 
     if (width === originalWidth && height === originalHeight) {
       onClose();
@@ -175,27 +237,34 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
       return;
     }
 
+    setIsProcessing(true);
     progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
 
-    const result = await jimpHelper.cropImage(blobUrl, x, y, width, height);
+    try {
+      const result = await jimpHelper.cropImage(blobUrl, x, y, width, height);
 
-    if (result) {
-      const displayBase64 = await calculateBase64(result, isShading, threshold, isFullColor);
-      const { dimension } = historyRef.current[historyRef.current.length - 1];
+      if (result) {
+        const displayBase64 = await calculateBase64(result, isShading, threshold, isFullColor);
+        const { dimension } = historyRef.current[historyRef.current.length - 1];
 
-      historyRef.current.push({
-        blobUrl: result,
-        dimension: {
-          height,
-          width,
-          x: dimension.x + x,
-          y: dimension.y + y,
-        },
-      });
-      setState({ ...state, blobUrl: result, displayBase64, height, width });
+        historyRef.current.push({
+          blobUrl: result,
+          dimension: {
+            height,
+            width,
+            x: dimension.x + x,
+            y: dimension.y + y,
+          },
+        });
+        // the new working image restarts the cropper unconstrained, so show Free
+        setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: result, displayBase64, height, width }));
+      }
+    } catch (error) {
+      console.error('Failed to crop image', error);
+    } finally {
+      progressCaller.popById('photo-edit-processing');
+      setIsProcessing(false);
     }
-
-    progressCaller.popById('photo-edit-processing');
   };
 
   const handleUndo = async () => {
@@ -203,39 +272,41 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
       return;
     }
 
+    setIsProcessing(true);
     progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
 
-    const { blobUrl: currentUrl } = historyRef.current.pop();
+    try {
+      const { blobUrl: currentUrl } = historyRef.current.pop();
 
-    URL.revokeObjectURL(currentUrl);
+      URL.revokeObjectURL(currentUrl);
 
-    const { blobUrl: newUrl, dimension } = historyRef.current[historyRef.current.length - 1];
-    const { height, width } = dimension;
-    const displayBase64 = await calculateBase64(newUrl, isShading, threshold, isFullColor);
+      const { blobUrl: newUrl, dimension } = historyRef.current[historyRef.current.length - 1];
+      const { height, width } = dimension;
+      const displayBase64 = await calculateBase64(newUrl, isShading, threshold, isFullColor);
 
-    setState({ ...state, blobUrl: newUrl, displayBase64, height, width });
-    progressCaller.popById('photo-edit-processing');
+      // the restored working image restarts the cropper unconstrained, so show Free
+      setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: newUrl, displayBase64, height, width }));
+    } catch (error) {
+      console.error('Failed to undo crop', error);
+    } finally {
+      progressCaller.popById('photo-edit-processing');
+      setIsProcessing(false);
+    }
   };
 
-  const [cancelBtn, backBtn, applyBtn, okBtn] = [
-    <Button key="cancel" onClick={onClose}>
-      {tGlobal.cancel}
-    </Button>,
-    <Button disabled={historyRef.current.length <= 1} key="back" onClick={handleUndo}>
-      {tGlobal.back}
-    </Button>,
-    <Button key="apply" onClick={handleApply}>
-      {tGlobal.apply}
-    </Button>,
-    <Button key="ok" onClick={handleComplete} type="primary">
-      {tGlobal.ok}
-    </Button>,
-  ];
   const { displayBase64, height, width } = state;
   const maxWidth = window.innerWidth - MODAL_PADDING_X;
-  const maxHieght = window.innerHeight - MODAL_PADDING_Y;
+  const maxHieght = Math.max(window.innerHeight - MODAL_PADDING_Y, MIN_PREVIEW_SIZE);
   const isWideImage = width / maxWidth > height / maxHieght;
   const isMobile = useIsMobile();
+  const { precision, unit } = isInch ? { precision: 4, unit: 'in' } : { precision: 2, unit: 'mm' };
+  const formatLength = (val: number) => (val / constant.dpmm / (isInch ? 25.4 : 1)).toFixed(precision);
+  const formatSize = (size: CropSize | null) =>
+    size ? `${formatLength(size.width)} × ${formatLength(size.height)} ${unit}` : '—';
+  const describeSize = (size: CropSize | null) =>
+    size
+      ? `${tGlobal.width} ${formatLength(size.width)} ${unit}, ${tGlobal.height} ${formatLength(size.height)} ${unit}`
+      : '—';
 
   return (
     <ConfigProvider
@@ -243,45 +314,64 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     >
       <Modal
         centered
-        footer={isMobile ? [cancelBtn, okBtn] : [cancelBtn, backBtn, applyBtn, okBtn]}
+        footer={[
+          <Button key="cancel" onClick={onClose}>
+            {tGlobal.cancel}
+          </Button>,
+          <Button key="ok" onClick={handleComplete} type="primary">
+            {tGlobal.ok}
+          </Button>,
+        ]}
         maskClosable={false}
         onCancel={onClose}
         open
         title={t.crop}
         width={isWideImage ? maxWidth : undefined}
       >
-        {isMobile && (
-          <div className={styles['top-buttons']}>
-            {backBtn}
-            {applyBtn}
-          </div>
-        )}
+        <div className={styles['top-buttons']}>
+          <Button disabled={isProcessing || historyRef.current.length <= 1} onClick={handleUndo}>
+            {t.undo_crop}
+          </Button>
+          <Button disabled={isProcessing || isFullFrame} onClick={handleApply}>
+            {t.crop_and_continue}
+          </Button>
+        </div>
         <img
           onLoad={() => startCropper()}
           ref={previewImageRef}
           src={displayBase64}
           style={isWideImage ? { width: `${maxWidth}px` } : { height: `${maxHieght}px` }}
         />
-        {isMobile && (
-          <div className={styles.field}>
-            <span className={styles.label}>{t.aspect_ratio}</span>
-            <Select
-              className={styles.select}
-              onChange={(val) => {
-                startCropper(val === 0 ? state.imgAspectRatio : val);
-                setState({ ...state, aspectRatio: val });
-              }}
-              options={[
-                { label: '1:1', value: 1 },
-                { label: t.original, value: 0 },
-                { label: t.free, value: Number.NaN },
-                { label: '16:9', value: 16 / 9 },
-                { label: '4:3', value: 4 / 3 },
-              ]}
-              value={state.aspectRatio}
-            />
-          </div>
-        )}
+        <div className={styles.field}>
+          <span className={styles.label} id={ratioLabelId}>
+            {t.aspect_ratio}
+          </span>
+          <Select
+            aria-labelledby={ratioLabelId}
+            className={styles.select}
+            onChange={(val) => {
+              startCropper(val === 0 ? state.imgAspectRatio : val);
+              setState((prev) => ({ ...prev, aspectRatio: val }));
+            }}
+            options={[
+              { label: '1:1', value: 1 },
+              { label: t.original, value: 0 },
+              { label: t.free, value: Number.NaN },
+              { label: '16:9', value: 16 / 9 },
+              { label: '4:3', value: 4 / 3 },
+            ]}
+            value={state.aspectRatio}
+          />
+        </div>
+        <div className={styles.field}>
+          <span className={styles.label}>{t.crop_size}</span>
+          <output aria-label={describeSize(cropSize)} aria-live="off" className={styles.size}>
+            {formatSize(cropSize)}
+          </output>
+        </div>
+        <span aria-live="polite" className={styles['visually-hidden']} role="status">
+          {announcedSize ? describeSize(announcedSize) : ''}
+        </span>
       </Modal>
     </ConfigProvider>
   );

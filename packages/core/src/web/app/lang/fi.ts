@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: 'Pidä painettuna nähdäksesi alkuperäisen',
       contrast: 'Kontrasti',
       crop: 'Rajaa',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: 'Käyrä',
       diameter: 'Halkaisija',
       free: 'Vapaa',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'Terävyys',
       start: 'Aloita',
+      undo_crop: 'Undo Crop',
       warp: 'Vääristymä',
     },
     popup: {

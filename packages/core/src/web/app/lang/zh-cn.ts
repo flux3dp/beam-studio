@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: '按住查看原图',
       contrast: '对比',
       crop: '裁剪',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: '曲线',
       diameter: '直径',
       free: '任意',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: '锐化强度',
       start: '开始',
+      undo_crop: 'Undo Crop',
       warp: '扭曲',
     },
     popup: {

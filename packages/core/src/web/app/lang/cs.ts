@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: 'Podržte pro zobrazení originálu',
       contrast: 'Kontrast',
       crop: 'Oříznout',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: 'Křivka',
       diameter: 'Průměr',
       free: 'Volné',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'Zaostření',
       start: 'Začít',
+      undo_crop: 'Undo Crop',
       warp: 'Zkřivit',
     },
     popup: {

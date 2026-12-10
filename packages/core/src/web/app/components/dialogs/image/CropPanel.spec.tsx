@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { setStorage } from '@core/app/stores/storageStore';
 
 const mockCropper = jest.fn();
 
@@ -253,14 +254,17 @@ describe('test CropPanel', () => {
 
     fireEvent.load(img);
     expect(mockCropper).toHaveBeenCalledTimes(1);
-    expect(mockCropper).toHaveBeenLastCalledWith(img, {
-      aspectRatio: Number.NaN,
-      autoCropArea: 1,
-      minCropBoxHeight: 1,
-      minCropBoxWidth: 1,
-      viewMode: 2,
-      zoomable: false,
-    });
+    expect(mockCropper).toHaveBeenLastCalledWith(
+      img,
+      expect.objectContaining({
+        aspectRatio: Number.NaN,
+        autoCropArea: 1,
+        minCropBoxHeight: 1,
+        minCropBoxWidth: 1,
+        viewMode: 2,
+        zoomable: false,
+      }),
+    );
     expect(mockCropperInstance.destroy).not.toHaveBeenCalled();
 
     const mockImageNatureWidth = jest.spyOn(img, 'naturalWidth', 'get');
@@ -270,13 +274,13 @@ describe('test CropPanel', () => {
     const mockImageNatureHeight = jest.spyOn(img, 'naturalHeight', 'get');
 
     mockImageNatureHeight.mockReturnValue(100);
-    mockCropperInstance.getData.mockReturnValueOnce({ height: 80, width: 80, x: 10, y: 10 });
+    mockCropperInstance.getData.mockReturnValue({ height: 80, width: 80, x: 10, y: 10 });
+    act(() => mockCropper.mock.lastCall[1].cropend());
     mockCropImage.mockResolvedValueOnce('mock-url-2');
     await act(async () => {
-      fireEvent.click(getByText('Apply'));
+      fireEvent.click(getByText('Crop and Continue'));
       await new Promise((r) => setTimeout(r));
     });
-    expect(mockCropperInstance.getData).toHaveBeenCalledTimes(1);
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(2);
     expect(mockCropImage).toHaveBeenCalledTimes(1);
     expect(mockCropImage).toHaveBeenLastCalledWith('mock-url-1', 10, 10, 80, 80);
@@ -288,27 +292,29 @@ describe('test CropPanel', () => {
     fireEvent.load(img);
     expect(mockCropperInstance.destroy).toHaveBeenCalledTimes(1);
     expect(mockCropper).toHaveBeenCalledTimes(2);
-    expect(mockCropper).toHaveBeenLastCalledWith(img, {
-      aspectRatio: Number.NaN,
-      autoCropArea: 1,
-      minCropBoxHeight: 1,
-      minCropBoxWidth: 1,
-      viewMode: 2,
-      zoomable: false,
-    });
+    expect(mockCropper).toHaveBeenLastCalledWith(
+      img,
+      expect.objectContaining({
+        aspectRatio: Number.NaN,
+        autoCropArea: 1,
+        minCropBoxHeight: 1,
+        minCropBoxWidth: 1,
+        viewMode: 2,
+        zoomable: false,
+      }),
+    );
     await waitFor(() => expect(baseElement.querySelector('.ant-modal')).not.toHaveClass('ant-zoom-appear'));
     expect(baseElement).toMatchSnapshot();
 
     mockImageNatureWidth.mockReturnValue(80);
     mockImageNatureHeight.mockReturnValue(80);
-    mockCropperInstance.getData.mockReturnValueOnce({ height: 60, width: 60, x: 10, y: 10 });
+    mockCropperInstance.getData.mockReturnValue({ height: 60, width: 60, x: 10, y: 10 });
     mockCropImage.mockResolvedValueOnce('mock-url-3');
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-3');
     await act(async () => {
       fireEvent.click(getByText('OK'));
       await new Promise((r) => setTimeout(r));
     });
-    expect(mockCropperInstance.getData).toHaveBeenCalledTimes(2);
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(3);
     expect(mockCropImage).toHaveBeenCalledTimes(2);
     expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 40, 40, 120, 120);
@@ -360,14 +366,17 @@ describe('test CropPanel', () => {
 
     fireEvent.load(img);
     expect(mockCropper).toHaveBeenCalledTimes(1);
-    expect(mockCropper).toHaveBeenLastCalledWith(img, {
-      aspectRatio: Number.NaN,
-      autoCropArea: 1,
-      minCropBoxHeight: 1,
-      minCropBoxWidth: 1,
-      viewMode: 2,
-      zoomable: false,
-    });
+    expect(mockCropper).toHaveBeenLastCalledWith(
+      img,
+      expect.objectContaining({
+        aspectRatio: Number.NaN,
+        autoCropArea: 1,
+        minCropBoxHeight: 1,
+        minCropBoxWidth: 1,
+        viewMode: 2,
+        zoomable: false,
+      }),
+    );
     expect(mockCropperInstance.destroy).not.toHaveBeenCalled();
 
     const mockImageNatureWidth = jest.spyOn(img, 'naturalWidth', 'get');
@@ -377,13 +386,13 @@ describe('test CropPanel', () => {
     const mockImageNatureHeight = jest.spyOn(img, 'naturalHeight', 'get');
 
     mockImageNatureHeight.mockReturnValue(100);
-    mockCropperInstance.getData.mockReturnValueOnce({ height: 80, width: 80, x: 10, y: 10 });
+    mockCropperInstance.getData.mockReturnValue({ height: 80, width: 80, x: 10, y: 10 });
+    act(() => mockCropper.mock.lastCall[1].cropend());
     mockCropImage.mockResolvedValueOnce('mock-url-2');
     await act(async () => {
-      fireEvent.click(getByText('Apply'));
+      fireEvent.click(getByText('Crop and Continue'));
       await new Promise((r) => setTimeout(r));
     });
-    expect(mockCropperInstance.getData).toHaveBeenCalledTimes(1);
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(2);
     expect(mockCropImage).toHaveBeenCalledTimes(1);
     expect(mockCropImage).toHaveBeenLastCalledWith('mock-url-1', 10, 10, 80, 80);
@@ -394,7 +403,7 @@ describe('test CropPanel', () => {
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1');
     expect(mockRevokeObjectURL).not.toHaveBeenCalled();
     await act(async () => {
-      fireEvent.click(getByText('Back'));
+      fireEvent.click(getByText('Undo Crop'));
       await new Promise((r) => setTimeout(r));
     });
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(3);
@@ -441,14 +450,17 @@ describe('test CropPanel', () => {
 
     fireEvent.load(img);
     expect(mockCropper).toHaveBeenCalledTimes(1);
-    expect(mockCropper).toHaveBeenLastCalledWith(img, {
-      aspectRatio: Number.NaN,
-      autoCropArea: 1,
-      minCropBoxHeight: 1,
-      minCropBoxWidth: 1,
-      viewMode: 2,
-      zoomable: false,
-    });
+    expect(mockCropper).toHaveBeenLastCalledWith(
+      img,
+      expect.objectContaining({
+        aspectRatio: Number.NaN,
+        autoCropArea: 1,
+        minCropBoxHeight: 1,
+        minCropBoxWidth: 1,
+        viewMode: 2,
+        zoomable: false,
+      }),
+    );
     expect(mockCropperInstance.destroy).not.toHaveBeenCalled();
 
     const ratioSelect = baseElement.querySelector('.ant-select-selector');
@@ -459,27 +471,186 @@ describe('test CropPanel', () => {
     expect(ratioSelect).toHaveTextContent('4:3');
     expect(mockCropperInstance.destroy).toHaveBeenCalledTimes(1);
     expect(mockCropper).toHaveBeenCalledTimes(2);
-    expect(mockCropper).toHaveBeenLastCalledWith(img, {
-      aspectRatio: 4 / 3,
-      autoCropArea: 1,
-      minCropBoxHeight: 1,
-      minCropBoxWidth: 1,
-      viewMode: 2,
-      zoomable: false,
-    });
+    expect(mockCropper).toHaveBeenLastCalledWith(
+      img,
+      expect.objectContaining({
+        aspectRatio: 4 / 3,
+        autoCropArea: 1,
+        minCropBoxHeight: 1,
+        minCropBoxWidth: 1,
+        viewMode: 2,
+        zoomable: false,
+      }),
+    );
     fireEvent.mouseDown(ratioSelect);
     fireEvent.click(getByText('Original'));
     expect(ratioSelect).toHaveTextContent('Original');
     expect(mockCropperInstance.destroy).toHaveBeenCalledTimes(2);
     expect(mockCropper).toHaveBeenCalledTimes(3);
-    expect(mockCropper).toHaveBeenLastCalledWith(img, {
-      aspectRatio: 2 / 3,
-      autoCropArea: 1,
-      minCropBoxHeight: 1,
-      minCropBoxWidth: 1,
-      viewMode: 2,
-      zoomable: false,
-    });
+    expect(mockCropper).toHaveBeenLastCalledWith(
+      img,
+      expect.objectContaining({
+        aspectRatio: 2 / 3,
+        autoCropArea: 1,
+        minCropBoxHeight: 1,
+        minCropBoxWidth: 1,
+        viewMode: 2,
+        zoomable: false,
+      }),
+    );
     unmount();
+  });
+
+  const setupLoadedPanel = async (elemWidth = '200', elemHeight = '200') => {
+    mockImage.getAttribute.mockImplementation((key) => {
+      if (key === 'data-shading') return 'true';
+
+      if (key === 'data-threshold') return '125';
+
+      if (key === 'width') return elemWidth;
+
+      if (key === 'height') return elemHeight;
+
+      if (key === 'x' || key === 'y') return '0';
+
+      return null;
+    });
+    mockCalculateBase64.mockResolvedValueOnce('mock-base64-1').mockResolvedValueOnce('mock-base64-2');
+
+    const rendered = render(
+      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
+    );
+
+    await waitFor(() => expect(mockPopById).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r));
+
+    const mockCropperInstance = { destroy: jest.fn(), getData: jest.fn() };
+
+    mockCropper.mockImplementation(() => mockCropperInstance);
+
+    const img = rendered.baseElement.querySelector('img');
+
+    fireEvent.load(img);
+
+    return { ...rendered, img, mockCropperInstance };
+  };
+
+  test('desktop layout has crop actions above the image and only Cancel and OK in the footer', async () => {
+    useScreenStore.setState({ isMobile: false });
+    mockPreprocessByUrl.mockResolvedValue({
+      blobUrl: 'mock-url-1',
+      dimension: { height: 100, width: 100, x: 0, y: 0 },
+      originalHeight: 200,
+      originalWidth: 200,
+    });
+
+    const { baseElement, getByRole, getByText } = await setupLoadedPanel();
+    const topButtons = baseElement.querySelector('.top-buttons');
+    const footer = baseElement.querySelector('.ant-modal-footer');
+
+    expect(topButtons).toHaveTextContent('Undo CropCrop and Continue');
+    expect(topButtons.nextElementSibling.tagName).toBe('IMG');
+    expect(Array.from(footer.querySelectorAll('button')).map((btn) => btn.textContent)).toEqual(['Cancel', 'OK']);
+    expect(getByRole('button', { name: 'Undo Crop' })).toBeDisabled();
+    // the whole image is selected until the box changes
+    expect(getByRole('button', { name: 'Crop and Continue' })).toBeDisabled();
+    expect(getByRole('combobox')).toHaveAttribute('aria-labelledby', getByText('Aspect Ratio').id);
+    expect(getByText('Crop size (W × H)')).toBeInTheDocument();
+    expect(baseElement.querySelector('output')).toHaveTextContent('—');
+  });
+
+  test('stage resets the ratio to Free and enables Undo Crop', async () => {
+    mockPreprocessByUrl.mockResolvedValue({
+      blobUrl: 'mock-url-1',
+      dimension: { height: 100, width: 100, x: 0, y: 0 },
+      originalHeight: 200,
+      originalWidth: 200,
+    });
+
+    const { baseElement, getByRole, getByText, img, mockCropperInstance } = await setupLoadedPanel();
+
+    jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
+    jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
+
+    const ratioSelect = baseElement.querySelector('.ant-select-selector');
+
+    fireEvent.mouseDown(ratioSelect);
+    fireEvent.click(getByText('4:3'));
+    expect(ratioSelect).toHaveTextContent('4:3');
+
+    mockCropperInstance.getData.mockReturnValue({ height: 60, width: 80, x: 10, y: 20 });
+    act(() => mockCropper.mock.lastCall[1].cropend());
+    expect(getByRole('button', { name: 'Crop and Continue' })).toBeEnabled();
+
+    mockCropImage.mockResolvedValueOnce('mock-url-2');
+    await act(async () => {
+      fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
+      await new Promise((r) => setTimeout(r));
+    });
+    expect(mockCropImage).toHaveBeenLastCalledWith('mock-url-1', 10, 20, 80, 60);
+    expect(ratioSelect).toHaveTextContent('Free');
+    expect(getByRole('button', { name: 'Undo Crop' })).toBeEnabled();
+
+    fireEvent.load(img);
+    expect(mockCropper).toHaveBeenLastCalledWith(img, expect.objectContaining({ aspectRatio: Number.NaN }));
+  });
+
+  test('a failed stage keeps the last valid stage', async () => {
+    mockPreprocessByUrl.mockResolvedValue({
+      blobUrl: 'mock-url-1',
+      dimension: { height: 100, width: 100, x: 0, y: 0 },
+      originalHeight: 200,
+      originalWidth: 200,
+    });
+
+    const { getByRole, img, mockCropperInstance } = await setupLoadedPanel();
+
+    jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
+    jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
+    mockCropperInstance.getData.mockReturnValue({ height: 50, width: 50, x: 0, y: 0 });
+    act(() => mockCropper.mock.lastCall[1].cropend());
+    mockCropImage.mockRejectedValueOnce(new Error('failed'));
+    jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+    await act(async () => {
+      fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
+      await new Promise((r) => setTimeout(r));
+    });
+    expect(mockPopById).toHaveBeenCalledTimes(2);
+    expect(getByRole('button', { name: 'Undo Crop' })).toBeDisabled();
+    expect(getByRole('button', { name: 'Crop and Continue' })).toBeEnabled();
+  });
+
+  test('crop size is shown in mm with 2 decimals and in inches with 4', async () => {
+    mockPreprocessByUrl.mockResolvedValue({
+      blobUrl: 'mock-url-1',
+      dimension: { height: 50, width: 100, x: 0, y: 0 },
+      originalHeight: 100,
+      originalWidth: 200,
+    });
+
+    // 100 x 50 mm element
+    const { baseElement, img, mockCropperInstance } = await setupLoadedPanel('1000', '500');
+
+    jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
+    jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(50);
+    // 1:1 box over the full height
+    mockCropperInstance.getData.mockReturnValue({ height: 50, width: 50, x: 0, y: 0 });
+    act(() => mockCropper.mock.lastCall[1].ready());
+
+    const output = baseElement.querySelector('output');
+
+    expect(output).toHaveTextContent('50.00 × 50.00 mm');
+    expect(output).toHaveAttribute('aria-label', 'Width 50.00 mm, Height 50.00 mm');
+    expect(baseElement.querySelector('[role="status"]')).toHaveTextContent('Width 50.00 mm, Height 50.00 mm');
+
+    setStorage('isInch', true);
+
+    try {
+      // re-render through a new crop measurement
+      act(() => mockCropper.mock.lastCall[1].ready());
+      expect(output).toHaveTextContent('1.9685 × 1.9685 in');
+    } finally {
+      setStorage('isInch', false);
+    }
   });
 });

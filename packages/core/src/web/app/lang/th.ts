@@ -455,6 +455,8 @@ const lang: ILang = {
       compare: 'กดค้างเพื่อดูภาพต้นฉบับ',
       contrast: 'ความคมชัด',
       crop: 'ครอบตัด',
+      crop_and_continue: 'Crop and Continue',
+      crop_size: 'Crop size (W × H)',
       curve: 'เส้นโค้ง',
       diameter: 'เส้นผ่านศูนย์กลาง',
       free: 'อิสระ',
@@ -470,6 +472,7 @@ const lang: ILang = {
       sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'ระดับความคมชัด',
       start: 'เริ่ม',
+      undo_crop: 'Undo Crop',
       warp: 'บิดเบี้ยว',
     },
     popup: {
