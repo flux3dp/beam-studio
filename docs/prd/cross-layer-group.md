@@ -110,6 +110,9 @@ Cmd/Ctrl+G).
 - Select All In Layer on A selects the rectangle and the ellipse.
 - Shift+click a member of the selected group removes the whole group from the selection.
 - Shift+click an unselected group member adds the whole group.
+- Edge: layer A holds a1, a2, a3 from bottom to top; a1 and a2 are grouped with b1 in layer B.
+  Select the group plus another object, then Shift+click b1: the group leaves the selection and
+  layer A is still a1, a2, a3. Changing a selection never changes the stacking order.
 
 **S3.** With the group selected the Object panel and context menu offer Ungroup.
 - After Ungroup both objects remain selected as a plain multi-selection; clicking one afterwards
@@ -136,10 +139,19 @@ Cmd/Ctrl+G).
   original's.
 - Each copied member is in the same layer as its source.
 - Nested structure is preserved in each copy.
+- Duplicate the layers of the group from the layer panel (all of them selected): the copies form
+  a group of their own with the same nesting, and selecting a copy never selects an original.
+- Edge: duplicate only some of the group's layers: the copies are grouped among themselves only.
+  The copy of a single layer is in no group. The originals stay one group in every case.
 
 **S7.** With the group selected, each of Offset, Array, Convert to Image, Smart Nest and Auto Fit
 is available and completes. Results that replace or clone members keep them in their source
 layers and keep each resulting copy grouped.
+- Distribute: three objects in a row, the middle one a group with a member rotated by 90°. The
+  group is spaced by the centre of the frame shown on the canvas, in both directions.
+- Smart Nest on the whole canvas (open it, deselect, press Start) with a group that has a member
+  in a hidden or locked layer: the group is placed as one object, that member moves with it and
+  stays hidden and in its layer, and one undo puts every member back.
 
 **S8.** Save as `.beam`, reopen: groups behave as before saving. Open the file in the previous
 release: all objects are present in the correct layers and are not grouped.
@@ -152,7 +164,7 @@ release: all objects are present in the correct layers and are not grouped.
 | `group/group.ts` `ungroupSelectedElement` (moved the same way) | `ObjectPanel.tsx`, `Workarea.tsx`, `menuActions.ts` UNGROUP: a selected `<g>` or `<use>` ungroups or disassembles as today. |
 | `SelectionManager.multiSelect` | About 80 call sites in 36 files. For elements without a group id the selection is exactly the passed list. `autoFit/apply.ts:120` and `SvgNestButtons.tsx:209` reselect their results. |
 | `SelectionManager.addToSelection`, `selectOnly` | Not changed. Programmatic single selection of a group member stays a single selection. |
-| `SelectionManager.tempGroupSelectedElements`, `ungroupTempGroup`, `removeFromTempGroup` | Members without a group id and in visible layers go through unchanged. Inner engraving still skips the temporary group. |
+| `SelectionManager.tempGroupSelectedElements`, `ungroupTempGroup`, `removeFromTempGroup` | Members without a group id and in visible layers go through unchanged. Inner engraving still skips the temporary group. Shift+click on an ungrouped object takes out that one object and leaves the stacking order of every layer alone; so does taking out a group. |
 | `mouse/index.ts` mouseDown select, rubber-band select | Clicking or boxing ungrouped objects selects exactly those. Locked and hidden layers stay unclickable. Alt+drag clone and touch multi-select paths unchanged. |
 | `selectedElementStore.ts` `getDerivedData` | `nodeType` stays `multi_select` for every temporary group, so `ActionsPanel`, `DimensionPanel`, `SelLayerBlock` render as today. `canUngroup` stays true for `<g>`. |
 | `paste.ts` `pasteElements` | Elements without a group id paste unchanged. `data-origin-layer` placement, 3D paste, and the `useCache` path used by Array are unchanged. |
@@ -160,14 +172,15 @@ release: all objects are present in the correct layers and are not grouped.
 | `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`, `textPathEdit.ts`, `image-edit.ts`, `rotation.ts`, `SelectionManager` (temporary group teardown and `pushTempGroupProperties`): children get the same transforms as before. Added: a rotated temporary group that is exactly one cross-layer group also records the angle on its members, in the same command. |
 | `transform/recalculate.ts` `recalculateDimensions`, group scale path | Every caller that scales a `<g>` or a temporary group (`setSvgElemSize`, mouse resize): geometry is unchanged. Added: a child whose transform changed without a command coming back (a rotated rect, ellipse, image or text under a one-axis scale) now gets its transform change recorded, so the step can be undone. Found with rotated cross-layer groups; a plain multi-selection had the same gap. |
 | `DimensionPanel.tsx` `handleRotationChange`, `svg-editor.ts` `updateContextPanel`, `mouse/index.ts` rotate move | For a single object, a `<g>` and a plain multi-selection the angle field shows and applies the same values as before (a multi-selection goes back to 0). Only a selected cross-layer group shows its remembered angle. |
-| `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. |
-| `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. |
+| `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. Distribute now measures with rotation included, as align does: for a single element the centre is the same either way, so only groups are affected. |
+| `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. With nothing selected, ungrouped objects in hidden or locked layers are still left out. |
+| `helpers/layer/layer-helper.ts` `cloneLayers` | `LayerContextMenu.tsx` (Duplicate Layer): layers without group members are copied as before, in one undo step. `cloneLayer` itself is not changed, so `splitFullColorLayer.ts` still gets copies that carry the ids of the layer they replace. |
 | `autoFit/apply.ts` | A single element, or a selection within one layer, is cloned to the current layer at the same positions and angles as before. Changed: a multi-selection across layers now keeps each clone in its source layer (they all went to the current layer). |
 | `helpers/layer/setLayerVisibility.ts` | Toggling the current layer still clears the selection. New: any multi-selection is cleared too, whichever layer is toggled. |
 | `svgcanvas.ts` `convertToPath`, `helpers/path/convertToPath.ts` `convertTextToPath`, `disassembleUse.ts` | The new element only gains a copy of `data-group-ids`; nothing else changes. |
 | `SelectionManager.ts` enter / leave temporary group | The code moved to `selection/originalLayer.ts` (`rememberLayerPosition`, `returnToLayer`) without a change in behaviour for visible layers. |
 
-Not touched: `ungroup.ts`, `layer-helper.ts`, `layerManager.ts`, `moveToLayer.ts`, export and
+Not touched: `ungroup.ts`, `layerManager.ts`, `moveToLayer.ts`, export and
 task code, `svg-laser-parser.ts`.
 
 ## 7. Design
@@ -224,6 +237,9 @@ Expansion is applied at the user-driven entry points only, not inside `addToSele
 
 After expansion the existing code builds the temporary group. Shift+click on a member of the
 selected temporary group removes all members of its outermost group via `removeFromTempGroup`.
+The members go back from the last child of the temporary group to the first, the order
+`ungroupTempGroup` uses: `returnToLayer` puts a member in front of its remembered next sibling,
+which has to be back in the layer by then when it is a member too.
 
 Members in a locked layer are included like any other member. A locked layer only means its
 objects cannot be picked directly (`mouse/index.ts` skips them on click and rubber-band, Select All
@@ -240,16 +256,23 @@ applies a rotation (`svgcanvas.ts:2772`).
 `pasteElements` calls `remapGroupIds` on the elements of each paste call. Array pastes once per
 cell, so each cell becomes its own group.
 
+`cloneLayers` (Duplicate Layer) copies with `drawing.copyElem`, not through paste, so it calls
+`remapGroupIds` itself, once for the copies of all the layers of the call. An id that ends up on
+a single copy, because the other layers of the group were not duplicated, counts as absent by
+the fewer-than-two rule (§7.1).
+
 ### 7.6 A group as one object
 
 Operations that walk the selection element by element use `splitIntoUnits` (members of one
 outermost group together, everything else alone):
 
-- Align (`svgcanvas.ts`) and distribute (`operations/distribute.ts`) take the union bbox of a unit and move its members by the
-  same amount.
+- Align (`svgcanvas.ts`) and distribute (`operations/distribute.ts`) take the union bbox of a unit, rotation included (`ignoreRotation: false`), and move its
+  members by the same amount.
 - Smart Nest moves and rotates elements by id from the nesting library, so
   `wrapGroupsAsUnits` (`app/svgedit/group/groupUnits.ts`) puts each group into a transient `<g>`
-  for the run and unwraps it when nesting stops, before the undo commands are built.
+  for the run and unwraps it when nesting stops, before the undo commands are built. It expands
+  its input to whole groups first: nesting the whole canvas collects only the objects of visible,
+  unlocked layers, and a group has to move with all of its members (§7.4).
 - Auto Fit places the whole selection rigidly per contour. It clones the selection in one call per
   contour (it used to clone element by element), so paste keeps each copy in its source layer and
   gives the copies of a contour one new group (§7.5).
@@ -356,6 +379,9 @@ One PR for the whole feature, built as commits in this order:
 - Unit: `sanitize.js` keeps `data-group-ids`.
 - Unit: group angles (accumulate and wrap, new outer group at 0, ungroup hands the angle inward,
   read only for a whole group).
+- Unit, from the review of PR #1085: `cloneLayers` (all, some and one of a group's layers),
+  distribute with a rotated member against the real bbox code (both axes), stacking order after
+  `removeFromTempGroup`, `wrapGroupsAsUnits` given part of a group.
 - Manual for §7.8: rotate by drag, reselect, type 0; type two angles in a row; undo and redo;
   nest and ungroup; copy; save and reopen; a plain multi-selection still goes back to 0.
 - Manual, mapped to S1–S8 in §5, on desktop and web. S8's older-version check uses the last
