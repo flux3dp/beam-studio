@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'フォーカスを下げる',
         lower_focus_desc: '切断性能を向上させるために、フォーカス後に特定の距離だけ焦点高さを下げます。',
         min_overscanning: '最小オーバースキャン',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'モジュール',
         more: '管理する',
         multi_layer: '複数のレイヤ',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: '自動：%s mm',
         para_in_use: 'このパラメーターは使用中です。',
         parameters: 'パラメーター',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: '新規追加',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

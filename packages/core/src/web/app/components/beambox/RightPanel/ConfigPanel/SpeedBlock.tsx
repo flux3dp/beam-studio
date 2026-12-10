@@ -221,6 +221,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       />
       <ConfigSlider
         decimal={decimal}
+        hasMultiValue={hasMultiValue}
         id="speed"
         isGradient
         max={maxValue}
@@ -246,6 +247,8 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   );
 
   const displayValue = useMemo(() => {
+    if (hasMultiValue) return '-';
+
     const selectedOption = sliderOptions?.find((opt) => opt.value === value);
 
     if (selectedOption) {
@@ -253,7 +256,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     }
 
     return units.convertUnit(value, fakeUnit, 'mm', decimal);
-  }, [decimal, sliderOptions, value, fakeUnit]);
+  }, [decimal, hasMultiValue, sliderOptions, value, fakeUnit]);
 
   return type === 'panel-item' ? (
     <Popover content={content} visible={visible}>

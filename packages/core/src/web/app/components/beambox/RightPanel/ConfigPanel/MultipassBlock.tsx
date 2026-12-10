@@ -88,6 +88,7 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
         {...rangeNotice.inputProps}
       />
       <ConfigSlider
+        hasMultiValue={hasMultiValue}
         id="multipass"
         max={MAX_VALUE}
         min={MIN_VALUE}
@@ -112,7 +113,7 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
             shape="rounded"
             size="mini"
           >
-            {value}
+            {hasMultiValue ? '-' : value}
           </Button>
         }
         id="multipass"

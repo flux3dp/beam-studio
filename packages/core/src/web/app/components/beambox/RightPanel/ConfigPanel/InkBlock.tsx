@@ -111,6 +111,7 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
         {...rangeNotice.inputProps}
       />
       <ConfigSlider
+        hasMultiValue={ink.hasMultiValue}
         id="saturation"
         max={maxValue}
         min={MIN_VALUE}
@@ -125,6 +126,8 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
   );
 
   const displayValue = useMemo(() => {
+    if (ink.hasMultiValue) return '-';
+
     const selectedOption = sliderOptions?.find((opt) => opt.value === ink.value);
 
     if (selectedOption) {
@@ -132,7 +135,7 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
     }
 
     return ink.value;
-  }, [ink.value, sliderOptions]);
+  }, [ink.hasMultiValue, ink.value, sliderOptions]);
 
   return (
     <>

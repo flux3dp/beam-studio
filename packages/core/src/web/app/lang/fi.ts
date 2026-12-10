@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Laske Tarkennusta',
         lower_focus_desc: 'Fokuskorkeuden laskeminen tietyn matkan verran tarkennuksen jälkeen parantaaksesi leikkaustehokkuutta.',
         min_overscanning: 'Vähimmäisyliajo',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Moduuli',
         more: 'Hallitse',
         multi_layer: 'Useita tasoja',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automaattinen: %s mm',
         para_in_use: 'Tätä parametriä käytetään.',
         parameters: 'Parametrit',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Lisää Uusi',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Obniż Fokus',
         lower_focus_desc: 'Obniżenie wysokości ostrości o określoną odległość po ustawieniu ostrości w celu poprawy wydajności cięcia.',
         min_overscanning: 'Minimalny wybieg',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Moduł',
         more: 'Zarządzaj',
         multi_layer: 'Wiele warstw',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automatycznie: %s mm',
         para_in_use: 'Ten parametr jest używany.',
         parameters: 'Parametry',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Dodaj Nowy',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

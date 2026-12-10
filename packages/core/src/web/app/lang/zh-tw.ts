@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: '降低焦距',
         lower_focus_desc: '在對焦後將對焦高度降低特定距離，用於提升切割效果。',
         min_overscanning: '最小過掃描',
+        mixed_values_desc: '所選圖層的數值不同。變更會套用到所有選取的圖層。',
         module: '模組',
         more: '管理',
         multi_layer: '多個圖層',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: '自動：%s mm',
         para_in_use: '此參數已在使用中。',
         parameters: '選擇參數',
+        parameters_for_layers: '參數調整（%(count)d 個圖層）',
         preset_management: {
           add_new: '新增',
           copy_fixed_values: '複本在所有解析度下都會使用目前顯示的數值。',

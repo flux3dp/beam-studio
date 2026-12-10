@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'ลดระยะโฟกัส',
         lower_focus_desc: 'ลดความสูงของโฟกัสตามระยะทางที่กำหนดหลังจากโฟกัสเพื่อปรับปรุงประสิทธิภาพการตัด',
         min_overscanning: 'โอเวอร์สแกนขั้นต่ำ',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'โหมด',
         more: 'จัดการ',
         multi_layer: 'หลายเลเยอร์',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'อัตโนมัติ: %s mm',
         para_in_use: 'กําลังใช้พารามิเตอร์นี้อยู่',
         parameters: 'พารามิเตอร์',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'เพิ่มใหม่',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

@@ -732,6 +732,7 @@ export interface ILang {
         lower_focus: string;
         lower_focus_desc: string;
         min_overscanning: string;
+        mixed_values_desc: string;
         module: string;
         more: string;
         multi_layer: string;
@@ -740,6 +741,7 @@ export interface ILang {
         override_auto: string;
         para_in_use: string;
         parameters: string;
+        parameters_for_layers: string;
         preset_management: {
           add_new: string;
           copy_fixed_values: string;

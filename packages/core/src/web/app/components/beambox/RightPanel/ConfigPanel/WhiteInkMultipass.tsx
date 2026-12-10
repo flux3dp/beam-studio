@@ -50,6 +50,7 @@ const WhiteInkMultipass = ({ hasMultiValue, onChange, value }: Props): React.JSX
         {...rangeNotice.inputProps}
       />
       <ConfigSlider
+        hasMultiValue={hasMultiValue}
         id="white-multipass-slider"
         max={MAX_VALUE}
         min={MIN_VALUE}

@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: '초점 낮추기',
         lower_focus_desc: '절단 성능을 향상시키기 위해 초점을 맞춘 후 특정 거리만큼 초점 높이를 낮춥니다.',
         min_overscanning: '최소 오버스캔',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: '모듈',
         more: '관리',
         multi_layer: '다중 레이어',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: '자동: %s mm',
         para_in_use: '이 매개 변수가 사용 중입니다.',
         parameters: '파라미터',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: '새로 추가',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

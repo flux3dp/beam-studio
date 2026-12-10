@@ -30,7 +30,9 @@ export interface UnitInputProps extends InputNumberProps<number> {
   isInch?: boolean;
   /**
    * Opt-in, called once per edit on Enter or blur when the typed text is not a number or falls outside
-   * [min, max]. Passing it (or `outOfRange`) also makes an untouched field commit nothing on blur.
+   * [min, max]. Passing it (or `outOfRange`) also makes an untouched field commit nothing on blur, and,
+   * with `displayMultiValue`, makes arrow keys do nothing and a typed value commit even when it equals
+   * the hidden value.
    */
   onOutOfRange?: (info: OutOfRangeInfo) => void;
   /**
@@ -136,10 +138,14 @@ const UnitInput = ({
     [clipValue, max, min, parseTyped],
   );
 
+  // opt-in: a value typed over a mixed display applies to every selected item, even when it equals the
+  // hidden value of one of them
+  const appliesOverMixed = checksRange && displayMultiValue;
+
   const handleValueChange = useCallback(
     (value: number | undefined) => {
       // Only trigger onChange if the value has changed
-      if (value !== valueRef.current && !Number.isNaN(value) && value !== undefined) {
+      if ((value !== valueRef.current || appliesOverMixed) && !Number.isNaN(value) && value !== undefined) {
         let val = value;
 
         if (clipValue) {
@@ -150,7 +156,7 @@ const UnitInput = ({
         onChange?.(val);
       }
     },
-    [clipValue, onChange, max, min],
+    [appliesOverMixed, clipValue, onChange, max, min],
   );
 
   // opt-in commit: read the whole typed text before clipping, once per edit
@@ -236,12 +242,15 @@ const UnitInput = ({
 
   const handleStep = useCallback(
     (value: number) => {
+      // opt-in: no stepping from the hidden value behind a mixed display
+      if (appliesOverMixed) return;
+
       // a step commits the stepped value, not what was typed before it
       if (checksRange) editedRef.current = false;
 
       handleValueChange(value);
     },
-    [checksRange, handleValueChange],
+    [appliesOverMixed, checksRange, handleValueChange],
   );
 
   return (

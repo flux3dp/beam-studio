@@ -97,3 +97,29 @@ describe('test ConfigValueDisplay aria-label', () => {
     expect(getByLabelText('Power').tagName).toBe('INPUT');
   });
 });
+
+describe('test ConfigValueDisplay with mixed values', () => {
+  test('options: renders a select with no value instead of a dash', () => {
+    const mockOnChange = jest.fn();
+    const { container, getByRole } = render(
+      <ConfigValueDisplay
+        ariaLabel="Speed"
+        hasMultiValue
+        onChange={mockOnChange}
+        options={[
+          { label: 'Slow', value: 10 },
+          { label: 'Fast', value: 60 },
+        ]}
+        value={10}
+      />,
+    );
+    const select = getByRole('combobox', { name: 'Speed' });
+
+    expect(select).toHaveAccessibleDescription('Mixed values. Changes apply to all selected layers.');
+    expect(container.querySelector('.ant-select-selection-placeholder')).toHaveTextContent('-');
+    expect(container.querySelector('.ant-select-selection-item')).toBeNull();
+    fireEvent.mouseDown(select);
+    fireEvent.click(document.querySelector('.ant-select-item-option[title="Fast"]'));
+    expect(mockOnChange).toHaveBeenCalledWith(60);
+  });
+});

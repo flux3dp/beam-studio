@@ -15,8 +15,8 @@ jest.mock('antd', () => ({
       {children}
     </div>
   ),
-  Slider: ({ max, min, onChange, onChangeComplete, step, value }: any) => (
-    <div>
+  Slider: ({ max, min, onChange, onChangeComplete, step, tabIndex, tooltip, value }: any) => (
+    <div data-tabindex={tabIndex} data-tooltip-open={String(tooltip?.open)}>
       Mock Antd Slider
       <p>min: {min}</p>
       <p>max: {max}</p>
@@ -115,5 +115,61 @@ describe('test ConfigSlider', () => {
 
     fireEvent.click(getByText('onChange'));
     expect(mockOnPreview).not.toHaveBeenCalled();
+  });
+  describe('hasMultiValue', () => {
+    const renderMixed = () =>
+      render(
+        <ConfigSlider hasMultiValue id="mock-id" max={100} min={0} onChange={mockPropOnChange} step={1} value={15} />,
+      );
+
+    test('shows an empty rail kept out of the tab order and the accessibility tree', () => {
+      const { container, getByText } = renderMixed();
+      const root = container.querySelector('#mock-id');
+
+      expect(root).toHaveAttribute('aria-hidden', 'true');
+      expect(root).toHaveClass('mixed');
+      expect(getByText('Mock Antd Slider')).toHaveAttribute('data-tabindex', '-1');
+      expect(getByText('Mock Antd Slider')).toHaveAttribute('data-tooltip-open', 'false');
+      expect(mockPropOnChange).not.toHaveBeenCalled();
+    });
+
+    test('a press shows the handle and the release commits once', () => {
+      const { container, getByText } = renderMixed();
+      const root = container.querySelector('#mock-id');
+
+      fireEvent.pointerDown(getByText('onChange'));
+      fireEvent.click(getByText('onChange'));
+      expect(root).not.toHaveAttribute('aria-hidden');
+      expect(root).not.toHaveClass('mixed');
+      expect(mockPropOnChange).not.toHaveBeenCalled();
+      fireEvent.click(getByText('onChangeComplete'));
+      expect(mockPropOnChange).toHaveBeenCalledTimes(1);
+      expect(mockPropOnChange).toHaveBeenLastCalledWith(MOCK_AFTER_CHANGE_VALUE);
+    });
+
+    test('Escape during the press discards it', () => {
+      const mockOnPreview = jest.fn();
+      const { container, getByText } = render(
+        <ConfigSlider
+          hasMultiValue
+          id="mock-id"
+          max={100}
+          min={0}
+          onChange={mockPropOnChange}
+          onPreview={mockOnPreview}
+          step={1}
+          value={15}
+        />,
+      );
+
+      fireEvent.pointerDown(getByText('onChange'));
+      fireEvent.click(getByText('onChange'));
+      expect(mockOnPreview).toHaveBeenLastCalledWith(MOCK_CHANGE_VALUE);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(mockOnPreview).toHaveBeenLastCalledWith(null);
+      expect(container.querySelector('#mock-id')).toHaveClass('mixed');
+      fireEvent.click(getByText('onChangeComplete'));
+      expect(mockPropOnChange).not.toHaveBeenCalled();
+    });
   });
 });

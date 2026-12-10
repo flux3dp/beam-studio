@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Focus Verlagen',
         lower_focus_desc: 'Verlagen van de focushoogte met een specifieke afstand na het focussen om de snijprestaties te verbeteren.',
         min_overscanning: 'Minimale overscan',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Module',
         more: 'Beheren',
         multi_layer: 'Meerdere lagen',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automatisch: %s mm',
         para_in_use: 'Deze parameter wordt gebruikt.',
         parameters: 'Parameters',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Nieuwe Toevoegen',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

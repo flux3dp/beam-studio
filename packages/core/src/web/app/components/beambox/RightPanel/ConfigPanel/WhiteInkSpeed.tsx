@@ -67,6 +67,7 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
       />
       <ConfigSlider
         decimal={decimal}
+        hasMultiValue={hasMultiValue}
         id="white-speed"
         isGradient
         max={maxValue}

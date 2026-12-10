@@ -258,4 +258,15 @@ describe('test MultipassBlock when type is panel-item', () => {
 
     expect(container).toMatchSnapshot();
   });
+
+  test('the button shows a dash while the layers disagree', () => {
+    mockUseConfigPanelStore.mockReturnValue({
+      change: mockChange,
+      multipass: { hasMultiValue: true, value: 8 },
+    });
+
+    const { getByRole } = render(<MultipassBlock type="panel-item" />);
+
+    expect(getByRole('button', { name: '-' })).toBeInTheDocument();
+  });
 });

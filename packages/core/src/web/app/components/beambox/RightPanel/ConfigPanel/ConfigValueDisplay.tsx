@@ -1,7 +1,10 @@
-import React, { useCallback, useId, useMemo } from 'react';
+import React, { useCallback, useId, useMemo, useRef } from 'react';
+
+import { Select } from 'antd';
 
 import type { UnitInputProps } from '@core/app/widgets/UnitInput';
 import UnitInput from '@core/app/widgets/UnitInput';
+import useI18n from '@core/helpers/useI18n';
 import type ConfigOption from '@core/interfaces/ConfigOption';
 import type { OneOf } from '@core/interfaces/utils';
 
@@ -48,8 +51,18 @@ const ConfigValueDisplay = ({
   unit,
   value,
 }: Props): React.JSX.Element => {
+  const lang = useI18n();
   const unitId = useId();
+  const mixedId = useId();
+  const selectRef = useRef<HTMLDivElement>(null);
   const selectedOption = useMemo(() => options?.find((opt) => opt.value === value), [options, value]);
+  // while the layers disagree, the field is described as mixed
+  const describedBy = [hasMultiValue ? mixedId : undefined, ariaDescribedBy].filter(Boolean).join(' ') || undefined;
+  const mixedDesc = hasMultiValue ? (
+    <span className={styles['visually-hidden']} id={mixedId}>
+      {lang.beambox.right_panel.laser_panel.mixed_values_desc}
+    </span>
+  ) : null;
 
   const handleChange = useCallback(
     (val: null | number) => {
@@ -57,6 +70,42 @@ const ConfigValueDisplay = ({
     },
     [onChange],
   );
+
+  const handleSelect = useCallback(
+    (val: number) => {
+      // the select goes away once the layers agree: hand focus to the slider of the same block
+      const block = selectRef.current?.parentElement;
+      const hadFocus = Boolean(selectRef.current?.contains(document.activeElement));
+
+      onChange(val);
+
+      if (hadFocus && block) {
+        setTimeout(() => block.querySelector<HTMLElement>('[role="slider"]')?.focus());
+      }
+    },
+    [onChange],
+  );
+
+  if (options && hasMultiValue) {
+    return (
+      <>
+        <div className={styles['select-container']} ref={selectRef}>
+          <Select
+            aria-describedby={describedBy}
+            aria-label={ariaLabel}
+            className={styles.select}
+            onChange={handleSelect}
+            options={options.map((opt) => ({ label: opt.label ?? opt.value, value: opt.value }))}
+            placeholder="-"
+            popupMatchSelectWidth={false}
+            size="small"
+            value={null}
+          />
+        </div>
+        {mixedDesc}
+      </>
+    );
+  }
 
   if (selectedOption) {
     return <span className={styles.value}>{hasMultiValue ? '-' : selectedOption.label || selectedOption.value}</span>;
@@ -66,48 +115,57 @@ const ConfigValueDisplay = ({
 
   if (type === 'panel-item') {
     return (
-      <UnitInput
-        aria-describedby={[unit ? unitId : undefined, ariaDescribedBy].filter(Boolean).join(' ') || undefined}
-        aria-label={ariaLabel}
-        className={styles.input}
-        containerClassName={styles['panel-item']}
-        controls={false}
-        isInch={isInch}
-        max={max}
-        min={min}
-        onChange={handleChange}
-        onInput={onEdit}
-        onOutOfRange={onOutOfRange}
-        outOfRange={outOfRange}
-        precision={decimal}
-        step={step}
-        suffix={unit && <span id={unitId}>{unit}</span>}
-        theme={{ token: { borderRadius: 100 } }}
-        type="number"
-        value={value}
-      />
+      <>
+        <UnitInput
+          aria-describedby={[unit ? unitId : undefined, describedBy].filter(Boolean).join(' ') || undefined}
+          aria-label={ariaLabel}
+          className={styles.input}
+          containerClassName={styles['panel-item']}
+          controls={false}
+          displayMultiValue={hasMultiValue}
+          isInch={isInch}
+          max={max}
+          min={min}
+          onChange={handleChange}
+          onInput={onEdit}
+          onOutOfRange={onOutOfRange}
+          outOfRange={outOfRange}
+          // a number input cannot show '-' as its value
+          placeholder={hasMultiValue ? '-' : undefined}
+          precision={decimal}
+          step={step}
+          suffix={unit && <span id={unitId}>{unit}</span>}
+          theme={{ token: { borderRadius: 100 } }}
+          type="number"
+          value={value}
+        />
+        {mixedDesc}
+      </>
     );
   }
 
   return (
-    <Input
-      ariaDescribedBy={ariaDescribedBy}
-      ariaLabel={ariaLabel}
-      disabled={Boolean(options)}
-      hasMultiValue={hasMultiValue}
-      id={inputId}
-      isInch={isInch}
-      max={max}
-      min={min}
-      onChange={handleChange}
-      onEdit={onEdit}
-      onOutOfRange={onOutOfRange}
-      outOfRange={outOfRange}
-      precision={decimal}
-      step={step}
-      unit={unit}
-      value={value}
-    />
+    <>
+      <Input
+        ariaDescribedBy={describedBy}
+        ariaLabel={ariaLabel}
+        disabled={Boolean(options)}
+        hasMultiValue={hasMultiValue}
+        id={inputId}
+        isInch={isInch}
+        max={max}
+        min={min}
+        onChange={handleChange}
+        onEdit={onEdit}
+        onOutOfRange={onOutOfRange}
+        outOfRange={outOfRange}
+        precision={decimal}
+        step={step}
+        unit={unit}
+        value={value}
+      />
+      {mixedDesc}
+    </>
   );
 };
 

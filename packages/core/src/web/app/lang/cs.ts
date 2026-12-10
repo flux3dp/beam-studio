@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Nižší zaostření',
         lower_focus_desc: 'Snížení výšky zaostření o určitou vzdálenost po zaostření pro zlepšení řezného výkonu.',
         min_overscanning: 'Minimální přejezd',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modul',
         more: 'Spravovat',
         multi_layer: 'Několik vrstev',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automaticky: %s mm',
         para_in_use: 'Tento parametr je již používán.',
         parameters: 'Parametry',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Přidat nový',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

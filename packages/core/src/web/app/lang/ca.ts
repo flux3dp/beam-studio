@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Baixar enfocament',
         lower_focus_desc: "Baixar l'alçada d'enfocament una distància específica després d'enfocar per millorar el rendiment de tall.",
         min_overscanning: 'Sobreescaneig mínim',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Mòdul',
         more: 'Gestionar',
         multi_layer: 'Múltiples capes',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automàtic: %s mm',
         para_in_use: "Aquest paràmetre s'està utilitzant.",
         parameters: 'Paràmetres',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Afegir nou',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

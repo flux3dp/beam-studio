@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Senk Fokus',
         lower_focus_desc: 'Senke fokushøyden med en spesifikk avstand etter fokusering for å forbedre kutteytelsen.',
         min_overscanning: 'Minimum overskanning',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modul',
         more: 'Administrer',
         multi_layer: 'Flere lag',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automatisk: %s mm',
         para_in_use: 'Denne parameteren er i bruk.',
         parameters: 'Parametere',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Legg til Ny',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

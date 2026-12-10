@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Abaixar Foco',
         lower_focus_desc: 'Abaixar a altura do foco por uma distância específica após focar para melhorar o desempenho de corte.',
         min_overscanning: 'Sobrevarredura mínima',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Módulo',
         more: 'Gerenciar',
         multi_layer: 'Várias Camadas',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automático: %s mm',
         para_in_use: 'Este parâmetro está em uso.',
         parameters: 'Parâmetros',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Adicionar Novo',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

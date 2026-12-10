@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Turunkan Fokus',
         lower_focus_desc: 'Menurunkan ketinggian fokus dengan jarak tertentu selepas memfokus untuk meningkatkan prestasi pemotongan.',
         min_overscanning: 'Imbasan Lebih Minimum',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modul',
         more: 'Urus',
         multi_layer: 'Lapisan Pelbagai',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Auto: %s mm',
         para_in_use: 'Parameter ini sedang digunakan.',
         parameters: 'Parameter',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Tambah Baru',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

@@ -208,6 +208,7 @@ const NumberBlock = ({
       />
       {hasSlider && (
         <ConfigSlider
+          hasMultiValue={hasMultiValue}
           id={id ? `${id}-slider` : undefined}
           max={max}
           min={min}
@@ -237,7 +238,7 @@ const NumberBlock = ({
         autoClose={false}
         content={
           <Button className={objectPanelItemStyles['number-item']} fill="outline" shape="rounded" size="mini">
-            {isInch ? units.convertUnit(value, 'inch', 'mm').toFixed(precision) : value}
+            {hasMultiValue ? '-' : isInch ? units.convertUnit(value, 'inch', 'mm').toFixed(precision) : value}
           </Button>
         }
         id={key}

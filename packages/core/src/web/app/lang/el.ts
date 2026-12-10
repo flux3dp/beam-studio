@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Χαμηλώστε την Εστίαση',
         lower_focus_desc: 'Χαμήλωμα του ύψους εστίασης κατά συγκεκριμένη απόσταση μετά την εστίαση για βελτίωση της απόδοσης κοπής.',
         min_overscanning: 'Ελάχιστη υπερσάρωση',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Μονάδα',
         more: 'Διαχείριση',
         multi_layer: 'Πολλαπλά στρώματα',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Αυτόματα: %s mm',
         para_in_use: 'Αυτή η παράμετρος χρησιμοποιείται.',
         parameters: 'Παράμετροι',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Προσθήκη Νέου',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

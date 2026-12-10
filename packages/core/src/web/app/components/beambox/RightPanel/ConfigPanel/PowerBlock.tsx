@@ -177,6 +177,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       />
       <ConfigSlider
         ariaDescribedBy={warningText ? warningId : undefined}
+        hasMultiValue={power.hasMultiValue}
         id="power_value"
         isGradient
         max={max}
@@ -209,7 +210,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
             autoClose={false}
             content={
               <Button className={objectPanelItemStyles['number-item']} fill="outline" shape="rounded" size="mini">
-                {power.value}
+                {power.hasMultiValue ? '-' : power.value}
               </Button>
             }
             id="power"

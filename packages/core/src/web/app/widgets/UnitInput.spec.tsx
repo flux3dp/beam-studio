@@ -294,4 +294,46 @@ describe('test UnitInput', () => {
       expect(mockOnOutOfRange).toHaveBeenCalledWith({ kind: 'max', limit: 100, raw: '60*2' });
     });
   });
+  describe('displayMultiValue with the range props (opt-in)', () => {
+    test('a typed value equal to the hidden one is still applied, also after an earlier commit', () => {
+      const { container, rerender } = render(
+        <UnitInput displayMultiValue id="test" max={100} onChange={mockOnChange} onOutOfRange={jest.fn()} value={15} />,
+      );
+      const input = container.querySelector('input');
+
+      expect(input).toHaveValue('-');
+      fireEvent.change(input, { target: { value: '15' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).toHaveBeenCalledTimes(1);
+      expect(mockOnChange).toHaveBeenLastCalledWith(15);
+
+      // the layers still disagree (e.g. after undo): the same value applies again
+      rerender(
+        <UnitInput displayMultiValue id="test" max={100} onChange={mockOnChange} onOutOfRange={jest.fn()} value={15} />,
+      );
+      fireEvent.change(input, { target: { value: '15' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).toHaveBeenCalledTimes(2);
+    });
+
+    test('arrow keys do nothing on a mixed field', () => {
+      const { container } = render(
+        <UnitInput displayMultiValue id="test" max={100} onChange={mockOnChange} onOutOfRange={jest.fn()} value={15} />,
+      );
+      const input = container.querySelector('input');
+
+      fireEvent.keyDown(input, { key: 'ArrowUp' });
+      fireEvent.blur(input);
+      expect(mockOnChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue('-');
+    });
+
+    test('without the range props, arrow keys on a mixed field step as before', () => {
+      const { container } = render(<UnitInput displayMultiValue id="test" onChange={mockOnChange} value={15} />);
+      const input = container.querySelector('input');
+
+      fireEvent.keyDown(input, { key: 'ArrowUp' });
+      expect(mockOnChange).toHaveBeenCalledWith(16);
+    });
+  });
 });

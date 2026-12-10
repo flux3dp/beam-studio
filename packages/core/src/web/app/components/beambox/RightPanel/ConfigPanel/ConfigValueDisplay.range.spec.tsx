@@ -68,3 +68,23 @@ describe('ConfigValueDisplay with outOfRange="reject"', () => {
     expect(mockOnOutOfRange).not.toHaveBeenCalled();
   });
 });
+
+describe('ConfigValueDisplay with mixed values', () => {
+  test('describes the number field as mixed', () => {
+    const { getByRole } = render(
+      <ConfigValueDisplay
+        ariaLabel="Power"
+        hasMultiValue
+        inputId="mock-input-id"
+        max={100}
+        min={0}
+        onChange={() => {}}
+        value={15}
+      />,
+    );
+
+    expect(getByRole('spinbutton', { name: 'Power' })).toHaveAccessibleDescription(
+      'Mixed values. Changes apply to all selected layers.',
+    );
+  });
+});

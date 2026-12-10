@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Abbassa la Messa a Fuoco',
         lower_focus_desc: "Abbassare l'altezza del fuoco di una distanza specifica dopo la messa a fuoco per migliorare le prestazioni di taglio.",
         min_overscanning: 'Sovrascansione minima',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modulo',
         more: 'Gestisci',
         multi_layer: 'Livelli multipli',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Automatico: %s mm',
         para_in_use: 'Questo parametro è già in uso.',
         parameters: 'Parametri',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Aggiungi Nuovo',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

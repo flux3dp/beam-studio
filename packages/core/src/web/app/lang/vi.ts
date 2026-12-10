@@ -730,6 +730,7 @@ const lang: ILang = {
         lower_focus: 'Hạ Tiêu Cự',
         lower_focus_desc: 'Hạ độ cao tiêu cự theo một khoảng cách cụ thể sau khi lấy nét để cải thiện hiệu suất cắt.',
         min_overscanning: 'Quét vượt tối thiểu',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Mô-đun',
         more: 'Quản lý',
         multi_layer: 'Nhiều lớp',
@@ -738,6 +739,7 @@ const lang: ILang = {
         override_auto: 'Tự động: %s mm',
         para_in_use: 'Thông số này đang được sử dụng.',
         parameters: 'Thông số',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Thêm Mới',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',

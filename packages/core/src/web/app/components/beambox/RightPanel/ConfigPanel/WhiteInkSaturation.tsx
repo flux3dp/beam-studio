@@ -50,6 +50,7 @@ const WhiteInkSaturation = ({ hasMultiValue, onChange, value }: Props): React.JS
         {...rangeNotice.inputProps}
       />
       <ConfigSlider
+        hasMultiValue={hasMultiValue}
         id="white-ink-slider"
         max={MAX_VALUE}
         min={MIN_VALUE}
