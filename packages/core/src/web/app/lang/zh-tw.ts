@@ -3657,7 +3657,7 @@ const lang: ILang = {
     skip_tutorial: '已跳過新手教學。您可以稍後從「說明」>「新手教學」開始。',
     suggest_calibrate_camera_first: '我們建議使用者在第一次使用機器時校正相機，並在每次使用時將平台對焦，以取得最好的效果。<br/>請問您要現在進行相機校正嗎？<br/>（您也可以先跳過，並在之後從「選單」>「機器」>「您的機器名稱」>「校正」>「校正相機」進行校正。）',
     tutorial_complete: '介紹完畢，開始創作吧！',
-    unable_to_find_machine: '找不到可用於教學的機器。要前往連線設定、重試，還是跳過教學？',
+    unable_to_find_machine: '找不到可用的機器。若想先熟悉介面，請選「%(skip)s」，再到「%(help)s」>「%(tour)s」。',
     welcome: '歡迎使用',
   },
   update: {

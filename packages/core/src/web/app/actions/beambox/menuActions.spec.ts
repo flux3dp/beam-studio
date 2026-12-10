@@ -19,7 +19,12 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }))
 
 jest.mock('@core/app/actions/alert-caller', () => ({}));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
-jest.mock('@core/app/actions/beambox/tutorials', () => ({}));
+
+const mockStartNewUserTutorial = jest.fn();
+
+jest.mock('@core/app/actions/beambox/tutorials', () => ({
+  startNewUserTutorial: (...args: unknown[]) => mockStartNewUserTutorial(...args),
+}));
 jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
 jest.mock('@core/app/actions/dialog-caller', () => ({}));
 jest.mock('@core/app/actions/message-caller', () => ({}));
@@ -31,7 +36,13 @@ jest.mock('@core/app/components/dialogs/PrintAndCut', () => ({}));
 jest.mock('@core/app/components/dialogs/RotarySettings', () => ({}));
 jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({}));
 jest.mock('@core/app/constants/media-tutorials', () => ({}));
-jest.mock('@core/app/stores/globalPreferenceStore', () => ({}));
+
+const mockPreferenceSet = jest.fn();
+const mockGetPreference = jest.fn();
+
+jest.mock('@core/app/stores/globalPreferenceStore', () => ({
+  useGlobalPreferenceStore: { getState: () => mockGetPreference() },
+}));
 jest.mock('@core/app/svgedit/autoAlign', () => ({}));
 jest.mock('@core/app/svgedit/history/utils', () => ({}));
 jest.mock('@core/app/svgedit/operations/clipboard', () => ({}));
@@ -91,5 +102,27 @@ describe('export menu actions', () => {
     expect(mockExportAsSVG).toHaveBeenCalledTimes(1);
     expect(mockExportAsImage).toHaveBeenNthCalledWith(1, 'png');
     expect(mockExportAsImage).toHaveBeenNthCalledWith(2, 'jpg');
+  });
+});
+
+describe('START_TUTORIAL', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetPreference.mockReturnValue({ continuous_drawing: true, set: mockPreferenceSet });
+  });
+
+  it('turns continuous drawing off for the tutorial and gives it back when the tutorial is skipped', () => {
+    menuActions.START_TUTORIAL();
+
+    expect(mockPreferenceSet).toHaveBeenCalledTimes(1);
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', false, false);
+    expect(mockStartNewUserTutorial).toHaveBeenCalledTimes(1);
+
+    const [, onSkip] = mockStartNewUserTutorial.mock.calls[0];
+
+    onSkip();
+
+    expect(mockPreferenceSet).toHaveBeenCalledTimes(2);
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
   });
 });

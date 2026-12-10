@@ -1,3 +1,5 @@
+import { sprintf } from 'sprintf-js';
+
 import Alert from '@core/app/actions/alert-caller';
 import Dialog from '@core/app/actions/dialog-caller';
 import Progress from '@core/app/actions/progress-caller';
@@ -72,6 +74,8 @@ const startNewUserTutorial = async (callback: () => void, onSkip?: () => void): 
       },
       {
         className: 'btn-default',
+        // Esc takes the Skip path, so the start-up chain always continues exactly once
+        isDismiss: true,
         label: LANG.skip,
         onClick: () => {
           Alert.popUp({
@@ -84,7 +88,11 @@ const startNewUserTutorial = async (callback: () => void, onSkip?: () => void): 
 
     Alert.popUp({
       buttons,
-      message: LANG.unable_to_find_machine,
+      message: sprintf(LANG.unable_to_find_machine, {
+        help: i18n.lang.topbar.menu.help,
+        skip: LANG.skip,
+        tour: i18n.lang.topbar.menu.show_ui_intro,
+      }),
     });
   }
 };

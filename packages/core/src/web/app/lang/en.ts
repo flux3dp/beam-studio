@@ -3657,7 +3657,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     skip_tutorial: 'You skipped the tutorial. You can start it later from Help > Getting Started Tutorial.',
     suggest_calibrate_camera_first: 'We advise users to calibrate the camera initially and refocus before each preview for optimal results.<br/>Please confirm to conduct calibration now?<br/>(You can skip it now and do it later by clicking on "Menu" > "Machine" > [Your Machine] > "Calibration" > "Calibrate Camera".)',
     tutorial_complete: "That's all for the tutorial. Now it's time to create!",
-    unable_to_find_machine: 'Unable to find machine for Tutorial. Do you want to go to connection setting page, retry or skip tutorial?',
+    unable_to_find_machine: 'No machine found. To explore the interface without a machine, choose %(skip)s, then open %(help)s > %(tour)s.',
     welcome: 'Welcome',
   },
   update: {
