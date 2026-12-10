@@ -6,7 +6,7 @@ exports[`test GoButton should render correctly 1`] = `
     aria-label="Start Job"
     class="button disabled"
     disabled=""
-    title="Start Job"
+    title="Start Job (F2)"
     type="button"
   >
     <svgr-url />

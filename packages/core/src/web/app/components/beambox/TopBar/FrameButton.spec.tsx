@@ -32,6 +32,7 @@ describe('test FrameButton', () => {
 
     const button = getByRole('button', { name: 'Framing' });
 
+    expect(button).toHaveAttribute('title', 'Framing (F1)');
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(mockShowFramingModal).toHaveBeenCalledTimes(1);

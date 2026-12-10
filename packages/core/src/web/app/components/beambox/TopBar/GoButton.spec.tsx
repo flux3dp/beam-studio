@@ -166,6 +166,7 @@ describe('test GoButton', () => {
     );
     const button = getByRole('button', { name: 'Start Job' });
 
+    expect(button).toHaveAttribute('title', 'Start Job (F2)');
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(mockExport).toHaveBeenCalledTimes(1);

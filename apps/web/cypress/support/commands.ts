@@ -68,7 +68,7 @@ Cypress.Commands.add('landingEditor', (opts: Partial<Cypress.VisitOptions> = {})
         setStorage();
         // Visit once to ensure the session is properly initialized
         cy.visit('/#/studio/beambox', { failOnStatusCode: false });
-        cy.get('[title="Start Job"]', { timeout: 30000 }).should('be.visible');
+        cy.get('[aria-label="Start Job"]', { timeout: 30000 }).should('be.visible');
       },
       {
         cacheAcrossSpecs: false, // Disable cross-spec caching to prevent parallel test interference
@@ -93,7 +93,7 @@ Cypress.Commands.add('landingEditor', (opts: Partial<Cypress.VisitOptions> = {})
   // Then wait for the editor container to be visible (indicates app has mounted)
   cy.get('.studio-container', { timeout: 30000 }).should('be.visible');
   // Finally wait for GoButton to detect frontend render complete
-  cy.get('[title="Start Job"]', { timeout: 30000 }).should('exist');
+  cy.get('[aria-label="Start Job"]', { timeout: 30000 }).should('exist');
   // Wait for svgCanvas to be available on window object
   cy.window().its('svgCanvas', { timeout: 5000 }).should('exist');
 });

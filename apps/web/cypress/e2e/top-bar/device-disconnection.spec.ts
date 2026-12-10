@@ -22,8 +22,8 @@ describe('verify top bar behaviors under device disconnection', () => {
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
     cy.get('#svg_1').should('exist');
 
-    cy.getTopBar('[title="Framing"]').should('exist');
-    cy.getTopBar('[title="Framing"]').click();
+    cy.getTopBar('[aria-label="Framing"]').should('exist');
+    cy.getTopBar('[aria-label="Framing"]').click();
     cy.get('.ant-modal-content').contains('#801').should('exist');
   });
 
@@ -37,9 +37,9 @@ describe('verify top bar behaviors under device disconnection', () => {
   }
 
   it('GO button is disabled', () => {
-    cy.getTopBar('[title="Start Job"]').should('exist');
-    cy.getTopBar('[title="Start Job"]').invoke('attr', 'class').should('contain', 'disabled');
-    cy.getTopBar('[title="Start Job"]').should('have.css', 'pointer-events', 'none');
+    cy.getTopBar('[aria-label="Start Job"]').should('exist');
+    cy.getTopBar('[aria-label="Start Job"]').invoke('attr', 'class').should('contain', 'disabled');
+    cy.getTopBar('[aria-label="Start Job"]').should('have.css', 'pointer-events', 'none');
   });
 
   it('toturial is unable to start', () => {

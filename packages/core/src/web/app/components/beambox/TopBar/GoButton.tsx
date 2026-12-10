@@ -49,7 +49,7 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
       className={classNames(styles.button, { [styles.disabled]: isDisabled })}
       disabled={isDisabled}
       onClick={throttledHandleExportClick.call}
-      title={lang.tutorial.newInterface.start_work}
+      title={`${lang.tutorial.newInterface.start_work} (F2)`}
       type="button"
     >
       <TopBarIcons.Go />
