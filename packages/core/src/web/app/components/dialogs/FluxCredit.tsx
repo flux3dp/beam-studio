@@ -58,7 +58,9 @@ const CreditRow = ({ amount, amountClassName, buyLink, descriptionId, helpLabel,
         }}
       >
         <span>{label}</span>
-        <FluxIcons.FluxCredit aria-hidden className={styles['credit-icon']} />
+        <span aria-hidden className={styles['credit-icon']}>
+          <FluxIcons.FluxCredit />
+        </span>
         <span className={amountClassName}>{amount}</span>
         <ExportOutlined aria-hidden className={styles['external-icon']} />
       </a>

@@ -74,10 +74,12 @@ exports[`test FluxCredit should render correctly 1`] = `
             <span>
               FLUX credits
             </span>
-            <svgr-url
-              aria-hidden=""
+            <span
+              aria-hidden="true"
               class="credit-icon"
-            />
+            >
+              <svgr-url />
+            </span>
             <span
               class="flux-credit"
             >
@@ -149,10 +151,12 @@ exports[`test FluxCredit should render correctly 1`] = `
             <span>
               AI credits
             </span>
-            <svgr-url
-              aria-hidden=""
+            <span
+              aria-hidden="true"
               class="credit-icon"
-            />
+            >
+              <svgr-url />
+            </span>
             <span
               class="ai-credit"
             >
@@ -295,10 +299,12 @@ exports[`test FluxCredit should render correctly without user detail 1`] = `
             <span>
               AI credits
             </span>
-            <svgr-url
-              aria-hidden=""
+            <span
+              aria-hidden="true"
               class="credit-icon"
-            />
+            >
+              <svgr-url />
+            </span>
             <span
               class="ai-credit"
             >
