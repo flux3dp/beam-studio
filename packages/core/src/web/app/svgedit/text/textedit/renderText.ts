@@ -379,6 +379,7 @@ export const renderText = (elem: SVGGElement | SVGTextElement, val?: string, sho
 
   let textElem = elem;
   const isFitTextElem = isFitText(elem);
+  let isPlainText = false;
 
   if (elem.getAttribute('data-textpath-g')) {
     const text = elem.querySelector('text');
@@ -394,6 +395,7 @@ export const renderText = (elem: SVGGElement | SVGTextElement, val?: string, sho
   } else {
     // render multiLine Text
     renderTspan(elem as SVGTextElement, val);
+    isPlainText = true;
   }
 
   recalculateDimensions(textElem);
@@ -410,6 +412,10 @@ export const renderText = (elem: SVGGElement | SVGTextElement, val?: string, sho
       selectorManager.resizeSelectors([textElem]);
     }
 
+    ObjectPanelController.updateDimensionValues(getBBox(textElem as SVGTextElement));
+  } else if (isPlainText && showGrips && textElem.closest('#svgcontent')) {
+    // Interactive edits (canvas typing, panel textarea) change the size live, keep W/H in sync.
+    // Skip texts outside the canvas, e.g. the offscreen editable source of a 3D text.
     ObjectPanelController.updateDimensionValues(getBBox(textElem as SVGTextElement));
   }
 };

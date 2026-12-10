@@ -28,7 +28,11 @@ jest.mock('@core/app/svgedit/utils/getBBox', () => ({
 }));
 jest.mock('@core/helpers/color/updateElementColor', () => mockUpdateElementColor);
 
+import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
+
 import { renderText } from './renderText';
+
+const mockUpdateDimensionValues = ObjectPanelController.updateDimensionValues as jest.Mock;
 
 const createText = (columnCount: null | number = null): SVGTextElement => {
   const text = document.createElementNS('http://www.w3.org/2000/svg', 'text') as SVGTextElement;
@@ -112,5 +116,81 @@ describe('renderText', () => {
       { x: '50.00', y: '40.00' },
       { x: '100.00', y: '40.00' },
     ]);
+  });
+
+  describe('dimension panel update', () => {
+    test('should update dimension values for plain text rendered interactively', () => {
+      const svgcontent = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const text = createText();
+
+      svgcontent.id = 'svgcontent';
+      svgcontent.appendChild(text);
+      document.body.appendChild(svgcontent);
+
+      renderText(text, 'abc', true);
+
+      expect(mockGetBBox).toHaveBeenCalledWith(text);
+      expect(mockUpdateDimensionValues).toHaveBeenCalledTimes(1);
+      expect(mockUpdateDimensionValues).toHaveBeenCalledWith({ height: 10, width: 30, x: 0, y: 0 });
+    });
+
+    test('should not update dimension values for plain text rendered without grips', () => {
+      const svgcontent = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const text = createText();
+
+      svgcontent.id = 'svgcontent';
+      svgcontent.appendChild(text);
+      document.body.appendChild(svgcontent);
+
+      renderText(text, 'abc');
+
+      expect(mockUpdateDimensionValues).not.toHaveBeenCalled();
+    });
+
+    test('should not update dimension values for a text outside the canvas', () => {
+      const text = createText();
+
+      renderText(text, 'abc', true);
+
+      expect(mockUpdateDimensionValues).not.toHaveBeenCalled();
+    });
+
+    test('should not update dimension values for text on a path', () => {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      const textPath = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
+
+      g.setAttribute('data-textpath-g', '1');
+      text.setAttribute('data-textpath', '1');
+      text.appendChild(textPath);
+      g.appendChild(text);
+      document.body.appendChild(g);
+
+      renderText(g, 'abc', true);
+      renderText(text, 'abc', true);
+
+      expect(textPath.textContent).toBe('abc');
+      expect(mockUpdateDimensionValues).not.toHaveBeenCalled();
+    });
+
+    test('should keep updating dimension values for fit text with or without grips', () => {
+      const text = createText();
+
+      text.setAttribute('data-fit-text', 'true');
+      text.setAttribute('data-fit-text-size', '1000');
+
+      const proto = SVGElement.prototype as unknown as { getComputedTextLength?: () => number };
+
+      proto.getComputedTextLength = () => 30;
+
+      try {
+        renderText(text, 'abc');
+        renderText(text, 'abc', true);
+      } finally {
+        delete proto.getComputedTextLength;
+      }
+
+      expect(mockUpdateDimensionValues).toHaveBeenCalledTimes(2);
+    });
   });
 });
