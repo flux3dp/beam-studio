@@ -1,6 +1,7 @@
 import React from 'react';
 
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import RetentionSetting from '@core/app/components/JobHistory/RetentionSetting';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
 import enableJobNotifications from '@core/helpers/notification/enableJobNotifications';
@@ -77,6 +78,9 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
           label={lang.settings.show_banners}
           onChange={(e) => setPreference('show_banners', e)}
         />
+      </Wrapper>
+      <Wrapper>
+        <RetentionSetting />
       </Wrapper>
     </>
   );

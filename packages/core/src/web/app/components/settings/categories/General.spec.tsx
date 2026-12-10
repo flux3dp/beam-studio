@@ -22,6 +22,10 @@ jest.mock('@core/app/components/settings/shared/hooks/useSettingStore', () => ({
 jest.mock('../shared/components/SettingSelect');
 jest.mock('../shared/components/SettingSwitch');
 
+const mockRetentionSetting = jest.fn(() => null);
+
+jest.mock('@core/app/components/JobHistory/RetentionSetting', () => () => mockRetentionSetting());
+
 const mockIsWeb = jest.fn();
 
 jest.mock('@core/helpers/is-web', () => mockIsWeb);
@@ -86,6 +90,8 @@ describe('should render correctly', () => {
     );
 
     expect(container).toMatchSnapshot();
+    // the job history limit sits in General, on desktop and web alike
+    expect(mockRetentionSetting).toHaveBeenCalled();
 
     const selectControl = container.querySelector('.select-control');
 

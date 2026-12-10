@@ -229,6 +229,13 @@ export function buildFileMenu(
         },
       ].filter(Boolean),
     },
+    { type: 'separator' },
+    // local job history: enabled from the start, it needs no document, machine or account
+    {
+      click: callback,
+      id: 'WORK_MANAGER',
+      label: i18n.lang.job_history.work_manager_menu,
+    },
   ];
 
   if (process.platform !== 'darwin') {

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 const mockPopUp = jest.fn();
 
@@ -73,15 +73,31 @@ jest.mock('@core/implementations/storage', () => ({
 
 const mockHasChanges = jest.fn(() => false);
 const mockResetChanges = jest.fn();
+const mockSetPreference = jest.fn();
 const mockUpdateToStorage = jest.fn(() => ({ failedKeys: [] as string[] }));
+let mockStagedPreferences: Record<string, unknown> = {};
 
 jest.mock('../shared', () => ({
   useSettingStore: () => ({
+    beamboxPreferenceChanges: mockStagedPreferences,
     getConfig: jest.fn(),
     hasChanges: () => mockHasChanges(),
     resetChanges: () => mockResetChanges(),
+    setPreference: (...args: any[]) => mockSetPreference(...args),
     updateToStorage: () => mockUpdateToStorage(),
   }),
+}));
+
+const mockConfirmRetentionChange = jest.fn();
+
+jest.mock('@core/app/components/JobHistory/actions', () => ({
+  confirmRetentionChange: (...args: any[]) => mockConfirmRetentionChange(...args),
+}));
+
+const mockDestroyJobHistory = jest.fn(async () => undefined);
+
+jest.mock('@core/helpers/job-history/repository', () => ({
+  destroyJobHistory: () => mockDestroyJobHistory(),
 }));
 jest.mock('./constants', () => ({ getCategoryConfigs: () => [] }));
 jest.mock('./desktop/SettingsSidebar', () => () => <div>mock-sidebar</div>);
@@ -145,8 +161,63 @@ describe('test SettingsModal reset', () => {
     consoleError.mockRestore();
     expect(mockClearAllExceptIP).toHaveBeenCalledTimes(1);
     expect(clearSpy).toHaveBeenCalledTimes(1);
+    // local job history goes with the profile
+    expect(mockDestroyJobHistory).toHaveBeenCalledTimes(1);
     expect(mockApplyDefaultConfig).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('test SettingsModal job history limit', () => {
+  const onClose = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseIsMobile.mockReturnValue(false);
+    mockStagedPreferences = {};
+  });
+
+  afterAll(() => {
+    mockStagedPreferences = {};
+  });
+
+  test('a lower limit is confirmed before Apply; Cancel keeps the limit, the jobs and Preferences open', async () => {
+    let answer!: (confirmed: boolean) => void;
+
+    mockConfirmRetentionChange.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    mockStagedPreferences = { work_manager_max_files: 5 };
+
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    fireEvent.click(getByText('Apply'));
+    expect(mockConfirmRetentionChange).toHaveBeenCalledWith(5);
+    expect(mockUpdateToStorage).not.toHaveBeenCalled();
+
+    await act(async () => answer(false));
+    expect(mockSetPreference).toHaveBeenCalledWith('work_manager_max_files', 30);
+    expect(mockUpdateToStorage).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('once the removal is confirmed, everything staged is applied', async () => {
+    mockConfirmRetentionChange.mockResolvedValue(true);
+    mockStagedPreferences = { work_manager_max_files: 0 };
+
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    await act(async () => fireEvent.click(getByText('Apply')));
+    expect(mockUpdateToStorage).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('a higher limit applies straight away', () => {
+    mockStagedPreferences = { work_manager_max_files: 100 };
+
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+
+    fireEvent.click(getByText('Apply'));
+    expect(mockConfirmRetentionChange).not.toHaveBeenCalled();
+    expect(mockUpdateToStorage).toHaveBeenCalledTimes(1);
   });
 });
 

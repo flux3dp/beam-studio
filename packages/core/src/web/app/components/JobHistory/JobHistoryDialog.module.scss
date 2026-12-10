@@ -1,0 +1,157 @@
+@use '@core/styles/variables' as variables;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.select {
+  min-width: 160px;
+}
+
+.scope {
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.list {
+  :global(.ant-list-pagination) {
+    margin-block-start: 12px;
+  }
+}
+
+.item {
+  display: block !important;
+  padding: 0 !important;
+}
+
+// one grid for header, groups and runs, so the columns line up
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 4px;
+  font-size: 13px;
+  text-align: left;
+}
+
+.header {
+  border-bottom: 1px solid variables.$panelBorderColor;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+}
+
+.group-row {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background-color: variables.$backgroundColor;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: -2px;
+  }
+}
+
+.children {
+  border-left: 2px solid variables.$panelBorderColor;
+  margin-left: 8px;
+}
+
+.child {
+  padding-left: 16px;
+}
+
+.job {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  .group-row & {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.machine,
+.time,
+.result {
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+// narrow screens: name, machine, time and result stacked, then the actions
+@media screen and (max-width: 600px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .header {
+    display: none;
+  }
+
+  .actions {
+    justify-content: flex-start;
+    margin-top: 4px;
+  }
+}

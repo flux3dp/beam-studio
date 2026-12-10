@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { pipe } from 'remeda';
 
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
+import JobActionsButton from '@core/app/components/JobHistory/JobActionsButton';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
@@ -125,6 +126,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
           <FrameButton />
           <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
           <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
+          <JobActionsButton />
         </div>
       </div>
       {layout === 'desktop' && <StandardToolbar dirty={hasUnsavedChange} layout={layout} webDocument={isWeb} />}

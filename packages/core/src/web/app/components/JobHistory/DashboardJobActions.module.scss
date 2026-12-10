@@ -1,0 +1,11 @@
+@use '@core/styles/variables' as variables;
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid variables.$panelBorderColor;
+  margin-top: 8px;
+}
