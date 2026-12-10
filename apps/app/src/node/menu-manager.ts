@@ -808,6 +808,18 @@ class MenuManager extends EventEmitter {
             {
               click: callback,
               enabled: false,
+              id: 'GENERATOR_COASTER',
+              label: i18n.lang.generators.coaster_generator,
+            },
+            {
+              click: callback,
+              enabled: false,
+              id: 'GENERATOR_NAMEPLATE',
+              label: i18n.lang.generators.nameplate_generator,
+            },
+            {
+              click: callback,
+              enabled: false,
               id: 'GENERATOR_MATERIAL_TEST',
               label: i18n.lang.generators.material_test_generator,
             },

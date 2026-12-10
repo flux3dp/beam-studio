@@ -282,7 +282,10 @@ test('ZOOM_TO_SELECTION zooms to the selection', () => {
 
 describe('Tools > Generators', () => {
   const launchers = Object.fromEntries(
-    ['box', 'code', 'puzzle', 'keychain', 'stamp', 'material-test'].map((id) => [id, jest.fn()]),
+    ['box', 'code', 'puzzle', 'keychain', 'stamp', 'coaster', 'nameplate', 'material-test'].map((id) => [
+      id,
+      jest.fn(),
+    ]),
   );
 
   beforeEach(() => {
@@ -302,6 +305,8 @@ describe('Tools > Generators', () => {
     ['GENERATOR_PUZZLE', 'puzzle'],
     ['GENERATOR_KEYCHAIN', 'keychain'],
     ['GENERATOR_STAMP', 'stamp'],
+    ['GENERATOR_COASTER', 'coaster'],
+    ['GENERATOR_NAMEPLATE', 'nameplate'],
     ['GENERATOR_MATERIAL_TEST', 'material-test'],
   ] as const)('%s closes the drawer and opens its generator once', (menuId, generatorId) => {
     menuActions[menuId]();
@@ -319,7 +324,11 @@ describe('Tools > Generators', () => {
     mockIsUvDev.mockReturnValue(true);
 
     menuActions.GENERATOR_BOX();
+    menuActions.GENERATOR_COASTER();
+    menuActions.GENERATOR_NAMEPLATE();
     expect(launchers.box).not.toHaveBeenCalled();
+    expect(launchers.coaster).not.toHaveBeenCalled();
+    expect(launchers.nameplate).not.toHaveBeenCalled();
 
     menuActions.GENERATOR_MATERIAL_TEST();
     expect(mockGetGenerators).toHaveBeenLastCalledWith(expect.objectContaining({ isInnerEngraving: true }));

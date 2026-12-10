@@ -1,0 +1,21 @@
+@use '@core/styles/variables' as variables;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.hint {
+  font-size: 12px;
+  color: variables.$secondary-gray;
+}
+
+.error {
+  font-size: 12px;
+  color: variables.$status-critical;
+}

@@ -1,0 +1,93 @@
+@use '@core/styles/variables' as variables;
+@use '@core/styles/mixins' as mixins;
+
+.preview {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  background-color: #fafafa;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.heading {
+  font-weight: 500;
+}
+
+.size {
+  color: variables.$secondary-gray;
+}
+
+.canvas {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    max-height: 400px;
+  }
+
+  // below 800 px the preview sits above the fields, compact
+  @media (max-width: 800px) {
+    min-height: 160px;
+
+    svg {
+      max-height: 160px;
+    }
+  }
+}
+
+// the last valid preview while the current input cannot be built
+.stale {
+  opacity: 0.4;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: variables.$secondary-gray;
+}
+
+.legend-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch-engrave,
+.swatch-cut {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+}
+
+.swatch-engrave {
+  background-color: #000;
+}
+
+.swatch-cut {
+  border: 1.5px dashed #f00;
+}
+
+.status {
+  min-height: 20px;
+  font-size: 12px;
+  color: variables.$secondary-gray;
+}

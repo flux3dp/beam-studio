@@ -1947,14 +1947,17 @@ export interface ILang {
   };
   generators: {
     box_generator: string;
+    coaster_generator: string;
     code_generator: string;
     cut_settings_body: string;
     cut_settings_title: string;
     descriptions: {
       box: string;
+      coaster: string;
       code: string;
       keychain: string;
       material_test: string;
+      nameplate: string;
       puzzle: string;
       stamp: string;
     };
@@ -1968,6 +1971,7 @@ export interface ILang {
     };
     keychain_generator: string;
     material_test_generator: string;
+    nameplate_generator: string;
     puzzle_generator: string;
     review_settings: string;
     stamp_generator: string;
@@ -3332,6 +3336,59 @@ export interface ILang {
     placeholder: string;
     side_length: string;
     title: string;
+  };
+  recipe_generator: {
+    coaster: {
+      circle: string;
+      diameter: string;
+      layers: {
+        cut: string;
+        engrave: string;
+      };
+      leaf: string;
+      motif: string;
+      none: string;
+      rounded_square: string;
+      shape: string;
+      side: string;
+      text: string;
+    };
+    cut: string;
+    discard_confirm: string;
+    engrave: string;
+    errors: {
+      build_failed: string;
+      decimal: string;
+      exceeds_work_area: string;
+      font_unavailable: string;
+      import_failed: string;
+      missing_glyphs: string;
+      range: string;
+      required: string;
+      text_format: string;
+      too_small: string;
+    };
+    font: string;
+    font_default: string;
+    importing: string;
+    loading_font: string;
+    nameplate: {
+      height: string;
+      hole_hint: string;
+      holes: string;
+      layers: {
+        cut: string;
+        engrave: string;
+      };
+      name: string;
+      none: string;
+      sample_text: string;
+      two_holes: string;
+      width: string;
+    };
+    previous_preview: string;
+    retry: string;
+    updating_preview: string;
   };
   resolution: {
     title: string;
