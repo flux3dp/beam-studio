@@ -5,6 +5,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 
 import KeyboardShapeHint, { KEYBOARD_SHAPE_HINT_ID } from './KeyboardShapeHint';
+import { useKeyboardShapeHintStore } from './keyboardShapeHintStore';
 
 describe('KeyboardShapeHint', () => {
   let workarea: HTMLElement;
@@ -80,5 +81,24 @@ describe('KeyboardShapeHint', () => {
     act(() => document.querySelector('button')!.focus());
     act(() => workarea.focus());
     expect(hint).toHaveClass('shown');
+  });
+
+  it('tells the fresh-document hint when it is drawn, so that one steps aside', () => {
+    const { unmount } = render(<KeyboardShapeHint />);
+    const isShown = () => useKeyboardShapeHintStore.getState().isShown;
+
+    expect(isShown()).toBe(false);
+    act(() => workarea.focus());
+    expect(isShown()).toBe(true);
+    // Esc puts the keyboard hint away and gives the spot back, focus stays on the canvas
+    fireEvent.keyDown(workarea, { key: 'Escape' });
+    expect(isShown()).toBe(false);
+    expect(document.activeElement).toBe(workarea);
+
+    act(() => document.querySelector('button')!.focus());
+    act(() => workarea.focus());
+    expect(isShown()).toBe(true);
+    unmount();
+    expect(isShown()).toBe(false);
   });
 });

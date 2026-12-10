@@ -19,6 +19,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { markFreshDocument, retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 
 import EmptyCanvasHint from './EmptyCanvasHint';
+import { useKeyboardShapeHintStore } from './keyboardShapeHintStore';
 
 const hintText = 'Drop a file here, import with Image (I), or add a shape from Elements (E).';
 
@@ -50,6 +51,17 @@ describe('EmptyCanvasHint', () => {
     act(() => useGlobalPreferenceStore.setState({ show_rulers: false }));
     rerender(<EmptyCanvasHint />);
     expect(getByText(hintText)).not.toHaveClass('with-rulers');
+  });
+
+  it('steps aside while the keyboard shape hint is drawn and comes back after it', () => {
+    const { queryByText } = render(<EmptyCanvasHint />);
+
+    act(() => useKeyboardShapeHintStore.setState({ isShown: true }));
+    // out of the accessibility tree too, not only out of sight
+    expect(queryByText(hintText)).not.toBeInTheDocument();
+
+    act(() => useKeyboardShapeHintStore.setState({ isShown: false }));
+    expect(queryByText(hintText)).toBeInTheDocument();
   });
 
   it('goes away for good once the document is no longer fresh', () => {

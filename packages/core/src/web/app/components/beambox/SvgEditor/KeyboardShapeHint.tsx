@@ -6,6 +6,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './KeyboardShapeHint.module.scss';
+import { useKeyboardShapeHintStore } from './keyboardShapeHintStore';
 
 /** the canvas points its aria-describedby here, so the text is read also while the hint is not drawn */
 export const KEYBOARD_SHAPE_HINT_ID = 'keyboard-shape-hint';
@@ -64,6 +65,12 @@ const KeyboardShapeHint = (): React.JSX.Element => {
   }, []);
 
   const isShown = hasKeyboardFocus && !isDismissed && SHOWN_IN_MODES.has(mouseMode);
+
+  useEffect(() => {
+    useKeyboardShapeHintStore.setState({ isShown });
+  }, [isShown]);
+
+  useEffect(() => () => useKeyboardShapeHintStore.setState({ isShown: false }), []);
 
   return (
     // read through the canvas's aria-describedby, not a second time on its own
