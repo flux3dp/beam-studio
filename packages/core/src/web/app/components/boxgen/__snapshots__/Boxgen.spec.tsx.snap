@@ -3,6 +3,7 @@
 exports[`test Boxgen should render correctly 1`] = `
 <div>
   <div
+    data-mask-closable="false"
     data-testid="draggable-modal"
   >
     <div>

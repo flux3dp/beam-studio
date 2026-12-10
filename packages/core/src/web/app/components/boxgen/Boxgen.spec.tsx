@@ -22,8 +22,8 @@ jest.mock('@core/app/stores/boxgenStore', () => ({
   })),
 }));
 
-jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, onCancel, title }: any) => (
-  <div data-testid="draggable-modal">
+jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, maskClosable, onCancel, title }: any) => (
+  <div data-mask-closable={String(maskClosable)} data-testid="draggable-modal">
     <div>title: {title}</div>
     <div>{children}</div>
     <div>{footer}</div>
@@ -55,6 +55,12 @@ describe('test Boxgen', () => {
     const { container } = render(<Boxgen onClose={mockOnClose} />);
 
     expect(container).toMatchSnapshot();
+  });
+
+  test('should not close when the mask is clicked', () => {
+    const { getByTestId } = render(<Boxgen onClose={mockOnClose} />);
+
+    expect(getByTestId('draggable-modal')).toHaveAttribute('data-mask-closable', 'false');
   });
 
   test('should call onClose when close button is clicked', async () => {

@@ -322,6 +322,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
           </Button>
         </div>
       }
+      maskClosable={false}
       onCancel={handleCancel}
       open
       title={t.material_test_generator.title}

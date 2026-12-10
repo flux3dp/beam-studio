@@ -237,6 +237,7 @@ const InnerEngravingMaterialTestPanel = ({ onClose }: InnerEngravingMaterialTest
           </Button>
         </div>
       }
+      maskClosable={false}
       onCancel={handleCancel}
       open
       title={t.material_test_generator.title}

@@ -40,6 +40,7 @@ const Boxgen = ({ onClose }: Props): React.JSX.Element => {
           <ExportButton onClose={onClose} />
         </div>
       }
+      maskClosable={false}
       onCancel={onClose}
       open
       title={lang.generators.box_generator}

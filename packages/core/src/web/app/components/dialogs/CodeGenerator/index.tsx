@@ -140,6 +140,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
           </Button>
         </Flex>
       }
+      maskClosable={false}
       onCancel={onClose}
       open
       title={tGenerators.code_generator}

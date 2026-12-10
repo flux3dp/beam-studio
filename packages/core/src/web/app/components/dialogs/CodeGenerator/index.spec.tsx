@@ -2,8 +2,8 @@ import React, { useImperativeHandle } from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
-jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer }: any) => (
-  <div>
+jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, maskClosable }: any) => (
+  <div data-mask-closable={String(maskClosable)} data-testid="draggable-modal">
     {children}
     {footer}
   </div>
@@ -43,6 +43,12 @@ jest.mock('@core/app/svgedit/selection', () => ({
 import CodeGenerator from './index';
 
 describe('CodeGenerator', () => {
+  it('does not close when the mask is clicked', () => {
+    const { getByTestId } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    expect(getByTestId('draggable-modal')).toHaveAttribute('data-mask-closable', 'false');
+  });
+
   it('selects the imported code element before closing', async () => {
     const imported = document.createElementNS('http://www.w3.org/2000/svg', 'use');
     const onClose = jest.fn();
