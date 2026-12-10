@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Esta operación es una recaptura parcial. Se añadirán nuevas imágenes y fondo. ¿Desea continuar?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Abrir configuración',
     path_not_correct: 'La ubicación de guardado automático ya no existe.',
     path_not_correct_desc: 'Por favor, elija una nueva carpeta en <b>%(preferences)s > %(autosave)s > %(path)s</b> para continuar guardando su trabajo.',

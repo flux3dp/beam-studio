@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Cette opération est une reprise partielle. De nouvelles images et un nouvel arrière-plan seront ajoutés. Voulez-vous continuer ?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Ouvrir les paramètres',
     path_not_correct: "L'emplacement de sauvegarde automatique n'existe plus.",
     path_not_correct_desc: 'Veuillez choisir un nouveau dossier dans <b>%(preferences)s > %(autosave)s > %(path)s</b> pour continuer à enregistrer votre travail.',

@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: "Aquesta operació és una recaptura parcial. S'afegiran noves imatges i fons. Voleu continuar?",
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Obre la configuració',
     path_not_correct: 'La ubicació de desat automàtic ja no existeix.',
     path_not_correct_desc: 'Si us plau, tria una nova carpeta a <b>%(preferences)s > %(autosave)s > %(path)s</b> per continuar desant el teu treball.',

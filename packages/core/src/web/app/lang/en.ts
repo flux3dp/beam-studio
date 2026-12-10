@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'This operation is a partial retake. New images and background will be added. Do you want to continue?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Open Settings',
     path_not_correct: 'The Auto Save location no longer exists.',
     path_not_correct_desc: 'Please choose a new folder in <b>%(preferences)s > %(autosave)s > %(path)s</b> to continue saving your work.',

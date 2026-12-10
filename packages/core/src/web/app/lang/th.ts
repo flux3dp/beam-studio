@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'การดำเนินการนี้เป็นการถ่ายภาพใหม่บางส่วน จะมีภาพและพื้นหลังใหม่เพิ่มเข้ามา คุณต้องการดำเนินการต่อหรือไม่?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'เปิดการตั้งค่า',
     path_not_correct: 'ตำแหน่งบันทึกอัตโนมัติไม่มีอีกต่อไป',
     path_not_correct_desc: 'กรุณาเลือกโฟลเดอร์ใหม่ใน <b>%(preferences)s > %(autosave)s > %(path)s</b> เพื่อดำเนินการบันทึกงานของคุณต่อ',

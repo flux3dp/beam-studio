@@ -24,6 +24,26 @@ exports[`should render correctly initially no warning 1`] = `
   </div>
   <div>
     mock-form-item id:
+    open-auto-save-folder-label
+    label:
+    url:
+    options:
+    <div
+      class="open-folder"
+    >
+      <button
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        id="open-auto-save-folder"
+        type="button"
+      >
+        <span>
+          Open current Auto Save folder
+        </span>
+      </button>
+    </div>
+  </div>
+  <div>
+    mock-form-item id:
     auto-save-directory
     label:
     Auto Save Location
@@ -117,6 +137,26 @@ exports[`should render correctly initially with warning 1`] = `
       readonly=""
       type="checkbox"
     />
+  </div>
+  <div>
+    mock-form-item id:
+    open-auto-save-folder-label
+    label:
+    url:
+    options:
+    <div
+      class="open-folder"
+    >
+      <button
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        id="open-auto-save-folder"
+        type="button"
+      >
+        <span>
+          Open current Auto Save folder
+        </span>
+      </button>
+    </div>
   </div>
   <div>
     mock-form-item id:

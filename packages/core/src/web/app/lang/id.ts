@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Operasi ini adalah pengambilan ulang sebagian. Gambar dan latar belakang baru akan ditambahkan. Apakah Anda ingin melanjutkan?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Buka Pengaturan',
     path_not_correct: 'Lokasi Simpan Otomatis tidak ada lagi.',
     path_not_correct_desc: 'Silakan pilih folder baru di <b>%(preferences)s > %(autosave)s > %(path)s</b> untuk melanjutkan menyimpan pekerjaan Anda.',

@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Operasi ini adalah pengambilan semula separa. Imej dan latar belakang baharu akan ditambah. Adakah anda ingin meneruskan?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Buka Tetapan',
     path_not_correct: 'Lokasi Simpan Auto tidak lagi wujud.',
     path_not_correct_desc: 'Sila pilih folder baharu dalam <b>%(preferences)s > %(autosave)s > %(path)s</b> untuk terus menyimpan kerja anda.',

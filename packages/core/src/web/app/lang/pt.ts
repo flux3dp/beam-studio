@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Esta operação é uma recaptura parcial. Novas imagens e fundo serão adicionados. Deseja continuar?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Abrir configurações',
     path_not_correct: 'A localização de salvamento automático não existe mais.',
     path_not_correct_desc: 'Por favor, escolha uma nova pasta em <b>%(preferences)s > %(autosave)s > %(path)s</b> para continuar salvando seu trabalho.',

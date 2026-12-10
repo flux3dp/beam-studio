@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Thao tác này là chụp lại một phần. Hình ảnh và nền mới sẽ được thêm vào. Bạn có muốn tiếp tục không?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Mở cài đặt',
     path_not_correct: 'Vị trí Lưu Tự Động không còn tồn tại.',
     path_not_correct_desc: 'Vui lòng chọn một thư mục mới trong <b>%(preferences)s > %(autosave)s > %(path)s</b> để tiếp tục lưu công việc của bạn.',

@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Tato operace je částečné opětovné snímání. Budou přidány nové obrázky a pozadí. Chcete pokračovat?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Otevřít nastavení',
     path_not_correct: 'Umístění automatického ukládání již neexistuje.',
     path_not_correct_desc: 'Prosím vyberte novou složku v <b>%(preferences)s > %(autosave)s > %(path)s</b> pro pokračování v ukládání vaší práce.',

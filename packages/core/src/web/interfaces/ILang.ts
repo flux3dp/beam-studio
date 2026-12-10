@@ -62,6 +62,8 @@ export interface ILang {
     warning_retake_preview: string;
   };
   autosave: {
+    cannot_open_folder: string;
+    open_current_folder: string;
     open_settings: string;
     path_not_correct: string;
     path_not_correct_desc: string;

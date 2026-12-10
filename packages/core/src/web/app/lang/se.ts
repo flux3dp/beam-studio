@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Denna åtgärd är en delvis omtagning. Nya bilder och bakgrund kommer att läggas till. Vill du fortsätta?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Öppna inställningar',
     path_not_correct: 'Platsen för automatisk sparning finns inte längre.',
     path_not_correct_desc: 'Välj en ny mapp i <b>%(preferences)s > %(autosave)s > %(path)s</b> för att fortsätta spara ditt arbete.',

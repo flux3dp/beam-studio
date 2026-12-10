@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'この操作は部分的な再撮影です。新しい画像と背景が追加されます。続行しますか？',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: '設定を開く',
     path_not_correct: '自動保存の場所が存在しません。',
     path_not_correct_desc: '<b>%(preferences)s > %(autosave)s > %(path)s</b>で新しいフォルダを選択して、作業を保存し続けてください。',

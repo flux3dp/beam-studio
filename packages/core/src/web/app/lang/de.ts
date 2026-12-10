@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Dieser Vorgang ist eine teilweise Neuaufnahme. Neue Bilder und Hintergründe werden hinzugefügt. Möchten Sie fortfahren?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Einstellungen öffnen',
     path_not_correct: 'Der Speicherort für automatisches Speichern existiert nicht mehr.',
     path_not_correct_desc: 'Bitte wählen Sie einen neuen Ordner unter <b>%(preferences)s > %(autosave)s > %(path)s</b> aus, um Ihre Arbeit weiterhin zu speichern.',

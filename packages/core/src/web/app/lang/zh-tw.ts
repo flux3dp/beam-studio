@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: '本次操作為部分重新拍攝。將有新影像、背景加入，是否繼續？',
   },
   autosave: {
+    cannot_open_folder: '無法開啟自動儲存資料夾，請確認資料夾的位置與存取權限。',
+    open_current_folder: '開啟目前的自動儲存資料夾',
     open_settings: '開啟設定',
     path_not_correct: '自動儲存的位置不存在。',
     path_not_correct_desc: '請前往<b>「%(preferences)s」>「%(autosave)s」>「%(path)s」</b>選擇新的資料夾，才能繼續儲存檔案。',

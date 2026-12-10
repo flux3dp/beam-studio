@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Ta operacja to częściowe ponowne przechwycenie. Zostaną dodane nowe obrazy i tło. Czy chcesz kontynuować?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Otwórz ustawienia',
     path_not_correct: 'Lokalizacja automatycznego zapisu już nie istnieje.',
     path_not_correct_desc: 'Proszę wybrać nowy folder w <b>%(preferences)s > %(autosave)s > %(path)s</b>, aby kontynuować zapisywanie pracy.',

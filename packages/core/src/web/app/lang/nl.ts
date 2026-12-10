@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Deze bewerking is een gedeeltelijke herneming. Nieuwe afbeeldingen en achtergrond worden toegevoegd. Wilt u doorgaan?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Instellingen openen',
     path_not_correct: 'De locatie voor automatisch opslaan bestaat niet meer.',
     path_not_correct_desc: 'Kies een nieuwe map in <b>%(preferences)s > %(autosave)s > %(path)s</b> om uw werk te blijven opslaan.',

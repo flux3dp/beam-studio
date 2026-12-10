@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Αυτή η λειτουργία είναι μερική επανάληψη λήψης. Θα προστεθούν νέες εικόνες και φόντο. Θέλετε να συνεχίσετε;',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Άνοιγμα ρυθμίσεων',
     path_not_correct: 'Η τοποθεσία αυτόματης αποθήκευσης δεν υπάρχει πλέον.',
     path_not_correct_desc: 'Παρακαλώ επιλέξτε έναν νέο φάκελο στο <b>%(preferences)s > %(autosave)s > %(path)s</b> για να συνεχίσετε να αποθηκεύετε τη δουλειά σας.',

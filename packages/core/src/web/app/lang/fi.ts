@@ -60,6 +60,8 @@ const lang: ILang = {
     warning_retake_preview: 'Tämä toiminto on osittainen uudelleenkuvaus. Uudet kuvat ja tausta lisätään. Haluatko jatkaa?',
   },
   autosave: {
+    cannot_open_folder: "Couldn't open the Auto Save folder. Check its location and permissions.",
+    open_current_folder: 'Open current Auto Save folder',
     open_settings: 'Avaa asetukset',
     path_not_correct: 'Automaattisen tallennuksen sijainti ei ole enää olemassa.',
     path_not_correct_desc: 'Valitse uusi kansio kohdasta <b>%(preferences)s > %(autosave)s > %(path)s</b> jatkaaksesi työsi tallentamista.',
