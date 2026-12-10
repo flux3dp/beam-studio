@@ -12,6 +12,8 @@ export interface IHintCircle {
 export interface ITutorialDialog {
   callback?: string;
   dialogBoxStyles?: IDialogBoxStyle;
+  /** Interface tour: the highlight ring surrounds these elements (default: `refElementId` alone). */
+  highlightElementIds?: string[];
   hintCircle?: IHintCircle;
   holePosition?: {
     bottom?: number;
@@ -25,6 +27,10 @@ export interface ITutorialDialog {
   };
   id?: string;
   nextStepRequirement?: string;
+  /** Interface tour: run each time the card is shown, before its target is measured. */
+  onEnter?: () => void;
+  /** Interface tour: the side of the target the card sits on. */
+  placement?: 'bottom' | 'left' | 'right' | 'top';
   refElementId?: string;
   subElement?: React.JSX.Element;
   text: string;

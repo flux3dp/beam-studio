@@ -32,8 +32,10 @@ import SvgNestButtons from '@core/app/components/dialogs/SvgNestButtons';
 import ImageEditPanel from '@core/app/components/ImageEditPanel';
 import StampMakerPanel from '@core/app/components/StampMakerPanel';
 import TabPanel from '@core/app/components/TabPanel';
+import InterfaceTour from '@core/app/components/tutorials/InterfaceTour';
 import Tutorial from '@core/app/components/tutorials/Tutorial';
 import alertConstants from '@core/app/constants/alert-constants';
+import { INTERFACE_TUTORIAL_ID } from '@core/app/constants/tutorial-constants';
 import { eventEmitter } from '@core/app/contexts/DialogContext';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import selectionManager from '@core/app/svgedit/selection';
@@ -775,6 +777,25 @@ export default {
     loadLayout('tutorial');
     await new Promise((resolve) => setTimeout(resolve, 50)); // wait for layout to load
     layerPanelEventEmitter.emit('startTutorial');
+
+    if (id === INTERFACE_TUTORIAL_ID) {
+      addDialogComponent(
+        id,
+        <InterfaceTour
+          endAlert={tutorial.end_alert!}
+          onClose={() => {
+            popDialogById(id);
+            layerPanelEventEmitter.emit('endTutorial');
+            loadLayout('cached');
+            callback();
+          }}
+          steps={tutorial.dialogStylesAndContents}
+        />,
+      );
+
+      return;
+    }
+
     addDialogComponent(
       id,
       <Tutorial

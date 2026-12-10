@@ -1,0 +1,114 @@
+// the tutorial bubble blue, as in the Getting Started tutorial's dialog box
+$tour-blue: #0091ff;
+$arrow-size: 12px;
+
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+}
+
+// swallows every click: the tour is read-only
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.ring {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid $tour-blue;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.card {
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 16px;
+  border-radius: 8px;
+  color: #ffffff;
+  background-color: $tour-blue;
+}
+
+.arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+
+  &.left {
+    right: 100%;
+    top: 50%;
+    margin-top: -$arrow-size;
+    border-width: $arrow-size $arrow-size $arrow-size 0;
+    border-color: transparent $tour-blue transparent transparent;
+  }
+
+  &.right {
+    left: 100%;
+    top: 50%;
+    margin-top: -$arrow-size;
+    border-width: $arrow-size 0 $arrow-size $arrow-size;
+    border-color: transparent transparent transparent $tour-blue;
+  }
+
+  &.top {
+    bottom: 100%;
+    left: 50%;
+    margin-left: -$arrow-size;
+    border-width: 0 $arrow-size $arrow-size $arrow-size;
+    border-color: transparent transparent $tour-blue transparent;
+  }
+
+  &.bottom {
+    top: 100%;
+    left: 50%;
+    margin-left: -$arrow-size;
+    border-width: $arrow-size $arrow-size 0 $arrow-size;
+    border-color: $tour-blue transparent transparent transparent;
+  }
+}
+
+.close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+
+  &::before {
+    content: '×';
+    color: $tour-blue;
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
+
+.progress {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.text {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.next {
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  border-bottom: 1px solid #ffffff;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}

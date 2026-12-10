@@ -3502,23 +3502,12 @@ export interface ILang {
     needNewInterfaceTutorial: string;
     needNewUserTutorial: string;
     newInterface: {
-      add_new_layer: string;
-      align_controls: string;
-      basic_shapes: string;
-      camera_preview: string;
-      drag_to_sort: string;
+      add_artwork: string;
       end_alert: string;
-      flip: string;
-      group_controls: string;
-      layer_controls: string;
-      object_actions: string;
-      pen_tool: string;
-      rename_by_double_click: string;
-      select_image_text: string;
-      select_machine: string;
-      shape_operation: string;
+      find_help: string;
+      layer_settings: string;
+      preview_job: string;
       start_work: string;
-      switch_between_layer_panel_and_object_panel: string;
     };
     newUser: {
       add_new_layer: string;
