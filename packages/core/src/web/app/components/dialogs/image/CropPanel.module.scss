@@ -1,5 +1,4 @@
 @use '@core/styles/mixins' as core;
-@use '@core/styles/variables' as variables;
 
 .dialog:global(.ant-modal) {
   padding-bottom: 0;
@@ -19,16 +18,10 @@
     margin: 0;
   }
 
+  // position only: the hover and pressed tints are the app-wide close button's
   :global(.ant-modal-content > .ant-modal-close) {
     top: 20px;
     inset-inline-end: 24px;
-
-    &:hover {
-      background: variables.$backgroundColor;
-    }
-    &:active {
-      background: #d9d9d9;
-    }
   }
 
   :global(.ant-modal-body) {

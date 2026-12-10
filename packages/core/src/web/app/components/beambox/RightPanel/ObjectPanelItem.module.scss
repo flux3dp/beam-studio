@@ -19,12 +19,6 @@ $active-color: tokens.$object-active;
       height: 24px;
       font-size: 24px;
       border-radius: 4px;
-      color: #494949;
-    }
-    &[aria-pressed='true'] .main {
-      color: $active-color;
-      background: variables.$light-blue;
-      box-shadow: inset 0 0 0 1px #1677ff;
     }
   }
   &:focus-visible,
@@ -37,7 +31,6 @@ $active-color: tokens.$object-active;
   }
   &.active {
     color: $active-color;
-    .label { color: $active-color; }
     .number-item,
     .select-button {
       color: $active-color;
@@ -73,7 +66,6 @@ $active-color: tokens.$object-active;
     line-height: 16px;
     font-size: 12px;
     font-weight: 400;
-    color: variables.$tertiary-gray;
     white-space: nowrap;
   }
 }
@@ -155,7 +147,7 @@ div.divider {
       opacity: 0.7;
     }
     &.active {
-      background-color: #0958d9;
+      background-color: $active-color;
       color: white;
     }
     .label {
@@ -187,7 +179,7 @@ div.divider {
     min-height: 44px;
     padding: 8px 16px;
     &.active {
-      background-color: #0958d9;
+      background-color: $active-color;
       color: white;
       img {
         filter: invert(1) brightness(1.1);

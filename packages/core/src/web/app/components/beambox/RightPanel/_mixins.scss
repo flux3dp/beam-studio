@@ -39,19 +39,27 @@
   }
 }
 
+// The "on" state of an icon toggle (fill, vertical text): the glyph alone turns the app's bright blue,
+// with no tinted box or outline around it. The colour is also set on the icon itself so that Ant
+// Design's hover colour for the button does not take it away under the pointer.
 @mixin selected-tool {
-  background-color: variables.$light-blue;
-  box-shadow: inset 0 0 0 1px #1677ff;
-  color: #0958d9;
+  color: variables.$primary-blue;
+
+  > :global(.ant-btn-icon) {
+    color: variables.$primary-blue;
+  }
 }
 
+// A number field of the object panel: the value starts 4 px in from the left end of the underline and
+// the unit sits at the right end, so values in a column share a left edge. The input takes the width
+// the unit leaves, which is what keeps a long value from running under the unit.
 @mixin compact-value {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 24px;
-  padding: 2px;
+  padding: 2px 0;
   font-size: 12px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
@@ -65,11 +73,13 @@
     width: 100%;
     min-width: 0;
   }
-  :global(.ant-input-number-input) {
+  // One step more specific than UnitInput's own rule (`.underline:has(> .unit) .ant-input-number-input`,
+  // which right-aligns a value that has a unit): object panel values stay left-aligned.
+  > :global(.ant-input-number) :global(.ant-input-number-input-wrap) > input:global(.ant-input-number-input) {
     height: 20px;
-    padding: 0;
+    padding: 0 0 0 4px;
     line-height: 20px;
-    text-align: right;
+    text-align: start;
     font-variant-numeric: tabular-nums;
   }
   > span {
@@ -85,7 +95,7 @@
   scroll-padding-inline: 12px;
   display: flex;
   padding: 8px 12px;
-  color: variables.$tertiary-gray;
+  color: variables.$secondary-gray;
   background-color: #f8f8f8;
   overflow: auto;
   border: none;
@@ -135,7 +145,8 @@
   height: 30px;
   margin-bottom: 8px;
 
-  gap: 4px;
+  // no gap: the field starts where the dimension fields start, right after the 24 px icon column
+  gap: 0;
   .label {
     display: grid;
     place-items: center;

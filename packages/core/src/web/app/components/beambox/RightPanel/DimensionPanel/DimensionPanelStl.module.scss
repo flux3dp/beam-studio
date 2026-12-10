@@ -39,9 +39,6 @@
     align-items: center;
     gap: 4px;
     flex: 0 0 auto;
-    button[aria-pressed='true'] {
-      @include mixins.selected-tool;
-    }
   }
 }
 
@@ -59,7 +56,6 @@
     height: 22px;
     line-height: 20px;
     padding-block: 1px;
-    text-align: right;
     font-variant-numeric: tabular-nums;
   }
 

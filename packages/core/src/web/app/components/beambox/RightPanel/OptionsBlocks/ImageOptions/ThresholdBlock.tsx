@@ -6,6 +6,7 @@ import classNames from 'classnames';
 
 import { ObjectPanelContext } from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelContext';
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
+import { sliderTheme } from '@core/app/constants/antd-config';
 import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useAsyncTask } from '@core/helpers/hooks/useAsyncTask';
@@ -110,25 +111,11 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
           className={styles.input}
           onChange={handleThresholdChange}
           value={threshold}
-          width={88}
           {...config}
         />
       </div>
-      <div className={styles.threshold} ref={describeSliderHandle}>
-        <ConfigProvider
-          theme={{
-            components: {
-              Slider: {
-                handleActiveColor: '#494949',
-                handleColor: '#cecece',
-                railBg: '#e0e0df',
-                railHoverBg: '#e0e0df',
-                trackBg: '#494949',
-                trackHoverBg: '#494949',
-              },
-            },
-          }}
-        >
+      <div ref={describeSliderHandle}>
+        <ConfigProvider theme={sliderTheme}>
           <Slider onChange={handleThresholdChange} value={threshold} {...config} />
         </ConfigProvider>
       </div>

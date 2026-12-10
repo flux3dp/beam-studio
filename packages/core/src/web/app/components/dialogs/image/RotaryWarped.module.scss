@@ -56,10 +56,9 @@
         circle {
           vector-effect: non-scaling-stroke;
         }
-        circle.blue,
-        circle.orange {
-          stroke: #494949;
-          stroke-width: 1px;
+        // the two guides stay readable on any picture through a white edge and a faint shadow, not a dark outline
+        > g {
+          filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.35));
         }
         .halo {
           fill: white;
@@ -67,7 +66,7 @@
           stroke-width: 3px;
         }
         line.underlay {
-          stroke: #494949;
+          stroke: white;
           stroke-width: 5px;
         }
         line {

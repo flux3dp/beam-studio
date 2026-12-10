@@ -38,7 +38,7 @@ exports[`should render correctly on change should work 1`] = `
         <svgr-url />
       </div>
       <div
-        style="width: 88px;"
+        style="width: 80px;"
       >
         <div
           class="input"

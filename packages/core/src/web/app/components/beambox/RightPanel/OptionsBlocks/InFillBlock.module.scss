@@ -1,19 +1,12 @@
 @use '../_mixins.scss' as mixins;
 
-@use '@core/styles/variables' as variables;
-
+// filled: the bucket turns blue. A partly filled selection has its own half-filled glyph and needs no
+// frame around the button.
 .tooltip-wrapper .filled {
   @include mixins.selected-tool;
 }
 .tooltip-wrapper .mixed {
   position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border: 1px dashed variables.$tertiary-gray;
-    border-radius: inherit;
-  }
 }
 
 // the tooltip wrapper adds no line box around the control
