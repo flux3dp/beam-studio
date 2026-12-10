@@ -403,6 +403,7 @@ export interface ILang {
         adjust_height: string;
         array: string;
         boxgen: string;
+        capture_work_area: string;
         choose_camera: string;
         clear_preview: string;
         cursor: string;
@@ -425,10 +426,10 @@ export interface ILang {
         photo: string;
         polygon: string;
         preview: string;
-        preview_precise: string;
-        preview_wide_angle: string;
         qr_code: string;
         rect: string;
+        select_precise_preview_area: string;
+        select_preview_area: string;
         text: string;
         text_tools: string;
         trace: string;
@@ -1433,6 +1434,9 @@ export interface ILang {
     inner_engraving_view_control: string;
     not_supported: string;
     opacity: string;
+    preview_photo_range: string;
+    preview_photo_time: string;
+    preview_time_unknown: string;
   };
   caption: {
     connectionTimeout: string;
@@ -2480,9 +2484,11 @@ export interface ILang {
       camera_cable_unstable: string;
       continue_preview: string;
       door_opened: string;
+      door_opened_preview_retry: string;
       door_opened_text: string;
       fail_to_transmit_image: string;
       switching_camera: string;
+      technical_details: string;
       wide_angle_open_door: string;
       wide_angle_open_door_text: string;
       ws_closed_unexpectedly: string;
@@ -2539,12 +2545,18 @@ export interface ILang {
       already_performed_auto_focus: string;
       camera_preview: string;
       capturing_image: string;
+      capturing_photo_count: string;
       enter_manually: string;
       getting_focal_distance: string;
+      job_in_progress: string;
+      motion_notice: string;
       moving_to_preview_position: string;
+      open_dashboard: string;
       please_enter_height: string;
       please_focus_before_preview: string;
-      press_esc_to_stop: string;
+      start_preview: string;
+      stop_after_photo: string;
+      stopping_after_photo: string;
       succeeded: string;
     };
     promark_disconnected: string;

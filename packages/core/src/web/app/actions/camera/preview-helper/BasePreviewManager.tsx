@@ -1,8 +1,8 @@
 /* eslint-disable ts/no-unused-vars */
 import React from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Tooltip } from 'antd';
+import { Button, Typography } from 'antd';
+import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { PreviewSpeedLevel } from '@core/app/actions/beambox/constant';
@@ -14,6 +14,7 @@ import type { WorkArea, WorkAreaModel } from '@core/app/constants/workarea-const
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { useScreenStore } from '@core/app/stores/screenStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import alertConfig from '@core/helpers/api/alert-config';
 import type { TakePictureOptions } from '@core/helpers/device-master';
@@ -29,6 +30,8 @@ import styles from './BasePreviewManager.module.scss';
 interface Message extends Omit<IMessage, 'level'> {
   level?: MessageLevel;
 }
+
+const STOP_BUTTON_ID = 'preview-stop-after-photo';
 
 class BasePreviewManager implements PreviewManager {
   protected device: IDeviceInfo;
@@ -107,6 +110,11 @@ class BasePreviewManager implements PreviewManager {
   };
 
   // for Beam Series, RegionPreviewMixin
+  /**
+   * Serpentine multi-photo capture with a 1-based "Capturing photo i/n" message that stays up while it runs.
+   * Esc stops after the photo in flight; `stoppable` (canvas region capture with 2+ photos) also shows a
+   * "Stop after this photo" button doing the same. Stopping only skips the remaining photos: no command is sent.
+   */
   previewRegionFromPoints = async (
     x1: number,
     y1: number,
@@ -115,17 +123,61 @@ class BasePreviewManager implements PreviewManager {
     {
       getPoints = () => [],
       overlapRatio = 0.05,
+      stoppable = false,
     }: {
       getPoints?: () => Array<{ overlapFlag: number; point: [number, number] }>;
       overlapRatio?: number;
+      stoppable?: boolean;
     } = {},
   ): Promise<boolean> => {
     const points = getPoints();
+    const { lang } = i18n;
+    const showStopButton = stoppable && points.length >= 2;
 
     let isStopped = false;
-    const triggerPause = () => {
-      isStopped = true;
+    let isCompleted = false;
+    let currentIndex = 0;
+
+    const renderProgress = () => {
+      const status = isStopped
+        ? lang.message.preview.stopping_after_photo
+        : sprintf(lang.message.preview.capturing_photo_count, currentIndex + 1, points.length);
+
+      if (!showStopButton) return status;
+
+      return (
+        <>
+          {/* only the text is the live region, so updating it keeps focus on the button */}
+          <span aria-live="polite" role="status">
+            {status}
+          </span>
+          <Button
+            className={styles['stop-button']}
+            disabled={isStopped}
+            id={STOP_BUTTON_ID}
+            onClick={triggerPause}
+            size="small"
+          >
+            {lang.message.preview.stop_after_photo}
+          </Button>
+          {!useScreenStore.getState().isMobile && (
+            <Typography.Text className={styles['stop-key']} type="secondary">
+              Esc
+            </Typography.Text>
+          )}
+        </>
+      );
     };
+    // duration 0: a slow photo must not let the message close while the capture still runs
+    const showProgress = () => this.showMessage({ content: renderProgress(), duration: 0 });
+
+    function triggerPause() {
+      if (isStopped) return;
+
+      isStopped = true;
+      showProgress();
+    }
+
     const unregisterPauseShortcut = shortcuts.on(['Escape'], triggerPause, { isBlocking: true });
 
     try {
@@ -134,16 +186,8 @@ class BasePreviewManager implements PreviewManager {
           return false;
         }
 
-        this.showMessage({
-          content: (
-            <>
-              {`${i18n.lang.message.preview.capturing_image} ${i}/${points.length} `}
-              <Tooltip title={i18n.lang.message.preview.press_esc_to_stop}>
-                <QuestionCircleOutlined />
-              </Tooltip>
-            </>
-          ),
-        });
+        currentIndex = i;
+        showProgress();
 
         const { overlapFlag, point } = points[i];
 
@@ -158,19 +202,27 @@ class BasePreviewManager implements PreviewManager {
         }
       }
 
-      if (isStopped) {
-        this.closeMessage();
-      } else {
-        this.showMessage({ content: i18n.lang.device.completed, duration: 3, level: MessageLevel.SUCCESS });
+      if (!isStopped) {
+        isCompleted = true;
+        this.showMessage({ content: lang.device.completed, duration: 3, level: MessageLevel.SUCCESS });
       }
 
       return true;
-    } catch (error) {
-      this.closeMessage();
-
-      throw error;
     } finally {
       unregisterPauseShortcut();
+
+      // stop, error, failed photo or End Preview: take the message down (it no longer closes by itself)
+      if (!isCompleted) {
+        const stopButton = document.getElementById(STOP_BUTTON_ID);
+        const hadFocus = !!stopButton && stopButton.contains(document.activeElement);
+
+        this.closeMessage();
+
+        if (hadFocus) {
+          (document.activeElement as HTMLElement | null)?.blur();
+          document.getElementById('svgcanvas')?.focus({ preventScroll: true });
+        }
+      }
     }
   };
 

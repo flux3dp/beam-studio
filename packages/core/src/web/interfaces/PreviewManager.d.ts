@@ -64,9 +64,15 @@ export interface PreviewManager {
    * @param y1 point 1 y in px
    * @param x2 point 2 x in px
    * @param y2 point 2 y in px
-   * @param opts
+   * @param opts stoppable: show a "Stop after this photo" button during a multi-photo capture (canvas region capture)
    */
-  previewRegion(x1: number, y1: number, x2: number, y2: number, opts?: { overlapRatio?: number }): Promise<boolean>;
+  previewRegion(
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+    opts?: { overlapRatio?: number; stoppable?: boolean },
+  ): Promise<boolean>;
 
   reloadLevelingOffset?: () => Promise<void>;
 
