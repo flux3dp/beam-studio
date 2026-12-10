@@ -87,7 +87,7 @@ exports[`Generators should render correctly 1`] = `
         <span
           class="label"
         >
-          Code Generator
+          QR & Barcode Generator
         </span>
       </div>
       <div

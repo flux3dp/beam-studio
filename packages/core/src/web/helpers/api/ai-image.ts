@@ -1,18 +1,25 @@
 import type { AspectRatio } from '@core/app/components/AiGenerate/types';
+import i18n from '@core/helpers/i18n';
 
 import type { ResponseWithError } from './flux-id';
 import { axiosFluxId } from './flux-id';
 
 const CONFIG = { MAX_ATTEMPTS: 100, POLL_INTERVAL: 3000, TIMEOUT: 30000 };
 
-const ERROR_MESSAGES: Record<number, string> = {
-  400: 'Invalid request parameters',
-  401: 'API key is invalid or missing.',
-  402: 'Insufficient credits.',
-  404: 'Resource not found',
-  422: 'Parameter validation failed.',
-  429: 'Too many requests.',
-  500: 'Server error.',
+// Read at call time so the message follows the current language
+const getStatusMessage = (status?: number): string | undefined => {
+  const t = i18n.lang.beambox.ai_generate.error;
+  const messages: Record<number, string> = {
+    400: t.invalid_request,
+    401: t.unauthorized,
+    402: t.insufficient_credits_detail,
+    404: t.not_found,
+    422: t.invalid_parameters,
+    429: t.too_many_requests,
+    500: t.server_busy,
+  };
+
+  return status === undefined ? undefined : messages[status];
 };
 
 export type TaskState = 'fail' | 'pending' | 'success' | 'waiting';
@@ -64,13 +71,16 @@ const handleResponse = async <T>(
       return response.data;
     }
 
+    const t = i18n.lang.beambox.ai_generate.error;
+
+    // The flux-id interceptor turns a non-2xx reply into { error }, so the HTTP status is on the error
     if (response.error) {
-      return { error: response.error.message || 'Request failed' };
+      return {
+        error: getStatusMessage(response.error.response?.status) || response.error.message || t.unknown,
+      };
     }
 
-    return {
-      error: ERROR_MESSAGES[response.status] || 'An unknown error occurred',
-    };
+    return { error: getStatusMessage(response.status) || t.unknown };
   } catch (error) {
     console.error('[AI Config] API error:', error);
 
@@ -124,15 +134,15 @@ export const pollTaskUntilComplete = async (
     if (state === 'success') {
       return result_urls?.length
         ? { imageUrls: result_urls, success: true }
-        : { error: 'No result URLs returned', success: false };
+        : { error: i18n.lang.beambox.ai_generate.error.no_result, success: false };
     }
 
     if (state === 'fail') {
-      return { error: fail_msg || 'Generation failed', success: false };
+      return { error: fail_msg || i18n.lang.beambox.ai_generate.error.generation_failed, success: false };
     }
 
     await new Promise((r) => setTimeout(r, CONFIG.POLL_INTERVAL));
   }
 
-  return { error: 'Generation timed out.', success: false };
+  return { error: i18n.lang.beambox.ai_generate.error.timed_out, success: false };
 };

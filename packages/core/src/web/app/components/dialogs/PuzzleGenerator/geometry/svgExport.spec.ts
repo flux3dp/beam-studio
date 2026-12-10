@@ -1,0 +1,108 @@
+jest.mock('@core/app/actions/beambox/svg-editor', () => ({ updateContextPanel: jest.fn() }));
+jest.mock('@core/app/actions/canvas/prespray-area', () => ({ togglePresprayArea: jest.fn() }));
+
+jest.mock('@core/app/svgedit/history/history', () => ({
+  BatchCommand: class {
+    isEmpty = () => false;
+  },
+}));
+
+const mockAddCommandToHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
+}));
+
+const mockImportedLayers = new Set<string>();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getLayerByName: (name: string) =>
+    mockImportedLayers.has(name) ? { getGroup: () => ({}), setColor: jest.fn() } : null,
+  resync: jest.fn(),
+  setCurrentLayer: jest.fn(),
+}));
+
+const mockImportSvgString = jest.fn();
+
+jest.mock(
+  '@core/app/svgedit/operations/import/importSvgString',
+  () =>
+    (...args: unknown[]) =>
+      mockImportSvgString(...args),
+);
+
+const mockSelectOnly = jest.fn();
+const mockTempGroupSelectedElements = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({
+  selectOnly: (...args: unknown[]) => mockSelectOnly(...args),
+  tempGroupSelectedElements: () => mockTempGroupSelectedElements(),
+}));
+
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+jest.mock('@core/helpers/color/updateLayerColor', () => jest.fn());
+jest.mock('@core/helpers/color/updateLayerColorFilter', () => jest.fn());
+jest.mock('@core/helpers/image-data', () => jest.fn());
+jest.mock('@core/helpers/layer/layer-helper', () => ({ createLayer: jest.fn() }));
+jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({ getPrintingModule: jest.fn() }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
+
+const mockComputeExportLayout = jest.fn();
+
+jest.mock('./puzzleGeometry', () => ({
+  computeExportLayout: (...args: unknown[]) => mockComputeExportLayout(...args),
+  computePuzzleGeometry: jest.fn(),
+}));
+jest.mock('./imageLayout', () => ({ computeImagePlacement: jest.fn() }));
+jest.mock('./shapes', () => ({ drawShapeClipPath: jest.fn() }));
+
+import { exportToCanvas } from './svgExport';
+
+const NS_SVG = 'http://www.w3.org/2000/svg';
+
+describe('PuzzleGenerator exportToCanvas', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockImportedLayers.clear();
+  });
+
+  it('selects the elements of every imported layer, not the layer groups, after adding the undo step', async () => {
+    const created: SVGElement[] = [];
+
+    mockImportSvgString.mockImplementation(async (_svg: string, { layerName }: { layerName: string }) => {
+      const use = document.createElementNS(NS_SVG, 'use');
+
+      mockImportedLayers.add(layerName);
+      created.push(use);
+
+      return [use];
+    });
+    mockComputeExportLayout.mockReturnValue({
+      boardOffsetX: 20,
+      hasBorder: true,
+      raisedEdgesOffsetX: 0,
+      totalHeight: 10,
+      totalWidth: 10,
+    });
+
+    const geometry = {
+      boardBasePath: 'M0 0',
+      boundaryPath: 'M1 1',
+      edges: { horizontalEdges: 'M2 2', verticalEdges: 'M3 3' },
+      meta: { fillsBoundingBox: true },
+      raisedEdgesPath: 'M4 4',
+    } as any;
+    const state = { border: { enabled: true, guideLines: true }, image: { enabled: false } } as any;
+
+    await exportToCanvas(state, { id: 'rectangle' } as any, geometry);
+
+    expect(mockImportSvgString).toHaveBeenCalledTimes(4);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(mockSelectOnly).toHaveBeenCalledTimes(1);
+    expect(mockSelectOnly).toHaveBeenCalledWith(created, true);
+    expect(mockTempGroupSelectedElements).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory.mock.invocationCallOrder[0]).toBeLessThan(
+      mockSelectOnly.mock.invocationCallOrder[0],
+    );
+  });
+});

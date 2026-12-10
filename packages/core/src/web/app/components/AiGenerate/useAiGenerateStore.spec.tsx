@@ -7,6 +7,7 @@ import { useAiGenerateStore } from './useAiGenerateStore';
 jest.mock('@core/helpers/api/ai-image', () => ({ getAiImageHistory: jest.fn() }));
 
 const mockGetAiImageHistory = getAiImageHistory as jest.MockedFunction<typeof getAiImageHistory>;
+const MOCK_USER = { email: 'user@example.com' } as any;
 
 describe('useAiGenerateStore', () => {
   beforeEach(() => {
@@ -120,6 +121,7 @@ describe('useAiGenerateStore', () => {
   describe('History Actions', () => {
     it('loads history only if empty', async () => {
       mockGetAiImageHistory.mockResolvedValue({ data: [] } as any);
+      useAiGenerateStore.setState({ user: MOCK_USER });
 
       useAiGenerateStore.getState().toggleHistory();
       expect(mockGetAiImageHistory).toHaveBeenCalled();
@@ -128,6 +130,32 @@ describe('useAiGenerateStore', () => {
       jest.clearAllMocks();
 
       useAiGenerateStore.getState().toggleHistory();
+    });
+
+    it('does not request history while signed out', () => {
+      useAiGenerateStore.setState({ user: null });
+      useAiGenerateStore.getState().toggleHistory();
+
+      expect(useAiGenerateStore.getState().showHistory).toBe(true);
+      expect(mockGetAiImageHistory).not.toHaveBeenCalled();
+    });
+
+    it('loads history when the user signs in while it is open', () => {
+      mockGetAiImageHistory.mockResolvedValue({ data: [] } as any);
+      useAiGenerateStore.setState({ showHistory: true, user: null });
+
+      useAiGenerateStore.getState().setUser(MOCK_USER);
+
+      expect(useAiGenerateStore.getState().user).toBe(MOCK_USER);
+      expect(mockGetAiImageHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not load history on sign in when it is closed', () => {
+      useAiGenerateStore.setState({ showHistory: false, user: null });
+
+      useAiGenerateStore.getState().setUser(MOCK_USER);
+
+      expect(mockGetAiImageHistory).not.toHaveBeenCalled();
     });
 
     it('updates history items', () => {

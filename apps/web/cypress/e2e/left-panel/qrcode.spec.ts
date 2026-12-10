@@ -1,14 +1,14 @@
 // Code Generator (QR code / Barcode) - release-test sheet rows 58, 219-220.
 // Entry point is the left-panel "Generators" drawer button (#left-Generator),
-// which opens the Generators drawer; the "Code Generator" item opens the dialog.
+// which opens the Generators drawer; the "QR & Barcode Generator" item opens the dialog.
 // The feature is fully client-side (no FLUXGhost / machine needed), so it runs in CI.
 
 const openCodeGenerator = () => {
   // Generator is a drawer-toggle button, not a mouse-mode tool, so skip the active check.
   cy.clickToolBtn('Generator', false);
-  cy.contains('[role="button"]', 'Code Generator').should('be.visible').click();
+  cy.contains('[role="button"]', 'QR & Barcode Generator').should('be.visible').click();
   cy.get('.ant-modal-content').should('be.visible');
-  cy.contains('.ant-modal-title', 'Code Generator').should('exist');
+  cy.contains('.ant-modal-title', 'QR & Barcode Generator').should('exist');
 };
 
 // The QR/Barcode value fields are controlled inputs with an onKeyDown stopPropagation

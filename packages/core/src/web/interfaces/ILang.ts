@@ -93,6 +93,16 @@ export interface ILang {
         generation_failed: string;
         import_failed: string;
         insufficient_credits: string;
+        insufficient_credits_detail: string;
+        invalid_parameters: string;
+        invalid_request: string;
+        no_result: string;
+        not_found: string;
+        server_busy: string;
+        timed_out: string;
+        too_many_requests: string;
+        unauthorized: string;
+        unknown: string;
       };
       form: {
         count: string;
@@ -111,6 +121,7 @@ export interface ILang {
         detail: string;
         empty_description: string;
         error_message: string;
+        login_required: string;
         not_generated: string;
         recreate: string;
         status_failed: string;
@@ -1650,6 +1661,13 @@ export interface ILang {
   };
   google_font_panel: {
     all_languages: string;
+    categories: {
+      display: string;
+      handwriting: string;
+      monospace: string;
+      'sans-serif': string;
+      serif: string;
+    };
     category: string;
     language_label: string;
     language_placeholder: string;
@@ -1663,15 +1681,20 @@ export interface ILang {
     search_placeholder: string;
     search_unavailable_offline: string;
     selected_prefix: string;
+    style_count_one: string;
+    style_count_other: string;
     title: string;
     unavailable_message: string;
   };
   image_edit_panel: {
+    discard: string;
+    discard_confirm: string;
     eraser: {
       brush_size: string;
       description: string;
       title: string;
     };
+    keep_editing: string;
     magic_wand: {
       description: string;
       title: string;
@@ -2315,6 +2338,7 @@ export interface ILang {
     enteringLineCheckMode: string;
     enteringRawMode: string;
     enteringRedLaserMeasureMode: string;
+    example_download_failed: string;
     exitingRotaryMode: string;
     getProbePosition: string;
     gettingLaserSpeed: string;

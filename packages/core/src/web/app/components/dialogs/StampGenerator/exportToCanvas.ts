@@ -1,6 +1,7 @@
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import selectionManager from '@core/app/svgedit/selection';
 import { exportPathsToSvgCanvas, pathItemToSvgPath } from '@core/helpers/generator/exportPaths';
 import i18n from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
@@ -17,11 +18,12 @@ const exportLayer = async (
   shape: StampShape,
   sizeRatio: number,
   batchCmd: IBatchCommand,
-): Promise<void> => {
+): Promise<SVGPathElement[]> => {
   const layer = createLayer(name, { hexCode, parentCmd: batchCmd });
 
   layerManager.setSelectedLayers([layer.name]);
-  await exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
+
+  return exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
 };
 
 /**
@@ -29,6 +31,7 @@ const exportLayer = async (
  * - engrave: frames + text outlines (filled)
  * - outline: the outer contour of the outermost frame (cut)
  * A stamp face is a mirror image, so `flipHorizontal` mirrors the geometry here, not in the preview.
+ * Every created element is selected afterwards so the import can be moved as one piece.
  */
 export const exportToCanvas = async (): Promise<void> => {
   const { shape, sizeRatio, state } = useStampStore.getState();
@@ -54,8 +57,15 @@ export const exportToCanvas = async (): Promise<void> => {
 
   flip(); // path data is captured; restore the preview's orientation before any await
 
-  await exportLayer(tLayers.engrave, EXPORT_COLORS.engrave, engravePaths, shape, sizeRatio, batchCmd);
-  await exportLayer(tLayers.outline, EXPORT_COLORS.outline, [cutPath], shape, sizeRatio, batchCmd);
+  const createdElements = [
+    ...(await exportLayer(tLayers.engrave, EXPORT_COLORS.engrave, engravePaths, shape, sizeRatio, batchCmd)),
+    ...(await exportLayer(tLayers.outline, EXPORT_COLORS.outline, [cutPath], shape, sizeRatio, batchCmd)),
+  ];
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
+
+  if (createdElements.length > 0) {
+    selectionManager.selectOnly(createdElements, true);
+    selectionManager.tempGroupSelectedElements();
+  }
 };

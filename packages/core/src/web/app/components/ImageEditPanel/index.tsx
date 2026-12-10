@@ -5,6 +5,7 @@ import type Konva from 'konva';
 import { Layer, Line, Stage } from 'react-konva';
 import { match } from 'ts-pattern';
 
+import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import useKonvaCanvas from '@core/helpers/hooks/konva/useKonvaCanvas';
@@ -84,6 +85,25 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
   // eslint-disable-next-line hooks/exhaustive-deps
   useEffect(() => () => resetState(), []);
+
+  // Leaving without OK throws the edits away, so ask first when there is anything to lose
+  const handleClose = useCallback(() => {
+    if (useImageEditPanelStore.getState().history.index === 0) {
+      onClose();
+
+      return;
+    }
+
+    alertCaller.popUp({
+      buttonLabels: [lang.discard, lang.keep_editing],
+      callbacks: [onClose, () => {}],
+      id: 'image-edit-panel-discard',
+      message: lang.discard_confirm,
+      // Esc keeps editing
+      onClose: () => {},
+      primaryButtonIndex: 1,
+    });
+  }, [lang, onClose]);
 
   const { handleWheel, handleZoom, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, {
     onScaleChanged: setZoomScale,
@@ -288,7 +308,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   useNewShortcutsScope();
   useEffect(() => {
     const subscribedShortcuts = [
-      shortcuts.on(['Escape'], onClose, { isBlocking: true }),
+      shortcuts.on(['Escape'], handleClose, { isBlocking: true }),
       shortcuts.on(['Fnkey+z'], undo, { isBlocking: true }),
       shortcuts.on(['Shift+Fnkey+z'], redo, { isBlocking: true }),
       shortcuts.on(['Fnkey-+', 'Fnkey-='], () => handleZoomByScale(1.2), { isBlocking: true, splitKey: '-' }),
@@ -298,7 +318,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     return () => {
       subscribedShortcuts.forEach((unsubscribe) => unsubscribe());
     };
-  }, [undo, redo, handleZoomByScale, onClose]);
+  }, [undo, redo, handleZoomByScale, handleClose]);
 
   const displayCornerRadius = useMemo(() => {
     const base = Math.min(imageSize.width / 2, imageSize.height / 2);
@@ -309,13 +329,13 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   return (
     <FullWindowPanel
       mobileTitle={lang.title}
-      onClose={onClose}
+      onClose={handleClose}
       renderContents={() => (
         <>
           <Sider
             handleComplete={handleComplete}
             mode={mode}
-            onClose={onClose}
+            onClose={handleClose}
             setMode={setMode}
             setOperation={setOperation}
           />

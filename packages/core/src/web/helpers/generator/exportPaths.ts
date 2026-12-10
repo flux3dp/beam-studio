@@ -34,13 +34,14 @@ const scalePathData = (d: string, ratio: number): string => {
  * Adds every <path> to the canvas, then moves the resulting
  * elements by (-bounds.x, -bounds.y) so the layer aligns to the canvas origin.
  * When sizeRatio ≠ 1, each path is scaled before adding.
+ * Returns the created canvas paths.
  */
 export const exportPathsToSvgCanvas = async (
   paths: SVGPathElement[],
   bounds: { x: number; y: number },
   batchCmd: IBatchCommand,
   sizeRatio: number = 1,
-): Promise<void> => {
+): Promise<SVGPathElement[]> => {
   const createdPaths: SVGPathElement[] = [];
 
   for (const path of paths) {
@@ -82,6 +83,8 @@ export const exportPathsToSvgCanvas = async (
       batchCmd.addSubCommand(moveCmd);
     }
   }
+
+  return createdPaths;
 };
 
 /**

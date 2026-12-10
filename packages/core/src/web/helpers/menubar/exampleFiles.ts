@@ -1,9 +1,11 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import { adorModels, nxModels } from '@core/app/actions/beambox/constant';
 import { initState } from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
+import alertConstants from '@core/app/constants/alert-constants';
 import { LaserType, promarkExampleParams } from '@core/app/constants/promark-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
 import beamFileHelper from '@core/helpers/beam-file-helper';
 import { getPromarkInfo } from '@core/helpers/device/promark/promark-info';
@@ -231,6 +233,59 @@ const applyPromarkExampleParams = () => {
   initState();
 };
 
+const downloadExampleFile = (key: ExampleFileKey, path: string): void => {
+  const oReq = new XMLHttpRequest();
+
+  // Retry downloads the same file again; the unsaved-changes question was already answered
+  const handleFailure = () => {
+    alertCaller.popUp({
+      buttonType: alertConstants.RETRY_CANCEL,
+      message: i18n.lang.message.example_download_failed,
+      onRetry: () => downloadExampleFile(key, path),
+    });
+  };
+
+  oReq.open('GET', isWeb() ? `https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/${path}` : path, true);
+  oReq.responseType = 'blob';
+  oReq.onerror = handleFailure;
+
+  oReq.onload = async function onload() {
+    // Bundled examples load over file://, which reports status 0 on success
+    if (oReq.status !== 0 && (oReq.status < 200 || oReq.status >= 300)) {
+      handleFailure();
+
+      return;
+    }
+
+    const resp = oReq.response;
+
+    if (path.endsWith('.beam')) {
+      // .beam is a binary scene bundle (used for examples that embed raster images).
+      await beamFileHelper.readBeam(new File([resp], path.split('/').pop()!));
+    } else {
+      const buf = Buffer.from(await new Response(resp).arrayBuffer());
+      let string = buf.toString();
+
+      if (i18n.getActiveLang() !== 'en') {
+        const LANG = i18n.lang.beambox.right_panel.layer_panel;
+
+        string = string.replace(/Engraving/g, LANG.layer_engraving).replace(/Cutting/g, LANG.layer_cutting);
+      }
+
+      await importBvgString(string);
+    }
+
+    if (promarkEngravingExampleKeys.includes(key)) {
+      applyPromarkExampleParams();
+    }
+
+    // A freshly opened example has nothing to save yet
+    currentFileManager.setHasUnsavedChanges(false);
+  };
+
+  oReq.send();
+};
+
 export const loadExampleFile = async (key: ExampleFileKey) => {
   if (isAtPage('welcome')) {
     setFileInAnotherTab({ key, type: 'example' });
@@ -254,34 +309,5 @@ export const loadExampleFile = async (key: ExampleFileKey) => {
     return;
   }
 
-  const oReq = new XMLHttpRequest();
-
-  oReq.open('GET', isWeb() ? `https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/${path}` : path, true);
-  oReq.responseType = 'blob';
-
-  oReq.onload = async function onload() {
-    const resp = oReq.response;
-
-    if (path.endsWith('.beam')) {
-      // .beam is a binary scene bundle (used for examples that embed raster images).
-      await beamFileHelper.readBeam(new File([resp], path.split('/').pop()!));
-    } else {
-      const buf = Buffer.from(await new Response(resp).arrayBuffer());
-      let string = buf.toString();
-
-      if (i18n.getActiveLang() !== 'en') {
-        const LANG = i18n.lang.beambox.right_panel.layer_panel;
-
-        string = string.replace(/Engraving/g, LANG.layer_engraving).replace(/Cutting/g, LANG.layer_cutting);
-      }
-
-      await importBvgString(string);
-    }
-
-    if (promarkEngravingExampleKeys.includes(key)) {
-      applyPromarkExampleParams();
-    }
-  };
-
-  oReq.send();
+  downloadExampleFile(key, path);
 };

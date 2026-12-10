@@ -17,11 +17,14 @@ import styles from './ImageHistory.module.scss';
 const ImageHistory = memo(() => {
   const lang = useI18n();
   const t = lang.beambox.ai_generate;
-  const { historyError, historyItems, historyLoading, importFromHistory, toggleHistory } = useAiGenerateStore(
-    useShallow(pick(['historyError', 'historyItems', 'historyLoading', 'importFromHistory', 'toggleHistory'])),
+  const { historyError, historyItems, historyLoading, importFromHistory, toggleHistory, user } = useAiGenerateStore(
+    useShallow(pick(['historyError', 'historyItems', 'historyLoading', 'importFromHistory', 'toggleHistory', 'user'])),
   );
 
-  const content = match({ historyError, historyItems, historyLoading })
+  const content = match({ historyError, historyItems, historyLoading, user })
+    .with({ user: P.nullish }, () => (
+      <Empty description={t.history.login_required} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+    ))
     .with({ historyItems: [], historyLoading: true }, () => (
       <Spin size="large" tip={t.loading.history}>
         <div className={styles.loading} />

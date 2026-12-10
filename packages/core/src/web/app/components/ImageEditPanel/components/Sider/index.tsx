@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 
 import type { TabPaneProps } from 'antd';
-import { Button, ConfigProvider, Flex, Tabs } from 'antd';
+import { Button, ConfigProvider, Flex, Tabs, Tooltip } from 'antd';
 
 import ImageEditPanelIcons from '@core/app/icons/image-edit-panel/ImageEditPanelIcons';
 import BackButton from '@core/app/widgets/FullWindowPanel/BackButton';
@@ -36,19 +36,37 @@ function Sider({ handleComplete, mode, onClose, setMode, setOperation }: Props):
   const tabItems: Tab[] = [
     {
       children: <Eraser />,
-      icon: <ImageEditPanelIcons.Eraser className={styles.icon} />,
+      icon: (
+        <Tooltip title={lang.eraser.title}>
+          <span aria-label={lang.eraser.title}>
+            <ImageEditPanelIcons.Eraser className={styles.icon} />
+          </span>
+        </Tooltip>
+      ),
       key: 'eraser',
       label: '',
     },
     {
       children: <MagicWand />,
-      icon: <ImageEditPanelIcons.MagicWand className={styles.icon} />,
+      icon: (
+        <Tooltip title={lang.magic_wand.title}>
+          <span aria-label={lang.magic_wand.title}>
+            <ImageEditPanelIcons.MagicWand className={styles.icon} />
+          </span>
+        </Tooltip>
+      ),
       key: 'magicWand',
       label: '',
     },
     {
       children: <CornerRadius />,
-      icon: <ImageEditPanelIcons.CornerRadius className={styles.icon} />,
+      icon: (
+        <Tooltip title={lang.rounded_corner.title}>
+          <span aria-label={lang.rounded_corner.title}>
+            <ImageEditPanelIcons.CornerRadius className={styles.icon} />
+          </span>
+        </Tooltip>
+      ),
       key: 'cornerRadius',
       label: '',
     },
