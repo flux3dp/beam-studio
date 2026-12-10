@@ -45,7 +45,6 @@ describe('colour token manifest', () => {
   test('lookups agree with the manifest', () => {
     expect(getPalette('dark')['surface-app']).toBe('#181b20');
     expect(cssVariableName('text-secondary')).toBe('--bs-text-secondary');
-    expect(getRoleColor('focus', 'light')).toBe(getCompatColor('field-focus'));
     expect(cssVariable('focus')).toBe('var(--bs-focus)');
     COMPAT_NAMES.forEach((name) => expect(getCompatColor(name)).toBe(compatColors[name].value));
   });

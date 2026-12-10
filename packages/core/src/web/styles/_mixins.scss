@@ -90,22 +90,8 @@ $supported-os: (linux, macos, windows, others); // lowercase version of getOS re
   }
 }
 
+// The selected segment keeps Ant Design's raised white pill; this only adds the keyboard ring.
 @mixin segmented-state {
-  .ant-segmented .ant-segmented-item {
-    font-weight: 400;
-  }
-
-  .ant-segmented .ant-segmented-item-selected:not(.ant-segmented-item-disabled) {
-    font-weight: 600;
-    box-shadow: inset 0 -2px var(--segment-marker, #{tokens.$selection-accent});
-
-    @media (forced-colors: active) {
-      &::before {
-        border-bottom: 2px solid Highlight;
-      }
-    }
-  }
-
   .ant-segmented:focus-within .ant-segmented-item-focused {
     @include keyboard-focus-ring(-2px);
   }

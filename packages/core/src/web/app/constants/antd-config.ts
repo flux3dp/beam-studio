@@ -166,7 +166,6 @@ export const ColorRatioModalBlock: ThemeConfig = {
 export const compactDropdownTheme: ThemeConfig = {
   components: {
     Dropdown: {
-      colorError: getCompatColor('danger-action'),
       colorTextLightSolid: '#ffffff',
       controlHeight: 28,
       controlPaddingHorizontal: 12,

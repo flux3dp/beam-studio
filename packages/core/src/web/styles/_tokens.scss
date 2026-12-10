@@ -7,18 +7,10 @@
 // Compatibility literals: a consumer's exact present colour, shared by name until it moves to a role.
 // Disabled chrome control
 $chrome-disabled: #8c8c8c;
-// Destructive command
-$danger-action: #cf1322;
-// Hovered destructive command
-$danger-action-hover: #a8071a;
-// Pressed destructive command
-$danger-action-pressed: #820014;
 // Hovered editable underline
-$field-edge-hover: #8c8c8c;
+$field-edge-hover: #bfbfbf;
 // The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor
-$field-focus: #0074bf;
-// Select arrow inside a field
-$field-glyph: #8c8c8c;
+$field-focus: #0091ff;
 // Secondary hint and unit text
 $hint-secondary: #6b6b6b;
 // Inner focus line on the job control
@@ -33,30 +25,16 @@ $neutral-button-pressed-bg: #e6e6e6;
 $object-active: #0091ff;
 // Accent blue; the maintenance health ring while an essential task is due
 $primary-blue: #1890ff;
-// Secondary button border
-$secondary-button-border: #d9d9d9;
 // Hovered secondary button
 $secondary-button-hover-bg: #f0f7ff;
 // Pressed secondary button
 $secondary-button-pressed-bg: #e6f4ff;
-// Segment interaction background
-$segmented-interaction-bg: #e6f4ff;
-// Unselected segment label
-$segmented-label: #595959;
-// Selection and checked controls
-$selection-accent: #1677ff;
 // Critical status indicator
 $status-critical: #fe4348;
-// Information status indicator
-$status-info: #1677ff;
 // Healthy status green; the maintenance health ring once every essential task is up to date
 $status-normal: #4fbb30;
 // Warning status indicator
 $status-warning: #faa22d;
-// Unchecked switch track
-$switch-off: #bfbfbf;
-// Hovered unchecked switch track
-$switch-off-hover: #8c8c8c;
 // Pressed editor tool
 $tool-pressed: #c9c9c9;
 
@@ -73,7 +51,7 @@ $light-roles: (
   canvas-surround: #f0f0f0,
   chrome: #333333,
   control-border: #747c85,
-  control-border-raised: #cccccc,
+  control-border-raised: #e6e6e6,
   danger: #a32132,
   divider: #d6dade,
   focus: #0074bf,

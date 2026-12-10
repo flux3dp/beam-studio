@@ -34,21 +34,15 @@ export const getAppearanceAlgorithm = (effective: EffectiveAppearance): ThemeCon
     .with('dark', () => [theme.darkAlgorithm, pinDarkSeedColours])
     .exhaustive();
 
-const lightRole = (name: Parameters<typeof getRoleColor>[0]) => getRoleColor(name, 'light');
-
+/**
+ * Colour tokens mapped to resolved role values (PRD §8 "Ant mapping"). Light maps nothing: it keeps Ant
+ * Design's own palette, the bright blue (#1677ff) that turns lighter under the pointer, which is the look
+ * the app has always had. Concrete colours, because antd derives hover, active and background shades from
+ * them in JS.
+ */
 export const getAppearanceTokens = (effective: EffectiveAppearance): Partial<AliasToken> =>
   match(effective)
-    .with('light', () => ({
-      colorBgSpotlight: lightRole('tooltip-surface'),
-      colorError: getCompatColor('status-critical'),
-      colorInfo: getCompatColor('status-info'),
-      colorLink: lightRole('link'),
-      colorLinkActive: lightRole('link-pressed'),
-      colorLinkHover: lightRole('link-hover'),
-      colorPrimary: getCompatColor('selection-accent'),
-      colorSuccess: getCompatColor('status-normal'),
-      colorWarning: getCompatColor('status-warning'),
-    }))
+    .with('light', () => ({}))
     .with('dark', () => {
       const role = (name: Parameters<typeof getRoleColor>[0]) => getRoleColor(name, 'dark');
 
@@ -79,57 +73,22 @@ export const getAppearanceTokens = (effective: EffectiveAppearance): Partial<Ali
     })
     .exhaustive();
 
-const lightField = {
-  activeBorderColor: lightRole('focus'),
-  colorBorder: lightRole('control-border-raised'),
-  hoverBorderColor: getCompatColor('selection-accent'),
-};
-
+/**
+ * Light adds two small things to Ant Design's defaults and nothing else: a faint blue wash under a hovered
+ * or pressed secondary button. Its text and edge keep the default lighter-on-hover blues.
+ */
 const lightComponents: ThemeConfig['components'] = {
   Button: {
-    colorError: getCompatColor('danger-action'),
-    colorErrorActive: getCompatColor('danger-action-pressed'),
-    colorErrorBorderHover: getCompatColor('danger-action-hover'),
-    colorErrorHover: getCompatColor('danger-action-hover'),
-    colorPrimary: lightRole('action'),
-    colorPrimaryActive: lightRole('action-pressed'),
-    colorPrimaryHover: lightRole('action-hover'),
-    dangerColor: lightRole('on-action'),
     defaultActiveBg: getCompatColor('secondary-button-pressed-bg'),
-    defaultActiveBorderColor: lightRole('action-hover'),
-    defaultActiveColor: lightRole('action-hover'),
-    defaultBg: lightRole('surface-raised'),
-    defaultBorderColor: getCompatColor('secondary-button-border'),
-    defaultColor: '#1f1f1f',
     defaultHoverBg: getCompatColor('secondary-button-hover-bg'),
-    defaultHoverBorderColor: lightRole('action'),
-    defaultHoverColor: lightRole('action'),
-    primaryColor: lightRole('on-action'),
-  },
-  Checkbox: { colorBorder: lightField.colorBorder },
-  Form: { colorError: lightRole('danger'), colorSuccess: lightRole('success'), colorWarning: lightRole('warning') },
-  Segmented: {
-    itemActiveBg: getCompatColor('segmented-interaction-bg'),
-    itemColor: getCompatColor('segmented-label'),
-    itemHoverBg: getCompatColor('segmented-interaction-bg'),
-    itemHoverColor: lightRole('link'),
-    itemSelectedBg: lightRole('surface-raised'),
-    itemSelectedColor: lightRole('link'),
-  },
-  Switch: {
-    colorPrimary: getCompatColor('selection-accent'),
-    colorPrimaryHover: lightRole('action'),
-    colorTextQuaternary: getCompatColor('switch-off'),
-    colorTextTertiary: getCompatColor('switch-off-hover'),
-    handleBg: lightRole('surface-raised'),
   },
 };
 
-const getFieldComponents = (effective: EffectiveAppearance): ThemeConfig['components'] => {
-  const fields = effective === 'light' ? lightField : { activeBorderColor: getRoleColor('focus', effective) };
-  const { colorError, colorWarning } = getAppearanceTokens(effective);
+/** Dark draws its own field edges and status rings; light keeps Ant Design's soft focus glow. */
+const getDarkFieldComponents = (): ThemeConfig['components'] => {
+  const { colorError, colorWarning } = getAppearanceTokens('dark');
   const input = {
-    ...fields,
+    activeBorderColor: getRoleColor('focus', 'dark'),
     activeShadow: 'none',
     errorActiveShadow: `inset 0 0 0 1px ${colorError}`,
     warningActiveShadow: `inset 0 0 0 1px ${colorWarning}`,
@@ -139,8 +98,7 @@ const getFieldComponents = (effective: EffectiveAppearance): ThemeConfig['compon
     Input: input,
     InputNumber: input,
     Select: {
-      ...fields,
-      ...(effective === 'light' && { colorTextQuaternary: getCompatColor('field-glyph') }),
+      activeBorderColor: input.activeBorderColor,
       activeOutlineColor: 'transparent',
       colorErrorOutline: 'transparent',
       colorWarningOutline: 'transparent',
@@ -151,21 +109,24 @@ const getFieldComponents = (effective: EffectiveAppearance): ThemeConfig['compon
 export const getRootAntdTheme = (effective: EffectiveAppearance): ThemeConfig => ({
   algorithm: getAppearanceAlgorithm(effective),
   components: {
-    ...(effective === 'light' && lightComponents),
-    ...getFieldComponents(effective),
+    ...(effective === 'light' ? lightComponents : getDarkFieldComponents()),
     Message: {
       // set this value because zIndex of windows custom title bar is 99999
       zIndexPopup: 100000,
     },
     Tooltip: {
       borderRadius: 6,
-      colorBgSpotlight: getRoleColor('tooltip-surface', effective),
-      colorTextLightSolid: getRoleColor('on-tooltip', effective),
+      ...(effective === 'dark' && {
+        colorBgSpotlight: getRoleColor('tooltip-surface', effective),
+        colorTextLightSolid: getRoleColor('on-tooltip', effective),
+      }),
     },
   },
   token: {
-    colorPrimaryBorder: getRoleColor('focus', effective),
-    controlOutline: getRoleColor('focus', effective),
+    ...(effective === 'dark' && {
+      colorPrimaryBorder: getRoleColor('focus', effective),
+      controlOutline: getRoleColor('focus', effective),
+    }),
     fontFamily: ROOT_FONT_FAMILY,
     lineWidthFocus: 2,
     ...antdScreenTokens,

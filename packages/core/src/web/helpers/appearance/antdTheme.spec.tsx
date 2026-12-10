@@ -9,17 +9,23 @@ import { getRoleColor } from '@core/helpers/designTokens';
 import { getAppearanceTokens, getRootAntdTheme, getStaticAntdTheme } from './antdTheme';
 
 describe('Ant Design theme for the appearance', () => {
-  test('light keeps the selection seed and scopes solid primary, readable validation and tooltip colours', () => {
-    expect(getRootAntdTheme('light')).toMatchObject({
+  test('light is Ant Design\'s own palette plus a hover wash on secondary buttons and a rounder tooltip', () => {
+    expect(getRootAntdTheme('light')).toEqual({
       algorithm: theme.defaultAlgorithm,
       components: {
-        Button: { colorPrimary: '#0958d9', colorPrimaryActive: '#002c8c', colorPrimaryHover: '#003eb3' },
-        Form: { colorError: '#a32132', colorWarning: '#804800' },
+        Button: { defaultActiveBg: '#e6f4ff', defaultHoverBg: '#f0f7ff' },
         Message: { zIndexPopup: 100000 },
-        Tooltip: { colorBgSpotlight: '#1e1e1e', colorTextLightSolid: '#ffffff' },
+        Tooltip: { borderRadius: 6 },
       },
-      token: { ...antdScreenTokens, colorPrimary: '#1677ff', colorPrimaryBorder: '#0074bf', lineWidthFocus: 2 },
+      token: {
+        fontFamily:
+          '"Helvetica Neue", "HelveticaNeue-Light", "Helvetica Neue Light", "Open Sans", Helvetica, Arial, "Lucida Grande", sans-serif, "Microsoft JhengHei", "微軟正黑體"',
+        lineWidthFocus: 2,
+        ...antdScreenTokens,
+      },
     });
+    // the bright primary blue, lighter under the pointer, comes from Ant Design itself
+    expect(getAppearanceTokens('light')).toEqual({});
   });
 
   test('dark switches the algorithm and maps colours to dark roles, keeping every non-colour token', () => {

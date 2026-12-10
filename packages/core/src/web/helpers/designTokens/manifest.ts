@@ -33,7 +33,7 @@ export const colorRoles = {
   'control-border': { dark: '#8593a3', light: '#747c85', use: 'Functional input boundary' },
   'control-border-raised': {
     dark: '#8593a3',
-    light: '#cccccc',
+    light: '#e6e6e6',
     use: 'Functional boundary on panels and raised surfaces: a quiet hairline at rest, hover and focus carry the contrast',
   },
   danger: { dark: '#ff9da6', light: '#a32132', use: 'Status icon and text on surfaces' },
@@ -90,16 +90,12 @@ interface CompatEntry {
 
 export const compatColors = {
   'chrome-disabled': { sassVariable: '$disabled-gray', use: 'Disabled chrome control', value: '#8c8c8c' },
-  'danger-action': { use: 'Destructive command', value: '#cf1322' },
-  'danger-action-hover': { use: 'Hovered destructive command', value: '#a8071a' },
-  'danger-action-pressed': { use: 'Pressed destructive command', value: '#820014' },
-  'field-edge-hover': { use: 'Hovered editable underline', value: '#8c8c8c' },
+  'field-edge-hover': { use: 'Hovered editable underline', value: '#bfbfbf' },
   'field-focus': {
     sassVariable: '$focus-edge-color',
     use: 'The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor',
-    value: '#0074bf',
+    value: '#0091ff',
   },
-  'field-glyph': { use: 'Select arrow inside a field', value: '#8c8c8c' },
   'hint-secondary': { sassVariable: '$tertiary-gray', use: 'Secondary hint and unit text', value: '#6b6b6b' },
   'job-focus-inner': { use: 'Inner focus line on the job control', value: '#1e1e1e' },
   'job-yellow': { sassVariable: '$job-button-yellow', use: 'Job button background', value: '#f6c026' },
@@ -111,22 +107,15 @@ export const compatColors = {
     use: 'Accent blue; the maintenance health ring while an essential task is due',
     value: '#1890ff',
   },
-  'secondary-button-border': { use: 'Secondary button border', value: '#d9d9d9' },
   'secondary-button-hover-bg': { sassVariable: '$light-blue', use: 'Hovered secondary button', value: '#f0f7ff' },
   'secondary-button-pressed-bg': { use: 'Pressed secondary button', value: '#e6f4ff' },
-  'segmented-interaction-bg': { use: 'Segment interaction background', value: '#e6f4ff' },
-  'segmented-label': { use: 'Unselected segment label', value: '#595959' },
-  'selection-accent': { use: 'Selection and checked controls', value: '#1677ff' },
   'status-critical': { sassVariable: '$status-critical', use: 'Critical status indicator', value: '#fe4348' },
-  'status-info': { use: 'Information status indicator', value: '#1677ff' },
   'status-normal': {
     sassVariable: '$status-normal',
     use: 'Healthy status green; the maintenance health ring once every essential task is up to date',
     value: '#4fbb30',
   },
   'status-warning': { sassVariable: '$status-warning', use: 'Warning status indicator', value: '#faa22d' },
-  'switch-off': { use: 'Unchecked switch track', value: '#bfbfbf' },
-  'switch-off-hover': { use: 'Hovered unchecked switch track', value: '#8c8c8c' },
   'tool-pressed': { sassVariable: '$pressed-gray', use: 'Pressed editor tool', value: '#c9c9c9' },
 } as const satisfies Record<string, CompatEntry>;
 

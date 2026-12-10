@@ -32,15 +32,17 @@ html {
     inset-inline-end: 12px;
     width: 32px;
     height: 32px;
-    color: #6b6b6b;
+    color: rgba(0, 0, 0, 0.45);
     border-radius: 6px;
+    transition: color 0.15s, background-color 0.15s;
 
     &:hover {
-      background: #e5e5e5;
+      color: rgba(0, 0, 0, 0.88);
+      background: rgba(0, 0, 0, 0.06);
     }
 
     &:active {
-      background: #d9d9d9;
+      background: rgba(0, 0, 0, 0.12);
     }
   }
 
@@ -73,10 +75,6 @@ body .ant-message {
     control-border-raised, danger, warning);
 }
 
-:root[data-appearance='dark'] {
-  --segment-marker: var(--bs-action);
-}
-
 :focus-visible:where(:not(input, textarea, [contenteditable='true'], .ant-segmented, .ant-input-number, .ant-select)),
 .ant-btn.ant-btn:not(:disabled):focus-visible,
 .ant-switch.ant-switch:focus-visible,
@@ -89,44 +87,10 @@ body .ant-message {
 }
 @include core.segmented-state;
 
-// Controls placed directly on the exposed gray workspace need a stronger edge than controls on cards.
-:root:not([data-appearance='dark']) :where(body, #root, .studio-container > .stage, #workarea-container) {
-  > .ant-switch:not(.ant-switch-checked, .ant-switch-disabled) {
-    box-shadow: inset 0 0 0 1px var(--bs-control-border);
-  }
-
-  > .ant-select-outlined:not(.ant-select-disabled) .ant-select-arrow {
-    color: var(--bs-control-border);
-  }
-
-  > :is(.ant-input-outlined, .ant-input-number-outlined):not(:hover, :focus-within, :disabled, [class*='-disabled'], [class*='-status-']),
-  > .ant-select-outlined:not(:hover, .ant-select-focused, .ant-select-disabled, [class*='-status-']) .ant-select-selector,
-  > .ant-checkbox-wrapper:not(:hover, .ant-checkbox-wrapper-disabled) .ant-checkbox:not(.ant-checkbox-checked) .ant-checkbox-inner {
-    border-color: var(--bs-control-border);
-  }
-}
-
-// Preserve the original selection tones for standard primary outlines and ghost buttons.
-:root:not([data-appearance='dark']) .ant-btn-color-primary:is(.ant-btn-variant-outlined, .ant-btn-background-ghost):enabled:not([data-brand-theme]) {
-  color: tokens.$selection-accent;
-  border-color: currentColor;
-
-  &:hover {
-    color: #4096ff;
-  }
-  &:active {
-    color: #0958d9;
-  }
-}
-
 .ant-btn.ant-btn-background-ghost[data-brand-theme='white']:enabled:active {
   color: #cecece;
   border-color: currentColor;
   background: transparent;
-}
-
-.ant-select-outlined:is(.ant-select-status-error, .ant-select-status-warning).ant-select-focused:not(.ant-select-disabled) .ant-select-selector {
-  border-width: 2px;
 }
 
 body {
