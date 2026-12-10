@@ -93,7 +93,11 @@ const TaskRow = ({
         )}
         {status === 'todo' ? (
           <>
-            <Button aria-describedby={titleId} onClick={() => onStatusChange('done')}>
+            <Button
+              aria-describedby={titleId}
+              data-focus-target={`${task}:status`}
+              onClick={() => onStatusChange('done')}
+            >
               {t.already_done}
             </Button>
             <Button aria-describedby={titleId} onClick={() => onStatusChange('skipped')} type="text">
@@ -101,7 +105,12 @@ const TaskRow = ({
             </Button>
           </>
         ) : (
-          <Button aria-describedby={titleId} onClick={() => onStatusChange('todo')} type="text">
+          <Button
+            aria-describedby={titleId}
+            data-focus-target={`${task}:status`}
+            onClick={() => onStatusChange('todo')}
+            type="text"
+          >
             {t.mark_todo}
           </Button>
         )}

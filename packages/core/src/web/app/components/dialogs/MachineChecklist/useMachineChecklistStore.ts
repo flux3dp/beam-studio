@@ -6,11 +6,18 @@ import type { ChecklistTask } from '@core/helpers/machineChecklist/types';
 export type ChecklistView = 'list' | 'test-steps';
 
 /**
- * What gets focus once the dialog has rendered: its heading, a row's own action, Show steps after the
- * list collapsed, the heading of the test-engraving steps, or the no-machine state's link to the
- * first project guide
+ * What gets focus once the dialog has rendered: its heading, a row's own action, the status control a
+ * row shows after its status changed (`<task>:status`, Already done or Mark as to do), Show steps
+ * after the list collapsed, the heading of the test-engraving steps, or the no-machine state's link to
+ * the first project guide
  */
-export type FocusTarget = 'heading' | 'read-guide' | 'show-steps' | 'test-steps' | ChecklistTask;
+export type FocusTarget =
+  | 'heading'
+  | 'read-guide'
+  | 'show-steps'
+  | 'test-steps'
+  | `${ChecklistTask}:status`
+  | ChecklistTask;
 
 const initialState = {
   /** Polite live-region text for a change the user just caused */

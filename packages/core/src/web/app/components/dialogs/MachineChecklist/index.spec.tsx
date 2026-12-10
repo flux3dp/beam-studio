@@ -223,6 +223,26 @@ describe('MachineChecklist', () => {
       );
     });
 
+    test('a status change keeps focus in its row, on the control that replaced the activated one', async () => {
+      // Lab A not found: the row's primary action is disabled and cannot take focus
+      mockDevices.mockReturnValue([deviceB]);
+      open(KEY_A);
+      expect(calibrateButton()).toBeDisabled();
+
+      const camera = () => row('camera-basic');
+
+      within(camera()).getByText(t.skip).closest('button')!.focus();
+      fireEvent.click(within(camera()).getByText(t.skip));
+      await waitFor(() => expect(within(camera()).getByText(t.mark_todo).closest('button')).toHaveFocus());
+
+      fireEvent.click(within(camera()).getByText(t.mark_todo));
+      await waitFor(() => expect(within(camera()).getByText(t.already_done).closest('button')).toHaveFocus());
+
+      fireEvent.click(within(camera()).getByText(t.already_done));
+      await waitFor(() => expect(within(camera()).getByText(t.mark_todo).closest('button')).toHaveFocus());
+      expect(document.activeElement).not.toBe(document.body);
+    });
+
     test('opening the maintenance checklist logs nothing; review is acknowledged explicitly', () => {
       open(KEY_A);
 

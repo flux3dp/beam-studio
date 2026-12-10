@@ -54,7 +54,11 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
       .with('maintenance-review', () => t.tasks.maintenance_review)
       .exhaustive();
 
-  const changeStatus = (task: ChecklistTask, status: TaskStatus) => {
+  /**
+   * @param fromRow the change came from a control of the row, which the new status unmounts: focus
+   * goes to the status control the row shows instead (the row's primary action may be disabled)
+   */
+  const changeStatus = (task: ChecklistTask, status: TaskStatus, { fromRow = true } = {}) => {
     setTaskStatus(machineKey, task, status);
     announce(sprintf(t.announce_status, { status: t.status[status], task: taskTitle(task) }));
 
@@ -65,7 +69,7 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
       setExpanded(false);
       setFocusTarget('show-steps');
     } else {
-      setFocusTarget(task);
+      setFocusTarget(fromRow ? `${task}:status` : task);
     }
   };
 
@@ -106,7 +110,7 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
         machine={machine}
         onBack={() => setView('list', 'test-engraving')}
         onConfirm={() => {
-          changeStatus('test-engraving', 'done');
+          changeStatus('test-engraving', 'done', { fromRow: false });
           setView('list', useMachineChecklistStore.getState().focusTarget);
         }}
         onReadGuide={() => readFirstProjectGuide(machine)}
