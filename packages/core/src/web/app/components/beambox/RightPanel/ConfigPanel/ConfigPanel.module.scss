@@ -39,7 +39,7 @@
 .modal {
   @include configMixins.switch-colors;
   :global(.ant-select:not(.ant-select-disabled) .ant-select-arrow) {
-    color: variables.$secondary-gray;
+    color: #8c8c8c;
   }
 }
 

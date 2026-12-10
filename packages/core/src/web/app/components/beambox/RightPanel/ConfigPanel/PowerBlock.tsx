@@ -159,7 +159,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
 
   const content = (
     <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
-      <ParameterRow pinned type={type}>
+      <ParameterRow type={type}>
         <span className={styles.title}>
           <ParameterLabel title={t.strength}>
             {type !== 'panel-item' && <ParameterHelp description={helpText} title={t.strength} />}

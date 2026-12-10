@@ -65,18 +65,17 @@ export const Input = ({
 
     if (!sample || !group) return;
 
+    // every field of the group gets room for the widest number any of them can hold, so the
+    // fields share one width; each unit keeps its own width at the right edge
     const measure = (exclude?: Element) => {
-      let numberWidth = 44;
-      let unitWidth = 32;
+      let numberWidth = 40;
 
       for (const entry of group.querySelectorAll(`.${styles.sample}`)) {
         if (entry === exclude) continue;
 
         numberWidth = Math.max(numberWidth, entry.firstElementChild!.getBoundingClientRect().width);
-        unitWidth = Math.max(unitWidth, entry.lastElementChild!.getBoundingClientRect().width);
       }
       group.style.setProperty('--number-slot', `${Math.ceil(numberWidth)}px`);
-      group.style.setProperty('--unit-slot', `${Math.ceil(unitWidth)}px`);
     };
 
     measure();
@@ -84,7 +83,6 @@ export const Input = ({
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => measure()) : undefined;
 
     observer?.observe(sample.firstElementChild!);
-    observer?.observe(sample.lastElementChild!);
 
     return () => {
       observer?.disconnect();
@@ -103,7 +101,6 @@ export const Input = ({
             <span key={index}>{bound}</span>
           ))}
         </span>
-        <span>{unit}</span>
       </span>
       <UnitInput
         aria-describedby={describedBy}

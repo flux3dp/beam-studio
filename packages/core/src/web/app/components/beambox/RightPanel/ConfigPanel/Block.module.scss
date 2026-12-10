@@ -30,11 +30,15 @@
   min-height: 32px;
 }
 
+// A parameter's label and its value on one row. The label takes the room the value leaves; one
+// that is too long for it wraps between its words (never inside a word), and only a label whose
+// longest word still cannot fit beside the value sends the value to a line of its own.
 .field-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 0 8px;
+  min-height: 32px;
 
   > :first-child {
     flex: 1 1 min-content;
@@ -45,25 +49,22 @@
     max-width: 100%;
     margin-inline-start: auto;
   }
-
-  &.pinned {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 
+// The label's last word and the buttons after it stay together on one line, and on the same
+// baseline as the words before it (an inline box, not a flex one).
 .label-tail {
-  display: inline-flex;
-  max-width: 100%;
-  align-items: flex-end;
-  gap: 4px;
-  vertical-align: middle;
+  white-space: nowrap;
 
-  > span:first-child {
-    align-self: center;
-    min-width: 0;
-    overflow-wrap: break-word;
-    hyphens: auto;
+  > :not(:first-child) {
+    vertical-align: middle;
+    // a 24px button in a 20px line: keep the line's height
+    margin-block: -2px;
+  }
+
+  // the buttons after a label are quieter than the label until they are pointed at
+  button:not(:hover, :focus-visible, [aria-expanded='true']) {
+    color: #8c8c8c;
   }
 }
 
