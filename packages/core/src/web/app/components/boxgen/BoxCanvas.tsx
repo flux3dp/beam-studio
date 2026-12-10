@@ -65,7 +65,9 @@ const BoxCanvas = (): React.JSX.Element => {
         near: 0.1,
         position: [150, 150, 150],
       }}
+      dockController
     >
+      <color args={['#fafafa']} attach="background" />
       <Stage adjustCamera={1.9} environment={null} shadows={false}>
         <BoxFace position={new Vector3(0, boxData.sheetThickness, 0)} type="TopBottom" />
         {boxData.cover ? <BoxFace position={new Vector3(0, boxData.height, 0)} type="TopBottom" /> : null}

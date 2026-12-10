@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 .container {
   flex: 1 1 auto;
   display: flex;
@@ -16,22 +17,36 @@
 
   .tools-panel {
     height: 100px;
-    padding: 40px 20px 0;
+    padding: 36px 20px 0;
     border-width: 1px 0 0 0;
     background-color: #f8f8f8;
     font-size: 13px;
     .options {
       display: flex;
-      margin-top: 5px;
       align-items: center;
       flex-direction: row;
       justify-content: space-between;
       .play-control {
         display: flex;
-        width: 60px;
+        width: auto;
+        gap: 4px;
         margin: 0 8px;
         button {
+          display: inline-grid;
+          place-items: center;
+          width: 32px;
+          height: 32px;
           padding: 0;
+          &:not(:disabled):hover {
+            background: variables.$backgroundColor;
+          }
+          &:not(:disabled):active {
+            background: variables.$panelBorderColor;
+          }
+          &:focus-visible {
+            outline: 2px solid variables.$focus-edge-color;
+            outline-offset: 2px;
+          }
           border: none;
           background: none;
           line-height: 0;
@@ -40,8 +55,8 @@
           }
         }
         img {
-          width: 30px;
-          height: 30px;
+          width: 24px;
+          height: 24px;
           &:not(.disabled) {
             cursor: pointer;
           }
@@ -50,7 +65,8 @@
       .speed-control {
         display: flex;
         align-items: center;
-        line-height: 18px;
+        font-size: 13px;
+        line-height: 20px;
 
         input[type='range'] {
           width: 75px;
@@ -75,6 +91,9 @@
       }
       .current-time {
         min-width: 60px;
+        font-size: 13px;
+        line-height: 20px;
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
         text-align: right;
       }
@@ -85,11 +104,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-left: 2px;
-    padding: 5px 0;
+    gap: 8px;
+    min-height: 32px;
 
     .label {
-      margin-left: 20px;
       line-height: 20px;
     }
   }

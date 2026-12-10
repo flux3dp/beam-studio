@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use '../shared-variables' as *;
 
 .container {
@@ -30,6 +31,7 @@
   gap: 12px;
   padding: 12px;
   margin-bottom: 4px;
+  border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
@@ -43,10 +45,9 @@
 
   &.active {
     background: $selected-bg;
-    color: $primary-blue;
+    color: #0958d9;
 
-    // Optional: Add a left border indicator if desired
-    // border-left: 3px solid $primary-blue;
+    border-color: $primary-blue;
   }
 }
 
@@ -79,8 +80,8 @@
     background: #c0c0c0;
   }
   &.active {
-    color: $primary-blue;
-    border-color: $primary-blue;
+    color: #0958d9;
+    border-color: #0958d9;
   }
 }
 
@@ -108,13 +109,12 @@
   border: 2px solid transparent;
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    border-color: variables.$secondary-gray;
   }
 
   &.selected {
     border-color: $selected-border;
-    box-shadow: 0 0 0 2px $selected-border;
+    box-shadow: none;
   }
 }
 
@@ -159,4 +159,11 @@
 .footer-right {
   display: flex;
   gap: 12px;
+}
+
+.category-item:focus-visible,
+.custom-creation-btn:focus-visible,
+.option-card:focus-visible {
+  outline: 2px solid variables.$focus-edge-color;
+  outline-offset: 2px;
 }

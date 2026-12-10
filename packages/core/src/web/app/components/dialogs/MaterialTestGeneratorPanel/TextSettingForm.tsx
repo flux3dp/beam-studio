@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { Flex } from 'antd';
+import classNames from 'classnames';
 
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import Select from '@core/app/widgets/AntdSelect';
@@ -59,24 +59,22 @@ export default function TextSettingForm({ className, handleChange, isInch, setti
   };
 
   return (
-    <Flex className={className} gap="8px" justify="space-between" vertical>
-      <Flex gap="20px" justify="space-between">
+    <div className={classNames(styles.table, className)}>
+      <div className={styles.textGrid}>
         <div className={styles.title}>{tMaterial.text_settings}</div>
-        <div className={styles['sub-title']} style={{ width: '120px' }}>
-          {tLaserPanel.strength}
-        </div>
-        <div className={styles['sub-title']} style={{ width: '120px' }}>
-          {tLaserPanel.speed}
-        </div>
-      </Flex>
+        <div className={styles['sub-title']}>{tLaserPanel.strength}</div>
+        <div className={styles['sub-title']}>{tLaserPanel.speed}</div>
 
-      <Flex gap="20px" justify="space-between">
         <Select
+          className={styles.preset}
           // 'custom' (edited values) is not one of the presets, so name it here rather than show the raw value
-          labelRender={({ label, value }) => (value === 'custom' ? tLaserPanel.custom_preset : label)}
+          labelRender={({ label, value }) => {
+            const name = value === 'custom' ? tLaserPanel.custom_preset : String(label ?? value);
+
+            return <span title={name}>{name}</span>;
+          }}
           onChange={handleSelectChange}
           options={dropdownOptions}
-          style={{ width: '160px' }}
           value={setting.select.value}
         />
         <UnitInput
@@ -101,7 +99,7 @@ export default function TextSettingForm({ className, handleChange, isInch, setti
           step={isInch ? 25.4 : 1}
           value={setting.speed}
         />
-      </Flex>
-    </Flex>
+      </div>
+    </div>
   );
 }

@@ -12,7 +12,9 @@
 .disclosure {
   margin: 0;
   font-size: 12px;
-  color: variables.$secondary-gray;
+  font-weight: 400;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
 }
 
 // Choose favorites, above the Icons results
@@ -30,9 +32,18 @@
   gap: 8px;
 }
 
+@media (max-width: 600px) {
+  .choose-row button {
+    min-height: 44px;
+    height: auto;
+    white-space: normal;
+  }
+}
+
 .choose-hint {
   font-size: 14px;
-  font-weight: 700;
+  line-height: 20px;
+  font-weight: 600;
 }
 
 // The My Assets section: scrolls on its own like the icon list

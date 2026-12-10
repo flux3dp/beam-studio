@@ -1,3 +1,4 @@
+@use './mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
 .hidden {
@@ -17,15 +18,10 @@
 .container {
   position: relative;
   display: flex;
-  width: 100%;
-  height: 100%;
-  min-height: 200px;
-  justify-content: center;
+  flex-direction: column;
+  flex: 1;
   align-items: center;
-
-  @media screen and (max-width: 600px) {
-    min-height: 100px;
-  }
+  min-height: 0;
 }
 
 .zoom-wrap {
@@ -39,9 +35,14 @@
 .barcode-svg {
   max-width: 1000px;
   width: 100%;
+  max-height: 100cqh;
   height: auto;
 }
 
 .placeholder {
   color: variables.$tertiary-gray;
+}
+
+.artwork {
+  @include mixins.artwork;
 }

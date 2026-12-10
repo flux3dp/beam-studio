@@ -1,10 +1,9 @@
 import React, { useId } from 'react';
 
-import { Flex } from 'antd';
-
 import UnitInput from '@core/app/widgets/UnitInput';
 import useI18n from '@core/helpers/useI18n';
 
+import AxisGrid from './AxisGrid';
 import type { BlockSetting } from './BlockSetting';
 import { blockSettingParams, blockSettingScopes } from './BlockSetting';
 import styles from './Form.module.scss';
@@ -75,29 +74,16 @@ export default function BlockSettingForm({
     );
   };
 
-  const renderColumn = (scope: Scope) => (
-    <Flex aria-labelledby={getHeadingId(scope)} gap="8px" justify="space-between" key={scope} role="group" vertical>
-      <div className={styles['sub-title']} id={getHeadingId(scope)}>
-        {getHeading(scope)}
-      </div>
-      {blockSettingParams.map((param) => renderInput(scope, param))}
-    </Flex>
-  );
-
   return (
-    <Flex className={className} justify="space-between">
-      <Flex gap="8px" justify="space-between" vertical>
-        <div className={styles.title}>{t.material_test_generator.block_settings}</div>
-        {blockSettingParams.map((param) => (
-          <div className={styles.label} id={getLabelId(param)} key={param}>
-            {t.material_test_generator[param]}
-          </div>
-        ))}
-      </Flex>
-
-      <Flex className={styles.inputs} gap="20px" justify="flex-end">
-        {blockSettingScopes.map(renderColumn)}
-      </Flex>
-    </Flex>
+    <AxisGrid
+      axes={blockSettingScopes.map((scope) => ({ id: getHeadingId(scope), label: getHeading(scope) }))}
+      className={className}
+      rows={blockSettingParams.map((param) => ({
+        cells: blockSettingScopes.map((scope) => renderInput(scope, param)),
+        id: getLabelId(param),
+        label: t.material_test_generator[param],
+      }))}
+      title={t.material_test_generator.block_settings}
+    />
   );
 }

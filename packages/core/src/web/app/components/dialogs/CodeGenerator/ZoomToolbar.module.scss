@@ -1,7 +1,6 @@
 .toolbar {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
+  flex: none;
+  margin: 0 auto 12px;
   z-index: 1;
 
   display: inline-flex;
@@ -12,7 +11,7 @@
   background-color: rgba(0, 0, 0, 0.6);
   border-radius: 999px;
   user-select: none;
-  font-size: 11px;
+  font-size: 12px;
 
   :global(.ant-btn-text) {
     color: rgba(255, 255, 255, 0.85);
@@ -25,25 +24,37 @@
 }
 
 .button {
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
   padding: 0;
-  font-size: 11px;
+  font-size: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
+  @media (pointer: coarse) {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
 }
 
 .divider {
   background-color: rgba(255, 255, 255, 0.3);
   height: 12px;
-  margin: 0 3px;
+  margin: 0 4px;
 }
 
 .value {
-  min-width: 32px;
+  min-width: 36px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: white;
 }

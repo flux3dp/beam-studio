@@ -1,9 +1,11 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { Button, Flex, Radio } from 'antd';
+import classNames from 'classnames';
 
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
+import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { LaserType } from '@core/app/constants/promark-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -325,15 +327,15 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
 
   return (
     <DraggableModal
-      defaultPosition={{ x: -16, y: 16 }}
+      defaultPosition={{ x: window.innerWidth <= 600 ? -8 : -16, y: 16 }}
       footer={
         collapsed ? null : (
-          <div className={styles.footer}>
+          <GeneratorFooter>
             <Button onClick={handleCancel}>{t.global.cancel}</Button>
             <Button onClick={handleExport} type="primary">
               {t.material_test_generator.export}
             </Button>
-          </div>
+          </GeneratorFooter>
         )
       }
       maskClosable={false}
@@ -344,14 +346,14 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       title={<span className={styles['modal-title']}>{t.material_test_generator.title}</span>}
       // reduced to its title and Back to settings while the canvas is inspected
       width={collapsed ? 0 : 520}
-      wrapClassName={styles['modal-wrap']}
+      wrapClassName={classNames(styles['modal-wrap'], { [styles.expanded]: !collapsed })}
       xRef="right"
       yRef="top"
     >
       <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
       {/* hidden, not unmounted, so the settings survive the toggle */}
       <div hidden={collapsed}>
-        <Flex className={styles['mb-28']} justify="space-between">
+        <Flex className={styles.workareaRow}>
           <WorkAreaInfo isInch={isInch} />
           <Radio.Group
             onChange={({ target: { value } }) => {

@@ -28,7 +28,8 @@
 
 .preview-subtext {
   font-size: 12px;
-  color: #7c7c7c;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
 }
 
 .mb-28 {
@@ -60,4 +61,23 @@
   display: inline-block;
   padding-inline-end: 28px;
   white-space: nowrap;
+}
+
+.expanded :global(.react-draggable) {
+  width: min(520px, calc(100vw - 16px));
+  min-width: 0 !important;
+}
+
+.workareaRow {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 24px;
+
+  :global(.ant-radio-group) {
+    display: inline-flex;
+    flex: none;
+    margin-inline-start: auto;
+    white-space: nowrap;
+  }
 }

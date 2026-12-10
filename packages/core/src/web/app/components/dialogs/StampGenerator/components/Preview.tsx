@@ -2,6 +2,7 @@ import React, { memo, useEffect, useRef } from 'react';
 
 import { Spin } from 'antd';
 
+import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
@@ -41,26 +42,24 @@ const Preview = (): React.JSX.Element => {
   const format = (px: number) => {
     const mm = (px * sizeRatio) / PX_TO_MM_RATIO;
 
-    return isInch ? `${units.convertUnit(mm, 'inch', 'mm', 2)}in` : `${mm.toFixed(1)}mm`;
+    return isInch ? units.convertUnit(mm, 'inch', 'mm', 2) : mm.toFixed(1);
   };
 
   return (
     <div className={styles.container}>
-      <div className={styles.dimensions}>
-        {format(width)} × {format(height)}
-        <div className={styles.legend}>
-          <div className={styles['legend-entry']}>
-            <span className={styles['legend-swatch']} style={{ backgroundColor: PREVIEW_COLORS.engrave }} />
-            <span>{t.legend.engrave}</span>
-          </div>
-          <div className={styles['legend-entry']}>
-            <span className={styles['legend-swatch']} style={{ border: `1px dashed ${PREVIEW_COLORS.cut}` }} />
-            <span>{t.legend.cut}</span>
-          </div>
-          {flipHorizontal && <div className={styles['legend-entry']}>↔ {t.legend.mirrored}</div>}
-        </div>
-      </div>
+      <PreviewHeading>{`${format(width)} × ${format(height)}\u00A0${isInch ? 'in' : 'mm'}`}</PreviewHeading>
       <div className={styles.canvas} ref={containerRef} />
+      <div className={styles.legend}>
+        <div className={styles['legend-entry']}>
+          <span className={styles['legend-swatch']} style={{ backgroundColor: PREVIEW_COLORS.engrave }} />
+          <span>{t.legend.engrave}</span>
+        </div>
+        <div className={styles['legend-entry']}>
+          <span className={styles['legend-swatch']} style={{ border: `1px dashed ${PREVIEW_COLORS.cut}` }} />
+          <span>{t.legend.cut}</span>
+        </div>
+        {flipHorizontal && <div className={styles['legend-entry']}>↔ {t.legend.mirrored}</div>}
+      </div>
       {isPending && (
         <div className={styles.loading}>
           <Spin />

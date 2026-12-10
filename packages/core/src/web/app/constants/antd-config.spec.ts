@@ -8,7 +8,7 @@ import {
 
 describe('antd-config', () => {
   test('focus edge is a 2 px blue inset bottom shadow', () => {
-    expect(fieldFocusShadow).toBe('inset 0 -2px 0 #0091ff');
+    expect(fieldFocusShadow).toBe('inset 0 -2px 0 #0074bf');
   });
 
   test.each([

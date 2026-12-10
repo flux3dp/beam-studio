@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 
 import { ConfigProvider } from 'antd';
 
@@ -30,11 +30,6 @@ const OptionsPanel = (): ReactNode => {
     texts = [],
     variants,
   } = category.options;
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    contentRef.current?.scrollTo({ behavior: 'smooth', top: 0 });
-  }, [category.id]);
 
   return (
     <ConfigProvider
@@ -46,7 +41,7 @@ const OptionsPanel = (): ReactNode => {
     >
       <div className={styles.panel}>
         <div className={styles.header}>{t.types[category.nameKey] ?? category.nameKey}</div>
-        <div className={styles.content} ref={contentRef}>
+        <div className={styles.content}>
           {variants && <ShapeVariantSelector variants={variants} />}
           {customShapeText && <CustomShapeControls elementDef={customShapeElement} textDef={customShapeText} />}
           {elements.map((option) => (

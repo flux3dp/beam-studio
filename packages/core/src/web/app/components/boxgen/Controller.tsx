@@ -24,7 +24,6 @@ import type { LengthUnit } from './useBoxgenWorkarea';
 import useBoxgenWorkarea from './useBoxgenWorkarea';
 
 const LengthInputItem = ({
-  className,
   hidden,
   label,
   lengthUnit,
@@ -33,7 +32,6 @@ const LengthInputItem = ({
   name,
   step = 1,
 }: {
-  className?: string;
   hidden?: boolean;
   label: string;
   lengthUnit: LengthUnit;
@@ -45,7 +43,7 @@ const LengthInputItem = ({
   const { decimal, unit, unitRatio } = lengthUnit;
 
   return (
-    <Form.Item className={className} hidden={hidden} label={label} name={name}>
+    <Form.Item hidden={hidden} label={label} name={name}>
       <InputNumber
         addonAfter={unit}
         className={styles['number-input']}
@@ -176,6 +174,9 @@ const Controller = (): React.JSX.Element => {
     ]);
   };
 
+  const width = (workarea.canvasWidth / unitRatio).toFixed(isMM ? 0 : 2);
+  const height = (workarea.canvasHeight / unitRatio).toFixed(isMM ? 0 : 2);
+
   return (
     <div className={styles.controller}>
       <div className={styles.workarea}>
@@ -191,17 +192,18 @@ const Controller = (): React.JSX.Element => {
           <QuestionCircleOutlined className={styles.icon} />
         </Tooltip>
         <span>
-          {lang.workarea} : {workarea.label} ( {(workarea.canvasWidth / unitRatio).toFixed(isMM ? 0 : 2)} x{' '}
-          {(workarea.canvasHeight / unitRatio).toFixed(isMM ? 0 : 2)} {unit}
-          <sup>2</sup> )
+          {lang.workarea} : {workarea.label}{' '}
+          <span className={styles.dimensions}>
+            {`(${width} × ${height}\u00A0${unit}`}
+            <sup>2</sup>)
+          </span>
         </span>
       </div>
       <Form
         className={styles.form}
         form={form}
         initialValues={boxData}
-        labelCol={{ span: 8 }}
-        layout="horizontal"
+        layout="vertical"
         onValuesChange={onValuesChange}
       >
         <Form.Item label={lang.volume} name="volume">
@@ -210,26 +212,14 @@ const Controller = (): React.JSX.Element => {
             <Radio.Button value="inner">{lang.inner}</Radio.Button>
           </Radio.Group>
         </Form.Item>
-        <Form.Item label={lang.cover} name="cover" valuePropName="checked">
+        <Form.Item className={styles.toggle} label={lang.cover} name="cover" valuePropName="checked">
           <Switch />
         </Form.Item>
-        <LengthInputItem
-          className={styles['small-margin']}
-          label={tGlobal.width}
-          lengthUnit={lengthUnit}
-          max={longSideLimit}
-          min={1}
-          name="width"
-        />
-        <LengthInputItem
-          className={styles['small-margin']}
-          label={tGlobal.height}
-          lengthUnit={lengthUnit}
-          max={shortSideLimit}
-          min={1}
-          name="height"
-        />
-        <LengthInputItem label={lang.depth} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="depth" />
+        <div className={styles.dimensionsGroup}>
+          <LengthInputItem label={tGlobal.width} lengthUnit={lengthUnit} max={longSideLimit} min={1} name="width" />
+          <LengthInputItem label={tGlobal.height} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="height" />
+          <LengthInputItem label={lang.depth} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="depth" />
+        </div>
         <Form.Item label={lang.thickness} name="sheetThickness">
           <Select
             dropdownRender={(menu) => (
@@ -278,32 +268,28 @@ const Controller = (): React.JSX.Element => {
           />
         </Form.Item>
 
-        <Form.Item
-          className={styles['teeth-length']}
-          hidden={boxData.joint !== 'finger'}
-          label={lang.finger}
-          name="teethLength"
-        >
-          <Form.Item className={styles['no-margin']} name="teethLength">
-            <Slider
+        <Form.Item hidden={boxData.joint !== 'finger'} htmlFor="teethLength" label={lang.finger}>
+          <div className={styles.teethLengthControls}>
+            <Form.Item name="teethLength" noStyle>
+              <Slider
+                max={maxTeethLength}
+                min={maxTeethLength === 1 ? 0 : 1}
+                step={0.1 * unitRatio}
+                tooltip={{
+                  formatter: (val?: number) => (val! / unitRatio).toFixed(decimal + 1),
+                }}
+              />
+            </Form.Item>
+            <LengthInputItem
+              hidden={boxData.joint !== 'finger'}
+              label=""
+              lengthUnit={lengthUnit}
               max={maxTeethLength}
-              min={maxTeethLength === 1 ? 0 : 1}
-              step={0.1 * unitRatio}
-              tooltip={{
-                formatter: (val?: number) => (val! / unitRatio).toFixed(decimal + 1),
-              }}
+              min={1}
+              name="teethLength"
+              step={0.1}
             />
-          </Form.Item>
-          <LengthInputItem
-            className={styles['no-margin']}
-            hidden={boxData.joint !== 'finger'}
-            label=""
-            lengthUnit={lengthUnit}
-            max={maxTeethLength}
-            min={1}
-            name="teethLength"
-            step={0.1}
-          />
+          </div>
         </Form.Item>
 
         <Form.Item

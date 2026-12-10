@@ -1,3 +1,4 @@
+@use '@core/app/components/Generators/generator' as generator;
 @use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
@@ -6,60 +7,31 @@
 }
 
 .variable-block {
-  margin-top: 20px;
-
-  @media screen and (max-width: 600px) {
+  margin-top: 12px;
+  .row {
+    flex-wrap: wrap;
     margin-top: 12px;
+    @include generator.switch-row;
   }
 
-  .row {
+  .label {
+    @include generator.label;
+  }
+  .icon {
+    margin-inline-start: 8px;
+    color: variables.$tertiary-gray;
+  }
+  .select {
+    width: 100%;
+    min-width: 0;
+  }
+  .offset {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 12px;
-
-    @media screen and (max-width: 600px) {
-      flex-wrap: wrap;
-    }
-
-    .label {
-      font-weight: bold;
-    }
-
-    .icon {
-      margin-left: 10px;
-      color: variables.$tertiary-gray;
-    }
-
-    .select {
-      width: 220px;
-
-      @media screen and (max-width: 600px) {
-        width: 100%;
-        flex: 1;
-        min-width: 0;
-      }
-    }
-
-    .offset {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-left: auto;
-
-      @media screen and (max-width: 600px) {
-        margin-left: 0;
-        width: 100%;
-        margin-top: 8px;
-      }
-
-      :global(.ant-input-number) {
-        width: 160px;
-
-        @media screen and (max-width: 600px) {
-          flex: 1;
-        }
-      }
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    :global(.ant-input-number) {
+      width: 100%;
     }
   }
 }

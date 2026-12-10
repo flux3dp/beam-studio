@@ -57,6 +57,9 @@ export default function WorkAreaInfo({ isInch }: Props): React.JSX.Element {
     : { decimal: 0, unit: 'mm' as const, unitRatio: 1 };
   // end of duplicated logic
 
+  const width = (workareaInfo.canvasWidth / unitRatio).toFixed(decimal);
+  const height = (workareaInfo.canvasHeight / unitRatio).toFixed(decimal);
+
   return (
     <div className={styles.workarea}>
       <Tooltip
@@ -67,9 +70,11 @@ export default function WorkAreaInfo({ isInch }: Props): React.JSX.Element {
         <QuestionCircleOutlined className={styles.icon} />
       </Tooltip>
       <span>
-        {tBoxGen.workarea} : {workareaInfo.label}( {(workareaInfo.canvasWidth / unitRatio).toFixed(decimal)} x{' '}
-        {(workareaInfo.canvasHeight / unitRatio).toFixed(decimal)} {unit}
-        <sup>2</sup> )
+        {tBoxGen.workarea} : {workareaInfo.label}{' '}
+        <span className={styles.dimensions}>
+          {`(${width} × ${height}\u00A0${unit}`}
+          <sup>2</sup>)
+        </span>
       </span>
     </div>
   );

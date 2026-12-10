@@ -66,7 +66,7 @@ const SearchBar = (): ReactNode => {
           }
         }}
         shape="circle"
-        type={contentType === ContentType.Search ? 'primary' : 'default'}
+        type={contentType === ContentType.Search ? 'primary' : 'text'}
       />
     </div>
   );

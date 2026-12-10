@@ -6,6 +6,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 import CanvasController from './CanvasController';
+import styles from './CanvasController.module.scss';
 
 interface CameraProps {
   zoomKey: number;
@@ -57,22 +58,41 @@ const Camera = ({ zoomKey, zoomRatio = 1.5 }: CameraProps) => {
 
 interface Props extends RenderProps<HTMLCanvasElement> {
   children?: React.ReactNode;
+  dockController?: boolean;
   orbitControls?: React.ReactNode;
   withController?: boolean;
 }
 
-const ThreeCanvas = ({ children, orbitControls, withController = true, ...props }: Props): React.JSX.Element => {
+const ThreeCanvas = ({
+  children,
+  dockController,
+  orbitControls,
+  withController = true,
+  ...props
+}: Props): React.JSX.Element => {
   const [resetKey, setResetKey] = useState(0);
   const [zoomKey, setZoomKey] = useState(0);
 
-  return (
+  const controller = withController && (
+    <CanvasController docked={dockController} setResetKey={setResetKey} setZoomKey={setZoomKey} />
+  );
+  const scene = (
+    <Canvas key={resetKey} {...props}>
+      {children}
+      {orbitControls ?? <OrbitControls dampingFactor={0.3} />}
+      <Camera zoomKey={zoomKey} />
+    </Canvas>
+  );
+
+  return dockController ? (
     <>
-      {withController && <CanvasController setResetKey={setResetKey} setZoomKey={setZoomKey} />}
-      <Canvas key={resetKey} {...props}>
-        {children}
-        {orbitControls ?? <OrbitControls dampingFactor={0.3} />}
-        <Camera zoomKey={zoomKey} />
-      </Canvas>
+      <div className={styles.artwork}>{scene}</div>
+      {controller}
+    </>
+  ) : (
+    <>
+      {controller}
+      {scene}
     </>
   );
 };

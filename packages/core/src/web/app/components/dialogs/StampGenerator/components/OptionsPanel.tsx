@@ -1,6 +1,6 @@
 import React, { memo, useState } from 'react';
 
-import { Button, Switch, Tabs } from 'antd';
+import { Switch } from 'antd';
 
 import Select from '@core/app/widgets/AntdSelect';
 import useI18n from '@core/helpers/useI18n';
@@ -11,6 +11,7 @@ import useStampStore from '../useStampStore';
 import BorderTab from './BorderTab';
 import ElementTab from './ElementTab';
 import styles from './OptionsPanel.module.scss';
+import ScrollableTabs from './ScrollableTabs';
 import TextTab from './TextTab';
 
 const BasicTab = (): null | React.JSX.Element => {
@@ -18,7 +19,6 @@ const BasicTab = (): null | React.JSX.Element => {
   const template = useStampStore((s) => s.template);
   const state = useStampStore((s) => s.state);
   const updateState = useStampStore((s) => s.updateState);
-  const resetState = useStampStore((s) => s.resetState);
 
   if (!template || !state) return null;
 
@@ -49,9 +49,6 @@ const BasicTab = (): null | React.JSX.Element => {
           />
         </div>
       )}
-      <Button onClick={resetState} size="small">
-        {tGenerators.general.reset_to_default}
-      </Button>
     </div>
   );
 };
@@ -71,7 +68,7 @@ const OptionsPanel = (): React.JSX.Element => {
 
   return (
     <div className={styles.panel}>
-      <Tabs
+      <ScrollableTabs
         // Fall back to Basic when a template switch removes the active tab
         activeKey={items.some((item) => item.key === activeKey) ? activeKey : 'basic'}
         items={items}

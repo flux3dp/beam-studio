@@ -1,13 +1,13 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import GeneratorDialog, { GeneratorWorkspace } from '@core/app/components/Generators/GeneratorDialog';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import alertConstants from '@core/app/constants/alert-constants';
-import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
 
 import { getCategoryById, getDefaultCategory, getStateForCategory, KEYCHAIN_CATEGORIES } from './categories';
@@ -15,7 +15,6 @@ import CategorySelector from './components/CategorySelector';
 import OptionsPanel from './components/OptionsPanel';
 import Preview from './components/Preview';
 import { exportToCanvas } from './exportToCanvas';
-import styles from './KeyChainGenerator.module.scss';
 import useKeychainShapeStore from './useKeychainShapeStore';
 
 interface KeyChainGeneratorProps {
@@ -36,6 +35,12 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
       !keychainState || isSameSettings(keychainState, getStateForCategory(getCategoryById(keychainState.categoryId))),
     [keychainState],
   );
+
+  const settingsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    settingsRef.current?.scrollTo?.({ behavior: 'smooth', top: 0 });
+  }, [categoryId]);
 
   const handleReset = useCallback(() => {
     setCategoryState(getCategoryById(categoryId));
@@ -83,8 +88,7 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
   }, [onClose, t]);
 
   return (
-    <DraggableModal
-      classNames={{ content: styles.modal }}
+    <GeneratorDialog
       footer={
         <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || isExporting} onReset={handleReset} />}>
           <Button disabled={isExporting} onClick={onClose}>
@@ -95,21 +99,26 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
           </Button>
         </GeneratorFooter>
       }
+      large
       maskClosable={false}
       onCancel={onClose}
       open
       title={tGenerators.keychain_generator}
     >
-      <div className={styles.container}>
-        <CategorySelector
-          categories={KEYCHAIN_CATEGORIES}
-          currentCategoryId={categoryId}
-          onCategoryChange={handleCategoryChange}
-        />
-        <Preview />
+      <GeneratorWorkspace
+        preview={<Preview />}
+        settingsRef={settingsRef}
+        templates={
+          <CategorySelector
+            categories={KEYCHAIN_CATEGORIES}
+            currentCategoryId={categoryId}
+            onCategoryChange={handleCategoryChange}
+          />
+        }
+      >
         <OptionsPanel />
-      </div>
-    </DraggableModal>
+      </GeneratorWorkspace>
+    </GeneratorDialog>
   );
 };
 

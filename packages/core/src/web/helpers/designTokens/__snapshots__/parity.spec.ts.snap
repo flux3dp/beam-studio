@@ -58,7 +58,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
   "configPanelInputTheme": {
     "components": {
       "InputNumber": {
-        "activeShadow": "inset 0 -2px 0 #0091ff",
+        "activeShadow": "inset 0 -2px 0 #0074bf",
         "controlWidth": 80,
       },
     },
@@ -69,8 +69,8 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
       "lineWidth": 0,
     },
   },
-  "fieldFocusColor": "#0091ff",
-  "fieldFocusShadow": "inset 0 -2px 0 #0091ff",
+  "fieldFocusColor": "#0074bf",
+  "fieldFocusShadow": "inset 0 -2px 0 #0074bf",
   "iconButtonTheme": {
     "components": {
       "Button": {
@@ -86,7 +86,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
   "objectPanelInputTheme": {
     "components": {
       "InputNumber": {
-        "activeShadow": "inset 0 -2px 0 #0091ff",
+        "activeShadow": "inset 0 -2px 0 #0074bf",
         "controlWidth": 66,
       },
     },
@@ -130,7 +130,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
   "underlineInputTheme": {
     "components": {
       "InputNumber": {
-        "activeShadow": "inset 0 -2px 0 #0091ff",
+        "activeShadow": "inset 0 -2px 0 #0074bf",
         "controlWidth": 70,
       },
     },

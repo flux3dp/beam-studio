@@ -22,13 +22,24 @@
   border: 1px solid #d9d9d9;
   background: #ffffff;
   cursor: pointer;
+  align-items: center;
+  justify-content: center;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    width: 4px;
+  }
 
   &.left {
     left: 100%;
     border-left-width: 0;
     border-radius: 0 12px 12px 0;
     box-shadow: 0px 2px 0px 0px rgba(0, 0, 0, 0.016);
-    justify-content: flex-start;
+    &::after {
+      left: 100%;
+    }
   }
 
   &.right {
@@ -36,6 +47,8 @@
     border-right-width: 0;
     border-radius: 12px 0 0 12px;
     box-shadow: -2px 2px 0px 0px rgba(0, 0, 0, 0.016);
-    justify-content: flex-end;
+    &::after {
+      right: 100%;
+    }
   }
 }

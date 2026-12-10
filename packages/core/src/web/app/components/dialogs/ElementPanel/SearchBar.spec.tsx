@@ -19,7 +19,7 @@ describe('test SearchBar', () => {
   });
 
   it('should render search bar and handle search correctly', () => {
-    const { baseElement, rerender } = render(
+    const { baseElement, getByRole, rerender } = render(
       <ElementPanelContext
         value={
           {
@@ -35,9 +35,7 @@ describe('test SearchBar', () => {
     );
 
     // Handle error when input is empty
-    const searchButton = baseElement.querySelector('.search-button')!;
-
-    fireEvent.click(searchButton);
+    fireEvent.click(getByRole('button', { name: 'Search' }));
     expect(mockUpdateSearchContents).not.toHaveBeenCalled();
     expect(baseElement).toMatchSnapshot();
 
@@ -85,7 +83,7 @@ describe('test SearchBar', () => {
         <SearchBar />
       </ElementPanelContext>,
     );
-    fireEvent.click(searchButton);
+    fireEvent.click(getByRole('button', { name: 'Search' }));
     expect(mockUpdateSearchContents).toHaveBeenCalledTimes(2);
     expect(mockUpdateSearchContents).toHaveBeenNthCalledWith(2, '321');
 

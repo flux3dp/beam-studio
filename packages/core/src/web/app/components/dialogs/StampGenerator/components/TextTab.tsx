@@ -115,6 +115,7 @@ const TextTab = (): null | React.JSX.Element => {
       <Collapse
         accordion
         activeKey={activeKey ? [activeKey] : []}
+        className={styles.slots}
         items={items}
         onChange={(keys) => setActiveKey(Array.isArray(keys) ? keys[0] : keys)}
         size="small"

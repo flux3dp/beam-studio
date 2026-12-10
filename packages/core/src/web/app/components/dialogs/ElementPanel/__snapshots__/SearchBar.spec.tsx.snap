@@ -53,7 +53,7 @@ exports[`test SearchBar should render search bar and handle search correctly 1`]
       </span>
       <button
         aria-label="Search"
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-circle ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-icon-only search-button"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-circle ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only search-button"
         type="button"
       >
         <span

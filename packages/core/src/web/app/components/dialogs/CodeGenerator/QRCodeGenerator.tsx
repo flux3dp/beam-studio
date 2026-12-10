@@ -4,6 +4,8 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import { Flex, Input, Segmented, Switch } from 'antd';
 import { sprintf } from 'sprintf-js';
 
+import { GeneratorWorkspace, PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
+import GeneratorField from '@core/app/components/Generators/GeneratorField';
 import UnitInput from '@core/app/widgets/UnitInput';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
@@ -32,6 +34,7 @@ interface Props {
   sideLength?: null | number;
   tabSlot?: React.ReactNode;
   text: string;
+  variableSettings?: React.ReactNode;
 }
 
 const errorOptions: Array<{ label: string; value: ErrorLevel }> = [
@@ -55,6 +58,7 @@ const QRCodeGenerator = ({
   sideLength = null,
   tabSlot,
   text,
+  variableSettings,
 }: Props & { ref?: React.Ref<QRcodeRef> }) => {
   const { code_generator: tCode, qr_code_generator: t } = useI18n();
   const [localErrorLevel, setLocalErrorLevel] = React.useState<ErrorLevel>(DEFAULT_ERROR_LEVEL);
@@ -66,13 +70,19 @@ const QRCodeGenerator = ({
   const showSideLengthError = isSideLengthTouched && !isSideLengthValid;
 
   return (
-    <Flex className={styles.layout} gap={24}>
-      <QRCodePreview errorLevel={errorLevel} isInvert={isInvert} ref={ref} value={text} />
-      <Flex className={styles.form} gap={12} vertical>
-        {tabSlot}
-        <div className={styles.field}>
-          <div className={styles.label}>{tCode.content}</div>
+    <GeneratorWorkspace
+      preview={
+        <div className={styles.preview}>
+          <PreviewHeading />
+          <QRCodePreview errorLevel={errorLevel} isInvert={isInvert} ref={ref} value={text} />
+        </div>
+      }
+    >
+      {tabSlot}
+      <GeneratorField id={`${sideLengthId}-content`} label={tCode.content}>
+        {(control) => (
           <Input.TextArea
+            {...control}
             className={styles.input}
             maxLength={200}
             onChange={(e) => setText(e.target.value)}
@@ -82,65 +92,66 @@ const QRCodeGenerator = ({
             showCount
             value={text}
           />
-        </div>
-        {onSideLengthChange && (
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor={`${sideLengthId}-input`} id={`${sideLengthId}-label`}>
-              {t.side_length}
-            </label>
-            <UnitInput
-              addonAfter={unit}
-              aria-describedby={showSideLengthError ? `${sideLengthId}-error` : undefined}
-              aria-invalid={showSideLengthError}
-              changeOnBlur={false}
-              className={styles['side-length']}
-              clipValue={false}
-              containerClassName={styles['side-length']}
-              // uncontrolled: an empty or out-of-range value stays as typed until it is corrected
-              defaultValue={sideLength ?? undefined}
-              id={`${sideLengthId}-input`}
-              isInch={isInch}
-              max={maxSideLength}
-              min={MIN_QR_SIDE_LENGTH}
-              onBlur={() => setIsSideLengthTouched(true)}
-              onChange={(value) => onSideLengthChange(value)}
-              onInput={(value) => onSideLengthChange(parseLength(value, isInch))}
-              onKeyDown={(e) => e.stopPropagation()}
-              precision={isInch ? 4 : 2}
-              status={showSideLengthError ? 'error' : undefined}
-              step={isInch ? 0.254 : 1}
-            />
-            {showSideLengthError && (
-              <div className={styles.error} id={`${sideLengthId}-error`}>
-                {sprintf(
-                  tCode.dimension_range,
-                  formatLength(MIN_QR_SIDE_LENGTH, isInch),
-                  formatLength(maxSideLength, isInch),
-                  unit,
-                )}
-              </div>
-            )}
-          </div>
         )}
+      </GeneratorField>
+      {onSideLengthChange && (
         <div className={styles.field}>
-          <div className={styles.label}>
-            {`${t.error_tolerance} `}
-            <InfoCircleOutlined onClick={() => browser.open(t.error_tolerance_link)} />
-          </div>
-          <Segmented<ErrorLevel>
-            block
-            className={styles['accent-segmented']}
-            onChange={setErrorLevel}
-            options={errorOptions}
-            value={errorLevel}
+          <label className={styles.label} htmlFor={`${sideLengthId}-input`} id={`${sideLengthId}-label`}>
+            {t.side_length}
+          </label>
+          <UnitInput
+            addonAfter={unit}
+            aria-describedby={showSideLengthError ? `${sideLengthId}-error` : undefined}
+            aria-invalid={showSideLengthError}
+            changeOnBlur={false}
+            className={styles['side-length']}
+            clipValue={false}
+            containerClassName={styles['side-length']}
+            // uncontrolled: an empty or out-of-range value stays as typed until it is corrected
+            defaultValue={sideLength ?? undefined}
+            id={`${sideLengthId}-input`}
+            isInch={isInch}
+            max={maxSideLength}
+            min={MIN_QR_SIDE_LENGTH}
+            onBlur={() => setIsSideLengthTouched(true)}
+            onChange={(value) => onSideLengthChange(value)}
+            onInput={(value) => onSideLengthChange(parseLength(value, isInch))}
+            onKeyDown={(e) => e.stopPropagation()}
+            precision={isInch ? 4 : 2}
+            status={showSideLengthError ? 'error' : undefined}
+            step={isInch ? 0.254 : 1}
           />
+          {showSideLengthError && (
+            <div className={styles.error} id={`${sideLengthId}-error`}>
+              {sprintf(
+                tCode.dimension_range,
+                formatLength(MIN_QR_SIDE_LENGTH, isInch),
+                formatLength(maxSideLength, isInch),
+                unit,
+              )}
+            </div>
+          )}
         </div>
-        <Flex align="center" justify="space-between">
-          <span className={styles.label}>{t.invert}</span>
-          <Switch checked={isInvert} onChange={() => setIsInvert(!isInvert)} />
-        </Flex>
+      )}
+      <div className={styles.field}>
+        <div className={styles.label}>
+          {t.error_tolerance}
+          <InfoCircleOutlined onClick={() => browser.open(t.error_tolerance_link)} />
+        </div>
+        <Segmented<ErrorLevel>
+          block
+          className={styles['accent-segmented']}
+          onChange={setErrorLevel}
+          options={errorOptions}
+          value={errorLevel}
+        />
+      </div>
+      <Flex align="center" className={styles.toggle} justify="space-between">
+        <span className={styles.label}>{t.invert}</span>
+        <Switch checked={isInvert} onChange={() => setIsInvert(!isInvert)} />
       </Flex>
-    </Flex>
+      {variableSettings}
+    </GeneratorWorkspace>
   );
 };
 

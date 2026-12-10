@@ -81,7 +81,7 @@ export const compatColors = {
   'field-focus': {
     sassVariable: '$focus-edge-color',
     use: 'The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor',
-    value: '#0091ff',
+    value: '#0074bf',
   },
   'primary-blue': {
     sassVariable: '$primary-blue',

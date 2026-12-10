@@ -11,7 +11,7 @@
   height: 40px;
   font-size: 14px;
   font-weight: 500;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
 .credits-info {
@@ -20,7 +20,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px 12px;
-  padding: 0 4px;
+  padding: 0;
 }
 
 .credits-required {
@@ -30,7 +30,7 @@
 
 .sign-up-hint {
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 20px;
   color: $text-secondary;
   overflow-wrap: anywhere;
 }

@@ -38,20 +38,22 @@ const QRCodePreview = (props: QRcodeProps & { ref?: React.Ref<QRcodeRef> }): Rea
 
   return (
     <div className={styles['qrcode-container']} id="qrcode-container" ref={divRef}>
-      <div className={styles['zoom-wrap']} style={{ transform: `scale(${zoom / 100})` }}>
-        {value ? (
-          <QRCode
-            bgColor={isInvert ? 'black' : 'transparent'}
-            className={styles.qrcode}
-            color={isInvert ? 'white' : 'black'}
-            errorLevel={errorLevel}
-            size={1000}
-            type="svg"
-            value={value}
-          />
-        ) : (
-          <div className={styles.placeholder}>{tGlobal.preview}</div>
-        )}
+      <div className={styles.artwork}>
+        <div className={styles['zoom-wrap']} style={{ transform: `scale(${zoom / 100})` }}>
+          {value ? (
+            <QRCode
+              bgColor={isInvert ? 'black' : 'transparent'}
+              className={styles.qrcode}
+              color={isInvert ? 'white' : 'black'}
+              errorLevel={errorLevel}
+              size={1000}
+              type="svg"
+              value={value}
+            />
+          ) : (
+            <div className={styles.placeholder}>{tGlobal.preview}</div>
+          )}
+        </div>
       </div>
       <ZoomToolbar
         onFit={() => setZoom(100)}

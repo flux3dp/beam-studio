@@ -1,3 +1,5 @@
+@use '@core/app/components/Generators/generator' as generator;
+
 .container {
   position: absolute;
   z-index: 1;
@@ -17,6 +19,11 @@
     flex-direction: column;
     align-items: center;
     pointer-events: initial;
+    .label {
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 16px;
+    }
 
     > div {
       display: flex;
@@ -31,26 +38,45 @@
     &:nth-of-type(2) {
       margin-left: 16px;
       margin-right: auto;
-      @media screen and (max-width: 600px) {
-        margin-left: auto;
-      }
     }
 
-    .button {
+    .button,
+    .tooltip {
+      width: 32px;
+      height: 32px;
       padding: 0;
+      margin: 0;
+      display: inline-grid;
+      place-items: center;
       font-size: 20px;
+
       :global(.anticon) {
         font-size: inherit;
       }
-    }
+      svg {
+        display: block;
+        width: 20px;
+        height: 20px;
+      }
 
-    .tooltip {
-      font-size: 20px;
-      margin: 6px;
+      @media (pointer: coarse) {
+        width: 44px;
+        height: 44px;
+      }
     }
   }
 }
 
 .tooltip-text {
   white-space: pre-line;
+}
+
+.artwork {
+  @include generator.artwork;
+}
+
+.container.docked {
+  position: static;
+  flex: none;
+  padding: 4px 12px 8px;
 }

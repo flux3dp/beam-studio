@@ -1,13 +1,6 @@
+@use '@core/app/components/Generators/generator' as generator;
 @use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
-
-.layout {
-  @include mixins.layout;
-}
-
-.form {
-  @include mixins.form;
-}
 
 .field {
   @include mixins.field;
@@ -15,6 +8,10 @@
 
 .label {
   @include mixins.label;
+
+  :global(.anticon) {
+    margin-inline-start: 4px;
+  }
 }
 
 .accent-segmented {
@@ -25,26 +22,21 @@
   @include mixins.input;
 }
 
+.preview {
+  @include generator.preview;
+}
+.toggle {
+  @include generator.switch-row;
+}
+
 .qrcode-container {
   position: relative;
   display: flex;
-  flex: 0 1 380px;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  background-color: #f8f8f8;
-  border-radius: 8px;
-  border: 1px solid rgba(5, 5, 5, 0.06);
-  height: 380px;
-  overflow: hidden;
-
-  --code-size: 320px;
-
-  @media screen and (max-width: 600px) {
-    flex: 1 1 auto;
-    height: 200px;
-    --code-size: 160px;
-  }
-
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
   .zoom-wrap {
     display: flex;
     align-items: center;
@@ -53,8 +45,8 @@
   }
 
   .qrcode {
-    width: var(--code-size) !important;
-    height: var(--code-size) !important;
+    width: min(100cqw, 100cqh) !important;
+    height: min(100cqw, 100cqh) !important;
     background: transparent !important;
     border: none !important;
     padding: 0 !important;
@@ -76,5 +68,9 @@
 }
 
 .error {
-  color: variables.$status-critical;
+  color: #a8071a;
+}
+
+.artwork {
+  @include mixins.artwork;
 }

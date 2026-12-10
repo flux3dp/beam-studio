@@ -2,6 +2,7 @@ import React from 'react';
 
 import classNames from 'classnames';
 
+import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
 import useI18n from '@core/helpers/useI18n';
 
 import { PREVIEW_COLORS, SCENE_PER_MM } from '../constants';
@@ -32,7 +33,7 @@ interface PreviewProps {
 const Preview = ({ build, dimensions, isStale, status, subject }: PreviewProps): React.JSX.Element => {
   const { generators: tGenerators, recipe_generator: t } = useI18n();
   const size = dimensions ?? build;
-  const sizeText = size ? `${formatMm(size.widthMm)} × ${formatMm(size.heightMm)} mm` : '';
+  const sizeText = size ? `${formatMm(size.widthMm)} × ${formatMm(size.heightMm)}\u00A0mm` : '';
   const heading = isStale && build ? t.previous_preview : tGenerators.general.design_preview;
   const width = (build?.widthMm ?? 0) * SCENE_PER_MM;
   const height = (build?.heightMm ?? 0) * SCENE_PER_MM;
@@ -41,14 +42,11 @@ const Preview = ({ build, dimensions, isStale, status, subject }: PreviewProps):
 
   return (
     <div className={styles.preview}>
-      <div className={styles.header}>
-        <span className={styles.heading}>{heading}</span>
-        <span className={styles.size}>{sizeText}</span>
-      </div>
+      <PreviewHeading heading={heading}>{sizeText}</PreviewHeading>
       <div className={classNames(styles.canvas, { [styles.stale]: isStale })}>
         {build && (
           <svg
-            aria-label={`${subject}, ${heading}: ${sizeText}. ${operations}`}
+            aria-label={`${subject}, ${heading}: ${sizeText.replace('\u00A0', ' ')}. ${operations}`}
             preserveAspectRatio="xMidYMid meet"
             role="img"
             viewBox={`${-pad} ${-pad} ${width + 2 * pad} ${height + 2 * pad}`}

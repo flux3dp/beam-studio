@@ -1,7 +1,5 @@
 import React, { useEffect, useId, useMemo } from 'react';
 
-import { Flex } from 'antd';
-
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import type { LaserType } from '@core/app/constants/promark-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
@@ -9,6 +7,7 @@ import Select from '@core/app/widgets/AntdSelect';
 import UnitInput from '@core/app/widgets/UnitInput';
 import useI18n from '@core/helpers/useI18n';
 
+import AxisGrid from './AxisGrid';
 import styles from './Form.module.scss';
 import type { Detail, tableParams, TableSetting } from './TableSetting';
 
@@ -139,101 +138,59 @@ export default function TableSettingForm({
     });
   };
 
-  const renderInputGroup = (index: number) => {
-    const [key, detail] = settingEntries.find(([, { selected }]) => selected === index) || [];
-    const useInch = isInch && key === 'speed';
-    const headingId = `${idPrefix}-heading-${index}`;
-
-    return (
-      <Flex
-        aria-labelledby={headingId}
-        gap="8px"
-        justify="space-between"
-        key={`table-setting-${index}`}
-        role="group"
-        vertical
-      >
-        <div className={styles['sub-title']} id={headingId}>
-          {getHeading(index)}
-        </div>
-        <Select
-          aria-labelledby={`${headingId} ${rowLabelIds.parameter}`}
-          className={styles.input}
-          onChange={(value) => handleSelectChange(value, index)}
-          options={options}
-          value={key}
-        />
-        {['min', 'max'].map((prefix) => {
-          const addonAfter = () => {
-            switch (key) {
-              case 'strength':
-                return '%';
-              case 'speed':
-                return `${lengthUnit}/s`;
-              case 'fillInterval':
-              case 'pointSpacing':
-                return 'mm';
-              case 'dottingTime':
-              case 'fillDwellTime':
-              case 'qPulseWidth':
-                return 'us';
-              case 'frequency':
-                return 'kHz';
-              case 'pulseWidth':
-                return 'ns';
-              default:
-                return '';
-            }
-          };
-
-          const precision = useInch || detail?.allowDecimal ? 4 : 0;
-          const step = () => {
-            if (detail?.allowDecimal) {
-              return 0.0001;
-            }
-
-            return useInch ? 25.4 : 1;
-          };
-
-          return (
-            <UnitInput
-              addonAfter={addonAfter()}
-              aria-labelledby={`${headingId} ${rowLabelIds[prefix as 'max' | 'min']}`}
-              className={styles.input}
-              data-testid={`${prefix}-${key}`}
-              isInch={useInch}
-              key={`${prefix}-${key}`}
-              max={detail.max}
-              min={detail.min}
-              onChange={(value) => handleValueChange(key, prefix as 'max' | 'min', value)}
-              precision={precision}
-              step={step()}
-              value={detail[`${prefix}Value`]}
-            />
-          );
-        })}
-      </Flex>
-    );
+  const axes = [0, 1].map((index) => ({ id: `${idPrefix}-heading-${index}`, label: getHeading(index) }));
+  const units: Partial<Record<TableParams, string>> = {
+    dottingTime: 'us',
+    fillDwellTime: 'us',
+    fillInterval: 'mm',
+    frequency: 'kHz',
+    pointSpacing: 'mm',
+    pulseWidth: 'ns',
+    qPulseWidth: 'us',
+    speed: `${lengthUnit}/s`,
+    strength: '%',
   };
+  const rows = (['parameter', 'min', 'max'] as const).map((prefix) => ({
+    cells: axes.map(({ id: headingId }, index) => {
+      const [key, detail] = settingEntries.find(([, entry]) => entry.selected === index)!;
+      const useInch = isInch && key === 'speed';
 
-  return (
-    <Flex className={className} justify="space-between">
-      <Flex gap="8px" justify="space-between" vertical>
-        <div className={styles.title}>{tMaterial.table_settings}</div>
-        <div className={styles.label} id={rowLabelIds.parameter}>
-          {tMaterial.parameter}
-        </div>
-        <div className={styles.label} id={rowLabelIds.min}>
-          {tMaterial.min}
-        </div>
-        <div className={styles.label} id={rowLabelIds.max}>
-          {tMaterial.max}
-        </div>
-      </Flex>
+      if (prefix === 'parameter') {
+        return (
+          <Select
+            aria-labelledby={`${headingId} ${rowLabelIds.parameter}`}
+            className={styles.input}
+            labelRender={({ label }) => <span title={String(label)}>{label}</span>}
+            onChange={(value) => handleSelectChange(value, index)}
+            options={options}
+            value={key}
+          />
+        );
+      }
 
-      <Flex className={styles.inputs} gap="20px" justify="flex-end">
-        {[0, 1].map(renderInputGroup)}
-      </Flex>
-    </Flex>
-  );
+      const precision = useInch || detail.allowDecimal ? 4 : 0;
+      const step = detail.allowDecimal ? 0.0001 : useInch ? 25.4 : 1;
+
+      return (
+        <UnitInput
+          addonAfter={units[key] ?? ''}
+          aria-labelledby={`${headingId} ${rowLabelIds[prefix]}`}
+          className={styles.input}
+          data-testid={`${prefix}-${key}`}
+          isInch={useInch}
+          key={`${prefix}-${key}`}
+          max={detail.max}
+          min={detail.min}
+          onChange={(value) => handleValueChange(key, prefix, value)}
+          precision={precision}
+          step={step}
+          value={detail[`${prefix}Value`]}
+        />
+      );
+    }),
+    id: rowLabelIds[prefix],
+    label: tMaterial[prefix],
+  }));
+
+  return <AxisGrid axes={axes} className={className} rows={rows} title={tMaterial.table_settings} />;
 }

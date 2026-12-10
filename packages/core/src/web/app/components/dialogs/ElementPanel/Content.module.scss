@@ -37,11 +37,12 @@ $scrollbar-x: 20px;
 
 .icon-list {
   display: grid;
-  grid-template-columns: repeat($number-per-row, 1fr);
+  grid-template-columns: repeat($number-per-row, minmax(0, 1fr));
   justify-items: center;
-  gap: $gap;
+  gap: $gap 12px;
 
   @media screen and (max-width: 600px) {
+    gap: $gap;
     grid-template-columns: repeat($number-per-row-mobile, 1fr);
     font-size: calc((100% - $gap * ($number-per-row-mobile - 1)) / $number-per-row-mobile);
   }
@@ -50,21 +51,21 @@ $scrollbar-x: 20px;
     width: 100%;
     grid-column: 1 / -1;
     font-size: 14px;
-    font-weight: 700;
-    line-height: 30px;
-    margin-left: 10px;
+    font-weight: 600;
+    line-height: 20px;
 
     &:not(:first-child) {
-      margin-top: 20px;
+      margin-top: 16px;
     }
   }
 
   button.subtitle {
     justify-content: space-between;
-    margin-left: 0;
-    &:not(:hover) {
-      padding-left: 0;
-    }
+    height: auto;
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
     &:hover {
       background-color: #e9f4fe !important;
     }
@@ -85,8 +86,17 @@ $scrollbar-x: 20px;
 }
 
 .login {
-  font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  font-weight: 500;
+  background: variables.$light-blue;
+  color: variables.$primary-gray;
+  border-color: variables.$panelBorderColor;
+
+  &:not(:disabled):hover {
+    border-color: variables.$primary-blue;
+    color: variables.$primary-gray;
+    background: variables.$light-blue;
+  }
 }
 
 // Search
@@ -123,5 +133,16 @@ $scrollbar-x: 20px;
 
   > button {
     padding: 0;
+    height: auto;
+    white-space: normal;
+    color: #0958d9;
+
+    &:hover {
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+    }
   }
 }
