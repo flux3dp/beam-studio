@@ -49,5 +49,6 @@ export const getStorageKeys: () => StorageKey[] = () => [
   'selected-device',
   'sentry-send-devices',
   'setup-last-route',
+  'should_remind_maintenance',
   'web-font-catalog',
 ];

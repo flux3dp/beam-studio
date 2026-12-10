@@ -2510,6 +2510,31 @@ export interface ILang {
     >;
     title: string;
   };
+  maintenance_usage: {
+    and_more: string;
+    completed_job: string;
+    completed_jobs: string;
+    connect_to_track: string;
+    due_after_hours: string;
+    due_after_next_job: string;
+    due_after_this_job: string;
+    due_by: string;
+    due_since: string;
+    later: string;
+    legacy_review: string;
+    no_jobs: string;
+    observed_browser: string;
+    observed_computer: string;
+    open_checklist: string;
+    operating_day: string;
+    operating_days: string;
+    partial_coverage: string;
+    remind_after_jobs: string;
+    reminder_title: string;
+    running: string;
+    save_failed: string;
+    since: string;
+  };
   manual_config: {
     apply_pnc: string;
     camera_load_failed: string;

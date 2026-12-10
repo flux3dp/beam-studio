@@ -9,6 +9,7 @@ import { discoverManager } from '@core/helpers/api/discover';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import DeviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { beginRun as beginMaintenanceRun } from '@core/helpers/maintenance/runTracker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 const deviceEventEmitter = eventEmitterFactory.createEventEmitter('device');
@@ -208,6 +209,8 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
       isSuc = true;
       this.isWorking = true;
       deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, this.device);
+      // an accepted Easy start is an attributed run; discovery confirms its end (maintenance usage)
+      beginMaintenanceRun(this.device);
     } catch (error) {
       this.emit('ERROR', { detail: { error } });
       isSuc = false;

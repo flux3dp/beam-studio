@@ -11,12 +11,9 @@ import useI18n from '@core/helpers/useI18n';
 
 import { useMaintenanceStore } from '../useMaintenanceStore';
 import type { Selection } from '../utils';
-import { modelLabel } from '../utils';
+import { isBareModelKey, keySuffix, MODEL_KEY_PREFIX, modelLabel } from '../utils';
 
 import styles from './MachineSelect.module.scss';
-
-/** Machine keys built for models that have a schedule but no connected/known device. */
-const MODEL_PREFIX = 'model:';
 
 /**
  * Models offerable as bare (unowned) entries. `workareaOptions` is already region/platform
@@ -46,13 +43,13 @@ const MachineSelect = (): React.JSX.Element => {
     }));
     const connectedKeys = new Set(connected.map((selection) => selection.key));
     const known: Selection[] = Object.values(records ?? {})
-      .filter((record) => !record.machineKey.startsWith(MODEL_PREFIX) && !connectedKeys.has(record.machineKey))
+      .filter((record) => !isBareModelKey(record.machineKey) && !connectedKeys.has(record.machineKey))
       .map((record) => ({ key: record.machineKey, model: record.model, nickname: record.nickname }));
     const mineDevices = [...connected, ...known];
     const coveredModels = new Set(mineDevices.map((selection) => selection.model));
     const models: Selection[] = modelsWithSchedule
       .filter((model) => !coveredModels.has(model) && availableModels.has(model))
-      .map((model) => ({ key: `${MODEL_PREFIX}${model}`, model }));
+      .map((model) => ({ key: `${MODEL_KEY_PREFIX}${model}`, model }));
 
     return { mineDevices, otherModels: models };
   }, [devices, records]);
@@ -78,8 +75,17 @@ const MachineSelect = (): React.JSX.Element => {
   }, [selection, setSelection]);
 
   const machineOptions = useMemo(() => {
+    const nicknameCounts = new Map<string, number>();
+
+    mineDevices.forEach(({ nickname }) => {
+      if (nickname) nicknameCounts.set(nickname, (nicknameCounts.get(nickname) ?? 0) + 1);
+    });
+
+    // two machines named alike are told apart by their serial or UUID suffix, never merged
+    const nameOf = (item: Selection) =>
+      (nicknameCounts.get(item.nickname!) ?? 0) > 1 ? `${item.nickname} (${keySuffix(item.key)})` : item.nickname;
     const toOption = (item: Selection) => ({
-      label: item.nickname ? `${item.nickname} — ${modelLabel(item.model)}` : modelLabel(item.model),
+      label: item.nickname ? `${nameOf(item)} — ${modelLabel(item.model)}` : modelLabel(item.model),
       value: item.key,
     });
 
