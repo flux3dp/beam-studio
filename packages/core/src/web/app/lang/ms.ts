@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Pratonton Laluan menunjukkan laluan tugas dan anggaran masa.',
       skip: 'Langkau lawatan',
       skipped: 'Lawatan dilangkau. Mulakan semula dari %(help)s > %(tour)s.',
-      start_work: 'Sediakan Tugas',
+      start_work: 'Mulakan Kerja',
     },
     newUser: {
       add_new_layer: 'Tambah Lapisan Baru',

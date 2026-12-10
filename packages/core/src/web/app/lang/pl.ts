@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Podgląd ścieżki pokazuje ścieżkę zadania i szacowany czas.',
       skip: 'Pomiń przewodnik',
       skipped: 'Pominięto przewodnik. Możesz uruchomić go ponownie, wybierając „%(help)s” > „%(tour)s”.',
-      start_work: 'Przygotuj zadanie',
+      start_work: 'Zacząć pracę',
     },
     newUser: {
       add_new_layer: 'Dodaj nową warstwę',

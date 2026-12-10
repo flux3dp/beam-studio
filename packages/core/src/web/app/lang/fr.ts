@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'L’Aperçu du chemin affiche le trajet de la tâche et le temps estimé.',
       skip: 'Passer la visite',
       skipped: 'Visite ignorée. Relancez-la depuis %(help)s > %(tour)s.',
-      start_work: 'Préparer la tâche',
+      start_work: 'Commencer le travail',
     },
     newUser: {
       add_new_layer: 'Ajouter un nouveau calque',

@@ -3859,7 +3859,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       preview_job: 'Previsualització del camí mostra el camí de la tasca i el temps estimat.',
       skip: 'Omet el recorregut',
       skipped: "S'ha omès el recorregut. El pots tornar a iniciar des de %(help)s > %(tour)s.",
-      start_work: 'Prepara la tasca',
+      start_work: 'Començar treball',
     },
     newUser: {
       add_new_layer: 'Afegir una nova capa',

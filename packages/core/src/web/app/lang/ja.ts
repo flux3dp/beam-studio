@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'パスプレビューでは、ジョブのパスと予想時間を確認できます。',
       skip: 'ツアーをスキップ',
       skipped: 'ツアーをスキップしました。「%(help)s」>「%(tour)s」から再開できます。',
-      start_work: 'ジョブを準備',
+      start_work: '作業開始',
     },
     newUser: {
       add_new_layer: '新しいレイヤーを追加する',

@@ -3569,7 +3569,7 @@ const lang: ILang = {
       polygon_draw: '從中心向外拖曳。拖曳時按 + 或 − 調整邊數，按住 Shift 固定角度。',
       polygon_draw_touch: '從中心向外拖曳，畫出多邊形。',
     },
-    job_disabled_in_mode: '請先離開%s，再準備工作檔。',
+    job_disabled_in_mode: '請先離開%s，再開始工作。',
     machine_menu_tooltip: '目前機器：%s（開啟機器選單）',
     machine_offline_hint: '找不到這台機器，請點此重新選擇。',
     menu: {
@@ -3860,7 +3860,7 @@ const lang: ILang = {
       preview_job: '「工作預覽」會顯示加工路徑和預估時間。',
       skip: '跳過介面導覽',
       skipped: '已跳過介面導覽。您可以從「%(help)s」>「%(tour)s」重新開始。',
-      start_work: '準備工作',
+      start_work: '開始工作',
     },
     newUser: {
       add_new_layer: '新增圖層',

@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Stiforhåndsvisning viser jobbens bane og estimert tid.',
       skip: 'Hopp over omvisningen',
       skipped: 'Omvisningen er hoppet over. Start den på nytt fra %(help)s > %(tour)s.',
-      start_work: 'Klargjør jobb',
+      start_work: 'Start arbeid',
     },
     newUser: {
       add_new_layer: 'Legg til et nytt lag',

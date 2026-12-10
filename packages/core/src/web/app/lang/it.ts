@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Anteprima percorso mostra il percorso del lavoro e il tempo stimato.',
       skip: 'Salta il tour',
       skipped: 'Tour saltato. Puoi riavviarlo da %(help)s > %(tour)s.',
-      start_work: 'Prepara lavoro',
+      start_work: 'Inizia il lavoro',
     },
     newUser: {
       add_new_layer: 'Aggiungi nuovo livello',

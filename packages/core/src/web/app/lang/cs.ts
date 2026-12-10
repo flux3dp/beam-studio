@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Náhled cesty zobrazuje dráhu úlohy a odhadovaný čas.',
       skip: 'Přeskočit prohlídku',
       skipped: 'Prohlídka přeskočena. Znovu ji spustíte přes „%(help)s“ > „%(tour)s“.',
-      start_work: 'Připravit úlohu',
+      start_work: 'Zahájit práci',
     },
     newUser: {
       add_new_layer: 'Přidat novou vrstvu',

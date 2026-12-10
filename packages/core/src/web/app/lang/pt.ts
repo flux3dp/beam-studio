@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'A Pré-visualização do caminho mostra o caminho do trabalho e o tempo estimado.',
       skip: 'Pular tour',
       skipped: 'Você pulou o tour. Reinicie-o em %(help)s > %(tour)s.',
-      start_work: 'Preparar trabalho',
+      start_work: 'Começar o trabalho',
     },
     newUser: {
       add_new_layer: 'Adicionar uma nova camada',

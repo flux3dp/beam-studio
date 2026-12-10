@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Xem trước đường dẫn hiển thị đường đi của công việc và thời gian ước tính.',
       skip: 'Bỏ qua giới thiệu',
       skipped: 'Đã bỏ qua phần giới thiệu. Bạn có thể bắt đầu lại từ %(help)s > %(tour)s.',
-      start_work: 'Chuẩn bị công việc',
+      start_work: 'Bắt đầu công việc',
     },
     newUser: {
       add_new_layer: 'Thêm lớp mới',

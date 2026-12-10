@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Die Pfadvorschau zeigt den Auftragspfad und die geschätzte Zeit.',
       skip: 'Tour überspringen',
       skipped: 'Tour übersprungen. Sie können sie unter %(help)s > %(tour)s neu starten.',
-      start_work: 'Auftrag vorbereiten',
+      start_work: 'Arbeit beginnen',
     },
     newUser: {
       add_new_layer: 'Fügen Sie eine neue Ebene hinzu',

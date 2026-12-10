@@ -3858,7 +3858,7 @@ const lang: ILang = {
       preview_job: 'Vista previa del trazado muestra la trayectoria del trabajo y el tiempo estimado.',
       skip: 'Omitir recorrido',
       skipped: 'Recorrido omitido. Puede reiniciarlo desde %(help)s > %(tour)s.',
-      start_work: 'Preparar trabajo',
+      start_work: 'Comenzar trabajo',
     },
     newUser: {
       add_new_layer: 'Añadir una nueva capa',

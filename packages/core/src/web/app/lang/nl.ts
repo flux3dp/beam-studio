@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Padvoorbeeld toont het pad en de geschatte tijd van de taak.',
       skip: 'Rondleiding overslaan',
       skipped: 'Rondleiding overgeslagen. Start deze opnieuw via %(help)s > %(tour)s.',
-      start_work: 'Taak voorbereiden',
+      start_work: 'Begin met werken',
     },
     newUser: {
       add_new_layer: 'Voeg een nieuwe laag toe',

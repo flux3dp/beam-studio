@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: '경로 미리보기에서 작업 경로와 예상 시간을 확인할 수 있습니다.',
       skip: '둘러보기 건너뛰기',
       skipped: '둘러보기를 건너뛰었습니다. %(help)s > %(tour)s에서 다시 시작할 수 있습니다.',
-      start_work: '작업 준비',
+      start_work: '작업 시작',
     },
     newUser: {
       add_new_layer: '새 레이어 추가',

@@ -3859,7 +3859,7 @@ const lang: ILang = {
       preview_job: 'Polun esikatselu näyttää työn polun ja arvioidun ajan.',
       skip: 'Ohita esittely',
       skipped: 'Esittely ohitettu. Käynnistä se uudelleen kohdasta %(help)s > %(tour)s.',
-      start_work: 'Valmistele työ',
+      start_work: 'Aloita työ',
     },
     newUser: {
       add_new_layer: 'Lisää uusi taso',
