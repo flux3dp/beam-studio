@@ -155,7 +155,7 @@ const SettingsModal = ({
       onCancel={handleCancel}
       open
       scrollableContent
-      title={lang.settings.caption}
+      title={lang.topbar.menu.preferences}
       width={860}
       wrapClassName={styles['modal-wrap']}
     >

@@ -15,8 +15,9 @@ jest.mock('@core/app/lang', () => ({ supportedLangs: { en: 'English' } }));
 const mockUseIsMobile = jest.fn();
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockUseIsMobile() }));
-jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer }: any) => (
+jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, title }: any) => (
   <div>
+    <div data-testid="modal-title">{title}</div>
     {children}
     {footer}
   </div>
@@ -34,11 +35,12 @@ jest.mock('@core/helpers/auto-save-helper', () => ({
 const mockLang = {
   settings: {
     cancel: 'Cancel',
-    caption: 'Preferences',
+    caption: 'Settings',
     confirm_reset: 'Reset Beam Studio?\nThis clears everything.\nThis cannot be undone.',
     done: 'Apply',
     reset_now: 'Reset Beam Studio',
   },
+  topbar: { menu: { preferences: 'Preferences' } },
 };
 
 jest.mock('@core/helpers/i18n', () => ({
@@ -48,6 +50,8 @@ jest.mock('@core/helpers/i18n', () => ({
   },
   setActiveLang: jest.fn(),
 }));
+
+jest.mock('@core/helpers/useI18n', () => () => mockLang);
 
 const mockClearAllExceptIP = jest.fn();
 
@@ -65,6 +69,7 @@ jest.mock('./mobile/MobileSettingsModal', () => ({ onReset }: any) => (
   </button>
 ));
 jest.mock('./SettingsContent', () => () => <div>mock-content</div>);
+jest.mock('./mobile/MobileCategoryTabs', () => () => <div>mock-mobile-tabs</div>);
 
 import SettingsModal from './SettingsModal';
 
@@ -114,5 +119,38 @@ describe('test SettingsModal reset', () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(mockApplyDefaultConfig).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('test SettingsModal title', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('desktop and web use the name of the menu item that opens it', () => {
+    mockUseIsMobile.mockReturnValue(false);
+
+    const { getByTestId } = render(<SettingsModal onClose={jest.fn()} />);
+
+    expect(getByTestId('modal-title')).toHaveTextContent('Preferences');
+  });
+
+  test('mobile keeps the name of the tab that opens it', () => {
+    const { default: MobileSettingsPanel } = jest.requireActual('./mobile/MobileSettingsModal');
+    const { getByTestId } = render(
+      <MobileSettingsPanel
+        categoryConfigs={[]}
+        commonProps={{}}
+        currentCategoryConfig={undefined}
+        isAllValid
+        onApply={jest.fn()}
+        onCancel={jest.fn()}
+        onReset={jest.fn()}
+        selectedCategory="general"
+        setSelectedCategory={jest.fn()}
+      />,
+    );
+
+    expect(getByTestId('modal-title')).toHaveTextContent('Settings');
   });
 });
