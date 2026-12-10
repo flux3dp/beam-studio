@@ -70,7 +70,9 @@ describe('test importSymbolSources', () => {
 
     zip.file('readme.txt', 'ignored');
 
-    const count = await importSymbolSources([{ data: await zip.generateAsync({ type: 'arraybuffer' }), name: 'z.zip' }]);
+    const count = await importSymbolSources([
+      { data: await zip.generateAsync({ type: 'arraybuffer' }), name: 'z.zip' },
+    ]);
 
     expect(count).toBe(0);
     expect(mockPut).not.toHaveBeenCalled();

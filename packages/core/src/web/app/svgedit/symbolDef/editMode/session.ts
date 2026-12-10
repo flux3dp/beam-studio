@@ -15,7 +15,6 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { SymbolAttr } from '../constants';

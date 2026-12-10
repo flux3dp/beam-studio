@@ -69,9 +69,10 @@ export const replaceReferences = (elem: Element, idMap: Map<string, string>): vo
     if (!newId) return;
 
     const value = node.getAttribute(name)!;
-    const replaced = HREF_ATTRS.includes(name) || ID_ATTRS.includes(name)
-      ? value.replace(id, newId)
-      : value.replaceAll(`#${id}`, `#${newId}`);
+    const replaced =
+      HREF_ATTRS.includes(name) || ID_ATTRS.includes(name)
+        ? value.replace(id, newId)
+        : value.replaceAll(`#${id}`, `#${newId}`);
 
     if (name === 'xlink:href') node.setAttributeNS(NS.XLINK, name, replaced);
     else node.setAttribute(name, replaced);
@@ -308,7 +309,6 @@ export const parseSymbolFile = (text: string): null | ParsedSymbolFile => {
     workarea: root.getAttribute(WORKAREA_ATTR),
   };
 };
-
 
 /** `content` with the definition renamed to `name` */
 export const renameSymbolFile = (content: string, name: string): string => {

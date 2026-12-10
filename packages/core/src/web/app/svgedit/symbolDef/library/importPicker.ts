@@ -54,7 +54,12 @@ const fromFiles = async (files: File[]): Promise<ImportSource[]> =>
 
 const readEntry = async (entry: FileSystemEntry): Promise<File[]> => {
   if (entry.isFile) {
-    return new Promise((resolve) => (entry as FileSystemFileEntry).file((file) => resolve([file]), () => resolve([])));
+    return new Promise((resolve) =>
+      (entry as FileSystemFileEntry).file(
+        (file) => resolve([file]),
+        () => resolve([]),
+      ),
+    );
   }
 
   const reader = (entry as FileSystemDirectoryEntry).createReader();
@@ -77,9 +82,7 @@ export const importDroppedSymbols = async (dataTransfer: DataTransfer): Promise<
   const entries = Array.from(dataTransfer.items)
     .map((item) => item.webkitGetAsEntry?.())
     .filter(Boolean) as FileSystemEntry[];
-  const files = entries.length
-    ? (await Promise.all(entries.map(readEntry))).flat()
-    : Array.from(dataTransfer.files);
+  const files = entries.length ? (await Promise.all(entries.map(readEntry))).flat() : Array.from(dataTransfer.files);
 
   return importSymbolSources(await fromFiles(files));
 };
