@@ -1,9 +1,10 @@
+import { dpmm } from '@core/app/actions/beambox/constant';
 import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-background-drawer';
 import workareaManager from '@core/app/svgedit/workarea';
 import getOpenCV from '@core/helpers/api/open-cv';
 
 import type { MarkType } from '../../constants';
-import { markRadiusPx } from '../../constants';
+import { markRadiusPx, TAG_SIZE_MM } from '../../constants';
 import type { Point, RigidTransform } from '../rigidTransform';
 import { applyRigidTransform, exceedsTolerance, fitRigidTransform, getMatchTolerance } from '../rigidTransform';
 
@@ -30,7 +31,7 @@ export interface DetectedMark extends Point {
  */
 export const detectMarkPoints = async (blob: Blob, ratio: number, markType: MarkType): Promise<DetectedMark[]> => {
   if (markType === 'aruco') {
-    const { tags } = await getOpenCV().detectTags(blob);
+    const { tags } = await getOpenCV().detectTags(blob, { tag_size: TAG_SIZE_MM * dpmm * ratio });
 
     return (
       tags

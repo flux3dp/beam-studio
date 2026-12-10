@@ -162,11 +162,17 @@ class OpenCVWebSocket extends EventEmitter {
   /**
    * Detect printed ArUco tags (DICT_4X4_50, dark on bright). Every tag found is returned, a repeated id
    * included; corners are in image pixel coordinates, clockwise from the tag's own top-left.
+   * @param params.tag_size width of a tag in image px: sizes the detector's threshold windows, whose defaults
+   * miss a tag seen up close
    */
-  async detectTags(imgBlob: Blob): Promise<{ tags: Array<{ corners: Array<[number, number]>; id: number }> }> {
+  async detectTags(
+    imgBlob: Blob,
+    params: { tag_size?: number } = {},
+  ): Promise<{ tags: Array<{ corners: Array<[number, number]>; id: number }> }> {
     const { tags } = await this.uploadCommand<{ tags?: Array<{ corners: Array<[number, number]>; id: number }> }>(
       'detect_tags',
       imgBlob,
+      params,
     );
 
     return { tags: tags ?? [] };
