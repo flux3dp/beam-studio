@@ -964,7 +964,7 @@ const lang: ILang = {
         no_element: 'There is no element to arrange.',
         rotations: 'Possible Rotation',
         spacing: 'Spacing',
-        start_nest: 'Arrange',
+        start_nest: 'Start',
         stop_nest: 'Stop',
       },
       _offset: {
@@ -987,7 +987,7 @@ const lang: ILang = {
       confirm: 'Confirm',
       dx: 'X',
       dy: 'Y',
-      grid_array: 'Create Grid Array',
+      grid_array: 'Array',
       nest: 'Smart Nest',
       offset: 'Offset',
       rows: 'Rows',

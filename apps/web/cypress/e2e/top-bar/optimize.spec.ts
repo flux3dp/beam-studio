@@ -9,7 +9,7 @@ it('arrangement', () => {
   cy.showPanel('objects');
   cy.contains('Smart Nest').click();
   // Fixme: svgNest will failed in e2e
-  cy.contains('Arrange');
+  cy.contains('button', 'Start');
   // cy.get('div[class*="src-web-app-components-beambox-SvgNestButtons-module__container"] > button.ant-btn-primary').click();
   // cy.wait(10000);
   // cy.get('div[class*="src-web-app-components-beambox-SvgNestButtons-module__container"] > button.ant-btn-primary').should('have.text', 'Stop');
