@@ -30,6 +30,7 @@ export interface ILang {
     caption: string;
     close: string;
     confirm: string;
+    disconnect: string;
     dont_save: string;
     dont_show_again: string;
     duplicated_preset_name: string;
@@ -2970,7 +2971,11 @@ export interface ILang {
       caption: string;
       message: string;
     };
+    device_in_use_by_connection: string;
+    device_in_use_by_preview: string;
     device_is_used: string;
+    device_job_in_progress: string;
+    device_job_in_progress_percent: string;
     device_not_found: {
       caption: string;
       message: string;
