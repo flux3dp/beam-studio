@@ -92,6 +92,16 @@ export interface ILang {
         generation_failed: string;
         import_failed: string;
         insufficient_credits: string;
+        insufficient_credits_detail: string;
+        invalid_parameters: string;
+        invalid_request: string;
+        no_result: string;
+        not_found: string;
+        server_busy: string;
+        timed_out: string;
+        too_many_requests: string;
+        unauthorized: string;
+        unknown: string;
       };
       form: {
         count: string;
@@ -110,6 +120,7 @@ export interface ILang {
         detail: string;
         empty_description: string;
         error_message: string;
+        login_required: string;
         not_generated: string;
         recreate: string;
         status_failed: string;

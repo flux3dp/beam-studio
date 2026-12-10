@@ -4,6 +4,7 @@ import type { AiImageGenerationData } from '@core/helpers/api/ai-image';
 import { getAiImageHistory } from '@core/helpers/api/ai-image';
 import type { Style } from '@core/helpers/api/ai-image-config';
 import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
+import i18n from '@core/helpers/i18n';
 import type { IUser } from '@core/interfaces/IUser';
 
 import { LASER_FRIENDLY_VALUE } from './constants';
@@ -124,7 +125,8 @@ export const useAiGenerateStore = create<Actions & State>((set, get) => ({
     get().toggleHistory();
   },
   loadHistory: async () => {
-    if (get().historyLoading) return;
+    // History belongs to an account: signed out, the panel asks to sign in instead
+    if (get().historyLoading || !get().user) return;
 
     set({ historyError: null, historyLoading: true, historyOffset: 0 });
 
@@ -137,7 +139,10 @@ export const useAiGenerateStore = create<Actions & State>((set, get) => ({
         set({ historyItems: res.data, historyLoading: false, historyOffset: res.data.length });
       }
     } catch (err) {
-      set({ historyError: err instanceof Error ? err.message : 'History load failed', historyLoading: false });
+      set({
+        historyError: err instanceof Error ? err.message : i18n.lang.beambox.ai_generate.history.error_message,
+        historyLoading: false,
+      });
     }
   },
   markStyleInitialized: () => set({ hasInitializedStyle: true }),
@@ -154,7 +159,14 @@ export const useAiGenerateStore = create<Actions & State>((set, get) => ({
 
       return { inputFields, styleId };
     }),
-  setUser: (user) => set({ user }),
+  setUser: (user) => {
+    const { showHistory, user: prevUser } = get();
+
+    set({ user });
+
+    // Signing in while the history panel is open shows that account's history right away
+    if (user && !prevUser && showHistory) get().loadHistory();
+  },
   toggleHistory: () => {
     const { historyLoading, scrollTrigger, showHistory } = get();
 
@@ -177,5 +189,5 @@ export const useAiGenerateStore = create<Actions & State>((set, get) => ({
 
 // Setup global user event listener (runs once when module loads)
 fluxIDEvents.on('update-user', (user: IUser | null) => {
-  useAiGenerateStore.setState({ user });
+  useAiGenerateStore.getState().setUser(user);
 });
