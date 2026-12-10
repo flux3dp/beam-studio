@@ -1828,6 +1828,7 @@ const lang: ILang = {
       tutorial1: '1. ไปที่หน้าจอสัมผัส > คลิก "เครือข่าย" > "เชื่อมต่อ WiFi"',
       tutorial1_ador: '1. ไปที่หน้าจอสัมผัส > คลิก "MACHINE" > คลิก "Network" > "Connect to WiFi"',
       tutorial2: '2. เลือกและเชื่อมต่อ Wi-Fi ที่ต้องการ',
+      tutorial3: `3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.`,
       what_if_1: 'ถ้าฉันไม่เห็น Wi-Fi ของฉันล่ะ?',
       what_if_1_content: '1. โหมดการเข้ารหัส Wi-Fi ควรเป็น WPA2 หรือไม่มีรหัสผ่าน\n2. โหมดการเข้ารหัสสามารถตั้งค่าได้ในหน้าจอการตั้งค่าเราเตอร์ Wi-Fi หากเราเตอร์ไม่รองรับ WPA2 และต้องการความช่วยเหลือในการเลือกเราเตอร์ที่เหมาะสม โปรดติดต่อฝ่ายสนับสนุน\n3. ช่องสัญญาณ Wi-Fi ควรเป็น 2.4Ghz (5Ghz ไม่รองรับ)',
       what_if_2: 'ถ้าฉันไม่เห็น Wi-Fi?',

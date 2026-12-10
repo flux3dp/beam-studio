@@ -1828,6 +1828,7 @@ const lang: ILang = {
       tutorial1: '1. Gå till pekskärmen > Klicka på "Nätverk" > "Anslut till WiFi".',
       tutorial1_ador: '1. Gå till pekskärmen > Klicka på "MASKIN" > Klicka på "Nätverk" > "Anslut till WiFi".',
       tutorial2: '2. Välj och anslut till ditt föredragna Wi-Fi.',
+      tutorial3: `3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.`,
       what_if_1: 'Vad gör jag om jag inte ser mitt Wi-Fi?',
       what_if_1_content: '1. Wi-Fi-krypteringen bör vara WPA2 eller inget lösenord.\n2. Krypteringsläget kan ställas in i Wi-Fi-routerns administrationsgränssnitt. Om routern inte stöder WPA2 och du behöver hjälp med att välja rätt router, kontakta FLUX-supporten.\n3. Wi-Fi-kanalen bör vara 2,4 GHz (5 GHz stöds inte).',
       what_if_2: 'Vad händer om jag inte ser något Wi-Fi?',

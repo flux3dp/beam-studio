@@ -1828,6 +1828,7 @@ const lang: ILang = {
       tutorial1: '1. Đi đến Bảng điều khiển cảm ứng > Nhấp vào "Mạng" > "Kết nối với WiFi".',
       tutorial1_ador: '1. Đi đến Bảng điều khiển cảm ứng > Nhấp vào "MÁY" > Nhấp vào "Mạng" > "Kết nối với WiFi".',
       tutorial2: '2. Chọn và kết nối Wi-Fi ưa thích của bạn.',
+      tutorial3: `3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.`,
       what_if_1: 'Nếu tôi không thấy Wi-Fi của mình thì sao?',
       what_if_1_content: '1. Chế độ mã hóa Wi-Fi nên là WPA2 hoặc không có mật khẩu.\n2. Chế độ mã hóa có thể được đặt trong giao diện quản trị bộ định tuyến Wi-Fi. Nếu bộ định tuyến không hỗ trợ WPA2 và bạn cần trợ giúp để chọn đúng bộ định tuyến, vui lòng liên hệ với bộ phận hỗ trợ FLUX.\n3. Kênh Wi-Fi nên là 2.4Ghz (5Ghz không được hỗ trợ).',
       what_if_2: 'Nếu tôi không thấy bất kỳ Wi-Fi nào thì sao?',

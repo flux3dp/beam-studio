@@ -1791,6 +1791,7 @@ export interface ILang {
       tutorial1: string;
       tutorial1_ador: string;
       tutorial2: string;
+      tutorial3: string;
       what_if_1: string;
       what_if_1_content: string;
       what_if_2: string;

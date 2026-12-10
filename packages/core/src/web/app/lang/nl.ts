@@ -1828,6 +1828,7 @@ const lang: ILang = {
       tutorial1: '1. Ga naar het aanraakscherm > Tik op "Netwerk" > "Verbind met WiFi".',
       tutorial1_ador: '1. Ga naar het aanraakscherm > Tik op "MACHINE" > Tik op "Netwerk" > "Verbind met WiFi".',
       tutorial2: '2. Selecteer en verbind met uw voorkeurs Wi-Fi.',
+      tutorial3: `3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.`,
       what_if_1: 'Wat als ik mijn Wi-Fi niet zie?',
       what_if_1_content: '1. De Wi-Fi-encryptiemodus moet WPA2 zijn of geen wachtwoord hebben.\n2. De encryptiemodus kan worden ingesteld in de Wi-Fi-routerbeheerinterface. Als de router WPA2 niet ondersteunt en u hulp nodig heeft bij het uitkiezen van de juiste router, neem dan contact op met FLUX-ondersteuning.\n3. Het Wi-Fi-kanaal moet 2.4Ghz zijn (5Ghz wordt niet ondersteund).',
       what_if_2: 'Wat als ik helemaal geen Wi-Fi zie?',

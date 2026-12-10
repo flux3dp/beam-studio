@@ -65,6 +65,20 @@ describe('test ConnectWiFi', () => {
       expect(getByText(i18n.lang.initialize.connect_wifi.tutorial1_ador)).toBeInTheDocument();
     });
 
+    test('should tell the user to note the Wi-Fi IP for every model', () => {
+      const { container, getByText, rerender } = render(<ConnectWifi />);
+      const { connect_wifi } = i18n.lang.initialize;
+
+      expect(container.querySelector('.tutorial')?.children).toHaveLength(3);
+      expect(getByText(connect_wifi.tutorial3)).toBeInTheDocument();
+
+      mockUseSearchParams.mockReturnValueOnce([new URLSearchParams('model=fbm2'), mockSetSearchParams]);
+      rerender(<ConnectWifi />);
+      expect(getByText(connect_wifi.tutorial1)).toBeInTheDocument();
+      expect(getByText(connect_wifi.tutorial3)).toBeInTheDocument();
+      expect(container.querySelector('.tutorial')?.children).toHaveLength(3);
+    });
+
     test('should render nx-specific image', () => {
       mockUseSearchParams.mockReturnValueOnce([new URLSearchParams('model=fbb2'), mockSetSearchParams]);
 

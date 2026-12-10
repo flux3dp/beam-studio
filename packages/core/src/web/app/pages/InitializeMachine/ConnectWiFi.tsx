@@ -65,6 +65,7 @@ const ConnectWiFi = (): React.JSX.Element => {
         <div className={classNames(styles.contents, styles.tutorial)}>
           <div>{isAdor ? lang.connect_wifi.tutorial1_ador : lang.connect_wifi.tutorial1}</div>
           <div>{lang.connect_wifi.tutorial2}</div>
+          <div>{lang.connect_wifi.tutorial3}</div>
         </div>
         <div className={styles.troubleshooting}>{lang.troubleshooting}</div>
         <div onKeyDown={openCollapseWithSpace}>

@@ -1828,6 +1828,7 @@ const lang: ILang = {
       tutorial1: '1. On the machine\'s touch panel, tap "Network" > "Connect to Wi-Fi".',
       tutorial1_ador: '1. On the machine\'s touch panel, tap "MACHINE" > "Network" > "Connect to Wi-Fi".',
       tutorial2: '2. Select and connect your preferred Wi-Fi.',
+      tutorial3: `3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.`,
       what_if_1: "What if I don't see my Wi-Fi?",
       what_if_1_content: '1. The Wi-Fi encryption mode should be WPA2 or no password.\n2. The encryption mode can be set in the Wi-Fi router administration interface. If the router doesn’t support WPA2 and you need help picking out the right router, please contact FLUX Support.\n3. Use a 2.4 GHz network. 5 GHz is not supported.',
       what_if_2: "What if I don't see any Wi-Fi?",

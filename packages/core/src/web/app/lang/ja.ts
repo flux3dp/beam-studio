@@ -1828,6 +1828,7 @@ const lang: ILang = {
       tutorial1: '1. タッチパネル > [インターネット]> [WiFi 設定] をクリックしてください。',
       tutorial1_ador: '1. タッチパネル > [マシン] > [インターネット]> [WiFi 設定] をクリックしてください。',
       tutorial2: '2. 使用したい Wi-Fi を選択して接続します。',
+      tutorial3: `3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.`,
       what_if_1: '接続したい Wi-Fi が見えません',
       what_if_1_content: '1. Wi-Fi 暗号化モードは WPA2 またはパスワードなしである必要があります。\n2. 暗号化モードは、 Wi-Fi ルーターの管理インターフェイスで設定できます。ルーターが WPA2 をサポートしておらず、適切なルーターの選択についてサポートが必要な場合は、 FLUX サポートにお問い合わせください。\n3. Wi-Fi チャネルは 2.4Ghz である必要があります（ 5Ghz はサポートされていません）。',
       what_if_2: 'Wi-Fi が見えません',

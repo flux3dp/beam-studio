@@ -1828,6 +1828,7 @@ const lang: ILang = {
       tutorial1: '1. 在機器的觸控面板點選「Network」（網路）>「Connect to Wi-Fi」（連接 Wi-Fi）。',
       tutorial1_ador: '1. 在機器的觸控面板點選「MACHINE」（機器）>「Network」（網路）>「Connect to Wi-Fi」（連接 Wi-Fi）。',
       tutorial2: '2. 選擇並連接您想使用的 Wi-Fi。',
+      tutorial3: '3. 回到「Network」（網路）畫面，記下 Wi-Fi 的 IP 位址。下一步若找不到機器，就輸入這個位址。',
       what_if_1: '機器找不到我想使用的 Wi-Fi',
       what_if_1_content: '1. Wi-Fi 加密方式需為 WPA2 或無密碼。\n2. 加密方式可由 Wi-Fi 路由器設定，如果路由器不支援 WPA2，可聯絡 FLUX 客服購買，如果不確定路由器是否支援，可以將型號傳給客服詢問。\n3. 請使用 2.4 GHz 網路，不支援 5 GHz。',
       what_if_2: '機器找不到任何 Wi-Fi',
