@@ -379,6 +379,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
           {lang._nest.spacing}
         </label>
         <UnitInput
+          addonAfter={isInch ? 'in' : 'mm'}
           aria-describedby={isSpacingValid ? undefined : spacingErrorId}
           aria-invalid={isSpacingValid ? undefined : true}
           autoFocus
@@ -393,7 +394,6 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
           status={isSpacingValid ? undefined : 'error'}
           step={isInch ? 2.54 : 1}
           type="number"
-          unit={isInch ? 'in' : 'mm'}
           value={spacing ?? undefined}
         />
       </div>

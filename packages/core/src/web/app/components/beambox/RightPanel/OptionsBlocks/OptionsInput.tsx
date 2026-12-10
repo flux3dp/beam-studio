@@ -10,17 +10,16 @@ import UnitInput from '@core/app/widgets/UnitInput';
 import styles from './OptionsInput.module.scss';
 
 interface OptionsInputProps extends UnitInputProps {
-  height?: number;
   width?: number;
 }
 
 const OptionsInput = (props: OptionsInputProps): React.ReactNode => {
-  const { className: propClassName, height = 25, theme: propTheme, width = 40, ...inputProps } = props;
+  const { className: propClassName, theme: propTheme, width = 40, ...inputProps } = props;
   const theme: ThemeConfig = {
     components: {
       InputNumber: {
         activeShadow: 'none',
-        controlWidth: width,
+        controlWidth: 0,
       },
     },
     token: {
@@ -35,13 +34,15 @@ const OptionsInput = (props: OptionsInputProps): React.ReactNode => {
 
   return (
     <ConfigProvider theme={theme}>
-      <UnitInput
-        className={classNames(styles.input, propClassName)}
-        controls={false}
-        style={{ '--height': `${height}px` } as React.CSSProperties}
-        underline
-        {...inputProps}
-      />
+      <div style={{ width }}>
+        <UnitInput
+          className={classNames(styles.input, propClassName)}
+          containerClassName={styles.field}
+          controls={false}
+          underline
+          {...inputProps}
+        />
+      </div>
     </ConfigProvider>
   );
 };

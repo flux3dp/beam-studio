@@ -1,5 +1,5 @@
 @use '../_mixins.scss' as mixins;
 
 div.rounded-corner {
-  @include mixins.icon-input();
+  @include mixins.icon-input(28px);
 }

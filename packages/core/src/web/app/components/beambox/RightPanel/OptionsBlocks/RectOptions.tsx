@@ -79,7 +79,7 @@ function RectOptions({ elem, roundedCorner }: Props): React.JSX.Element {
           precision={2}
           unit={isInch ? 'in' : 'mm'}
           value={rx / Constant.dpmm || 0}
-          width={66}
+          width={88}
         />
       </div>
     );

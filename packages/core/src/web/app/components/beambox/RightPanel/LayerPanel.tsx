@@ -31,6 +31,7 @@ import DragImage from './DragImage';
 import LayerContextMenu from './LayerPanel/LayerContextMenu';
 import LayerList from './LayerPanel/LayerList';
 import styles from './LayerPanel.module.scss';
+import MobileToolStrip from './MobileToolStrip';
 import ObjectPanelItem from './ObjectPanelItem';
 import SelLayerBlock from './SelLayerBlock';
 
@@ -650,10 +651,10 @@ class LayerPanel extends React.PureComponent<Props, State> {
               <ObjectPanelItem.Mask />
               {this.renderLayerPanel()}
             </FloatingPanel>
-            <div className={styles['layer-bottom-bar']}>
+            <MobileToolStrip className={styles['layer-bottom-bar']}>
               <ConfigPanel UIType="panel-item" />
               <LayerContextMenu renameLayer={this.renameLayer} selectOnlyLayer={this.selectOnlyLayer} />
-            </div>
+            </MobileToolStrip>
           </>
         ) : (
           <>

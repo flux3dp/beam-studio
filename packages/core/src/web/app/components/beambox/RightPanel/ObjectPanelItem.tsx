@@ -16,6 +16,7 @@ import styles from './ObjectPanelItem.module.scss';
 interface Props {
   /** Makes the item a keyboard-operable button with this name (when the visible label is shortened) */
   ariaLabel?: string;
+  ariaPressed?: boolean;
   autoClose?: boolean;
   content: React.JSX.Element;
   disabled?: boolean;
@@ -28,6 +29,7 @@ interface Props {
 
 const ObjectPanelItem = ({
   ariaLabel,
+  ariaPressed,
   autoClose = true,
   content,
   disabled,
@@ -55,6 +57,7 @@ const ObjectPanelItem = ({
 
   return (
     <div
+      aria-pressed={ariaPressed}
       className={classNames(styles['object-panel-item'], {
         [styles.active]: isActive || activeKey === id,
       })}

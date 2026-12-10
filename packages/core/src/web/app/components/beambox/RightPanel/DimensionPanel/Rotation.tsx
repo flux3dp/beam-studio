@@ -87,6 +87,7 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
         allowExpression
         aria-label={i18n.beambox.right_panel.object_panel.dimension.rotation}
         className={styles.input}
+        containerClassName={styles.field}
         controls={false}
         fireOnChange
         id="rotate"

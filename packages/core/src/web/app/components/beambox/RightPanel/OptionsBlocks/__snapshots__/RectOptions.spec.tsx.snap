@@ -38,26 +38,30 @@ exports[`should render correctly on change should work 1`] = `
         <svgr-url />
       </div>
       <div
-        class="input"
+        style="width: 88px;"
       >
-        UnitInput: 
-        rounded-corner
-        <p>
-          precision: 
-          2
-        </p>
-        <p>
-          underline
-        </p>
-        <p>
-          unit: 
-          mm
-        </p>
-        <input
-          id="rounded-corner"
-          min="0"
-          value="0"
-        />
+        <div
+          class="input"
+        >
+          UnitInput: 
+          rounded-corner
+          <p>
+            precision: 
+            2
+          </p>
+          <p>
+            underline
+          </p>
+          <p>
+            unit: 
+            mm
+          </p>
+          <input
+            id="rounded-corner"
+            min="0"
+            value="0"
+          />
+        </div>
       </div>
     </div>
   </div>

@@ -271,8 +271,8 @@ describe('ArrayModal', () => {
       setValue(container, 'column', '5');
       setValue(container, 'dx', '80');
 
-      expect(getByText('Part of the array is outside the work area.')).toBeInTheDocument();
-      expect(getByText(/^Total size/)).toHaveClass('error');
+      expect(getByText('Part of the array is outside the work area.')).toHaveClass('error');
+      expect(getByText(/^Total size/)).not.toHaveClass('error');
       expect(getConfirmButton(getByText)).not.toBeDisabled();
     });
 

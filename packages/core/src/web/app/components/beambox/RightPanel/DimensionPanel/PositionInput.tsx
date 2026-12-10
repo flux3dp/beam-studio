@@ -130,6 +130,7 @@ const PositionInput = ({ onChange, type, value }: Props): React.JSX.Element => {
         allowExpression
         aria-label={lang[type]}
         className={styles.input}
+        containerClassName={styles.field}
         controls={false}
         id={inputId}
         isInch={isInch}

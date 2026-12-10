@@ -1,3 +1,4 @@
+import AiCreate from './ai-create.svg';
 import ArrayMobile from './array-mobile.svg';
 import Array from './array.svg';
 import AutoFit from './auto-fit.svg';
@@ -39,6 +40,7 @@ import Upscale from './upscale.svg';
 import WeldText from './weld-text.svg';
 
 export default {
+  AiCreate,
   Array,
   ArrayMobile,
   AutoFit,

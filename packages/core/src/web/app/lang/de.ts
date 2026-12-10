@@ -4234,7 +4234,7 @@ const lang: ILang = {
       switch_to_beta: 'Wechsle zur Beta-Version',
       switch_to_latest: 'Wechsle zur stabilen Version',
       tab_layers: 'Ebenen',
-      tab_objects: 'Objects',
+      tab_objects: 'Objekte',
       tab_path_edit: 'Pfadbearbeitung',
       tools: {
         title: 'Werkzeuge',

@@ -56,7 +56,6 @@ const DepthBlock = ({ changeAttribute, elem }: Props): React.JSX.Element => {
             <div className={styles.label}>{lang.layer_count}</div>
             <OptionsInput
               className={styles.input}
-              height={20}
               max={1000}
               min={1}
               onChange={(val) => handleInputChange(val, 'data-pass')}
@@ -68,7 +67,6 @@ const DepthBlock = ({ changeAttribute, elem }: Props): React.JSX.Element => {
             <div className={styles.label}>{tLaserPanel.z_step}</div>
             <OptionsInput
               className={styles.input}
-              height={20}
               max={depthPass > 0 ? 10 / depthPass : 10}
               min={0}
               onChange={(val) => handleInputChange(val, 'data-zstep')}

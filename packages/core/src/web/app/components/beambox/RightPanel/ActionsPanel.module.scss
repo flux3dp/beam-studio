@@ -27,6 +27,8 @@
     gap: 8px;
 
     .btn-container {
+      display: flex;
+      min-width: 0;
       width: 100%;
       &.half {
         width: calc(50% - 4px);
@@ -34,14 +36,22 @@
 
       .btn {
         @include mixins.text-button();
-        padding: 0px;
+        @include mixins.compact-icon;
+        padding: 0 8px;
+        height: auto;
+        min-height: 32px;
+        gap: 4px;
+        :global(.ant-btn-icon) {
+          flex: 0 0 24px;
+        }
       }
     }
   }
 }
 
 .label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  line-height: 16px;
 }

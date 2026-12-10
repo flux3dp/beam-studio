@@ -1,49 +1,98 @@
-@use '../_mixins.scss' as mixins;
+@use '../mixins' as mixins;
+@use '@core/styles/variables' as variables;
 
 .container {
-  @include mixins.item-group();
+  @include mixins.item-group;
 }
 
 .panel {
-  width: 100%;
-  padding: 8px 8px 8px 12px;
-  border: 1px solid #e0e0e0;
-  border-width: 0 0 1px 0;
+  @include mixins.compact-icon;
+  --group: clamp(104px, calc((100% - 36px) / 2), 132px);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--group) 8px var(--group) 4px 24px;
+  grid-template-rows: repeat(3, 24px);
+  row-gap: 4px;
+  align-items: center;
+  padding: 8px;
+  box-shadow: inset 0 -1px variables.$panelBorderColor;
 
-  .row {
-    display: flex;
-    justify-content: space-between;
+  .dimension {
+    display: grid;
+    grid-template-columns: minmax(16px, 1fr) 88px;
     align-items: center;
-    margin-bottom: 4px;
-
-    .dimensions {
-      display: flex;
-      flex-wrap: wrap;
-      width: 180px;
-      gap: 2px 8px;
+    grid-column: 1;
+    &:nth-child(2),
+    &:nth-child(4) {
+      grid-column: 3;
     }
+    &:has([id='rotate']) {
+      grid-row: 3;
+    }
+  }
 
-    .dimension {
-      display: inline-flex;
+  .label {
+    color: #494949;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    &.img {
+      display: flex;
       align-items: center;
-      width: 86px;
-      height: 26px;
+    }
+  }
 
-      .label {
-        width: 20px;
-        color: #494949;
+  .field {
+    @include mixins.compact-value;
+  }
+  .input input {
+    color: variables.$primary-gray;
+  }
+  .input:global(.ant-input-number-disabled) input {
+    color: #cecece;
+  }
 
-        &.img {
-          display: flex;
-          align-items: center;
-        }
+  [id='lock'] {
+    grid-column: 5;
+    grid-row: 1 / 3;
+  }
+  .flips {
+    grid-row: 3;
+    grid-column: 3 / 6;
+    justify-self: end;
+  }
+
+  button:enabled {
+    &:hover {
+      background: variables.$backgroundColor;
+    }
+    &:active {
+      background: #d9d9d9;
+    }
+    &[aria-pressed='true'] {
+      @include mixins.selected-tool;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--focus-edge-color, #{variables.$focus-edge-color});
+      outline-offset: 1px;
+      @media (forced-colors: active) {
+        outline-color: Highlight;
       }
+    }
+  }
+}
 
-      .input {
-        :global(.ant-input-number-input) {
-          padding: 1px 24px 1px 4px;
-        }
-      }
+@container (width < 260px) {
+  .panel {
+    grid-template-columns: 104px 8px 104px;
+    [id='lock'] {
+      grid-row: 3;
+      grid-column: 3;
+      justify-self: end;
+      margin-inline-end: 60px;
+    }
+    .flips {
+      grid-column: 3;
     }
   }
 }

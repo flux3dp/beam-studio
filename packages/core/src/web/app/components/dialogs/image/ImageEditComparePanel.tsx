@@ -1,14 +1,15 @@
-import { useMemo } from 'react';
+import React from 'react';
 
 import Icon from '@ant-design/icons';
-import { Button, Col, ConfigProvider, Modal, Row } from 'antd';
+import { Button, ConfigProvider, Modal } from 'antd';
 
-import layoutConstants from '@core/app/constants/layout-constants';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import useI18n from '@core/helpers/useI18n';
 
+import CompareButton from './CompareButton';
 import styles from './index.module.scss';
+import useImageDialogSize from './useImageDialogSize';
 import type { ImageEditState } from './useImageEdit';
 
 interface Props {
@@ -36,110 +37,72 @@ export const ImageEditComparePanel = ({
   state,
   title,
 }: Props) => {
-  const {
-    beambox: { photo_edit_panel: t },
-    global: tGlobal,
-  } = useI18n();
+  const { global: tGlobal } = useI18n();
   const isMobile = useIsMobile();
   const { imageHeight, imageWidth, isShowingOriginal } = state;
 
-  const footer = useMemo(
-    () => [
-      <Button
-        key="preview"
-        onMouseDown={() => setState({ isShowingOriginal: true })}
-        onMouseLeave={() => setState({ isShowingOriginal: false })}
-        onMouseUp={() => setState({ isShowingOriginal: false })}
-        onTouchEnd={() => setState({ isShowingOriginal: false })}
-        onTouchStart={() => setState({ isShowingOriginal: true })}
-        type="dashed"
-      >
-        {t.compare}
-      </Button>,
-      <Button key="cancel" onClick={onClose}>
-        {tGlobal.cancel}
-      </Button>,
-      <Button key="ok" onClick={onOk} type="primary">
-        {tGlobal.ok}
-      </Button>,
-    ],
-    [setState, onClose, onOk, tGlobal.cancel, tGlobal.ok, t.compare],
+  const dialog = useImageDialogSize(imageWidth, imageHeight);
+  const toolsHeight = dialog.controlsHeight || contentHeight;
+  const sideWidth = dialog.hostWidth - contentWidth - 12;
+  const stackedHeight = dialog.hostHeight - toolsHeight - 12;
+  const sideScale = Math.min(sideWidth / imageWidth, dialog.hostHeight / imageHeight);
+  const stackScale = Math.min(dialog.hostWidth / imageWidth, stackedHeight / imageHeight);
+  const sideBySide =
+    !isMobile &&
+    sideWidth >= 120 &&
+    dialog.hostHeight >= Math.max(120, toolsHeight) &&
+    (stackedHeight < 120 || sideScale >= stackScale);
+
+  const previewButton = (
+    <CompareButton
+      key="preview"
+      onChange={(showOriginal) => setState({ isShowingOriginal: showOriginal })}
+      pressed={isShowingOriginal}
+    />
   );
-
-  if (isMobile) {
-    const [previewButton, ...footerButtons] = footer;
-
-    return (
-      <ConfigProvider
-        theme={{
-          components: {
-            Button: { borderRadius: 100 },
-            InputNumber: { borderRadius: 100 },
-          },
-        }}
-      >
-        <Modal
-          centered
-          className={styles.modal}
-          closeIcon={<Icon className={styles['close-icon']} component={ActionPanelIcons.Delete} />}
-          footer={footerButtons}
-          onCancel={onClose}
-          open
-        >
-          <div className={styles.title}>{title}</div>
-          <div className={styles['preview-btn']}>{previewButton}</div>
-          <div className={styles.preview}>
-            <img src={isShowingOriginal ? compareBase64 : displayBase64} />
-          </div>
-          {content}
-        </Modal>
-      </ConfigProvider>
-    );
-  }
-
-  const maxModalWidth = Math.min(window.innerWidth - 32, 0.65 * window.innerWidth);
-  const maxModalHeight = window.innerHeight - 2 * layoutConstants.topBarHeight;
-  const modalPaddingX = 48;
-  const modalControlHeight = 116;
-  const maxAllowableWidth = maxModalWidth - modalPaddingX;
-  const maxAllowableHeight = maxModalHeight - modalControlHeight;
-
-  let imgDisplayWidth = 0;
-  let imgDisplayHeight = 0;
-
-  if (imageWidth > 0 && imageHeight > 0) {
-    const imageRatio = Math.max(
-      // max allowed image ratio when control is aligned horizontally
-      Math.min((maxAllowableWidth - contentWidth) / imageWidth, maxAllowableHeight / imageHeight),
-      // max allowed image ratio when control is aligned vertically
-      Math.min((maxAllowableHeight - contentHeight) / imageHeight, maxAllowableWidth / imageWidth),
-    );
-
-    imgDisplayWidth = imageWidth * imageRatio;
-    imgDisplayHeight = imageHeight * imageRatio;
-  }
-
-  const imgSizeStyle: React.CSSProperties = {
-    height: imgDisplayHeight,
-    width: imgDisplayWidth,
-  };
+  const footer = [
+    <Button key="cancel" onClick={onClose}>
+      {tGlobal.cancel}
+    </Button>,
+    <Button key="ok" onClick={onOk} type="primary">
+      {tGlobal.ok}
+    </Button>,
+  ];
 
   return (
-    <Modal
-      centered
-      footer={footer}
-      onCancel={onClose}
-      open
-      title={title}
-      width={Math.min(imgDisplayWidth + contentWidth + modalPaddingX, maxModalWidth)}
+    <ConfigProvider
+      theme={
+        isMobile ? { components: { Button: { borderRadius: 100 }, InputNumber: { borderRadius: 100 } } } : undefined
+      }
     >
-      <Row gutter={10} justify="center">
-        <Col flex={`0 0 ${imgDisplayWidth}px`}>
-          <img src={isShowingOriginal ? compareBase64 : displayBase64} style={imgSizeStyle} />
-        </Col>
-        <Col flex={`1 1 ${contentWidth}px`}>{content}</Col>
-      </Row>
-    </Modal>
+      <Modal
+        centered
+        className={styles.modal}
+        closeIcon={isMobile ? <Icon className={styles['close-icon']} component={ActionPanelIcons.Delete} /> : undefined}
+        footer={isMobile ? footer : [previewButton, ...footer]}
+        onCancel={onClose}
+        open
+        styles={{ content: { height: dialog.height } }}
+        title={isMobile ? <div className={styles.title}>{title}</div> : title}
+        width={dialog.width}
+      >
+        {isMobile && <div className={styles['preview-btn']}>{previewButton}</div>}
+        <div className={styles.layout} ref={dialog.setHost}>
+          <div
+            className={styles.grid}
+            data-side-by-side={sideBySide}
+            style={{ '--tools-width': `${contentWidth}px` } as React.CSSProperties}
+          >
+            <div className={styles.preview}>
+              <img src={isShowingOriginal ? compareBase64 : displayBase64} />
+            </div>
+            <div className={styles.controls} ref={dialog.setControls}>
+              {content}
+            </div>
+          </div>
+        </div>
+      </Modal>
+    </ConfigProvider>
   );
 };
 

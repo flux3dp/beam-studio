@@ -34,7 +34,6 @@ export default function StartOffsetBlock({ hasMultiValue, onValueChange, value }
       <div className={styles.label}>{LANG.start_offset}</div>
       <OptionsInput
         displayMultiValue={hasMultiValue}
-        height={20}
         max={100}
         min={0}
         onChange={onValueChange}

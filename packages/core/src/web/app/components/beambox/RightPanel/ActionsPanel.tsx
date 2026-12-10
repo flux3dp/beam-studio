@@ -23,7 +23,6 @@ import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
-import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -156,6 +155,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         <HintTooltip
           className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}
           key={label}
+          panelEdge
           title={
             disabled ? (
               tooltipIfDisabled
@@ -306,7 +306,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         lang.ai_bg_removal,
         () => imageEdit.removeBackground(elem as SVGImageElement),
         <ActionPanelIcons.BackgroundRemoval />,
-        <ActionPanelIcons.BackgroundRemovalMobile />,
+        <ActionPanelIcons.BackgroundRemoval />,
         {
           description: aiSignInHint(lang.ai_bg_removal),
           isFullLine: true,
@@ -413,8 +413,8 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         USE_IN_AI_CREATE_ID,
         lang.use_in_ai_create,
         () => addCanvasImageAsReference(elem),
-        <LeftPanelIcons.AiGenerate />,
-        <LeftPanelIcons.AiGenerate />,
+        <ActionPanelIcons.AiCreate />,
+        <ActionPanelIcons.AiCreate />,
         { ariaLabel: lang.use_in_ai_create, isFullLine: true, mobileLabel: i18n.beambox.ai_generate.header.title },
       ),
     };

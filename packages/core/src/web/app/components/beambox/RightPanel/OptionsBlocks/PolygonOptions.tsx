@@ -70,7 +70,7 @@ function PolygonOptions({ elem, sideControl }: Props): React.JSX.Element {
         <div className={styles.label} title={lang.sides}>
           <OptionPanelIcons.PolygonSide />
         </div>
-        <OptionsInput id="polygon-sides" min={3} onChange={handleSideChange} precision={0} value={sides} />
+        <OptionsInput id="polygon-sides" min={3} onChange={handleSideChange} precision={0} value={sides} width={88} />
       </div>
     );
 

@@ -60,6 +60,7 @@ const ObjectLayerRow = (): null | React.JSX.Element => {
         onChange={(value: string) => moveTo(value)}
         options={layerNames.map((name) => ({ label: <LayerLabel name={name} />, value: name }))}
         placeholder={lang.laser_panel.multi_layer}
+        size="small"
         value={isMixed || !currentLayer ? undefined : currentLayer}
       />
     </div>

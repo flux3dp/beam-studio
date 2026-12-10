@@ -49,7 +49,6 @@ $layer-background: white;
 }
 
 .layer-bottom-bar {
-  @include rightPanelMixins.bottom-bar();
   position: relative;
   z-index: 901;
 }

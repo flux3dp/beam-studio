@@ -32,27 +32,31 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
         class="container"
       >
         <div
-          class="input input"
+          style="width: 68px;"
         >
-          UnitInput: 
-          font_size
-          <p>
-            precision: 
-            1
-          </p>
-          <p>
-            underline
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            aria-label="Font size"
-            id="font_size"
-            min="0.1"
-            value="20"
-          />
+          <div
+            class="input input"
+          >
+            UnitInput: 
+            font_size
+            <p>
+              precision: 
+              1
+            </p>
+            <p>
+              underline
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Font size"
+              id="font_size"
+              min="0.1"
+              value="20"
+            />
+          </div>
         </div>
         <span
           class="hint"
@@ -97,27 +101,31 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           <svgr-url />
         </div>
         <div
-          class="input lineSpacingInput"
+          style="width: 48px;"
         >
-          UnitInput: 
-          line_spacing
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            underline
-          </p>
-          <p>
-            unit: 
-            ×
-          </p>
-          <input
-            aria-label="Line spacing"
-            id="line_spacing"
-            min="0.8"
-            value="1"
-          />
+          <div
+            class="input lineSpacingInput"
+          >
+            UnitInput: 
+            line_spacing
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              underline
+            </p>
+            <p>
+              unit: 
+              ×
+            </p>
+            <input
+              aria-label="Line spacing"
+              id="line_spacing"
+              min="0.8"
+              value="1"
+            />
+          </div>
         </div>
       </div>
       <div
@@ -130,26 +138,30 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           <svgr-url />
         </div>
         <div
-          class="input letterSpacingInput"
+          style="width: 56px;"
         >
-          UnitInput: 
-          letter_spacing
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            underline
-          </p>
-          <p>
-            unit: 
-            em
-          </p>
-          <input
-            aria-label="Letter spacing"
-            id="letter_spacing"
-            value="0"
-          />
+          <div
+            class="input letterSpacingInput"
+          >
+            UnitInput: 
+            letter_spacing
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              underline
+            </p>
+            <p>
+              unit: 
+              em
+            </p>
+            <input
+              aria-label="Letter spacing"
+              id="letter_spacing"
+              value="0"
+            />
+          </div>
         </div>
       </div>
       <button
@@ -208,27 +220,31 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
         class="container"
       >
         <div
-          class="input input"
+          style="width: 68px;"
         >
-          UnitInput: 
-          font_size
-          <p>
-            precision: 
-            1
-          </p>
-          <p>
-            underline
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            aria-label="Font size"
-            id="font_size"
-            min="0.1"
-            value="20"
-          />
+          <div
+            class="input input"
+          >
+            UnitInput: 
+            font_size
+            <p>
+              precision: 
+              1
+            </p>
+            <p>
+              underline
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Font size"
+              id="font_size"
+              min="0.1"
+              value="20"
+            />
+          </div>
         </div>
         <span
           class="hint"
@@ -273,27 +289,31 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           <svgr-url />
         </div>
         <div
-          class="input lineSpacingInput"
+          style="width: 48px;"
         >
-          UnitInput: 
-          line_spacing
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            underline
-          </p>
-          <p>
-            unit: 
-            ×
-          </p>
-          <input
-            aria-label="Line spacing"
-            id="line_spacing"
-            min="0.8"
-            value="1"
-          />
+          <div
+            class="input lineSpacingInput"
+          >
+            UnitInput: 
+            line_spacing
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              underline
+            </p>
+            <p>
+              unit: 
+              ×
+            </p>
+            <input
+              aria-label="Line spacing"
+              id="line_spacing"
+              min="0.8"
+              value="1"
+            />
+          </div>
         </div>
       </div>
       <div
@@ -306,26 +326,30 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           <svgr-url />
         </div>
         <div
-          class="input letterSpacingInput"
+          style="width: 56px;"
         >
-          UnitInput: 
-          letter_spacing
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            underline
-          </p>
-          <p>
-            unit: 
-            em
-          </p>
-          <input
-            aria-label="Letter spacing"
-            id="letter_spacing"
-            value="0"
-          />
+          <div
+            class="input letterSpacingInput"
+          >
+            UnitInput: 
+            letter_spacing
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              underline
+            </p>
+            <p>
+              unit: 
+              em
+            </p>
+            <input
+              aria-label="Letter spacing"
+              id="letter_spacing"
+              value="0"
+            />
+          </div>
         </div>
       </div>
       <button
@@ -380,27 +404,31 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         class="container"
       >
         <div
-          class="input input"
+          style="width: 68px;"
         >
-          UnitInput: 
-          font_size
-          <p>
-            precision: 
-            1
-          </p>
-          <p>
-            underline
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            aria-label="Font size"
-            id="font_size"
-            min="0.1"
-            value="20"
-          />
+          <div
+            class="input input"
+          >
+            UnitInput: 
+            font_size
+            <p>
+              precision: 
+              1
+            </p>
+            <p>
+              underline
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Font size"
+              id="font_size"
+              min="0.1"
+              value="20"
+            />
+          </div>
         </div>
         <span
           class="hint"
@@ -442,26 +470,30 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         <svgr-url />
       </div>
       <div
-        class="input letterSpacingInput"
+        style="width: 56px;"
       >
-        UnitInput: 
-        letter_spacing
-        <p>
-          precision: 
-          2
-        </p>
-        <p>
-          underline
-        </p>
-        <p>
-          unit: 
-          em
-        </p>
-        <input
-          aria-label="Letter spacing"
-          id="letter_spacing"
-          value="0"
-        />
+        <div
+          class="input letterSpacingInput"
+        >
+          UnitInput: 
+          letter_spacing
+          <p>
+            precision: 
+            2
+          </p>
+          <p>
+            underline
+          </p>
+          <p>
+            unit: 
+            em
+          </p>
+          <input
+            aria-label="Letter spacing"
+            id="letter_spacing"
+            value="0"
+          />
+        </div>
       </div>
     </div>
     <div>

@@ -11,13 +11,17 @@
   }
 
   .tool-tip {
-    color: #7c7c7c;
+    color: variables.$secondary-gray;
     cursor: help;
   }
 
   .link {
-    color: variables.$primary-blue;
-    cursor: pointer;
+    height: auto;
+    padding: 0;
+    &:hover {
+      text-decoration: underline 1px;
+      text-underline-offset: 2px;
+    }
     margin-bottom: 16px;
   }
 }

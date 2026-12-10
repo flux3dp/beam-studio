@@ -308,14 +308,10 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
   ) : (
     <div className={styles.panel}>
       <ConfigProvider theme={iconButtonTheme}>
-        <div className={styles.row}>
-          <div className={styles.dimensions}>{contents}</div>
-          {renderBlock('lock')}
-        </div>
-        <div className={styles.row}>
-          {renderBlock('rot')}
-          <FlipButtons />
-        </div>
+        {contents}
+        {renderBlock('lock')}
+        {renderBlock('rot')}
+        <FlipButtons />
       </ConfigProvider>
     </div>
   );

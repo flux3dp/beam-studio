@@ -1,8 +1,25 @@
 @use '@core/styles/mixins' as mixins;
 
+.modal {
+  max-width: calc(100vw - 32px);
+  padding-bottom: 0;
+  :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+  }
+  :global(.ant-modal-body) {
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
 .container {
   display: flex;
   gap: 32px;
+  @media (max-width: 600px) {
+    flex-direction: column;
+  }
 
   .thumbnail {
     flex: 1;
@@ -35,6 +52,24 @@
         top: 0;
         overflow: visible;
 
+        pointer-events: none;
+        circle {
+          vector-effect: non-scaling-stroke;
+        }
+        circle.blue,
+        circle.orange {
+          stroke: #494949;
+          stroke-width: 1px;
+        }
+        .halo {
+          fill: white;
+          stroke: white;
+          stroke-width: 3px;
+        }
+        line.underlay {
+          stroke: #494949;
+          stroke-width: 5px;
+        }
         line {
           stroke-width: 3px;
           vector-effect: non-scaling-stroke;
@@ -85,7 +120,11 @@
       align-items: center;
       padding: 0;
       border: 0;
-      gap: 5px;
+      gap: 4px;
+      &:hover {
+        text-decoration: underline 1px;
+        text-underline-offset: 2px;
+      }
 
       .icon {
         width: 1em;
