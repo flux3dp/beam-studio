@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: '快速移動時間',
       remark: '＊全てのパラメータは推定値であり、ご参考までに。',
       size: 'サイズ',
+      speed_value: '%s times normal speed',
       start_here: 'ここから始める',
       stop: '停止',
       timeline: 'タイムライン',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: '運行軌道',
     },
     photo_edit_panel: {

@@ -476,9 +476,11 @@ export interface ILang {
       rapid_time: string;
       remark: string;
       size: string;
+      speed_value: string;
       start_here: string;
       stop: string;
       timeline: string;
+      timeline_value: string;
       travel_path: string;
     };
     photo_edit_panel: {

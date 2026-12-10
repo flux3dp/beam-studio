@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: '快速移动时间',
       remark: '*所有信息均为预估数值，仅供参考。',
       size: '尺寸',
+      speed_value: '%s times normal speed',
       start_here: '从这里开始',
       stop: '停止',
       timeline: '时间轴',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: '运行轨迹',
     },
     photo_edit_panel: {

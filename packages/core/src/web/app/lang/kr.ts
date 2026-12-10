@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: '이동 시간',
       remark: '* 모든 정보는 참고용으로 추정된 값입니다.',
       size: '크기',
+      speed_value: '%s times normal speed',
       start_here: '여기서 시작',
       stop: '정지',
       timeline: '타임라인',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: '이동 경로',
     },
     photo_edit_panel: {

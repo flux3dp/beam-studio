@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Waktu Perjalanan',
       remark: '* Semua informasi adalah nilai perkiraan untuk referensi.',
       size: 'Ukuran',
+      speed_value: '%s times normal speed',
       start_here: 'Mulai Di Sini',
       stop: 'Berhenti',
       timeline: 'Linimasa',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Lintasan Perjalanan',
     },
     photo_edit_panel: {

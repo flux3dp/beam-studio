@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Temps de viatge',
       remark: '* Tota la informació és un valor estimat de referència.',
       size: 'Mida',
+      speed_value: '%s times normal speed',
       start_here: 'Començar aquí',
       stop: 'Aturar',
       timeline: 'Línia de temps',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Camí de viatge',
     },
     photo_edit_panel: {

@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Reistijd',
       remark: '* Alle informatie is een geschatte waarde als referentie.',
       size: 'Grootte',
+      speed_value: '%s times normal speed',
       start_here: 'Start hier',
       stop: 'Stoppen',
       timeline: 'Tijdlijn',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Reispad',
     },
     photo_edit_panel: {

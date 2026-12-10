@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Tempo de deslocamento',
       remark: '* Todas as informações são valores estimados apenas para referência.',
       size: 'Tamanho',
+      speed_value: '%s times normal speed',
       start_here: 'Começar aqui',
       stop: 'Parar',
       timeline: 'Linha do tempo',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Caminho de deslocamento',
     },
     photo_edit_panel: {

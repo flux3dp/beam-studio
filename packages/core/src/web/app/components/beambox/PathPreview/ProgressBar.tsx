@@ -1,17 +1,23 @@
 import React from 'react';
 
+import { sprintf } from 'sprintf-js';
+
 import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './ProgressBar.module.scss';
 
 interface Props {
+  /** Localised elapsed duration, spoken with the total as the slider value. */
+  elapsedLabel: string;
   handleSimTimeChange: (value: number) => void;
   simTime: number;
   simTimeMax: number;
+  /** Localised total duration. */
+  totalLabel: string;
 }
 
-function ProgressBar({ handleSimTimeChange, simTime, simTimeMax }: Props): React.JSX.Element {
+function ProgressBar({ elapsedLabel, handleSimTimeChange, simTime, simTimeMax, totalLabel }: Props): React.JSX.Element {
   const LANG = useI18n().beambox.path_preview;
   const percentage = `${Math.round(10000 * (simTime / simTimeMax)) / 100}%`;
 
@@ -19,6 +25,7 @@ function ProgressBar({ handleSimTimeChange, simTime, simTimeMax }: Props): React
     <div className={styles.container} id="progress-bar">
       <input
         aria-label={LANG.timeline}
+        aria-valuetext={sprintf(LANG.timeline_value, { elapsed: elapsedLabel, total: totalLabel })}
         className="slider"
         max={units.convertTimeUnit(simTimeMax, 'ms', 'm')}
         min={0}

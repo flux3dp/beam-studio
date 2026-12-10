@@ -46,6 +46,7 @@ import dialog from '@core/implementations/dialog';
 import formatPreviewDuration, { formatPreviewClock, splitPreviewDuration } from './formatPreviewDuration';
 import { parseFcode } from './parseFcode';
 import styles from './PathPreview.module.scss';
+import { getSpeedValueText } from './playbackSpeed';
 import PlayControls from './PlayControls';
 import { PlayState } from './playState';
 import Pointable from './Pointable';
@@ -2040,9 +2041,11 @@ class PathPreview extends React.Component<Props, State> {
           </Pointable>
           <div className={styles['tools-panel']}>
             <ProgressBar
+              elapsedLabel={this.transferTime(workspace.simTime)}
               handleSimTimeChange={this.handleSimTimeChange}
               simTime={workspace.simTime}
               simTimeMax={this.simTimeMax}
+              totalLabel={durations.total}
             />
             <div className={styles.options}>
               {this.renderPlayButtons()}
@@ -2050,6 +2053,7 @@ class PathPreview extends React.Component<Props, State> {
                 <div className={styles.label}>{LANG.play_speed}</div>
                 <input
                   aria-label={LANG.play_speed}
+                  aria-valuetext={getSpeedValueText(speedRatio[speedLevel])}
                   id="speed"
                   max={4}
                   min={0}

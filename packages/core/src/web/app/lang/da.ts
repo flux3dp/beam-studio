@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Rejsetid',
       remark: '* Alle oplysninger er et estimeret referenceværdi.',
       size: 'Størrelse',
+      speed_value: '%s times normal speed',
       start_here: 'Start her',
       stop: 'Stop',
       timeline: 'Tidslinje',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Rejsesti',
     },
     photo_edit_panel: {

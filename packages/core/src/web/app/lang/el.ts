@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Χρόνος μετακίνησης',
       remark: '* Όλες οι πληροφορίες είναι εκτιμήσεις για αναφορά.',
       size: 'Μέγεθος',
+      speed_value: '%s times normal speed',
       start_here: 'Ξεκινήστε εδώ',
       stop: 'Σταμάτημα',
       timeline: 'Γραμμή χρόνου',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Διαδρομή μετακίνησης',
     },
     photo_edit_panel: {

@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Thời gian di chuyển',
       remark: '* Tất cả thông tin là giá trị ước tính tham khảo.',
       size: 'Kích thước',
+      speed_value: '%s times normal speed',
       start_here: 'Bắt đầu tại đây',
       stop: 'Dừng',
       timeline: 'Dòng thời gian',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Đường đi',
     },
     photo_edit_panel: {

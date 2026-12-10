@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Bewegungsdauer',
       remark: '* Alle angezeigten Werten dienen nur Referenzzwecken.',
       size: 'Größe',
+      speed_value: '%s times normal speed',
       start_here: 'Hier anfangen',
       stop: 'Stoppen',
       timeline: 'Zeitleiste',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Bewegungspfad',
     },
     photo_edit_panel: {

@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Siirtymäaika',
       remark: '* Kaikki tiedot ovat arvioituja viitearvoja.',
       size: 'Koko',
+      speed_value: '%s times normal speed',
       start_here: 'Aloita tästä',
       stop: 'Pysäytä',
       timeline: 'Aikajana',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Siirtymäreitti',
     },
     photo_edit_panel: {

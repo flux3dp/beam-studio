@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Putovní délka',
       remark: '* * Všechny poskytované hodnoty jsou pouze odhadem.',
       size: 'Velikost',
+      speed_value: '%s times normal speed',
       start_here: 'Začít zde',
       stop: 'Zastavit',
       timeline: 'Časová osa',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Putovní cesta',
     },
     photo_edit_panel: {

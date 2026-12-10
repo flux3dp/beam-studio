@@ -474,9 +474,11 @@ const lang: ILang = {
       rapid_time: 'Förflyttningstid',
       remark: '* All information är uppskattade värden som referens.',
       size: 'Storlek',
+      speed_value: '%s times normal speed',
       start_here: 'Börja här',
       stop: 'Stoppa',
       timeline: 'Tidslinje',
+      timeline_value: '%(elapsed)s of %(total)s',
       travel_path: 'Förflyttningsväg',
     },
     photo_edit_panel: {
