@@ -10,6 +10,15 @@ jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () =>
 }));
 jest.mock('@core/helpers/auto-save-helper', () => ({ toggleAutoSave: jest.fn() }));
 
+const mockChangeWorkarea = jest.fn();
+
+jest.mock(
+  '@core/app/svgedit/operations/changeWorkarea',
+  () =>
+    (...args: unknown[]) =>
+      mockChangeWorkarea(...args),
+);
+
 const mockImportBvgString = jest.fn();
 
 jest.mock('@core/app/svgedit/operations/import/importBvg', () => ({
@@ -33,6 +42,7 @@ jest.mock('../checkFeature', () => jest.requireActual('@mocks/@core/helpers/chec
 
 import alertConstants from '@core/app/constants/alert-constants';
 import { LaserType } from '@core/app/constants/promark-constants';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 
 import { setPromarkInfo } from '@core/helpers/device/promark/promark-info';
@@ -129,6 +139,38 @@ describe('loadExampleFile', () => {
     expect(currentFileManager.getPath()).toBeNull();
     expect(currentFileManager.isCloudFile).toBe(false);
     expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+  });
+
+  it('without a work area, the example opens in the document’s own', async () => {
+    await loadExampleFile('IMPORT_EXAMPLE');
+    await MockXhr.instances[0].onload!();
+
+    expect(mockChangeWorkarea).not.toHaveBeenCalled();
+  });
+
+  it('opens the example in the work area it was asked for, once the file is here', async () => {
+    useDocumentStore.setState({ workarea: 'fbm1' });
+
+    await loadExampleFile('IMPORT_EXAMPLE_BEAMBOX_2', { workarea: 'fbb2' });
+
+    expect(MockXhr.instances[0].open).toHaveBeenCalledWith(
+      'GET',
+      expect.stringContaining('examples/beambox_2_example.bvg'),
+      true,
+    );
+    // a failed download would leave the document as it is
+    expect(mockChangeWorkarea).not.toHaveBeenCalled();
+
+    MockXhr.instances[0].onerror!();
+    mockPopUp.mock.calls[0][0].onRetry();
+    await MockXhr.instances[1].onload!();
+
+    expect(mockChangeWorkarea).toHaveBeenCalledTimes(1);
+    expect(mockChangeWorkarea).toHaveBeenCalledWith('fbb2');
+    expect(mockChangeWorkarea.mock.invocationCallOrder[0]).toBeLessThan(
+      mockImportBvgString.mock.invocationCallOrder[0],
+    );
+    expect(currentFileManager.getName()).toBe('Example of Beambox II');
   });
 
   it('drops the cloud link of the previous document', async () => {

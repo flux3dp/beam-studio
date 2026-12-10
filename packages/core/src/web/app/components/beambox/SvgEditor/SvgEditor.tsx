@@ -22,6 +22,7 @@ import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { importFileInCurrentTab } from '@core/helpers/fileImportHelper';
 import { getOS } from '@core/helpers/getOS';
 import { isUvDev } from '@core/helpers/is-dev';
+import { takeTemplateLaunchFromLocation } from '@core/helpers/projectTemplates/launch';
 import { setupSelectAllShortCut } from '@core/helpers/shortcuts';
 
 import Generators from '../../Generators';
@@ -59,6 +60,9 @@ const SvgEditor = (): ReactNode => {
       $(svgEditor.init);
       setupTextInputEvents();
       setupSelectAllShortCut();
+
+      // a browser tab opened for a project template carries it in the address: taken once, like a handed-over file
+      window.importingFile ??= takeTemplateLaunchFromLocation();
 
       if (window.importingFile) {
         importFileInCurrentTab(window.importingFile);

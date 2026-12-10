@@ -16,6 +16,8 @@ import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
 import type { ExampleFileKey } from '@core/helpers/menubar/exampleFiles';
 import { loadExampleFile } from '@core/helpers/menubar/exampleFiles';
+import { openTemplateInCurrentTab } from '@core/helpers/projectTemplates/openTemplate';
+import type { TemplateLaunchRequest } from '@core/helpers/projectTemplates/types';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import communicator from '@core/implementations/communicator';
 import fileSystem from '@core/implementations/fileSystem';
@@ -41,7 +43,9 @@ export type FileData =
   | { filePath: string; type: 'open' }
   | { filePath: string; type: 'recent' }
   // Add a new type for opening files from a path
-  | { key: ExampleFileKey; type: 'example' };
+  | { key: ExampleFileKey; type: 'example' }
+  // A project template catalog item, by id only; null when a browser tab's address carried a malformed one
+  | { request: null | TemplateLaunchRequest; type: 'template' };
 
 const id = 'import-file-in-another-tab';
 
@@ -137,6 +141,9 @@ export const importFileInCurrentTab = async (importingFile: FileData): Promise<v
     })
     .with({ type: 'example' }, async (importingFile) => {
       await loadExampleFile(importingFile.key);
+    })
+    .with({ type: 'template' }, async (importingFile) => {
+      await openTemplateInCurrentTab(importingFile.request);
     })
     .with({ type: 'open' }, async (importingFile) => {
       const { filePath } = importingFile;

@@ -40,6 +40,12 @@ jest.mock('@core/helpers/menubar/exampleFiles', () => ({
   loadExampleFile: mockLoadExampleFile,
 }));
 
+const mockOpenTemplateInCurrentTab = jest.fn();
+
+jest.mock('@core/helpers/projectTemplates/openTemplate', () => ({
+  openTemplateInCurrentTab: (...args: unknown[]) => mockOpenTemplateInCurrentTab(...args),
+}));
+
 const mockEditor = {
   handleFile: jest.fn(),
 };
@@ -226,6 +232,14 @@ describe('test fileImportHelper', () => {
     test('type is example', async () => {
       await importFileInCurrentTab(mockFiles.example);
       expect(mockLoadExampleFile).toHaveBeenCalledWith(mockFiles.example.key);
+    });
+
+    test('type is template', async () => {
+      const request = { exampleKey: 'IMPORT_EXAMPLE', kind: 'machine-example', workarea: 'fbm1' };
+
+      await importFileInCurrentTab({ request, type: 'template' } as any);
+      expect(mockOpenTemplateInCurrentTab).toHaveBeenCalledWith(request);
+      expect(mockLoadExampleFile).not.toHaveBeenCalled();
     });
   });
 });

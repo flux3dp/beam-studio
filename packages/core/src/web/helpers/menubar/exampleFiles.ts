@@ -7,6 +7,7 @@ import { LaserType, promarkExampleParams } from '@core/app/constants/promark-con
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
 import beamFileHelper from '@core/helpers/beam-file-helper';
 import { getPromarkInfo } from '@core/helpers/device/promark/promark-info';
@@ -93,7 +94,7 @@ const applyPromarkExampleParams = () => {
   initState();
 };
 
-const downloadExampleFile = (key: ExampleFileKey, path: string): void => {
+const downloadExampleFile = (key: ExampleFileKey, path: string, workarea?: WorkAreaModel): void => {
   const oReq = new XMLHttpRequest();
 
   // Retry downloads the same file again; the unsaved-changes question was already answered
@@ -101,7 +102,7 @@ const downloadExampleFile = (key: ExampleFileKey, path: string): void => {
     alertCaller.popUp({
       buttonType: alertConstants.RETRY_CANCEL,
       message: i18n.lang.message.example_download_failed,
-      onRetry: () => downloadExampleFile(key, path),
+      onRetry: () => downloadExampleFile(key, path, workarea),
     });
   };
 
@@ -118,6 +119,10 @@ const downloadExampleFile = (key: ExampleFileKey, path: string): void => {
     }
 
     const resp = oReq.response;
+
+    // Opened for another model (project templates): the document takes that work area once the
+    // bytes are here, so a failed download leaves it as it was
+    if (workarea && useDocumentStore.getState().workarea !== workarea) changeWorkarea(workarea);
 
     if (path.endsWith('.beam')) {
       // .beam is a binary scene bundle (used for examples that embed raster images).
@@ -150,7 +155,11 @@ const downloadExampleFile = (key: ExampleFileKey, path: string): void => {
   oReq.send();
 };
 
-export const loadExampleFile = async (key: ExampleFileKey) => {
+/**
+ * `workarea` opens the example for that model instead of the document's (the project template
+ * catalog lets the user browse other models); without it the document's work area decides.
+ */
+export const loadExampleFile = async (key: ExampleFileKey, { workarea }: { workarea?: WorkAreaModel } = {}) => {
   if (isAtPage('welcome')) {
     setFileInAnotherTab({ key, type: 'example' });
 
@@ -159,7 +168,7 @@ export const loadExampleFile = async (key: ExampleFileKey) => {
 
   if (!checkIsAtEditor()) return;
 
-  const path = getExampleFileName(key);
+  const path = workarea ? getExamples(workarea)[key] : getExampleFileName(key);
 
   if (!path) {
     alertCaller.popUp({ message: i18n.lang.message.unsupported_example_file });
@@ -173,5 +182,5 @@ export const loadExampleFile = async (key: ExampleFileKey) => {
     return;
   }
 
-  downloadExampleFile(key, path);
+  downloadExampleFile(key, path, workarea);
 };
