@@ -213,12 +213,13 @@ const ConfigSlider = ({
         }
       >
         <Slider
+          // antd's types leave out rc-slider's tabIndex, which antd forwards to the handle
+          {...({ tabIndex: showMixed ? -1 : 0 } as object)}
           max={sliderOptions ? sliderOptions.length - 1 : max}
           min={sliderOptions ? 0 : min}
           onChange={handleChange}
           onChangeComplete={handleChangeComplete}
           step={sliderOptions ? 1 : step}
-          tabIndex={showMixed ? -1 : 0}
           tooltip={
             {
               arrow: { pointAtCenter: true },
