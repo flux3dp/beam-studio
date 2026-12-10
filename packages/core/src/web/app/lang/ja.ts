@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: '列',
     grid_rows: '行',
     grid_spacing: '間隔 (mm)',
+    mark_base: 'マーク下の下地',
+    mark_base_low_contrast: '下地の色が暗いため、カメラが黒いマークを検出できない可能性があります。より明るい色を選択してください。',
     no_content: 'UV印刷レイヤーにコンテンツがありません。プリント＆カットを使用する前に、デザインをUV印刷レイヤーに追加してください。',
     no_layer_with_path: 'ベクターパスを含むレーザーレイヤがありません。輪郭として使用するには、カットパスのあるレーザーレイヤを準備してください。',
     no_uv_layer: 'UV印刷レイヤーが見つかりません。プリント＆カットを使用するには、デザインレイヤーのモジュールを「UV印刷」に変更してください。',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'プリント＆カット',
     use_layer_as_cut_path: 'レイヤを使用',
     uv_print_file_disabled: 'プリント＆カットはUV印刷レイヤーの内容を印刷します。設定で「UV印刷ファイルを有効にする」を有効にし、デザインをUV印刷レイヤーに追加してください。',
-    white_mark_base: 'マーク下の白い下地',
   },
   promark_connection_test: {
     description: 'システムは約2分間の赤色光操作を実行し、接続の安定性を確認します。',

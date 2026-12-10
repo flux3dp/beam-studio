@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Colonnes',
     grid_rows: 'Lignes',
     grid_spacing: 'Espacement (mm)',
+    mark_base: 'Fond sous les repères',
+    mark_base_low_contrast: 'Le fond est sombre : la caméra risque de ne pas détecter les repères noirs. Choisissez une couleur plus claire.',
     no_content: 'Les calques d’impression UV ne contiennent aucun contenu. Veuillez ajouter votre design à un calque d’impression UV avant d’utiliser Impression et découpe.',
     no_layer_with_path: 'Aucun calque laser ne contient de tracé vectoriel. Préparez un calque laser avec le tracé de découpe pour l’utiliser comme contour.',
     no_uv_layer: 'Aucun calque d’impression UV trouvé. Veuillez changer le module de votre calque de design en « Impression UV » pour utiliser Impression et découpe.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Impression et découpe',
     use_layer_as_cut_path: 'Utiliser le calque',
     uv_print_file_disabled: 'Impression et découpe imprime le contenu des calques d’impression UV. Veuillez activer « Activer le fichier d’impression UV » dans les préférences, puis ajouter votre design à un calque d’impression UV.',
-    white_mark_base: 'Fond blanc sous les repères',
   },
   promark_connection_test: {
     description: 'Le système effectuera une opération de lumière rouge pendant environ deux minutes pour vérifier si la connexion est stable.',

@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Kolumner',
     grid_rows: 'Rader',
     grid_spacing: 'Mellanrum (mm)',
+    mark_base: 'Bakgrund under markeringarna',
+    mark_base_low_contrast: 'Bakgrunden är mörk: kameran kanske inte hittar de svarta markeringarna på den. Välj en ljusare färg.',
     no_content: 'Det finns inget innehåll i UV-utskriftslagren. Lägg till din design i ett UV-utskriftslager innan du använder Skriv ut och skär.',
     no_layer_with_path: 'Inget laserlager innehåller en vektorbana. Förbered ett laserlager med skärbanan för att använda det som kontur.',
     no_uv_layer: 'Inget UV-utskriftslager hittades. Ändra designlagrets modul till "UV-utskrift" för att använda Skriv ut och skär.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Skriv ut och skär',
     use_layer_as_cut_path: 'Använd lager',
     uv_print_file_disabled: 'Skriv ut och skär skriver ut innehållet i UV-utskriftslagren. Aktivera "Aktivera UV-utskriftsfil" i inställningarna och lägg sedan till din design i ett UV-utskriftslager.',
-    white_mark_base: 'Vit bakgrund under markeringarna',
   },
   promark_connection_test: {
     description: 'Systemet kör en rödljusoperation i cirka två minuter för att kontrollera om anslutningen är stabil.',

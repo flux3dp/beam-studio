@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: '열',
     grid_rows: '행',
     grid_spacing: '간격 (mm)',
+    mark_base: '마크 아래 배경',
+    mark_base_low_contrast: '배경이 어두워 카메라가 검은색 마크를 인식하지 못할 수 있습니다. 더 밝은 색을 선택하세요.',
     no_content: 'UV 인쇄 레이어에 내용이 없습니다. 인쇄 후 커팅을 사용하기 전에 디자인을 UV 인쇄 레이어에 추가해 주세요.',
     no_layer_with_path: '벡터 경로가 포함된 레이저 레이어가 없습니다. 윤곽선으로 사용하려면 커팅 경로가 있는 레이저 레이어를 준비하세요.',
     no_uv_layer: 'UV 인쇄 레이어를 찾을 수 없습니다. 인쇄 후 커팅을 사용하려면 디자인 레이어의 모듈을 "UV 인쇄"로 변경해 주세요.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: '인쇄 후 커팅',
     use_layer_as_cut_path: '레이어 사용',
     uv_print_file_disabled: '인쇄 후 커팅은 UV 인쇄 레이어의 내용을 인쇄합니다. 환경설정에서 "UV 인쇄 파일 활성화"를 켠 다음 디자인을 UV 인쇄 레이어에 추가해 주세요.',
-    white_mark_base: '마크 아래 흰색 배경',
   },
   promark_connection_test: {
     description: '시스템이 약 2분 동안 적색광 작동을 실행하여 연결 안정성을 확인합니다.',

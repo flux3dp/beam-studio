@@ -5,7 +5,7 @@ import EmbeddedCanvasManager from '@core/app/widgets/FullWindowPanel/EmbeddedCan
 import { restoreOriginalColors } from '@core/helpers/image/originalColors';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 
-import { CUT_COLOR, markRadiusPx, PRINT_AND_CUT_HIDDEN_ATTR } from './constants';
+import { CUT_COLOR, markBaseRadiusPx, markRadiusPx, PRINT_AND_CUT_HIDDEN_ATTR } from './constants';
 import { contentTags } from './utils/collectContents';
 import { getGeneratedCutLayers } from './utils/contentsLayers';
 import type { MarkPosition } from './utils/layout';
@@ -242,20 +242,26 @@ export class PrintAndCutCanvasManager extends EmbeddedCanvasManager {
     });
   };
 
-  setMarks = (marks: MarkPosition[]): void => {
+  /** @param baseColor color of the base disc drawn under each mark; null draws the black mark alone */
+  setMarks = (marks: MarkPosition[], baseColor: null | string = null): void => {
     if (!this.marksGroup) return;
 
     this.marksGroup.innerHTML = '';
-    // only the black mark is shown: the printed white base disc would be
-    // invisible on the white preview background anyway
-    marks.forEach(({ cx, cy }) => {
+
+    const addCircle = (cx: number, cy: number, r: number, fill: string) => {
       const circle = document.createElementNS(NS.SVG, 'circle');
 
       circle.setAttribute('cx', cx.toString());
       circle.setAttribute('cy', cy.toString());
-      circle.setAttribute('r', markRadiusPx.toString());
-      circle.setAttribute('fill', '#000');
+      circle.setAttribute('r', r.toString());
+      circle.setAttribute('fill', fill);
       this.marksGroup!.appendChild(circle);
+    };
+
+    marks.forEach(({ cx, cy }) => {
+      if (baseColor) addCircle(cx, cy, markBaseRadiusPx, baseColor);
+
+      addCircle(cx, cy, markRadiusPx, '#000');
     });
   };
 

@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Cột',
     grid_rows: 'Hàng',
     grid_spacing: 'Khoảng cách (mm)',
+    mark_base: 'Nền dưới các dấu',
+    mark_base_low_contrast: 'Nền tối: camera có thể không tìm thấy các dấu màu đen trên đó. Hãy chọn màu sáng hơn.',
     no_content: 'Không có nội dung trong các lớp In UV. Vui lòng thêm thiết kế của bạn vào lớp In UV trước khi dùng In và cắt.',
     no_layer_with_path: 'Không có lớp laser nào chứa đường vector. Hãy chuẩn bị một lớp laser có đường cắt để dùng làm đường viền.',
     no_uv_layer: 'Không tìm thấy lớp In UV. Vui lòng đổi mô-đun của lớp thiết kế thành "In UV" để dùng In và cắt.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'In và cắt',
     use_layer_as_cut_path: 'Dùng lớp',
     uv_print_file_disabled: 'In và cắt sẽ in nội dung của các lớp In UV. Vui lòng bật "Bật tệp in UV" trong tùy chọn, sau đó thêm thiết kế của bạn vào lớp In UV.',
-    white_mark_base: 'Nền trắng dưới các dấu',
   },
   promark_connection_test: {
     description: 'Hệ thống sẽ chạy ánh sáng đỏ trong khoảng hai phút để kiểm tra xem kết nối có ổn định hay không.',

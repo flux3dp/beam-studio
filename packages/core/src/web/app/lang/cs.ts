@@ -2581,6 +2581,8 @@ const lang: ILang = {
     grid_columns: 'Sloupce',
     grid_rows: 'Řádky',
     grid_spacing: 'Rozestupy (mm)',
+    mark_base: 'Pozadí pod značkami',
+    mark_base_low_contrast: 'Pozadí je tmavé: kamera na něm nemusí najít černé značky. Vyberte světlejší barvu.',
     no_content: 'Ve vrstvách UV tisku není žádný obsah. Před použitím funkce Tisk a řez přidejte svůj návrh do vrstvy UV tisku.',
     no_layer_with_path: 'Žádná laserová vrstva neobsahuje vektorovou dráhu. Připravte laserovou vrstvu s řezací dráhou, abyste ji mohli použít jako obrys.',
     no_uv_layer: 'Nebyla nalezena žádná vrstva UV tisku. Chcete-li použít funkci Tisk a řez, změňte modul vrstvy s návrhem na „UV Tisk“.',
@@ -2607,7 +2609,6 @@ const lang: ILang = {
     title: 'Tisk a řez',
     use_layer_as_cut_path: 'Použít vrstvu',
     uv_print_file_disabled: 'Funkce Tisk a řez tiskne obsah vrstev UV tisku. Nejprve ve vlastnostech povolte „Povolit UV tiskový soubor“ a přidejte svůj návrh do vrstvy UV tisku.',
-    white_mark_base: 'Bílé pozadí pod značkami',
   },
   promark_connection_test: {
     description: 'Systém provede přibližně dvouminutový provoz červeného světla, aby zkontroloval stabilitu připojení.',
