@@ -159,6 +159,13 @@ const Alert = ({
     autoFocusButtonRef.current?.focus();
   }, []);
 
+  // Again once the opening animation has ended. A dialog that opened just before this one (the
+  // "Preparing job…" progress under a prompt from Go) takes focus when its own animation ends, and
+  // this Modal then answers by focusing its frame, which left Enter doing nothing on the prompt
+  const handleAfterOpenChange = (opened: boolean) => {
+    if (opened) autoFocusButtonRef.current?.focus();
+  };
+
   const renderCheckbox = (): ReactNode => {
     if (!checkbox) {
       return null;
@@ -338,6 +345,7 @@ const Alert = ({
 
   return (
     <Modal
+      afterOpenChange={handleAfterOpenChange}
       centered
       className={classNames(styles.container, { [styles['stack-below-600']]: isStackBelow600 })}
       closable={false}
