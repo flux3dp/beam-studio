@@ -103,6 +103,9 @@ export const stopSmartMarkSweep = (): void => requestStop();
 
 export const runSmartMarkSweep = async (expectedMarks: Point[], markType: MarkType): Promise<SmartSweepResult> => {
   const markReachPx = getMarkReachPx(markType);
+  // A tag only decodes whole, and on a small tile (beamo: 45 mm) it often straddles two: search each tile
+  // together with a tag's width of what its neighbors already stamped. A dot is found by its part in the tile.
+  const tilePadPx = markType === 'aruco' ? 2 * markReachPx : 0;
   /** Whether the blob can be the given expected mark: an ArUco tag is only ever the mark it names */
   const canBe = (blob: DetectedMark, expectedIndex: number): boolean =>
     blob.id === undefined || blob.id === expectedIndex;
@@ -144,10 +147,10 @@ export const runSmartMarkSweep = async (expectedMarks: Point[], markType: MarkTy
     if (!tile) return null;
 
     const crop = await previewModeBackgroundDrawer.getCanvasCrop(
-      tile.centerX - tile.width / 2,
-      tile.centerY - tile.height / 2,
-      tile.width,
-      tile.height,
+      tile.centerX - tile.width / 2 - tilePadPx,
+      tile.centerY - tile.height / 2 - tilePadPx,
+      tile.width + 2 * tilePadPx,
+      tile.height + 2 * tilePadPx,
     );
 
     if (!crop) return null;
