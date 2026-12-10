@@ -1,8 +1,12 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 
+import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+
+// the real store, so that setState re-renders subscribers
+jest.unmock('@core/app/stores/layer/layerStore');
 
 const mockGetObjectLayer = jest.fn();
 
@@ -119,6 +123,38 @@ describe('should render correctly', () => {
       expect(container).toMatchSnapshot();
       expect(mockGetObjectLayer).toHaveBeenCalledTimes(1);
       expect(mockGetObjectLayer).toHaveBeenNthCalledWith(1, document.getElementById('svg_1'));
+    });
+  });
+
+  describe('follows layer changes of the selected element', () => {
+    beforeEach(() => {
+      jest.resetAllMocks();
+      mockGetObjectLayer.mockReturnValue({ title: 'Layer 1' });
+      document.body.innerHTML = '<rect id="svg_1" />';
+      useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));
+      useLayerStore.setState({ layers: [], selectedLayers: ['Layer 1'] });
+    });
+
+    test('moved to another layer', () => {
+      const { container } = render(<ElementTitle />);
+
+      expect(container).toHaveTextContent('Layer 1 >');
+
+      mockGetObjectLayer.mockReturnValue({ title: 'Layer 2' });
+      act(() => useLayerStore.setState({ selectedLayers: ['Layer 2'] }));
+
+      expect(container).toHaveTextContent('Layer 2 >');
+    });
+
+    test('layer renamed', () => {
+      const { container } = render(<ElementTitle />);
+
+      expect(container).toHaveTextContent('Layer 1 >');
+
+      mockGetObjectLayer.mockReturnValue({ title: 'Engrave' });
+      act(() => useLayerStore.setState({ layers: [] }));
+
+      expect(container).toHaveTextContent('Engrave >');
     });
   });
 });
