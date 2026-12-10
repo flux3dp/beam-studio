@@ -139,11 +139,14 @@ const getLog = async (device: IDeviceInfo, log: string) => {
     const res = await DeviceMaster.select(device);
 
     if (res.success) {
-      ProgressCaller.openSteppingProgress({ id: 'get_log', message: 'downloading' });
+      ProgressCaller.openSteppingProgress({
+        id: 'get_log',
+        message: i18n.lang.topmenu.device.downloading_log,
+      });
       try {
         const file = await DeviceMaster.downloadLog(log, async (progress: { completed: number; size: number }) => {
           ProgressCaller.update('get_log', {
-            message: 'downloading',
+            message: i18n.lang.topmenu.device.downloading_log,
             percentage: (progress.completed / progress.size) * 100,
           });
         });

@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Log unduhan dibatalkan',
       download_log_error: 'Terjadi kesalahan yang tidak diketahui, silakan coba lagi nanti',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'Daftar USB',
       },

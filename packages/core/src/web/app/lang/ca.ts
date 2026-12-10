@@ -3370,6 +3370,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     device: {
       download_log_canceled: 'Descàrrega de registre cancel·lada',
       download_log_error: "S'ha produït un error desconegut, si us plau torna-ho a provar més tard",
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'Llista USB',
       },

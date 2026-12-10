@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Logboekdownload geannuleerd',
       download_log_error: 'Onbekende fout opgetreden, probeer het later opnieuw',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'USB-lijst',
       },

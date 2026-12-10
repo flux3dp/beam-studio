@@ -3371,6 +3371,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: '取消日誌下載',
       download_log_error: '發生未知的錯誤，請稍後再試。',
+      downloading_log: '正在下載日誌…',
       log: {
         usblist: 'USB 清單',
       },

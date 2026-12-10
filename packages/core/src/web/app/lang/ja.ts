@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'ログのダウンロードをキャンセルしました',
       download_log_error: '不明なエラーが発生しました。後で再試行してください',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'USBリスト',
       },

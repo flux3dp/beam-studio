@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Logg nedlasting avbrutt',
       download_log_error: 'Ukjent feil oppstod, vennligst prøv igjen senere',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'USB-liste',
       },

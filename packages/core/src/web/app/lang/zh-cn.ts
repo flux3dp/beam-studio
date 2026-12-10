@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: '取消日志下载',
       download_log_error: '发生未知错误，请稍后再试一次',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'USB 列表',
       },

@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Stažení záznamu zrušeno.',
       download_log_error: 'Nastala neznámá chyba, zkuste to prosím znovu později.',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'Seznam USB',
       },

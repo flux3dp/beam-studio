@@ -3371,6 +3371,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     device: {
       download_log_canceled: 'Log download canceled',
       download_log_error: 'Unknown error occurred, please try it again later',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'USB List',
       },

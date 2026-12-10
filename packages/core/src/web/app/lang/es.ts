@@ -3369,6 +3369,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Descarga del registro cancelada',
       download_log_error: 'Se ha producido un error desconocido. Inténtelo de nuevo más tarde.',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'Lista USB',
       },

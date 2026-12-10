@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Η λήψη αρχείου καταγραφής ακυρώθηκε',
       download_log_error: 'Παρουσιάστηκε άγνωστο σφάλμα, δοκιμάστε ξανά αργότερα',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'Λίστα USB',
       },

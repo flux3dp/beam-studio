@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Pobieranie dziennika logów zostało anulowane',
       download_log_error: 'Wystąpił nieznany błąd, spróbuj ponownie później',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'Lista USB',
       },

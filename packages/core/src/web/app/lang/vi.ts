@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Đã hủy tải nhật ký',
       download_log_error: 'Đã xảy ra lỗi không xác định, vui lòng thử lại sau',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'Danh sách USB',
       },

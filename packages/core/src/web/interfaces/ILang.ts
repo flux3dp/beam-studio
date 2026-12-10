@@ -3263,6 +3263,7 @@ export interface ILang {
     device: {
       download_log_canceled: string;
       download_log_error: string;
+      downloading_log: string;
       log: {
         usblist: string;
       };

@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: '로그 다운로드 취소',
       download_log_error: '알 수 없는 오류가 발생했습니다. 나중에 다시 시도해 주세요',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'USB 목록',
       },

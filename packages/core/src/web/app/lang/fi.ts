@@ -3370,6 +3370,7 @@ const lang: ILang = {
     device: {
       download_log_canceled: 'Lokin lataus peruutettu',
       download_log_error: 'Tuntematon virhe tapahtui, yritä myöhemmin uudelleen',
+      downloading_log: 'Downloading log…',
       log: {
         usblist: 'USB-luettelo',
       },
