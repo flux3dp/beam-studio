@@ -1,5 +1,14 @@
 @use '@core/styles/variables' as variables;
 
+// phone footer buttons are 40 px tall, as in alerts, Preferences and About
+.modal {
+  @media (max-width: 599.98px) {
+    :global(.ant-modal-footer .ant-btn) {
+      min-height: 40px;
+    }
+  }
+}
+
 .container {
   display: flex;
   flex-direction: column;

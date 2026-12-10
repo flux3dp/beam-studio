@@ -5,6 +5,13 @@
   :global(.ant-modal) {
     max-width: calc(100vw - 32px);
   }
+
+  // phone footer buttons are 40 px tall, as in alerts, Preferences and About
+  @media (max-width: 599.98px) {
+    :global(.ant-modal-footer .ant-btn) {
+      min-height: 40px;
+    }
+  }
 }
 
 .title:focus {

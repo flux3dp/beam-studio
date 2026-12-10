@@ -212,3 +212,9 @@
     background: rgba(0, 0, 0, 0.08);
   }
 }
+
+// The "…" tooltip opens over the add-layer button above the first row (it reopens under a pointer
+// that stays put after Escape closes the menu): it must never take that button's clicks.
+.menu-tip {
+  pointer-events: none;
+}

@@ -300,7 +300,7 @@ const LayerList = ({
                     rootClassName={menuStyles.commands}
                     trigger={['click']}
                   >
-                    <Tooltip title={menuLabel}>
+                    <Tooltip rootClassName={styles['menu-tip']} title={menuLabel}>
                       <Button
                         aria-expanded={menuLayer === layerName}
                         aria-haspopup="menu"
