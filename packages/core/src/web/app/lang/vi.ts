@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Văn bản',
         trace: 'Truy tìm Hình ảnh',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Vùng mù',
     },
     network_testing_panel: {

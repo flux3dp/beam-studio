@@ -385,6 +385,7 @@ const lang: ILang = {
         text: '文字',
         trace: '图像描摹',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: '非相机预览范围',
     },
     network_testing_panel: {

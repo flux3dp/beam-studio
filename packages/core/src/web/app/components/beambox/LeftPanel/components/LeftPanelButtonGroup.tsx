@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { CheckOutlined } from '@ant-design/icons';
 import { Popover, Tooltip } from 'antd';
 import classNames from 'classnames';
+import { match } from 'ts-pattern';
 
 import shortcuts from '@core/helpers/shortcuts';
 
@@ -10,6 +12,8 @@ import styles from './LeftPanelButtonGroup.module.scss';
 import useToolbarTooltip from './useToolbarTooltip';
 
 const LONG_PRESS_DELAY = 500;
+// A touch that moves further than this is a scroll, not a hold.
+const TOUCH_MOVE_TOLERANCE = 10;
 
 interface ToolOption {
   icon: React.ReactNode;
@@ -21,12 +25,14 @@ interface ToolOption {
 
 interface Props {
   active?: boolean;
+  /** How to open the options, shown under the tooltip and given as the button's description. */
+  hint?: string;
   id: string;
   options: ToolOption[];
   shortcut?: string;
 }
 
-function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props): React.JSX.Element {
+function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: Props): React.JSX.Element {
   // Keep only the id: the options' onClick closures change with the parent's state (e.g. inner
   // engraving mode), so the option itself must be read from the latest props.
   const [selectedId, setSelectedId] = useState(options[0]?.id);
@@ -34,16 +40,44 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
   const [popoverOpen, setPopoverOpen] = useState(false);
   const tooltip = useToolbarTooltip();
   const closeTooltip = tooltip.close;
+  const onTooltipKeyDown = tooltip.onKeyDown;
   const pressTimerRef = useRef<null | ReturnType<typeof setTimeout>>(null);
   // Set once the press passes LONG_PRESS_DELAY, so the click that follows the
   // release is swallowed instead of acting on the button. Reset on every mousedown,
   // which always precedes the click, so it can never go stale.
   const longPressedRef = useRef(false);
+  const touchStartRef = useRef<null | { x: number; y: number }>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  // Set when the menu is opened from the keyboard, so the remembered row takes focus once it renders.
+  const focusOnOpenRef = useRef(false);
+  const hintId = useId();
 
   // Opening the options dismisses the tooltip, so it does not come back when they close.
   useEffect(() => {
     if (popoverOpen) closeTooltip();
   }, [popoverOpen, closeTooltip]);
+
+  const focusOption = useCallback((optionId: string | undefined) => {
+    if (optionId) optionRefs.current[optionId]?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!popoverOpen || !focusOnOpenRef.current) return;
+
+    focusOnOpenRef.current = false;
+
+    // The popover content may mount after this commit; try now and once more on the next tick.
+    if (optionRefs.current[selectedId]) {
+      focusOption(selectedId);
+
+      return;
+    }
+
+    const timer = setTimeout(() => focusOption(selectedId));
+
+    return () => clearTimeout(timer);
+  }, [popoverOpen, selectedId, focusOption]);
 
   useEffect(() => {
     if (!shortcut) return;
@@ -86,6 +120,68 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
     [clearPressTimer],
   );
 
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      const touch = e.touches[0];
+
+      clearPressTimer();
+      longPressedRef.current = false;
+      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+      pressTimerRef.current = setTimeout(() => {
+        longPressedRef.current = true;
+        setPopoverOpen(true);
+      }, LONG_PRESS_DELAY);
+    },
+    [clearPressTimer],
+  );
+
+  const handleTouchMove = useCallback(
+    (e: React.TouchEvent) => {
+      const start = touchStartRef.current;
+      const touch = e.touches[0];
+
+      if (!start || !touch) return;
+
+      if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > TOUCH_MOVE_TOLERANCE) clearPressTimer();
+    },
+    [clearPressTimer],
+  );
+
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      clearPressTimer();
+      touchStartRef.current = null;
+
+      // After a hold the menu stays open; skip the emulated mouse events and click that would run the tool.
+      if (longPressedRef.current && e.cancelable) e.preventDefault();
+    },
+    [clearPressTimer],
+  );
+
+  const handleTouchCancel = useCallback(() => {
+    clearPressTimer();
+    touchStartRef.current = null;
+  }, [clearPressTimer]);
+
+  const openMenuFromKeyboard = useCallback(() => {
+    focusOnOpenRef.current = true;
+    setPopoverOpen(true);
+  }, []);
+
+  const handleTriggerKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      onTooltipKeyDown(e);
+
+      if (e.key === 'ArrowDown') {
+        // Keep the canvas from nudging the selection.
+        e.preventDefault();
+        e.stopPropagation();
+        openMenuFromKeyboard();
+      }
+    },
+    [onTooltipKeyDown, openMenuFromKeyboard],
+  );
+
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       // Prevent antd's click trigger from auto-toggling the popover.
@@ -113,19 +209,60 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
     option.onClick();
   }, []);
 
+  const handleMenuKeyDown = useCallback(
+    (e: React.KeyboardEvent, option: ToolOption) => {
+      const index = options.findIndex(({ id: optionId }) => optionId === option.id);
+      const moveFocus = (offset: number) => {
+        e.preventDefault();
+        focusOption(options[(index + offset + options.length) % options.length]?.id);
+      };
+
+      // Every key used here stays out of the canvas shortcuts.
+      match(e.key)
+        .with('ArrowDown', () => moveFocus(1))
+        .with('ArrowUp', () => moveFocus(-1))
+        .with('Enter', ' ', () => {
+          e.preventDefault();
+          handleOptionSelect(option);
+          triggerRef.current?.focus();
+        })
+        .with('Escape', () => {
+          e.preventDefault();
+          setPopoverOpen(false);
+          triggerRef.current?.focus();
+        })
+        .with('Tab', () => {
+          // Leave the default action alone: from the trigger it moves on in the pressed direction.
+          setPopoverOpen(false);
+          triggerRef.current?.focus();
+        })
+        .otherwise(() => {});
+      e.stopPropagation();
+    },
+    [focusOption, handleOptionSelect, options],
+  );
+
   const content = (
-    <div>
+    <div aria-label={options[0]?.label} role="menu">
       {options.map((option) => (
         <div
+          aria-checked={option.id === selectedId}
           className={styles.option}
           id={`tool-option-${option.id}`}
           key={option.id}
+          onKeyDown={(e) => handleMenuKeyDown(e, option)}
           // Selecting on mouseup covers both a plain click on the option and a
           // long-press on the button dragged onto it, where no click ever fires.
           onMouseUp={() => handleOptionSelect(option)}
+          ref={(element) => {
+            optionRefs.current[option.id] = element;
+          }}
+          role="menuitemradio"
+          tabIndex={-1}
         >
           <div className={styles.optionIcon}>{option.icon}</div>
-          {option.label}
+          <span className={styles.optionLabel}>{option.label}</span>
+          <span className={styles.check}>{option.id === selectedId && <CheckOutlined />}</span>
         </div>
       ))}
     </div>
@@ -162,9 +299,21 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
           // The options popover takes precedence over the tooltip.
           open={tooltip.open && !popoverOpen}
           placement="right"
-          title={title}
+          title={
+            hint ? (
+              <>
+                <div>{title}</div>
+                <div>{hint}</div>
+              </>
+            ) : (
+              title
+            )
+          }
         >
           <button
+            aria-describedby={hint ? hintId : undefined}
+            aria-expanded={popoverOpen}
+            aria-haspopup="menu"
             aria-label={title}
             aria-pressed={active}
             className={classNames(buttonStyles.container, { [buttonStyles.active]: active })}
@@ -173,15 +322,25 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
             onClick={handleClick}
             onContextMenu={handleContextMenu}
             onFocus={tooltip.onFocus}
-            onKeyDown={tooltip.onKeyDown}
+            onKeyDown={handleTriggerKeyDown}
             onMouseDown={handleMouseDown}
             onPointerEnter={tooltip.onPointerEnter}
+            onTouchCancel={handleTouchCancel}
+            onTouchEnd={handleTouchEnd}
+            onTouchMove={handleTouchMove}
+            onTouchStart={handleTouchStart}
+            ref={triggerRef}
             type="button"
           >
             {selectedOption?.icon}
             <span className={styles.indicator} />
           </button>
         </Tooltip>
+        {hint && (
+          <span className={styles.visuallyHidden} id={hintId}>
+            {hint}
+          </span>
+        )}
       </div>
     </Popover>
   );

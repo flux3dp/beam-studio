@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Text',
         trace: 'Traçar imatge',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Àrea cega',
     },
     network_testing_panel: {

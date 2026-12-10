@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Tekst',
         trace: 'Obrysuj obraz',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Obszar bez podglądu',
     },
     network_testing_panel: {

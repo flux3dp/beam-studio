@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Text',
         trace: 'Spåra bild',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Blint område',
     },
     network_testing_panel: {

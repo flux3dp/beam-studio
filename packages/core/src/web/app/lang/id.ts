@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Teks',
         trace: 'Jejak Gambar',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Area Buta',
     },
     network_testing_panel: {

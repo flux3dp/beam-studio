@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Text',
         trace: 'Bild verfolgen',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Blinder Bereich',
     },
     network_testing_panel: {

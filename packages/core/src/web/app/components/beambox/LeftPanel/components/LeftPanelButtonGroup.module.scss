@@ -37,10 +37,33 @@
     color: #000000;
   }
 
+  .optionLabel {
+    flex: 1;
+  }
+
+  // Trailing slot on every row, so the check on the remembered option does not shift the labels.
+  .check {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    width: 16px;
+    font-size: 12px;
+  }
+
   .optionIcon {
     font-size: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

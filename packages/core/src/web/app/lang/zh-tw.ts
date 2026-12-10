@@ -385,6 +385,7 @@ const lang: ILang = {
         text: '文字',
         trace: '影像描圖',
       },
+      text_tool_options_hint: '長按或按向下方向鍵，可選擇文字或文字方塊。',
       unpreviewable_area: '非相機預覽範圍',
     },
     network_testing_panel: {

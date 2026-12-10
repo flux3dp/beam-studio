@@ -387,6 +387,7 @@ export interface ILang {
         text: string;
         trace: string;
       };
+      text_tool_options_hint: string;
       unpreviewable_area: string;
     };
     network_testing_panel: {

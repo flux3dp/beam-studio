@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'ข้อความ',
         trace: 'ตามเส้นทาง',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'พื้นที่มืด',
     },
     network_testing_panel: {

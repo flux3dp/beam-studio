@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Texte',
         trace: 'Tracer image',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Zone non visible',
     },
     network_testing_panel: {

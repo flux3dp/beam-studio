@@ -385,6 +385,7 @@ const lang: ILang = {
         text: 'Tekst',
         trace: 'Spor bilde',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Blind sone',
     },
     network_testing_panel: {
