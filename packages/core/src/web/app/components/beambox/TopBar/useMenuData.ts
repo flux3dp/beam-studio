@@ -8,6 +8,7 @@ import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { discoverManager } from '@core/helpers/api/discover';
 import { checkBM24C } from '@core/helpers/checkFeature';
 import isWeb from '@core/helpers/is-web';
@@ -47,6 +48,8 @@ const applyDisabledKeys = (nodes: MenuNode[], disabledKeys: Set<string>): MenuNo
 const useMenuData = (email?: string): MenuNode[] => {
   const [devices, setDevices] = useState<IDeviceInfo[]>([]);
   const disabledKeys = useMenuItemStatusStore((state) => state.disabledKeys);
+  const canUndo = useHistoryStore((state) => state.canUndo);
+  const canRedo = useHistoryStore((state) => state.canRedo);
 
   const shouldShowRulers = useGlobalPreferenceStore((state) => state.show_rulers);
   const shouldShowGrids = useGlobalPreferenceStore((state) => state.show_grids);
@@ -510,8 +513,9 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const editMenu: MenuNode = {
     children: [
-      { hotkey: 'undo', id: 'UNDO', type: 'item' },
-      { hotkey: 'redo', id: 'REDO', type: 'item' },
+      // explicit `disabled` wins in applyDisabledKeys, so the status store rules are folded in here
+      { disabled: disabledKeys.has('UNDO') || !canUndo, hotkey: 'undo', id: 'UNDO', type: 'item' },
+      { disabled: disabledKeys.has('REDO') || !canRedo, hotkey: 'redo', id: 'REDO', type: 'item' },
       divider,
       { hotkey: 'cut', id: 'CUT', type: 'item' },
       { hotkey: 'copy', id: 'COPY', type: 'item' },

@@ -60,6 +60,7 @@ jest.mock('@core/app/stores/screenStore', () => ({
 __setMockOS('MacOS');
 
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { INITIALLY_DISABLED_MENU_ITEMS } from '@core/helpers/menubar/menuItemStatus';
 
 import Menu from './Menu';
@@ -226,6 +227,34 @@ describe('should render correctly', () => {
 
     act(() => useMenuItemStatusStore.getState().enable(['PHOTO_EDIT']));
     expect(getByText('Image').closest('[role="menuitem"]')).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('Undo and Redo follow the canvas history', () => {
+    useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+    useHistoryStore.setState({ canRedo: false, canUndo: false });
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+
+    const undoItem = () => getByText('Undo').closest('[role="menuitem"]');
+    const redoItem = () => getByText('Redo').closest('[role="menuitem"]');
+
+    expect(undoItem()).toHaveAttribute('aria-disabled', 'true');
+    expect(redoItem()).toHaveAttribute('aria-disabled', 'true');
+
+    act(() => useHistoryStore.setState({ canRedo: true, canUndo: true }));
+    expect(undoItem()).not.toHaveAttribute('aria-disabled');
+    expect(redoItem()).not.toHaveAttribute('aria-disabled');
+
+    // the menu item status rules (Welcome tab, ...) still win
+    act(() => useMenuItemStatusStore.getState().disable(['UNDO']));
+    expect(undoItem()).toHaveAttribute('aria-disabled', 'true');
+    expect(redoItem()).not.toHaveAttribute('aria-disabled');
+
+    act(() => useMenuItemStatusStore.getState().enable(['UNDO']));
+    useHistoryStore.setState({ canRedo: false, canUndo: false });
   });
 
   test('already signed in', () => {
