@@ -795,6 +795,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       info = await DeviceMaster.fileInfo(path, fileName);
     }
 
+    // stay in the File tab: the caller tells the user the preview could not be read
+    if (!Array.isArray(info)) throw new Error(`No file info for ${path}/${fileName}`);
+
     console.info(info);
 
     const { imageBlob, taskTime } = this.getTaskInfo(info);

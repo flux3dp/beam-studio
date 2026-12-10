@@ -14,6 +14,7 @@ import MonitorTabExtraContent from './MonitorTabExtraContent';
 import Breadcrumbs from './widgets/Breadcrumbs';
 import DirectoryItem from './widgets/DirectoryItem';
 import FileItem from './widgets/FileItem';
+import SelectedItemRow from './widgets/SelectedItemRow';
 
 interface Props {
   path: string;
@@ -108,20 +109,23 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
         </div>
       ) : null}
       <Breadcrumbs />
-      <div
-        className={styles.container}
-        onDragEnter={preventDefaultEvent}
-        onDragOver={preventDefaultEvent}
-        onDrop={handleContainerDrop}
-        ref={fileListRef}
-        tabIndex={-1}
-      >
-        {contentsPath === path
-          ? directories.map((folder: string) => <DirectoryItem key={`${path}/${folder}`} name={folder} />)
-          : null}
-        {contentsPath === path
-          ? files.map((file: string) => <FileItem fileName={file} key={`${path}/${file}`} path={path} />)
-          : null}
+      <div className={styles.body}>
+        <div
+          className={styles.container}
+          onDragEnter={preventDefaultEvent}
+          onDragOver={preventDefaultEvent}
+          onDrop={handleContainerDrop}
+          ref={fileListRef}
+          tabIndex={-1}
+        >
+          {contentsPath === path
+            ? directories.map((folder: string) => <DirectoryItem key={`${path}/${folder}`} name={folder} />)
+            : null}
+          {contentsPath === path
+            ? files.map((file: string) => <FileItem fileName={file} key={`${path}/${file}`} path={path} />)
+            : null}
+        </div>
+        <SelectedItemRow />
       </div>
     </div>
   );

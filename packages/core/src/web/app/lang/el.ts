@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Λήψη',
     download_failed: 'Δεν ήταν δυνατή η λήψη του αρχείου από τη συσκευή. Δοκιμάστε ξανά.',
     extensionNotSupported: 'Αυτή η μορφή αρχείου δεν υποστηρίζεται',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Το αρχείο υπάρχει ήδη, θέλετε να το αντικαταστήσετε;',
     forceStop: 'Θέλετε να ακυρώσετε την τρέχουσα εργασία;',
     go: 'Ξεκινήστε την εργασία',

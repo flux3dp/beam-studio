@@ -4,6 +4,7 @@ exports[`test DirectoryItem should render correctly 1`] = `
 <div>
   <div
     class="container"
+    title="directory"
   >
     <div
       class="img-container selected"
@@ -25,6 +26,7 @@ exports[`test DirectoryItem should render correctly 2`] = `
 <div>
   <div
     class="container"
+    title="directory"
   >
     <div
       class="img-container"

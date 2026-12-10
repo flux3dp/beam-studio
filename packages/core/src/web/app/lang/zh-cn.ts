@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: '下载',
     download_failed: '无法从机器下载文件，请重试。',
     extensionNotSupported: '上传文件不支持此文件格式',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: '文件已存在，是否要覆盖？',
     forceStop: '是否强制停止现在工作?',
     go: '开始工作',

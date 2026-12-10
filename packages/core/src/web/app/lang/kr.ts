@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: '다운로드',
     download_failed: '기계에서 파일을 다운로드할 수 없습니다. 다시 시도해 주세요.',
     extensionNotSupported: '이 파일 형식은 지원되지 않습니다.',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: '파일이 이미 있습니다. 대체하시겠습니까?',
     forceStop: '현재 작업을 중단하시겠습니까?',
     go: '작업 시작',

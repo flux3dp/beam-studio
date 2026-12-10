@@ -2403,6 +2403,7 @@ export interface ILang {
     download: string;
     download_failed: string;
     extensionNotSupported: string;
+    file_preview_failed: string;
     fileExistContinue: string;
     forceStop: string;
     go: string;

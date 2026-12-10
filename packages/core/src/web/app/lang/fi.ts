@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Lataa',
     download_failed: 'Tiedoston lataus koneelta epäonnistui. Yritä uudelleen.',
     extensionNotSupported: 'Tätä tiedostomuotoa ei tueta',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Tiedosto on jo olemassa, haluatko korvata sen?',
     forceStop: 'Haluatko keskeyttää nykyisen tehtävän?',
     go: 'Aloita työ',

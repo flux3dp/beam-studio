@@ -1,8 +1,17 @@
+// the tiles and the selected-item row share the 400 px budget; the tiles shrink first
+.body {
+  display: flex;
+  flex-direction: column;
+  height: 400px;
+}
+
 .container {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
+  align-content: flex-start;
   width: 100%;
-  height: 400px;
+  min-height: 0;
   overflow: auto;
 }
 

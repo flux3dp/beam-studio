@@ -130,4 +130,21 @@ describe('should render correctly', () => {
     // Delete lives in the File toolbar, not on the thumbnail
     expect(queryByRole('button')).not.toBeInTheDocument();
   });
+
+  test('shows the full name, without cutting it', async () => {
+    mockFileInfo.mockResolvedValue(['mock-file', {}, new Blob(['123'])]);
+    mockCreateObjectURL.mockReturnValue('mock-url');
+
+    const longName = 'a_really_long_task_file_name.fc';
+    const { container, getByText } = render(
+      <MonitorContext value={{ highlightedItem: {}, onHighlightItem: jest.fn(), onSelectFile: jest.fn() } as any}>
+        <FileItem fileName={longName} path="path" />
+      </MonitorContext>,
+    );
+
+    await waitFor(() => expect(mockFileInfo).toHaveBeenCalledTimes(1));
+    expect(getByText(longName)).toBeInTheDocument();
+    expect(container.querySelector('.container')).toHaveAttribute('title', longName);
+    expect(container.textContent).not.toContain('...');
+  });
 });

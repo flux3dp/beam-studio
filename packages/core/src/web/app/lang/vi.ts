@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Tải xuống',
     download_failed: 'Không thể tải tệp xuống từ máy. Vui lòng thử lại.',
     extensionNotSupported: 'Định dạng tệp không được hỗ trợ',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Tệp đã tồn tại, bạn có muốn ghi đè không?',
     forceStop: 'Bạn có muốn hủy công việc hiện tại không?',
     go: 'Bắt đầu công việc',

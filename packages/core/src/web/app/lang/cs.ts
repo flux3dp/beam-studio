@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Stáhnout',
     download_failed: 'Soubor se nepodařilo stáhnout z přístroje. Zkuste to prosím znovu.',
     extensionNotSupported: 'Tento formát souboru není podporován',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Soubor již existuje, přejete si ho nahradit?',
     forceStop: 'Přejete si zrušit současnou úlohu?',
     go: 'Zahájit práci',

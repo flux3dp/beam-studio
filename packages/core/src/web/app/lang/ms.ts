@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Muat Turun',
     download_failed: 'Tidak dapat memuat turun fail daripada mesin. Sila cuba lagi.',
     extensionNotSupported: 'Format fail ini tidak disokong',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Fail sudah wujud, adakah anda mahu menggantikannya?',
     forceStop: 'Adakah anda mahu membatalkan tugas semasa?',
     go: 'Mulakan Kerja',

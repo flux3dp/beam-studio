@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Scarica',
     download_failed: 'Impossibile scaricare il file dalla macchina. Riprova.',
     extensionNotSupported: 'Formato file non supportato',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Il file esiste già, sovrascrivere?',
     forceStop: "Interrompere l'attività corrente?",
     go: 'Inizia il lavoro',

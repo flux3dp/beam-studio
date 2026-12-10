@@ -19,7 +19,7 @@ const DirectoryItem = ({ name }: Props): React.JSX.Element => {
   const handleDoubleClick = () => onSelectFolder(name);
 
   return (
-    <div className={styles.container} onClick={handleClick} onDoubleClick={handleDoubleClick}>
+    <div className={styles.container} onClick={handleClick} onDoubleClick={handleDoubleClick} title={name}>
       <div className={classNames(styles['img-container'], { [styles.selected]: isSelected })}>
         <img src="img/folder.svg" />
       </div>

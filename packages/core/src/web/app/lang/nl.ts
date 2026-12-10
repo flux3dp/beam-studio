@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Downloaden',
     download_failed: 'Kan het bestand niet van het apparaat downloaden. Probeer het opnieuw.',
     extensionNotSupported: 'Dit bestandsformaat wordt niet ondersteund',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Het bestand bestaat al, wilt u het overschrijven?',
     forceStop: 'Wilt u de huidige taak afbreken?',
     go: 'Begin met werken',

@@ -24,10 +24,12 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 const mockDownloadFile = jest.fn();
 const mockDeleteFile = jest.fn();
+const mockFileInfo = jest.fn();
 
 jest.mock('@core/helpers/device-master', () => ({
   deleteFile: (...args: any[]) => mockDeleteFile(...args),
   downloadFile: (...args: any[]) => mockDownloadFile(...args),
+  fileInfo: (...args: any[]) => mockFileInfo(...args),
 }));
 
 const mockWriteFileDialog = jest.fn();
@@ -139,5 +141,21 @@ describe('test MonitorContextProvider onDeleteFile', () => {
     await expect(provider.onDeleteFile('SD', 'a.fc')).rejects.toThrow('refused');
     expect(provider.setState).toHaveBeenCalledWith({ shouldUpdateFileList: true });
     expect(provider.setState).not.toHaveBeenCalledWith({ highlightedItem: {} });
+  });
+});
+
+describe('test MonitorContextProvider onSelectFile', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('stays in the File tab and rejects when the file info cannot be read', async () => {
+    const provider = createProvider();
+
+    mockFileInfo.mockResolvedValue(null);
+
+    await expect(provider.onSelectFile('a.fc', undefined)).rejects.toThrow();
+    expect(mockFileInfo).toHaveBeenCalledWith('SD', 'a.fc');
+    expect(provider.setState).not.toHaveBeenCalled();
   });
 });

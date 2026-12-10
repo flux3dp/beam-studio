@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Unduh',
     download_failed: 'Tidak dapat mengunduh file dari mesin. Silakan coba lagi.',
     extensionNotSupported: 'Format file ini tidak didukung',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'File sudah ada, apakah Anda ingin menggantinya?',
     forceStop: 'Apakah Anda ingin membatalkan tugas saat ini?',
     go: 'Mulai Bekerja',

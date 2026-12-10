@@ -2505,6 +2505,7 @@ const lang: ILang = {
     download: 'Ladda ner',
     download_failed: 'Det gick inte att ladda ner filen från maskinen. Försök igen.',
     extensionNotSupported: 'Det här filformatet stöds inte',
+    file_preview_failed: "Couldn't open the file preview. Select the file and try again.",
     fileExistContinue: 'Filen finns redan, vill du ersätta den?',
     forceStop: 'Vill du avbryta aktuell uppgift?',
     go: 'Börja arbeta',

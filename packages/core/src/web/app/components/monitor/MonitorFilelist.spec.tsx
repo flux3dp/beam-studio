@@ -12,6 +12,7 @@ jest.mock('@core/app/contexts/MonitorContext', () => ({
 }));
 
 jest.mock('./widgets/Breadcrumbs', () => () => <div>Dummy Breadcrumbs</div>);
+jest.mock('./widgets/SelectedItemRow', () => () => <div>Dummy SelectedItemRow</div>);
 jest.mock('./widgets/DirectoryItem', () => ({ name }: { name: string }) => <div className="dir">{name}</div>);
 jest.mock('./widgets/FileItem', () => ({ fileName, path }: { fileName: string; path: string }) => (
   <div className="file">
@@ -59,6 +60,7 @@ describe('test MonitorFilelist', () => {
       expect(mockLs).toHaveBeenLastCalledWith('path');
     });
     expect(mockSetListedFiles).toHaveBeenLastCalledWith(['fa', 'fb', 'fc']);
+    expect(getByText('Dummy SelectedItemRow')).toBeInTheDocument();
 
     // Wait for the directories and files to be rendered
     await waitFor(() => {

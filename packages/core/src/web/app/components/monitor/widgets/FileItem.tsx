@@ -9,7 +9,6 @@ import deviceMaster from '@core/helpers/device-master';
 
 import styles from './FileItem.module.scss';
 
-const maxFileNameLength = 12;
 const DEFAULT_IMAGE = 'img/ph_s.png';
 
 interface Props {
@@ -68,9 +67,7 @@ const FileItem = ({ fileName, path }: Props): React.JSX.Element => {
       <div className={classNames(styles['img-container'], { [styles.selected]: isSelected })}>
         <img onError={onImageError} src={imgSrc || DEFAULT_IMAGE} />
       </div>
-      <div className={classNames(styles.name, { [styles.selected]: isSelected })}>
-        {fileName.length > maxFileNameLength ? `${fileName.substring(0, maxFileNameLength)}...` : fileName}
-      </div>
+      <div className={classNames(styles.name, { [styles.selected]: isSelected })}>{fileName}</div>
     </div>
   );
 };
