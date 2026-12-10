@@ -10,8 +10,9 @@
 }
 
 .policy-icon {
-  width: 16px;
-  height: 16px;
+  display: inline-flex;
+  // the icon is drawn at 1em
+  font-size: 12px;
   flex-shrink: 0;
 }
 

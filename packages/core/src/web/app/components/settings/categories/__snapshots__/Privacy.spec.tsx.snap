@@ -42,10 +42,12 @@ exports[`should render correctly 1`] = `
       href="https://flux3dp.com/privacy/"
     >
       Privacy Policy
-      <svgr-url
-        aria-hidden=""
+      <span
+        aria-hidden="true"
         class="policy-icon"
-      />
+      >
+        <svgr-url />
+      </span>
     </a>
     <span
       class="visually-hidden"

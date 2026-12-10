@@ -45,7 +45,9 @@ function Privacy(): React.JSX.Element {
           }}
         >
           {lang.machine_linking.privacy_policy}
-          <AlertIcons.ExtLink aria-hidden className={styles['policy-icon']} />
+          <span aria-hidden className={styles['policy-icon']}>
+            <AlertIcons.ExtLink />
+          </span>
         </a>
         <span className={styles['visually-hidden']} id={POLICY_EXTERNAL_ID}>
           {lang.settings.help_opens_externally}
