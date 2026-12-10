@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',
     download: 'VERKKO-PÄIVITYS',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
       do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',

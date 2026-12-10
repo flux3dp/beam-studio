@@ -3669,6 +3669,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     cannot_reach_internet: '#823 Server is unreachable<br/>Please check your internet connection.',
     download: 'Online Update',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'A Firmware Update to the machine is available',
       confirm: 'Upload',
       do_not_power_off: "Don't turn off the machine during the update.",

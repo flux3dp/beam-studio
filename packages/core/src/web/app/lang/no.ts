@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Serveren er utilgjengelig<br/>Sjekk internettforbindelsen',
     download: 'NETTOPPDATERING',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'En fastvareoppdatering til maskinen er tilgjengelig',
       confirm: 'LAST OPP',
       do_not_power_off: 'Ikke slå av maskinen under oppdateringen.',

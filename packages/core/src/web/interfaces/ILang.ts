@@ -3561,6 +3561,7 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
+      awaiting_result: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

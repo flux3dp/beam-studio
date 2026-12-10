@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Không kết nối được máy chủ<br/>Vui lòng kiểm tra kết nối internet',
     download: 'CẬP NHẬT TRỰC TUYẾN',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
       do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',

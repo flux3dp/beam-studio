@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server tidak dapat dijangkau<br/>Harap periksa koneksi internet',
     download: 'PEMBARUAN ONLINE',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Pembaruan Firmware untuk mesin tersedia',
       confirm: 'UNGGAH',
       do_not_power_off: 'Jangan matikan mesin selama pembaruan berlangsung.',

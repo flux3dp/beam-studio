@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server irraggiungibile<br/>Controlla la connessione a internet',
     download: 'AGGIORNAMENTO ONLINE',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Disponibile aggiornamento firmware per la macchina',
       confirm: 'CARICA',
       do_not_power_off: "Non spegnere la macchina durante l'aggiornamento.",

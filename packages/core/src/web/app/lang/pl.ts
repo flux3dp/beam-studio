@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: 'Serwer #823 jest nieosiągalny<br/>Sprawdź połączenie internetowe',
     download: 'AKTUALIZACJA ONLINE',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Dostępna jest aktualizacja oprogramowania układowego urządzenia',
       confirm: 'PRZEŚLIJ',
       do_not_power_off: 'Nie wyłączaj maszyny podczas aktualizacji.',

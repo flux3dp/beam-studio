@@ -21,8 +21,20 @@ jest.mock('@core/helpers/device-master', () => ({
 jest.mock('@core/helpers/i18n', () => ({
   lang: {
     topbar: { menu: { update_firmware: 'Update Firmware' } },
-    update: { firmware: { do_not_power_off: 'Do not turn off.' }, updating: 'Updating...' },
+    update: {
+      firmware: { awaiting_result: 'May still be updating.', do_not_power_off: 'Do not turn off.' },
+      updating: 'Updating...',
+    },
   },
+}));
+
+const mockOpenMessage = jest.fn();
+const mockCloseMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  closeMessage: (...args: unknown[]) => mockCloseMessage(...args),
+  MessageLevel: { INFO: 3, WARNING: 4 },
+  openMessage: (...args: unknown[]) => mockOpenMessage(...args),
 }));
 
 const mockHandleUpdateFinish = jest.fn();
@@ -71,5 +83,57 @@ describe('uploadToDevice', () => {
     await uploadToDevice(device, file);
     expect(mockHandleUpdateFinish).toHaveBeenCalledWith(false);
     expect(mockPopById).toHaveBeenCalledWith('update-firmware');
+  });
+
+  describe('Hide Progress', () => {
+    it('offers Hide only after 60 s without progress, never on Esc, with the power warning as explanation', async () => {
+      await uploadToDevice(device, file);
+
+      expect(mockOpenSteppingProgress.mock.calls[0][0]).toMatchObject({
+        hideHint: 'May still be updating. Do not turn off.',
+        id: 'update-firmware',
+        revealOnEsc: false,
+        stallRevealMs: 60000,
+      });
+    });
+
+    it('keeps the power warning on screen once hidden and clears it before the result', async () => {
+      let finishUpload!: () => void;
+
+      mockUpdateFirmware.mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishUpload = resolve;
+        }),
+      );
+
+      const pending = uploadToDevice(device, file);
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      mockOpenSteppingProgress.mock.calls[0][0].onHide();
+      expect(mockOpenMessage).toHaveBeenCalledWith({
+        content: 'May still be updating. Do not turn off.',
+        duration: 0,
+        key: 'firmware-update-pending',
+        level: 4,
+      });
+      expect(mockCloseMessage).not.toHaveBeenCalled();
+
+      finishUpload();
+      await pending;
+      expect(mockCloseMessage).toHaveBeenCalledWith('firmware-update-pending');
+      expect(mockCloseMessage.mock.invocationCallOrder[0]).toBeLessThan(
+        mockHandleUpdateFinish.mock.invocationCallOrder[0],
+      );
+      expect(mockHandleUpdateFinish).toHaveBeenCalledTimes(1);
+      expect(mockHandleUpdateFinish).toHaveBeenCalledWith(true);
+    });
+
+    it('clears the warning before reporting a failure, once', async () => {
+      mockUpdateFirmware.mockRejectedValue(new Error('failed'));
+      await uploadToDevice(device, file);
+      expect(mockCloseMessage).toHaveBeenCalledWith('firmware-update-pending');
+      expect(mockHandleUpdateFinish).toHaveBeenCalledTimes(1);
+      expect(mockHandleUpdateFinish).toHaveBeenCalledWith(false);
+    });
   });
 });

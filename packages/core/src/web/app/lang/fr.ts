@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Le serveur est inaccessible<br/>Veuillez vérifier la connexion Internet',
     download: 'MISE À JOUR EN LIGNE',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Une mise à jour du micrologiciel de la machine est disponible',
       confirm: 'TÉLÉCHARGER',
       do_not_power_off: "N'éteignez pas la machine pendant la mise à jour.",

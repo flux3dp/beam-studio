@@ -3669,6 +3669,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server není dosažitelný<br/> Zkontrolujte prosím internetové připojení',
     download: 'ONLINE AKTUALIZACE',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
       do_not_power_off: 'Během aktualizace přístroj nevypínejte.',

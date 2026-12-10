@@ -3668,6 +3668,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server is niet bereikbaar<br/>Controleer de internetverbinding',
     download: 'ONLINE UPDATE',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Er is een firmware-update voor de machine beschikbaar',
       confirm: 'UPLOADEN',
       do_not_power_off: 'Schakel de machine niet uit tijdens de update.',

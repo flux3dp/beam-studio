@@ -3669,6 +3669,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     cannot_reach_internet: '#823 El servidor és inaccessible<br/>Si us plau comprovant connexió a internet',
     download: 'ACTUALITZACIÓ EN LÍNIA',
     firmware: {
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Hi ha una actualització de Firmware disponible per a la màquina',
       confirm: 'PUJAR',
       do_not_power_off: "No apaguis la màquina durant l'actualització.",
