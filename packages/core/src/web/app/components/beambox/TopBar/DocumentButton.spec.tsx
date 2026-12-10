@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { useScreenStore } from '@core/app/stores/screenStore';
+
 import DocumentButton from './DocumentButton';
 
 const mockShowDocumentSettings = jest.fn();
@@ -26,5 +28,14 @@ describe('test DocumentButton', () => {
     expect(mockShowDocumentSettings).not.toHaveBeenCalled();
     fireEvent.click(container.firstChild);
     expect(mockShowDocumentSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders nothing on phones, where the bottom tab bar has Document Settings', () => {
+    useScreenStore.setState({ isMobile: true });
+
+    const { container } = render(<DocumentButton />);
+
+    expect(container).toBeEmptyDOMElement();
+    useScreenStore.setState({ isMobile: false });
   });
 });

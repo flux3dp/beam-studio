@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as coreMixins;
 @use './_mixins.scss' as mixins;
 
 .button {
@@ -7,6 +8,20 @@
   & {
     display: flex;
     align-items: center;
+  }
+
+  @include mixins.mobile-web-hit-area();
+
+  // Phones on web: Start sits 12px from Framing, more than the bar's 8px (4px under 368px) gap
+  @include coreMixins.is-mobile {
+    @include coreMixins.is-web {
+      margin-left: 4px;
+    }
+  }
+  @media screen and (max-width: 367px) {
+    @include coreMixins.is-web {
+      margin-left: 8px;
+    }
   }
 
   // only exist in white mode

@@ -1,3 +1,5 @@
+@use '@core/styles/mixins' as coreMixins;
+
 // Strips the native <button> look so a control converted from a <div> renders as it did. `display: flex`
 // keeps the content at the top-left: a block-level <button> would centre its content vertically instead.
 // Include it first in a rule: `font: inherit` resets any font-size or line-height set before it.
@@ -40,4 +42,17 @@
 @mixin button() {
   @include button-container();
   @include button-opacity();
+}
+
+// Phones on web (600px and narrower): a 40×40 hit area, the glyph centred at its usual size. Include it
+// last in the button's rule so it overrides the 30px height of button-container().
+@mixin mobile-web-hit-area() {
+  @include coreMixins.is-mobile {
+    @include coreMixins.is-web {
+      width: 40px;
+      height: 40px;
+      justify-content: center;
+      align-items: center;
+    }
+  }
 }

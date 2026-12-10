@@ -3451,6 +3451,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     current_machine_tooltip: 'Màquina actual: %s (fes clic per canviar)',
     frame_task: 'Enquadrament',
     hint: {
+      landscape_tools: 'Swipe up on the left toolbar for more tools, or turn your phone upright to use the bottom toolbar.',
       pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
       pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Prem tecla + / - per augmentar / disminuir costats.',

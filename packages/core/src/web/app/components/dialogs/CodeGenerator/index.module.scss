@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .accent-segmented {
@@ -27,7 +28,7 @@
 
     .icon {
       margin-left: 10px;
-      color: #ababab;
+      color: variables.$tertiary-gray;
     }
 
     .select {

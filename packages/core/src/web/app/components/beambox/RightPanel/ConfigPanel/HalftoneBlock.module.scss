@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .panel {
@@ -9,7 +10,7 @@
 
     .icon {
       cursor: pointer;
-      color: #ababab;
+      color: variables.$tertiary-gray;
       line-height: 16px;
       height: 16px;
       margin: 0 6px;

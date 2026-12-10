@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use '../_mixins.scss' as mixins;
 
 .block {
@@ -26,7 +27,7 @@
 
   .hint {
     flex: 0 0 auto;
-    color: #999;
+    color: variables.$tertiary-gray;
     cursor: help;
   }
 

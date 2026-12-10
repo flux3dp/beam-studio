@@ -12,6 +12,9 @@ exports[`test svg-editor should render correctly in mac 1`] = `
       <div>
         MockBanner
       </div>
+      <div>
+        MockLandscapeHint
+      </div>
       <div
         class="workarea-container"
         id="workarea-container"
@@ -103,6 +106,9 @@ exports[`test svg-editor should render correctly in win 1`] = `
     >
       <div>
         MockBanner
+      </div>
+      <div>
+        MockLandscapeHint
       </div>
       <div
         class="workarea-container"

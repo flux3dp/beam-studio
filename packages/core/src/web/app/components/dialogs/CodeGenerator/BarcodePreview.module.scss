@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .hidden {
   display: none;
 }
@@ -41,5 +43,5 @@
 }
 
 .placeholder {
-  color: #acacac;
+  color: variables.$tertiary-gray;
 }

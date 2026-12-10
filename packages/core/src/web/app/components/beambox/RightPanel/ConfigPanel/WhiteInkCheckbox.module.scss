@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .panel {
@@ -11,7 +12,7 @@
     width: 16px;
     height: 16px;
     font-size: 16px;
-    color: #ababab;
+    color: variables.$tertiary-gray;
   }
 }
 

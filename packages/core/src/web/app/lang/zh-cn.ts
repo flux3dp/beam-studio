@@ -3451,6 +3451,7 @@ const lang: ILang = {
     current_machine_tooltip: '当前机器：%s（点击可切换）',
     frame_task: '外框预览',
     hint: {
+      landscape_tools: 'Swipe up on the left toolbar for more tools, or turn your phone upright to use the bottom toolbar.',
       pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
       pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: '按下 + / - 键以增加 / 减少边数。',

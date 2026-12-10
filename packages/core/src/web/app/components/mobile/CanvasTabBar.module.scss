@@ -1,17 +1,13 @@
+// Tools scroll sideways; Undo and Redo are pinned at the right end after a divider.
 .container {
-  display: block;
+  display: flex;
+  align-items: stretch;
   position: relative !important;
   width: 100%;
   border-top: solid 1px #ccc;
   background: #ffffff;
   z-index: 998;
-  overflow-x: scroll;
-  overflow-y: hidden;
   bottom: 0;
-  padding: 0 4px;
-  &::-webkit-scrollbar {
-    display: none;
-  }
 
   :global(.adm-tab-bar-item-icon) {
     display: flex;
@@ -34,9 +30,94 @@
   }
 }
 
-.sep {
-  display: inline-block;
-  width: 1px;
+.tools-area {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.scroller {
   height: 100%;
+  padding: 0 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 24px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.content {
+  width: fit-content;
+}
+
+// 24px fade from the bar's white at an edge where more tools are hidden
+.fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  visibility: hidden;
+
+  &.visible {
+    visibility: visible;
+  }
+
+  &.left {
+    left: 0;
+    background: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+  }
+
+  &.right {
+    right: 0;
+    background: linear-gradient(to left, #ffffff, rgba(255, 255, 255, 0));
+  }
+}
+
+.sep {
+  flex: 0 0 1px;
+  width: 1px;
   background: #ccc;
+}
+
+// Undo / Redo: icon over label like the tab bar items, never scrolled away
+.history-button {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 8px 4px;
+  border: none;
+  background: none;
+  color: var(--adm-color-text-secondary);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:last-child {
+    padding-right: 8px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.history-icon {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  font-size: 32px;
+}
+
+// same as .adm-tab-bar-item-title + .adm-tab-bar-item-title-with-icon
+.history-title {
+  margin-top: 4px;
+  font-size: var(--adm-font-size-2);
+  line-height: 30px;
 }

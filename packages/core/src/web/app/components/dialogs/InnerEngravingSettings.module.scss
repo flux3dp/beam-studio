@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
 .container {
@@ -28,7 +29,7 @@
     }
 
     .hint {
-      color: #999;
+      color: variables.$tertiary-gray;
       font-size: 12px;
       line-height: 1.5;
     }
@@ -40,7 +41,7 @@
     }
 
     .tooltip {
-      color: #999;
+      color: variables.$tertiary-gray;
       cursor: help;
     }
 

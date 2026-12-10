@@ -41,12 +41,12 @@ describe('should render correctly', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  test('is mobile', () => {
+  test('is mobile: Undo and Redo live in the bottom tab bar instead', () => {
     useScreenStore.setState({ isMobile: true });
 
     const { container } = render(<CommonTools hide={false} />);
 
-    expect(container).toMatchSnapshot();
+    expect(container).toBeEmptyDOMElement();
   });
 
   test('not hiding, not mobile and in web version', () => {
