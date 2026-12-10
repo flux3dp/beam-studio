@@ -5,6 +5,7 @@ export const getStorageKeys: () => StorageKey[] = () => [
   'ador-backup-path',
   'alert-config',
   'announcement-record',
+  'appearance',
   'auto-save-config',
   'auto_check_update',
   'auto_connect',

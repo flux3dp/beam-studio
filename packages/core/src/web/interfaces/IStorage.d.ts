@@ -4,6 +4,7 @@ import type { ColorConfig } from '@core/app/constants/color-constants';
 import type { History } from '@core/app/contexts/ElementPanelContext';
 import type { SetupProgress } from '@core/app/pages/InitializeMachine/utils/setupProgress';
 import type { IRecord as AnnouncementRecord } from '@core/helpers/announcement-helper';
+import type { AppearanceChoice } from '@core/helpers/appearance/constants';
 import type { DeviceStore } from '@core/helpers/device/deviceStore';
 import type { CooldownEntry } from '@core/helpers/error-report/throttle';
 import type { MachineOnboardingData } from '@core/helpers/machineChecklist/types';
@@ -23,6 +24,8 @@ export interface Storage {
   'ador-backup-path': string;
   'alert-config': any;
   'announcement-record': AnnouncementRecord;
+  /** Preferences → General → Appearance, the choice only (design-tokens-and-dark-mode PRD §8); absent means System */
+  appearance?: AppearanceChoice;
   'auto-save-config'?: AutoSaveConfig;
   auto_check_update: boolean;
   auto_connect: boolean;

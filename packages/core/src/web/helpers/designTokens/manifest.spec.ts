@@ -51,16 +51,24 @@ describe('colour token manifest', () => {
 
   describe('contrast gates (PRD §7.3)', () => {
     test('reproduces the sample ratios the PRD quotes', () => {
-      expect([ratio('text-secondary', 'surface-panel', 'light'), ratio('text-secondary', 'surface-panel', 'dark')]).toEqual(
-        [6.08, 8.04],
-      );
+      expect([
+        ratio('text-secondary', 'surface-panel', 'light'),
+        ratio('text-secondary', 'surface-panel', 'dark'),
+      ]).toEqual([6.08, 8.04]);
       expect([ratio('on-action', 'action', 'light'), ratio('on-action', 'action', 'dark')]).toEqual([6.64, 8.63]);
-      expect([ratio('control-border', 'surface-panel', 'light'), ratio('control-border', 'surface-panel', 'dark')]).toEqual(
-        [3.98, 4.61],
-      );
+      expect([
+        ratio('control-border', 'surface-panel', 'light'),
+        ratio('control-border', 'surface-panel', 'dark'),
+      ]).toEqual([3.98, 4.61]);
     });
 
-    const surfaces: ColorRole[] = ['surface-app', 'surface-panel', 'surface-raised', 'surface-hover', 'surface-selected'];
+    const surfaces: ColorRole[] = [
+      'surface-app',
+      'surface-panel',
+      'surface-raised',
+      'surface-hover',
+      'surface-selected',
+    ];
 
     test.each(SHADES)('%s: text, hints, disabled labels, links and status read at 4.5:1 on every surface', (shade) => {
       const inks: ColorRole[] = ['text', 'text-secondary', 'text-disabled', 'link', 'success', 'warning', 'danger'];
@@ -87,7 +95,9 @@ describe('colour token manifest', () => {
         ['on-brand', 'brand'],
       ];
 
-      pairs.forEach(([ink, plate]) => expect([ink, plate, ratio(ink, plate, shade) >= 4.5]).toEqual([ink, plate, true]));
+      pairs.forEach(([ink, plate]) =>
+        expect([ink, plate, ratio(ink, plate, shade) >= 4.5]).toEqual([ink, plate, true]),
+      );
     });
   });
 });

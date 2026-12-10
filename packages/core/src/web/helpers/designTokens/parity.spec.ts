@@ -4,7 +4,6 @@
  * reproduce them exactly. A failure here is a visible colour change, not a stale fixture: update a
  * value only in a reviewed light-roles patch (rollout step 2).
  */
-import fs from 'fs';
 import path from 'path';
 
 import * as antdConfig from '@core/app/constants/antd-config';
@@ -17,7 +16,6 @@ const stylesDir = path.join(repoRoot, 'packages/core/src/web/styles');
 // The Sass compiler the apps build with (core has no direct dependency on it). Its Node build, which reads
 // files: under jsdom the package's export conditions would pick the browser build.
 const sassDir = path.dirname(require.resolve('sass', { paths: [path.join(repoRoot, 'apps/web')] }));
-// eslint-disable-next-line ts/no-require-imports
 const sass = require(path.join(sassDir, 'sass.node.js'));
 
 /** Every colour of styles/_variables.scss as compiled before the token foundation */

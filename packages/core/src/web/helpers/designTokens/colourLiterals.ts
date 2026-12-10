@@ -55,7 +55,9 @@ const HEX_COLOUR = /(?<![\w/&])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{
 export const findHexColours = (text: string): string[] => text.match(HEX_COLOUR) ?? [];
 
 export const getRule = (path: string, rules: CategoryRule[]): CategoryRule | undefined =>
-  rules.find(({ prefix, suffixes }) => path.startsWith(prefix) && (!suffixes || suffixes.some((s) => path.endsWith(s))));
+  rules.find(
+    ({ prefix, suffixes }) => path.startsWith(prefix) && (!suffixes || suffixes.some((s) => path.endsWith(s))),
+  );
 
 export const getCategory = (path: string, rules: CategoryRule[]): AllowanceCategory =>
   getRule(path, rules)?.category ?? 'legacy';

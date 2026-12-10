@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 
 import { StyleProvider } from '@ant-design/cssinjs';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { ConfigProvider, message, theme } from 'antd';
+import { ConfigProvider, message } from 'antd';
 import daDK from 'antd/locale/da_DK';
 import deDE from 'antd/locale/de_DE';
 import elGR from 'antd/locale/el_GR';
@@ -49,8 +49,11 @@ import SelectPromarkLaserSource from '@core/app/pages/InitializeMachine/Promark/
 import SelectConnectionType from '@core/app/pages/InitializeMachine/SelectConnectionType';
 import SelectMachineModel from '@core/app/pages/InitializeMachine/SelectMachineModel';
 import Welcome from '@core/app/pages/Welcome';
-import { antdScreenTokens, initScreenStore } from '@core/app/stores/screenStore';
+import { useAppearanceStore } from '@core/app/stores/appearanceStore';
+import { initScreenStore } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { getRootAntdTheme } from '@core/helpers/appearance/antdTheme';
+import initAppearance from '@core/helpers/appearance/initAppearance';
 import { getActiveLang } from '@core/helpers/i18n';
 import Logger from '@core/helpers/logger';
 import { queryClient } from '@core/helpers/query';
@@ -60,8 +63,6 @@ import type { StorageKey } from '@core/interfaces/IStorage';
 import ErrorBoundaryFallback from './components/ErrorBoundaryFallback';
 import { DEFAULT_CONFIG, useSettingStore } from './components/settings/shared/hooks/useSettingStore';
 import useAutoConnect from './hooks/useAutoConnect';
-
-const { defaultAlgorithm } = theme;
 
 const localeMap = {
   da_DK: daDK,
@@ -91,6 +92,7 @@ const App = (): React.JSX.Element => {
   const [messageApi, contextHolder] = message.useMessage();
   const { getConfig } = useSettingStore();
   const activeLang = useStorageStore((state) => state['active-lang']);
+  const effectiveAppearance = useAppearanceStore((state) => state.effective);
 
   useAutoConnect();
 
@@ -136,20 +138,8 @@ const App = (): React.JSX.Element => {
               // antd puts a space between two CJK characters in a button (確 定) unless told not to
               button={{ autoInsertSpace: false }}
               locale={(localeMap as any)[navigator.language]}
-              theme={{
-                algorithm: defaultAlgorithm,
-                components: {
-                  Message: {
-                    // set this value because zIndex of windows custom title bar is 99999
-                    zIndexPopup: 100000,
-                  },
-                },
-                token: {
-                  fontFamily:
-                    '"Helvetica Neue", "HelveticaNeue-Light", "Helvetica Neue Light", "Open Sans", Helvetica, Arial, "Lucida Grande", sans-serif, "Microsoft JhengHei", "微軟正黑體"',
-                  ...antdScreenTokens,
-                },
-              }}
+              // light is the theme of today; the algorithm and colours follow the appearance (helpers/appearance)
+              theme={getRootAntdTheme(effectiveAppearance)}
             >
               <StyleProvider hashPriority="low">
                 <Dialog />
@@ -191,6 +181,8 @@ const App = (): React.JSX.Element => {
 };
 
 const router = (container: DocumentFragment | Element): void => {
+  // before the first render, so the first frame already has the saved appearance
+  initAppearance();
   createRoot(container).render(<App />);
 };
 

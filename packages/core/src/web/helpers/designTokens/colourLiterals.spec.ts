@@ -19,7 +19,7 @@ describe('colour literal check', () => {
   describe('finding literals', () => {
     test('counts the PRD hex forms and leaves URL fragments and entities alone', () => {
       expect(
-        findHexColours("a { color: #fff; border: 1px solid #0091FF; fill: #ffffff80; b: #abcd; } $x:#123;"),
+        findHexColours('a { color: #fff; border: 1px solid #0091FF; fill: #ffffff80; b: #abcd; } $x:#123;'),
       ).toEqual(['#fff', '#0091FF', '#ffffff80', '#abcd', '#123']);
       expect(findHexColours("href='https://flux3dp.com/page#add' '/#/studio' &#123; #{$var} #ggg #12345")).toEqual([]);
       expect(findHexColours("strokeColor={x ? '#4fbb30' : '#1890ff'}")).toEqual(['#4fbb30', '#1890ff']);
@@ -45,7 +45,10 @@ describe('colour literal check', () => {
       { category: 'brand-art', prefix: 'icons/', reason: 'art', suffixes: ['.svg'], unlimited: true },
       { category: 'document', prefix: 'canvas/', reason: 'document' },
     ];
-    const allowances: Allowances = { categories: rules, files: { 'canvas/a.ts': 2, 'ui/b.scss': 3, 'ui/gone.scss': 1 } };
+    const allowances: Allowances = {
+      categories: rules,
+      files: { 'canvas/a.ts': 2, 'ui/b.scss': 3, 'ui/gone.scss': 1 },
+    };
 
     test('a file takes the category of the first matching rule, legacy otherwise', () => {
       expect(getCategory('icons/x.svg', rules)).toBe('brand-art');
@@ -71,11 +74,17 @@ describe('colour literal check', () => {
     });
 
     test('recording keeps counted files only, sorted', () => {
-      expect(recordAllowances({ 'icons/x.svg': 4, 'ui/z.scss': 1, 'canvas/a.ts': 2 }, rules)).toEqual({
+      expect(recordAllowances({ 'canvas/a.ts': 2, 'icons/x.svg': 4, 'ui/z.scss': 1 }, rules)).toEqual({
         'canvas/a.ts': 2,
         'ui/z.scss': 1,
       });
-      expect(Object.keys(recordAllowances({ 'ui/z.scss': 1, 'canvas/a.ts': 2 }, rules))).toEqual([
+      // scan order is not path order
+      const scanned = Object.fromEntries([
+        ['ui/z.scss', 1],
+        ['canvas/a.ts', 2],
+      ]);
+
+      expect(Object.keys(recordAllowances(scanned, rules))).toEqual([
         'canvas/a.ts',
         'ui/z.scss',
       ]);
