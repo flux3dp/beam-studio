@@ -746,7 +746,8 @@ export default {
     try {
       const res = await deviceMaster.select(device);
 
-      if (!res) return;
+      // select shows its own connection error; a failed or cancelled selection must not open the dashboard
+      if (!res?.success) return;
 
       if (promarkModels.has(device.model)) {
         promarkTaskCache[device.serial] = {
