@@ -2,19 +2,6 @@
 
 @use '../mixins' as panelStyles;
 
-// an off switch is a quiet track: it reads as off beside the blue of an on one
-@mixin switch-colors {
-  :global(.ant-switch:not(.ant-switch-checked, .ant-switch-disabled)) {
-    background: #bdbdbd;
-    &:hover {
-      background: #a6a6a6;
-    }
-    &:active {
-      background: #8c8c8c;
-    }
-  }
-}
-
 @mixin notice {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);

@@ -74,7 +74,7 @@
     }
     &:focus-visible {
       outline: 2px solid var(--focus-edge-color, #{variables.$focus-edge-color});
-      outline-offset: 1px;
+      outline-offset: -2px;
       @media (forced-colors: active) {
         outline-color: Highlight;
       }

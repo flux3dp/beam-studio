@@ -1,7 +1,7 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 
 // the pill around the text; the box moves out by as much, so the text stays where it was
-$pad-y: 4px;
 $pad-x: 8px;
 
 // below the element title row (top 5px + 40px + 8px), fixed to the canvas viewport
@@ -13,10 +13,7 @@ $pad-x: 8px;
   box-sizing: border-box;
   width: fit-content;
   max-width: calc(100% - #{(20px - $pad-x) * 2});
-  padding: $pad-y $pad-x;
-  border-radius: 4px;
-  // the canvas background behind the text (as the empty canvas hint), so a document edge never crosses it
-  background-color: variables.$backgroundColor;
+  @include core.canvas-hint-surface;
   font-size: 13px;
   font-weight: normal;
   line-height: 1.53846;
@@ -35,9 +32,8 @@ $pad-x: 8px;
   @container guidance (min-width: 601px) {
     :global([data-inline-guidance]) & {
       min-width: 0;
-      max-width: 100%;
-      margin: 0;
-      padding: 0;
+      max-width: calc(100% + 16px);
+      margin: -4px -8px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;

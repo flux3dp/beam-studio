@@ -17,7 +17,7 @@
       g,
       line,
       text {
-        stroke: #0091ff !important;
+        stroke: var(--canvas-selection-color) !important;
       }
     }
     .layer {

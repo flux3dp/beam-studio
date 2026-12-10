@@ -9,17 +9,17 @@ import { getRoleColor } from '@core/helpers/designTokens';
 import { getAppearanceTokens, getRootAntdTheme, getStaticAntdTheme } from './antdTheme';
 
 describe('Ant Design theme for the appearance', () => {
-  test('light is exactly the root theme app/router.tsx had before the appearance machinery (D1 parity)', () => {
-    expect(getRootAntdTheme('light')).toEqual({
+  test('light keeps the selection seed and scopes solid primary, readable validation and tooltip colours', () => {
+    expect(getRootAntdTheme('light')).toMatchObject({
       algorithm: theme.defaultAlgorithm,
-      components: { Message: { zIndexPopup: 100000 } },
-      token: {
-        fontFamily:
-          '"Helvetica Neue", "HelveticaNeue-Light", "Helvetica Neue Light", "Open Sans", Helvetica, Arial, "Lucida Grande", sans-serif, "Microsoft JhengHei", "微軟正黑體"',
-        ...antdScreenTokens,
+      components: {
+        Button: { colorPrimary: '#0958d9', colorPrimaryActive: '#002c8c', colorPrimaryHover: '#003eb3' },
+        Form: { colorError: '#a32132', colorWarning: '#804800' },
+        Message: { zIndexPopup: 100000 },
+        Tooltip: { colorBgSpotlight: '#1e1e1e', colorTextLightSolid: '#ffffff' },
       },
+      token: { ...antdScreenTokens, colorPrimary: '#1677ff', colorPrimaryBorder: '#0074bf', lineWidthFocus: 2 },
     });
-    expect(getAppearanceTokens('light')).toEqual({});
   });
 
   test('dark switches the algorithm and maps colours to dark roles, keeping every non-colour token', () => {
@@ -27,8 +27,11 @@ describe('Ant Design theme for the appearance', () => {
     const light = getRootAntdTheme('light');
 
     expect(dark.algorithm).toEqual([theme.darkAlgorithm, expect.any(Function)]);
-    expect(dark.components).toEqual(light.components);
-    expect(dark.token).toEqual(expect.objectContaining(light.token));
+    expect(dark.components?.Message).toEqual(light.components?.Message);
+    expect(dark.components?.Button).toBeUndefined();
+    expect(dark.token).toEqual(
+      expect.objectContaining({ ...antdScreenTokens, fontFamily: light.token?.fontFamily, lineWidthFocus: 2 }),
+    );
     expect(dark.token).toEqual(
       expect.objectContaining({
         colorBgContainer: getRoleColor('surface-raised', 'dark'),
@@ -52,7 +55,10 @@ describe('Ant Design theme for the appearance', () => {
   });
 
   test('static popups get the algorithm and colours only', () => {
-    expect(getStaticAntdTheme('light')).toEqual({ algorithm: theme.defaultAlgorithm, token: {} });
+    expect(getStaticAntdTheme('light')).toEqual({
+      algorithm: theme.defaultAlgorithm,
+      token: getAppearanceTokens('light'),
+    });
     expect(getStaticAntdTheme('dark')).toEqual({
       algorithm: [theme.darkAlgorithm, expect.any(Function)],
       token: getAppearanceTokens('dark'),

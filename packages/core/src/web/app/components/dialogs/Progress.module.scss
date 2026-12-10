@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .progress {
   :global(.ant-progress-outer) {
     display: grid;
@@ -16,5 +18,30 @@
     line-height: 20px;
     font-variant-numeric: tabular-nums;
     text-align: right;
+  }
+}
+
+.steppingMessage {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.hints {
+  min-height: 32px;
+  margin-block-start: 12px;
+  color: variables.$tertiary-gray;
+
+  > div {
+    margin-top: 0;
+  }
+
+  :global(.slick-slide) > div > div {
+    color: variables.$tertiary-gray;
+    font-size: 12px;
+    line-height: 16px;
+    vertical-align: top;
+  }
+  :global(.slick-slide) > div {
+    line-height: 16px;
   }
 }

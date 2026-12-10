@@ -1,15 +1,13 @@
 @use '@core/styles/variables' as variables;
 
 .context-menu {
-  :global(.ant-dropdown-menu),
-  :global(.ant-dropdown-menu-sub) {
-    max-height: calc(var(--canvas-menu-height, 100dvh) - 16px);
-    overflow-y: auto;
-  }
-
   :global(.ant-dropdown-menu) {
     :global(.ant-dropdown-menu-item .ant-dropdown-menu-title-content .ant-dropdown-menu-item-extra) {
       color: variables.$tertiary-gray;
+    }
+
+    :global(.ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled):hover .ant-dropdown-menu-item-extra) {
+      color: inherit;
     }
 
     :global(.ant-dropdown-menu-item.ant-dropdown-menu-item-disabled) {
@@ -21,14 +19,6 @@
       :global(.ant-dropdown-menu-title-content .ant-dropdown-menu-item-extra) {
         color: inherit;
       }
-    }
-  }
-
-  @media (pointer: coarse), (max-width: 600px) {
-    :global(.ant-dropdown-menu-item),
-    :global(.ant-dropdown-menu-submenu-title) {
-      min-height: 44px;
-      align-items: center;
     }
   }
 }

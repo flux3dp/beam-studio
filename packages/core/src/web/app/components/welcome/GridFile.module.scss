@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 @use '@core/app/components/dialogs/myCloud/variables' as myCloudVariables;
 @forward '@core/app/components/dialogs/myCloud/GridFile.module.scss';
@@ -52,8 +53,8 @@
       }
 
       &:focus-visible {
-        outline: 2px solid variables.$focus-edge-color;
-        outline-offset: 2px;
+        --focus-edge-color: #{variables.$focus-edge-color};
+        @include core.keyboard-focus-ring;
       }
     }
 
@@ -99,8 +100,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
-    outline-offset: 2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring;
   }
 }
 

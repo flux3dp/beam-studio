@@ -1,5 +1,5 @@
 .black {
-  &:hover {
+  &:enabled:hover:not(:active) {
     color: #f8d464 !important;
   }
 }

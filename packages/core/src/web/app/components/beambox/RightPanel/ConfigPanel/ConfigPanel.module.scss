@@ -1,6 +1,5 @@
 @use '@core/styles/variables' as variables;
 @use '../mixins' as rightPanelMixins;
-@use './mixins' as configMixins;
 
 .config-panel {
   background-color: #f8f8f8;
@@ -33,14 +32,6 @@
   text-align: left;
   color: #333;
   font-weight: bold;
-}
-
-.config-panel,
-.modal {
-  @include configMixins.switch-colors;
-  :global(.ant-select:not(.ant-select-disabled) .ant-select-arrow) {
-    color: #8c8c8c;
-  }
 }
 
 .item-group {

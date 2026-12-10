@@ -2,6 +2,7 @@ import type { FloatingGroupOptions } from 'dockview';
 import { type AddPanelOptions, Orientation, type SerializedDockview } from 'dockview';
 
 import LeftPanel from '@core/app/components/beambox/LeftPanel';
+import type { DockHintGeometry } from '@core/app/components/beambox/RightPanel/HintTooltip';
 import LayerPanel from '@core/app/components/beambox/RightPanel/LayerPanel';
 import ObjectPanel from '@core/app/components/beambox/RightPanel/ObjectPanel';
 import PathEditPanel from '@core/app/components/beambox/RightPanel/PathEditPanel';
@@ -14,15 +15,15 @@ export const maximumWidth = 520; // more than windows width * 2
 export const minFloatingHeight = 200;
 export const borderSize = 2;
 
-export const components = {
+export const createComponents = (dockGeometry: DockHintGeometry) => ({
   leftPanel: LeftPanel,
   rightPanelLayer: () => <LayerPanel />,
-  rightPanelObject: () => <ObjectPanel />,
+  rightPanelObject: () => <ObjectPanel dockGeometry={dockGeometry} />,
   rightPanelPath: PathEditPanel,
   svgEditor: SvgEditor,
-};
+});
 
-export type TComponentKey = keyof typeof components;
+export type TComponentKey = keyof ReturnType<typeof createComponents>;
 
 // Note: keep key and id consistent
 type TAddPanelOptions = AddPanelOptions & {

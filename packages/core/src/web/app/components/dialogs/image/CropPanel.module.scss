@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 
 .dialog:global(.ant-modal) {
@@ -77,7 +78,7 @@
 
 .stage,
 .host :global(.cropper-bg) {
-  background: repeating-conic-gradient(variables.$panelBorderColor 0 25%, #f7f7f7 0 50%) 0 0 / 20px 20px;
+  @include core.transparency-checkerboard;
 }
 
 .host {

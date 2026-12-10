@@ -20,7 +20,7 @@
   .dot {
     position: absolute;
     top: 4px;
-    right: 2px;
+    inset-inline-end: 2px;
     box-shadow: 0 0 0 2px var(--button-surface);
   }
   .progress {
@@ -96,20 +96,19 @@
       background: variables.$status-normal;
     }
     &.offline {
-      border: 1.5px solid currentColor;
+      border: 1.5px solid #a6a6a6;
       background: transparent;
     }
   }
-  .offline,
   .dimmed {
     color: #a6a6a6;
   }
   @media (hover: hover) {
-    &:hover :is(.offline, .dimmed) {
+    &:hover .dimmed {
       color: white;
     }
   }
-  &:is(:active, [aria-expanded='true']) :is(.offline, .dimmed) {
+  &:is(:active, [aria-expanded='true']) .dimmed {
     color: white;
   }
 
@@ -140,7 +139,7 @@
     0 9px 28px 8px rgba(0, 0, 0, 0.05);
 
   .summary {
-    padding: 8px 12px;
+    padding: 8px 16px;
     border-bottom: 1px solid variables.$panelBorderColor;
     overflow-wrap: anywhere;
   }
@@ -157,6 +156,7 @@
   }
 
   :global(.ant-dropdown-menu) {
+    padding: 4px;
     box-shadow: none;
   }
   :global(.ant-dropdown-menu-title-content) {
@@ -166,6 +166,7 @@
   :global(.ant-dropdown-menu-item) {
     display: flex;
     align-items: center;
+    padding-inline: 12px;
     min-height: 32px;
     font-size: 14px;
     line-height: 20px;

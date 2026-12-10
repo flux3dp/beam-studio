@@ -48,7 +48,7 @@ export const renderTokenStylesheet = (): string =>
     `  color: ${cssVariable('link')};`,
     '}',
     `${DARK_ROOT} :focus-visible:where(:not(input, textarea, [contenteditable='true'])) {`,
-    `  outline-color: ${cssVariable('focus')};`,
+    `  outline-color: var(--focus-edge-color, ${cssVariable('focus')});`,
     '}',
     '',
   ].join('\n');

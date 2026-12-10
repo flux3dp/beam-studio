@@ -37,9 +37,9 @@ const LEGACY_SASS_COLOURS = {
   'tertiary-gray': '#6b6b6b',
 };
 
-const compileVariables = (names: string[]): Record<string, string> => {
+const compileVariables = (names: string[], module = 'variables'): Record<string, string> => {
   const source = [
-    "@use 'variables' as v;",
+    `@use '${module}' as v;`,
     ':root {',
     ...names.map((name) => `  --probe-${name}: #{v.$${name}};`),
     '}',
@@ -67,10 +67,11 @@ describe('design token parity with the pre-token build', () => {
   });
 
   test.each(COMPAT_NAMES)('compatibility colour %s holds the value of its legacy Sass variable', (name) => {
-    const { sassVariable, value } = compatColors[name];
-    const variable = sassVariable.replace('$', '');
+    const entry = compatColors[name];
+    const variable = 'sassVariable' in entry ? entry.sassVariable.slice(1) : name;
+    const module = 'sassVariable' in entry ? 'variables' : 'tokens';
 
-    expect(compileVariables([variable])[variable]).toBe(value);
+    expect(compileVariables([variable], module)[variable]).toBe(entry.value);
   });
 
   test('tokens.role() resolves to the custom property and stops the build on an unknown role', () => {
@@ -90,6 +91,6 @@ describe('design token parity with the pre-token build', () => {
 
   test('the field focus edge keeps its exact colour and 2 px geometry', () => {
     expect(antdConfig.fieldFocusColor).toBe('#0074bf');
-    expect(antdConfig.fieldFocusShadow).toBe('inset 0 -2px 0 #0074bf');
+    expect(antdConfig.fieldFocusShadow).toBe('inset 0 -2px 0 var(--focus-edge-color, #0074bf)');
   });
 });

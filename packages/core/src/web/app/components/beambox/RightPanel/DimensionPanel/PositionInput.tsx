@@ -132,6 +132,7 @@ const PositionInput = ({ onChange, type, value }: Props): React.JSX.Element => {
         className={styles.input}
         containerClassName={styles.field}
         controls={false}
+        displayFractionDigits={precision}
         id={inputId}
         isInch={isInch}
         onChange={handleChange}

@@ -8,6 +8,7 @@ import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
+import { compactDropdownTheme } from '@core/app/constants/antd-config';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
@@ -16,6 +17,7 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import ColorPicker from '@core/app/widgets/ColorPicker';
+import menuStyles from '@core/app/widgets/ContextMenu.module.scss';
 import { useSupportedModules } from '@core/helpers/hooks/useSupportedModules';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { deleteLayersWithFeedback } from '@core/helpers/layer/deleteLayersWithFeedback';
@@ -46,11 +48,6 @@ interface Props {
   setLayerVisibility: (layerName: string) => void;
   unLockLayers: (layerName: string) => void;
 }
-
-const MENU_THEME = {
-  components: { Dropdown: { controlHeight: 28, controlPaddingHorizontal: 12, fontSize: 13, lineHeight: 20 / 13 } },
-  token: { colorError: '#cf1322' },
-};
 
 const LayerList = ({
   draggingDestIndex,
@@ -289,10 +286,10 @@ const LayerList = ({
                 }}
                 onTouchStart={(e) => e.stopPropagation()}
               >
-                <ConfigProvider theme={MENU_THEME}>
+                <ConfigProvider theme={compactDropdownTheme}>
                   <Dropdown
                     autoFocus
-                    menu={{ className: styles.commands, items: menuItems }}
+                    menu={{ className: styles.commands, items: menuItems, rootClassName: menuStyles.commands }}
                     onOpenChange={(open) => {
                       if (open && !selectedLayers.includes(layerName)) selectOnlyLayer(layerName);
 
@@ -300,6 +297,7 @@ const LayerList = ({
                     }}
                     open={menuLayer === layerName}
                     placement="bottomRight"
+                    rootClassName={menuStyles.commands}
                     trigger={['click']}
                   >
                     <Tooltip title={menuLabel}>

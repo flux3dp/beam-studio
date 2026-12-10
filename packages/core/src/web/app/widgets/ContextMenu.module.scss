@@ -1,0 +1,28 @@
+@use '@core/styles/mixins' as core;
+
+.commands {
+  --focus-ring-offset: -2px;
+
+  :global(.ant-dropdown-menu),
+  :global(.ant-dropdown-menu-sub) {
+    max-height: var(--command-menu-height, calc(var(--canvas-menu-height, 100dvh) - 16px));
+    overflow-y: auto;
+  }
+
+  :global(.ant-dropdown-menu-item),
+  :global(.ant-dropdown-menu-submenu-title) {
+    min-height: 28px;
+    padding-block: 4px;
+    align-items: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    &:not([aria-disabled='true']):focus-visible {
+      @include core.keyboard-focus-ring(-2px);
+    }
+
+    @media (pointer: coarse), (max-width: 600px) {
+      min-height: 44px;
+    }
+  }
+}

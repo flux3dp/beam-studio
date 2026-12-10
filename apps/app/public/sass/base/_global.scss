@@ -1,3 +1,5 @@
+@use '../../../../../packages/core/src/web/styles/mixins' as core;
+@use '../../../../../packages/core/src/web/styles/tokens';
 @use '../abstracts/mixins';
 @use '../abstracts/variables';
 
@@ -63,13 +65,69 @@ body .ant-message {
   }
 }
 
-// Keyboard focus ring, the colour and offset of the welcome page's Start cards. :focus-visible leaves a
-// mouse click alone, except on text fields, which match it on a click too: they are left out so they look
-// as they do today when clicked. :where() keeps the specificity of a bare :focus-visible, so components
-// that style their own focus still win.
-:focus-visible:where(:not(input, textarea, [contenteditable='true'])) {
-  outline: 2px solid #0091ff;
-  outline-offset: 2px;
+:root {
+  --focus-edge-color: var(--bs-focus, #{tokens.$field-focus});
+}
+
+:root:not([data-appearance]) {
+  @include tokens.light-role-defaults(canvas-surround, transparency-light, transparency-dark, on-chrome, control-border,
+    control-border-raised, danger, warning);
+}
+
+:root[data-appearance='dark'] {
+  --segment-marker: var(--bs-action);
+}
+
+:focus-visible:where(:not(input, textarea, [contenteditable='true'], .ant-segmented, .ant-input-number, .ant-select)),
+.ant-btn.ant-btn:not(:disabled):focus-visible,
+.ant-switch.ant-switch:focus-visible,
+.ant-checkbox .ant-checkbox-input:focus-visible + .ant-checkbox-inner {
+  @include core.keyboard-focus-ring(var(--focus-ring-offset, 2px));
+}
+
+.ant-segmented:has(.ant-segmented-item-focused):focus-visible {
+  outline: none;
+}
+@include core.segmented-state;
+
+// Controls placed directly on the exposed gray workspace need a stronger edge than controls on cards.
+:root:not([data-appearance='dark']) :where(body, #root, .studio-container > .stage, #workarea-container) {
+  > .ant-switch:not(.ant-switch-checked, .ant-switch-disabled) {
+    box-shadow: inset 0 0 0 1px var(--bs-control-border);
+  }
+
+  > .ant-select-outlined:not(.ant-select-disabled) .ant-select-arrow {
+    color: var(--bs-control-border);
+  }
+
+  > :is(.ant-input-outlined, .ant-input-number-outlined):not(:hover, :focus-within, :disabled, [class*='-disabled'], [class*='-status-']),
+  > .ant-select-outlined:not(:hover, .ant-select-focused, .ant-select-disabled, [class*='-status-']) .ant-select-selector,
+  > .ant-checkbox-wrapper:not(:hover, .ant-checkbox-wrapper-disabled) .ant-checkbox:not(.ant-checkbox-checked) .ant-checkbox-inner {
+    border-color: var(--bs-control-border);
+  }
+}
+
+// Preserve the original selection tones for standard primary outlines and ghost buttons.
+:root:not([data-appearance='dark']) .ant-btn-color-primary:is(.ant-btn-variant-outlined, .ant-btn-background-ghost):enabled:not([data-brand-theme]) {
+  color: tokens.$selection-accent;
+  border-color: currentColor;
+
+  &:hover {
+    color: #4096ff;
+  }
+  &:active {
+    color: #0958d9;
+  }
+}
+
+.ant-btn.ant-btn-background-ghost[data-brand-theme='white']:enabled:active {
+  color: #cecece;
+  border-color: currentColor;
+  background: transparent;
+}
+
+.ant-select-outlined:is(.ant-select-status-error, .ant-select-status-warning).ant-select-focused:not(.ant-select-disabled) .ant-select-selector {
+  border-width: 2px;
 }
 
 body {
@@ -295,11 +353,15 @@ body .titlebar > .window-appicon {
 }
 
 input[type='text'] {
-  border: 1px solid #ccc;
-  background: #fff;
   padding-left: 10px;
   border-radius: 4px;
   height: 32px;
+
+  &:where(:not(.ant-input, .ant-input-number-input, .ant-select-selection-search-input)) {
+    border: 1px solid #ccc;
+    background: #fff;
+  }
+
   &::placeholder {
     color: #bbb;
   }

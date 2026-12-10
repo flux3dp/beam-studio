@@ -138,13 +138,7 @@ const QRCodeGenerator = ({
           {t.error_tolerance}
           <InfoCircleOutlined onClick={() => browser.open(t.error_tolerance_link)} />
         </div>
-        <Segmented<ErrorLevel>
-          block
-          className={styles['accent-segmented']}
-          onChange={setErrorLevel}
-          options={errorOptions}
-          value={errorLevel}
-        />
+        <Segmented<ErrorLevel> block onChange={setErrorLevel} options={errorOptions} value={errorLevel} />
       </div>
       <Flex align="center" className={styles.toggle} justify="space-between">
         <span className={styles.label}>{t.invert}</span>

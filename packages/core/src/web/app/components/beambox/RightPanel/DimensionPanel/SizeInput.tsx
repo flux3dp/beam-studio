@@ -107,6 +107,7 @@ const SizeInput = ({ disabled = false, onBlur, onChange, type, value }: Props): 
         containerClassName={styles.field}
         controls={false}
         disabled={disabled}
+        displayFractionDigits={precision}
         id={`${type}_size`}
         isInch={isInch}
         min={0}

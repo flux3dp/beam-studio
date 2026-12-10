@@ -1,3 +1,4 @@
+@use 'tokens';
 @use 'sass:list';
 @use 'sass:meta';
 
@@ -78,4 +79,46 @@ $supported-os: (linux, macos, windows, others); // lowercase version of getOS re
   } @else {
     @error "Unsupported OS `#{$os}` in is-not-os mixin.";
   }
+}
+
+@mixin keyboard-focus-ring($offset: 2px) {
+  outline: 2px solid var(--focus-edge-color);
+  outline-offset: $offset;
+
+  @media (forced-colors: active) {
+    outline-color: Highlight !important;
+  }
+}
+
+@mixin segmented-state {
+  .ant-segmented .ant-segmented-item {
+    font-weight: 400;
+  }
+
+  .ant-segmented .ant-segmented-item-selected:not(.ant-segmented-item-disabled) {
+    font-weight: 600;
+    box-shadow: inset 0 -2px var(--segment-marker, #{tokens.$selection-accent});
+
+    @media (forced-colors: active) {
+      &::before {
+        border-bottom: 2px solid Highlight;
+      }
+    }
+  }
+
+  .ant-segmented:focus-within .ant-segmented-item-focused {
+    @include keyboard-focus-ring(-2px);
+  }
+}
+
+@mixin canvas-hint-surface {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: tokens.role(canvas-surround);
+  text-shadow: none;
+}
+
+@mixin transparency-checkerboard {
+  background: repeating-conic-gradient(tokens.role(transparency-dark) 0 25%, tokens.role(transparency-light) 0 50%)
+    0 0 / 20px 20px;
 }

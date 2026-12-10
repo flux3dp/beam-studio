@@ -14,10 +14,6 @@
   }
 }
 
-.accent-segmented {
-  @include mixins.accent-segmented;
-}
-
 .input {
   @include mixins.input;
 }

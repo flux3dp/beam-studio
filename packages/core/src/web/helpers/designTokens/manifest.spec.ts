@@ -45,6 +45,7 @@ describe('colour token manifest', () => {
   test('lookups agree with the manifest', () => {
     expect(getPalette('dark')['surface-app']).toBe('#181b20');
     expect(cssVariableName('text-secondary')).toBe('--bs-text-secondary');
+    expect(getRoleColor('focus', 'light')).toBe(getCompatColor('field-focus'));
     expect(cssVariable('focus')).toBe('var(--bs-focus)');
     COMPAT_NAMES.forEach((name) => expect(getCompatColor(name)).toBe(compatColors[name].value));
   });
@@ -55,7 +56,7 @@ describe('colour token manifest', () => {
         ratio('text-secondary', 'surface-panel', 'light'),
         ratio('text-secondary', 'surface-panel', 'dark'),
       ]).toEqual([6.08, 8.04]);
-      expect([ratio('on-action', 'action', 'light'), ratio('on-action', 'action', 'dark')]).toEqual([6.64, 8.63]);
+      expect([ratio('on-action', 'action', 'light'), ratio('on-action', 'action', 'dark')]).toEqual([6.16, 8.63]);
       expect([
         ratio('control-border', 'surface-panel', 'light'),
         ratio('control-border', 'surface-panel', 'dark'),

@@ -59,7 +59,7 @@ import { VariableTextType } from '@core/interfaces/ObjectPanel';
 
 import styles from './ActionsPanel.module.scss';
 import ObjectPanelController from './contexts/ObjectPanelController';
-import HintTooltip from './HintTooltip';
+import HintTooltip, { type DockHintGeometry } from './HintTooltip';
 import ObjectPanelItem from './ObjectPanelItem';
 import notifyTextMovedToPathLayers from './utils/notifyTextMovedToPathLayers';
 
@@ -72,6 +72,7 @@ getSVGAsync((globalSVG) => {
 });
 
 interface Props {
+  dockGeometry?: DockHintGeometry;
   elem: SVGElement;
   is3d?: boolean;
   typeOverride?: string;
@@ -97,7 +98,7 @@ interface Section {
   title?: string;
 }
 
-const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element => {
+const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.JSX.Element => {
   const i18n = useI18n();
   const forceUpdate = useForceUpdate();
   const tab = i18n.tab_panel.title;
@@ -154,6 +155,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       ) : (
         <HintTooltip
           className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}
+          dockGeometry={dockGeometry}
           key={label}
           panelEdge
           title={
@@ -184,7 +186,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         </HintTooltip>
       );
     },
-    [is3d],
+    [dockGeometry, is3d],
   );
 
   const renderAutoFitButton = (opts: ButtonOpts = {}): React.JSX.Element =>

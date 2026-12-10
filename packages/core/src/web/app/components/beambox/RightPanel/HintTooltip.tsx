@@ -4,10 +4,18 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip } from 'antd';
 import type { TooltipRef } from 'antd/es/tooltip';
 
+import type { getPanelHintGeometry, onDockLayoutChange } from '@core/app/widgets/dockable/utils';
+
+export interface DockHintGeometry {
+  measure: () => ReturnType<typeof getPanelHintGeometry>;
+  subscribe: typeof onDockLayoutChange;
+}
+
 interface HintTooltipProps {
   children: ReactNode;
   /** Class of the wrapping element, which receives hover and keyboard focus from the control inside. */
   className?: string;
+  dockGeometry?: DockHintGeometry;
   /** Use a `span` wrapper, for controls laid out inline or in a grid cell. */
   inline?: boolean;
   /** Place tool and action hints just outside the Objects panel. */
@@ -24,6 +32,7 @@ interface HintTooltipProps {
 const HintTooltip = ({
   children,
   className,
+  dockGeometry,
   inline = false,
   panelEdge,
   title,
@@ -41,14 +50,16 @@ const HintTooltip = ({
     if (!open || !panelEdge || !panel || !button) return;
 
     const measure = () => {
-      const bounds = panel.getBoundingClientRect();
+      const geometry = dockGeometry?.measure();
+      const bounds = geometry?.bounds ?? panel.getBoundingClientRect();
       const trigger = button.getBoundingClientRect();
-      const canvas = document.getElementById('workarea')?.closest('.dv-groupview')?.getBoundingClientRect();
+      const canvas =
+        geometry?.canvas ?? document.getElementById('workarea')?.closest('.dv-groupview')?.getBoundingClientRect();
       const canvasCenter = canvas ? (canvas.left + canvas.right) / 2 : window.innerWidth / 2;
       const drawer = document
         .querySelector('#drawer-container .ant-drawer-open .ant-drawer-content-wrapper')
         ?.getBoundingClientRect();
-      const toLeft = (bounds.left + bounds.right) / 2 >= canvasCenter;
+      const toLeft = geometry?.toLeft ?? (bounds.left + bounds.right) / 2 >= canvasCenter;
       const room = toLeft
         ? bounds.left - Math.max(canvas?.left ?? 0, drawer?.right ?? 0)
         : (canvas?.right ?? window.innerWidth) - Math.max(bounds.right, drawer?.right ?? 0);
@@ -56,7 +67,10 @@ const HintTooltip = ({
       const popupId = button.getAttribute('aria-describedby');
       const hintWidth = popupId ? document.getElementById(popupId)?.getBoundingClientRect().width : undefined;
 
-      if (panel.closest('.dv-resize-container') || (drawer && (overlapsDrawer || room < (hintWidth ?? 250) + 8))) {
+      if (
+        (geometry ? geometry.location !== 'grid' : panel.closest('.dv-resize-container')) ||
+        (drawer && (overlapsDrawer || room < (hintWidth ?? 250) + 8))
+      ) {
         setAnchor({ offset: [0, -8], side: 'top' });
       } else {
         setAnchor({
@@ -67,16 +81,19 @@ const HintTooltip = ({
     };
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
 
+    const subscription = dockGeometry?.subscribe(measure);
+
     observer?.observe(panel);
     observer?.observe(button);
     window.addEventListener('resize', measure);
     measure();
 
     return () => {
+      subscription?.dispose();
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [open, panelEdge]);
+  }, [dockGeometry, open, panelEdge]);
 
   return (
     <Tooltip

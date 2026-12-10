@@ -1,9 +1,8 @@
 @use '@core/styles/variables' as variables;
-@use '../mixins' as panel;
 
 // The number ends right before its unit and the unit ends at the field's right edge, which is the
-// right edge of the slider and of every other control in the panel. The line under it is a quiet
-// hairline: the value is what is read, the line only says it can be edited.
+// right edge of the slider and of every other control in the panel. The line under the field is
+// UnitInput's shared underline.
 .field {
   position: relative;
   float: right;
@@ -24,36 +23,6 @@
     height: 32px;
     box-sizing: border-box;
     padding: 0 2px;
-    border: none;
-    box-shadow: inset 0 -1px panel.$field-underline;
-    transition: box-shadow 0.15s;
-
-    &:not(:focus-within):not(:has(input:disabled)):hover {
-      box-shadow: inset 0 -1px panel.$field-underline-hover;
-    }
-    &:focus-within {
-      box-shadow: inset 0 -2px variables.$focus-edge-color;
-    }
-    &:has(input:disabled) {
-      box-shadow: none;
-    }
-
-    @media (forced-colors: active) {
-      &::after {
-        content: '';
-        position: absolute;
-        inset: auto 0 0;
-        border-bottom: 1px solid CanvasText;
-      }
-
-      &:focus-within {
-        margin: 0;
-        border: none;
-        &::after {
-          border-bottom: 2px solid Highlight;
-        }
-      }
-    }
   }
 
   :global(.ant-input-number),

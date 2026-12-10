@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 
 .container {
@@ -73,8 +74,8 @@
 
   // Not the hover look: keyboard focus has to be told apart from where the pointer rests
   &:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
-    outline-offset: 2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring;
   }
 
   .icon {

@@ -89,6 +89,7 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
         className={styles.input}
         containerClassName={styles.field}
         controls={false}
+        displayFractionDigits={2}
         fireOnChange
         id="rotate"
         onBlur={() => onChangeComplete(value)}
