@@ -242,3 +242,37 @@ describe('ConfigPanel: Material Test Generator link', () => {
     expect(screen.queryByRole('button', { name: 'Material Test Generator' })).toBeNull();
   });
 });
+
+describe('ConfigPanel preset dropdown: search and groups', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useDocumentStore.setState({ 'enable-diode': true, workarea: 'fbm1' });
+    setPanelState({ value: 1 });
+  });
+
+  test('groups the presets under their material and filters them by the search text', () => {
+    render(<ConfigPanel />);
+    openDropdown();
+
+    const groups = Array.from(document.querySelectorAll('.ant-select-item-group')).map((el) => el.textContent);
+
+    expect(groups).toEqual(['Wood', 'Metal']);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'engraving wood' } });
+
+    const options = Array.from(document.querySelectorAll('.ant-select-item-option')).map((el) =>
+      el.getAttribute('title'),
+    );
+
+    expect(options).toEqual(['Wood - Engraving']);
+  });
+
+  test('applies a preset chosen from the list with the shared resolution', () => {
+    mockState.configName = { value: ' ' };
+    render(<ConfigPanel />);
+    openDropdown();
+    fireEvent.click(document.querySelector('.ant-select-item-option[title="Wood - Engraving"]') as HTMLElement);
+    expect(mockResolvePresetConfig).toHaveBeenCalledWith(mockPresetList[0], { dpi: 'medium', module: 1 });
+    expect(mockChange).toHaveBeenCalledWith({ configName: 'wood_engraving', power: 20, speed: 150 });
+    expect(mockApplyPreset).toHaveBeenCalledWith('Layer 1', mockPresetList[0], expect.anything());
+  });
+});

@@ -51,6 +51,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import ColorBlock from '../ColorBlock';
 import ObjectPanelController from '../contexts/ObjectPanelController';
+import { filterPresetOption, groupPresetOptions } from '../MaterialPicker/presetOptions';
 import ObjectPanelItem from '../ObjectPanelItem';
 
 import AdvancedBlock from './AdvancedBlock';
@@ -428,15 +429,17 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                     <Select
                       aria-labelledby={PRESET_TITLE_ID}
                       className={styles['preset-dropdown']}
+                      filterOption={filterPresetOption}
                       id="laser-config-dropdown"
                       onChange={handleSelectPresets}
                       optionRender={renderPresetOption}
                       options={[
                         ...hiddenOptions.filter((option) => option.value === dropdownValue),
-                        ...dropdownOptions,
+                        ...groupPresetOptions(presetList, dropdownOptions, fullLang),
                       ]}
                       placement="bottomRight"
                       popupMatchSelectWidth={false}
+                      showSearch
                       value={dropdownValue}
                     />
                   </div>
