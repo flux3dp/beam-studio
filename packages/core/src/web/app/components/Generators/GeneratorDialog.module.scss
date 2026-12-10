@@ -2,7 +2,8 @@
 
 .dialog {
   --dialog-width: min(840px, calc(100vw - 64px));
-  --workspace-height: 480px;
+  // tall enough for the longest settings column (the box generator's, 512px) without scrolling
+  --workspace-height: min(520px, calc(100dvh - 152px));
   --settings-width: 320px;
   --inset: 24px;
   --close-size: 32px;

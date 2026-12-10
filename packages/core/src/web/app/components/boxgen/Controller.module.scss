@@ -34,8 +34,11 @@
     min-width: 0;
   }
 
-  .toggle :global(.ant-form-item-row) {
+  // antd's vertical form stacks the row with four classes in its selector; this one needs five to
+  // keep the label and the switch on one line
+  :global(.ant-form-item).toggle :global(.ant-row.ant-form-item-row) {
     flex-direction: row;
+    flex-wrap: nowrap;
     @include generator.switch-row;
     :global(.ant-form-item-control) {
       flex: none;
