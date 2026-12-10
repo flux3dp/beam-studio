@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, render, screen } from '@testing-library/react';
 
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 
 import type { FileData } from '@core/helpers/fileImportHelper';
@@ -25,6 +26,13 @@ jest.mock('@core/helpers/projectTemplates/launch', () => ({
 }));
 
 jest.mock('@core/app/components/beambox/PathPreview', () => () => <div>MockPathPreview</div>);
+jest.mock('@core/app/components/beambox/LayerColorBar', () => () => <div>MockLayerColorBar</div>);
+
+const mockUseLayerColorBarVisible = jest.fn(() => true);
+
+jest.mock('@core/app/components/beambox/LayerColorBar/useLayerColorBarVisible', () => ({
+  useLayerColorBarVisible: () => mockUseLayerColorBarVisible(),
+}));
 jest.mock('@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas', () => () => (
   <div>MockInnerEngravingCanvas</div>
 ));
@@ -95,6 +103,35 @@ describe('test svg-editor', () => {
     render(<SvgEditor />);
     expect(mockImportFileInCurrentTab).toHaveBeenCalledWith(mockFile);
     expect(window.importingFile).toBe(undefined);
+  });
+
+  describe('layer colour bar', () => {
+    afterEach(() => {
+      mockUseLayerColorBarVisible.mockReturnValue(true);
+      act(() => useCanvasStore.getState().setMode(CanvasMode.Draw));
+    });
+
+    test('is the row right under the canvas', () => {
+      const { container } = render(<SvgEditor />);
+      const bar = screen.getByText('MockLayerColorBar');
+
+      expect(bar.previousElementSibling).toBe(container.querySelector('#workarea-container'));
+      expect(bar.parentElement).toBe(container.querySelector('#svg_editor'));
+    });
+
+    test('is left out when it is turned off or does not apply', () => {
+      mockUseLayerColorBarVisible.mockReturnValue(false);
+      render(<SvgEditor />);
+
+      expect(screen.queryByText('MockLayerColorBar')).toBeNull();
+    });
+
+    test('is left out of Path Preview', () => {
+      render(<SvgEditor />);
+      act(() => useCanvasStore.getState().setMode(CanvasMode.PathPreview));
+
+      expect(screen.queryByText('MockLayerColorBar')).toBeNull();
+    });
   });
 
   describe('Beamy', () => {

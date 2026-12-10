@@ -489,7 +489,7 @@ export const getLayerByName = (layerName: string): null | SVGGElement => {
 };
 
 /** Layers the selected elements currently belong to; temp-group members report their original layer. */
-const getSelectionSourceLayers = (): SVGGElement[] => {
+export const getSelectionSourceLayers = (): SVGGElement[] => {
   const layers = new Set<SVGGElement>();
 
   selectionManager.getSelectedElements().forEach((elem) => {

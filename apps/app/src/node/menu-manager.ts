@@ -12,6 +12,7 @@ import {
   FIND_SHORTCUT_ACTION_ID,
 } from '@core/app/components/dialogs/FindInBeamStudio/constants';
 import { AuthEvents, MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
+import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
 import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
 import { isSelectedDevice, orderMenuDevices } from '@core/helpers/menubar/machineMenuOrder';
@@ -665,6 +666,15 @@ class MenuManager extends EventEmitter {
               enabled: false,
               id: 'ARRANGE_BUTTONS',
               label: toolbar.arrange_buttons,
+              type: 'checkbox',
+            },
+            { type: 'separator' },
+            // on unless turned off; the renderer sets the real state (implementations/menu.ts)
+            {
+              checked: true,
+              click: callback,
+              id: 'LAYER_COLOR_BAR',
+              label: getLayerColorBarLabels(i18n.lang).title,
               type: 'checkbox',
             },
           ],

@@ -33,6 +33,7 @@ const state: GlobalPreference = {
   guide_y0: 0,
   image_downsampling: true,
   'keep-preview-result': false,
+  layer_color_bar: true,
   low_power: 10,
   model: 'fbb1b',
   'model-annotation': {},

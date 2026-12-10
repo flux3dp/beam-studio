@@ -1,0 +1,155 @@
+@use '@core/styles/variables' as variables;
+
+// the same numbers as utils/overflow.ts
+$bar-height: 32px;
+$cell: 28px;
+$swatch: 20px;
+$ring: variables.$primary-gray;
+
+// The overlays of the editor (zoom and time pills, resolution label, drawers) keep their distance
+// from the bar through this variable; without the bar it is unset and they fall back to 0px.
+:global(.beambox-studio):has(.bar) {
+  --layer-color-bar-height: #{$bar-height};
+}
+
+.bar {
+  --swatch-surface: #f8f8f8;
+
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 $bar-height;
+  align-items: center;
+  width: 100%;
+  height: $bar-height;
+  padding: 0 8px;
+  overflow: hidden;
+  background: var(--swatch-surface);
+  box-shadow: inset 0 1px variables.$panelBorderColor;
+  -webkit-app-region: no-drag;
+
+  &.disabled > * {
+    opacity: 0.4;
+  }
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  flex: 0 0 $cell;
+  align-items: center;
+  justify-content: center;
+  width: $cell;
+  height: $cell;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  // outside the current-layer ring, so both can be read at once
+  &:focus-visible {
+    outline: 2px solid #0074bf;
+    outline-offset: 0;
+  }
+
+  &:enabled:hover .swatch {
+    box-shadow:
+      0 0 0 2px var(--swatch-surface),
+      0 0 0 4px rgba($ring, 0.25);
+  }
+
+  &.current .swatch,
+  &.current:enabled:hover .swatch {
+    box-shadow:
+      0 0 0 2px var(--swatch-surface),
+      0 0 0 4px $ring;
+  }
+}
+
+.swatch {
+  position: relative;
+  display: block;
+  width: $swatch;
+  height: $swatch;
+  border-radius: 4px;
+  transition: box-shadow 0.1s;
+
+  // a hairline so that a very light document colour still has an edge
+  &.light::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba($ring, 0.2);
+  }
+}
+
+// a layer uses this colour
+.dot {
+  position: absolute;
+  inset: 0;
+  width: 6px;
+  height: 6px;
+  margin: auto;
+  border-radius: 50%;
+  background: #ffffff;
+
+  &.dark {
+    background: $ring;
+  }
+}
+
+.divider {
+  flex: 0 0 1px;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: variables.$panelBorderColor;
+}
+
+.more {
+  color: variables.$secondary-gray;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+
+  &:enabled:hover,
+  &[aria-expanded='true'] {
+    color: $ring;
+    background: #e8e8e8;
+  }
+
+  // a swatch inside is in use
+  .badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $ring;
+  }
+}
+
+.overflow {
+  --swatch-surface: #ffffff;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  // eight cells a row
+  max-width: $cell * 8;
+}
+
+.popover {
+  :global(.ant-popover-inner) {
+    padding: 8px;
+  }
+}

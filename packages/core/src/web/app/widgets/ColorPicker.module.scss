@@ -88,6 +88,11 @@
   gap: 6px;
   margin-bottom: 6px;
 
+  // the twenty layer colours: ten 18 px blocks and nine gaps a row, the width of the panel below
+  &.two-rows {
+    width: 234px;
+  }
+
   :global(.ant-color-picker-color-block) {
     width: 18px;
     height: 18px;

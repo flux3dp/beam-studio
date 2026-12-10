@@ -9,7 +9,7 @@ import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
-import { LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import ObjectPanelIcons from '@core/app/icons/object-panel/ObjectPanelIcons';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
@@ -131,9 +131,14 @@ const LayerList = ({
       const isVisible = layerObject.isVisible();
       const layerModule = getData(layer, 'module');
       const isPrinting = printingModules.has(layerModule!);
-      const colorPresets = match<LayerModuleType | undefined, 'cmyk' | 'cmykw' | undefined>(layerModule)
+      const colorPresets = match<LayerModuleType | undefined, 'cmyk' | 'cmykw' | 'layer' | undefined>(layerModule)
         .with(LayerModule.PRINTER_4C, () => 'cmyk')
         .with(LayerModule.PRINTER, () => 'cmykw')
+        // laser layers pick from the default layer colours, the ones the layer colour bar shows
+        .when(
+          (value) => value !== undefined && laserModules.has(value),
+          () => 'layer',
+        )
         .otherwise(() => undefined);
       const [moduleIcon, moduleLabel] = match<LayerModuleType | undefined, [React.ReactNode, string]>(layerModule)
         .with(LayerModule.UV_PRINT, () => [<LayerPanelIcons.UvPrint key="icon" />, tModule.uv_print])

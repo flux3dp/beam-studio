@@ -47,13 +47,13 @@ describe('manipulate view', () => {
     cy.get('div[class*="src-web-app-widgets-ColorPicker-module__color"]').should(
       'have.attr',
       'style',
-      'background: rgb(63, 81, 181);',
+      'background: rgb(33, 92, 182);',
     );
     cy.clickToolBtn('Rectangle');
     cy.get('svg#svgcontent').trigger('mousedown', 100, 100, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 200, 200, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
-    cy.get('#svg_1').should('have.attr', 'stroke', '#3F51B5');
+    cy.get('#svg_1').should('have.attr', 'stroke', '#215CB6');
     cy.getMenuItem(['View'], 'Use Layer Color').click();
     cy.get('#svg_1').should('have.attr', 'stroke', '#000');
   });

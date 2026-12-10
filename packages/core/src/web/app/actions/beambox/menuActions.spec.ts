@@ -481,6 +481,22 @@ test('KEYBOARD_SHORTCUTS opens the in-app reference', () => {
   expect(mockShowKeyboardShortcuts).toHaveBeenCalledTimes(1);
 });
 
+describe('LAYER_COLOR_BAR', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  test.each([
+    ['on', true, false],
+    ['never set, which counts as on', undefined, false],
+    ['off', false, true],
+  ])('toggles the bar when it is %s', (_, stored, next) => {
+    mockGetPreference.mockReturnValue({ layer_color_bar: stored, set: mockPreferenceSet });
+    menuActions.LAYER_COLOR_BAR();
+
+    expect(mockPreferenceSet).toHaveBeenCalledTimes(1);
+    expect(mockPreferenceSet).toHaveBeenCalledWith('layer_color_bar', next);
+  });
+});
+
 describe('Edit > Array and Smart Nest', () => {
   beforeEach(() => {
     jest.clearAllMocks();

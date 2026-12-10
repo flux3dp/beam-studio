@@ -339,6 +339,9 @@ test('View contains both localized toolbar checkboxes and Edit exposes both size
       label: en.compatibility_toolbar!.arrange_buttons,
       type: 'checkbox',
     },
+    { type: 'separator' },
+    // checked until the renderer reports the stored value: the bar is on unless turned off
+    { checked: true, id: 'LAYER_COLOR_BAR', label: en.layer_color_bar!.title, type: 'checkbox' },
   ]);
 
   const edit = roots.find((item) => item.id === '_edit')!.submenu.items;

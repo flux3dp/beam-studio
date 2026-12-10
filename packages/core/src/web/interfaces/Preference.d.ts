@@ -101,6 +101,8 @@ export type GlobalPreference = {
   image_downsampling: boolean;
   'import-module'?: LayerModuleType;
   'keep-preview-result': boolean;
+  /** The layer colour bar under the canvas. Unset means on: the store resolves it, so the default can change later */
+  layer_color_bar?: boolean;
   low_power: number;
   /** model: default workarea model */
   model: WorkAreaModel;

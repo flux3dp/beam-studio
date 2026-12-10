@@ -44,6 +44,9 @@ exports[`test svg-editor should render correctly in mac 1`] = `
           MockFileDropOverlay
         </div>
       </div>
+      <div>
+        MockLayerColorBar
+      </div>
       <div
         class="invisible-tools"
       >
@@ -148,6 +151,9 @@ exports[`test svg-editor should render correctly in win 1`] = `
         <div>
           MockFileDropOverlay
         </div>
+      </div>
+      <div>
+        MockLayerColorBar
       </div>
       <div
         class="invisible-tools"

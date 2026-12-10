@@ -3,7 +3,8 @@
 .container {
   position: absolute;
   pointer-events: none;
-  bottom: 20px;
+  // above the layer colour bar when it is shown
+  bottom: calc(20px + var(--layer-color-bar-height, 0px));
   left: 31px;
   height: 19px;
   font-size: 14px;

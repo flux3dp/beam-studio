@@ -47,6 +47,8 @@ const getInitStore = (): GlobalPreference => {
     image_downsampling: preference.image_downsampling,
     'import-module': preference['import-module'],
     'keep-preview-result': preference['keep-preview-result'],
+    // not in DEFAULT_PREFERENCE: stored only once the user turns the bar off or on
+    layer_color_bar: preference.layer_color_bar ?? true,
     low_power: preference.low_power,
     model: preference.model,
     'model-annotation': preference['model-annotation'],

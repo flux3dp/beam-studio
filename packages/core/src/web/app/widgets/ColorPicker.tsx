@@ -6,13 +6,15 @@ import classNames from 'classnames';
 import { match } from 'ts-pattern';
 
 import colorConstants, { CMYK, objectsColorPresets } from '@core/app/constants/color-constants';
+import { layerPaletteColors } from '@core/app/constants/layerColorPalette';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './ColorPicker.module.scss';
 
 interface Props {
   allowClear?: boolean;
-  colorPresets?: 'cmyk' | 'cmykw' | 'objects';
+  /** `layer`: the default layer colours, for the colour of a laser layer */
+  colorPresets?: 'cmyk' | 'cmykw' | 'layer' | 'objects';
   disabled?: boolean;
   initColor: string;
   onChange: (color: string) => void;
@@ -55,6 +57,7 @@ const ColorPicker = ({
     const presets = match(colorPresets)
       .with('cmykw', () => colorConstants.printingLayerColor)
       .with('cmyk', () => CMYK)
+      .with('layer', () => layerPaletteColors)
       .otherwise(() => objectsColorPresets);
 
     return (
@@ -72,7 +75,7 @@ const ColorPicker = ({
             : undefined
         }
       >
-        <div className={styles.preset}>
+        <div className={classNames(styles.preset, { [styles['two-rows']]: colorPresets === 'layer' })}>
           {allowClear && (
             <div>
               <div

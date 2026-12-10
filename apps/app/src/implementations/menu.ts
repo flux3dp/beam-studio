@@ -49,6 +49,7 @@ class Menu extends AbstractMenu {
 
     useGlobalPreferenceStore.subscribe((state) => state.standard_toolbar, this.updateToolbarMenu);
     useGlobalPreferenceStore.subscribe((state) => state.arrange_buttons, this.updateToolbarMenu);
+    useGlobalPreferenceStore.subscribe((state) => state.layer_color_bar, this.updateToolbarMenu);
 
     // model related
     useDocumentStore.subscribe((state) => state.workarea, this.updateMenuByWorkarea);
@@ -103,11 +104,12 @@ class Menu extends AbstractMenu {
   };
 
   private updateToolbarMenu = (): void => {
-    const { arrange_buttons, standard_toolbar } = useGlobalPreferenceStore.getState();
+    const { arrange_buttons, layer_color_bar, standard_toolbar } = useGlobalPreferenceStore.getState();
 
     this.changeMenuItemStatus(['STANDARD_TOOLBAR'], 'checked', standard_toolbar);
     this.changeMenuItemStatus(['ARRANGE_BUTTONS'], 'checked', arrange_buttons);
     this.changeMenuItemStatus(['ARRANGE_BUTTONS'], 'enabled', standard_toolbar);
+    this.changeMenuItemStatus(['LAYER_COLOR_BAR'], 'checked', layer_color_bar !== false);
   };
 
   initMenuItemStatus = (): void => {

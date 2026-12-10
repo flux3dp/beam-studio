@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 
 import type { AnnotatedWorkareaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea, workareaOptions } from '@core/app/constants/workarea-constants';
+import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -32,6 +33,7 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
   // An already-open Preferences dialog also follows other tabs until the user stages an edit.
   useGlobalPreferenceStore((state) => state.standard_toolbar);
   useGlobalPreferenceStore((state) => state.arrange_buttons);
+  useGlobalPreferenceStore((state) => state.layer_color_bar);
 
   const isMobile = useIsMobile();
   const toolbar = getToolbarLabels(lang);
@@ -100,6 +102,12 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
             id="arrange-buttons"
             label={toolbar.arrange_buttons}
             onChange={(value) => setPreference('arrange_buttons', value)}
+          />
+          <SettingSwitch
+            checked={getPreference('layer_color_bar') !== false}
+            id="layer-color-bar-switch"
+            label={getLayerColorBarLabels(lang).title}
+            onChange={(value) => setPreference('layer_color_bar', value)}
           />
         </>
       )}

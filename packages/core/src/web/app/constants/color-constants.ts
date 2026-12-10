@@ -1,3 +1,5 @@
+import { layerPaletteColors } from '@core/app/constants/layerColorPalette';
+
 export interface ColorConfig {
   color: string;
   power: number;
@@ -97,25 +99,8 @@ export const DefaultColorConfigs: ColorConfig[] = [
   },
 ];
 
-const randomLayerColors = [
-  '#333333',
-  '#3F51B5',
-  '#F44336',
-  '#FFC107',
-  '#8BC34A',
-  '#2196F3',
-  '#009688',
-  '#FF9800',
-  '#CDDC39',
-  '#00BCD4',
-  '#FFEB3B',
-  '#E91E63',
-  '#673AB7',
-  '#03A9F4',
-  '#9C27B0',
-  '#607D8B',
-  '#9E9E9E',
-];
+// the default colour sequence of new layers is the layer colour palette (docs/prd/layer-color-bar.md)
+const randomLayerColors = layerPaletteColors;
 
 export const objectsColorPresets = [
   '#F5222D',

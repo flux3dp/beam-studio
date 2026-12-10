@@ -201,6 +201,12 @@ export default {
   IMAGE_VECTORIZE: (): Promise<void> => imageEdit.traceImage(),
   IMPORT: (): void => void FnWrapper.importArtwork(),
   KEYBOARD_SHORTCUTS: (): void => showKeyboardShortcuts(),
+  LAYER_COLOR_BAR: (): void => {
+    const preferences = useGlobalPreferenceStore.getState();
+
+    // unset counts as on
+    preferences.set('layer_color_bar', preferences.layer_color_bar === false);
+  },
   LAYER_COLOR_CONFIG: (): void => Dialog.showLayerColorConfig(),
   // the selected machine, else the list last opened here, else "select a machine"; editor only (MENU_ITEMS)
   MACHINE_CHECKLIST: (): void => showMachineChecklistFromHelp(),
