@@ -35,9 +35,11 @@ describe('test RightComponent', () => {
   test('docked panel shows a float button', () => {
     const { getByRole } = render(<RightComponent api={mockApi} panels={mockPanels} {...({} as any)} />);
 
-    fireEvent.click(getByRole('button', { name: 'Float panel' }));
+    fireEvent.click(getByRole('button', { name: 'Float panel' }), { clientX: 1400, clientY: 60 });
     expect(mockSetMovedPanel).toHaveBeenCalledWith('panel-api');
     expect(mockAddFloatingGroup).toHaveBeenCalledTimes(1);
+    // 300 wide, its top right corner at the pointer; no height, so addFloatingGroup keeps the docked one
+    expect(mockAddFloatingGroup).toHaveBeenCalledWith('group-id', { width: 300, x: 1100, y: 60 });
     expect(mockMoveTo).not.toHaveBeenCalled();
   });
 
@@ -47,7 +49,9 @@ describe('test RightComponent', () => {
     const { getByRole, queryByRole } = render(<RightComponent api={mockApi} panels={mockPanels} {...({} as any)} />);
 
     fireEvent.click(getByRole('button', { name: 'Dock panel' }));
+    expect(mockSetMovedPanel).toHaveBeenCalledWith('panel-api');
     expect(mockMoveTo).toHaveBeenCalledWith({ position: 'right' });
+    expect(mockAddFloatingGroup).not.toHaveBeenCalled();
 
     act(() => locationListener({ location: { type: 'grid' } }));
     expect(queryByRole('button', { name: 'Float panel' })).toBeInTheDocument();

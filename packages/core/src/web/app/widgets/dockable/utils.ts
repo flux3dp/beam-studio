@@ -21,6 +21,7 @@ import communicator from '@core/implementations/communicator';
 import storage from '@core/implementations/storage';
 
 import {
+  borderSize,
   defaultLayout,
   drawerContainerId,
   fixedGroupIds,
@@ -169,8 +170,11 @@ export const showPanel = (panelId: TDynamicPanelKey): void => {
   }
 };
 
-// Space kept between a floating panel fitted to its content and the bottom of the dock area
+// Space kept between the bottom of the dock area and a floating panel whose height is chosen for it
 const floatingFitMargin = 8;
+
+/** Tallest a floating box can be when its top edge is `top` px below the top of the dock area */
+const getMaxFloatingHeight = (dockAreaHeight: number, top: number): number => dockAreaHeight - top - floatingFitMargin;
 
 /**
  * Make a floating panel tall enough to show its content without scrolling, within the dock area.
@@ -194,7 +198,7 @@ export const fitFloatingPanelToContent = (panelId: TDynamicPanelKey): void => {
   if (missing <= 0) return;
 
   const top = floatingBox.getBoundingClientRect().top - dockArea.getBoundingClientRect().top;
-  const maxHeight = dockArea.clientHeight - top - floatingFitMargin;
+  const maxHeight = getMaxFloatingHeight(dockArea.clientHeight, top);
   const height = Math.min(floatingBox.offsetHeight + missing, maxHeight);
 
   if (height > floatingBox.offsetHeight) panel.group.api.setSize({ height });
@@ -374,6 +378,11 @@ export const addFloatingPanel = (panelId: string, option: FloatingGroupOptions):
   useDockableStore.setState({ [panelId]: true });
 };
 
+/**
+ * Float a whole group. Without a height in `option` the group keeps the height it has now (as a tab dragged out
+ * does), cut to what fits between its new top edge and the bottom of the dock area and never under
+ * minFloatingHeight; dockview's own default would be a 300 px box that hides most of a docked panel.
+ */
 export const addFloatingGroup = (groupId: string, option: FloatingGroupOptions): void => {
   if (!api || disableNewFloatingPanel) return;
 
@@ -383,6 +392,14 @@ export const addFloatingGroup = (groupId: string, option: FloatingGroupOptions):
 
   if (option?.y !== undefined) {
     option.y -= layoutConstants.topBarHeight;
+  }
+
+  if (option.height === undefined) {
+    const currentHeight = getGroupPosition(group, group.api.location.type === 'floating').height;
+    // dockview does not place a floating box above the dock area
+    const maxHeight = getMaxFloatingHeight(api.height, Math.max(option.y ?? 0, 0));
+
+    if (currentHeight) option.height = Math.max(minFloatingHeight, Math.min(currentHeight + borderSize, maxHeight));
   }
 
   api.addFloatingGroup(group, option);
