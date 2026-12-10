@@ -133,7 +133,9 @@ const BarcodeGenerator = ({
             isInch={isInch}
             max={4}
             min={1}
-            onChange={(width) => setOptions({ ...options, width })}
+            onChange={(width) => {
+              if (width !== null) setOptions({ ...options, width });
+            }}
             onKeyDown={(e) => e.stopPropagation()}
             precision={isInch ? 4 : 2}
             step={isInch ? 0.254 : 1}
@@ -151,7 +153,9 @@ const BarcodeGenerator = ({
             isInch={isInch}
             max={300}
             min={1}
-            onChange={(height) => setOptions({ ...options, height })}
+            onChange={(height) => {
+              if (height !== null) setOptions({ ...options, height });
+            }}
             onKeyDown={(e) => e.stopPropagation()}
             precision={isInch ? 4 : 2}
             step={isInch ? 0.254 : 1}
