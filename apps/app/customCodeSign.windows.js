@@ -143,7 +143,7 @@ const fixEcdsaSignature = (filePath) => {
   fs.writeFileSync(filePath, fixed);
 };
 
-const signByDigest = (filePath) => {
+const signByDigest = (filePath, timeout) => {
   signTool ??= findSignTool();
   if (!certPath) {
     const cert = Buffer.from(process.env.WIN_CODESIGN_CERT, 'base64');
@@ -155,7 +155,8 @@ const signByDigest = (filePath) => {
 
   const digestDir = fs.mkdtempSync(path.join(os.tmpdir(), 'codesign-'));
   const digestPath = path.join(digestDir, `${path.basename(filePath)}.dig`);
-  const run = (file, args) => execFileSync(file, args, { stdio: 'inherit' });
+  // timeout per step (signtool, curl), so a hung sign server or timestamp server ends in the caller's retry
+  const run = (file, args) => execFileSync(file, args, { stdio: 'inherit', timeout });
 
   try {
     // A normal sign pads the file to 8 bytes before hashing, /dg does not, and /di then appends the certificate table
@@ -217,7 +218,11 @@ const hasValidSignature = (filePath) => {
 };
 
 module.exports = async function customSign(configuration, packager) {
-  const timeout = parseInt(process.env.SIGNTOOL_TIMEOUT, 10) || 10 * 60 * 60 * 1000; // 10 hours
+  const configuredTimeout = parseInt(process.env.SIGNTOOL_TIMEOUT, 10);
+  const timeout = configuredTimeout || 10 * 60 * 60 * 1000; // 10 hours: a full-file upload can be slow
+  // Each digest step takes seconds (the 559 MB installer took 5.6 s for all of them), and the sign server's
+  // 1 s-apart retries on a failed sign fit too; a hung step (e.g. a PIN prompt on the server) fails fast instead
+  const digestStepTimeout = configuredTimeout || 2 * 60 * 1000;
   const { exec } = require('child_process');
   const { statSync } = require('fs');
 
@@ -245,7 +250,7 @@ module.exports = async function customSign(configuration, packager) {
     for (let attempt = 1; ; attempt += 1) {
       try {
         console.log('Digest signing file:', configuration.path);
-        signByDigest(configuration.path);
+        signByDigest(configuration.path, digestStepTimeout);
 
         return;
       } catch (err) {
