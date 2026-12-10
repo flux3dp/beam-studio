@@ -532,6 +532,7 @@ export interface ILang {
         };
         file_size_warning: string;
         intro_message: string;
+        parse_error: string;
         path_d_command_count_warning: string;
         title: string;
       };

@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: 'Μέγεθος αρχείου: %sMB (Συνιστάται: < %sMB).',
         intro_message: 'Το αρχείο μπορεί να είναι πολύ μεγάλο ή πολύπλοκο:',
+        parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Αριθμός εντολών: %s (Συνιστάται: < %s).',
         title: 'Προειδοποίηση εισαγωγής αρχείου',
       },

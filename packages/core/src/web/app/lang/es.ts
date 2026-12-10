@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: 'Tamaño del archivo: %s MB (Recomendado: < %s MB).',
         intro_message: 'El archivo puede ser demasiado grande o complejo:',
+        parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Número de comandos: %s (Recomendado: < %s).',
         title: 'Aviso sobre la importación de archivos',
       },

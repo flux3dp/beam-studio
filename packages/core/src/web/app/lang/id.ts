@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: 'Ukuran file: %sMB (Disarankan: < %sMB).',
         intro_message: 'File mungkin terlalu besar atau kompleks:',
+        parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Jumlah perintah: %s (Disarankan: < %s).',
         title: 'Peringatan Impor File',
       },

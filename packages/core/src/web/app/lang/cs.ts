@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: 'Velikost souboru: %sMB (Doporučeno: < %sMB).',
         intro_message: 'Soubor může být příliš velký nebo složitý:',
+        parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Počet příkazů: %s (Doporučeno: < %s).',
         title: 'Upozornění na import souboru',
       },

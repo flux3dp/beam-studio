@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: 'Saiz fail: %sMB (Disyorkan: < %sMB).',
         intro_message: 'Fail mungkin terlalu besar atau kompleks:',
+        parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Bilangan arahan: %s (Disyorkan: < %s).',
         title: 'Amaran Import Fail',
       },

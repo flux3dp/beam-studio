@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: '파일 크기: %sMB (권장: < %sMB)',
         intro_message: '파일이 너무 크거나 복잡할 수 있습니다:',
+        parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: '명령 수: %s (권장: < %s)',
         title: '파일 가져오기 경고',
       },

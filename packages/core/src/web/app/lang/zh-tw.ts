@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: '檔案大小：%sMB（建議：< %sMB）。',
         intro_message: '檔案可能過大或過於複雜：',
+        parse_error: '無法讀取這個 SVG，檔案可能已損毀或不完整。請在原軟體重新匯出後再試一次。',
         path_d_command_count_warning: '命令數量：%s（建議：< %s）。',
         title: '檔案匯入警告',
       },

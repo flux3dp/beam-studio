@@ -132,7 +132,8 @@ export async function performSvgPreChecks(
 
     if (doc.getElementsByTagName('parsererror').length > 0) {
       console.warn('SVG parsing error detected.');
-      await callTooLargeAlert('Error', i18n.lang.beambox.popup.import_file_contain_invalid_path);
+      // Always tell the user, whatever the too-large warning's "don't show again" setting says
+      alertCaller.popUpError({ id: 'svg-parse-error', message: i18n.lang.beambox.popup.import_svg.parse_error });
 
       return { proceed: false }; // Hard stop
     }

@@ -530,6 +530,7 @@ const lang: ILang = {
         },
         file_size_warning: 'Kích thước tệp: %sMB (Khuyến nghị: < %sMB).',
         intro_message: 'Tệp có thể quá lớn hoặc phức tạp:',
+        parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Số lệnh: %s (Khuyến nghị: < %s).',
         title: 'Cảnh báo Nhập Tệp',
       },
