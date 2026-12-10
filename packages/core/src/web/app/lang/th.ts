@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 หมดเวลาในการเริ่มโหมดแสดงตัวอย่าง โปรดรีสตาร์ทเครื่องของคุณหรือ Beam Studio หากยังคงเกิดข้อผิดพลาดนี้ โปรดปฏิบัติตาม <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">คําแนะนํานี้</a>',
       variable_text_warning: 'งานนี้มีข้อความที่เปลี่ยนแปลงได้ ระบบจะเน้นแกะสลักข้อความที่เปลี่ยนแปลงได้ก่อน โดยไม่ยึดตามลำดับของเลเยอร์',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'การจัดองค์ประกอบภาพ',
     hint: {
       polygon: 'กดปุ่ม + / - เพื่อเพิ่ม / ลดด้าน',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'เปลี่ยนชื่อแท็บ',
     select_machine: 'เลือกเครื่อง',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'วัตถุ DXF',
       ellipse: 'วงรี',

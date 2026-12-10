@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Aikakatkaisu esikatselutilan käynnistyksessä. Käynnistä kone tai Beam Studio uudelleen. Jos virhe toistuu, noudata <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">tätä ohjetta</a>.',
       variable_text_warning: 'Tämä työ sisältää muuttuvaa tekstiä. Järjestelmä kaivertaa ensin muuttuvan tekstin eikä noudata kerrosjärjestystä.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Kehystys',
     hint: {
       polygon: 'Paina +-näppäintä lisätäksesi/vähentääksesi sivuja.',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Nimeä välilehti uudelleen',
     select_machine: 'Valitse kone',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF-kohde',
       ellipse: 'Soikio',

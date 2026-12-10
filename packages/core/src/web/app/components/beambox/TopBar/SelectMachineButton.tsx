@@ -1,5 +1,7 @@
 import React, { use, useCallback, useMemo } from 'react';
 
+import { sprintf } from 'sprintf-js';
+
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
@@ -43,6 +45,11 @@ function SelectMachineButton(): React.JSX.Element {
       aria-label={selectedDevice?.name ?? i18n.topbar.select_machine}
       className={styles.button}
       onClick={handleClick}
+      title={
+        selectedDevice
+          ? sprintf(i18n.topbar.current_machine_tooltip, selectedDevice.name)
+          : i18n.topbar.select_machine_tooltip
+      }
       type="button"
     >
       <TopBarIcons.SelectMachine />

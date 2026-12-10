@@ -78,8 +78,12 @@ describe('test SelectMachineButton', () => {
     );
 
     expect(container).toMatchSnapshot();
+
     // the text is hidden on mobile, so the button carries the name itself
-    fireEvent.click(getByRole('button', { name: 'Select a machine' }));
+    const button = getByRole('button', { name: 'Select a machine' });
+
+    expect(button).toHaveAttribute('title', 'Choose the machine to work with');
+    fireEvent.click(button);
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
@@ -92,7 +96,11 @@ describe('test SelectMachineButton', () => {
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(getByRole('button', { name: 'device name' }));
+
+    const button = getByRole('button', { name: 'device name' });
+
+    expect(button).toHaveAttribute('title', 'Current machine: device name (click to switch)');
+    fireEvent.click(button);
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });

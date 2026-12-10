@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Beim Starten des Vorschaumodus ist eine Zeitüberschreitung aufgetreten. Bitte starten Sie Ihren Maschinen oder Beam Studio neu. Wenn dieser Fehler weiterhin besteht, befolgen Sie <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">diese Anleitung</a>.',
       variable_text_warning: 'Dieser Auftrag enthält variablen Text. Das System graviert zuerst den variablen Textinhalt und folgt nicht der Ebenenreihenfolge.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Bildausschnitt',
     hint: {
       polygon: 'Press + / - key to increse / decrease sides.',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Tab umbenennen',
     select_machine: 'Wählen Sie eine Maschine aus',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF-Objekt',
       ellipse: 'Oval',

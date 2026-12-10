@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Time-out opgetreden bij het starten van de voorbeeldmodus. Start uw machine of Beam Studio opnieuw op. Als deze fout zich blijft voordoen, volg dan <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">deze handleiding</a>.',
       variable_text_warning: 'Deze taak bevat variabele tekst. Het systeem zal eerst de variabele tekst graveren en volgt niet de laagvolgorde.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Kadrering',
     hint: {
       polygon: 'Druk op + / - om het aantal zijden te verhogen / verlagen.',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Tab hernoemen',
     select_machine: 'Selecteer een machine',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF-object',
       ellipse: 'Ovaal',

@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Tidsavbrudd ved oppstart av forhåndsvisning. Start maskinen eller Beam Studio på nytt. Hvis feilen vedvarer, følg denne veiledningen',
       variable_text_warning: 'Denne jobben inneholder variabel tekst. Systemet vil prioritere gravering av variabel tekstinnhold og ikke følge lagrekkefølgen.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Innramming',
     hint: {
       polygon: 'Trykk + / -tasten for å øke / redusere sider.',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Gi nytt navn til fane',
     select_machine: 'Velg en maskin',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF-objekt',
       ellipse: 'Oval',

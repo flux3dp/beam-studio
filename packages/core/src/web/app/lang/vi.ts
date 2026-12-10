@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Đã xảy ra lỗi khi bắt đầu chế độ xem trước. Vui lòng khởi động lại máy hoặc Beam Studio. Nếu lỗi này vẫn xảy ra, vui lòng làm theo <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">hướng dẫn này</a>.',
       variable_text_warning: 'Công việc này có chứa văn bản biến đổi. Hệ thống sẽ ưu tiên khắc nội dung văn bản biến đổi và không theo thứ tự lớp.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Đóng khung',
     hint: {
       polygon: 'Nhấn phím + / - để tăng / giảm số cạnh',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Đổi tên tab',
     select_machine: 'Chọn máy',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Đối tượng DXF',
       ellipse: 'Hình elip',

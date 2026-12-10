@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Upłynął limit czasu podczas uruchamiania trybu podglądu. Uruchom ponownie komputer i Beam Studio. Jeśli błąd będzie się powtarzał, postępuj zgodnie z <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">tym przewodnikiem</a>.',
       variable_text_warning: 'To zadanie zawiera zmienny tekst. System najpierw wygraweruje zawartość zmiennego tekstu i nie będzie postępować zgodnie z kolejnością warstw.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Kadrowanie',
     hint: {
       polygon: 'Naciśnij klawisz + / -, aby zwiększyć / zmniejszyć ilość boków.',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Zmień nazwę karty',
     select_machine: 'Wybierz maszynę',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Obiekt DXF',
       ellipse: 'Owal',

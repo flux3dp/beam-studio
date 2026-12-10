@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 O tempo limite ocorreu ao iniciar o modo de visualização. Reinicie seu computador ou o Beam Studio. Se este erro persistir, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">este guia</a>.',
       variable_text_warning: 'Este trabalho contém texto variável. O sistema priorizará a gravação do conteúdo de texto variável e não seguirá a ordem das camadas.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Enquadramento',
     hint: {
       polygon: 'Pressione as teclas + / - para aumentar / diminuir os lados.',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Renomear aba',
     select_machine: 'Selecionar uma máquina',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Objeto DXF',
       ellipse: 'Elipse',

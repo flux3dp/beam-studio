@@ -3144,6 +3144,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout telah terjadi saat memulai mode pratinjau. Harap mulai ulang mesin Anda atau Beam Studio. Jika kesalahan ini berlanjut, ikuti <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">panduan ini</a>.',
       variable_text_warning: 'Pekerjaan ini berisi teks variabel. Sistem akan memprioritaskan pengukiran isi teks variabel dan tidak mengikuti urutan lapisan.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Pembingkaian',
     hint: {
       polygon: 'Tekan tombol + / - untuk menambah / mengurangi sisi.',
@@ -3341,6 +3342,7 @@ const lang: ILang = {
     },
     rename_tab: 'Ganti nama tab',
     select_machine: 'Pilih mesin',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Objek DXF',
       ellipse: 'Oval',

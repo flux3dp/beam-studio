@@ -3037,6 +3037,7 @@ export interface ILang {
       start_preview_timeout: string;
       variable_text_warning: string;
     };
+    current_machine_tooltip: string;
     frame_task: string;
     hint: {
       polygon: string;
@@ -3234,6 +3235,7 @@ export interface ILang {
     };
     rename_tab: string;
     select_machine: string;
+    select_machine_tooltip: string;
     tag_names: {
       dxf: string;
       ellipse: string;
