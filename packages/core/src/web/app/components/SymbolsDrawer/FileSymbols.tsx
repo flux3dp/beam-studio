@@ -109,6 +109,8 @@ const FileSymbols = (): React.JSX.Element => {
 
     if (!res) return;
 
+    // the next step is on the canvas: moving or editing what was just placed
+    setDrawerMode('none');
     undoManager.addCommandToHistory(res.cmd);
     selectionManager.selectOnly([res.instance], true);
     svgCanvas.call('changed', [res.instance]);

@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Dropdown, Input } from 'antd';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import {
   deleteLibrarySymbol,
   exportSymbols,
@@ -24,6 +25,7 @@ import useMultiSelect from './useMultiSelect';
 /** The library tab of the Symbols drawer (docs/prd/symbol.md S8–S11) */
 const LibrarySymbols = (): React.JSX.Element => {
   const { symbol: t } = useI18n();
+  const setDrawerMode = useCanvasStore((state) => state.setDrawerMode);
   const [entries, setEntries] = useState<SymbolLibraryEntry[]>([]);
   const [search, setSearch] = useState('');
   const load = useCallback(async () => {
@@ -45,6 +47,16 @@ const LibrarySymbols = (): React.JSX.Element => {
     return symbolLibrary.subscribe(() => void load());
   }, [load]);
 
+  // inserting and editing go on outside the drawer, so it closes; a cancelled insert keeps it open
+  const insert = async (id: string) => {
+    if (await insertLibrarySymbol(id)) setDrawerMode('none');
+  };
+
+  const edit = (id: string) => {
+    setDrawerMode('none');
+    void openLibrarySymbolEditor(id);
+  };
+
   const rename = async ({ id, name }: SymbolGridItem) => {
     const value = await dialogCaller.getPromptValue({ caption: t.name_caption, defaultValue: name });
 
@@ -55,8 +67,8 @@ const LibrarySymbols = (): React.JSX.Element => {
     exportSymbols((only ? [only] : Array.from(selected)).map((id) => ({ id, kind: 'library' as const })));
 
   const getMenu = (item: SymbolGridItem) => [
-    { key: 'insert', label: t.insert, onClick: () => insertLibrarySymbol(item.id) },
-    { key: 'edit', label: t.edit, onClick: () => openLibrarySymbolEditor(item.id) },
+    { key: 'insert', label: t.insert, onClick: () => insert(item.id) },
+    { key: 'edit', label: t.edit, onClick: () => edit(item.id) },
     { key: 'rename', label: t.rename, onClick: () => rename(item) },
     { key: 'export', label: t.export, onClick: () => exportSelected(selected.has(item.id) ? undefined : item.id) },
     { danger: true, key: 'delete', label: t.delete, onClick: () => deleteLibrarySymbol(item.id, item.name) },
@@ -105,7 +117,7 @@ const LibrarySymbols = (): React.JSX.Element => {
         getMenu={getMenu}
         items={shown.map(({ id, name, thumbnail }) => ({ id, name, thumbnail }))}
         onItemClick={onItemClick}
-        onOpen={({ id }) => insertLibrarySymbol(id)}
+        onOpen={({ id }) => insert(id)}
         selected={selected}
       />
     </div>
