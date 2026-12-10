@@ -54,7 +54,7 @@ const GridFile = ({ file }: Props): React.JSX.Element => {
   const workarea = getWorkarea(file.workarea as WorkAreaModel);
   const [actionDropdownOpen, setActionDropdownOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const { editingId, fileOperation, selectedId, setEditingId, setSelectedId } = use(MyCloudContext);
+  const { editingId, fileOperation, opensOnClick, selectedId, setEditingId, setSelectedId } = use(MyCloudContext);
   const inputRef = useRef<InputRef>(null);
   const [error, setError] = useState(false);
   const isEditing = useMemo(() => editingId === file.uuid, [editingId, file]);
@@ -67,13 +67,24 @@ const GridFile = ({ file }: Props): React.JSX.Element => {
 
     if (isMobile) {
       setActionDropdownOpen(!actionDropdownOpen);
+    } else if (opensOnClick && e.detail <= 1) {
+      // detail counts the clicks of a multi-click: a double click still opens the file once
+      fileOperation.open(file);
     }
   };
 
   const onDoubleClick = () => {
-    if (!isMobile) {
+    if (!isMobile && !opensOnClick) {
       fileOperation.open(file);
     }
+  };
+
+  /** The menu sits on the thumbnail: with one-click opening its own clicks must not reach the card */
+  const onTriggerClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (isMobile || !opensOnClick) return;
+
+    e.stopPropagation();
+    setSelectedId(file.uuid);
   };
 
   const actions = [
@@ -84,7 +95,8 @@ const GridFile = ({ file }: Props): React.JSX.Element => {
     { danger: true, icon: <DeleteOutlined />, key: 'delete', label: lang.delete },
   ];
 
-  const onAction = (e: { key: string }) => {
+  const onAction = (e: { domEvent: React.SyntheticEvent; key: string }) => {
+    e.domEvent.stopPropagation();
     setActionDropdownOpen(false);
 
     if (e.key === 'open') {
@@ -121,7 +133,10 @@ const GridFile = ({ file }: Props): React.JSX.Element => {
 
   return (
     <div
-      className={classNames(styles.grid, { [styles.selected]: isSelected && !isEditing })}
+      className={classNames(styles.grid, {
+        [styles.selected]: isSelected && !isEditing,
+        [styles['shows-actions']]: opensOnClick,
+      })}
       // stop click event from delete modal
       onClick={(e) => e.stopPropagation()}
     >
@@ -159,7 +174,7 @@ const GridFile = ({ file }: Props): React.JSX.Element => {
             placement="bottomRight"
             trigger={['click']}
           >
-            <div className={classNames(styles.overlay, styles.trigger)}>
+            <div className={classNames(styles.overlay, styles.trigger)} onClick={onTriggerClick}>
               <EllipsisOutlined />
             </div>
           </Dropdown>

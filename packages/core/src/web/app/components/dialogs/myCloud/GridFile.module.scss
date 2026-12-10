@@ -75,6 +75,11 @@
     }
   }
 
+  // Where a click opens the file, the menu is the only other thing to do with a card: keep it in sight
+  &.shows-actions .img-container .guide-lines .trigger {
+    display: flex;
+  }
+
   .name {
     max-width: min(myCloudVariables.$grid-width, 100%);
     .display {

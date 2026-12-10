@@ -42,17 +42,17 @@ const GridFileLocal = ({ file, selectedId, setSelectedId }: Props): React.JSX.El
   const isSelected = useMemo(() => selectedId === file.uuid, [selectedId, file]);
   const is3d = isInnerEngravingFile(file);
 
-  const onClick = () => {
+  // One click opens the file, like every other card on the home page. `detail` counts the clicks of a
+  // multi-click, so a double click from habit still opens it once.
+  const onClick = (e: React.MouseEvent<HTMLElement>) => {
     setSelectedId(file.uuid);
-  };
 
-  const onDoubleClick = () => {
-    setFileInAnotherTab({ filePath: file.uuid, type: 'recent' });
+    if (e.detail <= 1) setFileInAnotherTab({ filePath: file.uuid, type: 'recent' });
   };
 
   return (
     <div className={classNames(styles.grid, { [styles.selected]: isSelected })}>
-      <div className={styles['img-container']} onClick={onClick} onDoubleClick={onDoubleClick}>
+      <div className={styles['img-container']} onClick={onClick}>
         <div
           className={classNames(styles['guide-lines'], { [styles.plain]: is3d })}
           // the picture stays inline because its path is resolved at runtime, not by the bundler
@@ -62,7 +62,7 @@ const GridFileLocal = ({ file, selectedId, setSelectedId }: Props): React.JSX.El
         </div>
       </div>
       <div className={styles.name}>
-        <div className={styles.display} onClick={onClick} onDoubleClick={onDoubleClick}>
+        <div className={styles.display} onClick={onClick}>
           {file.name}
         </div>
       </div>

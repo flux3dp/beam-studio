@@ -131,6 +131,33 @@ describe('test GridFile', () => {
     expect(mockDelete).toHaveBeenCalledWith(mockFile);
   });
 
+  test('should open on one click where the list says so, and never from its menu', () => {
+    const { container, getByText } = render(
+      <MyCloudContext value={{ ...mockContext, opensOnClick: true }}>
+        <GridFile file={mockFile} />
+      </MyCloudContext>,
+    );
+
+    expect(container.querySelector('.grid')).toHaveClass('shows-actions');
+
+    // opening the menu and picking an action leave the file closed
+    fireEvent.click(container.querySelector('.trigger'));
+    expect(container.querySelector('.ant-dropdown')).toBeInTheDocument();
+    expect(mockSetSelectedId).toHaveBeenCalledWith('mock-uuid');
+    fireEvent.click(getByText('Rename'));
+    expect(mockSetEditingId).toHaveBeenCalledWith('mock-uuid');
+    expect(mockOpen).not.toHaveBeenCalled();
+
+    const previewImg = container.querySelector('.guide-lines');
+
+    // what a browser sends for a double click
+    fireEvent.click(previewImg, { detail: 1 });
+    fireEvent.click(previewImg, { detail: 2 });
+    fireEvent.doubleClick(previewImg, { detail: 2 });
+    expect(mockOpen).toHaveBeenCalledTimes(1);
+    expect(mockOpen).toHaveBeenCalledWith(mockFile);
+  });
+
   test('should rendered correctly in mobile', () => {
     useScreenStore.setState({ isMobile: true });
 

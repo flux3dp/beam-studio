@@ -34,9 +34,21 @@ describe('test GridFileLocal', () => {
 
     fireEvent.click(file);
     expect(mockSetSelectedId).toHaveBeenCalledWith('mock-path');
-
-    fireEvent.doubleClick(file);
+    expect(mockSetFileInAnotherTab).toHaveBeenCalledTimes(1);
     expect(mockSetFileInAnotherTab).toHaveBeenCalledWith({ filePath: 'mock-path', type: 'recent' });
+  });
+
+  it('should open the file once when it is double clicked from habit', () => {
+    mockSetFileInAnotherTab.mockClear();
+
+    const { container } = render(<GridFileLocal file={mockFile} selectedId={null} setSelectedId={mockSetSelectedId} />);
+    const file = container.querySelector('.guide-lines');
+
+    // what a browser sends for a double click
+    fireEvent.click(file, { detail: 1 });
+    fireEvent.click(file, { detail: 2 });
+    fireEvent.doubleClick(file, { detail: 2 });
+    expect(mockSetFileInAnotherTab).toHaveBeenCalledTimes(1);
   });
 
   it('should render correctly if selected', () => {

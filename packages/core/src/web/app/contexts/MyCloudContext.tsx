@@ -18,6 +18,8 @@ interface MyCloudContextType {
   /** The first load failed: there is no list to show, which is not the same as having no files */
   isLoadFailed: boolean;
   onClose: () => void;
+  /** One click opens a file (home page), instead of selecting it and opening on the second (dialog) */
+  opensOnClick: boolean;
   /** Loads the list again, e.g. from the retry button of the failed state */
   refresh: () => Promise<void>;
   selectedId: null | string;
@@ -39,6 +41,7 @@ export const MyCloudContext = createContext<MyCloudContextType>({
   files: [],
   isLoadFailed: false,
   onClose: () => {},
+  opensOnClick: false,
   refresh: async () => {},
   selectedId: null,
   setEditingId: () => {},
@@ -225,6 +228,7 @@ export function MyCloudProvider({
         files,
         isLoadFailed,
         onClose,
+        opensOnClick: fromWelcomePage,
         refresh,
         selectedId,
         setEditingId,
