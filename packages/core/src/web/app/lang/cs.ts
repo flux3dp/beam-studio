@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Znovu již nezobrazovat',
     duplicated_preset_name: 'Duplikované jméno předvolby',
     error: 'JEJDA',
+    error_code: 'Error code %s',
     info: 'INFO',
     instruction: 'Instrukce',
     learn_more: 'Zjistit více',

@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: '다시 표시 안 함',
     duplicated_preset_name: '프리셋 이름 중복됨.',
     error: 'UH-OH',
+    error_code: 'Error code %s',
     info: 'INFO',
     instruction: '지시',
     learn_more: '자세히 알아보기',

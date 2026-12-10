@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: '不再顯示',
     duplicated_preset_name: '重複的預設名稱',
     error: '錯誤',
+    error_code: '錯誤代碼 %s',
     info: '訊息',
     instruction: '提示',
     learn_more: '了解更多',
@@ -1400,7 +1401,7 @@ const lang: ILang = {
     type: '類型',
   },
   connection_issue_guide: {
-    alert_link: '連不上機器？查看疑難排解步驟',
+    alert_link: '排解連線問題',
     connect_computer: {
       content: '您的電腦必須與機器連接至相同的網路。',
       macos_steps: '點選選單列上的 Wi-Fi 圖示，然後選擇您手機的熱點。',

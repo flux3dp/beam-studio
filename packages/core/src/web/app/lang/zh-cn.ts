@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: '不再显示',
     duplicated_preset_name: '重复的预设名称',
     error: '错误',
+    error_code: 'Error code %s',
     info: '消息',
     instruction: '提示',
     learn_more: '了解更多',

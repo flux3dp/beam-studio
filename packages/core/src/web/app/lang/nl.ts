@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Niet meer weergeven',
     duplicated_preset_name: 'Dubbele voorinstellingsnaam',
     error: 'FOUT',
+    error_code: 'Error code %s',
     info: 'INFO',
     instruction: 'Instructie',
     learn_more: 'Meer informatie',

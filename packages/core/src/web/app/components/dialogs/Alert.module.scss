@@ -72,6 +72,38 @@ $icon-margin: 8px;
     }
   }
 
+  .guide-row {
+    margin-top: 12px;
+  }
+
+  .guide-button {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+  }
+
+  // "Error code 805" and Learn More: one start-aligned row that wraps on narrow screens
+  .code-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+
+    .link {
+      padding: 0;
+    }
+  }
+
+  .error-code {
+    user-select: text;
+  }
+
+  // line the rows under the message up with its text when an icon sits on the left
+  .with-icon-indent {
+    margin-inline-start: #{$icon-size + $icon-margin};
+  }
+
   .checkbox {
     margin-top: 10px;
   }

@@ -5,8 +5,9 @@ import type { ReactNode } from 'react';
 import React, { use, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons';
-import { Button, Checkbox, Modal } from 'antd';
+import { Button, Checkbox, Modal, Typography } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
@@ -47,6 +48,21 @@ const getAutoIcon = (type?: string): null | SeverityIcon =>
     .with(AlertConstants.SHOW_POPUP_WARNING, () => 'warning' as const)
     .with(AlertConstants.SHOW_POPUP_INFO, () => 'info' as const)
     .otherwise(() => null);
+
+/**
+ * A message that starts with one error code ("#805 Connection timed out") is shown without it; the
+ * code goes to the row under the message. Code-only messages, messages listing several codes and
+ * ReactNode messages are shown unchanged.
+ */
+const extractErrorCode = (message: ReactNode): null | { body: string; code: string } => {
+  if (typeof message !== 'string') return null;
+
+  const matched = message.match(/^#(\d{3})\s+(\S[\s\S]*)$/);
+
+  if (!matched || (message.match(/#\d{3}/g) ?? []).length > 1) return null;
+
+  return { body: matched[2], code: matched[1] };
+};
 
 const renderMessage = (
   message: ReactNode | string,
@@ -145,56 +161,83 @@ const Alert = ({
     );
   };
 
-  const renderLink = (): ReactNode => {
-    if (links) {
-      return (
-        <div className={styles.links}>
-          {links.map((link) => (
-            <Button className={styles.link} key={link.url} onClick={() => browser.open(link.url)} type="link">
-              {link.text}
-              <AlertIcons.ExtLink className={styles.icon} />
-            </Button>
-          ))}
-        </div>
-      );
+  const extracted = extractErrorCode(message);
+  // Indent the body rows so they line up with the message text, not with its icon
+  const bodyRowClass = classNames({ [styles['with-icon-indent']]: !!message && !!effectiveIcon });
+
+  const renderCustomLinks = (): ReactNode => {
+    if (!links) {
+      return null;
     }
 
-    if (typeof message !== 'string') {
-      return null;
+    return (
+      <div className={styles.links}>
+        {links.map((link) => (
+          <Button className={styles.link} key={link.url} onClick={() => browser.open(link.url)} type="link">
+            {link.text}
+            <AlertIcons.ExtLink className={styles.icon} />
+          </Button>
+        ))}
+      </div>
+    );
+  };
+
+  // Article and guide lookup still read the original message, code prefix included
+  const getHelp = (): { link?: string; showConnectionGuide: boolean } => {
+    if (links || typeof message !== 'string') {
+      return { showConnectionGuide: false };
     }
 
     const errorCode = message.match('^#[0-9]*');
 
     if (!errorCode) {
-      return null;
+      return { showConnectionGuide: false };
     }
 
     const code = Number(errorCode[0].replace('#', ''));
     const link = getHelpCenterURL(code, { keyRef: ['current_device'] });
     // Promark (fpm1) connects over USB, so the Wi-Fi/IP connection guide is irrelevant.
     const isPromark = !!device && promarkModels.has(device.model);
-    const showConnectionGuide = CONNECTION_ISSUE_ERROR_CODES.has(code) && !isPromark;
 
-    if (!link && !showConnectionGuide) {
+    return { link, showConnectionGuide: CONNECTION_ISSUE_ERROR_CODES.has(code) && !isPromark };
+  };
+
+  const { link: helpLink, showConnectionGuide } = getHelp();
+
+  const renderConnectionGuide = (): ReactNode => {
+    if (!showConnectionGuide) {
       return null;
     }
 
     return (
-      <div className={styles.links}>
-        {showConnectionGuide && (
-          <Button
-            className={styles.link}
-            onClick={() => {
-              showConnectionIssueGuide();
-              popFromStack();
-            }}
-            type="link"
-          >
-            {i18n.connection_issue_guide.alert_link}
-          </Button>
+      <div className={classNames(styles['guide-row'], bodyRowClass)}>
+        <Button
+          className={styles['guide-button']}
+          onClick={() => {
+            showConnectionIssueGuide();
+            popFromStack();
+          }}
+        >
+          {i18n.connection_issue_guide.alert_link}
+        </Button>
+      </div>
+    );
+  };
+
+  const renderCodeRow = (): ReactNode => {
+    if (!extracted && !helpLink) {
+      return null;
+    }
+
+    return (
+      <div className={classNames(styles['code-row'], bodyRowClass)}>
+        {extracted && (
+          <Typography.Text className={styles['error-code']} type="secondary">
+            {sprintf(lang.error_code, extracted.code)}
+          </Typography.Text>
         )}
-        {link && (
-          <Button className={styles.link} onClick={() => browser.open(link)} type="link">
+        {helpLink && (
+          <Button className={styles.link} onClick={() => browser.open(helpLink)} type="link">
             {lang.learn_more}
           </Button>
         )}
@@ -300,9 +343,11 @@ const Alert = ({
       width={width}
     >
       {renderIcon(iconUrl)}
-      {renderMessage(message, effectiveIcon, describedById, severityLabel)}
+      {renderMessage(extracted ? extracted.body : message, effectiveIcon, describedById, severityLabel)}
       {animation}
-      {renderLink()}
+      {renderConnectionGuide()}
+      {renderCodeRow()}
+      {renderCustomLinks()}
       {renderCheckbox()}
       {children}
     </Modal>

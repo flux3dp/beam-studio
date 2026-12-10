@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: '次回から表示しない',
     duplicated_preset_name: '重複したプリセット名',
     error: 'おっと',
+    error_code: 'Error code %s',
     info: '情報',
     instruction: 'ヒント',
     learn_more: 'もっと詳しく知る',

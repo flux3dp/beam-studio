@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Ne plus afficher',
     duplicated_preset_name: 'Nom de préréglage dupliqué',
     error: 'ERREUR',
+    error_code: 'Error code %s',
     info: 'INFO',
     instruction: 'Instruction',
     learn_more: 'En savoir plus',

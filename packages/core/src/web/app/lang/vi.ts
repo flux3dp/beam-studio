@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Không hiển thị lại',
     duplicated_preset_name: 'Tên tiền định đã tồn tại',
     error: 'Ối...',
+    error_code: 'Error code %s',
     info: 'THÔNG TIN',
     instruction: 'Hướng dẫn',
     learn_more: 'Tìm hiểu thêm',

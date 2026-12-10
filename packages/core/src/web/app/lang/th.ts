@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'ไม่แสดงซ้ําอีก',
     duplicated_preset_name: 'ชื่อชุดค่าที่ซ้ํากัน',
     error: 'โอ้โห',
+    error_code: 'Error code %s',
     info: 'ข้อมูล',
     instruction: 'คําแนะนํา',
     learn_more: 'เรียนรู้เพิ่มเติม',

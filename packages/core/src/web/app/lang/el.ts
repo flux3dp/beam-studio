@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Να μην εμφανιστεί ξανά',
     duplicated_preset_name: 'Όνομα προεπιλογής υπάρχει ήδη',
     error: 'Σφάλμα',
+    error_code: 'Error code %s',
     info: 'ΠΛΗΡΟΦΟΡΙΕΣ',
     instruction: 'Οδηγία',
     learn_more: 'Μάθετε περισσότερα',

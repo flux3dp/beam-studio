@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Nie pokazuj więcej',
     duplicated_preset_name: 'Zduplikowana nazwa ustawienia wstępnego',
     error: 'UH-OH',
+    error_code: 'Error code %s',
     info: 'INFORMACJA',
     instruction: 'Instrukcja',
     learn_more: 'Dowiedz się więcej',

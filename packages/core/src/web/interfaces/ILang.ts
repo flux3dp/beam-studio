@@ -26,6 +26,7 @@ export interface ILang {
     dont_show_again: string;
     duplicated_preset_name: string;
     error: string;
+    error_code: string;
     info: string;
     instruction: string;
     learn_more: string;

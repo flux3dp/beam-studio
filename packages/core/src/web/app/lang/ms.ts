@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Jangan tunjukkan lagi',
     duplicated_preset_name: 'Nama praset sama',
     error: 'UH-OH',
+    error_code: 'Error code %s',
     info: 'INFO',
     instruction: 'Arahan',
     learn_more: 'Ketahui Lebih Lanjut',

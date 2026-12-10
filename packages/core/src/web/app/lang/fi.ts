@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Älä näytä uudelleen',
     duplicated_preset_name: 'Kaksoiskappaleen esiasetuksen nimi',
     error: 'VIRHE',
+    error_code: 'Error code %s',
     info: 'INFO',
     instruction: 'Ohje',
     learn_more: 'Lisätietoja',

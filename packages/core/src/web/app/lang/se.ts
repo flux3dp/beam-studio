@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: 'Visa inte igen',
     duplicated_preset_name: 'Duplicerat förinställningsnamn',
     error: 'OJ',
+    error_code: 'Error code %s',
     info: 'INFO',
     instruction: 'Instruktion',
     learn_more: 'Läs mer',

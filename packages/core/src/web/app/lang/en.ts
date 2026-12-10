@@ -24,6 +24,7 @@ const lang: ILang = {
     dont_show_again: "Don't show again",
     duplicated_preset_name: 'Duplicated preset name',
     error: 'Error',
+    error_code: 'Error code %s',
     info: 'Notice',
     instruction: 'Instruction',
     learn_more: 'Learn More',
@@ -1400,7 +1401,7 @@ const lang: ILang = {
     type: 'Type',
   },
   connection_issue_guide: {
-    alert_link: "Can't connect? Try these troubleshooting steps.",
+    alert_link: 'Troubleshoot Connection',
     connect_computer: {
       content: 'Your computer must be on the same network as the machine.',
       macos_steps: "Click the Wi-Fi icon in the menu bar. Then select your phone's hotspot.",
