@@ -112,7 +112,7 @@ exports[`test StepTune should render correctly 1`] = `
                   type="button"
                 >
                   <span>
-                    Next
+                    Trace Image
                   </span>
                 </button>
               </div>
@@ -242,7 +242,7 @@ exports[`test StepTune should render correctly 2`] = `
                   type="button"
                 >
                   <span>
-                    Next
+                    Trace Image
                   </span>
                 </button>
               </div>

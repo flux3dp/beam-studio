@@ -76,7 +76,7 @@ function Prompt({
       afterOpenChange={handleAfterOpenChange}
       cancelText={t.cancel}
       centered
-      okText={t.ok2}
+      okText={t.ok}
       onCancel={() => {
         const inputElem = inputRef.current;
 

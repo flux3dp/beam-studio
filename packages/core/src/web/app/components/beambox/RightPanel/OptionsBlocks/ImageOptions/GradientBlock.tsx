@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from 'react';
+import React, { memo, useCallback, useId } from 'react';
 
 import { Switch } from 'antd';
 
@@ -8,6 +8,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './ImageOptions.module.scss';
+import SettingHelp from './SettingHelp';
 
 interface Props {
   changeAttribute: (changes: { [key: string]: boolean | number | string }) => void;
@@ -16,8 +17,9 @@ interface Props {
 }
 
 const GradientBlock = ({ changeAttribute, generateImageData, isGradient }: Props): React.JSX.Element => {
-  const label = useI18n().beambox.right_panel.object_panel.option_panel.shading;
+  const { shading: label, shading_desc: description } = useI18n().beambox.right_panel.object_panel.option_panel;
   const isMobile = useIsMobile();
+  const descriptionId = useId();
 
   const handleGradientClick = useCallback(
     async (newVal: boolean) => {
@@ -36,15 +38,23 @@ const GradientBlock = ({ changeAttribute, generateImageData, isGradient }: Props
 
   return isMobile ? (
     <ObjectPanelItem.Item
-      content={<Switch checked={isGradient} />}
+      content={
+        <>
+          <Switch aria-describedby={descriptionId} checked={isGradient} />
+          <SettingHelp description={description} descriptionId={descriptionId} isMobile label={label} />
+        </>
+      }
       id="gradient"
       label={label}
       onClick={() => handleGradientClick(!isGradient)}
     />
   ) : (
     <div className={styles['option-block']} key="gradient">
-      <div className={styles.label}>{label}</div>
-      <Switch checked={isGradient} onChange={handleGradientClick} size="small" />
+      <div className={styles.label}>
+        {label}
+        <SettingHelp description={description} descriptionId={descriptionId} label={label} />
+      </div>
+      <Switch aria-describedby={descriptionId} checked={isGradient} onChange={handleGradientClick} size="small" />
     </div>
   );
 };

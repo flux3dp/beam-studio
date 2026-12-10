@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 
-import { InputNumber, Slider } from 'antd';
+import { Button, InputNumber, Slider } from 'antd';
 
 import progressCaller from '@core/app/actions/progress-caller';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import type { CurveControlHandle, IPoint } from '@core/app/widgets/Curve-Control';
 import CurveControl from '@core/app/widgets/Curve-Control';
+import { useAsyncTask } from '@core/helpers/hooks/useAsyncTask';
 import imageEdit from '@core/helpers/image-edit';
 import jimpHelper from '@core/helpers/jimp-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -13,6 +15,10 @@ import ImageEditComparePanel from './ImageEditComparePanel';
 import styles from './index.module.scss';
 import { useImageEdit } from './useImageEdit';
 
+// the untouched curve: exactly the two end points of the diagonal (an extra point on the diagonal counts as changed)
+const isDefaultCurve = (points: IPoint[]): boolean =>
+  points.length === 2 && points[0].x === 0 && points[0].y === 0 && points[1].x === 255 && points[1].y === 255;
+
 interface Props {
   element: SVGImageElement;
   onClose: () => void;
@@ -20,9 +26,16 @@ interface Props {
 }
 
 export const Curve = ({ element, onClose, src }: Props) => {
-  const t = useI18n().beambox.photo_edit_panel;
+  const {
+    beambox: { photo_edit_panel: t },
+    global: tGlobal,
+  } = useI18n();
   const isMobile = useIsMobile();
   const curveFunction = useRef((e: number) => e);
+  const curveControlRef = useRef<CurveControlHandle>(null);
+  const [isDefault, setIsDefault] = useState(true);
+  const guideId = useId();
+  const { checkIsLatestCall, getNextCallID } = useAsyncTask();
   const [brightness, setBrightness] = useState(0);
   const [contrast, setContrast] = useState(0);
   const { calculateImageData, compareBase64, displayBase64, setState, state } = useImageEdit(element, src);
@@ -40,9 +53,20 @@ export const Curve = ({ element, onClose, src }: Props) => {
     const curveMap = [...Array(256).keys()].map((e: number) => Math.round(curveFunction.current(e)));
     const imgBlobUrl = isPreview ? previewSrc : src;
 
+    const callID = getNextCallID();
+
     progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
 
     const newImgUrl = await jimpHelper.curveOperate(imgBlobUrl, curveMap);
+
+    // a preview requested earlier (e.g. before Reset) must not overwrite a newer one
+    if (isPreview && !checkIsLatestCall(callID)) {
+      if (newImgUrl) URL.revokeObjectURL(newImgUrl);
+
+      progressCaller.popById('photo-edit-processing');
+
+      return;
+    }
 
     if (newImgUrl) {
       progressCaller.popById('photo-edit-processing');
@@ -64,6 +88,17 @@ export const Curve = ({ element, onClose, src }: Props) => {
     }
 
     progressCaller.popById('photo-edit-processing');
+  };
+
+  const handlePointsChange = useCallback((points: IPoint[]) => {
+    setIsDefault(isDefaultCurve(points));
+  }, []);
+
+  const handleReset = () => {
+    if (isDefault) return;
+
+    curveControlRef.current?.reset();
+    handleCurve(true);
   };
 
   const renderContent = () =>
@@ -119,11 +154,21 @@ export const Curve = ({ element, onClose, src }: Props) => {
         </div>
       </>
     ) : (
-      <div className={styles.curveControl}>
-        <CurveControl
-          updateCurveFunction={(fn) => (curveFunction.current = fn)}
-          updateImage={() => handleCurve(true)}
-        />
+      <div className={styles.curvePanel}>
+        <div aria-describedby={guideId} aria-label={t.curve} className={styles.curveControl} role="group">
+          <CurveControl
+            onPointsChange={handlePointsChange}
+            ref={curveControlRef}
+            updateCurveFunction={(fn) => (curveFunction.current = fn)}
+            updateImage={() => handleCurve(true)}
+          />
+        </div>
+        <p className={styles.hint} id={guideId}>
+          {t.curve_hint}
+        </p>
+        <Button aria-disabled={isDefault} className={styles['reset-button']} onClick={handleReset} type="text">
+          {tGlobal.editing.reset}
+        </Button>
       </div>
     );
 
@@ -131,7 +176,7 @@ export const Curve = ({ element, onClose, src }: Props) => {
     <ImageEditComparePanel
       compareBase64={compareBase64}
       content={renderContent()}
-      contentHeight={isMobile ? 194 : 260}
+      contentHeight={isMobile ? 194 : 430}
       contentWidth={isMobile ? 330 : 260}
       displayBase64={displayBase64}
       onClose={onClose}

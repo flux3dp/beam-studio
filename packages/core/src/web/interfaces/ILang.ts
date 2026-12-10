@@ -461,7 +461,10 @@ export interface ILang {
       compare: string;
       contrast: string;
       crop: string;
+      crop_and_continue: string;
+      crop_size: string;
       curve: string;
+      curve_hint: string;
       diameter: string;
       free: string;
       invert: string;
@@ -473,8 +476,10 @@ export interface ILang {
       rotary_warped_link: string;
       scale: string;
       sharpen: string;
+      sharpen_hint: string;
       sharpness: string;
       start: string;
+      undo_crop: string;
       warp: string;
     };
     popup: {
@@ -958,7 +963,9 @@ export interface ILang {
           pwm_engraving_link: string;
           recently_used: string;
           rounded_corner: string;
+          setting_help: string;
           shading: string;
+          shading_desc: string;
           sides: string;
           single_line_font: string;
           start_offset: string;
@@ -972,6 +979,7 @@ export interface ILang {
           text_content_placeholder: string;
           text_infill: string;
           threshold: string;
+          threshold_desc: string;
           threshold_short: string;
           variable_text: string;
           variable_text_link: string;
