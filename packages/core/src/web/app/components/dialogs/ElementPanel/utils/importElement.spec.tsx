@@ -62,13 +62,26 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 }));
 
 const mockInsertElementCommand = jest.fn();
+const mockAddSubCommand = jest.fn();
 
 jest.mock('@core/app/svgedit/history/history', () => ({
+  BatchCommand: class {
+    addSubCommand = mockAddSubCommand;
+
+    constructor(public text: string) {}
+  },
   InsertElementCommand: class {
     constructor(...args: unknown[]) {
       mockInsertElementCommand(...args);
     }
   },
+}));
+
+const mockPlaceNewContent = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
+  __esModule: true,
+  default: (...args: unknown[]) => mockPlaceNewContent(...args),
 }));
 
 const mockAddCommandToHistory = jest.fn();
@@ -151,6 +164,21 @@ describe('importElementToCanvas', () => {
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     });
 
+    it('places the new shape in view within the same undo step as the insert', async () => {
+      await importElementToCanvas('basic/icon-circle');
+
+      const batch = mockAddCommandToHistory.mock.calls[0][0];
+
+      expect(mockInsertElementCommand).toHaveBeenCalledWith(mockPathEl);
+      expect(mockPlaceNewContent).toHaveBeenCalledTimes(1);
+      expect(mockPlaceNewContent).toHaveBeenCalledWith([mockPathEl], batch);
+      expect(mockAddSubCommand).toHaveBeenCalledTimes(1);
+      expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+        mockAddCommandToHistory.mock.invocationCallOrder[0],
+      );
+      expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(mockSelectOnly.mock.invocationCallOrder[0]);
+    });
+
     it('keeps the editable source when importing a predefined element in 3D', async () => {
       mockIsInnerEngravingActive.mockReturnValue(true);
 
@@ -162,6 +190,7 @@ describe('importElementToCanvas', () => {
         unit: 'scene',
       });
       expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
+      expect(mockPlaceNewContent).not.toHaveBeenCalled();
     });
   });
 
@@ -200,6 +229,7 @@ describe('importElementToCanvas', () => {
       expect(mockUpdateElementColor).toHaveBeenCalledTimes(1);
       expect(mockSelectOnly).toHaveBeenCalledTimes(1);
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockPlaceNewContent).toHaveBeenCalledWith([mockPathEl], mockAddCommandToHistory.mock.calls[0][0]);
       expect(mockProjectRemove).toHaveBeenCalled();
     });
 

@@ -10,6 +10,7 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { importPathAsStl, importSvgElementAsStl } from '@core/app/svgedit/operations/import/importStl/importPath';
 import { fixEnd } from '@core/app/svgedit/operations/pathActions';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getNPIconByID } from '@core/helpers/api/flux-id';
@@ -28,6 +29,17 @@ getSVGAsync((globalSVG) => {
 
 const TARGET_SIZE_SCENE = 500;
 const progressId = 'import-noun-project-svg';
+
+/**
+ * Moves a new element into view and records the insert and the move as one undo step.
+ */
+const addPlacedToHistory = (elem: SVGGraphicsElement): void => {
+  const batchCmd = new history.BatchCommand('Insert Element');
+
+  batchCmd.addSubCommand(new history.InsertElementCommand(elem));
+  placeNewContent([elem], batchCmd);
+  undoManager.addCommandToHistory(batchCmd);
+};
 
 /**
  * Parse SVG string with paper.js, unite all paths into one, create element via addSvgElementFromJson.
@@ -87,8 +99,8 @@ const importSvgPaths = async (svgString: string, isFromNounProject = false): Pro
     pathEl.setAttribute('d', svgCanvas.pathActions.convertPath(pathEl, false));
     fixEnd(pathEl);
     updateElementColor(pathEl);
+    addPlacedToHistory(pathEl);
     selectionManager.selectOnly([pathEl]);
-    undoManager.addCommandToHistory(new history.InsertElementCommand(pathEl));
   } finally {
     project.remove();
   }
@@ -103,8 +115,8 @@ const importJsonElement = (jsonMap: { attr: Record<string, any>; element: string
     attr: { ...jsonMap.attr, id: svgCanvas.getNextId() },
   });
 
-  undoManager.addCommandToHistory(new history.InsertElementCommand(newElement));
   updateElementColor(newElement);
+  addPlacedToHistory(newElement as SVGGraphicsElement);
   selectionManager.selectOnly([newElement]);
 };
 
