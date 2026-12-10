@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: 'Aktuální čas',
           depth_engraving: 'Ražba',
           fill: 'Výplň',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'Font',
           font_size: 'Velikost',
           font_style: 'Styl',

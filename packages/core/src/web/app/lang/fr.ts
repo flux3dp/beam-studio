@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: 'Heure actuelle',
           depth_engraving: 'Gaufrage',
           fill: 'Remplissage',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'Police',
           font_size: 'Taille',
           font_style: 'Style',

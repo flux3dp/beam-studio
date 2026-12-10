@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: 'Nykyinen aika',
           depth_engraving: 'Kohokuviointi',
           fill: 'Täyttö',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'Fontti',
           font_size: 'Koko',
           font_style: 'Tyyli',

@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: '현재 시간',
           depth_engraving: '엠보싱',
           fill: '내부 채우기',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: '글꼴',
           font_size: '크기',
           font_style: '스타일',

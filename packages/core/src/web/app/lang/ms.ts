@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: 'Masa semasa',
           depth_engraving: 'Embos',
           fill: 'Isi',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'Font',
           font_size: 'Saiz',
           font_style: 'Gaya',

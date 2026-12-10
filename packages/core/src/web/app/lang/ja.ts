@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: '現在の時刻',
           depth_engraving: 'エンボス',
           fill: 'インフィル',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'フォント',
           font_size: 'サイズ',
           font_style: 'スタイル',

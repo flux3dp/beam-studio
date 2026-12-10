@@ -4,6 +4,11 @@
   color: #1890ff;
 }
 
+// the tooltip wrapper adds no line box around the control
+.tooltip-wrapper {
+  display: inline-flex;
+}
+
 .option-block {
   @include mixins.option-block();
   .switch {

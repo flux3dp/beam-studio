@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: '目前時間',
           depth_engraving: '浮雕',
           fill: '填充',
+          fill_desc: '雷射加工時，開啟填充會雕刻內部區域，關閉則沿輪廓線加工。',
           font_family: '字型',
           font_size: '字級',
           font_style: '字型樣式',

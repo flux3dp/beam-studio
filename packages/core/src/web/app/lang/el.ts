@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: 'Τρέχουσα ώρα',
           depth_engraving: 'Ανάγλυφο',
           fill: 'Εσωτερική πλήρωση',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'Γραμματοσειρά',
           font_size: 'Μέγεθος',
           font_style: 'Στυλ',

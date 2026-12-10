@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: 'Current Time',
           depth_engraving: 'Embossment',
           fill: 'Infill',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'Font',
           font_size: 'Size',
           font_style: 'Style',

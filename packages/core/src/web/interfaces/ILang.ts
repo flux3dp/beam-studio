@@ -927,6 +927,7 @@ export interface ILang {
           current_time: string;
           depth_engraving: string;
           fill: string;
+          fill_desc: string;
           font_family: string;
           font_size: string;
           font_style: string;

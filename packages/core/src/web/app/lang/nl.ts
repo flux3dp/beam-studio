@@ -925,6 +925,7 @@ const lang: ILang = {
           current_time: 'Huidige tijd',
           depth_engraving: 'Reliëf',
           fill: 'Vulling',
+          fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',
           font_family: 'Lettertype',
           font_size: 'Grootte',
           font_style: 'Stijl',
