@@ -8,6 +8,40 @@
     />
     <meta name="msapplication-TileColor" content="#333333" />
     <meta name="theme-color" content="#333333" />
+    <script id="appearance-bootstrap">
+      // The saved appearance before the first paint (design-tokens-and-dark-mode PRD), only while the development
+      // setting localStorage appearance-dev = true is on. Mirrors helpers/appearance (bootstrap.spec.ts checks it).
+      (function () {
+        try {
+          if (localStorage.getItem('appearance-dev') !== 'true') return;
+
+          var raw = localStorage.getItem('appearance');
+          var choice;
+
+          try {
+            choice = JSON.parse(raw);
+          } catch (e) {
+            choice = raw;
+          }
+
+          if (choice !== 'light' && choice !== 'dark') choice = 'system';
+
+          var dark =
+            choice === 'dark' ||
+            (choice === 'system' && !!window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var effective = dark ? 'dark' : 'light';
+          var root = document.documentElement;
+          var meta = document.querySelector('meta[name="theme-color"]');
+
+          root.setAttribute('data-appearance', effective);
+          root.style.colorScheme = effective;
+
+          if (meta) meta.setAttribute('content', dark ? '#171a1e' : '#333333');
+        } catch (e) {
+          // storage unavailable: today's light appearance
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="/styles/loading.css" />
     <script defer src="/vendor/jimp@0.16.1.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

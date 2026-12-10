@@ -2,12 +2,15 @@ import React from 'react';
 
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import RetentionSetting from '@core/app/components/JobHistory/RetentionSetting';
+import { isAppearanceDevEnabled } from '@core/helpers/appearance/system';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
 import enableJobNotifications from '@core/helpers/notification/enableJobNotifications';
 import useI18n from '@core/helpers/useI18n';
 
 import { AboutInfo, SettingsCard, SettingSelect, SettingSwitch, useSettingStore } from '../shared';
+
+import AppearanceSetting from './AppearanceSetting';
 
 interface Props {
   changeActiveLang: (val: string) => void;
@@ -60,6 +63,8 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
           onChange={changeActiveLang}
           options={langOptions}
         />
+        {/* not public yet: only with the appearance development setting (design-tokens-and-dark-mode PRD) */}
+        {isAppearanceDevEnabled() && <AppearanceSetting />}
       </Wrapper>
       {typeof Notification !== 'undefined' && (
         <Wrapper>

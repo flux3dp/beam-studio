@@ -1,0 +1,146 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`design token parity with the pre-token build scoped Ant Design themes in app/constants/antd-config.ts are unchanged 1`] = `
+{
+  "ColorRatioModalBlock": {
+    "components": {
+      "InputNumber": {
+        "activeBorderColor": "#cecece",
+        "activeShadow": "none",
+        "controlWidth": 40,
+        "hoverBorderColor": "#cecece",
+        "paddingInlineSM": 0,
+      },
+      "Slider": {
+        "dotActiveBorderColor": "#494949",
+        "handleActiveColor": "#494949",
+        "handleColor": "#cecece",
+        "handleLineWidth": 2,
+        "handleLineWidthHover": 2,
+        "handleSize": 10,
+        "handleSizeHover": 10,
+        "railSize": 6,
+        "trackBg": "transparent",
+        "trackBgDisabled": "transparent",
+        "trackHoverBg": "transparent",
+      },
+    },
+    "token": {
+      "colorBgContainerDisabled": "transparent",
+      "colorPrimary": "#494949",
+      "colorPrimaryBorder": "#cecece",
+      "colorPrimaryBorderHover": "#494949",
+      "lineWidth": 0,
+    },
+  },
+  "ConfigModalBlock": {
+    "components": {
+      "InputNumber": {
+        "activeBorderColor": "#cecece",
+        "activeShadow": "none",
+        "controlWidth": 40,
+        "hoverBorderColor": "#cecece",
+        "paddingInlineSM": 0,
+      },
+      "Slider": {
+        "handleLineWidth": 2,
+        "handleLineWidthHover": 2,
+        "handleSize": 10,
+        "handleSizeHover": 10,
+        "railSize": 6,
+      },
+    },
+    "token": {
+      "colorBgContainerDisabled": "transparent",
+      "lineWidth": 0,
+    },
+  },
+  "configPanelInputTheme": {
+    "components": {
+      "InputNumber": {
+        "activeShadow": "inset 0 -2px 0 #0091ff",
+        "controlWidth": 80,
+      },
+    },
+    "token": {
+      "colorBgContainer": "transparent",
+      "colorBgContainerDisabled": "transparent",
+      "fontSize": 13,
+      "lineWidth": 0,
+    },
+  },
+  "fieldFocusColor": "#0091ff",
+  "fieldFocusShadow": "inset 0 -2px 0 #0091ff",
+  "iconButtonTheme": {
+    "components": {
+      "Button": {
+        "colorText": "#494949",
+        "colorTextDisabled": "#CECECE",
+        "controlHeight": 24,
+        "fontSize": 24,
+        "lineHeight": 1,
+        "lineWidth": 0,
+      },
+    },
+  },
+  "objectPanelInputTheme": {
+    "components": {
+      "InputNumber": {
+        "activeShadow": "inset 0 -2px 0 #0091ff",
+        "controlWidth": 66,
+      },
+    },
+    "token": {
+      "colorBgContainer": "transparent",
+      "colorBgContainerDisabled": "transparent",
+      "controlPaddingHorizontal": 6,
+      "fontSize": 12,
+      "lineWidth": 0,
+    },
+  },
+  "selectTheme": {
+    "components": {
+      "Select": {
+        "borderRadius": 0,
+        "colorBgContainer": "transparent",
+        "colorBgContainerDisabled": "transparent",
+        "controlHeight": 24,
+        "controlOutline": "transparent",
+      },
+    },
+  },
+  "sliderTheme": {
+    "token": {
+      "colorFillSecondary": "#E0E0DF",
+      "colorFillTertiary": "#E0E0DF",
+    },
+  },
+  "textButtonTheme": {
+    "components": {
+      "Button": {
+        "colorText": "#333333",
+        "colorTextDisabled": "#B9B9B9",
+        "controlHeight": 30,
+        "fontSize": 24,
+        "lineHeight": 1,
+        "marginXS": 4,
+      },
+    },
+  },
+  "underlineInputTheme": {
+    "components": {
+      "InputNumber": {
+        "activeShadow": "inset 0 -2px 0 #0091ff",
+        "controlWidth": 70,
+      },
+    },
+    "token": {
+      "colorBgContainer": "transparent",
+      "colorBgContainerDisabled": "transparent",
+      "controlPaddingHorizontal": 6,
+      "fontSize": 14,
+      "lineWidth": 0,
+    },
+  },
+}
+`;

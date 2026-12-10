@@ -4,6 +4,8 @@ import { Titlebar, TitlebarColor } from 'custom-electron-titlebar';
 import globalEvents from '@core/app/actions/global';
 import { MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
 import router from '@core/app/router';
+import { useAppearanceStore } from '@core/app/stores/appearanceStore';
+import { getTitlebarColor } from '@core/helpers/appearance/applyAppearance';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { getOS } from '@core/helpers/getOS';
@@ -60,6 +62,12 @@ function menuBar() {
 
   titlebar.updateTitle(' ');
   window.titlebar = titlebar;
+  // recoloured in place for the palette in use, only with the appearance development setting on
+  useAppearanceStore.subscribe((state) => {
+    const color = getTitlebarColor(state);
+
+    if (color) titlebar.updateBackground(TitlebarColor.fromHex(color));
+  });
   communicator.on(MenuEvents.UpdateCustomTitlebar, () => {
     window.dispatchEvent(new Event('mousedown'));
   });

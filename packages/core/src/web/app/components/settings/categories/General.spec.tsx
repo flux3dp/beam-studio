@@ -42,6 +42,8 @@ jest.mock('@core/helpers/system-helper', () => ({
   getArchDisplayName: () => 'Apple Silicon',
 }));
 
+jest.mock('./AppearanceSetting', () => () => <div id="appearance-row">mock-appearance-setting</div>);
+
 import General from './General';
 
 const mockRequestPermission = jest.fn();
@@ -207,5 +209,29 @@ describe('should render correctly', () => {
     expect(labels.indexOf('Suomi') + 1).toBe(labels.indexOf('Svenska'));
     expect(labels.slice(-2)).toEqual(['简体中文', '繁體中文']);
     expect(labels).toHaveLength(23);
+  });
+
+  // design-tokens-and-dark-mode PRD: the Appearance row is not public yet (D1: no Appearance setting appears)
+  describe('Appearance row', () => {
+    afterEach(() => window.localStorage.removeItem('appearance-dev'));
+
+    test('is not shown without the development setting', () => {
+      mockIsWeb.mockReturnValue(true);
+
+      const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
+
+      expect(container.querySelector('#appearance-row')).not.toBeInTheDocument();
+    });
+
+    test('sits right below Language with the development setting on', () => {
+      mockIsWeb.mockReturnValue(true);
+      window.localStorage.setItem('appearance-dev', 'true');
+
+      const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
+      const row = container.querySelector('#appearance-row');
+
+      expect(row).toBeInTheDocument();
+      expect(row!.previousElementSibling).toContainElement(container.querySelector('#select-lang'));
+    });
   });
 });

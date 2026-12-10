@@ -1,9 +1,11 @@
 import type { ThemeConfig } from 'antd';
 
+import { getCompatColor } from '@core/helpers/designTokens';
+
 // keyboard and pointer focus on a right-panel field: a 2 px blue edge drawn inside the bottom of the control,
 // so nothing moves and dense rows do not overlap. UnitInput's underline draws the same edge on its container
 // (so it spans the unit text) and drops this shadow there to keep the total at 2 px.
-export const fieldFocusColor = '#0091ff';
+export const fieldFocusColor = getCompatColor('field-focus');
 export const fieldFocusShadow = `inset 0 -2px 0 ${fieldFocusColor}`;
 
 export const iconButtonTheme: ThemeConfig = {

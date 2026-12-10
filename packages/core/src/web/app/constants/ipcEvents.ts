@@ -108,6 +108,8 @@ export const MiscEvents = {
   NotifyLanguage: 'notify-language',
   OpenFile: 'open-file',
   SaveDialogPopped: 'save-dialog-popped',
+  // renderer -> main: the saved appearance choice and the palette in use, or null to keep the native theme
+  SetAppearance: 'set-appearance',
   SetDevMode: 'set-dev-mode',
   SetEditingStandardInput: 'set-editing-standard-input',
   WindowClose: 'window-close',

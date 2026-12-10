@@ -41,6 +41,7 @@ interface FakeWebContents {
 }
 
 interface FakeView {
+  setBackgroundColor: jest.Mock;
   setBounds: jest.Mock;
   webContents: FakeWebContents;
 }
@@ -72,6 +73,7 @@ const makeWebContents = (): FakeWebContents => {
 // WebContentsView is mocked as a class producing a fresh fake view each time.
 const WebContentsViewMock = jest.fn().mockImplementation(() => {
   const view: FakeView = {
+    setBackgroundColor: jest.fn(),
     setBounds: jest.fn(),
     webContents: makeWebContents(),
   };
@@ -123,6 +125,10 @@ jest.mock('@electron/remote/main', () => ({ enable: jest.fn() }));
 // i18n / initStore pull in electron-store & the full lang tree — stub them out.
 jest.mock('./helpers/initStore', () => jest.fn());
 jest.mock('electron-store', () => jest.fn(() => ({ get: jest.fn() })));
+
+const mockGetNativeBackgroundColor = jest.fn((): string | undefined => undefined);
+
+jest.mock('./appearance', () => ({ getNativeBackgroundColor: () => mockGetNativeBackgroundColor() }));
 
 import TabManager from './tabManager';
 
@@ -236,6 +242,17 @@ describe('TabManager', () => {
 
       expect(getPrivate(manager).tabsMap[second].isWelcomeTab).toBe(false);
       expect(getPrivate(manager).tabsMap[second].isLoading).toBe(true);
+    });
+
+    // design-tokens-and-dark-mode PRD: a new renderer starts on the saved appearance's surface
+    test('a new tab view keeps the default background unless an appearance was applied', () => {
+      addTabs(manager, 1);
+      createdViews.forEach((view) => expect(view.setBackgroundColor).not.toHaveBeenCalled());
+
+      mockGetNativeBackgroundColor.mockReturnValue('#181b20');
+      addTabs(manager, 1);
+      expect(createdViews[createdViews.length - 1].setBackgroundColor).toHaveBeenCalledWith('#181b20');
+      mockGetNativeBackgroundColor.mockReturnValue(undefined);
     });
 
     test('preloads a spare tab that is not part of the visible tabsList', () => {

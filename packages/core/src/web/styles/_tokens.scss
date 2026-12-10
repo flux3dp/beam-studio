@@ -1,0 +1,24 @@
+// Generated from packages/core/src/web/helpers/designTokens/manifest.ts. Do not edit: change the manifest,
+// then run UPDATE_DESIGN_TOKENS=1 npx jest -c packages/core/jest.config.ts --runInBand \
+//   packages/core/src/web/helpers/designTokens/generated.spec.ts
+@use 'sass:list';
+
+// Compatibility literals: a consumer's exact present colour, shared by name until it moves to a role.
+// The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor
+$field-focus: #0091ff;
+// Accent blue; the maintenance health ring while an essential task is due
+$primary-blue: #1890ff;
+// Healthy status green; the maintenance health ring once every essential task is up to date
+$status-normal: #4fbb30;
+
+// Semantic roles (PRD §7.3). Their colours follow the appearance on <html>, so Sass only sees var(--bs-*).
+$roles: (action, action-hover, action-pressed, brand, canvas-bed, canvas-surround, chrome, control-border, danger, divider, focus, link, on-action, on-brand, on-chrome, scrim, success, surface-app, surface-hover, surface-panel, surface-raised, surface-selected, text, text-disabled, text-secondary, warning);
+
+/// var(--bs-<name>) for a semantic role; an unknown name stops the build.
+@function role($name) {
+  @if not list.index($roles, $name) {
+    @error 'Unknown colour role "#{$name}". The roles are listed in helpers/designTokens/manifest.ts.';
+  }
+
+  @return var(--bs-#{$name});
+}
