@@ -7,6 +7,8 @@ import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
+import type { SettingCategory } from '@core/app/components/settings/modal/types';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import Input from '@core/app/widgets/Input';
 import shortcuts from '@core/helpers/shortcuts';
@@ -20,9 +22,11 @@ import { setFindInBeamStudioOpen } from './openState';
 import type { FindResult } from './types';
 import { useMenuEntries } from './useMenuEntries';
 import { useOnline } from './useOnline';
+import { getArticleResults, getHelpCenterSearchResult } from './utils/articleResults';
 import { getCommandResults } from './utils/commandResults';
 import { isMachineQuery } from './utils/machineQuery';
 import { searchResults } from './utils/search';
+import { getSettingResults } from './utils/settingResults';
 import type { ValidationFailure } from './utils/validate';
 
 export const FIND_INPUT_ID = 'find-in-beam-studio-input';
@@ -33,6 +37,8 @@ const ANNOUNCE_DELAY_MS = 400;
 export type FindAfterClose = () => void;
 
 export interface FindActions {
+  /** open Preferences at a category with one control scrolled to and focused, never changed */
+  openSetting: (setting: { category: SettingCategory; focusId: string; rowId: string }) => void;
   /** run a menu command after the palette is closed; resolves to a failure to reopen with */
   runMenuCommand: (result: FindResult) => Promise<undefined | ValidationFailure> | undefined | ValidationFailure;
   /** check a menu command before the palette closes (undefined when it can run) */
@@ -79,6 +85,7 @@ export const FindInBeamStudio = ({
   const isMobile = useIsMobile();
   const isOnline = useOnline();
   const { entries, retry, status } = useMenuEntries();
+  const workarea = useDocumentStore((state) => state.workarea);
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -113,14 +120,24 @@ export const FindInBeamStudio = ({
     return () => setFindInBeamStudioOpen(false);
   }, []);
 
-  const results = useMemo(() => getCommandResults(entries, { isOnline, lang }), [entries, isOnline, lang]);
+  const commandResults = useMemo(() => getCommandResults(entries, { isOnline, lang }), [entries, isOnline, lang]);
+  const settingResults = useMemo(() => getSettingResults({ isMobile, lang }), [isMobile, lang]);
+  const articleResults = useMemo(() => getArticleResults({ isOnline, lang, workarea }), [isOnline, lang, workarea]);
+  const results = useMemo(
+    () => [...commandResults, ...settingResults, ...articleResults],
+    [articleResults, commandResults, settingResults],
+  );
   const trimmedQuery = query.trim();
   const matched = useMemo(
     () => (trimmedQuery ? searchResults(results, trimmedQuery) : getStartingPoints(results)),
     [results, trimmedQuery],
   );
   const listed = staleResult ? [staleResult, ...matched.filter(({ id }) => id !== staleResult.id)] : matched;
-  const options = listed.slice(0, shownCount);
+  // the Help Center's own search, below the local results, for the exact query
+  const options = [
+    ...listed.slice(0, shownCount),
+    ...(trimmedQuery ? [getHelpCenterSearchResult(trimmedQuery, { isOnline, lang })] : []),
+  ];
   const hasMore = listed.length > shownCount;
   const hasMachines = entries.some(({ device }) => device);
   const showMachineHint = Boolean(trimmedQuery) && !hasMachines && isMachineQuery(trimmedQuery, lang);
@@ -215,8 +232,9 @@ export const FindInBeamStudio = ({
         browser.open(url);
         close();
       })
-      .with({ type: 'setting' }, () => {
-        // added with the settings catalog
+      .with({ type: 'setting' }, ({ category, focusId, rowId }) => {
+        isCommittedRef.current = true;
+        close(() => actions.openSetting({ category, focusId, rowId }));
       })
       .with({ type: 'menu' }, () => {
         const failure = actions.validateMenuCommand(result);

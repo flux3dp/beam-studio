@@ -15,6 +15,10 @@ const mockEnterScope = jest.fn(() => mockExitScope);
 
 jest.mock('@core/helpers/shortcuts', () => ({ enterScope: () => mockEnterScope() }));
 
+const mockIsWeb = jest.fn(() => true);
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
+
 const mockIsMobile = jest.fn(() => false);
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockIsMobile() }));
@@ -48,6 +52,7 @@ const defaultEntries = (): MenuEntry[] => [
   entry({ id: 'HELP_CENTER', label: m.help_center, order: 7, path: [m.help], url: 'https://example.com/hc' }),
 ];
 
+const mockOpenSetting = jest.fn();
 const mockValidate = jest.fn();
 const mockRun = jest.fn();
 const mockOnClosed = jest.fn();
@@ -56,7 +61,7 @@ const mockReopen = jest.fn();
 const renderPalette = (props: { initialNotice?: string; initialQuery?: string } = {}) =>
   render(
     <FindInBeamStudio
-      actions={{ runMenuCommand: mockRun, validateMenuCommand: mockValidate }}
+      actions={{ openSetting: mockOpenSetting, runMenuCommand: mockRun, validateMenuCommand: mockValidate }}
       onClosed={mockOnClosed}
       reopen={mockReopen}
       {...props}
@@ -84,6 +89,7 @@ describe('FindInBeamStudio', () => {
     jest.clearAllMocks();
     mockEntries = defaultEntries();
     mockIsMobile.mockReturnValue(false);
+    mockIsWeb.mockReturnValue(true);
     mockValidate.mockReturnValue(undefined);
     mockRun.mockReturnValue(undefined);
   });
@@ -293,13 +299,17 @@ describe('FindInBeamStudio', () => {
     renderPalette();
     type('item');
 
-    expect(getOptions()).toHaveLength(12);
+    // the Help Center search always follows the local results
+    const getLocal = () => getOptions().filter((option) => option.dataset.testid !== 'find-option-help-center-search');
+
+    expect(getLocal()).toHaveLength(12);
+    expect(getOptions()).toHaveLength(13);
 
     fireEvent.click(screen.getByRole('button', { name: t.show_more }));
-    expect(getOptions()).toHaveLength(24);
+    expect(getLocal()).toHaveLength(24);
 
     fireEvent.click(screen.getByRole('button', { name: t.show_more }));
-    expect(getOptions()).toHaveLength(30);
+    expect(getLocal()).toHaveLength(30);
     expect(screen.queryByRole('button', { name: t.show_more })).toBeNull();
   });
 
@@ -332,5 +342,103 @@ describe('FindInBeamStudio', () => {
 
     expect(getInput()).toHaveValue('offset');
     expect(screen.getByRole('alert')).toHaveTextContent(t.command_unavailable);
+  });
+
+  describe('settings and help articles', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('a setting opens Preferences at its control, without changing it', async () => {
+      renderPalette();
+      type('preview speed');
+
+      const [option] = getOptions();
+
+      expect(option).toHaveTextContent(lang.settings.preview_movement_speed);
+      expect(option).toHaveTextContent(t.kind_setting);
+      expect(option).toHaveTextContent(`${m.preferences} › ${lang.settings.groups.camera}`);
+
+      press('Enter');
+      expect(mockOpenSetting).not.toHaveBeenCalled();
+
+      await runAfterClose();
+      expect(mockOpenSetting).toHaveBeenCalledTimes(1);
+      expect(mockOpenSetting).toHaveBeenCalledWith({
+        category: 'camera',
+        focusId: 'set-camera-preview-speed-level',
+        rowId: 'set-camera-preview-speed-level-label',
+      });
+    });
+
+    test('Language is found in General', () => {
+      renderPalette();
+      type('language');
+
+      expect(getOptions()[0]).toHaveTextContent(`${m.preferences} › ${lang.settings.groups.general}`);
+    });
+
+    test('Auto Save has no setting result on web, where its category does not exist', () => {
+      renderPalette();
+      type(lang.settings.autosave_enabled);
+
+      expect(getOptions().some((option) => option.textContent?.includes(t.kind_setting))).toBe(false);
+    });
+
+    test('Auto Save opens its desktop category', () => {
+      mockIsWeb.mockReturnValue(false);
+      renderPalette();
+      type(lang.settings.autosave_enabled);
+
+      expect(getOptions()[0]).toHaveTextContent(`${m.preferences} › ${lang.settings.groups.autosave}`);
+    });
+
+    test('an article is labelled as one, says it opens externally, and opens the localized page once', () => {
+      renderPalette();
+      type('材料');
+
+      const [article] = getOptions();
+
+      expect(article).toHaveTextContent(lang.flux_101.lessons['1-3']);
+      expect(article).toHaveTextContent(`${t.kind_article} · ${t.opens_externally}`);
+
+      press('Enter');
+      fireEvent.click(article);
+
+      expect(mockOpen).toHaveBeenCalledTimes(1);
+      expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/articles/4546842125455');
+    });
+
+    test('typing sends nothing; the Help Center search uses the exact query only when chosen', () => {
+      renderPalette();
+      type('fumes & smoke');
+
+      expect(mockOpen).not.toHaveBeenCalled();
+
+      const options = getOptions();
+      const search = options[options.length - 1];
+
+      expect(search).toHaveTextContent('Search Help Center for “fumes & smoke”');
+      fireEvent.click(search);
+
+      expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/search?query=fumes%20%26%20smoke');
+    });
+
+    test('offline: help articles explain why they cannot open, settings stay usable', () => {
+      jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+      renderPalette();
+      type('materials');
+
+      const [article] = getOptions();
+
+      expect(article).toHaveAttribute('aria-disabled', 'true');
+      expect(article).toHaveTextContent(t.needs_internet);
+
+      fireEvent.click(article);
+      expect(mockOpen).not.toHaveBeenCalled();
+
+      type('keep preview');
+      expect(getOptions()[0]).not.toHaveAttribute('aria-disabled');
+    });
   });
 });

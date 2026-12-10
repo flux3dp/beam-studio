@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 
 import type { FindActions } from './FindInBeamStudio';
 import FindInBeamStudio, { FIND_INPUT_ID } from './FindInBeamStudio';
@@ -9,6 +10,7 @@ import { getCurrentWebEntries, runWebMenuCommand, validateNow } from './utils/di
 const DIALOG_ID = 'find-in-beam-studio';
 
 const webActions: FindActions = {
+  openSetting: ({ category, focusId, rowId }) => showSettingsModal(category, rowId, undefined, { focusId }),
   runMenuCommand: runWebMenuCommand,
   validateMenuCommand: (result) => validateNow(result, getCurrentWebEntries()),
 };
