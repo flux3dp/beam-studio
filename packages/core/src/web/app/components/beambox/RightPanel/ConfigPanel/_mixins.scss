@@ -101,7 +101,8 @@
 
   .hint {
     font-size: 14px;
-    color: variables.$tertiary-gray;
+    // the help marks' grey (SettingHelp draws the others in the same tone)
+    color: #8c8c8c;
     margin-left: 7px;
 
     &.link {

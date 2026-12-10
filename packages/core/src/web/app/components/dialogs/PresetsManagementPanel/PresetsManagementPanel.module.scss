@@ -64,6 +64,7 @@ div.modal-wrap {
       border: 1px solid variables.$backgroundColor;
       border-width: 0 0 1px;
       background: #ffffff;
+      transition: background-color 0.14s ease-out;
 
       &.dragging {
         outline: 1px solid variables.$panelBorderColor;
@@ -74,8 +75,9 @@ div.modal-wrap {
         border-width: 0;
       }
 
+      // built-in presets sit a step behind the user's own
       &.preset {
-        color: #595959;
+        color: variables.$tertiary-gray;
       }
 
       &:not(.selected):hover {
@@ -107,7 +109,7 @@ div.modal-wrap {
           font-weight: 400;
           background: variables.$backgroundColor;
           border-radius: 4px;
-          color: #595959;
+          color: variables.$tertiary-gray;
           font-size: 12px;
         }
 
@@ -124,8 +126,15 @@ div.modal-wrap {
         width: #{$right-width};
         height: #{$right-width};
         display: flex;
-        color: #000000;
+        // the layer list's eye: a step lighter than the name until the row is pointed at
+        color: #595959;
         cursor: pointer;
+        transition: color 0.14s ease-out;
+      }
+
+      &:hover .eye,
+      &.selected .eye {
+        color: #333;
       }
     }
   }
@@ -197,7 +206,7 @@ div.modal-wrap {
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      color: variables.$tertiary-gray;
+      color: variables.$secondary-gray;
 
       @include mixins.is-mobile {
         flex-direction: column;
@@ -250,7 +259,6 @@ div.modal-wrap {
             min-width: 0;
             overflow-wrap: break-word;
             font-size: 13px;
-            font-weight: 600;
             line-height: 20px;
             color: #333;
           }

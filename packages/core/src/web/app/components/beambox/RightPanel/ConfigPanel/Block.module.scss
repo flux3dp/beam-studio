@@ -92,13 +92,6 @@ button.display-btn[class*='number-item'] {
 button.open-preferences {
   height: auto;
   margin-top: 4px;
-  color: #0958d9;
-  &:hover {
-    color: #003eb3;
-  }
-  &:active {
-    color: #002c8c;
-  }
   padding: 0;
   font-size: 12px;
   text-decoration: underline;

@@ -1,6 +1,11 @@
 @use '@core/styles/tokens' as tokens;
 @use '../mixins' as panel;
 
+// The eye and the lock are filled shapes, heavier to the eye than the line-drawn module icon beside
+// them: they rest one step lighter than the name and come up to the text colour with the row.
+$glyph-rest: #595959;
+$ease: 0.14s ease-out;
+
 .list {
   box-sizing: border-box;
   inline-size: 100%;
@@ -16,6 +21,16 @@
   --command: 28px;
   --sensor: 4px;
   --center: 32px;
+  // the current layer's marker on the left edge, and the seam between two selected rows
+  --marker: transparent;
+  --seam: transparent;
+
+  box-shadow:
+    inset 4px 0 var(--marker),
+    inset 0 1px var(--seam);
+  transition:
+    background-color $ease,
+    color $ease;
 
   &:not(.selected):hover {
     background-color: rgba(0, 0, 0, 0.04);
@@ -39,10 +54,24 @@
     .hidden {
       color: rgba(255, 255, 255, 0.8);
     }
+
+    // on the dark row a button lights up under the pointer (a darker wash would not show)
+    .row button:hover:not(:disabled, [aria-disabled='true']) {
+      background-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .row button:active:not(:disabled, [aria-disabled='true']) {
+      background-color: rgba(255, 255, 255, 0.26);
+    }
+
+    // neighbouring selected rows stay rows: a hairline of light between them
+    & + & {
+      --seam: rgba(255, 255, 255, 0.1);
+    }
   }
 
   &.current {
-    box-shadow: inset 4px 0 tokens.$layer-indicator;
+    --marker: #{tokens.$layer-indicator};
   }
 
   @media (pointer: coarse), (max-width: 600px) {
@@ -53,12 +82,13 @@
   }
 
   @media (max-width: 600px) {
+    // the whole row is the marker on a phone: the bright blue of the desktop marker
     &.selected {
-      background: #0958d9;
+      background: tokens.$layer-indicator;
     }
 
     &.current {
-      box-shadow: none;
+      --marker: transparent;
     }
     .name {
       font-size: 14px;
@@ -87,19 +117,51 @@
   position: relative;
   height: var(--sensor);
 
+  // where the dragged layer will land: a line with a small ring at its start
   &.insert::after {
     content: '';
     position: absolute;
-    inset-inline: 0;
+    z-index: 1;
+    inset-inline: 13px 0;
     top: 0;
     height: 2px;
+    border-radius: 1px;
     pointer-events: none;
     background: tokens.$layer-indicator;
+  }
+
+  &.insert::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 6px;
+    top: -2px;
+    box-sizing: border-box;
+    width: 6px;
+    height: 6px;
+    border: 2px solid tokens.$layer-indicator;
+    border-radius: 50%;
+    pointer-events: none;
+    background: white;
   }
 
   &:last-child::after {
     top: auto;
     bottom: 0;
+  }
+
+  &:last-child::before {
+    top: auto;
+    bottom: -2px;
+  }
+
+  // the very top of the list has no room above the line
+  &:first-child::after {
+    top: 2px;
+  }
+
+  &:first-child::before {
+    top: 0;
   }
 }
 
@@ -126,6 +188,11 @@
 .color > svg {
   width: 16px;
   height: 16px;
+}
+
+// the colour chip sits a little above the row, like a paint sample
+.color {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.1));
 }
 
 .module {
@@ -164,7 +231,7 @@
   border: none;
   border-radius: 4px;
   background: transparent;
-  color: inherit;
+  color: $glyph-rest;
   font-size: 24px;
   cursor: pointer;
 }
@@ -173,7 +240,22 @@
   display: block;
   width: 24px;
   height: 24px;
-  filter: brightness(0);
+  // the lock is a black drawing: bring it to the eye's grey
+  filter: brightness(0) invert(0.35);
+  transition: filter $ease;
+}
+
+// under the pointer (or the keyboard) the row's controls come up to the name's colour
+.item:hover,
+.item:focus-within {
+  .vis,
+  .lock {
+    color: inherit;
+  }
+
+  &.locked .lock img {
+    filter: brightness(0) invert(0.2);
+  }
 }
 
 .menu {
@@ -187,6 +269,12 @@
     padding: 0;
     color: inherit;
     font-size: 16px;
+
+    // Ant Design repaints a text button's glyph under the pointer; it stays the row's own colour
+    // (white on a selected row)
+    &:global(.ant-btn):not(:disabled):is(:hover, :active, :focus-visible) {
+      color: inherit;
+    }
   }
 
   @media (hover: none) {
@@ -205,6 +293,9 @@
 
 .row button {
   @include panel.tool-states;
+  transition:
+    background-color $ease,
+    color $ease;
 }
 
 .commands:global(.ant-dropdown-menu) {

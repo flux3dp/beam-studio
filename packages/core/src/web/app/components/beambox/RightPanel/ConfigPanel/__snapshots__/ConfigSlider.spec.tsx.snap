@@ -59,7 +59,7 @@ exports[`test ConfigSlider should work 1`] = `
       Mock Antd ConfigProvider
       <p>
         theme: 
-        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":0,"handleLineWidthHover":0,"handleSize":18,"handleSizeHover":18,"railSize":6,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#d9d9d9","railHoverBg":"#d9d9d9","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
+        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":0,"handleLineWidthHover":0,"handleSize":18,"handleSizeHover":18,"railSize":6,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#e6e6e6","railHoverBg":"#e6e6e6","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
       </p>
       <div
         data-tabindex="0"
@@ -109,7 +109,7 @@ exports[`test ConfigSlider should work 2`] = `
       Mock Antd ConfigProvider
       <p>
         theme: 
-        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":0,"handleLineWidthHover":0,"handleSize":18,"handleSizeHover":18,"railSize":6,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#d9d9d9","railHoverBg":"#d9d9d9","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
+        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":0,"handleLineWidthHover":0,"handleSize":18,"handleSizeHover":18,"railSize":6,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#e6e6e6","railHoverBg":"#e6e6e6","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
       </p>
       <div
         data-tabindex="0"
@@ -159,7 +159,7 @@ exports[`test ConfigSlider should work 3`] = `
       Mock Antd ConfigProvider
       <p>
         theme: 
-        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":0,"handleLineWidthHover":0,"handleSize":18,"handleSizeHover":18,"railSize":6,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#d9d9d9","railHoverBg":"#d9d9d9","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
+        {"components":{"Slider":{"handleActiveOutlineColor":"transparent","handleLineWidth":0,"handleLineWidthHover":0,"handleSize":18,"handleSizeHover":18,"railSize":6,"dotActiveBorderColor":"#1677ff","handleActiveColor":"#1677ff","handleColor":"#1677ff","railBg":"#e6e6e6","railHoverBg":"#e6e6e6","trackBg":"#1677ff","trackHoverBg":"#1677ff"}},"token":{"colorPrimaryBorderHover":"#1677ff"}}
       </p>
       <div
         data-tabindex="0"

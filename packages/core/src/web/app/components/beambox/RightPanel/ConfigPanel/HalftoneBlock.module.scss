@@ -1,4 +1,3 @@
-@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .panel {
@@ -10,10 +9,21 @@
 
     .icon {
       cursor: pointer;
-      color: variables.$tertiary-gray;
+      // the same size and quiet grey as the other help marks, darker under the pointer
+      color: #8c8c8c;
+      transition: color 0.14s ease-out;
       line-height: 16px;
       height: 16px;
       margin: 0 6px;
+
+      &:hover {
+        color: #333;
+      }
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
     }
   }
 }

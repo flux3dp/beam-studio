@@ -122,16 +122,26 @@ $layer-background: white;
   border-block: 1px solid variables.$panelBorderColor;
   cursor: ns-resize;
 
+  // the grip: a quiet pill that darkens when the divider is pointed at or dragged
   &::after {
     content: '';
-    width: 16px;
-    height: 2px;
-    background: #494949;
+    width: 24px;
+    height: 3px;
+    background: #bfbfbf;
     border-radius: 2px;
+    transition: background-color 0.14s ease-out;
   }
 
   &:hover {
-    background-color: variables.$backgroundColor;
+    background-color: #f8f8f8;
+  }
+
+  &:hover::after {
+    background: #8c8c8c;
+  }
+
+  &:active::after {
+    background: #595959;
   }
 }
 

@@ -33,9 +33,15 @@ $knob-shadow-raised:
     border-radius: var(--rail);
   }
 
-  // plain sliders: a recessed grey rail, filled in blue up to the knob
+  // plain sliders: a pale recessed rail, filled up to the knob in a bright blue with the same light
+  // on its top half as the power rail
   :global(.ant-slider-rail) {
-    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.12);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.1);
+  }
+
+  &:not(.gradient) :global(.ant-slider-track) {
+    background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 60%);
+    box-shadow: inset 0 0 0 0.5px rgba(9, 88, 217, 0.22);
   }
 
   // power and speed: green to red, with the light falling on the top half of the rail
