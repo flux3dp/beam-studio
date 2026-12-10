@@ -52,7 +52,7 @@ function SettingSelect({
         popupMatchSelectWidth={false}
         // must use style instead of className, to prevent being overridden by antd form item
         // on mobile the select sits under its label and fills the card
-        style={{ width: isMobile ? '100%' : 240 }}
+        style={{ maxWidth: '100%', width: isMobile ? '100%' : 'var(--settings-select-width, 240px)' }}
         value={value}
       />
     </SettingFormItem>

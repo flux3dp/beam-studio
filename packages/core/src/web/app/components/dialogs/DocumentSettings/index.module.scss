@@ -13,16 +13,26 @@
     border-radius: 6px;
 
     .row {
+      --row-inset: 20px;
       position: relative;
       display: flex;
       width: 100%;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 5%;
       min-height: 48px;
+      padding: 8px var(--row-inset);
+      column-gap: 8px;
+
+      @media (max-width: 599.98px) {
+        --row-inset: 16px;
+      }
 
       &.wrap {
         flex-wrap: wrap;
+      }
+
+      &:has(> .control:global(.ant-select), > .control > :global(.ant-select)) > .title {
+        flex: 1 1 0;
       }
 
       .hint-container {
@@ -32,7 +42,8 @@
       .hint {
         margin-top: 4px;
         font-size: 12px;
-        color: variables.$primary-gray;
+        color: variables.$tertiary-gray;
+        line-height: 20px;
         white-space: normal;
       }
 
@@ -44,10 +55,31 @@
         white-space: normal;
       }
 
-      .help-button {
-        width: 32px;
-        height: 32px;
-        margin-left: 4px;
+      .help-button,
+      .title .icon-button,
+      .sub .desc button.icon,
+      .title :global(.anticon-question-circle).icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        vertical-align: middle;
+        inline-size: 32px;
+        block-size: 32px;
+        margin-inline-start: 4px;
+        padding: 0;
+        border-radius: 6px;
+        color: #595959;
+        font-size: 16px;
+        cursor: pointer;
+
+        svg {
+          width: 16px;
+          height: 16px;
+        }
+
+        &:hover {
+          background: #f5f5f5;
+        }
       }
 
       &.full {
@@ -58,6 +90,7 @@
           box-sizing: border-box;
           display: grid;
           grid-template-columns: 1fr 1fr;
+          margin-top: 4px;
           align-items: center;
 
           .left {
@@ -73,8 +106,8 @@
           .desc {
             // spans both columns so a translated label is not cut at half width; .left / .right keep the side
             grid-column: 1 / -1;
-            font-style: italic;
-            color: #6a6a6a;
+            line-height: 20px;
+            color: variables.$tertiary-gray;
             font-size: 12px;
             white-space: normal;
 
@@ -82,31 +115,21 @@
               white-space: nowrap;
             }
           }
-
-          .icon {
-            cursor: pointer;
-            margin-left: 8px;
-            color: #666;
-          }
         }
       }
 
       .title {
+        min-width: 0;
+        overflow-wrap: anywhere;
+
         .icon {
           margin-left: 8px;
         }
 
         // a settings gear that is a native button: looks like the bare icon it replaced
         .icon-button {
-          display: inline-flex;
-          align-items: center;
-          margin-left: 8px;
-          padding: 0;
           border: none;
-          background: none;
-          color: inherit;
-          font: inherit;
-          cursor: pointer;
+          background: transparent;
         }
       }
 
@@ -116,6 +139,24 @@
         align-items: center;
         justify-content: flex-end;
         gap: 4px;
+
+        &:global(.ant-select),
+        &:has(> :global(.ant-select)) {
+          flex: 0 0 228px;
+          width: 228px;
+          min-width: 0;
+
+          > :global(.ant-select) {
+            width: 100%;
+          }
+
+          @media (max-width: 599.98px) {
+            flex: 0 1 auto;
+            width: auto;
+            min-width: 50%;
+            max-width: 100%;
+          }
+        }
 
         // a lone switch takes only its own width, leaving the rest of the row to the label
         &:has(> :global(.ant-switch):only-child) {
@@ -132,7 +173,7 @@
         }
 
         :global(.ant-segmented-item-selected) {
-          outline: 1px solid variables.$primary-blue;
+          box-shadow: inset 0 0 0 1px #1677ff;
         }
       }
 
@@ -198,11 +239,10 @@
         &::after {
           content: '';
           position: absolute;
-          left: 5%;
-          right: 5%;
-          bottom: -1px;
+          inset-inline: var(--row-inset);
+          bottom: 0;
           height: 1px;
-          background: #e6e6e6;
+          background: variables.$panelBorderColor;
           pointer-events: none;
         }
       }
@@ -210,8 +250,10 @@
   }
 
   .separator {
-    font-weight: bold;
-    white-space: nowrap;
+    margin-block: 4px -4px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: normal;
   }
 }
 

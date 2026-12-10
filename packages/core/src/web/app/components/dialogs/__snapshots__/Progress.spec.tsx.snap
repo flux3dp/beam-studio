@@ -19,7 +19,7 @@ exports[`test Progress should render correctly 1`] = `
           aria-modal="true"
           class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
-          style="min-width: 520px; width: 520px;"
+          style="width: 520px;"
         >
           <div
             style="outline: none;"
@@ -59,10 +59,11 @@ exports[`test Progress should render correctly 1`] = `
                   >
                     <div
                       class="ant-progress-inner"
+                      style="background-color: rgb(240, 240, 240);"
                     >
                       <div
                         class="ant-progress-bg ant-progress-bg-outer"
-                        style="width: 0%; height: 8px; --progress-line-stroke-color: linear-gradient(to right, #108ee9 0%, #87d068 100%); --progress-percent: 0;"
+                        style="width: 0%; height: 8px; --progress-line-stroke-color: #1677ff; background: rgb(22, 119, 255); --progress-percent: 0;"
                       />
                     </div>
                     <span

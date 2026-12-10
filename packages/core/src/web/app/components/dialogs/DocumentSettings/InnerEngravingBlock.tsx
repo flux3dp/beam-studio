@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { memo } from 'react';
 
-import { SettingFilled } from '@ant-design/icons';
+import { SettingOutlined } from '@ant-design/icons';
 import { Switch } from 'antd';
 
 import { showInnerEngravingSettings } from '@core/app/components/dialogs/InnerEngravingSettings';
@@ -46,7 +46,7 @@ const InnerEngravingBlock = memo(
               onClick={() => showInnerEngravingSettings(workarea)}
               type="button"
             >
-              <SettingFilled aria-hidden />
+              <SettingOutlined aria-hidden />
             </button>
           </div>
           <div className={styles.control}>

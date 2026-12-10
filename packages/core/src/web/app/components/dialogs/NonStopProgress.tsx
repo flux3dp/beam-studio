@@ -49,11 +49,11 @@ const NonStopProgress = ({ data, isTopmost = true }: NonStopProgressProps): Reac
 
   return (
     <Modal
-      cancelButtonProps={onCancel ? undefined : { style: { display: 'none' } }}
       cancelText={lang.alert.cancel}
       centered
       className={styles.nonstop}
       closable={false}
+      footer={onCancel ? undefined : null}
       key={`${key}-${id}`}
       maskClosable={false}
       okButtonProps={{ style: { display: 'none' } }}
@@ -69,11 +69,8 @@ const NonStopProgress = ({ data, isTopmost = true }: NonStopProgressProps): Reac
         onCancel?.();
       }}
       open
-      style={{
-        minWidth: 150,
-        ...(canHide ? { maxWidth: 'calc(100vw - 40px)' } : {}),
-      }}
-      width="fit-content"
+      style={{ maxWidth: 'calc(100vw - 32px)', minWidth: 0 }}
+      width={data.showTips ? 520 : 240}
     >
       <div>
         <div className={styles['spinner-container']}>

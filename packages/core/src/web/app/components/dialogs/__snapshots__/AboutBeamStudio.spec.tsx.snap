@@ -17,7 +17,7 @@ exports[`test AboutBeamStudio should render correctly 1`] = `
         <div
           aria-labelledby="test-id"
           aria-modal="true"
-          class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
+          class="ant-modal css-dev-only-do-not-override-hash about ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
           style="width: 520px;"
         >
@@ -72,51 +72,57 @@ exports[`test AboutBeamStudio should render correctly 1`] = `
                 class="ant-modal-body"
               >
                 <div
-                  class="ant-row css-dev-only-do-not-override-hash"
-                  style="margin-left: -5px; margin-right: -5px;"
+                  class="identity"
                 >
+                  <img
+                    alt=""
+                    class="logo"
+                    src="img/icon.png"
+                  />
                   <div
-                    class="ant-col ant-col-7 css-dev-only-do-not-override-hash"
-                    style="padding-left: 5px; padding-right: 5px;"
+                    class="meta"
                   >
-                    <img
-                      class="logo"
-                      src="img/icon.png"
-                      style="float: left;"
-                      width="150"
-                    />
-                  </div>
-                  <div
-                    class="ant-col ant-col-12 css-dev-only-do-not-override-hash"
-                    style="padding-left: 5px; padding-right: 5px;"
-                  >
-                    <strong>
+                    <div
+                      class="name"
+                    >
                       Beam Studio
-                    </strong>
-                    <div>
-                      Version 1.2.3
                     </div>
                     <div>
-                      Copyright ⓒ 1976 FLUX Inc.
+                      Version 
+                      <span
+                        class="unit"
+                      >
+                        1.2.3
+                      </span>
                     </div>
                     <div>
-                      Beam Studio is made possible by the 
-                      <a
-                        href="https://github.com/flux3dp/beam-studio"
-                        target="_blank"
+                      Copyright ⓒ 1976 
+                      <span
+                        class="unit"
                       >
-                        Beam Studio
-                      </a>
-                       open source project and other 
-                      <a
-                        href="https://flux3dp.com/credits/"
-                        target="_blank"
-                      >
-                        open source software
-                      </a>
-                      .
+                        FLUX Inc.
+                      </span>
                     </div>
                   </div>
+                </div>
+                <div
+                  class="credit"
+                >
+                  Beam Studio is made possible by the 
+                  <a
+                    href="https://github.com/flux3dp/beam-studio"
+                    target="_blank"
+                  >
+                    Beam Studio
+                  </a>
+                   open source project and other 
+                  <a
+                    href="https://flux3dp.com/credits/"
+                    target="_blank"
+                  >
+                    open source software
+                  </a>
+                  .
                 </div>
                 <div
                   class="status"

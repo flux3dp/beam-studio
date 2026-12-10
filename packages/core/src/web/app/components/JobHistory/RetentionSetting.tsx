@@ -53,8 +53,8 @@ const RetentionSetting = (): React.JSX.Element => {
     : scope;
 
   return (
-    <SettingFormItem description={description} id={rowId} label={t.finished_jobs_to_keep}>
-      <span className={styles.control}>
+    <SettingFormItem description={description} id={rowId} keepInlineOnMobile label={t.finished_jobs_to_keep}>
+      <span className={styles.control} data-field-lines>
         <InputNumber
           aria-describedby={getSettingDescriptionId(rowId)}
           aria-labelledby={getSettingLabelId(rowId)}

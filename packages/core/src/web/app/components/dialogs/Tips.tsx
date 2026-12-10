@@ -83,7 +83,7 @@ const Tips = () => {
   return (
     <div className={styles.tips} ref={containerRef}>
       {hasWidth && (
-        <Carousel autoplay autoplaySpeed={10000} dots={false} fade speed={300}>
+        <Carousel adaptiveHeight autoplay autoplaySpeed={10000} dots={false} fade speed={300}>
           {tips.map((tip, i) => (
             <div key={i}>
               {lang.tips} {tip}

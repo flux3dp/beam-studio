@@ -143,7 +143,7 @@ const DraggableModal = (props: Props): React.JSX.Element => {
               [styles.scrollable]: scrollableContent,
             })}
             ref={setDraggableNode}
-            style={{ minWidth: `min(${typeof width === 'string' ? width : `${width}px`}, 95vw)` }}
+            style={{ minWidth: `min(${typeof width === 'string' ? width : `${width}px`}, calc(100vw - 32px))` }}
           >
             {modalRender(modal)}
           </div>

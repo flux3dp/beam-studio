@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import React, { use, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons';
-import { Button, Checkbox, Modal, Typography } from 'antd';
+import type { GlobalToken } from 'antd';
+import { Button, Checkbox, Modal, theme, Typography } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -27,17 +28,17 @@ const renderIcon = (url?: string): ReactNode => {
     return null;
   }
 
-  return <img className={styles.icon} src={url} />;
+  return <img className={styles.illustration} src={url} />;
 };
 
 // The glyph is decoration: the caption (or the hidden severity word) says what it means
-const messageIconMap: Record<MessageIcon, (props: any) => ReactNode> = {
-  error: () => <CloseCircleFilled aria-hidden style={{ color: '#fe4348', fontSize: 28 }} />,
-  info: () => <InfoCircleFilled aria-hidden style={{ color: '#1890ff', fontSize: 28 }} />,
-  notice: () => <ExclamationCircleFilled aria-hidden style={{ color: '#faa22d', fontSize: 28 }} />,
-  success: () => <CheckCircleFilled aria-hidden style={{ color: '#4fbb30', fontSize: 28 }} />,
-  warning: () => <ExclamationCircleFilled aria-hidden style={{ color: '#faa22d', fontSize: 28 }} />,
-};
+const messageIconMap = {
+  error: [CloseCircleFilled, 'colorError'],
+  info: [InfoCircleFilled, 'colorInfo'],
+  notice: [ExclamationCircleFilled, 'colorWarning'],
+  success: [CheckCircleFilled, 'colorSuccess'],
+  warning: [ExclamationCircleFilled, 'colorWarning'],
+} as const;
 
 type SeverityIcon = 'error' | 'info' | 'warning';
 
@@ -66,6 +67,7 @@ const extractErrorCode = (message: ReactNode): null | { body: string; code: stri
 
 const renderMessage = (
   message: ReactNode | string,
+  token: GlobalToken,
   messageIcon?: MessageIcon,
   describedById?: string,
   severityLabel?: string,
@@ -80,23 +82,29 @@ const renderMessage = (
     : undefined;
 
   let content = null;
-  const IconComponent = messageIcon ? messageIconMap[messageIcon] : null;
+  let glyph: ReactNode = null;
+
+  if (messageIcon) {
+    const [Icon, color] = messageIconMap[messageIcon];
+
+    glyph = <Icon aria-hidden className={styles.icon} style={{ color: token[color] }} />;
+  }
 
   if (typeof message === 'string') {
     content = (
       <div
-        className={classNames(styles.message, { [styles['with-icon']]: !!IconComponent })}
+        className={classNames(styles.message, { [styles['with-icon']]: !!messageIcon })}
         dangerouslySetInnerHTML={{ __html: message }}
       />
     );
   } else {
-    content = <div className={classNames(styles.message, { [styles['with-icon']]: !!IconComponent })}>{message}</div>;
+    content = <div className={classNames(styles.message, { [styles['with-icon']]: !!messageIcon })}>{message}</div>;
   }
 
   return (
     <div className={styles['message-container']} id={describedById} ref={describeDialog}>
       {severityLabel && <span className={styles['visually-hidden']}>{severityLabel}</span>}
-      {IconComponent && <IconComponent className={styles.icon} />}
+      {glyph}
       {content}
     </div>
   );
@@ -130,6 +138,7 @@ const Alert = ({
 }: Props): React.JSX.Element => {
   const i18n = useI18n();
   const lang = i18n.alert;
+  const { token } = theme.useToken();
   const { popByKey, popFromStack } = use(AlertProgressContext);
   // Close this alert, not whatever is last in the stack: a hidden progress opened later stays there
   const closeSelf = (): void => (key !== undefined && popByKey ? popByKey(key) : popFromStack());
@@ -158,7 +167,7 @@ const Alert = ({
     const { text } = checkbox;
 
     return (
-      <div className={styles.checkbox}>
+      <div className={classNames(styles.checkbox, bodyRowClass)}>
         <Checkbox onClick={() => setCheckboxChecked(!checkboxChecked)}>{text}</Checkbox>
       </div>
     );
@@ -174,7 +183,7 @@ const Alert = ({
     }
 
     return (
-      <div className={styles.links}>
+      <div className={classNames(styles.links, bodyRowClass)}>
         {links.map((link) => (
           <Button className={styles.link} key={link.url} onClick={() => browser.open(link.url)} type="link">
             {link.text}
@@ -346,7 +355,7 @@ const Alert = ({
       width={width}
     >
       {renderIcon(iconUrl)}
-      {renderMessage(extracted ? extracted.body : message, effectiveIcon, describedById, severityLabel)}
+      {renderMessage(extracted ? extracted.body : message, token, effectiveIcon, describedById, severityLabel)}
       {animation}
       {renderConnectionGuide()}
       {renderCodeRow()}

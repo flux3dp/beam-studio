@@ -25,6 +25,44 @@ html {
   }
 }
 
+.ant-modal {
+  .ant-modal-content > .ant-modal-close {
+    top: 16px;
+    inset-inline-end: 12px;
+    width: 32px;
+    height: 32px;
+    color: #6b6b6b;
+    border-radius: 6px;
+
+    &:hover {
+      background: #e5e5e5;
+    }
+
+    &:active {
+      background: #d9d9d9;
+    }
+  }
+
+  .ant-modal-close ~ .ant-modal-header .ant-modal-title {
+    padding-inline-end: 32px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .ant-modal-root .ant-modal {
+    max-width: calc(100vw - 32px) !important;
+    margin-inline: auto;
+  }
+}
+
+body .ant-message {
+  top: calc(var(--toast-top-anchor, 8px) + 4px) !important;
+
+  .ant-message-notice-wrapper {
+    padding-block: 4px;
+  }
+}
+
 // Keyboard focus ring, the colour and offset of the welcome page's Start cards. :focus-visible leaves a
 // mouse click alone, except on text fields, which match it on a click too: they are left out so they look
 // as they do today when clicked. :where() keeps the specificity of a bare :focus-visible, so components
