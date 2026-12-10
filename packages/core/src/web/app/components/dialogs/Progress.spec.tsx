@@ -50,4 +50,14 @@ describe('test Progress', () => {
     expect(mockPopById).toHaveBeenLastCalledWith('progress');
     expect(mockOnCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('should not offer Cancel when the caller cannot cancel the work', () => {
+    const { baseElement, queryByText } = render(
+      <Progress data={{ ...mockData, onCancel: undefined } as IProgressDialog} />,
+    );
+
+    expect(queryByText('Cancel')).not.toBeInTheDocument();
+    expect(baseElement.querySelector('.ant-modal-footer')).not.toBeInTheDocument();
+    expect(queryByText('message')).toBeInTheDocument();
+  });
 });

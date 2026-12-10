@@ -36,6 +36,9 @@ const Progress = ({ data }: { data: IProgressDialog }): React.JSX.Element => {
       cancelText={lang.alert.cancel}
       centered
       closable={false}
+      // A Cancel button that only hides the dialog reads as "stopped" while the work (a firmware
+      // upload, a calibration cut) carries on, so it is offered only when the caller can cancel.
+      footer={onCancel ? undefined : null}
       key={`${key}-${id}`}
       maskClosable={false}
       okButtonProps={{ style: { display: 'none' } }}
