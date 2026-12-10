@@ -54,3 +54,36 @@ describe('websocket close(false)', () => {
     expect(socket.close).not.toHaveBeenCalled();
   });
 });
+
+describe('default address', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    localStorage.setItem('host', '192.168.1.23');
+    localStorage.setItem('port', '8000');
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  test("is this tab's: another tab moving the remembered address does not redirect new sockets here", () => {
+    Websocket({ method: 'discover' });
+    expect(mockConnectWebSocket.mock.calls[0][0]).toMatchObject({ hostname: '192.168.1.23', port: '8000' });
+
+    // another tab switched machine
+    const oldValue = localStorage.getItem('host');
+
+    localStorage.setItem('host', '192.168.1.34');
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'host', newValue: '192.168.1.34', oldValue, storageArea: localStorage }),
+    );
+
+    Websocket({ method: 'control/uuid' });
+    expect(mockConnectWebSocket.mock.calls[1][0]).toMatchObject({ hostname: '192.168.1.23', port: '8000' });
+
+    // a socket naming its own host still goes there
+    Websocket({ hostname: '192.168.1.45', method: 'discover' });
+    expect(mockConnectWebSocket.mock.calls[2][0]).toMatchObject({ hostname: '192.168.1.45' });
+  });
+});

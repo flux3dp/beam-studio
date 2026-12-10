@@ -28,6 +28,19 @@ jest.mock('@core/helpers/api/discover', () => ({
 
 jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { readyState: 1 } }));
 
+const mockCloseProbe = jest.fn();
+let mockProbeReport: (device: IDeviceInfo) => void = () => {};
+const mockProbeMachine = jest.fn((_ip: string, onDevice: (device: IDeviceInfo) => void) => {
+  mockProbeReport = onDevice;
+
+  return mockCloseProbe;
+});
+
+jest.mock(
+  '@core/helpers/api/probeMachine',
+  () => (ip: string, onDevice: (device: IDeviceInfo) => void) => mockProbeMachine(ip, onDevice),
+);
+
 jest.mock('@core/helpers/check-rpi-ip', () => () => Promise.resolve(null));
 
 const mockCheckSoftwareForAdor = jest.fn();
@@ -352,5 +365,97 @@ describe('test useConnectionTest', () => {
       expect(localStorage.getItem('port')).toBeNull();
       expect(mockUnregister).toHaveBeenCalledTimes(1);
     });
+  });
+  describe('over the editor', () => {
+    const editorOptions = { explicitHost: true, failOnOtherMachine: true, skipCameraTest: true };
+
+    test('on web, asks the address itself and leaves the backend address alone', async () => {
+      mockIsWeb.mockReturnValue(true);
+      localStorage.setItem('host', '10.0.0.9');
+
+      const { result, unmount } = renderHook(() => useConnectionTest('fbb2', false, ip, jest.fn(), editorOptions));
+
+      await startTest(result);
+      expect(mockProbeMachine).toHaveBeenCalledWith(ip, expect.any(Function));
+      expect(mockPoke).not.toHaveBeenCalled();
+      expect(localStorage.getItem('host')).toBe('10.0.0.9');
+
+      // another machine reported by that backend is not the one at the address
+      mockProbeReport({ ...device, ipaddr: '192.168.1.99', uuid: 'neighbour' });
+      await advance(1);
+      expect(result.current.state.device).toBeNull();
+
+      mockProbeReport(device);
+      await advance(1);
+      expect(result.current.state.device).toBe(device);
+      // no camera check before the machine is chosen
+      expect(mockCheckCamera).not.toHaveBeenCalled();
+      expect(result.current.state.testState).toBe(TestState.TEST_COMPLETED);
+      expect(mockCloseProbe).toHaveBeenCalledTimes(1);
+
+      unmount();
+      expect(localStorage.getItem('host')).toBe('10.0.0.9');
+    });
+
+    test.each([
+      ['stopped', (result: any) => act(() => result.current.handleStopTest())],
+      ['left', (_: any, unmount: () => void) => unmount()],
+    ])('on web, a test %s closes its probe and its late answer changes nothing', async (_, end) => {
+      mockIsWeb.mockReturnValue(true);
+
+      const { result, unmount } = renderHook(() => useConnectionTest('fbb2', false, ip, jest.fn(), editorOptions));
+
+      await startTest(result);
+      await end(result, unmount);
+      expect(mockCloseProbe).toHaveBeenCalledTimes(1);
+
+      mockProbeReport(device);
+      await advance(1);
+      expect(result.current.state.device).toBeNull();
+    });
+
+    test('on the desktop, tests through discovery as before', async () => {
+      const { result } = renderHook(() => useConnectionTest('fbb2', false, ip, jest.fn(), editorOptions));
+
+      await startTest(result);
+      expect(mockPoke).toHaveBeenCalledWith(ip);
+      expect(mockProbeMachine).not.toHaveBeenCalled();
+    });
+
+    test('a picked machine replaced at its address ends the test at once, saying so', async () => {
+      const { result } = renderHook(() =>
+        useConnectionTest('fbb2', false, ip, jest.fn(), { ...editorOptions, expectedUuid: 'uuid' }),
+      );
+
+      await startTest(result);
+      mockDiscoverCallback([{ ...device, uuid: 'someone-else' }]);
+      await advance(1);
+
+      expect(result.current.state.identityChanged).toBe(true);
+      expect(result.current.state.testState).toBe(TestState.CONNECTION_TEST_FAILED);
+      expect(result.current.state.device).toBeNull();
+
+      // the next attempt starts without the old verdict
+      mockDiscoverCallback([device]);
+      await startTest(result);
+      expect(result.current.state.identityChanged).toBeFalsy();
+    });
+  });
+
+  test('an address check still running when the page is left does not go on to the machine test', async () => {
+    let answer: (value: { isExisting: boolean }) => void = () => {};
+
+    mockCheckIPExist.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+    const { result, unmount } = renderTest();
+
+    act(() => {
+      result.current.handleStartTest();
+    });
+    unmount();
+    await act(async () => answer({ isExisting: true }));
+
+    expect(mockPoke).not.toHaveBeenCalled();
+    expect(localStorage.getItem('host')).toBeNull();
   });
 });

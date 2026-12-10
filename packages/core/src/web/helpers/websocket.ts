@@ -9,6 +9,7 @@ import isJson from '@core/helpers/is-json';
 import isWeb from '@core/helpers/is-web';
 import Logger from '@core/helpers/logger';
 import { connectWebSocket } from '@core/helpers/sslIpHelper';
+import { getWebBackendEndpoint } from '@core/helpers/webBackendEndpoint';
 import storage from '@core/implementations/storage';
 import type { Option, WrappedWebSocket } from '@core/interfaces/WebSocket';
 
@@ -71,8 +72,9 @@ export default (options: Option): WrappedWebSocket => {
   const defaultCallback = () => {};
   const defaultOptions = {
     autoReconnect: true,
+    // this tab's backend: the remembered one, unless the tab keeps its own (see webBackendEndpoint)
     get hostname() {
-      return localStorage.getItem('host') || '127.0.0.1';
+      return getWebBackendEndpoint().host || '127.0.0.1';
     },
     method: '',
     onClose: defaultCallback,
@@ -81,8 +83,10 @@ export default (options: Option): WrappedWebSocket => {
     onMessage: defaultCallback,
     onOpen: defaultCallback,
     get port() {
-      if (localStorage.getItem('port')) {
-        return localStorage.getItem('port');
+      const { port } = getWebBackendEndpoint();
+
+      if (port) {
+        return port;
       }
 
       return isWeb() ? '8000' : window.FLUX.ghostPort;

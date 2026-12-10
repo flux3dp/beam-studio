@@ -333,6 +333,17 @@ export class DiscoverManager {
     }
   };
 
+  /**
+   * The tab's backend address changed (a machine chosen explicitly on web): open discovery again, at the new
+   * address. Machines reported by the old backend age out as usual. A tab that only listens is left alone.
+   */
+  public reconnect = (): void => {
+    if (!this.isMaster || !this.ws) return;
+
+    // closing an auto-reconnecting socket makes it reconnect, reading the default address again
+    this.ws.close();
+  };
+
   public checkConnection = (): boolean => {
     if (this.isMaster) {
       return this.ws?.currentState === WebSocket.OPEN;

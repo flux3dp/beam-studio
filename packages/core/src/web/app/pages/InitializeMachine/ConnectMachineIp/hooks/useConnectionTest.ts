@@ -7,6 +7,7 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import { isTesting, TestState } from '@core/app/constants/connection-test';
 import { discoverManager } from '@core/helpers/api/discover';
+import probeMachine from '@core/helpers/api/probeMachine';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import checkIPFormat from '@core/helpers/check-ip-format';
 import checkRpiIp from '@core/helpers/check-rpi-ip';
@@ -17,6 +18,7 @@ import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 import versionChecker from '@core/helpers/version-checker';
+import { DEFAULT_WEB_BACKEND_PORT, setRememberedWebBackend } from '@core/helpers/webBackendEndpoint';
 import network from '@core/implementations/network';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -35,11 +37,20 @@ export const useConnectionTest = (
   {
     discoverId = 'connect-machine-ip',
     expectedUuid,
+    explicitHost = false,
+    failOnOtherMachine = false,
     skipCameraTest = false,
   }: {
     discoverId?: string;
     /** only this machine completes the test, not another one answering at the same address */
     expectedUuid?: string;
+    /**
+     * On web, ask the address directly instead of making it the backend address while testing, so the tab
+     * keeps its current machine until the user switches (setup over the editor)
+     */
+    explicitHost?: boolean;
+    /** With an expected machine: stop as soon as another machine answers at its address, instead of waiting */
+    failOnOtherMachine?: boolean;
     skipCameraTest?: boolean;
   } = {},
 ) => {
@@ -53,6 +64,9 @@ export const useConnectionTest = (
   const stopWaitingForDevice = useRef<(() => void) | null>(null);
   const previousWebHost = useRef<null | { host: null | string; port: null | string }>(null);
   const discoveredDevicesRef = useRef(Array.of<IDeviceInfo>());
+  // machines reported by the address under test itself (explicitHost on web)
+  const probedDevicesRef = useRef(Array.of<IDeviceInfo>());
+  const closeProbe = useRef<(() => void) | null>(null);
   const isUnmounted = useIsUnmounted();
   const isFinishing = useRef(false);
   const isPromark = useMemo(() => promarkModels.has(model), [model]);
@@ -105,8 +119,7 @@ export const useConnectionTest = (
   const setUpLocalStorageIp = (ip: string) => {
     if (isWeb()) {
       previousWebHost.current ??= { host: localStorage.getItem('host'), port: localStorage.getItem('port') };
-      localStorage.setItem('host', ip);
-      localStorage.setItem('port', '8000');
+      setRememberedWebBackend({ host: ip, port: DEFAULT_WEB_BACKEND_PORT });
     }
   };
 
@@ -116,10 +129,26 @@ export const useConnectionTest = (
     if (!previous) return;
 
     previousWebHost.current = null;
-    Object.entries(previous).forEach(([key, value]) => {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    });
+    setRememberedWebBackend(previous);
+  };
+
+  const stopProbe = () => {
+    closeProbe.current?.();
+    closeProbe.current = null;
+  };
+
+  // The explicit-host test: each address is asked who it is on a socket of its own
+  const startProbe = () => {
+    stopProbe();
+    probedDevicesRef.current = [];
+
+    const closers = testingIps.map((testingIp) =>
+      probeMachine(testingIp, (found) => {
+        probedDevicesRef.current = [...probedDevicesRef.current.filter(({ uuid }) => uuid !== found.uuid), found];
+      }),
+    );
+
+    closeProbe.current = () => closers.forEach((close) => close());
   };
 
   const testConnection = async (
@@ -142,7 +171,22 @@ export const useConnectionTest = (
       };
       intervalId.current = setInterval(() => {
         if (countDown.current > 0) {
-          const device = discoveredDevicesRef.current.find(predicate);
+          const candidates = [...discoveredDevicesRef.current, ...probedDevicesRef.current];
+          const device = candidates.find(predicate);
+
+          // the address answers, but as another machine than the one picked: waiting will not change that
+          if (
+            !device &&
+            failOnOtherMachine &&
+            expectedUuid &&
+            candidates.some(({ ipaddr, uuid }) => uuid !== expectedUuid && testingIps.includes(ipaddr))
+          ) {
+            clearInterval(intervalId.current);
+            setState((prev) => ({ ...prev, identityChanged: true, testState: TestState.CONNECTION_TEST_FAILED }));
+            resolve(null);
+
+            return;
+          }
 
           if (device) {
             if (isWeb() && !versionChecker(device.version).meetRequirement('LATEST_GHOST_FOR_WEB')) {
@@ -275,7 +319,7 @@ export const useConnectionTest = (
       return;
     }
 
-    setState((prev) => ({ ...prev, device: null }));
+    setState((prev) => ({ ...prev, device: null, ...(failOnOtherMachine && { identityChanged: false }) }));
 
     if (!validateIpFormat()) {
       return;
@@ -290,15 +334,21 @@ export const useConnectionTest = (
       return;
     }
 
-    setUpLocalStorageIp(ip);
-
-    testingIps.forEach((testingIp) => discoverManager.poke(testingIp));
+    if (explicitHost && isWeb()) {
+      startProbe();
+    } else {
+      setUpLocalStorageIp(ip);
+      testingIps.forEach((testingIp) => discoverManager.poke(testingIp));
+    }
 
     const device = await testConnection(
       expectedUuid ? ({ ipaddr, uuid }) => uuid === expectedUuid && testingIps.includes(ipaddr) : undefined,
     );
 
     if (run !== runId.current) return;
+
+    // the answer is in (or never came): the address has nothing more to tell
+    stopProbe();
 
     if (!device) {
       restoreLocalStorageIp();
@@ -334,6 +384,7 @@ export const useConnectionTest = (
     runId.current += 1;
     stopWaitingForDevice.current?.();
     stopWaitingForDevice.current = null;
+    stopProbe();
     restoreLocalStorageIp();
     setState(initialState);
   };
@@ -368,9 +419,12 @@ export const useConnectionTest = (
     }
 
     return () => {
+      // a check still running answers to nobody: it must not start the next stage after the page is gone
+      runId.current += 1;
       clearInterval(intervalId.current);
       clearTimeout(cameraSlowTimer.current);
       // Left the page in the middle of a test
+      stopProbe();
       restoreLocalStorageIp();
     };
     // eslint-disable-next-line hooks/exhaustive-deps
