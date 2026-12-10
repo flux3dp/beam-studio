@@ -59,6 +59,16 @@ $selected-border: #1677ff;
   align-items: center;
   flex-wrap: wrap;
   padding-bottom: 12px;
+
+  // a label longer than the drawer is cut with an ellipsis instead of pushing out of it
+  :global(.ant-btn) {
+    max-width: 100%;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
 }
 
 .reminder {
