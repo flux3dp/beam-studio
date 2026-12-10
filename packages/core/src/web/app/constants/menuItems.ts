@@ -57,6 +57,8 @@ export const menuItems: Partial<Record<MenuItemKey, MenuItem>> = {
   cut: createShortcut('CUT', ['Fnkey+x']),
   duplicate: createShortcut('DUPLICATE', ['Fnkey+d']),
   export_flux_task: createShortcut('EXPORT_FLUX_TASK', ['Fnkey+e']),
+  // the desktop app binds it in actions/global.ts; the web app registers the keys listed here
+  fit_to_window: createShortcut('FITS_TO_WINDOW', ['Fnkey+0']),
   group: createShortcut('GROUP', ['Fnkey+g']),
   import: createShortcut('IMPORT', ['Fnkey+i']),
   open: createShortcut('OPEN', ['Fnkey+o']),

@@ -39,3 +39,18 @@ describe('menuItems redo shortcut', () => {
     expect(loadMenuItems().getToolbarShortcut('redo')).toBe('⌘⇧Z');
   });
 });
+
+describe('menuItems fit to window', () => {
+  it('binds Cmd/Ctrl+0 to Fit to window, so the web app registers the key the menu shows', () => {
+    mockIsMac.mockReturnValue(true);
+
+    const { menuItems } = loadMenuItems();
+
+    expect(menuItems.fit_to_window).toEqual({
+      action: 'FITS_TO_WINDOW',
+      representation: '⌘0',
+      shortcut: ['Fnkey+0'],
+      splitKey: '+',
+    });
+  });
+});

@@ -163,7 +163,7 @@ export const getShortcutGroups = (): ShortcutGroup[] => {
     {
       id: 'view',
       rows: [
-        // actions/global.ts registers both keys in both apps
+        // zoom: actions/global.ts in both apps; Fit to window: menuItems on the web, actions/global.ts on desktop
         { ...both(fromMenuItem('zoom_in')), id: 'zoom_in', label: (l) => l.topbar.menu.zoom_in, nativeId: 'ZOOM_IN' },
         {
           ...both(fromMenuItem('zoom_out')),
