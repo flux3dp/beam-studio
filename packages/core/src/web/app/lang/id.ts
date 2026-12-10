@@ -2704,6 +2704,7 @@ const lang: ILang = {
     camera: 'Kamera',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Batalkan',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'Apakah Anda yakin ingin menghapus berkas ini? Tindakan ini tidak dapat dibatalkan.',
     connecting: 'Menghubungkan, mohon tunggu...',
     delete_failed: "Couldn't delete the file from the machine.",

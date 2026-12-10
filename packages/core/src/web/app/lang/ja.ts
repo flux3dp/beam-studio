@@ -2704,6 +2704,7 @@ const lang: ILang = {
     camera: 'カメラ',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'キャンセル',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'このファイルを削除してもよろしいですか?この操作は元に戻せません。',
     connecting: '接続しています。お待ちください…',
     delete_failed: "Couldn't delete the file from the machine.",

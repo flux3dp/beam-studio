@@ -2704,6 +2704,7 @@ const lang: ILang = {
     camera: 'Kamera',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Annuller',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'Er du sikker på, at du vil slette denne fil? Denne handling kan ikke fortrydes.',
     connecting: 'Forbinder, vent venligst...',
     delete_failed: "Couldn't delete the file from the machine.",

@@ -2704,6 +2704,7 @@ const lang: ILang = {
     camera: 'Camera',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Hủy',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'Bạn có chắc chắn muốn xóa tệp tin này không? Hành động này không thể hoàn tác.',
     connecting: 'Đang kết nối, vui lòng đợi...',
     delete_failed: "Couldn't delete the file from the machine.",

@@ -2704,6 +2704,7 @@ const lang: ILang = {
     camera: 'Κάμερα',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Ακύρωση',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το αρχείο; Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.',
     connecting: 'Σύνδεση, παρακαλώ περιμένετε...',
     delete_failed: "Couldn't delete the file from the machine.",

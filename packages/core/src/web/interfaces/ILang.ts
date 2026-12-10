@@ -2602,6 +2602,7 @@ export interface ILang {
     camera: string;
     camera_image_unavailable: string;
     cancel: string;
+    close_dashboard_to_prepare_job: string;
     confirmFileDelete: string;
     connecting: string;
     delete_failed: string;

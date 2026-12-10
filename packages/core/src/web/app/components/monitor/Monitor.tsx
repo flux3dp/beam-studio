@@ -12,6 +12,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import localeHelper from '@core/helpers/locale-helper';
 import MonitorStatus from '@core/helpers/monitor-status';
+import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -39,6 +40,9 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
   const taskMode = report.st_id === deviceConstants.status.IDLE && !isPromark ? idleTaskMode : Mode.WORKING;
   const monitorMode = [Mode.FILE_PREVIEW, Mode.PREVIEW, Mode.WORKING].includes(mode) ? taskMode : mode;
   const [isUploadCompleted, setIsUploadCompleted] = React.useState(true);
+
+  // F1 (framing) would start behind the Dashboard: take it over, doing nothing, while the Dashboard is open
+  useEffect(() => shortcuts.on(['F1'], () => {}, { isBlocking: true }), []);
 
   const tabItems = [
     taskImageURL || isPromark

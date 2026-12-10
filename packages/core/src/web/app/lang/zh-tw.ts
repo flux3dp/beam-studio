@@ -2705,6 +2705,7 @@ const lang: ILang = {
     camera: '相機',
     camera_image_unavailable: '無法取得機器的相機畫面。',
     cancel: '取消',
+    close_dashboard_to_prepare_job: '請先關閉儀表板，再準備新的工作檔。',
     confirmFileDelete: '您確定要刪除此檔案嗎？此操作無法復原。',
     connecting: '連線中，請稍候',
     delete_failed: '無法從機器刪除檔案。',

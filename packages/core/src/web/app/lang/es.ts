@@ -2703,6 +2703,7 @@ const lang: ILang = {
     camera: 'Cámara',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Cancelar',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'Esta acción no se puede deshacer. ¿Seguro que desea eliminar este archivo?',
     connecting: 'Conectando, por favor espere...',
     delete_failed: "Couldn't delete the file from the machine.",

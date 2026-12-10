@@ -31,6 +31,13 @@ jest.mock('@core/helpers/useI18n', () => () => ({
   topmenu: { file: { label: 'label' } },
 }));
 
+const mockShortcutsOn = jest.fn();
+
+jest.mock('@core/helpers/shortcuts', () => ({
+  __esModule: true,
+  default: { on: (...args) => mockShortcutsOn(...args) },
+}));
+
 const mockGetDisplayStatus = jest.fn();
 
 jest.mock('@core/helpers/monitor-status', () => ({
@@ -147,6 +154,26 @@ describe('test Monitor', () => {
 
     expect(queryByText('Dummy MonitorCamera device')).not.toBeInTheDocument();
     expect(queryByText('Dummy MonitorFilelist SD/test')).toBeInTheDocument();
+  });
+
+  test('takes over F1 while open, so framing cannot start behind the Dashboard', () => {
+    const mockOff = jest.fn();
+
+    mockShortcutsOn.mockReturnValue(mockOff);
+
+    const { unmount } = render(
+      <MonitorContext value={mockContext as any}>
+        <Monitor device={{ name: 'device' } as any} />
+      </MonitorContext>,
+    );
+
+    expect(mockShortcutsOn).toHaveBeenCalledTimes(1);
+    expect(mockShortcutsOn).toHaveBeenCalledWith(['F1'], expect.any(Function), { isBlocking: true });
+    // the handler does nothing
+    expect(mockShortcutsOn.mock.calls[0][1]()).toBeUndefined();
+    expect(mockOff).not.toHaveBeenCalled();
+    unmount();
+    expect(mockOff).toHaveBeenCalledTimes(1);
   });
 
   test.each([
