@@ -3611,10 +3611,11 @@ const lang: ILang = {
     needNewUserTutorial: 'Souhaitez-vous commencer un tutoriel ?<br/>(Vous pouvez le sauter maintenant et le commencer plus tard en cliquant sur "Aide" > "Afficher le Tutoriel de Démarrage".)',
     newInterface: {
       add_artwork: 'Use Image to import artwork, or add text with the Text tool.',
-      end_alert: "Êtes-vous sûr de vouloir terminer l'introduction à la nouvelle interface utilisateur ?",
       find_help: 'Watch a FLUX 101 lesson or ask Beamy a question.',
       layer_settings: 'Put objects that use the same laser settings on one layer.',
       preview_job: 'Path Preview shows the job path and estimated time.',
+      skip: 'Skip tour',
+      skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
       start_work: 'Commencer le travail',
     },
     newUser: {

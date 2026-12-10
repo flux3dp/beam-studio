@@ -3611,10 +3611,11 @@ const lang: ILang = {
     needNewUserTutorial: 'Bạn có muốn bắt đầu một hướng dẫn không?<br/>(Bạn có thể bỏ qua bây giờ và bắt đầu sau bằng cách nhấp vào "Trợ giúp" > "Hiện Hướng dẫn Bắt đầu".)',
     newInterface: {
       add_artwork: 'Use Image to import artwork, or add text with the Text tool.',
-      end_alert: 'Bạn có chắc chắn muốn kết thúc hướng dẫn giao diện mới?',
       find_help: 'Watch a FLUX 101 lesson or ask Beamy a question.',
       layer_settings: 'Put objects that use the same laser settings on one layer.',
       preview_job: 'Path Preview shows the job path and estimated time.',
+      skip: 'Skip tour',
+      skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
       start_work: 'Bắt đầu công việc',
     },
     newUser: {

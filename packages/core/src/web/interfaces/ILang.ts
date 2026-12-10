@@ -3503,10 +3503,11 @@ export interface ILang {
     needNewUserTutorial: string;
     newInterface: {
       add_artwork: string;
-      end_alert: string;
       find_help: string;
       layer_settings: string;
       preview_job: string;
+      skip: string;
+      skipped: string;
       start_work: string;
     };
     newUser: {

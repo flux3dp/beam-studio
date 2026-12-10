@@ -3610,10 +3610,11 @@ const lang: ILang = {
     needNewUserTutorial: '请问您是否需要 Beam Studio 的教学？<br/>（您也可以先跳过，并在之后从「帮助」>「显示新手教学」进行教学。）',
     newInterface: {
       add_artwork: 'Use Image to import artwork, or add text with the Text tool.',
-      end_alert: '请问您是否确定要结束新界面介绍？',
       find_help: 'Watch a FLUX 101 lesson or ask Beamy a question.',
       layer_settings: 'Put objects that use the same laser settings on one layer.',
       preview_job: 'Path Preview shows the job path and estimated time.',
+      skip: 'Skip tour',
+      skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
       start_work: '开始工作',
     },
     newUser: {

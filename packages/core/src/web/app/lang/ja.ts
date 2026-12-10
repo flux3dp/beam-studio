@@ -3610,10 +3610,11 @@ const lang: ILang = {
     needNewUserTutorial: 'チュートリアルを開始しますか？<br/>([ヘルプ] > [スタートチュートリアルを表示]をクリックして、後で開始することもできます。)',
     newInterface: {
       add_artwork: 'Use Image to import artwork, or add text with the Text tool.',
-      end_alert: '新しいインターフェースの紹介を終了してもよろしいですか？',
       find_help: 'Watch a FLUX 101 lesson or ask Beamy a question.',
       layer_settings: 'Put objects that use the same laser settings on one layer.',
       preview_job: 'Path Preview shows the job path and estimated time.',
+      skip: 'Skip tour',
+      skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
       start_work: '作業開始',
     },
     newUser: {

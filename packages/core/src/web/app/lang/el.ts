@@ -3611,10 +3611,11 @@ const lang: ILang = {
     needNewUserTutorial: 'Θέλετε να ξεκινήσετε ένα εκπαιδευτικό πρόγραμμα;<br/>(Μπορείτε να το παραλείψετε τώρα και να ξεκινήσετε αργότερα κάνοντας κλικ στο "Βοήθεια" > "Εμφάνιση Έναρξης Οδηγού".)',
     newInterface: {
       add_artwork: 'Use Image to import artwork, or add text with the Text tool.',
-      end_alert: 'Είστε σίγουροι ότι θέλετε να τερματίσετε την εισαγωγή στο νέο περιβάλλον χρήστη;',
       find_help: 'Watch a FLUX 101 lesson or ask Beamy a question.',
       layer_settings: 'Put objects that use the same laser settings on one layer.',
       preview_job: 'Path Preview shows the job path and estimated time.',
+      skip: 'Skip tour',
+      skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
       start_work: 'Ξεκινήστε την εργασία',
     },
     newUser: {

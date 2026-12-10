@@ -790,7 +790,6 @@ export default {
       addDialogComponent(
         id,
         <InterfaceTour
-          endAlert={tutorial.end_alert!}
           onClose={(outcome) => {
             popDialogById(id);
             layerPanelEventEmitter.emit('endTutorial');
@@ -811,11 +810,11 @@ export default {
         dialogStylesAndContents={tutorial.dialogStylesAndContents}
         end_alert={tutorial.end_alert!}
         hasNextButton={tutorial.hasNextButton!}
-        onClose={() => {
+        onClose={(outcome) => {
           popDialogById(id);
           layerPanelEventEmitter.emit('endTutorial');
           loadLayout('cached');
-          callback('completed');
+          callback(outcome);
         }}
       />,
     );

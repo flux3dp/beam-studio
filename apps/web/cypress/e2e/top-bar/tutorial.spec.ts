@@ -3,9 +3,11 @@ describe('show tutorial', () => {
     cy.getMenuItem(['Help'], text).click();
   };
 
-  const checkInterfaceStep = (text: string) => {
-    cy.get('.tutorial-dialog').should('have.text', text);
-    cy.get('.next-button').click();
+  const tourCard = () => cy.get('[role="dialog"][aria-label="Interface Tour"]');
+
+  const checkInterfaceStep = (progress: string, text: string, button = 'Next') => {
+    tourCard().should('contain.text', progress).and('contain.text', text);
+    tourCard().contains('button', button).click();
   };
 
   const checkGestureStep = (media: string, description: string, step: string, text: string) => {
@@ -36,47 +38,32 @@ describe('show tutorial', () => {
     cy.landingEditor();
   });
 
-  it('close and reopen interface introduction', () => {
+  it('skip and reopen the interface tour', () => {
     openTutorial('Interface Tour');
-    cy.get('.close-btn.left').should('be.visible');
-    cy.get('.close-btn.left').click();
-    cy.contains('End the interface tour?').should('be.visible');
-    cy.get('.ant-btn').contains('No').click();
-    cy.get('.dialog-box-arrow.left')
-      .should('have.css', 'border-width', '10px 17px 10px 0px')
-      .should('have.css', 'top', '15px');
-    cy.contains('Camera Preview').should('be.visible');
-    cy.get('.next-button').should('have.text', 'Next');
-    cy.get('.close-btn.left').click();
-    cy.get('.ant-btn').contains('Yes').should('exist');
-    cy.get('.ant-btn').contains('No').should('exist');
-    cy.get('.ant-btn').contains('Yes').click();
-    cy.contains('Camera Preview').should('not.exist');
+    tourCard().should('be.visible');
+    tourCard().contains('button', 'Back').should('be.disabled');
+    tourCard().contains('button', 'Skip tour').click();
+    tourCard().should('not.exist');
+    cy.contains('Tour skipped. Restart it from Help > Interface Tour.').should('be.visible');
 
     openTutorial('Interface Tour');
-    cy.contains('Camera Preview').should('be.visible');
+    tourCard().should('contain.text', 'Use Image to import artwork');
+    cy.get('body').type('{esc}');
+    tourCard().should('not.exist');
   });
 
-  it('show interface introduction', () => {
+  it('show the interface tour', () => {
     openTutorial('Interface Tour');
-    checkInterfaceStep('1/17\nCamera PreviewNext');
-    checkInterfaceStep('2/17\nSelect a machineNext');
-    checkInterfaceStep('3/17\nFramingNext');
-    checkInterfaceStep('4/17\nStart JobNext');
-    checkInterfaceStep('5/17\nSelect / Image / TextNext');
-    checkInterfaceStep('6/17\nBasic ShapesNext');
-    checkInterfaceStep('7/17\nPen ToolNext');
-    checkInterfaceStep('8/17\nAdd New LayerNext');
-    checkInterfaceStep('9/17\nRename by double clickNext');
-    checkInterfaceStep('10/17\nDrag to sortNext');
-    checkInterfaceStep('11/17\nRight Click to select Layer Controls:\nDuplicate / Merge / Lock / Delete LayersNext');
-    checkInterfaceStep('12/17\nSwitch between Layer Panel and Object PanelNext');
-    checkInterfaceStep('13/17\nAlign ControlsNext');
-    checkInterfaceStep('14/17\nGroup ControlsNext');
-    checkInterfaceStep('15/17\nShape OperationNext');
-    checkInterfaceStep('16/17\nFlipNext');
-    checkInterfaceStep('17/17\nObject ActionsNext');
-    cy.get('.tutorial-dialog').should('not.exist');
+    checkInterfaceStep('Step 1 / 4', 'Use Image to import artwork, or add text with the Text tool.');
+    checkInterfaceStep('Step 2 / 4', 'Put objects that use the same laser settings on one layer.');
+    tourCard().contains('button', 'Back').click();
+    checkInterfaceStep('Step 1 / 4', 'Use Image to import artwork, or add text with the Text tool.');
+    checkInterfaceStep('Step 2 / 4', 'Put objects that use the same laser settings on one layer.');
+    checkInterfaceStep('Step 3 / 4', 'Path Preview shows the job path and estimated time.');
+    checkInterfaceStep('Step 4 / 4', 'Watch a FLUX 101 lesson or ask Beamy a question.', 'Done');
+    tourCard().should('not.exist');
+    // the tour created nothing on the canvas
+    cy.get('g.layer>rect').should('not.exist');
     checkCanvas();
   });
 

@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { Button } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
-import Alert from '@core/app/actions/alert-caller';
-import AlertConstants from '@core/app/constants/alert-constants';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 import type { ITutorialDialog, TutorialOutcome } from '@core/interfaces/ITutorial';
 
@@ -24,7 +26,6 @@ import {
 export const SETTLE_MS = 300;
 
 interface Props {
-  endAlert: string;
   onClose: (outcome: TutorialOutcome) => void;
   steps: ITutorialDialog[];
 }
@@ -41,9 +42,17 @@ const getTargetIds = ({ highlightElementIds, refElementId }: ITutorialDialog) =>
  * own buttons are swallowed by the overlay, so the highlighted controls cannot be used meanwhile.
  * Each card is placed from its control's measured bounds, re-measured on resize and scroll; a card
  * whose control is missing or hidden is left out and the rest renumbered.
+ *
+ * Skip tour / Back / Next (Done on the last card); Escape skips, the arrow keys move one card. While
+ * it is open the tour owns the keyboard: it runs in its own shortcut scope, so no editor shortcut fires.
  */
-const InterfaceTour = ({ endAlert, onClose, steps }: Props): ReactNode => {
-  const { buttons: tButtons, tutorial: lang } = useI18n();
+const InterfaceTour = ({ onClose, steps }: Props): ReactNode => {
+  const {
+    buttons: tButtons,
+    print_and_cut: { step_progress },
+    topbar: { menu: tMenu },
+    tutorial: lang,
+  } = useI18n();
   const isMobile = useIsMobile();
   const [stepIndex, setStepIndex] = useState(0);
   // the card whose target has had time to show up; until then a missing target is waited for
@@ -52,16 +61,29 @@ const InterfaceTour = ({ endAlert, onClose, steps }: Props): ReactNode => {
   const [layout, setLayout] = useState<Layout | null>(null);
   const [cardSize, setCardSize] = useState<null | Size>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   const isClosedRef = useRef(false);
+  const exitScopeRef = useRef<(() => void) | null>(null);
 
+  /** every way out: leaves the shortcut scope before the caller opens anything else, exactly once */
   const close = useCallback(
-    (outcome: TutorialOutcome) => {
+    (outcome: TutorialOutcome, { showSkipped = false } = {}) => {
       if (isClosedRef.current) return;
 
       isClosedRef.current = true;
+      exitScopeRef.current?.();
+
+      if (showSkipped) {
+        MessageCaller.openMessage({
+          content: sprintf(lang.newInterface.skipped, { help: tMenu.help, tour: tMenu.show_ui_intro }),
+          level: MessageLevel.INFO,
+        });
+      }
+
       onClose(outcome);
     },
-    [onClose],
+    [lang, onClose, tMenu],
   );
 
   const isMissing = useCallback(
@@ -188,22 +210,69 @@ const InterfaceTour = ({ endAlert, onClose, steps }: Props): ReactNode => {
       : null;
   const stepNumber = layout ? layout.available.indexOf(stepIndex) + 1 : 1;
   const stepCount = layout?.available.length ?? steps.length;
+  const isFirstStep = stepNumber === 1;
   const isLastStep = stepNumber === stepCount;
+  const progress = sprintf(step_progress, stepNumber, stepCount);
 
-  const handleNext = () => {
-    if (!layout) return;
+  /** moves one card; never past either end, so it can not finish the tour */
+  const moveBy = (delta: -1 | 1) => {
+    const target = layout?.available[stepNumber - 1 + delta];
 
-    if (isLastStep) close('completed');
-    else setStepIndex(layout.available[stepNumber]);
+    if (target !== undefined) setStepIndex(target);
   };
+  const handleNext = () => {
+    if (isLastStep) close('completed');
+    else moveBy(1);
+  };
+  const handleSkip = () => close('skipped', { showSkipped: true });
 
-  const handleEnd = () => {
-    Alert.popUp({
-      buttonType: AlertConstants.YES_NO,
-      id: 'end-tutorial',
-      message: endAlert,
-      onYes: () => close('skipped'),
-    });
+  const keyActionsRef = useRef({ handleSkip, moveBy });
+
+  keyActionsRef.current = { handleSkip, moveBy };
+
+  useEffect(() => {
+    const exitScope = shortcuts.enterScope();
+    // blocking: outranks anything registered into this scope later (Modal re-registers Escape on unmount)
+    const options = { isBlocking: true };
+
+    exitScopeRef.current = exitScope;
+    shortcuts.on(['Escape'], (e) => !e.repeat && keyActionsRef.current.handleSkip(), options);
+    shortcuts.on(['ArrowRight'], (e) => !e.repeat && keyActionsRef.current.moveBy(1), options);
+    shortcuts.on(['ArrowLeft'], (e) => !e.repeat && keyActionsRef.current.moveBy(-1), options);
+
+    return exitScope;
+  }, []);
+
+  // first card: focus Next; later cards keep focus on the button used, or Next once Back is disabled
+  useEffect(() => {
+    if (!isCurrentShown) return;
+
+    const { activeElement } = document;
+
+    if (!cardRef.current?.contains(activeElement) || (isFirstStep && activeElement === backRef.current)) {
+      nextRef.current?.focus();
+    }
+  }, [isCurrentShown, isFirstStep, stepIndex]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Tab') {
+      // keep Tab / Shift+Tab on the card's enabled buttons
+      const focusable = [...(cardRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+      const index = focusable.indexOf(document.activeElement as HTMLButtonElement);
+
+      e.preventDefault();
+      focusable[(index + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length]?.focus();
+
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      // a held key activates its button once
+      if (e.repeat) e.preventDefault();
+
+      // Space presses the button; it must not reach the editor's Space-to-pan handler on document
+      if (e.key === ' ') e.stopPropagation();
+    }
   };
 
   const arrowSide = position ? oppositeSide[position.side] : 'left';
@@ -226,22 +295,39 @@ const InterfaceTour = ({ endAlert, onClose, steps }: Props): ReactNode => {
           }}
         />
       )}
-      {isCurrentShown && (
-        <div
-          className={styles.card}
-          ref={cardRef}
-          // measured once hidden, then placed: never drawn at a stale or made-up position
-          style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: 'hidden' }}
-        >
-          <div className={classNames(styles.arrow, styles[arrowSide])} style={arrowStyle} />
-          <button aria-label={endAlert} className={styles.close} onClick={handleEnd} type="button" />
-          <div className={styles.progress}>{`${stepNumber}/${stepCount}`}</div>
-          <div className={styles.text}>{step.text}</div>
-          <button className={styles.next} onClick={handleNext} type="button">
-            {isLastStep ? tButtons.done : lang.next}
-          </button>
+      <div
+        aria-label={tMenu.show_ui_intro}
+        aria-modal="true"
+        className={styles.card}
+        onKeyDown={handleKeyDown}
+        ref={cardRef}
+        role="dialog"
+        // stays mounted between cards so focus stays put; until placed for this card it is
+        // transparent and inert: never drawn at a stale or made-up position
+        style={
+          position ? { left: position.left, top: position.top } : { left: 0, opacity: 0, pointerEvents: 'none', top: 0 }
+        }
+      >
+        {position && <div className={classNames(styles.arrow, styles[arrowSide])} style={arrowStyle} />}
+        <div className={styles.progress}>{progress}</div>
+        <div className={styles.text}>{step.text}</div>
+        <div className={styles.footer}>
+          <Button className={styles.skip} onClick={handleSkip} type="text">
+            {lang.newInterface.skip}
+          </Button>
+          <div className={styles.nav}>
+            <Button className={styles.back} disabled={isFirstStep} ghost onClick={() => moveBy(-1)} ref={backRef}>
+              {tButtons.back}
+            </Button>
+            <Button className={styles.next} onClick={handleNext} ref={nextRef}>
+              {isLastStep ? tButtons.done : lang.next}
+            </Button>
+          </div>
         </div>
-      )}
+      </div>
+      <div aria-live="polite" className={styles['sr-only']}>
+        {isCurrentShown ? `${progress} ${step.text}` : ''}
+      </div>
     </div>
   );
 };

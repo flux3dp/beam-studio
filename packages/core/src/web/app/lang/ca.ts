@@ -3611,10 +3611,11 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     needNewUserTutorial: 'Vols començar un tutorial?<br/>(Pots saltar-lo ara i començar-lo més tard fent clic a "Ajuda" > "Mostrar tutorial d\'inici".)',
     newInterface: {
       add_artwork: 'Use Image to import artwork, or add text with the Text tool.',
-      end_alert: "Estàs segur d'acabar la introducció de la nova IU?",
       find_help: 'Watch a FLUX 101 lesson or ask Beamy a question.',
       layer_settings: 'Put objects that use the same laser settings on one layer.',
       preview_job: 'Path Preview shows the job path and estimated time.',
+      skip: 'Skip tour',
+      skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
       start_work: 'Començar treball',
     },
     newUser: {

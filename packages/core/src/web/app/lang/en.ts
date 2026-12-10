@@ -3611,10 +3611,11 @@ Machines > ‘Promark Name’ > Promark Settings`,
     needNewUserTutorial: 'Would you like to try a guided project with your machine?<br/>You can start it later from Help > Getting Started Tutorial.',
     newInterface: {
       add_artwork: 'Use Image to import artwork, or add text with the Text tool.',
-      end_alert: 'End the interface tour?',
       find_help: 'Watch a FLUX 101 lesson or ask Beamy a question.',
       layer_settings: 'Put objects that use the same laser settings on one layer.',
       preview_job: 'Path Preview shows the job path and estimated time.',
+      skip: 'Skip tour',
+      skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
       start_work: 'Start Job',
     },
     newUser: {

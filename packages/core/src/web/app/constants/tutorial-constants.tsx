@@ -417,7 +417,6 @@ export const generateInterfaceTutorial = (): ITutorial => {
         text: t.find_help,
       },
     ],
-    end_alert: t.end_alert,
     hasNextButton: true,
     id: INTERFACE_TUTORIAL_ID,
   };

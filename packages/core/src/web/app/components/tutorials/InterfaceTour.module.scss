@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 // the tutorial bubble blue, as in the Getting Started tutorial's dialog box
 $tour-blue: #0091ff;
 // keep in step with ARROW_SIZE in utils/tourGeometry.ts
@@ -66,28 +68,8 @@ $arrow-size: 12px;
   }
 }
 
-.close {
-  position: absolute;
-  top: -12px;
-  right: -12px;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: none;
-  border-radius: 12px;
-  background-color: #ffffff;
-  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-
-  &::before {
-    content: '×';
-    color: $tour-blue;
-    font-size: 16px;
-    line-height: 24px;
-  }
-}
-
 .progress {
+  margin-bottom: 4px;
   font-size: 12px;
   line-height: 16px;
 }
@@ -97,12 +79,62 @@ $arrow-size: 12px;
   line-height: 20px;
 }
 
-.next {
-  margin-top: 12px;
-  padding: 0;
-  border: none;
-  border-bottom: 1px solid #ffffff;
-  color: inherit;
-  background: none;
-  cursor: pointer;
+// Skip on the leading edge, Back / Next on the trailing one. When room runs out the Back / Next
+// group drops below Skip first, then Back and Next wrap onto rows of their own.
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+
+  :global(.ant-btn):focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    :global(.ant-btn) {
+      min-height: 44px;
+    }
+  }
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.skip:global(.ant-btn) {
+  color: #ffffff;
+
+  &:not(:disabled):hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.15);
+  }
+}
+
+.next:global(.ant-btn) {
+  border-color: #ffffff;
+  color: variables.$primary-gray;
+  background-color: #ffffff;
+
+  &:not(:disabled):hover {
+    border-color: #ffffff;
+    color: $tour-blue;
+    background-color: #ffffff;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

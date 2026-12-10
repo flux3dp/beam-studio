@@ -182,12 +182,15 @@ export default {
     globalPreference.set('continuous_drawing', false, false);
 
     Tutorials.startNewUserTutorial(
-      () => {
+      (outcome) => {
         globalPreference.set('continuous_drawing', continuousDrawing, false);
-        MessageCaller.openMessage({
-          content: i18n.lang.tutorial.tutorial_complete,
-          level: MessageLevel.SUCCESS,
-        });
+
+        if (outcome === 'completed') {
+          MessageCaller.openMessage({
+            content: i18n.lang.tutorial.tutorial_complete,
+            level: MessageLevel.SUCCESS,
+          });
+        }
       },
       // no machine found or none picked: the tutorial never started, so give continuous drawing back
       () => globalPreference.set('continuous_drawing', continuousDrawing, false),

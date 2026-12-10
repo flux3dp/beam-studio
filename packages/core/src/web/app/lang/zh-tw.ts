@@ -3611,10 +3611,11 @@ const lang: ILang = {
     needNewUserTutorial: '要跟著教學，用機器完成第一個作品嗎？<br/>您也可以稍後從「說明」>「新手教學」開始。',
     newInterface: {
       add_artwork: '用「圖片」匯入圖稿，或用「文字」工具加入文字。',
-      end_alert: '要結束介面導覽嗎？',
       find_help: '觀看 FLUX 101 課程，或向 Beamy 提問。',
       layer_settings: '把使用相同雷射參數的物件放在同一個圖層。',
       preview_job: '「工作預覽」會顯示加工路徑和預估時間。',
+      skip: '跳過介面導覽',
+      skipped: '已跳過介面導覽。您可以從「%(help)s」>「%(tour)s」重新開始。',
       start_work: '開始工作',
     },
     newUser: {

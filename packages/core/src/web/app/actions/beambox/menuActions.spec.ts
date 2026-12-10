@@ -27,7 +27,14 @@ jest.mock('@core/app/actions/beambox/tutorials', () => ({
 }));
 jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
 jest.mock('@core/app/actions/dialog-caller', () => ({}));
-jest.mock('@core/app/actions/message-caller', () => ({}));
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { SUCCESS: 'success' },
+}));
 jest.mock('@core/app/components/dialogs/Flux101', () => ({}));
 jest.mock('@core/app/components/dialogs/image', () => ({}));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
@@ -124,5 +131,19 @@ describe('START_TUTORIAL', () => {
 
     expect(mockPreferenceSet).toHaveBeenCalledTimes(2);
     expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
+  });
+
+  it.each([
+    ['completed', 1],
+    ['skipped', 0],
+  ] as const)('gives continuous drawing back when the tutorial is %s', (outcome, messages) => {
+    menuActions.START_TUTORIAL();
+
+    const [callback] = mockStartNewUserTutorial.mock.calls[0];
+
+    callback(outcome);
+
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(messages);
   });
 });
