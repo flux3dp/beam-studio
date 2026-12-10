@@ -3184,7 +3184,7 @@ const lang: ILang = {
       copy: '複製',
       cut: '剪下',
       dashboard: '儀表板',
-      decompose_path: '解散非連續路徑',
+      decompose_path: '拆成獨立路徑',
       delete: '刪除',
       design_market: 'Design Market',
       dev_tool: '偵錯工具',
