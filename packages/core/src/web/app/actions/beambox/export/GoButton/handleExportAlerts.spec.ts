@@ -17,7 +17,12 @@ jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({
 }));
 
 jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({ hasArea: () => false }));
-jest.mock('@core/app/actions/dialog-caller', () => ({ showConfirmPromptDialog: jest.fn() }));
+
+const mockShowConfirmPromptDialog = jest.fn();
+
+jest.mock('@core/app/actions/dialog-caller', () => ({
+  showConfirmPromptDialog: (...args: any[]) => mockShowConfirmPromptDialog(...args),
+}));
 jest.mock('@core/helpers/addOn', () => ({ getAutoFeeder: () => false }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => false }));
 jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { checkVersion: () => true } }));
@@ -31,7 +36,9 @@ jest.mock('@core/helpers/layer/check-cut-layer-fill', () => ({
   hasCutLayerWithFill: () => false,
   showCutLayerFillAlert: jest.fn(),
 }));
-jest.mock('@core/helpers/layer/layer-helper', () => ({ getLayerName: jest.fn() }));
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getLayerName: (layer: Element) => layer.getAttribute('data-test-name') ?? '',
+}));
 jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({ hasModuleLayer: () => false }));
 // never reached (inner engraving is off for these models); importing it drags undoManager → camera.ts → p-queue ESM
 jest.mock('./checkInnerEngravingObjects', () => ({
@@ -268,5 +275,67 @@ describe('test handleExportAlerts vector speed limit warning', () => {
 
     expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
     expect(mockPopUp).not.toHaveBeenCalled();
+  });
+});
+
+describe('test handleExportAlerts high power confirmation', () => {
+  const beamo = { model: 'fbm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = `<svg id="svgcontent">
+      <g class="layer" data-strength="70" data-test-name="At 70"></g>
+      <g class="layer" data-strength="70.1" data-test-name="Fine"></g>
+      <g class="layer" data-strength="90" data-test-name="Hidden" display="none"></g>
+      <g class="layer" data-diode="1" data-strength="90" data-test-name="Diode"></g>
+      <g class="layer" data-strength="85" data-test-name="Cut"></g>
+      <g class="layer" data-strength="75" data-test-name=""></g>
+      <g class="layer" data-strength="80" data-test-name="Cut"></g>
+    </svg>`;
+    // only the high power confirmation is not suppressed
+    mockRead.mockImplementation((alertKey) => alertKey !== 'skip-high-power-confirm');
+    mockShowConfirmPromptDialog.mockResolvedValue(true);
+  });
+
+  test('lists every visible non-diode layer above 70% in layer order', async () => {
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockShowConfirmPromptDialog).toHaveBeenCalledTimes(1);
+    expect(mockShowConfirmPromptDialog).toHaveBeenCalledWith({
+      alertConfigKey: 'skip-high-power-confirm',
+      caption: 'Power Too High',
+      confirmValue: 'NOTED',
+      listItems: ['Fine — 70.1%', 'Cut — 85%', 'Untitled — 75%', 'Cut — 80%'],
+      listTitle: 'Layers above 70% power',
+      message: i18n.lang.topbar.alerts.power_too_high_msg,
+    });
+  });
+
+  test('cancelling the confirmation ends the export', async () => {
+    mockShowConfirmPromptDialog.mockResolvedValue(false);
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(false);
+  });
+
+  test('no confirmation without a layer above 70%', async () => {
+    document.body.innerHTML = `<svg id="svgcontent">
+      <g class="layer" data-strength="70" data-test-name="At 70"></g>
+      <g class="layer" data-strength="90" data-test-name="Hidden" display="none"></g>
+      <g class="layer" data-diode="1" data-strength="90" data-test-name="Diode"></g>
+    </svg>`;
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
+  });
+
+  test('no confirmation when it was turned off', async () => {
+    mockRead.mockReturnValue(true);
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
+  });
+
+  test('high power models are not checked', async () => {
+    expect(await handleExportAlerts({ ...beamo, model: 'ado1' }, i18n.lang)).toBe(true);
+    expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
   });
 });

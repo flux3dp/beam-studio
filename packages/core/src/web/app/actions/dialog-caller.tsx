@@ -339,6 +339,9 @@ export default {
     alertConfigKey?: AlertConfigKey;
     caption?: string;
     confirmValue?: string;
+    /** Rows listed between the title and the message, under `listTitle` */
+    listItems?: string[];
+    listTitle?: string;
     message?: string;
   }): Promise<boolean> =>
     new Promise((resolve) => {
@@ -350,6 +353,8 @@ export default {
           alertConfigKey={args.alertConfigKey}
           caption={args.caption!}
           confirmValue={args.confirmValue}
+          listItems={args.listItems}
+          listTitle={args.listTitle}
           message={args.message}
           onCancel={() => resolve(false)}
           onClose={() => popDialogById(id)}

@@ -64,18 +64,25 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
   }
 
   if (!constant.highPowerModels.includes(workarea)) {
-    const isPowerTooHigh = layers.some((layer) => {
+    // in DOM order, which is the order of the Layers panel
+    const highPowerRows = layers.flatMap((layer) => {
       const strength = Number(layer.getAttribute('data-strength'));
       const diode = Number(layer.getAttribute('data-diode'));
 
-      return strength > 70 && diode !== 1;
+      if (!(strength > 70 && diode !== 1)) return [];
+
+      return [
+        sprintf(lang.topbar.alerts.high_power_layer_value, getLayerName(layer) || lang.topbar.untitled, `${strength}%`),
+      ];
     });
 
-    if (!alertConfig.read('skip-high-power-confirm') && isPowerTooHigh) {
+    if (!alertConfig.read('skip-high-power-confirm') && highPowerRows.length > 0) {
       const confirmed = await Dialog.showConfirmPromptDialog({
         alertConfigKey: 'skip-high-power-confirm',
         caption: lang.topbar.alerts.power_too_high,
         confirmValue: lang.topbar.alerts.power_too_high_confirm,
+        listItems: highPowerRows,
+        listTitle: lang.topbar.alerts.high_power_layers,
         message: lang.topbar.alerts.power_too_high_msg,
       });
 

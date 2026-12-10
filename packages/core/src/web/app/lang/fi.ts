@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Väärä moduuli havaittu. ',
       headtype_none: 'Moduulia ei havaittu. ',
       headtype_unknown: 'Tuntematon moduuli havaittu. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Asenna 10 W / 20 W diodilasermoduulit asianmukaisesti, jotta kehys voidaan käynnistää matalalla teholla.',
       job_origin_unavailable: 'Työn aloituskohdan asettaminen vaatii laiteohjelmistoversion 4.3.5 / 5.3.5 tai uudemman. Haluatko päivittää laiteohjelmiston nyt?',
       job_origin_warning: 'Käytät tällä hetkellä “nykyistä sijaintia” aloituspisteenä. Varmista, että laserkärki on siirretty oikeaan asentoon törmäysten välttämiseksi.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',
     download: 'VERKKO-PÄIVITYS',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
       do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',

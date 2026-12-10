@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: '检测到错误的模块，',
       headtype_none: '未检测到模块，',
       headtype_unknown: '检测到未知模块，',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: '请正确安装10W或20W激光模块以进入低激光模式。',
       job_origin_unavailable: '设置工作原点需要固件版本4.3.5 / 5.3.5或更高。您现在要更新固件吗？',
       job_origin_warning: '您当前正在使用“当前位置”作为起点。请确保将激光头移动到正确的位置，以避免碰撞。',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 服务器无法连接<br/>请确认网络连接',
     download: '在线更新',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '有新的机器固件更新',
       confirm: '上传',
       do_not_power_off: '更新中请勿关闭机器电源。',

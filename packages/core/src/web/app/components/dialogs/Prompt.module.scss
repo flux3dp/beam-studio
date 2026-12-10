@@ -1,3 +1,23 @@
 .checkbox {
   margin-top: 8px;
 }
+
+// keeps the input, checkbox and buttons reachable when a long list does not fit the screen
+.with-list :global(.ant-modal-body) {
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+}
+
+.list-title {
+  margin: 0 0 4px;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.list {
+  max-height: 160px;
+  margin: 0 0 8px;
+  padding-inline-start: 20px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

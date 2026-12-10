@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Falsches Modul erkannt. ',
       headtype_none: 'Modul nicht erkannt. ',
       headtype_unknown: 'Unbekanntes Modul erkannt. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Bitte installieren Sie 10W/20W-Diodenlasermodule ordnungsgemäß, um Niedriglaser zum Ausführen des Rahmens zu aktivieren.',
       job_origin_unavailable: 'Das Festlegen des Arbeitsursprungs erfordert die Firmware-Version 4.3.5 / 5.3.5 oder höher. Möchten Sie die Firmware jetzt aktualisieren?',
       job_origin_warning: 'Sie verwenden derzeit die „aktuelle Position“ als Startpunkt. Stellen Sie sicher, dass der Laserkopf an die richtige Position bewegt wird, um Kollisionen zu vermeiden.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server ist nicht erreichbar <br/> Bitte überprüfe die Internetverbindung',
     download: 'ONLINE-UPDATE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Ein Firmware-Update für das Gerät ist verfügbar',
       confirm: 'HOCHLADEN',
       do_not_power_off: 'Schalten Sie die Maschine während der Aktualisierung nicht aus.',

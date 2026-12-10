@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Fel modultyp upptäckt. ',
       headtype_none: 'Ingen modul upptäckt. ',
       headtype_unknown: 'Okänd modul upptäckt. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Installera 10W/20W diodlasermoduler korrekt för att aktivera lågeffektslaser för skärning.',
       job_origin_unavailable: 'Att ställa in jobbets ursprung kräver firmwareversion 4.3.5 / 5.3.5 eller senare. Vill du uppdatera firmware nu?',
       job_origin_warning: 'Du använder för närvarande "aktuell position" som startpunkt. Se till att laserhuvudet flyttas till rätt position för att undvika kollisioner.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Servern är inte nåbar<br/>Kontrollera internetanslutningen',
     download: 'ONLINEUPPDATERING',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En uppdatering av maskinvarans programvara är tillgänglig',
       confirm: 'LADDA UPP',
       do_not_power_off: 'Stäng inte av maskinen under uppdateringen.',

@@ -3327,6 +3327,8 @@ export interface ILang {
       headtype_mismatch: string;
       headtype_none: string;
       headtype_unknown: string;
+      high_power_layer_value: string;
+      high_power_layers: string;
       install_correct_headtype: string;
       job_origin_unavailable: string;
       job_origin_warning: string;
@@ -3680,8 +3682,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

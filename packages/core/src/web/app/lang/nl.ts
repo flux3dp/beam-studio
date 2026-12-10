@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Onjuiste module gedetecteerd. ',
       headtype_none: 'Module niet gedetecteerd. ',
       headtype_unknown: 'Onbekende module gedetecteerd. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Installeer de 10W/20W diode lasermodules correct om laag laservermogen voor het uitvoeren van frames in te schakelen.',
       job_origin_unavailable: 'Het instellen van de taakbron vereist firmwareversie 4.3.5 / 5.3.5 of hoger. Wilt u de firmware nu bijwerken?',
       job_origin_warning: 'U gebruikt momenteel de “huidige positie” als startpunt. Zorg ervoor dat de laserkop naar de juiste positie wordt verplaatst om botsingen te voorkomen.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server is niet bereikbaar<br/>Controleer de internetverbinding',
     download: 'ONLINE UPDATE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Er is een firmware-update voor de machine beschikbaar',
       confirm: 'UPLOADEN',
       do_not_power_off: 'Schakel de machine niet uit tijdens de update.',

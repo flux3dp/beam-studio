@@ -152,4 +152,52 @@ describe('test Prompt', () => {
     await waitFor(() => expect(document.activeElement).toBe(input));
     expect(input.selectionEnd - input.selectionStart).toBe(0);
   });
+
+  it('should list rows under a heading only when items are given', () => {
+    const { baseElement, getByRole, queryByRole, rerender } = render(
+      <Prompt
+        caption="Power Too High"
+        listItems={['Cut — 85%', 'Cut — 80%']}
+        listTitle="Layers above 70% power"
+        message="message"
+        onClose={onClose}
+        onYes={onYes}
+      />,
+    );
+    const list = getByRole('list', { name: 'Layers above 70% power' });
+
+    expect(getByRole('heading', { name: 'Layers above 70% power' })).toBeInTheDocument();
+    expect(Array.from(list.querySelectorAll('li')).map((li) => li.textContent)).toEqual(['Cut — 85%', 'Cut — 80%']);
+    expect(list).toHaveAttribute('tabindex', '0');
+    // the list comes before the message
+    expect(list.compareDocumentPosition(baseElement.querySelector('.ant-modal-body p')!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    rerender(<Prompt caption="Power Too High" listItems={[]} listTitle="title" onClose={onClose} onYes={onYes} />);
+    expect(queryByRole('list')).not.toBeInTheDocument();
+    expect(queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('should keep the input focused and not save "Don\'t show again" on Cancel', async () => {
+    const { baseElement, getByText } = render(
+      <Prompt
+        alertConfigKey="skip-high-power-confirm"
+        caption="Power Too High"
+        confirmValue="NOTED"
+        listItems={['Cut — 85%']}
+        listTitle="Layers above 70% power"
+        onCancel={onCancel}
+        onClose={onClose}
+        onYes={onYes}
+      />,
+    );
+    const input = baseElement.querySelector('input.text-input') as HTMLInputElement;
+
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    fireEvent.click(baseElement.querySelector('input[type="checkbox"]'));
+    fireEvent.click(getByText('Cancel'));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(mockWrite).not.toHaveBeenCalled();
+  });
 });

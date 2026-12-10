@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Phát hiện mô-đun không chính xác. ',
       headtype_none: 'Không tìm thấy mô-đun. ',
       headtype_unknown: 'Phát hiện mô-đun không xác định. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Vui lòng lắp đặt mô-đun laser diode 10W/20W đúng để bật laser thấp cho khung chạy.',
       job_origin_unavailable: 'Thiết lập điểm gốc công việc yêu cầu phiên bản firmware 4.3.5 / 5.3.5 trở lên. Bạn có muốn cập nhật firmware ngay bây giờ không?',
       job_origin_warning: 'Bạn hiện đang sử dụng “vị trí hiện tại” làm điểm bắt đầu. Vui lòng đảm bảo đầu laser được di chuyển đến vị trí chính xác để tránh va chạm.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Không kết nối được máy chủ<br/>Vui lòng kiểm tra kết nối internet',
     download: 'CẬP NHẬT TRỰC TUYẾN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
       do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',

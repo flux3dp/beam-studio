@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Nesprávný modul detekován.',
       headtype_none: 'Žádný modul nedetekován.',
       headtype_unknown: 'Neznámý modul detekován.',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Nainstalujte prosím správně moduly laserových diod 10W/20W, aby mohl laser nízké intenzity zahájit rámování.',
       job_origin_unavailable: 'Proces nastavení vodítek požaduje firmware verze 4.3.4 / 5.3.4 nebo vyšší. Chcete nyní aktualizovat firmware?',
       job_origin_warning: 'Momentálně používáte jako výchozí bod „aktuální pozici“. Ujistěte se, že je laserová hlava přesunuta do správné polohy, aby nedošlo ke kolizím.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server není dosažitelný<br/> Zkontrolujte prosím internetové připojení',
     download: 'ONLINE AKTUALIZACE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
       do_not_power_off: 'Během aktualizace přístroj nevypínejte.',

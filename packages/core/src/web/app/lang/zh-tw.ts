@@ -3435,6 +3435,8 @@ const lang: ILang = {
       headtype_mismatch: '偵測到不相符的模組，',
       headtype_none: '未偵測到模組，',
       headtype_unknown: '偵測到未知模組，',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: '功率超過 70% 的圖層',
       install_correct_headtype: '請正確安裝 10W 或 20W 雷射模組以進行弱出光。',
       job_origin_unavailable: '設定工作起點需要韌體版本 4.3.4 / 5.3.4 或更高版本。您現在要更新韌體嗎？',
       job_origin_warning: '您目前使用「目前位置」作為起點，請確認雷射頭已移至正確位置，以避免碰撞。',
@@ -3788,8 +3790,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',
     firmware: {
-      board_file_error: '請選擇 .bin 韌體檔案。',
       awaiting_result: '韌體可能仍在更新中。',
+      board_file_error: '請選擇 .bin 韌體檔案。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',

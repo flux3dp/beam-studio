@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Feil modul oppdaget. ',
       headtype_none: 'Modul ikke oppdaget. ',
       headtype_unknown: 'Ukjent modul oppdaget. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Vennligst installer 10W/20W diode laser moduler ordentlig for å aktivere lav laser for å kjøre ramme.',
       job_origin_unavailable: 'Å sette opp jobbopprinnelse krever firmwareversjon 4.3.5 / 5.3.5 eller nyere. Vil du oppdatere firmwaren nå?',
       job_origin_warning: 'Du bruker for øyeblikket “nåværende posisjon” som startpunkt. Sørg for at laserhodet flyttes til riktig posisjon for å unngå kollisjoner.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Serveren er utilgjengelig<br/>Sjekk internettforbindelsen',
     download: 'NETTOPPDATERING',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En fastvareoppdatering til maskinen er tilgjengelig',
       confirm: 'LAST OPP',
       do_not_power_off: 'Ikke slå av maskinen under oppdateringen.',

@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Modul tidak sepadan dikesan. ',
       headtype_none: 'Modul tidak dikesan. ',
       headtype_unknown: 'Modul tidak diketahui dikesan. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Sila pasang modul laser diod 10W/20W dengan betul untuk membolehkan laser beroperasi.',
       job_origin_unavailable: 'Menetapkan asal kerja memerlukan versi firmware 4.3.5 / 5.3.5 atau lebih tinggi. Adakah anda ingin mengemas kini firmware sekarang?',
       job_origin_warning: 'Anda sedang menggunakan “kedudukan semasa” sebagai titik permulaan. Pastikan kepala laser dipindahkan ke kedudukan yang betul untuk mengelakkan perlanggaran.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Pelayan tidak boleh dicapai<br/>Sila semak sambungan internet',
     download: 'KEMASKINI DALAM TALIAN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Kemaskini Perisian Peranti kepada mesin tersedia',
       confirm: 'MUAT NAIK',
       do_not_power_off: 'Jangan matikan mesin semasa kemas kini dijalankan.',

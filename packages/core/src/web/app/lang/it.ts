@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: 'Modulo non corrispondente rilevato. ',
       headtype_none: 'Modulo non rilevato. ',
       headtype_unknown: 'Modulo sconosciuto rilevato. ',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: "Installare correttamente i moduli laser da 10W/20W per abilitare il laser a bassa potenza per l'esecuzione della cornice.",
       job_origin_unavailable: "Impostare l'origine del lavoro richiede la versione firmware 4.3.5 / 5.3.5 o superiore. Vuoi aggiornare il firmware ora?",
       job_origin_warning: 'Stai utilizzando la “posizione corrente” come punto di partenza. Assicurati che la testa laser sia spostata nella posizione corretta per evitare collisioni.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server irraggiungibile<br/>Controlla la connessione a internet',
     download: 'AGGIORNAMENTO ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Disponibile aggiornamento firmware per la macchina',
       confirm: 'CARICA',
       do_not_power_off: "Non spegnere la macchina durante l'aggiornamento.",

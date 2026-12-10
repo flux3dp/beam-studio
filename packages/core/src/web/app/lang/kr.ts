@@ -3434,6 +3434,8 @@ const lang: ILang = {
       headtype_mismatch: '잘못된 모듈이 감지되었습니다.',
       headtype_none: '모듈이 감지되지 않았습니다.',
       headtype_unknown: '알 수 없는 모듈이 감지되었습니다.',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: '10W/20W 다이오드 레이저 모듈을 제대로 설치하여 저전력 레이저를 활성화하고 프레임을 실행하세요.',
       job_origin_unavailable: '작업 원점을 설정하려면 펌웨어 버전 4.3.5 / 5.3.5 이상이 필요합니다. 지금 펌웨어를 업데이트하시겠습니까?',
       job_origin_warning: '현재 "현재 위치"를 시작 지점으로 사용 중입니다. 충돌을 방지하려면 레이저 헤드를 올바른 위치로 이동시키십시오.',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요',
     download: '온라인 업데이트',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '기계에 펌웨어 업데이트가 가능합니다',
       confirm: '업로드',
       do_not_power_off: '업데이트 중에는 기계 전원을 끄지 마세요.',

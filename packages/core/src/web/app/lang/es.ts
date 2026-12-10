@@ -3433,6 +3433,8 @@ const lang: ILang = {
       headtype_mismatch: 'Se ha detectado un módulo incorrecto',
       headtype_none: 'Módulo no detectado. ',
       headtype_unknown: 'Se ha detectado un módulo desconocido',
+      high_power_layer_value: '%1$s — %2$s',
+      high_power_layers: 'Layers above 70% power',
       install_correct_headtype: 'Instale correctamente los módulos de diodo láser de 10 W/20 W para habilitar el láser de baja potencia para el bastidor móvil.',
       job_origin_unavailable: 'Para configurar el origen del trabajo se requiere la versión de firmware 4.3.5 / 5.3.5 o superior. ¿Desea actualizar el firmware ahora?',
       job_origin_warning: 'Está utilizando la "Posición actual" como punto de partida. Asegúrese de que el cabezal láser se mueva a la posición correcta para evitar colisiones.',
@@ -3786,8 +3788,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 No se ha podido acceder al servidor<br/>Compruebe la conexión a Internet.',
     download: 'ACTUALIZACIÓN EN LÍNEA',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Hay disponible una actualización del firmware de la máquina',
       confirm: 'CARGAR',
       do_not_power_off: 'No apagues la máquina durante la actualización.',
