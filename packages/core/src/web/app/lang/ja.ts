@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'パススルー',
       pass_through_height_desc: '作業エリアを拡張するためにオブジェクトの長さを入力してください。',
       prespray_times: '予備噴射回数',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'ロータリー',
       scale: 'スケール',
       skip_prespray: '予備噴射をスキップ',

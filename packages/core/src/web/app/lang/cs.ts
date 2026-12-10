@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'Průchod',
       pass_through_height_desc: 'Zadat délku objektu k rozšíření pracovní oblasti.',
       prespray_times: 'Počet pročištění',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'Rotační',
       scale: 'Měřítko',
       skip_prespray: 'Přeskočit pročištění',

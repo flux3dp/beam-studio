@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: '广域雕刻',
       pass_through_height_desc: '输入物体长度以扩展工作区域。',
       prespray_times: '预喷次数',
+      resolution_all_layers: '全部图层的分辨率',
       rotary_mode: '旋转轴',
       scale: '倍率',
       skip_prespray: '跳过预喷',

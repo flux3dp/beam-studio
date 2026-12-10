@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'Przepust',
       pass_through_height_desc: 'Wprowadź długość obiektu, aby rozszerzyć obszar roboczy.',
       prespray_times: 'Liczba czyszczeń',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'Moduł obrotowy',
       scale: 'Skala',
       skip_prespray: 'Pomiń czyszczenie wstępne',

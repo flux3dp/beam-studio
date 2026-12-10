@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'Paso directo',
       pass_through_height_desc: 'Introduzca la longitud del objeto para ampliar el área de trabajo.',
       prespray_times: 'Veces de purga',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'Rotativa',
       scale: 'Escala',
       skip_prespray: 'Omitir purgado',

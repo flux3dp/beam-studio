@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'Läpivienti',
       pass_through_height_desc: 'Syötä objektin pituus työalueen laajentamiseksi.',
       prespray_times: 'Puhdistuskerrat',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'Pyörivä',
       scale: 'Mittakaava',
       skip_prespray: 'Ohita puhdistus',

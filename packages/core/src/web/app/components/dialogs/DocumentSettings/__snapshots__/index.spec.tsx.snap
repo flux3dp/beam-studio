@@ -167,7 +167,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                           class="title"
                           for="dpi-select"
                         >
-                          Resolution
+                          Resolution for all layers
                         </label>
                         <div
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
@@ -667,7 +667,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           class="title"
                           for="dpi-select"
                         >
-                          Resolution
+                          Resolution for all layers
                         </label>
                         <div
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
@@ -1763,7 +1763,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                           class="title"
                           for="dpi-select"
                         >
-                          Resolution
+                          Resolution for all layers
                         </label>
                         <div
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
@@ -2519,7 +2519,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                           class="title"
                           for="dpi-select"
                         >
-                          Resolution
+                          Resolution for all layers
                         </label>
                         <div
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
@@ -3352,7 +3352,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                           class="title"
                           for="dpi-select"
                         >
-                          Resolution
+                          Resolution for all layers
                         </label>
                         <div
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
@@ -4361,7 +4361,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                           class="title"
                           for="dpi-select"
                         >
-                          Resolution
+                          Resolution for all layers
                         </label>
                         <div
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"

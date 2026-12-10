@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'Laluan terus',
       pass_through_height_desc: 'Masukkan panjang objek untuk melanjutkan kawasan kerja.',
       prespray_times: 'Bilangan pembersihan',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'Rotari',
       scale: 'Skala',
       skip_prespray: 'Langkau pembersihan awal',

@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'Gjennomgang',
       pass_through_height_desc: 'Skriv inn lengden på objektet for å utvide arbeidsområdet.',
       prespray_times: 'Antall rensinger',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'Roterende',
       scale: 'Skala',
       skip_prespray: 'Hopp over rensing',

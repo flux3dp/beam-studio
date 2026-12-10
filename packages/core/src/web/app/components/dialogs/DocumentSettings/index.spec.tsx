@@ -287,6 +287,12 @@ describe('test DocumentSettings', () => {
     expect(mockUnmount).toHaveBeenCalledTimes(1);
   });
 
+  it('labels the resolution select as applying to all layers', () => {
+    const { getByLabelText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+    expect(getByLabelText('Resolution for all layers')).toHaveAttribute('id', 'dpi-select');
+  });
+
   describe('translated scale label', () => {
     const tDocument = i18n.lang.beambox.document_panel;
     const originalScale = tDocument.scale;

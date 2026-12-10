@@ -656,7 +656,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
             )}
             <div className={styles.row}>
               <label className={styles.title} htmlFor="dpi-select">
-                {tResolution.title}
+                {tDocument.resolution_all_layers}
               </label>
               <Select
                 className={styles.control}

@@ -246,6 +246,7 @@ const lang: ILang = {
       pass_through: 'Διέλευση',
       pass_through_height_desc: 'Εισαγάγετε το μήκος του αντικειμένου για να επεκτείνετε την περιοχή εργασίας.',
       prespray_times: 'Φορές καθαρισμού',
+      resolution_all_layers: 'Resolution for all layers',
       rotary_mode: 'Περιστροφική λειτουργία',
       scale: 'Skala',
       skip_prespray: 'Παράλειψη καθαρισμού',
