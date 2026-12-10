@@ -439,6 +439,9 @@ export interface ILang {
         check_thumbnail_warning: string;
         error_when_parsing_text: string;
         font_substitute_pop: string;
+        font_substitute_pop_with_chars: string;
+        missing_chars_inline: string;
+        missing_chars_more: string;
         retry: string;
         use_current_font: string;
       };
@@ -975,10 +978,13 @@ export interface ILang {
           fill_desc: string;
           font_family: string;
           font_size: string;
+          font_size_hint: string;
           font_style: string;
           layer_count: string;
           letter_spacing: string;
+          letter_spacing_value: string;
           line_spacing: string;
+          line_spacing_value: string;
           number: string;
           offset: string;
           path_infill: string;
@@ -1765,6 +1771,9 @@ export interface ILang {
     no_results_message: string;
     no_selection: string;
     offline_message: string;
+    preview_fallback_hint: string;
+    preview_text: string;
+    preview_text_placeholder: string;
     search_placeholder: string;
     search_unavailable_offline: string;
     selected_prefix: string;

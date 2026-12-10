@@ -1,5 +1,7 @@
 import React, { memo, useEffect, useState } from 'react';
 
+import { sprintf } from 'sprintf-js';
+
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
 import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -58,15 +60,19 @@ const LetterSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactN
     onSizeChange?.();
   };
 
+  const formatValueText = (displayValue: number | string): string => sprintf(t.letter_spacing_value, displayValue);
+
   if (isMobile) {
     return (
       <ObjectPanelItem.Number
         hasMultiValue={state.hasMultiValue}
         id="letter_spacing"
         label={t.letter_spacing}
+        suffix="em"
         unit="em"
         updateValue={handleChange}
         value={state.value}
+        valueText={formatValueText}
       />
     );
   }
@@ -78,12 +84,16 @@ const LetterSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactN
       </div>
       <OptionsInput
         aria-label={t.letter_spacing}
+        aria-valuetext={state.hasMultiValue ? undefined : formatValueText(Math.round(state.value * 100) / 100)}
+        className={styles.letterSpacingInput}
         displayMultiValue={state.hasMultiValue}
         id="letter_spacing"
         onChange={handleChange}
         precision={2}
         step={0.05}
+        unit="em"
         value={state.value}
+        width={56}
       />
     </div>
   );

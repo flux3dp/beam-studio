@@ -53,11 +53,11 @@ describe('text tools', () => {
     drawText1();
     drawText2();
     cy.get('#svg_1').click();
-    cy.get('input#font_size').should('have.value', '200').clear().type('100').blur();
+    cy.get('input#font_size').should('have.value', '20').clear().type('10').blur();
     cy.get('#svg_1').should('have.attr', 'font-size').and('eq', '100');
 
     cy.get('#svg_2').click();
-    cy.get('input#font_size').should('have.value', '200').clear().type('50').blur();
+    cy.get('input#font_size').should('have.value', '20').clear().type('5').blur();
     cy.get('#svg_2').should('have.attr', 'font-size').and('eq', '50');
   });
 

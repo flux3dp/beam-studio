@@ -56,14 +56,14 @@ describe('verify undo/redo behaviors', () => {
 
   it('text with size', () => {
     drawText();
-    cy.get('#font_size').should('have.value', '200');
-    cy.get('#font_size').clear().type('400').blur();
+    cy.get('#font_size').should('have.value', '20');
+    cy.get('#font_size').clear().type('40').blur();
     undoBtn().click();
     cy.get('#svg_1').click({ force: true });
-    cy.get('#font_size').should('have.value', '200');
+    cy.get('#font_size').should('have.value', '20');
     redoBtn().click();
     cy.get('#svg_1').click({ force: true });
-    cy.get('#font_size').should('have.value', '400');
+    cy.get('#font_size').should('have.value', '40');
   });
 
   it('text with letter spacing', () => {

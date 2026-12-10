@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { RefSelectProps } from 'antd';
 import { Button, ConfigProvider, Switch } from 'antd';
 import classNames from 'classnames';
 
@@ -60,6 +61,7 @@ import TextContentBlock from './components/TextContentBlock';
 import VerticalAlignBlock from './components/VerticalAlignBlock';
 import { useFontHandlers } from './hooks/useFontHandlers';
 import styles from './index.module.scss';
+import { getGoogleFontsPreviewText } from './utils/getGoogleFontsPreviewText';
 
 const eventEmitter = eventEmitterFactory.createEventEmitter('font');
 
@@ -109,6 +111,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
   const lang = useI18n();
   const langOptionPanel = lang.beambox.right_panel.object_panel.option_panel;
   const isMobile = useIsMobile();
+  const fontFamilySelectRef = useRef<RefSelectProps>(null);
   const fontHistory = useStorageStore((state) => state['font-history']);
   const [fontFamilies, setFontFamilies] = useState<string[]>(() => FontFuncs.requestAvailableFontFamilies());
   const [configs, setConfigs] = useState(defaultTextConfigs);
@@ -338,7 +341,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
 
   const handleFontFamilyChange = async (newFamily: string, option: FontOption) => {
     if (newFamily === 'more-google-fonts') {
-      dialogCaller.showGoogleFontsPanel(handleGoogleFontSelect);
+      openGoogleFontsPanel();
 
       return;
     }
@@ -450,6 +453,12 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
     return <TextContentBlock onSourceChange={onSourceChange} textElement={textElements[0]} />;
   };
 
+  const openGoogleFontsPanel = (): void => {
+    dialogCaller.showGoogleFontsPanel(handleGoogleFontSelect, getGoogleFontsPreviewText(textElements), () =>
+      fontFamilySelectRef.current?.focus(),
+    );
+  };
+
   const renderFontFamilyBlock = (): ReactNode => {
     const options = getFontFamilyOptions(fontFamilies);
 
@@ -467,7 +476,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
                   { type: 'divider' },
                   ...options,
                 ]
-              : [...options, { type: 'divider' }]
+              : options
           }
           selected={
             fontFamily.hasMultiValue ? { label: '-', value: '' } : { label: fontFamily.value, value: fontFamily.value }
@@ -488,7 +497,16 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
             <div className={styles['google-fonts-separator']}>
               <div
                 className={styles['google-fonts-button']}
-                onClick={() => dialogCaller.showGoogleFontsPanel(handleGoogleFontSelect)}
+                onClick={openGoogleFontsPanel}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openGoogleFontsPanel();
+                  }
+                }}
+                role="button"
+                tabIndex={0}
               >
                 {lang.google_font_panel.more_google_fonts}
               </div>
@@ -498,13 +516,18 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
         filterOption={fontFamilySelectFilterOption}
         onChange={(value, option) => handleFontFamilyChange(value, option as FontOption)}
         onKeyDown={(e) => e.stopPropagation()}
-        options={[
-          { label: langOptionPanel.recently_used, options: historyFontFamilies, title: 'history' },
-          { label: null, options, title: 'normal' },
-        ]}
+        options={
+          historyFontFamilies.length > 0
+            ? [
+                { label: langOptionPanel.recently_used, options: historyFontFamilies, title: 'history' },
+                { label: null, options, title: 'normal' },
+              ]
+            : options
+        }
         placement="bottomRight"
         popupClassName={styles['font-family-dropdown']}
         popupMatchSelectWidth={false}
+        ref={fontFamilySelectRef}
         showSearch
         title={langOptionPanel.font_family}
         value={fontFamily.hasMultiValue ? '-' : fontFamily.value}

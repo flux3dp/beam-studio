@@ -466,7 +466,11 @@ export default {
       );
     }, true);
   },
-  showGoogleFontsPanel: (onFontSelect: (fontFamily: string) => void): void => {
+  showGoogleFontsPanel: (
+    onFontSelect: (fontFamily: string) => void,
+    initialPreviewText = '',
+    onClosed?: () => void,
+  ): void => {
     const id = 'google-fonts-panel';
 
     if (isIdExist(id)) {
@@ -476,10 +480,15 @@ export default {
     addDialogComponent(
       id,
       <GoogleFontsPanel
-        onClose={() => popDialogById(id)}
+        initialPreviewText={initialPreviewText}
+        onClose={() => {
+          popDialogById(id);
+          onClosed?.();
+        }}
         onFontSelect={(fontFamily: string) => {
           onFontSelect(fontFamily);
           popDialogById(id);
+          onClosed?.();
         }}
         visible={true}
       />,

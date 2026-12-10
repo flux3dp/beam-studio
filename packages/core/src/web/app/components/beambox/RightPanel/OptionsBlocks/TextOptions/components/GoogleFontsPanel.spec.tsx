@@ -26,9 +26,15 @@ jest.mock('@core/app/widgets/DraggableModal', () => {
 
 // Mock FontPreview
 jest.mock('./FontPreview', () => {
-  return function MockFontPreview({ font, isSelected, onClick }: any) {
+  return function MockFontPreview({ font, isSelected, onClick, previewText }: any) {
     return (
-      <div data-selected={isSelected} data-testid={`font-preview-${font.family}`} onClick={onClick} role="button">
+      <div
+        data-preview-text={previewText}
+        data-selected={isSelected}
+        data-testid={`font-preview-${font.family}`}
+        onClick={onClick}
+        role="button"
+      >
         {font.family}
       </div>
     );
@@ -121,6 +127,7 @@ jest.mock('antd', () => ({
       {props.children}
     </button>
   ),
+  Input: (props: any) => <input {...props} />,
   Select: ({ className, onChange, onClear, onSearch, options, placeholder, value, ...props }: any) => (
     <div className={className} data-testid="select" {...props}>
       <input
@@ -195,6 +202,73 @@ describe('GoogleFontsPanel', () => {
         variants: ['400', '700', '900'],
       },
     ];
+  });
+
+  describe('Preview Text', () => {
+    const getField = () => screen.getByLabelText('Preview text') as HTMLInputElement;
+
+    it('should start with the given preview text and pass it to every card', () => {
+      render(<GoogleFontsPanel {...defaultProps} initialPreviewText="Hello 雷射" />);
+
+      expect(getField().value).toBe('Hello 雷射');
+      expect(getField()).toHaveAttribute('placeholder', 'Leave empty to use sample text');
+      expect(screen.getByTestId('font-preview-Open Sans')).toHaveAttribute('data-preview-text', 'Hello 雷射');
+      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-preview-text', 'Hello 雷射');
+    });
+
+    it('should show the fallback hint only while custom text is entered', () => {
+      render(<GoogleFontsPanel {...defaultProps} />);
+
+      const hintText = "Characters a font doesn't support may appear in another font.";
+
+      expect(getField().value).toBe('');
+      expect(screen.queryByText(hintText)).toBeNull();
+      expect(getField()).not.toHaveAttribute('aria-describedby');
+
+      fireEvent.change(getField(), { target: { value: 'Abc' } });
+
+      const hint = screen.getByText(hintText);
+
+      expect(getField()).toHaveAttribute('aria-describedby', hint.id);
+      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-preview-text', 'Abc');
+
+      fireEvent.change(getField(), { target: { value: '  ' } });
+      expect(screen.queryByText(hintText)).toBeNull();
+    });
+
+    it('should clear the preview text without changing the filters or the selection', () => {
+      render(<GoogleFontsPanel {...defaultProps} initialPreviewText="Hello" />);
+
+      fireEvent.click(screen.getByTestId('font-preview-Roboto'));
+      fireEvent.change(getField(), { target: { value: '' } });
+
+      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-preview-text', '');
+      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-selected', 'true');
+      expect(screen.getByTestId('font-preview-Playfair Display')).toBeInTheDocument();
+    });
+
+    it('should keep key presses in the field', () => {
+      const onDocumentKeyDown = jest.fn();
+
+      document.addEventListener('keydown', onDocumentKeyDown);
+      render(<GoogleFontsPanel {...defaultProps} />);
+
+      fireEvent.keyDown(getField(), { code: 'Space', key: ' ' });
+      fireEvent.keyDown(getField(), { code: 'Enter', key: 'Enter' });
+
+      expect(onDocumentKeyDown).not.toHaveBeenCalled();
+      expect(screen.getByText('No font selected')).toBeInTheDocument();
+      document.removeEventListener('keydown', onDocumentKeyDown);
+    });
+
+    it('should stay editable while fonts are loading', () => {
+      mockUseGoogleFontData.isLoading = true;
+      render(<GoogleFontsPanel {...defaultProps} initialPreviewText="Hi" />);
+
+      expect(screen.getByTestId('spin')).toBeInTheDocument();
+      expect(getField()).not.toBeDisabled();
+      expect(getField().value).toBe('Hi');
+    });
   });
 
   describe('Basic Rendering', () => {

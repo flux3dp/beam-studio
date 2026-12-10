@@ -22,12 +22,14 @@ interface FontPreviewProps {
   font: CachedGoogleFontItem;
   isSelected: boolean;
   onClick: () => void;
+  /** Text typed in the panel's preview field; the sample sentence is used when blank */
+  previewText?: string;
   ref?: React.Ref<HTMLDivElement>;
 }
 
-const FontPreview = ({ font, isSelected, onClick, ref }: FontPreviewProps) => {
+const FontPreview = ({ font, isSelected, onClick, previewText: customText, ref }: FontPreviewProps) => {
   const { google_font_panel: t } = useI18n();
-  const previewText = getSampleText(font.family);
+  const previewText = customText?.trim() ? customText : getSampleText(font.family);
   const styleCount = font.variants?.length || 0;
   const styleCountText = sprintf(styleCount === 1 ? t.style_count_one : t.style_count_other, styleCount);
   const categoryText = t.categories[font.category as keyof typeof t.categories] ?? font.category ?? '';
@@ -61,7 +63,7 @@ const FontPreview = ({ font, isSelected, onClick, ref }: FontPreviewProps) => {
           className={styles.sampleText}
           style={{ '--preview-font-family': `'${font.family}', sans-serif` } as React.CSSProperties}
         >
-          {previewText}
+          <span className={styles.sampleTextContent}>{previewText}</span>
         </div>
       </div>
     </div>
