@@ -20,6 +20,13 @@ jest.mock('./useBoxgenWorkarea', () => () => ({
   workarea: { canvasHeight: 210, canvasWidth: 300, label: 'beamo', value: 'fbm1' },
 }));
 
+// what a key press does in a browser: InputNumber only keeps the text as typed between key down and key up
+const typeInto = (input: Element, value: number) => {
+  fireEvent.keyDown(input, { key: String(value).slice(-1) });
+  fireEvent.change(input, { target: { value } });
+  fireEvent.keyUp(input, { key: String(value).slice(-1) });
+};
+
 describe('test Controller', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -76,6 +83,32 @@ describe('test Controller', () => {
     // the note goes with the next edit
     fireEvent.change(width, { target: { value: 120 } });
     expect(queryByText('Set to the maximum, 300 mm.')).not.toBeInTheDocument();
+  });
+
+  test('keeps what is typed while a note is showing, so the next note matches the field', () => {
+    const { container, queryByText } = render(<Controller />);
+    const width = container.querySelector('input#width') as HTMLInputElement;
+
+    fireEvent.change(width, { target: { value: 500 } });
+    fireEvent.blur(width);
+    expect(queryByText('Set to the maximum, 300 mm.')).toBeInTheDocument();
+    expect(width.value).toBe('300.00');
+
+    // typing over the note must not put the committed 300.00 back in the field
+    typeInto(width, 0);
+    expect(width.value).toBe('0');
+    fireEvent.blur(width);
+    expect(queryByText('Set to the minimum, 1 mm.')).toBeInTheDocument();
+    expect(width.value).toBe('1.00');
+    expect(mockSetBoxData).toHaveBeenLastCalledWith(expect.objectContaining({ width: 1 }));
+
+    // and a value in range can be typed while a note shows
+    typeInto(width, 45);
+    expect(width.value).toBe('45');
+    fireEvent.blur(width);
+    expect(queryByText(/Set to the m/)).not.toBeInTheDocument();
+    expect(width.value).toBe('45.00');
+    expect(mockSetBoxData).toHaveBeenLastCalledWith(expect.objectContaining({ width: 45 }));
   });
 
   test('says nothing when the typed dimension is within range', () => {

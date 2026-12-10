@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Button, Divider, Form, InputNumber, Radio, Slider, Space, Switch, Tooltip } from 'antd';
+import type { InputNumberProps } from 'antd';
 import type { DefaultOptionType } from 'antd/es/select';
 import { round } from 'remeda';
 import { sprintf } from 'sprintf-js';
@@ -46,6 +47,14 @@ const LengthInputItem = ({
   // the number last typed, in mm: InputNumber pulls an out-of-range value back into range on blur without a word
   const typed = useRef<null | number>(null);
   const [notice, setNotice] = useState<string | undefined>(undefined);
+  // Both keep their identity between renders: InputNumber puts the committed value back in the field
+  // whenever it is handed a new formatter, which wiped what was being typed as soon as a render came
+  // in the middle of it (the note below clearing, or the first digit reaching the store)
+  const formatter = useCallback<NonNullable<InputNumberProps<number>['formatter']>>(
+    (value, { input, userTyping }) => (userTyping ? input : (Number(value) / unitRatio).toFixed(decimal)),
+    [decimal, unitRatio],
+  );
+  const parser = useCallback((text?: string) => Number(text) * unitRatio, [unitRatio]);
 
   const explainClamp = () => {
     const value = typed.current;
@@ -54,7 +63,9 @@ const LengthInputItem = ({
 
     if (value === null || Number.isNaN(value)) return;
 
-    const format = (limit: number) => formatBound(limit, { decimal, isInch: unit === 'inch', unit });
+    // the note sits under one of three narrow fields: the number and its unit stay on one line
+    const format = (limit: number) =>
+      formatBound(limit, { decimal, isInch: unit === 'inch', unit }).replace(' ', '\u00A0');
 
     if (max !== undefined && value > max) {
       setNotice(sprintf(tUnitInput.adjusted_to_maximum, { value: format(max) }));
@@ -65,10 +76,10 @@ const LengthInputItem = ({
 
   return (
     <Form.Item help={notice} hidden={hidden} label={label} name={name} validateStatus={notice ? 'warning' : undefined}>
-      <InputNumber
+      <InputNumber<number>
         addonAfter={unit}
         className={styles['number-input']}
-        formatter={(v, { input, userTyping }) => (userTyping ? input : ((v as number) / unitRatio).toFixed(decimal))}
+        formatter={formatter}
         max={max}
         min={min}
         onBlur={explainClamp}
@@ -77,7 +88,7 @@ const LengthInputItem = ({
           typed.current = text.trim() === '' ? null : Number(text) * unitRatio;
         }}
         onPressEnter={explainClamp}
-        parser={(v) => Number(v) * unitRatio}
+        parser={parser}
         step={step * unitRatio}
         type="number"
       />
