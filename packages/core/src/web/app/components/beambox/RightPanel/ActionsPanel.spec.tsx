@@ -370,6 +370,84 @@ describe('should render correctly', () => {
     expect(container.querySelector('button#array')).toBeEnabled();
   });
 
+  describe('button descriptions', () => {
+    const hover = async (button: Element) => {
+      await act(async () => {
+        fireEvent.mouseEnter(button.parentElement as Element);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+    };
+
+    test('an enabled Offset button explains what it does instead of repeating its label', async () => {
+      document.body.innerHTML = '<path id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const offset = container.querySelector('button#offset') as Element;
+
+      expect(offset).not.toHaveAttribute('title');
+      await hover(offset);
+      expect(await findByText(tActionPanel.offset_desc)).toBeInTheDocument();
+    });
+
+    test('a disabled Offset button does not show the description', async () => {
+      document.body.innerHTML = '<rect id="svg_1" data-stl="1" />';
+
+      const { container, queryByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} is3d typeOverride="path" />,
+      );
+
+      await hover(container.querySelector('button#offset') as Element);
+      expect(queryByText(tActionPanel.offset_desc)).not.toBeInTheDocument();
+    });
+
+    test.each([
+      ['tab', 'tab_desc'],
+      ['auto-fit', 'auto_fit_desc'],
+      ['smart-nest', 'smart_nest_desc'],
+    ] as const)('an enabled %s button shows its description', async (id, key) => {
+      document.body.innerHTML = '<path id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector(`button#${id}`) as Element;
+
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute('title');
+      await hover(button);
+      expect(await findByText(tActionPanel[key])).toBeInTheDocument();
+    });
+
+    test('a Tabs button disabled by infill still explains why instead of describing itself', async () => {
+      document.body.innerHTML = '<path id="svg_1" fill="#000000" />';
+
+      const { container, findByText, queryByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const tabButton = container.querySelector('button#tab') as Element;
+
+      expect(tabButton).toBeDisabled();
+      await hover(tabButton);
+      expect(await findByText(tActionPanel.disabled_by_infilled)).toBeInTheDocument();
+      expect(queryByText(tActionPanel.tab_desc)).not.toBeInTheDocument();
+    });
+
+    test('buttons without a description keep their label as title and their disabled tooltip', async () => {
+      document.body.innerHTML = '<path id="svg_1" data-np="1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const editPath = container.querySelector('button#edit_path') as Element;
+
+      expect(editPath).toHaveAttribute('title', tActionPanel.edit_path);
+      await hover(editPath);
+      expect(await findByText(tActionPanel.disabled_by_noun_project)).toBeInTheDocument();
+    });
+  });
+
   test('keeps pixel-only photo actions available in 3D', () => {
     document.body.innerHTML = '<image id="svg_1" data-stl-photo="1" />';
 

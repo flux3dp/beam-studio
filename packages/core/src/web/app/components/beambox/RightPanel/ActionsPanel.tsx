@@ -65,6 +65,8 @@ interface Props {
 
 interface ButtonOpts {
   autoClose?: boolean;
+  /** Shown as a tooltip on desktop while the button is enabled; replaces the native title */
+  description?: string;
   isDisabled?: boolean;
   isFullLine?: boolean;
   mobileLabel?: string;
@@ -82,6 +84,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
   const forceUpdate = useForceUpdate();
   const tab = i18n.tab_panel.title;
   const lang = i18n.beambox.right_panel.object_panel.actions_panel;
+  const sectionTitle = i18n.beambox.right_panel.object_panel.section_title;
   const replaceImage = async (): Promise<void> => {
     setTimeout(() => ObjectPanelController.updateActiveKey(null), 300);
 
@@ -105,7 +108,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       onClick: () => void,
       icon: React.JSX.Element,
       mobileIcon: React.JSX.Element,
-      { autoClose, isDisabled, isFullLine, mobileLabel, supportedIn3D = false, tooltipIfDisabled }: ButtonOpts = {},
+      {
+        autoClose,
+        description,
+        isDisabled,
+        isFullLine,
+        mobileLabel,
+        supportedIn3D = false,
+        tooltipIfDisabled,
+      }: ButtonOpts = {},
     ): React.JSX.Element => {
       const disabled = isDisabled || (is3d && !supportedIn3D);
 
@@ -120,7 +131,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           onClick={onClick}
         />
       ) : (
-        <Tooltip key={label} title={disabled ? tooltipIfDisabled : undefined}>
+        <Tooltip key={label} title={disabled ? tooltipIfDisabled : description}>
           <div className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}>
             <Button
               block
@@ -129,7 +140,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
               icon={icon}
               id={id}
               onClick={onClick}
-              title={label}
+              title={description ? undefined : label}
             >
               <span className={styles.label}>{label}</span>
             </Button>
@@ -147,7 +158,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       () => autoFit(elem as SVGElement),
       <ActionPanelIcons.AutoFit />,
       <ActionPanelIcons.AutoFit />,
-      { autoClose: false, isFullLine: true, ...opts },
+      { autoClose: false, description: lang.auto_fit_desc, isFullLine: true, ...opts },
     );
 
   const renderArrayButton = (opts: ButtonOpts = {}): React.JSX.Element =>
@@ -160,6 +171,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
   const renderOffsetButton = (opts: ButtonOpts = {}): React.JSX.Element =>
     renderButtons('offset', lang.offset, showOffsetModal, <ActionPanelIcons.Offset />, <ActionPanelIcons.Offset />, {
       autoClose: false,
+      description: lang.offset_desc,
       ...opts,
     });
 
@@ -190,7 +202,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       () => Dialog.showSvgNestButtons(),
       <ActionPanelIcons.SmartNest />,
       <ActionPanelIcons.SmartNest />,
-      { isFullLine: true, ...opts },
+      { description: lang.smart_nest_desc, isFullLine: true, ...opts },
     );
 
   const renderTabButton = (opts: ButtonOpts = {}): React.JSX.Element => {
@@ -236,6 +248,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       <ActionPanelIcons.Tab />,
       <ActionPanelIcons.Tab />,
       {
+        description: lang.tab_desc,
         isDisabled: isFilled || isVariableText,
         isFullLine: true,
         ...opts,
@@ -381,15 +394,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           content.invert,
           content.grading,
         ],
-        title: 'ACTIONS',
+        title: sectionTitle.actions,
       },
       {
         buttons: [content.trace, content.potrace],
-        title: 'CONVERSIONS',
+        title: sectionTitle.conversions,
       },
       {
         buttons: [content.stampMakerPanel, content['bg-removal'], content.upscale, content.trapezoid],
-        title: 'OPTIMIZATIONS',
+        title: sectionTitle.optimizations,
       },
     ];
   };
@@ -418,14 +431,14 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             },
           ),
         ],
-        title: 'ACTIONS',
+        title: sectionTitle.actions,
       },
       {
         buttons: [
           renderConvertToPathButton({ isDisabled: isVariableText, isFullLine: false, tooltipIfDisabled }),
           renderConvertToImageButton({ isDisabled: isVariableText, isFullLine: false, tooltipIfDisabled }),
         ],
-        title: 'CONVERSIONS',
+        title: sectionTitle.conversions,
       },
       {
         buttons: [
@@ -433,7 +446,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           renderAutoFitButton({ isFullLine: false }),
           renderTabButton({ isFullLine: false }),
         ],
-        title: 'OPTIMIZATIONS',
+        title: sectionTitle.optimizations,
       },
     ];
   };
@@ -464,15 +477,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         ),
         renderArrayButton({ isFullLine: true }),
       ],
-      title: 'ACTIONS',
+      title: sectionTitle.actions,
     },
     {
       buttons: [renderConvertToPathButton({ isFullLine: false }), renderConvertToImageButton({ isFullLine: false })],
-      title: 'CONVERSIONS',
+      title: sectionTitle.conversions,
     },
     {
       buttons: [renderSmartNestButton(), renderAutoFitButton()],
-      title: 'OPTIMIZATIONS',
+      title: sectionTitle.optimizations,
     },
   ];
 
@@ -500,11 +513,11 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           <ActionPanelIcons.DecomposeMobile />,
         ),
       ],
-      title: 'ACTIONS',
+      title: sectionTitle.actions,
     },
     {
       buttons: [renderConvertToImageButton()],
-      title: 'CONVERSIONS',
+      title: sectionTitle.conversions,
     },
     {
       buttons: [
@@ -520,18 +533,18 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         renderAutoFitButton({ isFullLine: false }),
         renderTabButton({ isFullLine: false }),
       ],
-      title: 'OPTIMIZATIONS',
+      title: sectionTitle.optimizations,
     },
   ];
 
   const renderCommonSvgActions = (): Section[] => [
     {
       buttons: [renderOffsetButton(), renderArrayButton()],
-      title: 'ACTIONS',
+      title: sectionTitle.actions,
     },
     {
       buttons: [renderConvertToPathButton({ isFullLine: false }), renderConvertToImageButton({ isFullLine: false })],
-      title: 'CONVERSIONS',
+      title: sectionTitle.conversions,
     },
     {
       buttons: [
@@ -539,7 +552,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         renderAutoFitButton({ isFullLine: false }),
         renderTabButton({ isFullLine: false }),
       ],
-      title: 'OPTIMIZATIONS',
+      title: sectionTitle.optimizations,
     },
   ];
 
@@ -561,11 +574,11 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             { isDisabled: isVariableText, isFullLine: true, tooltipIfDisabled },
           ),
         ],
-        title: 'ACTIONS',
+        title: sectionTitle.actions,
       },
       {
         buttons: [renderConvertToImageButton({ isDisabled: isVariableText, tooltipIfDisabled })],
-        title: 'CONVERSIONS',
+        title: sectionTitle.conversions,
       },
       {
         buttons: [
@@ -573,7 +586,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           renderAutoFitButton({ isFullLine: false }),
           renderTabButton({ isFullLine: false }),
         ],
-        title: 'OPTIMIZATIONS',
+        title: sectionTitle.optimizations,
       },
     ];
   };
@@ -581,15 +594,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
   const renderGroupActions = (): Section[] => [
     {
       buttons: [renderOffsetButton(), renderArrayButton()],
-      title: 'ACTIONS',
+      title: sectionTitle.actions,
     },
     {
       buttons: [renderConvertToImageButton()],
-      title: 'CONVERSIONS',
+      title: sectionTitle.conversions,
     },
     {
       buttons: [renderSmartNestButton(), renderAutoFitButton()],
-      title: 'OPTIMIZATIONS',
+      title: sectionTitle.optimizations,
     },
   ];
 
@@ -722,9 +735,12 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
     }
 
     return [
-      { buttons: actionButtons, title: 'ACTIONS' },
-      { buttons: conversionButtons, title: 'CONVERSIONS' },
-      { buttons: [...optimizationButtons, renderSmartNestButton(), renderAutoFitButton()], title: 'OPTIMIZATIONS' },
+      { buttons: actionButtons, title: sectionTitle.actions },
+      { buttons: conversionButtons, title: sectionTitle.conversions },
+      {
+        buttons: [...optimizationButtons, renderSmartNestButton(), renderAutoFitButton()],
+        title: sectionTitle.optimizations,
+      },
     ];
   };
 

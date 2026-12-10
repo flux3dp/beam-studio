@@ -129,6 +129,8 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
         </div>
       </div>
       <button
+        aria-label="Vertical text"
+        aria-pressed="false"
         class="vertical-text"
         icon="[object Object]"
         id="vertical-text"
@@ -279,6 +281,8 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
         </div>
       </div>
       <button
+        aria-label="Vertical text"
+        aria-pressed="false"
         class="vertical-text"
         icon="[object Object]"
         id="vertical-text"

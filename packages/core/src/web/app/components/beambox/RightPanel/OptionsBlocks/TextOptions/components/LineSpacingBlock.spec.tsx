@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import i18n from '@core/helpers/i18n';
 
 const mockGetLineSpacing = jest.fn();
 const mockSetLineSpacing = jest.fn();
@@ -25,10 +26,10 @@ jest.mock('@core/app/components/beambox/RightPanel/ObjectPanelItem', () => ({
   ),
 }));
 
-jest.mock('../../OptionsInput', () => ({ displayMultiValue, id, onChange, value }: any) => (
+jest.mock('../../OptionsInput', () => ({ 'aria-label': ariaLabel, displayMultiValue, id, onChange, value }: any) => (
   <div data-testid="desktop-input-wrapper">
     mock-options-input id:{id} value:{value} multi:{String(displayMultiValue)}
-    <input data-testid="desktop-input" onChange={(e) => onChange(+e.target.value)} />
+    <input aria-label={ariaLabel} data-testid="desktop-input" onChange={(e) => onChange(+e.target.value)} />
   </div>
 ));
 
@@ -49,6 +50,14 @@ describe('LineSpacingBlock', () => {
 
     expect(wrapper.textContent).toContain('value:1');
     expect(wrapper.textContent).toContain('multi:false');
+  });
+
+  test('should name the desktop input after its field', () => {
+    const { getByLabelText } = render(<LineSpacingBlock textElements={[mockTextElement]} />);
+
+    expect(getByLabelText(i18n.lang.beambox.right_panel.object_panel.option_panel.line_spacing)).toBe(
+      document.querySelector('[data-testid="desktop-input"]'),
+    );
   });
 
   test('should render mobile ObjectPanelItem.Number when isMobile', () => {

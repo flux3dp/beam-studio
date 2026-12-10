@@ -12,6 +12,7 @@ import { isAllSingleLineFont, isSingleLineFont } from '@core/helpers/fonts/singl
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
+import useI18n from '@core/helpers/useI18n';
 import { isVariableTextSupported } from '@core/helpers/variableText';
 
 import ColorPanel from './ColorPanel';
@@ -38,6 +39,7 @@ interface Props {
 
 function OptionsPanel({ elem }: Props): React.JSX.Element {
   const isMobile = useIsMobile();
+  const sectionTitle = useI18n().beambox.right_panel.object_panel.section_title;
   const stlObjectKind = useStlStore((state) => (elem ? state.objects[elem.id]?.kind : undefined));
   const workarea = useWorkarea();
   const supportVariableBlock = useMemo(isVariableTextSupported, [workarea]);
@@ -178,7 +180,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
     <>
       {contents.filter(Boolean).length ? (
         <div className={styles.panel}>
-          <div className={styles.title}>OPTIONS</div>
+          <div className={styles.title}>{sectionTitle.options}</div>
           {contents}
         </div>
       ) : null}

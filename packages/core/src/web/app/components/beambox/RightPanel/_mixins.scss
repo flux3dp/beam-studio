@@ -28,7 +28,7 @@
 }
 
 @mixin title() {
-  color: #acacac;
+  color: variables.$tertiary-gray;
   font-size: 9px;
   font-weight: 400;
   letter-spacing: 1.8px;
