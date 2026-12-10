@@ -3600,15 +3600,15 @@ export interface ILang {
     values: Record<'mixed' | EngraveDpiOption, string>;
   };
   rotary_settings: {
+    chuck: string;
     circumference: string;
     enable_rotary_hint: string;
     extend_workarea: string;
     measurement_type_hint: string;
     mirror: string;
-    // roller: string;
-    // chuck: string;
     object_diameter: string;
     overlap_size: string;
+    roller: string;
     rotary_scale: string;
     split_setting: string;
     split_setting_url: string;

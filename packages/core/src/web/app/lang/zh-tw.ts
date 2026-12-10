@@ -3707,6 +3707,7 @@ const lang: ILang = {
     },
   },
   rotary_settings: {
+    chuck: '夾爪式',
     circumference: '圓周',
     enable_rotary_hint: '開啟旋轉軸後即可編輯這些設定。',
     extend_workarea: '擴展工作範圍',
@@ -3714,6 +3715,7 @@ const lang: ILang = {
     mirror: '鏡像',
     object_diameter: '物件直徑',
     overlap_size: '重疊大小',
+    roller: '滾輪式',
     rotary_scale: '旋轉倍率',
     split_setting: '分割設定',
     split_setting_url: 'https://support.flux3dp.com/hc/zh-tw/articles/12276094010767',

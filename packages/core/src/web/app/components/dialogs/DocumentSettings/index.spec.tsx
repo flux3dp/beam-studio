@@ -504,6 +504,34 @@ describe('test DocumentSettings', () => {
     });
   });
 
+  describe('translated rotary type names', () => {
+    const tRotary = i18n.lang.rotary_settings;
+    const original = { chuck: tRotary.chuck, roller: tRotary.roller };
+
+    beforeEach(() => {
+      Object.assign(tRotary, { chuck: '夾爪式', roller: '滾輪式' });
+    });
+
+    afterEach(() => {
+      Object.assign(tRotary, original);
+    });
+
+    it('names the two rotary types from the language file', () => {
+      const { baseElement, getByText, queryByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect'));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Ador 430 × 300 mm"]'));
+      fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
+
+      expect(getByText('滾輪式')).toBeInTheDocument();
+      expect(queryByText('Roller')).not.toBeInTheDocument();
+      expect(queryByText('Chuck')).not.toBeInTheDocument();
+
+      fireEvent.click(getByText('夾爪式'));
+      expect(baseElement.querySelector('.desc').textContent).toContain('Object Diameter');
+    });
+  });
+
   describe('add-on summary lines', () => {
     it('names the chuck object diameter and makes the gear a Rotary Setup button', () => {
       const { baseElement, getByRole, getByText } = render(<DocumentSettings unmount={mockUnmount} />);

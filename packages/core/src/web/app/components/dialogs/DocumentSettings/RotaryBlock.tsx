@@ -110,8 +110,8 @@ const RotaryBlock = memo(
                   id="rotaryModeSelect"
                   onChange={(val) => setRotaryType(val as RotaryType)}
                   options={[
-                    { label: 'Roller', value: RotaryType.Roller },
-                    { label: 'Chuck', value: RotaryType.Chuck },
+                    { label: tRotarySettings.roller, value: RotaryType.Roller },
+                    { label: tRotarySettings.chuck, value: RotaryType.Chuck },
                   ]}
                   value={rotaryType}
                 />
