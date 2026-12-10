@@ -50,7 +50,7 @@ const enterPathPreview = () => {
 /** Read the side-panel "Current Position" as `[x, y]` mm (NaN-safe). */
 const readCurrentPosition = (): Cypress.Chainable<[number, number]> =>
   cy.get('#path-preview-side-panel').then(($p) => {
-    const m = $p.text().match(/Current Position(-?[0-9]+), (-?[0-9]+) mm/);
+    const m = $p.text().match(/Current Position(-?[0-9]+), (-?[0-9]+)\s+mm/);
 
     expect(m, 'current position matches "x, y mm"').to.not.be.null;
 
@@ -91,7 +91,7 @@ describe('path preview (FLUXGhost)', () => {
     return;
   }
 
-  it('Start Here: control is present, timeline seeking updates position, and play toggles it', () => {
+  it('Send to Machine: control is present, timeline seeking updates position, and play toggles it', () => {
     wireBackendAndLand();
     // A vector scene so FLUXGhost produces a non-trivial toolpath.
     drawRectAt(100, 100, 340, 280);
@@ -100,12 +100,14 @@ describe('path preview (FLUXGhost)', () => {
 
     // In the web build Swiftray is never available (helpers/api/swiftray-client checkSwiftray
     // returns `!isWeb() && ...`), so getConvertEngine().useSwiftray is always false and the
-    // Start Here button is always rendered. (The "Path Calculation Acceleration" preference that
+    // Send to Machine button is always rendered. (The "Path Calculation Acceleration" preference that
     // would hide it lives behind a Swiftray-only toggle and is unreachable here — see the spec
-    // report note.) Assert the button exists and starts enabled (playState === STOP).
-    cy.get('#path-preview-side-panel').contains('button', 'Start Here').as('startHere');
+    // report note.) The preview opens at the end of the timeline, where there is nothing left to
+    // send, so the button starts disabled with the end hint under it.
+    cy.get('#path-preview-side-panel').contains('button', 'Send to Machine').as('startHere');
     cy.get('@startHere').should('exist');
-    cy.get('@startHere').should('not.be.disabled');
+    cy.get('@startHere').should('be.disabled');
+    cy.get('#path-preview-send-hint').should('contain', 'Move the timeline to an earlier point');
 
     // Freshly entered, the position cursor sits at the origin placeholder.
     readCurrentPosition().then(([x0, y0]) => {
@@ -119,9 +121,10 @@ describe('path preview (FLUXGhost)', () => {
     readCurrentPosition().then(([x, y]) => {
       expect(Math.abs(x) + Math.abs(y), 'position moved off origin after seeking').to.be.greaterThan(0);
     });
+    cy.get('@startHere').should('not.be.disabled');
+    cy.get('#path-preview-send-hint').should('contain', 'onward');
 
-    // Start Here stays enabled while stopped/paused and is disabled only while playing
-    // (isStartHereEnabled = playState !== PLAY). Play, assert disabled, then stop, assert enabled.
+    // Disabled while playing; Stop returns to the start, where the whole job can be sent.
     cy.get('#path-preview-panel img[title="Play"]').click();
     cy.get('#path-preview-panel img[title="Pause"]', { timeout: 10000 }).should('exist');
     cy.get('@startHere').should('be.disabled');
@@ -129,6 +132,7 @@ describe('path preview (FLUXGhost)', () => {
     cy.get('#path-preview-panel img[title="Stop"]').click();
     cy.get('#path-preview-panel img[title="Play"]', { timeout: 10000 }).should('exist');
     cy.get('@startHere').should('not.be.disabled');
+    cy.get('#path-preview-send-hint').should('contain', 'The whole job');
   });
 
   it('estimated time: path-preview side panel matches the canvas bottom-right estimate', () => {

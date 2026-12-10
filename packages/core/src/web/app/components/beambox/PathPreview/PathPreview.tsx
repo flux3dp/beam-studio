@@ -43,13 +43,19 @@ import {
 import VersionChecker from '@core/helpers/version-checker';
 import dialog from '@core/implementations/dialog';
 
-import formatPreviewDuration from './formatPreviewDuration';
+import { clampCameraCenter, getPreviewBed } from './cameraBounds';
+import formatPreviewDuration, { formatPreviewClock, splitPreviewDuration } from './formatPreviewDuration';
 import { parseFcode } from './parseFcode';
+import { getPathLegendContent } from './pathLegend';
+import type { PathLegendContent } from './pathLegend';
 import styles from './PathPreview.module.scss';
+import { getSpeedValueText } from './playbackSpeed';
 import PlayControls from './PlayControls';
 import { PlayState } from './playState';
 import Pointable from './Pointable';
 import ProgressBar from './ProgressBar';
+import { getSendState, isSendEnabled } from './sendState';
+import type { SendState } from './sendState';
 import SidePanel from './SidePanel';
 import { sliceFcode } from './sliceFcode';
 import type { FcodeTask } from './sliceFcode';
@@ -574,6 +580,8 @@ interface State {
   height: number; // height of canvas
   isInverting: boolean;
   playState: PlayState;
+  /** Set while "Send to Machine…" runs: what is being sent, for the hint under the button. */
+  sending: null | { as: 'from' | 'whole'; elapsed: string };
   speedLevel: number;
   width: number; // width of canvas
   workspace: {
@@ -610,6 +618,10 @@ class PathPreview extends React.Component<Props, State> {
   private fcodeTask: FcodeTask | null = null;
   // Set once a task has been parsed; until then the side panel shows placeholders instead of NaN.
   private isTaskLoaded: boolean = false;
+  // Synchronous guard against a second activation while a send is in progress.
+  private isSending: boolean = false;
+  // Which path legend entries the parsed task needs (laser on / printing).
+  private legendContent: PathLegendContent = { hasLaser: false, hasPrint: false };
   private fastGradientGcodeString?: string;
   private isUpdating: boolean = false;
   private spaceKey: boolean = false;
@@ -662,6 +674,7 @@ class PathPreview extends React.Component<Props, State> {
       height: Math.max(dimensions.height, window.innerHeight - layoutConstants.topBarHeight - TOOLS_PANEL_HEIGHT),
       isInverting: false,
       playState: PlayState.STOP,
+      sending: null,
       speedLevel: 1,
       width: window.innerWidth - layoutConstants.sidePanelsWidth,
       workspace: defaultWorkspace,
@@ -685,9 +698,10 @@ class PathPreview extends React.Component<Props, State> {
   }
 
   shouldComponentUpdate(nextProps: Props, nextState: State): boolean {
-    const { camera, height, isInverting, playState, speedLevel, width, workspace } = this.state;
+    const { camera, height, isInverting, playState, sending, speedLevel, width, workspace } = this.state;
 
     return (
+      nextState.sending !== sending ||
       nextState.width !== width ||
       nextState.height !== height ||
       nextState.workspace.cursorPos !== workspace.cursorPos ||
@@ -715,17 +729,40 @@ class PathPreview extends React.Component<Props, State> {
     showPerspective?: boolean;
     up?: number[];
   }) => {
-    const { camera } = this.state;
+    const { camera, height, width } = this.state;
 
     this.setState(
       {
-        camera: {
-          ...camera,
-          ...attrs,
-        },
+        camera: this.boundCamera({ ...camera, ...attrs } as State['camera'], width, height),
       },
       this.setCamera,
     );
+  };
+
+  /**
+   * Moves the camera (centre and eye together, zoom untouched) by the least amount that keeps
+   * part of the machine bed in the viewport. Every pan, zoom and resize passes through here.
+   */
+  boundCamera = (camera: State['camera'], width: number, height: number): State['camera'] => {
+    const { center, eye, fovy } = camera;
+    const distance = vec3.distance(eye as vec3, center as vec3);
+    const scale = height / (2 * distance * Math.tan(fovy / 2));
+    const [x, y] = clampCameraCenter({
+      bed: getPreviewBed(settings.machineWidth, settings.machineHeight, this.jobOrigin),
+      center: [center[0], center[1]],
+      scale,
+      viewport: { height, width },
+    });
+    const dx = x - center[0];
+    const dy = y - center[1];
+
+    if (dx === 0 && dy === 0) return camera;
+
+    return {
+      ...camera,
+      center: [x, y, center[2]],
+      eye: [eye[0] + dx, eye[1] + dy, eye[2]],
+    };
   };
 
   // fixed
@@ -846,6 +883,7 @@ class PathPreview extends React.Component<Props, State> {
           (dpiTextMap[useGlobalPreferenceStore.getState().engrave_dpi] || 254) / 25.4,
           rotaryRatio,
         );
+        this.legendContent = getPathLegendContent(parsedGcode, false);
         this.isTaskLoaded = true;
         this.simTimeMax =
           Math.ceil((this.gcodePreview.g1Time + this.gcodePreview.g0Time) / SIM_TIME_MINUTE) * SIM_TIME_MINUTE +
@@ -881,7 +919,7 @@ class PathPreview extends React.Component<Props, State> {
     this.gcodeString = '';
 
     const arrayBuffer = await fcodeBlob.arrayBuffer();
-    const { metadata, parsedGcode, ...sliceExtras } = parseFcode(arrayBuffer);
+    const { metadata, parsedGcode, rasterTravelSegments, ...sliceExtras } = parseFcode(arrayBuffer);
 
     // Cached so "start here" can slice the fcode directly instead of regenerating gcode.
     this.fcodeTask = parsedGcode.length > 0 ? { buffer: arrayBuffer, parsedGcode, ...sliceExtras } : null;
@@ -910,7 +948,9 @@ class PathPreview extends React.Component<Props, State> {
         (dpiTextMap[globalPreference.engrave_dpi] || 254) / 25.4,
         1,
         rotary,
+        rasterTravelSegments,
       );
+      this.legendContent = getPathLegendContent(parsedGcode, true);
       this.isTaskLoaded = true;
       this.simTimeMax =
         Math.ceil((this.gcodePreview.g1Time + this.gcodePreview.g0Time) / SIM_TIME_MINUTE) * SIM_TIME_MINUTE +
@@ -991,11 +1031,14 @@ class PathPreview extends React.Component<Props, State> {
     const { offsetHeight, offsetWidth } = elem;
 
     if (width !== offsetWidth || height !== Math.max(dimensions.height, offsetHeight - TOOLS_PANEL_HEIGHT)) {
+      const newHeight = Math.max(dimensions.height, offsetHeight - TOOLS_PANEL_HEIGHT);
+
       this.setState(
-        {
-          height: Math.max(dimensions.height, offsetHeight - TOOLS_PANEL_HEIGHT),
+        ({ camera }) => ({
+          camera: this.boundCamera(camera, offsetWidth, newHeight),
+          height: newHeight,
           width: offsetWidth,
-        },
+        }),
         this.setCamera,
       );
     }
@@ -1270,35 +1313,7 @@ class PathPreview extends React.Component<Props, State> {
       return formatPreviewDuration(time * this.timeDisplayRatio);
     }
 
-    let h = 0;
-    let m = 0;
-    let s = 0;
-    let restTime = time * this.timeDisplayRatio;
-
-    if (restTime > 60) {
-      h = Math.floor(restTime / 60);
-      restTime %= 60;
-    }
-
-    if (restTime > 1) {
-      m = Math.floor(restTime);
-      s = Math.floor((restTime - m) * 60);
-    } else {
-      s = Math.round(restTime * 60);
-    }
-
-    let str = '';
-
-    if (h) {
-      str += `${h}:`;
-    }
-
-    const padLeftZero = (num: number) => (num >= 10 ? num.toString() : `0${num}`);
-
-    str += `${str.length > 0 ? padLeftZero(m) : m}:`;
-    str += padLeftZero(s);
-
-    return str;
+    return formatPreviewClock(time * this.timeDisplayRatio * 60);
   };
 
   private setScale = (scale: number) => {
@@ -1475,6 +1490,20 @@ class PathPreview extends React.Component<Props, State> {
     };
   };
 
+  private currentSendState = (): SendState => {
+    const { playState, sending, workspace } = this.state;
+
+    return getSendState({
+      endMargin: SIM_TIME_MINUTE / 2,
+      hasPath: this.gcodePreview.g0Time + this.gcodePreview.g1Time > 0,
+      isLoaded: this.isTaskLoaded,
+      isSending: sending !== null,
+      playState,
+      simTime: workspace.simTime,
+      simTimeMax: this.simTimeMax,
+    });
+  };
+
   private handleStartHere = async (e?: React.MouseEvent): Promise<void> => {
     const { workspace } = this.state;
 
@@ -1496,6 +1525,29 @@ class PathPreview extends React.Component<Props, State> {
       return;
     }
 
+    const sendState = this.currentSendState();
+
+    // Only "whole" and "from" can send; anything else (loading, no path, playing, at the end,
+    // already sending) returns before the machine selector opens.
+    if (!isSendEnabled(sendState) || this.isSending) {
+      return;
+    }
+
+    this.isSending = true;
+    this.setState({
+      sending: { as: sendState === 'whole' ? 'whole' : 'from', elapsed: this.transferTime(workspace.simTime, ':') },
+    });
+
+    try {
+      await this.sendTask(workspace);
+    } finally {
+      this.isSending = false;
+      this.setState({ sending: null });
+    }
+  };
+
+  // The Start Here flow, unchanged: whole job at simTime 0, the sliced rest of the job inside it.
+  private sendTask = async (workspace: State['workspace']): Promise<void> => {
     const { device } = await getDevice();
 
     if (!device) {
@@ -1612,9 +1664,7 @@ class PathPreview extends React.Component<Props, State> {
       const gcodeToFcodeRes = await exportFuncs.gcodeToFcode(gcode, thumbnail);
 
       if (!gcodeToFcodeRes) {
-        alertCaller.popUpError({
-          message: 'Failed to generate task: failed to convert fcode.',
-        });
+        alertCaller.popUpError({ message: i18n.lang.beambox.path_preview.prepare_from_here_failed });
 
         return;
       }
@@ -1928,9 +1978,7 @@ class PathPreview extends React.Component<Props, State> {
         }
       } catch (error) {
         console.error(error);
-        alertCaller.popUpError({
-          message: `Failed to generate task ${error}`,
-        });
+        alertCaller.popUpError({ message: i18n.lang.beambox.path_preview.prepare_from_here_failed });
       } finally {
         progressCaller.popById('path-preview');
       }
@@ -2037,8 +2085,15 @@ class PathPreview extends React.Component<Props, State> {
   }
 
   render(): React.JSX.Element {
-    const { height, isInverting, playState, speedLevel, width, workspace } = this.state;
+    const { height, isInverting, sending, speedLevel, width, workspace } = this.state;
     const LANG = i18n.lang.beambox.path_preview;
+    const { g0TimeReal, g1TimeReal } = this.gcodePreview;
+    const cutShare = g1TimeReal / (g0TimeReal + g1TimeReal);
+    // Cut + travel are split from the displayed total so the three values always add up.
+    const durations = splitPreviewDuration(
+      this.simTimeMax * this.timeDisplayRatio * 60,
+      Number.isFinite(cutShare) ? cutShare : 0,
+    );
 
     return (
       <div className={styles.container}>
@@ -2061,9 +2116,11 @@ class PathPreview extends React.Component<Props, State> {
           </Pointable>
           <div className={styles['tools-panel']}>
             <ProgressBar
+              elapsedLabel={this.transferTime(workspace.simTime)}
               handleSimTimeChange={this.handleSimTimeChange}
               simTime={workspace.simTime}
               simTimeMax={this.simTimeMax}
+              totalLabel={durations.total}
             />
             <div className={styles.options}>
               {this.renderPlayButtons()}
@@ -2071,6 +2128,7 @@ class PathPreview extends React.Component<Props, State> {
                 <div className={styles.label}>{LANG.play_speed}</div>
                 <input
                   aria-label={LANG.play_speed}
+                  aria-valuetext={getSpeedValueText(speedRatio[speedLevel])}
                   id="speed"
                   max={4}
                   min={0}
@@ -2125,13 +2183,17 @@ class PathPreview extends React.Component<Props, State> {
         <SidePanel
           currentPosition={this.renderPosition()}
           cutDist={`${Math.round(this.gcodePreview.g1DistReal)} mm`}
-          estTime={this.transferTime(this.simTimeMax)}
+          estTime={durations.total}
           handleStartHere={this.handleStartHere}
+          isInverting={isInverting}
           isLoaded={this.isTaskLoaded}
-          isStartHereEnabled={playState !== PlayState.PLAY}
-          lightTime={this.transferTime(this.gcodePreview.g1TimeReal)}
+          legend={this.legendContent}
+          lightTime={durations.cut}
           rapidDist={`${Math.round(this.gcodePreview.g0DistReal)} mm`}
-          rapidTime={this.transferTime(this.gcodePreview.g0TimeReal)}
+          rapidTime={durations.travel}
+          sendElapsed={sending?.elapsed ?? this.transferTime(workspace.simTime, ':')}
+          sendingAs={sending?.as}
+          sendState={this.currentSendState()}
           size={this.renderSize()}
         />
       </div>

@@ -8,6 +8,7 @@ exports[`should render correctly 1`] = `
   >
     <input
       aria-label="Timeline"
+      aria-valuetext="1 m 0 s of 1 m 27 s"
       class="slider"
       max="60000"
       min="0"
