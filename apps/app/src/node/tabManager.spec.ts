@@ -625,6 +625,34 @@ describe('TabManager', () => {
     });
   });
 
+  // 43-2: auto-save backups are stamped with the run that wrote them, since tab ids start over
+  describe('GetSessionId', () => {
+    test('gives every tab of this run the same non-empty id', () => {
+      const first = emitIpc(TabEvents.GetSessionId, { id: 1 }).returnValue;
+      const second = emitIpc(TabEvents.GetSessionId, { id: 2 }).returnValue;
+
+      expect(typeof first).toBe('string');
+      expect(first).not.toBe('');
+      expect(second).toBe(first);
+    });
+
+    test('a new run of the main process gets a different id', () => {
+      const thisRun = emitIpc(TabEvents.GetSessionId, { id: 1 }).returnValue;
+      let nextRun: unknown;
+
+      jest.isolateModules(() => {
+        const NextTabManager = require('./tabManager').default;
+
+        Object.keys(ipcHandlers).forEach((k) => delete ipcHandlers[k]);
+        new NextTabManager(makeMainWindow() as any);
+        nextRun = emitIpc(TabEvents.GetSessionId, { id: 1 }).returnValue;
+      });
+
+      expect(typeof nextRun).toBe('string');
+      expect(nextRun).not.toBe(thisRun);
+    });
+  });
+
   describe('selected machine per tab (Machines menu marker)', () => {
     test('reports the focused tab selection, on focus change and on update', () => {
       const [a, b] = addTabs(manager, 2);

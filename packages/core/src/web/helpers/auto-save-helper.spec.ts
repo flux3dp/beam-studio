@@ -30,9 +30,19 @@ jest.mock('@core/helpers/file/export', () => ({
 }));
 
 const mockGetHasUnsavedChanges = jest.fn();
+const mockGetName = jest.fn();
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
   getHasUnsavedChanges: (...args: any[]) => mockGetHasUnsavedChanges(...args),
+  getName: () => mockGetName(),
+}));
+
+const mockRecordBackup = jest.fn();
+const mockForgetOwnBackup = jest.fn();
+
+jest.mock('@core/helpers/autoSaveRecovery/pendingBackups', () => ({
+  forgetOwnBackup: () => mockForgetOwnBackup(),
+  recordBackup: (...args: any[]) => mockRecordBackup(...args),
 }));
 
 jest.mock('@core/app/actions/tabController', () => ({ currentId: 42 }));
@@ -89,6 +99,7 @@ describe('auto-save-helper', () => {
     mockExists.mockReturnValue(true);
     mockReaddirSync.mockReturnValue([]);
     mockGenerateBeamBuffer.mockResolvedValue(Buffer.from('beam'));
+    mockGetName.mockReturnValue('Box');
   });
 
   afterEach(() => {
@@ -191,6 +202,55 @@ describe('auto-save-helper', () => {
         { dirty: true, type: 'dirty' },
         { dirty: false, type: 'dirty' },
       ]);
+      // the pending-backups record is the desktop app's
+      expect(mockForgetOwnBackup).not.toHaveBeenCalled();
+    });
+
+    // 43-2 (desktop): a backup is remembered until its document's unsaved state ends normally
+    test('remembers the backup it wrote, with the document name', async () => {
+      autoSaveHelper.toggleAutoSave(true);
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+      expect(mockRecordBackup).toHaveBeenCalledTimes(1);
+      expect(mockRecordBackup).toHaveBeenCalledWith({ name: 'Box', path: mockWriteStream.mock.calls[0][0] });
+      expect(mockForgetOwnBackup).not.toHaveBeenCalled();
+    });
+
+    test('forgets the backup when the document turns clean', async () => {
+      autoSaveHelper.toggleAutoSave(true);
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      autoSaveHelper.toggleAutoSave(false);
+
+      expect(mockForgetOwnBackup).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not remember a backup whose document turned clean while it was being serialized', async () => {
+      let finishSerializing: (buffer: Buffer) => void = () => {};
+
+      mockGenerateBeamBuffer.mockReturnValue(
+        new Promise<Buffer>((resolve) => {
+          finishSerializing = resolve;
+        }),
+      );
+
+      autoSaveHelper.toggleAutoSave(true);
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      autoSaveHelper.toggleAutoSave(false);
+      finishSerializing(Buffer.from('beam'));
+      await jest.advanceTimersByTimeAsync(0);
+
+      // the file is still written, as before; it is just not something to recover
+      expect(mockWriteStream).toHaveBeenCalledTimes(1);
+      expect(mockRecordBackup).not.toHaveBeenCalled();
+    });
+
+    test('remembers nothing when the folder is missing', async () => {
+      mockExists.mockReturnValue(false);
+
+      autoSaveHelper.toggleAutoSave(true);
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+      expect(mockRecordBackup).not.toHaveBeenCalled();
     });
 
     test('enabled config: saves after the configured interval elapses', async () => {

@@ -11,13 +11,26 @@ import { formatTimeForCopies, getWorkareaLabel } from './utils/copyLabels';
 
 interface RecoverySuggestionProps {
   className?: string;
-  draft: DraftMeta;
-  onLater: () => void;
+  /** What is offered: its name (null for an untitled drawing), when it was kept, its work area if known */
+  draft: Pick<DraftMeta, 'name' | 'updatedAt' | 'workarea'>;
+  /**
+   * Desktop auto-save backups (components/autoSaveRecovery): the second button reads Discard and
+   * gives the offer up for good, so Esc does not press it.
+   */
+  onDiscard?: () => void;
+  /** Web drafts: the second button puts the offer off for this visit, and so does Esc */
+  onLater?: () => void;
   onRestore: () => void;
 }
 
 /** "Recover a draft — Untitled · Today, 2:32 PM · beamo [Restore] [Later]"; Esc is Later */
-const RecoverySuggestion = ({ className, draft, onLater, onRestore }: RecoverySuggestionProps): React.JSX.Element => {
+const RecoverySuggestion = ({
+  className,
+  draft,
+  onDiscard,
+  onLater,
+  onRestore,
+}: RecoverySuggestionProps): React.JSX.Element => {
   const { browser_copies: t, topbar } = useI18n();
   const titleId = useId();
   const details = [
@@ -34,7 +47,7 @@ const RecoverySuggestion = ({ className, draft, onLater, onRestore }: RecoverySu
       className={classNames(styles.region, styles.recovery, className)}
       data-testid="recovery-suggestion"
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (e.key === 'Escape' && onLater) {
           e.stopPropagation();
           onLater();
         }
@@ -53,7 +66,8 @@ const RecoverySuggestion = ({ className, draft, onLater, onRestore }: RecoverySu
         <Button onClick={onRestore} type="primary">
           {t.restore}
         </Button>
-        <Button onClick={onLater}>{t.later}</Button>
+        {onLater && <Button onClick={onLater}>{t.later}</Button>}
+        {onDiscard && <Button onClick={onDiscard}>{t.discard}</Button>}
       </div>
     </section>
   );

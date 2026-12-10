@@ -7,6 +7,7 @@ import classNames from 'classnames';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import AiGenerate from '@core/app/components/AiGenerate';
 import MobileAiGenerate from '@core/app/components/AiGenerate/mobile/MobileAiGenerate';
+import EditorBackupRecovery from '@core/app/components/autoSaveRecovery/EditorBackupRecovery';
 import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas';
 import LayerColorBar from '@core/app/components/beambox/LayerColorBar';
 import { useLayerColorBarVisible } from '@core/app/components/beambox/LayerColorBar/useLayerColorBarVisible';
@@ -150,6 +151,8 @@ const SvgEditor = (): ReactNode => {
           <SelectionStatus />
           {/* web only: draft status, retention choice and the recovery offer of a direct reload */}
           <EditorBrowserCopies />
+          {/* desktop only: auto-save backups an earlier run left without a normal close */}
+          <EditorBackupRecovery />
           {!innerEngraving && <Ruler />}
           {/* svgcontent still holds the layers and the projection rects, so the SVG canvas stays
               mounted underneath the 3D canvas rather than being unmounted */}

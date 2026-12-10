@@ -6,6 +6,7 @@ import tabController from '@core/app/actions/tabController';
 import { SettingCategory, showSettingsModal } from '@core/app/components/settings';
 import { getStorage, setStorage, useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { forgetOwnBackup, recordBackup } from '@core/helpers/autoSaveRecovery/pendingBackups';
 import { notifyDirtyChange } from '@core/helpers/browserCopies/signals';
 import { generateBeamBuffer } from '@core/helpers/file/export';
 import { isAtPage } from '@core/helpers/hashHelper';
@@ -15,6 +16,9 @@ import fs from '@core/implementations/fileSystem';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 
 let autoSaveInterval: NodeJS.Timeout | undefined;
+// Moves on every time the document's unsaved state ends (saved, replaced, cleared). A backup that
+// was being serialized across such an end is of a document that no longer needs recovering.
+let unsavedEpoch = 0;
 
 const AUTO_SAVE_CONFIG_STORAGE_KEY = 'auto-save-config';
 const AUTO_SAVE_OLD_PREFIX = 'beam-studio auto-save-';
@@ -149,9 +153,14 @@ const startAutoSave = (): void => {
         }
 
         const target = fs.join(directory, getFilename());
+        const epoch = unsavedEpoch;
         const buffer = await generateBeamBuffer();
 
         fs.writeStream(target, 'w', [buffer]);
+
+        // Remembered until this document's unsaved state ends normally, so that a later launch can
+        // offer it if it never does (helpers/autoSaveRecovery).
+        if (epoch === unsavedEpoch) recordBackup({ name: currentFileManager.getName(), path: target });
       }
     },
     timeInterval * 60 * 1000,
@@ -164,15 +173,8 @@ const stopAutoSave = (): void => {
   autoSaveInterval = undefined;
 };
 
-const toggleAutoSave = (start = false): void => {
-  // the web has no disk backups: the dirty change goes to the browser-copy draft writer instead
-  if (isWeb()) {
-    notifyDirtyChange(start);
-
-    return;
-  }
-
-  if (start) {
+const setAutoSaveRunning = (shouldRun: boolean): void => {
+  if (shouldRun) {
     const config = getConfig();
     const { enabled } = config;
 
@@ -184,13 +186,39 @@ const toggleAutoSave = (start = false): void => {
   }
 };
 
+/** The document's dirty flag changed (currentFileManager.setHasUnsavedChanges) */
+const toggleAutoSave = (start = false): void => {
+  // the web has no disk backups: the dirty change goes to the browser-copy draft writer instead
+  if (isWeb()) {
+    notifyDirtyChange(start);
+
+    return;
+  }
+
+  setAutoSaveRunning(start);
+
+  if (!start) {
+    // saved, replaced or cleared: the backup of this document is no longer work to recover
+    unsavedEpoch += 1;
+    forgetOwnBackup();
+  }
+};
+
 useStorageStore.subscribe(
   (state) => [state[AUTO_SAVE_CONFIG_STORAGE_KEY]?.enabled, state[AUTO_SAVE_CONFIG_STORAGE_KEY]?.timeInterval],
   () => {
-    if (currentFileManager.getHasUnsavedChanges()) {
+    if (!currentFileManager.getHasUnsavedChanges()) return;
+
+    if (isWeb()) {
       toggleAutoSave(false);
       toggleAutoSave(true);
+
+      return;
     }
+
+    // new settings for a document that is still unsaved: restart the timer, keep its pending backup
+    setAutoSaveRunning(false);
+    setAutoSaveRunning(true);
   },
   { equalityFn: shallow },
 );

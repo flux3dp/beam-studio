@@ -14,6 +14,11 @@ import { getNativeBackgroundColor } from './appearance';
 import i18n from './helpers/i18n';
 import initStore from './helpers/initStore';
 
+// One per run of the app. Tab (webContents) ids start over at every launch, so the pair of the two
+// names a tab across launches: the renderer stamps its auto-save backups with it to tell the backups
+// of a run that never closed normally from those of the tabs that are open now.
+const sessionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
 interface Tab extends Omit<FrontendTab, 'id'> {
   // machine selected in the tab, reported by the renderer for the Machines menu
   selectedDevice?: SelectedDeviceRef;
@@ -56,6 +61,10 @@ class TabManager {
 
     ipcMain.on(TabEvents.GetTabId, (e) => {
       e.returnValue = e.sender.id;
+    });
+
+    ipcMain.on(TabEvents.GetSessionId, (e) => {
+      e.returnValue = sessionId;
     });
 
     ipcMain.on(TabEvents.SetTabMode, (e, mode: CanvasMode) => {

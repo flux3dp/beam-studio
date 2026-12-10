@@ -98,6 +98,7 @@ const lang: ILang = {
     open_settings: '開啟設定',
     path_not_correct: '自動儲存的位置不存在。',
     path_not_correct_desc: '請前往<b>「%(preferences)s」>「%(autosave)s」>「%(path)s」</b>選擇新的資料夾，才能繼續儲存檔案。',
+    restore_failed: '無法復原「%s」，自動儲存檔已不存在或不完整。請到自動儲存資料夾尋找較早的檔案。',
   },
   barcode_generator: {
     bar_height: '條高',

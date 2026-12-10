@@ -5,6 +5,7 @@ import type { History } from '@core/app/contexts/ElementPanelContext';
 import type { SetupProgress } from '@core/app/pages/InitializeMachine/utils/setupProgress';
 import type { IRecord as AnnouncementRecord } from '@core/helpers/announcement-helper';
 import type { AppearanceChoice } from '@core/helpers/appearance/constants';
+import type { PendingBackupsRecord } from '@core/helpers/autoSaveRecovery/types';
 import type { DeviceStore } from '@core/helpers/device/deviceStore';
 import type { CooldownEntry } from '@core/helpers/error-report/throttle';
 import type { MachineOnboardingData } from '@core/helpers/machineChecklist/types';
@@ -27,6 +28,8 @@ export interface Storage {
   /** Preferences → General → Appearance, the choice only (design-tokens-and-dark-mode PRD §8); absent means System */
   appearance?: AppearanceChoice;
   'auto-save-config'?: AutoSaveConfig;
+  /** Desktop: auto-save backups of documents whose unsaved state has not ended normally (helpers/autoSaveRecovery) */
+  'auto-save-pending-backups'?: PendingBackupsRecord;
   auto_check_update: boolean;
   auto_connect: boolean;
   'beambox-preference': BeamboxPreference;

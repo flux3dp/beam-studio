@@ -16,6 +16,8 @@ export const TabEvents = {
   CloseTab: 'close-tab',
   FocusTab: 'focus-tab',
   GetAllTabs: 'get-all-tabs',
+  // renderer -> main (sync): an id for this run of the app, the same in every tab (tab ids start over at each launch)
+  GetSessionId: 'get-session-id',
   GetTabId: 'get-tab-id',
   GlobalPreferenceChanged: 'global-preference-changed',
   ImportFileInTab: 'import-file-in-tab',
