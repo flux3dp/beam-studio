@@ -429,6 +429,7 @@ const lang: ILang = {
       size: 'Dimensioni',
       start_here: 'Inizia qui',
       stop: 'Stop',
+      timeline: 'Timeline',
       travel_path: 'Percorso di spostamento',
     },
     photo_edit_panel: {

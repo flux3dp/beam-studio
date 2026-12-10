@@ -429,6 +429,7 @@ const lang: ILang = {
       size: 'サイズ',
       start_here: 'ここから始める',
       stop: '停止',
+      timeline: 'Timeline',
       travel_path: '運行軌道',
     },
     photo_edit_panel: {

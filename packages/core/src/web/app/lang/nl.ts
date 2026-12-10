@@ -429,6 +429,7 @@ const lang: ILang = {
       size: 'Grootte',
       start_here: 'Start hier',
       stop: 'Stoppen',
+      timeline: 'Timeline',
       travel_path: 'Reispad',
     },
     photo_edit_panel: {

@@ -429,6 +429,7 @@ const lang: ILang = {
       size: 'Ukuran',
       start_here: 'Mulai Di Sini',
       stop: 'Berhenti',
+      timeline: 'Timeline',
       travel_path: 'Lintasan Perjalanan',
     },
     photo_edit_panel: {

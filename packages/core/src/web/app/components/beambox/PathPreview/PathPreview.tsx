@@ -46,6 +46,8 @@ import dialog from '@core/implementations/dialog';
 import formatPreviewDuration from './formatPreviewDuration';
 import { parseFcode } from './parseFcode';
 import styles from './PathPreview.module.scss';
+import PlayControls from './PlayControls';
+import { PlayState } from './playState';
 import Pointable from './Pointable';
 import ProgressBar from './ProgressBar';
 import SidePanel from './SidePanel';
@@ -557,12 +559,6 @@ class Grid {
       view,
     });
   }
-}
-
-enum PlayState {
-  PAUSE = 2,
-  PLAY = 1,
-  STOP = 0,
 }
 
 interface Props {}
@@ -1384,21 +1380,15 @@ class PathPreview extends React.Component<Props, State> {
 
   private renderPlayButtons = () => {
     const { playState } = this.state;
-    const LANG = i18n.lang.beambox.path_preview;
-    const controlButtons = [];
 
-    if (playState === PlayState.STOP) {
-      controlButtons.push(<img key="play" onClick={this.handlePlay} src="img/Play.svg" title={LANG.play} />);
-      controlButtons.push(<img className="disabled" key="stop" src="img/Stop.svg" title={LANG.stop} />);
-    } else if (playState === PlayState.PLAY) {
-      controlButtons.push(<img key="pause" onClick={this.handlePause} src="img/Pause.svg" title={LANG.pause} />);
-      controlButtons.push(<img key="stop" onClick={this.handleStop} src="img/Stop.svg" title={LANG.stop} />);
-    } else if (playState === PlayState.PAUSE) {
-      controlButtons.push(<img key="play" onClick={this.handlePlay} src="img/Play.svg" title={LANG.play} />);
-      controlButtons.push(<img key="stop" onClick={this.handleStop} src="img/Stop.svg" title={LANG.stop} />);
-    }
-
-    return <div className={styles['play-control']}>{controlButtons}</div>;
+    return (
+      <PlayControls
+        onPause={this.handlePause}
+        onPlay={this.handlePlay}
+        onStop={this.handleStop}
+        playState={playState}
+      />
+    );
   };
 
   private renderPosition = () => {
@@ -2080,6 +2070,7 @@ class PathPreview extends React.Component<Props, State> {
               <div className={styles['speed-control']}>
                 <div className={styles.label}>{LANG.play_speed}</div>
                 <input
+                  aria-label={LANG.play_speed}
                   id="speed"
                   max={4}
                   min={0}
@@ -2118,7 +2109,9 @@ class PathPreview extends React.Component<Props, State> {
                   {LANG.invert}
                 </label>
               </div>
-              <div className={styles['current-time']}>{this.transferTime(workspace.simTime, ':')}</div>
+              <div className={styles['current-time']}>
+                {`${this.transferTime(workspace.simTime, ':')} / ${this.transferTime(this.simTimeMax, ':')}`}
+              </div>
               <div />
             </div>
           </div>

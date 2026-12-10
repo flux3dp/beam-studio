@@ -429,6 +429,7 @@ const lang: ILang = {
       size: 'Μέγεθος',
       start_here: 'Ξεκινήστε εδώ',
       stop: 'Σταμάτημα',
+      timeline: 'Timeline',
       travel_path: 'Διαδρομή μετακίνησης',
     },
     photo_edit_panel: {

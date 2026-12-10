@@ -429,6 +429,7 @@ const lang: ILang = {
       size: '크기',
       start_here: '여기서 시작',
       stop: '정지',
+      timeline: 'Timeline',
       travel_path: '이동 경로',
     },
     photo_edit_panel: {

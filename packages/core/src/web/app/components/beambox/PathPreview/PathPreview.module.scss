@@ -25,6 +25,15 @@
         display: flex;
         width: 60px;
         margin: 0 8px;
+        button {
+          padding: 0;
+          border: none;
+          background: none;
+          line-height: 0;
+          &:not(:disabled) {
+            cursor: pointer;
+          }
+        }
         img {
           width: 30px;
           height: 30px;
@@ -61,6 +70,7 @@
       }
       .current-time {
         min-width: 60px;
+        white-space: nowrap;
         text-align: right;
       }
     }

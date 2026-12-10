@@ -431,6 +431,7 @@ export interface ILang {
       size: string;
       start_here: string;
       stop: string;
+      timeline: string;
       travel_path: string;
     };
     photo_edit_panel: {

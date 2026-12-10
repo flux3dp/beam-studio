@@ -429,6 +429,7 @@ const lang: ILang = {
       size: 'Velikost',
       start_here: 'Začít zde',
       stop: 'Zastavit',
+      timeline: 'Timeline',
       travel_path: 'Putovní cesta',
     },
     photo_edit_panel: {

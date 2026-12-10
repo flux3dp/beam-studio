@@ -429,6 +429,7 @@ const lang: ILang = {
       size: 'Kích thước',
       start_here: 'Bắt đầu tại đây',
       stop: 'Dừng',
+      timeline: 'Timeline',
       travel_path: 'Đường đi',
     },
     photo_edit_panel: {
