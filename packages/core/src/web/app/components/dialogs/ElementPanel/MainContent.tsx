@@ -6,7 +6,7 @@ import { sprintf } from 'sprintf-js';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
 import ThemedButton from '@core/app/components/common/ThemedButton';
-import { ContentType, type MainType } from '@core/app/constants/element-panel-constants';
+import { ContentType, type MainType, SearchExamples } from '@core/app/constants/element-panel-constants';
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 import { isMobile } from '@core/app/stores/screenStore';
 import useI18n from '@core/helpers/useI18n';
@@ -91,7 +91,10 @@ const MainContent = ({ types }: Props): ReactNode => {
           <>
             <ul className={styles.hints}>
               <li>{lang.search_with_english}</li>
-              <li>{lang.search_examples} flower, school building.</li>
+              <li>
+                {lang.search_examples}
+                {` ${(hasLogin ? SearchExamples.nounProject : SearchExamples.builtin).join(', ')}.`}
+              </li>
             </ul>
             {isSearchEmpty && (
               <>

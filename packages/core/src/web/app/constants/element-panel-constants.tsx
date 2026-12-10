@@ -1062,6 +1062,17 @@ export const SearchKeyMap: { [key: string]: string } = {
   xmas: 'christmas',
 };
 
+/**
+ * Example terms shown under the search box.
+ *
+ * Signed out, a search only looks through SearchMap (after SearchKeyMap), so every built-in example
+ * has to be found there. The Noun Project, searched when signed in, takes any English phrase.
+ */
+export const SearchExamples = {
+  builtin: ['flower', 'cat', 'star'],
+  nounProject: ['flower', 'school building'],
+} as const;
+
 export const SubTypeSearchKeyMap: { [key in SubType]?: string } = {
   circular: 'wreath',
   CNY: 'lunar new year',

@@ -106,6 +106,26 @@ describe('test MainContent', () => {
     expect(mockSetActiveSubType).toHaveBeenCalledWith(undefined);
   });
 
+  it('should give search examples that fit what a search can reach', () => {
+    const renderHints = (hasLogin: boolean) =>
+      render(
+        <ElementPanelContext
+          value={{ contents: [], contentType: ContentType.Search, hasLogin, historyIcons: [] } as any}
+        >
+          <MainContent types={[]} />
+        </ElementPanelContext>,
+      );
+
+    // signed out only the built-in icons are searched, and they have no "school building"
+    const signedOut = renderHints(false);
+
+    expect(signedOut.getByText(/flower, cat, star\./)).toBeInTheDocument();
+    expect(signedOut.container).not.toHaveTextContent('school building');
+    signedOut.unmount();
+
+    expect(renderHints(true).getByText(/flower, school building\./)).toBeInTheDocument();
+  });
+
   it('should render search hint correctly when no result', () => {
     const { container } = render(
       <ElementPanelContext
