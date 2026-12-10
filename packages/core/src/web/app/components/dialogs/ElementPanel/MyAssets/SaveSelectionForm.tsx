@@ -64,7 +64,9 @@ const SaveSelectionForm = ({ defaultName, onCancel, onSaved, snapshot }: SaveSel
     } catch (saveError) {
       const code = saveError instanceof LibraryError ? saveError.code : 'unavailable';
 
-      console.error('My Assets: cannot save the artwork', saveError);
+      // a refused name or a full library is an answer the form shows, not a fault to log
+      if (code === 'quota' || code === 'unavailable') console.error('My Assets: cannot save the artwork', saveError);
+
       setError(getErrorMessage(code, lang));
       inputRef.current?.focus();
     }

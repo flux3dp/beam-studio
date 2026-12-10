@@ -289,6 +289,15 @@ describe('test DrawingToolButtonGroup', () => {
     expect(calls.slice(-3)).toEqual(['leaveNodeEditing', 'clearSelection', 'setMouseMode:rect']);
   });
 
+  test('the Elements button opens its panel with the selection kept, like the E key', () => {
+    const { container } = render(<DrawingToolButtonGroup className="flux" />);
+
+    mockClearSelection.mockClear();
+    fireEvent.click(container.querySelector('#left-Element')!);
+    expect(mockToggleDrawerMode).toHaveBeenCalledWith('element-panel');
+    expect(mockClearSelection).not.toHaveBeenCalled();
+  });
+
   test('preview button should render correctly', () => {
     jest.useFakeTimers();
 

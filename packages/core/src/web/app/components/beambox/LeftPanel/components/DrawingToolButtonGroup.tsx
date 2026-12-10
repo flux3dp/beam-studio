@@ -38,6 +38,8 @@ type ToolButtonProps = {
   icon: React.JSX.Element;
   id: string;
   isToggle?: boolean;
+  /** A panel that works on the current selection (Elements > My Assets) opens without clearing it */
+  keepSelection?: boolean;
   label?: string;
   onClick: () => void;
   showBadge?: boolean;
@@ -103,6 +105,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     icon,
     id,
     isToggle = false,
+    keepSelection = false,
     label = id,
     onClick,
     showBadge = false,
@@ -120,7 +123,8 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         id={`left-${id}`}
         isToggle={isToggle}
         onClick={() => {
-          selectionManager.clearSelection();
+          if (!keepSelection) selectionManager.clearSelection();
+
           onClick();
         }}
         showBadge={showBadge}
@@ -198,6 +202,8 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         expanded: drawerMode === 'element-panel',
         icon: <LeftPanelIcons.Element />,
         id: 'Element',
+        // the E key opens the panel with the selection kept, and Save selection needs it
+        keepSelection: true,
         label: `${t.label.elements} (E)`,
         onClick: () => toggleDrawerMode('element-panel'),
         supportedIn3D: true,
