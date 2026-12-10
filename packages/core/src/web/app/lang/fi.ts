@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Yhdistä',
           delete: 'Poista',
           disconnect: 'Katkaise yhteys',
-          node_type: 'SOLMUN TYYPPI',
+          node_type: 'Solmun tyyppi',
           round: 'Pyöreä',
           sharp: 'Terävä',
         },

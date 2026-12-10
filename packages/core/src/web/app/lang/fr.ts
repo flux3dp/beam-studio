@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Relier',
           delete: 'Supprimer',
           disconnect: 'Déconnecter',
-          node_type: 'TYPE DE NOEUD',
+          node_type: 'Type de nœud',
           round: 'Arrondi',
           sharp: 'Angle vif',
         },

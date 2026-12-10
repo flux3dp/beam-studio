@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Sambung',
           delete: 'Padam',
           disconnect: 'Putuskan',
-          node_type: 'JENIS NOD',
+          node_type: 'Jenis nod',
           round: 'Bulat',
           sharp: 'Tajam',
         },

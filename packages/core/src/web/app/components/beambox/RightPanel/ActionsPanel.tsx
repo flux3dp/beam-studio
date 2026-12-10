@@ -790,7 +790,11 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           ?.filter((s) => s.buttons.length > 0)
           .map(({ buttons, title }, index) => (
             <div className={styles.section} key={title || index}>
-              {title && <div className={styles['section-title']}>{title}</div>}
+              {title && (
+                <div aria-level={2} className={styles['section-title']} role="heading">
+                  {title}
+                </div>
+              )}
               <div className={styles['btns-container']}>{buttons}</div>
             </div>
           ))}

@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Συνδέστε',
           delete: 'Διαγράψτε',
           disconnect: 'Αποσυνδέστε',
-          node_type: 'ΤΥΠΟΣ ΚΟΜΒΟΥ',
+          node_type: 'Τύπος κόμβου',
           round: 'Στρογγυλό',
           sharp: 'Αιχμηρό',
         },

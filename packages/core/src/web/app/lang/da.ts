@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Forbind',
           delete: 'Slet',
           disconnect: 'Afbryd',
-          node_type: 'NODETYPE',
+          node_type: 'Nodetype',
           round: 'Rund',
           sharp: 'Skarp',
         },

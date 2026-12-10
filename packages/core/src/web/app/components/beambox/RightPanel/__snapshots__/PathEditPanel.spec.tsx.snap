@@ -10,7 +10,9 @@ exports[`test PathEditPanel should render correctly 1`] = `
       class="node-type-panel"
     >
       <div
+        aria-level="2"
         class="title"
+        role="heading"
       >
         Node Type
       </div>

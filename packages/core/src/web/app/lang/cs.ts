@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Připojit',
           delete: 'Smazat',
           disconnect: 'Odpojit',
-          node_type: 'TYP UZLU',
+          node_type: 'Typ uzlu',
           round: 'Zaoblený',
           sharp: 'Ostrý',
         },

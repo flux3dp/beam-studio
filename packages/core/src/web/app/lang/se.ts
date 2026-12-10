@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Anslut',
           delete: 'Ta bort',
           disconnect: 'Koppla från',
-          node_type: 'NODTYP',
+          node_type: 'Nodtyp',
           round: 'Rund',
           sharp: 'Skarp',
         },

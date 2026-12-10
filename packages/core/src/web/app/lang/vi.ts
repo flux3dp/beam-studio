@@ -952,7 +952,7 @@ const lang: ILang = {
           connect: 'Kết nối',
           delete: 'Xóa',
           disconnect: 'Ngắt kết nối',
-          node_type: 'KIỂU NODE',
+          node_type: 'Kiểu node',
           round: 'Tròn',
           sharp: 'Sắc nét',
         },

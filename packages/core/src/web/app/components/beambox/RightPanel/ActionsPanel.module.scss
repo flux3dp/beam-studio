@@ -15,7 +15,6 @@
 
     .section-title {
       @include mixins.title();
-      text-transform: uppercase;
       margin-bottom: 8px;
     }
   }
