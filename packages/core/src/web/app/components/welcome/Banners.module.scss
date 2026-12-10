@@ -1,110 +1,105 @@
-$shadow-radius: 16px;
+@use '@core/styles/variables' as variables;
 
-@mixin button {
-  position: absolute;
-  top: calc(50%);
-  transform: translateY(-50%);
-  z-index: 1;
+.container {
+  flex: none;
+}
 
-  @media screen and (max-width: 600px) {
-    top: unset;
-    bottom: 6px;
+.viewport {
+  overflow: clip;
+  border-radius: 12px;
+}
+
+.banners {
+  position: relative;
+  right: 100%;
+  transition: right 0.5s;
+  display: flex;
+
+  &.no-transition {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
-.container {
-  position: relative;
-  overflow: hidden;
-  margin: -$shadow-radius;
-  max-height: 300px;
-  flex-shrink: 0;
+.banner {
+  flex: 0 0 100%;
+  min-width: 0;
 
-  @media screen and (max-width: 600px) {
-    max-height: none;
+  a,
+  img {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
   }
 
-  .prev {
-    left: 20px;
-    @include button;
+  a:hover {
+    opacity: 0.9;
   }
 
-  .next {
-    right: 20px;
-    @include button;
-  }
-
-  .banners {
+  a:focus-visible {
+    // The track clips its neighbours, so draw the ring above the artwork.
     position: relative;
-    right: 100%;
-    transition: right 0.5s;
-    display: flex;
-    height: 100%;
-
-    &.no-transition {
-      transition: none;
-    }
-
-    .banner {
-      width: 100%;
-      flex: 0 0 100%;
-      padding: $shadow-radius;
-      display: flex;
-      justify-content: center;
-
-      > a {
-        display: flex;
-        min-width: 0;
-        border-radius: 12px;
-
-        &:focus-visible {
-          outline: 2px solid #1890ff;
-          outline-offset: 2px;
-        }
-      }
-
-      img {
-        max-width: 100%;
-        max-height: 100%;
-        border-radius: 12px;
-        box-shadow: 0 3px $shadow-radius 0px rgba(0, 0, 0, 0.2);
-        cursor: pointer;
-        transition: all 0.2s ease-in-out;
-
-        &:hover {
-          opacity: 0.9;
-        }
-      }
+    outline: none;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border-radius: 8px;
+      outline: 2px solid variables.$focus-edge-color;
+      box-shadow: 0 0 0 4px white;
+      pointer-events: none;
     }
   }
+}
 
-  // Where the carousel is, for people who cannot see it move
-  .dots {
-    position: absolute;
-    left: 50%;
-    bottom: 24px;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 8px;
-    padding: 4px 8px;
-    border-radius: 8px;
-    background-color: rgba(0, 0, 0, 0.3);
-    pointer-events: none;
+.controls {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: rgba(255, 255, 255, 0.5);
-
-      &.active {
-        background-color: #ffffff;
-      }
+  .prev,
+  .next {
+    width: 32px;
+    height: 32px;
+    border-color: #cecece;
+    color: #333;
+    background: white;
+    &:hover {
+      background: #f5f5f5;
+    }
+    &:active {
+      background: #e6e6e6;
+    }
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+    }
+    @media (max-width: 600px) {
+      width: 44px;
+      height: 44px;
     }
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    .banners {
-      transition: none;
+.dots {
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border: 1px solid variables.$tertiary-gray;
+    border-radius: 4px;
+
+    &.active {
+      width: 16px;
+      border-color: #333;
+      background: #333;
     }
   }
 }

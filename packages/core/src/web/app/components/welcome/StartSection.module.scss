@@ -1,28 +1,55 @@
+@use '@core/styles/variables' as variables;
+
 .container {
+  container: start / inline-size;
   flex-shrink: 0;
 }
 
 .title {
   margin: 0 0 12px;
   font-size: 20px;
-  line-height: 1.4;
+  line-height: 28px;
   font-weight: 700;
   color: #1f1f1f;
 }
 
 .cards {
   display: grid;
-  // Three cards stay on one row down to a 900px window (640px beside the menu); a fourth wraps below 1140px
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-rows: 1fr;
   gap: 12px;
+
+  @container start (600px <= width < 1000px) {
+    &:has(> :nth-child(4)) {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    &:has(> :nth-child(5)) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container start (400px <= width < 600px) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    &:has(> :last-child:nth-child(odd)) > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container start (width < 400px) {
+    grid-auto-flow: row;
+    grid-auto-rows: auto;
+  }
 }
 
 .card {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  gap: 12px;
   min-height: 80px;
-  padding: 12px 20px;
+  padding: 16px;
   border: 1px solid #cecece;
   border-radius: 12px;
   background-color: #ffffff;
@@ -34,13 +61,19 @@
     box-shadow 0.2s;
 
   &:hover {
-    border-color: #1890ff;
+    border-color: variables.$primary-blue;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  &:active:not(:disabled) {
+    background: variables.$backgroundColor;
+    border-color: #0958d9;
+    box-shadow: none;
   }
 
   // Not the hover look: keyboard focus has to be told apart from where the pointer rests
   &:focus-visible {
-    outline: 2px solid #0091ff;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
   }
 
@@ -54,17 +87,18 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .name {
     font-size: 16px;
-    line-height: 1.4;
+    line-height: 24px;
     font-weight: 700;
   }
 
   .description {
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 20px;
     color: #595959;
   }
 
@@ -77,6 +111,11 @@
       color: #4d3f08;
     }
 
+    &:active:not(:disabled) {
+      background: variables.$job-button-yellow;
+      border-color: #1f1f1f;
+    }
+
     &:hover {
       border-color: #1f1f1f;
     }
@@ -84,11 +123,13 @@
 
   // Shown only while no machine is set up
   &.notice {
-    border-style: dashed;
-    background-color: #f5faff;
+    background-color: variables.$light-blue;
+    .icon {
+      color: #0958d9;
+    }
   }
 
-  @media screen and (max-width: 600px) {
+  @container start (width < 400px) {
     min-height: 64px;
     padding: 8px 16px;
   }

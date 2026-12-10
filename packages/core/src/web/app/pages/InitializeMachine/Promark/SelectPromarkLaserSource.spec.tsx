@@ -48,14 +48,14 @@ describe('test SelectPromarkLaserSource', () => {
   });
 
   test('keeps Next disabled until a laser source is picked, then saves it and moves on', () => {
-    const { getByRole, getByText } = render(<SelectPromarkLaserSource />);
+    const { getByRole } = render(<SelectPromarkLaserSource />);
     const next = getByRole('button', { name: 'Next' });
 
     expect(next).toBeDisabled();
     fireEvent.click(next);
     expect(window.location.hash).toBe('');
 
-    fireEvent.click(getByText('Desktop - 20W'));
+    fireEvent.click(getByRole('radio', { name: 'Desktop - 20W' }));
     expect(next).toBeEnabled();
     fireEvent.click(next);
 

@@ -12,6 +12,7 @@ interface RetentionChoiceProps {
   className?: string;
   /** False when the user already skipped: only the way back in is offered */
   showSkip?: boolean;
+  welcome?: boolean;
 }
 
 /**
@@ -19,7 +20,7 @@ interface RetentionChoiceProps {
  * region, not a dialog: editing and opening keep working while it is shown, and nothing about a
  * project is stored until Keep copies here. Skip remembers the preference only.
  */
-const RetentionChoice = ({ className, showSkip = true }: RetentionChoiceProps): React.JSX.Element => {
+const RetentionChoice = ({ className, showSkip = true, welcome = false }: RetentionChoiceProps): React.JSX.Element => {
   const { browser_copies: t } = useI18n();
   const titleId = useId();
   const [isBusy, setIsBusy] = useState(false);
@@ -35,7 +36,11 @@ const RetentionChoice = ({ className, showSkip = true }: RetentionChoiceProps): 
   };
 
   return (
-    <section aria-labelledby={titleId} className={classNames(styles.region, className)} data-testid="retention-choice">
+    <section
+      aria-labelledby={titleId}
+      className={classNames(styles.region, welcome && styles.welcome, className)}
+      data-testid="retention-choice"
+    >
       <div className={styles.text}>
         <h3 className={styles.heading} id={titleId}>
           {t.choice_title}
@@ -43,7 +48,7 @@ const RetentionChoice = ({ className, showSkip = true }: RetentionChoiceProps): 
         <p className={styles.description}>{t.choice_description}</p>
       </div>
       <div className={styles.actions}>
-        <Button disabled={isBusy} onClick={() => choose('keep')} type="primary">
+        <Button disabled={isBusy} onClick={() => choose('keep')} type={welcome ? 'default' : 'primary'}>
           {t.keep_copies}
         </Button>
         {showSkip && (

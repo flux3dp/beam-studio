@@ -35,6 +35,7 @@ $header-height: 60px;
   }
 
   .header {
+    --focus-ring: white;
     height: $header-height;
     display: flex;
     align-items: center;
@@ -47,8 +48,9 @@ $header-height: 60px;
 
     // Icon-only header button on phones: a finger-sized hit area
     .touch-target {
-      width: 44px;
-      height: 44px;
+      inline-size: 44px;
+      block-size: 44px;
+      font-size: 16px;
     }
 
     .logo {
@@ -72,7 +74,11 @@ $header-height: 60px;
       flex-direction: column;
       @media screen and (min-width: 601px) {
         border-right: 1px solid $border-color;
-        width: variables.$welcomePageSidePanelWidth;
+        flex: 0 0 variables.$welcomePageSidePanelWidth;
+        min-height: 0;
+        @media (max-width: 1023px) {
+          flex-basis: 240px;
+        }
 
         > * {
           padding: 20px 24px;
@@ -87,14 +93,25 @@ $header-height: 60px;
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 4px;
+        min-height: 0;
+        @media (min-width: 601px) and (max-width: 1023px) {
+          padding: 16px 20px;
+        }
         font-size: 16px;
         overflow-y: auto;
         border-top: 1px solid $border-color;
 
         .menu-item {
-          height: 48px;
-          min-height: 48px;
+          min-height: 44px;
+          flex-shrink: 0;
+          line-height: 24px;
+          overflow-wrap: anywhere;
+
+          > svg,
+          > span:first-child {
+            flex: none;
+          }
           display: flex;
           align-items: center;
           gap: 8px;
@@ -113,13 +130,14 @@ $header-height: 60px;
           }
 
           &:focus-visible {
-            outline: 2px solid #1890ff;
+            outline: 2px solid variables.$focus-edge-color;
             outline-offset: 2px;
           }
 
           &.active {
-            border-color: #1890ff;
-            color: #1890ff;
+            border-color: variables.$primary-blue;
+            color: #0958d9;
+            background: variables.$light-blue;
           }
         }
       }
@@ -132,12 +150,32 @@ $header-height: 60px;
       }
 
       .tabs {
+        --adm-color-primary: #0958d9;
+        :global(.adm-capsule-tabs-tab) {
+          padding: 0;
+        }
+        :global(.adm-capsule-tabs-tab-list) {
+          padding-block: 4px;
+        }
         border-top: 1px solid $border-color;
 
         .menu-item {
           display: flex;
           align-items: center;
+          justify-content: center;
           gap: 4px;
+          width: 100%;
+          padding: 8px 20px;
+          border: 0;
+          border-radius: inherit;
+          background: transparent;
+          font: inherit;
+          color: inherit;
+          cursor: pointer;
+          &:focus-visible {
+            outline: 2px solid variables.$focus-edge-color;
+            outline-offset: 2px;
+          }
         }
 
         .external {
@@ -175,7 +213,7 @@ $header-height: 60px;
           }
 
           &:focus-visible {
-            outline: 2px solid #1890ff;
+            outline: 2px solid variables.$focus-edge-color;
             outline-offset: 2px;
           }
         }
@@ -183,16 +221,32 @@ $header-height: 60px;
     }
 
     .main {
+      min-width: 0;
       flex: 1;
       display: flex;
       flex-direction: column;
       gap: 32px;
       overflow-y: auto;
       @media screen and (min-width: 601px) {
-        padding: 24px 60px 60px;
+        padding: 24px var(--welcome-inset) 60px;
+        --welcome-inset: 24px;
+        @media (min-width: 1200px) {
+          --welcome-inset: 32px;
+        }
+        @media (min-width: 1400px) {
+          --welcome-inset: 60px;
+        }
       }
       @media screen and (max-width: 600px) {
         padding: 20px 12px;
+        gap: 24px;
+        --welcome-inset: 12px;
+      }
+
+      .start {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
       }
 
       &.no-padding {
@@ -224,10 +278,10 @@ $header-height: 60px;
 
 .beamy-icon {
   // Compensate viewbox padding
-  transform: scale(1.25);
+  transform: translateY(1px) scale(1.45);
 }
 
 .book-icon {
   // Compensate viewbox padding
-  transform: scale(1.5);
+  transform: scale(1.65);
 }

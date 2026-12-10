@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 @use './mixins' as mixins;
 
 .root {
@@ -5,7 +7,7 @@
   flex-direction: column;
   height: 100%;
   // full tab (no Welcome padding): same inset as the other tabs, but the course reaches the bottom
-  padding: 24px 60px 0;
+  padding: 24px var(--welcome-inset) 0;
   @media screen and (max-width: 600px) {
     padding: 20px 12px 0;
   }
@@ -24,15 +26,17 @@
   border: none;
   background: none;
   font: inherit;
-  color: #1890ff;
+  color: #0958d9;
+  text-decoration: underline 1px;
+  text-underline-offset: 2px;
   cursor: pointer;
 
   &:hover {
-    text-decoration: underline;
+    color: #003eb3;
   }
 
   &:focus-visible {
-    outline: 2px solid #1890ff;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
   }
 }
@@ -42,12 +46,13 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-height: 0;
 }
 
 .summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   :global(.ant-progress) {
@@ -67,6 +72,7 @@
 }
 
 .course {
+  container: course / inline-size;
   display: flex; // so CourseBody's flex: 1 body fills the remaining height
   flex: 1;
   flex-direction: column;

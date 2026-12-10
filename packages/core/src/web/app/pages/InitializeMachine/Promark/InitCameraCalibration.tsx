@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 
 import { popDialogById } from '@core/app/actions/dialog-controller';
-import type { RenderWrapper } from '@core/app/components/dialogs/camera/common/types';
 import PromarkCalibration from '@core/app/components/dialogs/camera/PromarkCalibration';
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import { getSerial } from '@core/helpers/device/promark/promark-info';
@@ -10,6 +9,7 @@ import { checklistKeyOf } from '@core/helpers/machineChecklist/identity';
 import { getTaskRevision, recordTaskResult, rememberMachine } from '@core/helpers/machineChecklist/progress';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import SetupGuide from '../Components/SetupGuide';
 import SetupPageLayout from '../Components/SetupPageLayout';
 import { useInitializeMachineStore } from '../store';
 import { completeSetup } from '../utils/exitSetup';
@@ -62,16 +62,23 @@ export default function InitCameraCalibration(): React.JSX.Element {
     [serial, checklistRevision],
   );
 
-  const renderWrapper: RenderWrapper = useCallback(
-    ({ buttons, content, media, title }) => (
-      <SetupPageLayout buttons={buttons}>
-        {media && <div className={styles.mediaColumn}>{media}</div>}
-        <div className={styles.textColumn}>
-          {title && <div className={styles.title}>{title}</div>}
-          {content}
-        </div>
-      </SetupPageLayout>
-    ),
+  const renderWrapper: NonNullable<React.ComponentProps<typeof PromarkCalibration>['renderWrapper']> = useCallback(
+    ({ buttons, content, media, title }, stepBack) => {
+      const back = buttons.find(({ onClick }) => onClick === stepBack);
+
+      return (
+        <SetupPageLayout
+          backLabel={back?.label}
+          buttons={buttons.filter((button) => button !== back)}
+          onBack={back?.onClick}
+          step="promark"
+        >
+          <SetupGuide media={media && <div className={styles.mediaColumn}>{media}</div>} title={title}>
+            {content}
+          </SetupGuide>
+        </SetupPageLayout>
+      );
+    },
     [],
   );
 

@@ -2,6 +2,7 @@
 @use '@core/styles/variables' as variables;
 
 .course {
+  container: course / inline-size;
   display: flex;
   flex-direction: column;
   height: 560px;

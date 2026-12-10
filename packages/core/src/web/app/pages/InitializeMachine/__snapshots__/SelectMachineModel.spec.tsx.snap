@@ -8,74 +8,268 @@ exports[`test SelectMachineModel should list every machine on one level 1`] = `
     <div
       class="container"
     />
-    <ol
-      aria-label="Setup progress"
-      class="steps steps"
-    >
-      <li
-        aria-current="step"
-        class="step current"
-      >
-        <span
-          aria-hidden="true"
-          class="marker"
-        >
-          1
-        </span>
-        <span
-          class="label"
-        >
-          Select Machine
-        </span>
-      </li>
-      <li
-        class="step todo"
-      >
-        <span
-          aria-hidden="true"
-          class="marker"
-        >
-          2
-        </span>
-        <span
-          class="label"
-        >
-          Connect
-        </span>
-      </li>
-      <li
-        class="step todo"
-      >
-        <span
-          aria-hidden="true"
-          class="marker"
-        >
-          3
-        </span>
-        <span
-          class="label"
-        >
-          Done
-        </span>
-      </li>
-    </ol>
     <div
-      class="content"
+      class="frame"
     >
-      <div
-        class="container"
+      <ol
+        aria-label="Setup progress"
+        class="steps steps"
       >
-        <h1
-          class="title"
-          tabindex="-1"
+        <li
+          aria-current="step"
+          class="step current"
         >
-          Select Machine
-        </h1>
-        <p
-          class="hint"
+          <span
+            aria-hidden="true"
+            class="marker"
+          >
+            1
+          </span>
+          <span
+            class="label"
+          >
+            Select Machine
+          </span>
+        </li>
+        <li
+          class="step todo"
         >
-          Not sure which one? Check the nameplate on your machine.
-        </p>
+          <span
+            aria-hidden="true"
+            class="marker"
+          >
+            2
+          </span>
+          <span
+            class="label"
+          >
+            Connect
+          </span>
+        </li>
+        <li
+          class="step todo"
+        >
+          <span
+            aria-hidden="true"
+            class="marker"
+          >
+            3
+          </span>
+          <span
+            class="label"
+          >
+            Done
+          </span>
+        </li>
+      </ol>
+      <div
+        class="track"
+      >
+        <div
+          class="content"
+        >
+          <div
+            class="container"
+          >
+            <h1
+              class="title"
+              tabindex="-1"
+            >
+              Select Machine
+            </h1>
+            <p
+              class="hint"
+            >
+              Not sure which one? Check the nameplate on your machine.
+            </p>
+            <div
+              class="track"
+            >
+              <div
+                class="btns"
+              >
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/ador-real.png"
+                  />
+                  <span
+                    class="label"
+                  >
+                    Ador
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/beamo-real.webp"
+                  />
+                  <span
+                    class="label"
+                  >
+                    beamo
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/beamo2-real.webp"
+                  />
+                  <span
+                    class="label"
+                  >
+                    beamo II
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/beambox-pro-real.png"
+                  />
+                  <span
+                    class="label"
+                  >
+                    Beambox (Pro)
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/beambox-2-real.png"
+                  />
+                  <span
+                    class="label"
+                  >
+                    Beambox II
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/hexa-real.webp"
+                  />
+                  <span
+                    class="label"
+                  >
+                    HEXA
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/hexa-rf-real.webp"
+                  />
+                  <span
+                    class="label"
+                  >
+                    HEXA RF
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/promark-real.png"
+                  />
+                  <span
+                    class="label"
+                  >
+                    Promark
+                  </span>
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                >
+                  <img
+                    alt=""
+                    class="image"
+                    draggable="false"
+                    src="core-img/init-panel/promark-safe-real.png"
+                  />
+                  <span
+                    class="label"
+                  >
+                    Promark (Safe+)
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        class="footer"
+      >
+        <div
+          class="side"
+        >
+          <button
+            class="btn back"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              aria-label="left"
+              class="anticon anticon-left arrow"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="left"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M724 218.3V141c0-6.7-7.7-10.4-12.9-6.3L260.3 486.8a31.86 31.86 0 000 50.3l450.8 352.1c5.3 4.1 12.9.4 12.9-6.3v-77.3c0-4.9-2.3-9.6-6.1-12.6l-360-281 360-281.1c3.8-3 6.1-7.7 6.1-12.6z"
+                />
+              </svg>
+            </span>
+            Back
+          </button>
+        </div>
         <div
           class="btns"
         >
@@ -83,191 +277,9 @@ exports[`test SelectMachineModel should list every machine on one level 1`] = `
             class="btn"
             type="button"
           >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/ador-real.png"
-            />
-            <span
-              class="label"
-            >
-              Ador
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/beamo-real.webp"
-            />
-            <span
-              class="label"
-            >
-              beamo
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/beamo2-real.webp"
-            />
-            <span
-              class="label"
-            >
-              beamo II
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/beambox-pro-real.png"
-            />
-            <span
-              class="label"
-            >
-              Beambox (Pro)
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/beambox-2-real.png"
-            />
-            <span
-              class="label"
-            >
-              Beambox II
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/hexa-real.webp"
-            />
-            <span
-              class="label"
-            >
-              HEXA
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/hexa-rf-real.webp"
-            />
-            <span
-              class="label"
-            >
-              HEXA RF
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/promark-real.png"
-            />
-            <span
-              class="label"
-            >
-              Promark
-            </span>
-          </button>
-          <button
-            class="btn"
-            type="button"
-          >
-            <img
-              alt=""
-              class="image"
-              draggable="false"
-              src="core-img/init-panel/promark-safe-real.png"
-            />
-            <span
-              class="label"
-            >
-              Promark (Safe+)
-            </span>
+            Set Up Later
           </button>
         </div>
-      </div>
-    </div>
-    <div
-      class="footer"
-    >
-      <div
-        class="side"
-      >
-        <button
-          class="btn back"
-          type="button"
-        >
-          <span
-            aria-hidden="true"
-            aria-label="left"
-            class="anticon anticon-left arrow"
-            role="img"
-          >
-            <svg
-              aria-hidden="true"
-              data-icon="left"
-              fill="currentColor"
-              focusable="false"
-              height="1em"
-              viewBox="64 64 896 896"
-              width="1em"
-            >
-              <path
-                d="M724 218.3V141c0-6.7-7.7-10.4-12.9-6.3L260.3 486.8a31.86 31.86 0 000 50.3l450.8 352.1c5.3 4.1 12.9.4 12.9-6.3v-77.3c0-4.9-2.3-9.6-6.1-12.6l-360-281 360-281.1c3.8-3 6.1-7.7 6.1-12.6z"
-              />
-            </svg>
-          </span>
-          Back
-        </button>
-      </div>
-      <div
-        class="btns"
-      >
-        <button
-          class="btn"
-          type="button"
-        >
-          Set Up Later
-        </button>
       </div>
     </div>
   </div>

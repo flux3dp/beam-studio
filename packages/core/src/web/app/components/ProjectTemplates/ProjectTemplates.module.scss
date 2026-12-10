@@ -1,4 +1,5 @@
 @use '@core/styles/variables' as variables;
+@use '@core/app/components/welcome/mixins' as welcomeMixins;
 
 $border-color: #cecece;
 $text-secondary: #595959;
@@ -11,12 +12,8 @@ $text-secondary: #595959;
 
 // Welcome tab title, like the other welcome tabs
 .welcome-title {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0 0 20px;
-  font-size: 18px;
-  font-weight: 700;
+  @include welcomeMixins.title;
+  margin: 0 0 12px;
 }
 
 // The Elements drawer section: scrolls on its own like the icon list
@@ -244,5 +241,38 @@ $text-secondary: #595959;
     gap: 8px;
     padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
     background-color: #ffffff;
+  }
+}
+
+.welcome {
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  }
+  .card {
+    padding: 16px;
+    flex-wrap: wrap;
+    color: #1f1f1f;
+    &:active:not(:disabled) {
+      background: variables.$backgroundColor;
+      border-color: #0958d9;
+      box-shadow: none;
+    }
+    .text {
+      flex: 1 1 88px;
+      overflow-wrap: anywhere;
+    }
+    .name {
+      font-size: 16px;
+      line-height: 24px;
+    }
+    .summary,
+    .action {
+      line-height: 20px;
+    }
+    .action {
+      max-width: 100%;
+      margin-inline-start: auto;
+      color: #0958d9;
+    }
   }
 }

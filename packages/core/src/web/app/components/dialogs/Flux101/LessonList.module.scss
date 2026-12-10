@@ -36,8 +36,6 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  font-size: 12px;
-  color: variables.$secondary-gray;
 }
 .emoji {
   font-size: 14px;
@@ -78,17 +76,14 @@
 }
 .id {
   flex: none;
-  width: 24px;
-  font-size: 10px;
-  color: variables.$secondary-gray;
-  font-variant-numeric: tabular-nums;
+  width: 32px;
 }
 .name {
   flex: 1;
   font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .credit {
   flex: none;
@@ -111,8 +106,18 @@
     }
   }
 }
-.duration {
-  font-size: 10px;
-  color: #c0c5c9;
+.duration,
+.progress,
+.id {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
   font-variant-numeric: tabular-nums;
+}
+
+.lesson:focus-visible {
+  outline: 2px solid variables.$focus-edge-color;
+  outline-offset: 2px;
 }

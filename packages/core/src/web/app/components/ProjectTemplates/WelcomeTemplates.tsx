@@ -14,7 +14,7 @@ const WelcomeTemplates = (): React.JSX.Element => {
   const model = useGlobalPreferenceStore((state) => state.model);
 
   return (
-    <div>
+    <div className={styles.welcome}>
       <h2 className={styles['welcome-title']}>
         <AppstoreOutlined aria-hidden /> {t.templates}
       </h2>

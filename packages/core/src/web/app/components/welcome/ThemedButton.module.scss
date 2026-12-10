@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .black {
   &:hover {
     color: #f8d464 !important;
@@ -10,7 +12,7 @@
 .white,
 .yellow {
   &:global(.ant-btn):focus-visible {
-    outline: 2px solid #0091ff;
+    outline: 2px solid var(--focus-ring, #{variables.$focus-edge-color});
     outline-offset: 2px;
   }
 }

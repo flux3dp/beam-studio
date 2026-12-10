@@ -325,6 +325,7 @@ const Welcome = (): ReactNode => {
         {/* icon-only on mobile: name them there; on desktop the visible text is the name */}
         <ThemedButton
           aria-label={isMobile ? tMenu.open : undefined}
+          className={classNames({ [styles['touch-target']]: isMobile })}
           ghost
           icon={<FolderOpenOutlined />}
           onClick={funcs.importImage}
@@ -335,6 +336,7 @@ const Welcome = (): ReactNode => {
         </ThemedButton>
         <ThemedButton
           aria-label={isMobile ? t.new_project : undefined}
+          className={classNames({ [styles['touch-target']]: isMobile })}
           icon={<PlusOutlined />}
           onClick={funcs.clearScene}
           theme="yellow"
@@ -356,10 +358,14 @@ const Welcome = (): ReactNode => {
                 <CapsuleTabs.Tab
                   key={item.key}
                   title={
-                    <div className={styles['menu-item']}>
+                    <button
+                      aria-current={activeKey === item.key ? 'page' : undefined}
+                      className={styles['menu-item']}
+                      type="button"
+                    >
                       {item.icon} {item.label}
                       {item.isExternal && <ExportOutlined aria-hidden className={styles.external} />}
-                    </div>
+                    </button>
                   }
                 />
               ))}
@@ -367,10 +373,10 @@ const Welcome = (): ReactNode => {
                 <CapsuleTabs.Tab
                   key="shop"
                   title={
-                    <div className={styles['menu-item']}>
+                    <button className={styles['menu-item']} type="button">
                       <ShoppingOutlined /> {t.shop}
                       <ExportOutlined aria-hidden className={styles.external} />
-                    </div>
+                    </button>
                   }
                 />
               )}
@@ -403,8 +409,12 @@ const Welcome = (): ReactNode => {
           )}
         </div>
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
-          {isWeb() && !isFullTab && <WelcomeNotice isRecentFilesOpen={activeKey === 'recent-files'} />}
-          {!isFullTab && <StartSection onOpenCourse={() => setActiveKey('flux-101')} />}
+          {!isFullTab && (
+            <div className={styles.start}>
+              {isWeb() && <WelcomeNotice isRecentFilesOpen={activeKey === 'recent-files'} />}
+              <StartSection onOpenCourse={() => setActiveKey('flux-101')} />
+            </div>
+          )}
           {showsBanners && !isMobile && <Banners banners={banners} />}
           {activeKey !== 'beamy' && <div className={styles[activeKey]}>{contents[activeKey]}</div>}
           {hasOpenedBeamy && (

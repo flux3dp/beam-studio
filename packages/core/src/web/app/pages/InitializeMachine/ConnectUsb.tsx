@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
 
-import classNames from 'classnames';
 import { useSearchParams } from 'react-router';
 
 import { promarkModels, type SupportUsbModels } from '@core/app/actions/beambox/constant';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import useI18n from '@core/helpers/useI18n';
 
+import GuideSteps from './Components/GuideSteps';
+import SetupGuide from './Components/SetupGuide';
 import SetupPageLayout from './Components/SetupPageLayout';
 import UsbConnectionImage from './Components/UsbConnectionImage';
 import styles from './ConnectionPage.module.scss';
@@ -66,18 +67,10 @@ export default function ConnectUsb(): React.JSX.Element {
       showExit
       step="connect"
     >
-      <UsbConnectionImage />
-      <div className={styles.text}>
-        <h1 className={styles.title}>{t.connect_usb.title}</h1>
-        <div className={classNames(styles.contents, styles.tutorial)}>
-          <div className={styles.subtitle}>{renderInfo.title}</div>
-          {renderInfo.steps.map((step, index) => (
-            <div key={`usb-step-${index + 1}`}>
-              {index + 1}. {step}
-            </div>
-          ))}
-        </div>
-      </div>
+      <SetupGuide media={<UsbConnectionImage />} title={t.connect_usb.title}>
+        <div className={styles.subtitle}>{renderInfo.title}</div>
+        <GuideSteps numberedByIndex steps={renderInfo.steps} />
+      </SetupGuide>
     </SetupPageLayout>
   );
 }

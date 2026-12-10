@@ -1,12 +1,15 @@
+@use '@core/styles/variables' as variables;
+
 .grid {
-  border-radius: 6px;
+  border-radius: 12px;
   border: 1px solid #cecece;
-  background: none;
+  background: white;
   color: #333333;
-  padding: 16px 16px 20px;
+  padding: 16px;
   font-family: inherit;
   font-weight: 500;
   font-size: 14px;
+  line-height: 20px;
   text-align: center;
   transition: all 0.15s ease-in-out;
   display: flex;
@@ -23,17 +26,19 @@
   }
 
   &:hover {
-    border-color: #1890ff;
-    color: #1890ff;
+    border-color: variables.$primary-blue;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+    color: #0958d9;
   }
 
   &:active {
     border-color: #005bd0;
     color: #005bd0;
+    box-shadow: none;
   }
 
   &:focus-visible {
-    outline: 2px solid #1890ff;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
   }
 }

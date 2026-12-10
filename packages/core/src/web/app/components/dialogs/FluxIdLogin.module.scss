@@ -3,7 +3,8 @@
 .flux-login {
   .button {
     display: block;
-    width: calc(100% - 1px);
+    width: 100%;
+    box-sizing: border-box;
     height: 35px;
     line-height: 35px;
     margin: 0 0 8px 0;
@@ -44,11 +45,13 @@
 
   .oauth {
     .button {
-      height: 42px;
-      line-height: 42px;
+      height: auto;
+      min-height: 44px;
+      line-height: 20px;
+      padding: 8px 48px;
       background-repeat: no-repeat;
       background-size: 24px 24px;
-      background-position: 14px 8px;
+      background-position: 16px center;
 
       &.facebook {
         color: #ffffff;

@@ -33,7 +33,7 @@ const LensBlock = ({ data, issues, setData }: Props): React.JSX.Element => {
           {t.switchXY}
         </Button>
       </div>
-      <Flex gap={40} justify="space-between">
+      <Flex className={styles.axes} gap={40} justify="space-between">
         {[
           { axis: 'x' as const, source: x, title: 'X' },
           { axis: 'y' as const, source: y, title: 'Y' },

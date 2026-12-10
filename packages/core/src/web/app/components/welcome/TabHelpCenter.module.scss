@@ -2,6 +2,12 @@
 
 .title {
   @include mixins.title;
+
+  & ~ & {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+  }
 }
 
 .subtitle {
@@ -25,12 +31,13 @@
 }
 
 .buttons {
+  flex-wrap: wrap;
   display: flex;
   gap: 12px;
 }
 
 .guides {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
 }

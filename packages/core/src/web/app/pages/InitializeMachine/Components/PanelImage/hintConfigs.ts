@@ -1,92 +1,67 @@
 export interface HintConfig {
   animated?: boolean;
-  borderRadius: string;
   height: string;
-  margin: string;
-  mobile?: {
-    borderRadius?: string;
-    height?: string;
-    margin?: string;
-    width?: string;
-  };
+  left: string;
+  top: string;
   width: string;
 }
 
-// Network page hints (ConnectWiFi, ConnectWired)
+// Coordinates relative to the painted image, independent of its size in the guide.
 export const defaultNetworkHint: HintConfig = {
   animated: true,
-  borderRadius: '61px',
-  height: '122px',
-  margin: '210px 0 0 -6px',
-  mobile: { height: '70px', margin: '128px 0 0 -55px', width: '70px' },
-  width: '122px',
+  height: '37.23%',
+  left: '0%',
+  top: '62.77%',
+  width: '61%',
 };
-
-const adorImgW = 'min(400px, calc(100vw - 450px))';
-const adorMobileImgW = '(100vw - 60px)';
 
 export const adorNetworkHint: HintConfig = {
   animated: true,
-  borderRadius: '50%',
-  height: `calc(0.25 * ${adorImgW})`,
-  margin: `calc(0.34 * ${adorImgW}) 0 0 calc(-0.03 * ${adorImgW})`,
-  mobile: {
-    height: `calc(0.15 * ${adorMobileImgW})`,
-    margin: `calc(0.39 * ${adorMobileImgW}) 0 0 calc(-0.81 * ${adorMobileImgW})`,
-    width: `calc(0.15 * ${adorMobileImgW})`,
-  },
-  width: `calc(0.25 * ${adorImgW})`,
+  height: '44.48%',
+  left: '0%',
+  top: '55.52%',
+  width: '25%',
 };
 
 export const nxNetworkHint: HintConfig = {
   animated: true,
-  borderRadius: '50%',
-  height: '90px',
-  margin: '188px 0 0 8px',
-  mobile: { height: '41.25px', margin: '110px 0 0 -52px', width: '41.25px' },
-  width: '90px',
+  height: '25.31%',
+  left: '4%',
+  top: '52.88%',
+  width: '45%',
 };
 
-// IP page hints (ConnectMachineIp)
 export const defaultIpHint: HintConfig = {
-  borderRadius: '10px',
-  height: '20px',
-  margin: '74px 0 0 0',
-  mobile: { height: '14px', margin: '44px 0 0 -38px', width: '80px' },
-  width: '160px',
+  height: '6.1%',
+  left: '0%',
+  top: '22.58%',
+  width: '80%',
 };
 
 export const defaultIpWiredHint: HintConfig = {
-  ...defaultIpHint,
-  margin: '122px 0 0 -10px',
-  mobile: { height: '14px', margin: '73px 0 0 -38px', width: '80px' },
+  height: '6.1%',
+  left: '0%',
+  top: '37.23%',
+  width: '75%',
 };
 
 export const adorIpHint: HintConfig = {
-  borderRadius: `calc(0.05 * ${adorImgW})`,
-  height: `calc(0.05 * ${adorImgW})`,
-  margin: `calc(0.18 * ${adorImgW}) 0 0 calc(0.18 * ${adorImgW})`,
-  mobile: {
-    height: `calc(0.05 * ${adorMobileImgW})`,
-    margin: `calc(0.18 * ${adorMobileImgW}) 0 0 calc(-0.25 * ${adorMobileImgW})`,
-    width: `calc(0.35 * ${adorMobileImgW})`,
-  },
-  width: `calc(0.4 * ${adorImgW})`,
+  height: '8.89%',
+  left: '18%',
+  top: '32.01%',
+  width: '40%',
 };
 
 export const adorIpWiredHint: HintConfig = {
-  ...adorIpHint,
-  margin: `calc(0.295 * ${adorImgW}) 0 0 calc(0.18 * ${adorImgW})`,
-  mobile: {
-    ...adorIpHint.mobile,
-    margin: `calc(0.295 * ${adorMobileImgW}) 0 0 calc(-0.25 * ${adorMobileImgW})`,
-  },
+  height: '8.89%',
+  left: '18%',
+  top: '52.46%',
+  width: '40%',
 };
 
 export const nxIpHint: HintConfig = {
-  borderRadius: '10px',
-  height: '20px',
-  margin: '65px 0 0 0',
-  mobile: { height: '16px', margin: '34.5px 0 0 0', width: '110px' },
-  width: '160px',
+  height: '5.63%',
+  left: '0%',
+  top: '18.29%',
+  width: '80%',
 };

@@ -1,4 +1,4 @@
-@use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
 
 @keyframes pulse {
   0% {
@@ -12,66 +12,40 @@
 }
 
 .image {
-  flex: 0 0 200px;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 200 / 428;
+  max-width: 100%;
+  width: min(200px, calc(432px * 200 / 428));
 
   img {
-    width: 138px;
-    margin: -98px 0 0 26px;
+    display: block;
     position: relative;
+    width: 69%;
+    margin-inline: auto;
   }
 
   .circle {
-    width: 98px;
-    height: 98px;
-    border-radius: 50px;
+    position: absolute;
+    width: 49%;
+    aspect-ratio: 1;
+    border-radius: 50%;
     z-index: -1;
-    position: relative;
     animation: pulse 4s cubic-bezier(0.5, 0, 0.5, 1) alternate infinite;
   }
 
   .c1 {
-    background-color: #f7b500;
+    left: 0%;
+    top: 0%;
+    background: #f7b500;
   }
-
   .c2 {
-    background-color: #0091ff;
-    margin: -98px 0 0 98px;
+    left: 49%;
+    top: 77%;
+    background: variables.$focus-edge-color;
   }
 
-  @include mixins.is-mobile {
-    flex: unset;
-    position: relative;
-    width: 100%;
-    height: 220px;
-    display: flex;
-    justify-content: center;
-    padding-bottom: 20px;
-    margin-top: 0;
-
-    .circle {
-      position: absolute;
-      width: 50px;
-      height: 50px;
-
-      &.c1 {
-        margin: 3px 0 0 -44px;
-      }
-
-      &.c2 {
-        margin: 156px 0 0 44px;
-      }
-    }
-
-    img {
-      margin: 0;
-      padding-top: 10px;
-    }
-  }
-}
-
-// Short desktop windows: the drawing is taller than the room between the steps and the buttons
-@media (min-width: 601px) and (max-height: 700px) {
-  .image {
-    zoom: 0.85;
+  @container setup (width < 900px) {
+    width: calc(200px * 200 / 428);
   }
 }

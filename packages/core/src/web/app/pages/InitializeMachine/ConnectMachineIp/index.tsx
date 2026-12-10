@@ -21,6 +21,7 @@ import PanelImage, {
   defaultIpWiredHint,
   nxIpHint,
 } from '../Components/PanelImage';
+import SetupGuide from '../Components/SetupGuide';
 import SetupPageLayout from '../Components/SetupPageLayout';
 import UsbConnectionImage from '../Components/UsbConnectionImage';
 import styles from '../ConnectionPage.module.scss';
@@ -224,13 +225,13 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
       showExit={!isConnected || Boolean(editorFlow)}
       step={shownStep}
     >
-      {isUsb && <UsbConnectionImage />}
-      {!isUsb && !isFound && <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />}
-      <div className={classNames(styles.text, { [styles.ador]: isAdor })}>
-        {/* announces the switch to "Connected to …" once; focus stays where it is */}
-        <h1 aria-live="polite" className={styles.title}>
-          {title}
-        </h1>
+      <SetupGuide
+        announceTitle
+        media={
+          isUsb ? <UsbConnectionImage /> : !isFound && <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />
+        }
+        title={title}
+      >
         {!isUsb && (
           <>
             {!isConnected && !isFound && <p className={styles.lead}>{t.ip_location_hint}</p>}
@@ -292,7 +293,7 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
           />
         )}
         {isPromark && <Hint message={t.promark_hint} />}
-      </div>
+      </SetupGuide>
     </SetupPageLayout>
   );
 };

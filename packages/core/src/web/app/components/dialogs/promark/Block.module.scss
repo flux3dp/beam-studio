@@ -100,3 +100,86 @@
 .error {
   font-size: 12px;
 }
+
+// Only the first-run form establishes this container. The editor dialog has its own field layout.
+@container promark-form (min-width: 0px) {
+  .full-row {
+    grid-column: 1 / -1;
+  }
+  .full-row > .axes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px !important;
+  }
+  .block {
+    min-width: 0;
+    &:has(> .row) {
+      container: parameter-block / inline-size;
+    }
+  }
+  .block:not(.full-row) > .row {
+    min-height: var(--parameter-row-height, 36px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(132px, 100%);
+    gap: 12px;
+    justify-content: normal;
+    font-size: 14px;
+    line-height: 20px;
+    color: #333;
+    .label {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .input {
+      width: 100%;
+    }
+    :global(.ant-input-number) {
+      height: var(--parameter-input-height, 32px);
+      input {
+        font-variant-numeric: tabular-nums;
+      }
+      &:focus-within {
+        border-color: v.$focus-edge-color;
+      }
+    }
+    :global(.ant-input-number-group-addon) {
+      white-space: nowrap;
+      color: #595959;
+    }
+    :global(.ant-input-number-status-error) {
+      border-color: #cf1322;
+    }
+  }
+}
+
+@container promark-form (width < 560px) {
+  .full-row > .axes {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px !important;
+    > .block {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .left-border {
+      border: 0;
+      padding: 0;
+    }
+  }
+}
+
+@container setup (max-width: 600px) {
+  .block {
+    --parameter-row-height: 44px;
+    --parameter-input-height: 40px;
+  }
+}
+
+@container parameter-block (width < 240px) {
+  .block:not(.full-row) > .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    > :last-child {
+      width: min(132px, 100%);
+    }
+  }
+}

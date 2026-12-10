@@ -375,7 +375,11 @@ exports[`test Welcome should render correctly 1`] = `
       <div
         class="main"
       >
-        <mock-start-section />
+        <div
+          class="start"
+        >
+          <mock-start-section />
+        </div>
         <mock-banners
           banners=""
         />
@@ -798,7 +802,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
       </div>
       <button
         aria-label="Open"
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost touch-target white"
         title="Open"
         type="button"
       >
@@ -828,7 +832,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
       </button>
       <button
         aria-label="New Project"
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only yellow"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only touch-target yellow"
         title="New Project"
         type="button"
       >
@@ -890,8 +894,10 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab adm-capsule-tabs-tab-active"
                 >
-                  <div
+                  <button
+                    aria-current="page"
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="folder-open"
@@ -914,7 +920,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                     </span>
                      
                     Recent Files
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -923,8 +929,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="cloud"
@@ -947,7 +954,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                     </span>
                      
                     My Cloud
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -956,8 +963,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="appstore"
@@ -980,7 +988,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                     </span>
                      
                     Templates
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -989,15 +997,16 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <svgr-url
                       class="book-icon"
                     />
                      
                     FLUX 101
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1006,8 +1015,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="question-circle"
@@ -1033,7 +1043,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                     </span>
                      
                     Help Center
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1042,15 +1052,16 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <svgr-url
                       class="beamy-icon"
                     />
                      
                     Ask Beamy
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1059,8 +1070,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="like"
@@ -1083,7 +1095,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                     </span>
                      
                     Follow Us
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1092,8 +1104,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       class="anticon dmkt-icon"
@@ -1152,7 +1165,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                         />
                       </svg>
                     </span>
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1161,8 +1174,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="shopping"
@@ -1206,7 +1220,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                         />
                       </svg>
                     </span>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1216,7 +1230,11 @@ exports[`test Welcome should render correctly in mobile 1`] = `
       <div
         class="main"
       >
-        <mock-start-section />
+        <div
+          class="start"
+        >
+          <mock-start-section />
+        </div>
         <div
           class="recent-files"
         >
@@ -1253,7 +1271,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
       </div>
       <button
         aria-label="Open"
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost touch-target white"
         title="Open"
         type="button"
       >
@@ -1283,7 +1301,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
       </button>
       <button
         aria-label="New Project"
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only yellow"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only touch-target yellow"
         title="New Project"
         type="button"
       >
@@ -1345,8 +1363,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="folder-open"
@@ -1369,7 +1388,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                     </span>
                      
                     Recent Files
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1378,8 +1397,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="cloud"
@@ -1402,7 +1422,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                     </span>
                      
                     My Cloud
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1411,8 +1431,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="appstore"
@@ -1435,7 +1456,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                     </span>
                      
                     Templates
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1444,15 +1465,16 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <svgr-url
                       class="book-icon"
                     />
                      
                     FLUX 101
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1461,8 +1483,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="question-circle"
@@ -1488,7 +1511,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                     </span>
                      
                     Help Center
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1497,15 +1520,17 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab adm-capsule-tabs-tab-active"
                 >
-                  <div
+                  <button
+                    aria-current="page"
                     class="menu-item"
+                    type="button"
                   >
                     <svgr-url
                       class="beamy-icon"
                     />
                      
                     Ask Beamy
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1514,8 +1539,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="like"
@@ -1538,7 +1564,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                     </span>
                      
                     Follow Us
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1547,8 +1573,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       class="anticon dmkt-icon"
@@ -1607,7 +1634,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                         />
                       </svg>
                     </span>
-                  </div>
+                  </button>
                 </div>
               </div>
               <div
@@ -1616,8 +1643,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                 <div
                   class="adm-capsule-tabs-tab"
                 >
-                  <div
+                  <button
                     class="menu-item"
+                    type="button"
                   >
                     <span
                       aria-label="shopping"
@@ -1661,7 +1689,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                         />
                       </svg>
                     </span>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2082,10 +2110,14 @@ exports[`test Welcome should render correctly in web 1`] = `
         class="main"
       >
         <div
-          data-recent-open="false"
-          data-testid="mock-welcome-notice"
-        />
-        <mock-start-section />
+          class="start"
+        >
+          <div
+            data-recent-open="false"
+            data-testid="mock-welcome-notice"
+          />
+          <mock-start-section />
+        </div>
         <mock-banners
           banners=""
         />
