@@ -3231,6 +3231,7 @@ export interface ILang {
     hint: {
       polygon: string;
     };
+    machine_menu_tooltip: string;
     machine_offline_hint: string;
     menu: {
       about: string;

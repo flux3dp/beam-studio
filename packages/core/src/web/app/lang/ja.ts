@@ -3338,6 +3338,7 @@ const lang: ILang = {
     hint: {
       polygon: '+ / - キーを押して、辺を増減します。',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'このマシンが見つかりません。クリックして別のマシンを選択してください。',
     menu: {
       about: 'Beam Studioについて',

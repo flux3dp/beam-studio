@@ -3338,6 +3338,7 @@ const lang: ILang = {
     hint: {
       polygon: 'กดปุ่ม + / - เพื่อเพิ่ม / ลดด้าน',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'ไม่พบเครื่องนี้ คลิกเพื่อเลือกเครื่องอื่น',
     menu: {
       about: 'เกี่ยวกับ Beam Studio',

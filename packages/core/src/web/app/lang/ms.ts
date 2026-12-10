@@ -3339,6 +3339,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Tekan kekunci + / - untuk menambah / mengurangkan sisi.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Mesin ini tidak dapat ditemui. Klik untuk memilih mesin lain.',
     menu: {
       about: 'Tentang Beam Studio',

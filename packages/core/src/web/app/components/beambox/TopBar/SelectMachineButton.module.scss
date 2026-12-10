@@ -98,3 +98,50 @@
     }
   }
 }
+
+// The machine menu (rendered in document.body): a summary of the machine above Dashboard / Machine Info / Select
+.machine-menu {
+  max-width: calc(100vw - 16px);
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow:
+    0 6px 16px 0 rgba(0, 0, 0, 0.08),
+    0 3px 6px -4px rgba(0, 0, 0, 0.12),
+    0 9px 28px 8px rgba(0, 0, 0, 0.05);
+
+  .summary {
+    padding: 8px 12px;
+    border-bottom: 1px solid variables.$panelBorderColor;
+    overflow-wrap: anywhere;
+  }
+
+  .summary-name {
+    color: variables.$primary-gray;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .summary-status {
+    color: variables.$tertiary-gray;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  :global(.ant-dropdown-menu) {
+    box-shadow: none;
+  }
+
+  :global(.ant-dropdown-menu-title-content) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @include coreMixins.is-mobile {
+    :global(.ant-dropdown-menu-item) {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+}

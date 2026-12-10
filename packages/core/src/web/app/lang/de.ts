@@ -3338,6 +3338,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Press + / - key to increse / decrease sides.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Diese Maschine wurde nicht gefunden. Klicken Sie, um eine andere auszuwählen.',
     menu: {
       about: 'Über Beam Studio',

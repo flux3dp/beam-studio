@@ -3338,6 +3338,7 @@ const lang: ILang = {
     hint: {
       polygon: '按下 + / - 键以增加 / 减少边数。',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: '找不到这台机器，请点击此处重新选择。',
     menu: {
       about: '关于 Beam Studio',

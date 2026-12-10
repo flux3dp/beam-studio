@@ -3339,6 +3339,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Naciśnij klawisz + / -, aby zwiększyć / zmniejszyć ilość boków.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Nie można znaleźć tej maszyny. Kliknij, aby wybrać inną.',
     menu: {
       about: 'O Beam Studio',

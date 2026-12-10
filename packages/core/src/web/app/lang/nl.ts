@@ -3338,6 +3338,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Druk op + / - om het aantal zijden te verhogen / verlagen.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Deze machine is niet gevonden. Klik om een andere te kiezen.',
     menu: {
       about: 'Over Beam Studio',

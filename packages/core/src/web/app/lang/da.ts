@@ -3339,6 +3339,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Tryk på + / - tasten for at øge / mindske sider.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Kan ikke finde denne maskine. Klik for at vælge en anden.',
     menu: {
       about: 'Om Beam Studio',

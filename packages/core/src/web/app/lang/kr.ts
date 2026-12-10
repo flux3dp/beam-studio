@@ -3338,6 +3338,7 @@ const lang: ILang = {
     hint: {
       polygon: '늘리기 / 줄이기를 위해 + /- 키를 누르세요.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: '이 기계를 찾을 수 없습니다. 클릭하여 다른 기계를 선택하세요.',
     menu: {
       about: 'Beam Studio 소개',

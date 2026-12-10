@@ -3339,6 +3339,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Pro zvyšování / snižování stran využívejte klávesy + / -.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Tento přístroj nelze najít. Kliknutím vyberte jiný.',
     menu: {
       about: 'O Beam Studio',

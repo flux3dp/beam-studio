@@ -1,11 +1,18 @@
 import React, { use, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import type { MenuProps } from 'antd';
+import { Dropdown } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
+import { match } from 'ts-pattern';
 
+import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
+import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { getDeviceIdentityParts } from '@core/helpers/device/deviceIdentity';
@@ -28,6 +35,19 @@ export const OFFLINE_AFTER_DROP_MS = 3000;
 // Re-render on live status/progress changes too, like the device picker does
 const signature = (device: IDeviceInfo): string =>
   `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.model}|${device.ipaddr}`;
+
+type MachineMenuKey = 'dashboard' | 'machine-info' | 'select-machine';
+
+/**
+ * The machine menu replaces the picker on click only while a discovered machine is selected and the editor is in
+ * normal drawing; read at click time, outside React state
+ */
+const isMenuModeNow = (hasLiveDevice: boolean): boolean =>
+  hasLiveDevice &&
+  useCanvasStore.getState().mode === CanvasMode.Draw &&
+  !previewModeController.isPreviewMode &&
+  !previewModeController.isStarting &&
+  getMouseMode() !== 'pre_preview';
 
 function SelectMachineButton(): React.JSX.Element {
   const isMobile = useIsMobile();
@@ -67,6 +87,38 @@ function SelectMachineButton(): React.JSX.Element {
 
   const isOffline = Boolean(selectedUuid) && !isFound && offlineUuid === selectedUuid;
 
+  const canvasMode = useCanvasStore((state) => state.mode);
+  const mouseMode = useCanvasStore((state) => state.mouseMode);
+  const isPreviewMode = useCameraPreviewStore((state) => state.isPreviewMode);
+  const isPreviewStarting = useCameraPreviewStore((state) => state.isStarting);
+  const isMenuMode =
+    isFound && canvasMode === CanvasMode.Draw && !isPreviewMode && !isPreviewStarting && mouseMode !== 'pre_preview';
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // the machine the open menu was opened for: a change of selection closes it without acting
+  const menuUuid = useRef<null | string>(null);
+  const isActing = useRef(false);
+  const focusFirstItem = useRef(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isMenuOpen && (!isMenuMode || menuUuid.current !== selectedUuid)) {
+      setIsMenuOpen(false);
+    }
+  }, [isMenuOpen, isMenuMode, selectedUuid]);
+
+  useEffect(() => {
+    if (!isMenuOpen || !focusFirstItem.current) return undefined;
+
+    focusFirstItem.current = false;
+
+    // the popup renders after this effect; focus its first item (Dashboard) without activating it
+    const frame = requestAnimationFrame(() => {
+      menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [isMenuOpen]);
+
   const text = useMemo(() => {
     if (isMobile) {
       return '';
@@ -91,11 +143,51 @@ function SelectMachineButton(): React.JSX.Element {
     }
   }, [selectedDevice]);
 
+  const openMenu = (withFocus: boolean) => {
+    menuUuid.current = selectedUuid ?? null;
+
+    if (withFocus) focusFirstItem.current = true;
+
+    setIsMenuOpen(true);
+  };
+
+  const handleOpenChange = (nextOpen: boolean, info?: { source: 'menu' | 'trigger' }) => {
+    if (info?.source === 'menu') return;
+
+    if (!nextOpen) {
+      focusFirstItem.current = false;
+      setIsMenuOpen(false);
+
+      return;
+    }
+
+    if (isMenuModeNow(isFound)) {
+      openMenu(false);
+    } else {
+      // no machine, an offline machine, camera preview or another canvas mode: the picker, as before
+      handleClick();
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (isMenuOpen || !isMenuModeNow(isFound)) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      openMenu(true);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      // the click that follows opens the menu; focus lands on its first item
+      focusFirstItem.current = true;
+    }
+  };
+
   let ariaLabel = selectedDevice?.name ?? i18n.topbar.select_machine;
   let title = selectedDevice
     ? sprintf(i18n.topbar.current_machine_tooltip, selectedDevice.name)
     : i18n.topbar.select_machine_tooltip;
   let description: string | undefined;
+  let identityText = '';
+  let statusSummary = '';
   let dot: React.ReactNode = null;
   let progress: null | string = null;
 
@@ -107,13 +199,24 @@ function SelectMachineButton(): React.JSX.Element {
     const { address, model } = getDeviceIdentityParts(liveDevice, i18n);
     const identity = [model, address].filter(Boolean).join(' · ');
 
-    ariaLabel = `${selectedDevice.name} · ${statusText}`;
-    title = sprintf(i18n.topbar.current_machine_tooltip, [ariaLabel, identity].filter(Boolean).join(' · '));
-    description = identity || undefined;
-    dot = <span aria-hidden className={classNames(styles.dot, styles[statusColor])} data-testid="machine-status-dot" />;
-
     if (liveDevice.st_id === 16 && typeof liveDevice.st_prog === 'number') {
       progress = `${Math.floor(liveDevice.st_prog * 100)}%`;
+    }
+
+    ariaLabel = `${selectedDevice.name} · ${statusText}`;
+    identityText = identity;
+    statusSummary = statusText;
+    dot = <span aria-hidden className={classNames(styles.dot, styles[statusColor])} data-testid="machine-status-dot" />;
+
+    if (isMenuMode) {
+      // the menu leads with the job percentage, as the summary inside it does
+      const details = [progress, model, address].filter(Boolean).join(' · ');
+
+      title = sprintf(i18n.topbar.machine_menu_tooltip, [ariaLabel, details].filter(Boolean).join(' · '));
+      description = details || undefined;
+    } else {
+      title = sprintf(i18n.topbar.current_machine_tooltip, [ariaLabel, identity].filter(Boolean).join(' · '));
+      description = identity || undefined;
     }
   } else if (selectedDevice && isOffline) {
     ariaLabel = `${selectedDevice.name} · ${i18n.topbar.machine_offline_hint}`;
@@ -124,15 +227,45 @@ function SelectMachineButton(): React.JSX.Element {
   const showProgress = !isMobile && Boolean(progress);
   // aria-describedby outranks aria-description, so while the percentage describes the button the model and
   // address join it through a hidden span
-  const describedBy = showProgress ? [progressId, description && identityId].filter(Boolean).join(' ') : undefined;
+  const describedBy = showProgress ? [progressId, identityText && identityId].filter(Boolean).join(' ') : undefined;
 
-  return (
+  const handleMenuClick: MenuProps['onClick'] = async ({ key }) => {
+    const device = liveDevice;
+
+    setIsMenuOpen(false);
+
+    if (isActing.current || !device || menuUuid.current !== device.uuid) return;
+
+    isActing.current = true;
+
+    try {
+      // the same actions the Machines menu runs for this machine
+      await match(key as MachineMenuKey)
+        .with('dashboard', () => menuDeviceActions.DASHBOARD(device))
+        .with('machine-info', () => menuDeviceActions.MACHINE_INFO(device))
+        .with('select-machine', () => handleClick())
+        .exhaustive();
+    } finally {
+      isActing.current = false;
+    }
+  };
+
+  const menuItems: MenuProps['items'] = [
+    { key: 'dashboard', label: i18n.topbar.menu.dashboard },
+    { key: 'machine-info', label: i18n.topbar.menu.machine_info },
+    { type: 'divider' },
+    { key: 'select-machine', label: i18n.topbar.select_machine },
+  ];
+
+  const button = (
     <button
       aria-describedby={describedBy}
       aria-description={showProgress ? undefined : description}
+      aria-expanded={isMenuMode ? isMenuOpen : undefined}
+      aria-haspopup={isMenuMode ? 'menu' : undefined}
       aria-label={ariaLabel}
       className={styles.button}
-      onClick={handleClick}
+      onKeyDown={handleKeyDown}
       title={title}
       type="button"
     >
@@ -150,12 +283,34 @@ function SelectMachineButton(): React.JSX.Element {
           {progress}
         </span>
       )}
-      {showProgress && description && (
+      {showProgress && identityText && (
         <span hidden id={identityId}>
-          {description}
+          {identityText}
         </span>
       )}
     </button>
+  );
+
+  return (
+    <Dropdown
+      dropdownRender={(menu) => (
+        <div className={styles['machine-menu']} ref={menuRef}>
+          <div className={styles.summary} data-testid="machine-menu-summary">
+            <div className={styles['summary-name']}>{selectedDevice?.name}</div>
+            <div className={styles['summary-status']}>{[statusSummary, progress].filter(Boolean).join(' · ')}</div>
+          </div>
+          {menu}
+        </div>
+      )}
+      getPopupContainer={() => document.body}
+      menu={{ items: menuItems, onClick: handleMenuClick }}
+      onOpenChange={handleOpenChange}
+      open={isMenuOpen}
+      placement="bottomRight"
+      trigger={['click']}
+    >
+      {button}
+    </Dropdown>
   );
 }
 

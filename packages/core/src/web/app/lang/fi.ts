@@ -3339,6 +3339,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Paina +-näppäintä lisätäksesi/vähentääksesi sivuja.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Tätä konetta ei löydy. Valitse toinen napsauttamalla.',
     menu: {
       about: 'Tietoja Beam Studiosta',

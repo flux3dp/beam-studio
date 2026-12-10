@@ -3339,6 +3339,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     hint: {
       polygon: 'Prem tecla + / - per augmentar / disminuir costats.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'No es troba aquesta màquina. Fes clic per triar-ne una altra.',
     menu: {
       about: 'Sobre Beam Studio',

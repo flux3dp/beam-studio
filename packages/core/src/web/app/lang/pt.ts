@@ -3339,6 +3339,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Pressione as teclas + / - para aumentar / diminuir os lados.',
     },
+    machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Não foi possível encontrar esta máquina. Clique para escolher outra.',
     menu: {
       about: 'Sobre o Beam Studio',
