@@ -133,16 +133,15 @@ class DeviceMaster {
 
           this.unnotifiedDeviceUUIDs.splice(index, 1);
 
-          if (storage.get('notification')) {
-            Notification.requestPermission((permission) => {
-              if (permission === 'granted') {
-                const notification = new Notification(deviceConn.info.name, {
-                  body: message,
-                  icon: 'img/icon-home-s.png',
-                });
-
-                console.log(notification);
-              }
+          // permission is asked for when the setting is turned on, never from this background poll
+          if (
+            storage.get('notification') &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          ) {
+            new Notification(deviceConn.info.name, {
+              body: message,
+              icon: 'img/icon-home-s.png',
             });
           }
         }

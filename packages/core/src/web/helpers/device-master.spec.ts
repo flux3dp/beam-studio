@@ -49,6 +49,7 @@ jest.mock('@core/helpers/rsa-key', () => ({}));
 jest.mock('@core/helpers/websocket', () => jest.fn());
 
 import i18n from '@core/helpers/i18n';
+import storage from '@core/implementations/storage';
 import Websocket from '@core/helpers/websocket';
 import type { Option } from '@core/interfaces/WebSocket';
 
@@ -632,5 +633,57 @@ describe('deviceMaster.doCalibration', () => {
     mockAddFcodeMetadata.mockResolvedValue(patched);
     await deviceMaster.doCalibration({ blob: new Blob(['task']), onProgress: jest.fn(), taskTime: 95 });
     expect(deviceMaster.go).toHaveBeenCalledWith(patched, undefined, 95, undefined);
+  });
+});
+
+describe('deviceMaster job notifications', () => {
+  const mockNotification = jest.fn();
+  const originalNotification = window.Notification;
+  const finishJob = (uuid: string) => {
+    const running = [{ name: 'machine', st_id: DeviceConstants.status.RUNNING, uuid }];
+    const completed = [{ name: 'machine', st_id: DeviceConstants.status.COMPLETED, uuid }];
+
+    (deviceMaster as any).discoveredDevices = running;
+    deviceMaster.scanDeviceError(running as any);
+    (deviceMaster as any).discoveredDevices = completed;
+    deviceMaster.scanDeviceError(completed as any);
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    storage.set('notification', true);
+    window.Notification = Object.assign(mockNotification, {
+      permission: 'granted',
+      requestPermission: jest.fn(),
+    }) as unknown as typeof Notification;
+  });
+
+  afterEach(() => {
+    storage.removeAt('notification');
+    (deviceMaster as any).discoveredDevices = [];
+    window.Notification = originalNotification;
+  });
+
+  test('notifies when a job finishes and permission was granted', () => {
+    finishJob('notify-granted');
+    expect(mockNotification).toHaveBeenCalledTimes(1);
+    expect(mockNotification).toHaveBeenCalledWith('machine', {
+      body: i18n.lang.device.completed,
+      icon: 'img/icon-home-s.png',
+    });
+    expect(window.Notification.requestPermission).not.toHaveBeenCalled();
+  });
+
+  test.each(['default', 'denied'])('does not notify or ask for permission when it is %s', (permission) => {
+    (window.Notification as any).permission = permission;
+    finishJob(`notify-${permission}`);
+    expect(mockNotification).not.toHaveBeenCalled();
+    expect(window.Notification.requestPermission).not.toHaveBeenCalled();
+  });
+
+  test('does not notify when the setting is off', () => {
+    storage.set('notification', false);
+    finishJob('notify-off');
+    expect(mockNotification).not.toHaveBeenCalled();
   });
 });

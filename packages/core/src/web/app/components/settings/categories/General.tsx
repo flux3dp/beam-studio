@@ -19,6 +19,23 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
 
   const Wrapper = wrapped ? SettingsCard : React.Fragment;
 
+  const handleNotificationChange = async (checked: boolean): Promise<void> => {
+    if (!checked) {
+      setConfig('notification', false);
+
+      return;
+    }
+
+    // asked here, in the click: Firefox only shows the permission prompt for a user gesture
+    try {
+      const permission = await Notification.requestPermission();
+
+      if (permission === 'granted') setConfig('notification', true);
+    } catch (error) {
+      console.error('Failed to request notification permission', error);
+    }
+  };
+
   return (
     <>
       {!isWeb() && (
@@ -41,13 +58,13 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
           options={langOptions}
         />
       </Wrapper>
-      {!isWeb() && (
+      {typeof Notification !== 'undefined' && (
         <Wrapper>
           <SettingSwitch
             checked={getConfig('notification')}
             id="set-notifications"
             label={lang.settings.notifications}
-            onChange={(e) => setConfig('notification', e)}
+            onChange={handleNotificationChange}
           />
         </Wrapper>
       )}
