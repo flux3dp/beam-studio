@@ -3,7 +3,8 @@
 
 .config-panel {
   background-color: #f8f8f8;
-  height: 100%;
+  // no height: the panel sits below the layer list inside a scrolling container, so a height of
+  // 100% makes that container scroll a whole layer list past the last parameter
   margin-top: -1px;
   border: 1px variables.$panelBorderColor solid;
   border-width: 1px 0 0 0;
