@@ -43,9 +43,10 @@
     gap: 12px;
     height: variables.$topBarHeight;
 
-    // Very narrow phones (320px): Home, Undo and Redo fit beside Select Machine, Maintenance,
-    // Frame and Go (Document Settings hides itself) only with the tighter gaps below.
-    @media screen and (max-width: 360px) {
+    // Narrow phones: below 390px the right-hand buttons sat over Redo (by 13px at 375px). With the
+    // tighter gaps here and the left group below, everything fits down to 358px; at 360px and
+    // narrower Document Settings also hides itself (DocumentButton.module.scss), which covers 320px.
+    @media screen and (max-width: 389px) {
       gap: 8px;
     }
   }
@@ -62,8 +63,9 @@
       }
 
       // 70 = the 68px menu button on its left + 2; the group takes its content width
-      // (Home 22 + 8 + Undo/Redo 68 = 98) so Redo is not cut off: 70 + 98 + 152 (right group) = 320
-      @media screen and (max-width: 360px) {
+      // (Home 22 + 8 + Undo/Redo 68 = 98) so Redo is not cut off. Right group: 190 with Document
+      // Settings (70 + 98 + 190 = 358), 152 without it (70 + 98 + 152 = 320).
+      @media screen and (max-width: 389px) {
         width: auto;
         margin-left: 70px;
       }
