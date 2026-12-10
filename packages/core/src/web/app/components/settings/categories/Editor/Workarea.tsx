@@ -2,6 +2,9 @@ import React, { useMemo } from 'react';
 
 import type { AnnotatedWorkareaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea, workareaOptions } from '@core/app/constants/workarea-constants';
+import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { useIsMobile } from '@core/app/stores/screenStore';
 import { decodeWorkareaAnnotation, encodeWorkareaAnnotation } from '@core/helpers/device/workarea-annotation';
 import isDev from '@core/helpers/is-dev';
 import useI18n from '@core/helpers/useI18n';
@@ -25,7 +28,15 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
   }, []);
   const selectedModel = getPreference('model');
   const workarea = getWorkarea(selectedModel);
+
+  // An already-open Preferences dialog also follows other tabs until the user stages an edit.
+  useGlobalPreferenceStore((state) => state.standard_toolbar);
+  useGlobalPreferenceStore((state) => state.arrange_buttons);
+
+  const isMobile = useIsMobile();
+  const toolbar = getToolbarLabels(lang);
   const showGuides = getPreference('show_guides');
+  const standardToolbar = getPreference('standard_toolbar');
 
   const unitOptions = [
     { label: lang.menu.mm, value: 'mm' },
@@ -74,6 +85,23 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
           unitInputProps={unitInputProps}
           values={[getPreference('guide_x0'), getPreference('guide_y0')]}
         />
+      )}
+      {!isMobile && (
+        <>
+          <SettingSwitch
+            checked={standardToolbar}
+            id="standard-toolbar"
+            label={toolbar.standard}
+            onChange={(value) => setPreference('standard_toolbar', value)}
+          />
+          <SettingSwitch
+            checked={getPreference('arrange_buttons')}
+            disabled={!standardToolbar}
+            id="arrange-buttons"
+            label={toolbar.arrange_buttons}
+            onChange={(value) => setPreference('arrange_buttons', value)}
+          />
+        </>
       )}
       <SettingSwitch
         checked={getPreference('auto-switch-tab')}

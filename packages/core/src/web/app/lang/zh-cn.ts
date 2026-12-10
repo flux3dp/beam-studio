@@ -3831,7 +3831,7 @@ const lang: ILang = {
       preview_job: '“工作预览”会显示加工路径和预估时间。',
       skip: '跳过界面导览',
       skipped: '已跳过界面导览。您可以从“%(help)s”>“%(tour)s”重新开始。',
-      start_work: '准备工作文件',
+      start_work: '准备工作',
     },
     newUser: {
       add_new_layer: '新增图层',

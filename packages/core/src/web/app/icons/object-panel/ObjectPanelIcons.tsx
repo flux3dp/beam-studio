@@ -10,6 +10,8 @@ import Intersect from './intersect.svg';
 import Minus from './minus.svg';
 import Parameter from './parameter.svg';
 import Plus from './plus.svg';
+import SameHeight from './same-height.svg';
+import SameWidth from './same-width.svg';
 import Subtract from './subtract.svg';
 import Trash from './trash.svg';
 import Ungroup from './ungroup.svg';
@@ -32,6 +34,8 @@ export default {
   Minus,
   Parameter,
   Plus,
+  SameHeight,
+  SameWidth,
   Subtract,
   Trash,
   Ungroup,

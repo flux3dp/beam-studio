@@ -47,6 +47,9 @@ class Menu extends AbstractMenu {
       () => this.updateLanguage(),
     );
 
+    useGlobalPreferenceStore.subscribe((state) => state.standard_toolbar, this.updateToolbarMenu);
+    useGlobalPreferenceStore.subscribe((state) => state.arrange_buttons, this.updateToolbarMenu);
+
     // model related
     useDocumentStore.subscribe((state) => state.workarea, this.updateMenuByWorkarea);
     useGlobalPreferenceStore.subscribe(
@@ -99,6 +102,14 @@ class Menu extends AbstractMenu {
     this.changeMenuItemStatus(disabledKeys, 'visible', false, { flush: true });
   };
 
+  private updateToolbarMenu = (): void => {
+    const { arrange_buttons, standard_toolbar } = useGlobalPreferenceStore.getState();
+
+    this.changeMenuItemStatus(['STANDARD_TOOLBAR'], 'checked', standard_toolbar);
+    this.changeMenuItemStatus(['ARRANGE_BUTTONS'], 'checked', arrange_buttons);
+    this.changeMenuItemStatus(['ARRANGE_BUTTONS'], 'enabled', standard_toolbar);
+  };
+
   initMenuItemStatus = (): void => {
     // the native menu was rebuilt, so the applied mirror and cached item references are stale
     this.appliedMenuItemStatus = {};
@@ -106,6 +117,8 @@ class Menu extends AbstractMenu {
 
     const globalPreference = useGlobalPreferenceStore.getState();
     const dockableStore = useDockableStore.getState();
+
+    this.updateToolbarMenu();
 
     // checkboxes
     this.changeMenuItemStatus(['ZOOM_WITH_WINDOW'], 'checked', globalPreference.zoom_with_window);

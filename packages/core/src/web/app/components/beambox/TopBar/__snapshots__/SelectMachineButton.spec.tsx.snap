@@ -32,6 +32,7 @@ exports[`test SelectMachineButton should render correctly 1`] = `
     </span>
     <span
       class="text"
+      data-machine-name=""
       data-testid="select-machine"
     >
       Select a machine
@@ -55,6 +56,7 @@ exports[`test SelectMachineButton when is preview mode 1`] = `
     </span>
     <span
       class="text"
+      data-machine-name=""
       data-testid="select-machine"
     >
       Select a machine
@@ -78,6 +80,7 @@ exports[`test SelectMachineButton with device 1`] = `
     </span>
     <span
       class="text"
+      data-machine-name=""
       data-testid="select-machine"
     >
       device name

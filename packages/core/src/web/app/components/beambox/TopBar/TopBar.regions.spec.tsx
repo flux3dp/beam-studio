@@ -2,6 +2,8 @@ import React from 'react';
 
 import { render } from '@testing-library/react';
 
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { useScreenStore } from '@core/app/stores/screenStore';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 
 const mockGetIsWeb = jest.fn();
@@ -16,6 +18,8 @@ jest.mock('@core/app/contexts/TopBarHintsContext', () => ({
   TopBarHintsContextProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+jest.mock('@core/app/stores/globalPreferenceStore');
+jest.mock('./StandardToolbar', () => () => <div aria-label="Standard Toolbar" role="toolbar" />);
 jest.mock('./AutoFocusButton', () => () => <button type="button">AutoFocus</button>);
 jest.mock('./CommonTools', () => () => <div>CommonTools</div>);
 jest.mock('./DocumentButton', () => () => <button type="button">Document</button>);
@@ -41,6 +45,25 @@ const renderTopBar = () =>
   );
 
 describe('TopBar landmark', () => {
+  it.each([
+    [true, false, false],
+    [true, true, true],
+    [false, true, false],
+    [false, false, true],
+  ])('desktop row visibility for enabled=%s, phone=%s, web=%s', (enabled, phone, web) => {
+    mockGetIsWeb.mockReturnValue(web);
+    useScreenStore.setState({ isMobile: phone });
+    useGlobalPreferenceStore.setState({ standard_toolbar: enabled });
+
+    const { queryByRole } = renderTopBar();
+
+    if (enabled && !phone) expect(queryByRole('toolbar')).toBeInTheDocument();
+    else expect(queryByRole('toolbar')).toBeNull();
+
+    useScreenStore.setState({ isMobile: false });
+    useGlobalPreferenceStore.setState({ standard_toolbar: false });
+  });
+
   it('names the bar, its hints and the web menu trigger as the Editor banner', () => {
     mockGetIsWeb.mockReturnValue(true);
 

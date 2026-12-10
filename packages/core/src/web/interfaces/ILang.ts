@@ -1528,6 +1528,22 @@ export interface ILang {
     qr_code: string;
     type: string;
   };
+  compatibility_toolbar?: {
+    align_selection: string;
+    align_workarea: string;
+    arrange_buttons: string;
+    arrange_selection: string;
+    download: string;
+    file_edit: string;
+    more: string;
+    same_height: string;
+    same_height_hint: string;
+    same_width: string;
+    same_width_hint: string;
+    save_cloud: string;
+    standard: string;
+    toolbars: string;
+  };
   connection_issue_guide: {
     alert_link: string;
     connect_computer: {

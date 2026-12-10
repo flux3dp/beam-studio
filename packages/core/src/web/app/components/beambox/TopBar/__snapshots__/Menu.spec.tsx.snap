@@ -911,6 +911,21 @@ exports[`should render correctly test checkbox menu item 2`] = `
           tabindex="-1"
         >
           <li
+            class="szh-menu__submenu"
+            role="none"
+            style="position: relative;"
+          >
+            <div
+              aria-expanded="false"
+              aria-haspopup="true"
+              class="szh-menu__item szh-menu__item--submenu"
+              role="menuitem"
+              tabindex="-1"
+            >
+              Toolbars
+            </div>
+          </li>
+          <li
             class="szh-menu__item"
             role="menuitem"
             tabindex="-1"
@@ -1200,6 +1215,21 @@ exports[`should render correctly test checkbox menu item 3`] = `
           style="margin: 0px; position: absolute; left: 0px; top: 0px;"
           tabindex="-1"
         >
+          <li
+            class="szh-menu__submenu"
+            role="none"
+            style="position: relative;"
+          >
+            <div
+              aria-expanded="false"
+              aria-haspopup="true"
+              class="szh-menu__item szh-menu__item--submenu"
+              role="menuitem"
+              tabindex="-1"
+            >
+              Toolbars
+            </div>
+          </li>
           <li
             class="szh-menu__item"
             role="menuitem"

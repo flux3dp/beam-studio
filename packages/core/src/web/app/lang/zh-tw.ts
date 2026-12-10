@@ -1524,6 +1524,22 @@ const lang: ILang = {
     qr_code: 'QR Code',
     type: '類型',
   },
+  compatibility_toolbar: {
+    align_selection: '對齊基準：選取範圍',
+    align_workarea: '對齊基準：工作區',
+    arrange_buttons: '排列按鈕',
+    arrange_selection: '排列選取物件',
+    download: '下載 .beam 檔',
+    file_edit: '檔案與編輯',
+    more: '更多編輯命令',
+    same_height: '同高',
+    same_height_hint: '同高（改成最高物件的高度）',
+    same_width: '同寬',
+    same_width_hint: '同寬（改成最寬物件的寬度）',
+    save_cloud: '儲存至雲端',
+    standard: '標準工具列',
+    toolbars: '工具列',
+  },
   connection_issue_guide: {
     alert_link: '排解連線問題',
     connect_computer: {
@@ -3844,7 +3860,7 @@ const lang: ILang = {
       preview_job: '「工作預覽」會顯示加工路徑和預估時間。',
       skip: '跳過介面導覽',
       skipped: '已跳過介面導覽。您可以從「%(help)s」>「%(tour)s」重新開始。',
-      start_work: '準備工作檔',
+      start_work: '準備工作',
     },
     newUser: {
       add_new_layer: '新增圖層',

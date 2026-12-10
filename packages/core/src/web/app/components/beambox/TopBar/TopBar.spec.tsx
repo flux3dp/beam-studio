@@ -17,6 +17,8 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }))
 jest.mock('@core/app/svgedit/history/utils', () => ({ redo: jest.fn(), undo: jest.fn() }));
 
 // the other top bar controls are not under test here
+jest.mock('@core/app/stores/globalPreferenceStore');
+jest.mock('./StandardToolbar', () => () => <div aria-label="Standard Toolbar" role="toolbar" />);
 jest.mock('./AutoFocusButton', () => () => null);
 jest.mock('./DrawerMenu', () => () => <button type="button">Main menu</button>);
 jest.mock('./FileName', () => () => null);

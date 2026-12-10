@@ -2,6 +2,7 @@ import type { ClipboardCore } from '@core/interfaces/Clipboard';
 
 import { MemoryClipboard } from './class/MemoryClipboard';
 import { checkNativeClipboardSupport, NativeClipboard } from './class/NativeClipboard';
+import { useClipboardStore } from './useClipboardStore';
 
 // Initialize with the default clipboard implementation.
 export let clipboardCore: ClipboardCore = new MemoryClipboard();
@@ -12,5 +13,6 @@ checkNativeClipboardSupport().then((isNativeClipboardSupported) => {
 
   if (isNativeClipboardSupported) {
     clipboardCore = new NativeClipboard();
+    useClipboardStore.setState((state) => ({ writeVersion: state.writeVersion + 1 }));
   }
 });

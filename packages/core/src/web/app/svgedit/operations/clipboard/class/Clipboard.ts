@@ -4,6 +4,8 @@ import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { getHref } from '@core/app/svgedit/utils/href';
 import type { ClipboardCore, ClipboardData } from '@core/interfaces/Clipboard';
 
+import { useClipboardStore } from '../useClipboardStore';
+
 export class Clipboard implements ClipboardCore {
   protected refClipboard: Record<string, Element> = {};
 
@@ -73,6 +75,7 @@ export class Clipboard implements ClipboardCore {
     }
 
     await this.writeDataToClipboard(elems);
+    useClipboardStore.setState((state) => ({ writeVersion: state.writeVersion + 1 }));
   };
 
   getRawData(): Promise<ClipboardData | null> {

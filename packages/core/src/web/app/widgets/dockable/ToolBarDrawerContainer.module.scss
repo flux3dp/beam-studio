@@ -7,8 +7,7 @@
   pointer-events: none; // prevent blocking canvas interaction
   position: fixed;
   right: 0;
-  top: variables.$topBarHeight;
-  height: calc(100% - variables.$topBarHeight);
+  top: calc(#{variables.$topBarHeight} + var(--editor-toolbar-height, 0px));
   z-index: 1000;
 
   > :global(.ant-drawer) {
@@ -16,7 +15,6 @@
   }
 
   &.win {
-    top: 70px; // for windows title bar
-    height: calc(100% - 70px);
+    top: calc(70px + var(--editor-toolbar-height, 0px)); // includes the Windows title bar
   }
 }

@@ -4,7 +4,7 @@
 .container {
   position: absolute;
   z-index: 1;
-  top: 80px;
+  top: calc(80px + var(--editor-toolbar-height, 0px));
   margin-left: 70px;
   max-width: min(520px, calc(100% - 70px - 12px));
   height: auto;

@@ -1,24 +1,13 @@
 import React from 'react';
 
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
-import currentFileManager from '@core/app/svgedit/currentFileManager';
-import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
-import { hashMap } from '@core/helpers/hashHelper';
 import useI18n from '@core/helpers/useI18n';
 
+import showWelcomePage from './showWelcomePage';
 import styles from './WelcomePageButton.module.scss';
 
 const WelcomePageButton = () => {
   const lang = useI18n().topbar;
-  const showWelcomePage = async () => {
-    const res = await toggleUnsavedChangedDialog();
-
-    if (res) {
-      window.location.hash = hashMap.welcome;
-      currentFileManager.setHasUnsavedChanges(false);
-      window.location.reload();
-    }
-  };
 
   return (
     <button

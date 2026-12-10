@@ -7,6 +7,7 @@ import { sprintf } from 'sprintf-js';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
 import { AuthEvents, MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
+import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
 import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
 import { orderMenuDevices } from '@core/helpers/menubar/machineMenuOrder';
 import versionChecker from '@core/helpers/version-checker';
@@ -423,6 +424,8 @@ class MenuManager extends EventEmitter {
       menuItems.push(buildOSXAppMenu(callback));
     }
 
+    const toolbar = getToolbarLabels(i18n.lang);
+
     menuItems.push(buildFileMenu(fnKey, r, callback, this.isDevMode));
     menuItems.push({
       id: '_edit',
@@ -514,6 +517,8 @@ class MenuManager extends EventEmitter {
           id: 'SMART_NEST',
           label: i18n.lang.beambox.right_panel.object_panel.actions_panel.smart_nest,
         },
+        { click: callback, enabled: false, id: 'SAME_WIDTH', label: toolbar.same_width },
+        { click: callback, enabled: false, id: 'SAME_HEIGHT', label: toolbar.same_height },
         { type: 'separator' },
         {
           enabled: false,
@@ -581,6 +586,21 @@ class MenuManager extends EventEmitter {
       id: '_view',
       label: r.view,
       submenu: [
+        {
+          id: 'TOOLBARS',
+          label: toolbar.toolbars,
+          submenu: [
+            { click: callback, id: 'STANDARD_TOOLBAR', label: toolbar.standard, type: 'checkbox' },
+            {
+              checked: true,
+              click: callback,
+              enabled: false,
+              id: 'ARRANGE_BUTTONS',
+              label: toolbar.arrange_buttons,
+              type: 'checkbox',
+            },
+          ],
+        },
         {
           accelerator: process.platform === 'win32' ? 'CmdOrCtrl++' : 'CmdOrCtrl+Plus',
           click: callback,

@@ -176,7 +176,7 @@ describe('test GoButton', () => {
     expect(mockSetDevice).toHaveBeenCalledWith(mockDevice);
 
     // Without a discovered machine the button is unavailable, says why, and ignores clicks and F2
-    const button = getByRole('button', { name: 'Prepare Job File' });
+    const button = getByRole('button', { name: 'Go' });
 
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).not.toHaveAttribute('title');
@@ -194,11 +194,11 @@ describe('test GoButton', () => {
     mockHandleExportClick.mockReturnValue(mockExport);
 
     const { getByRole } = renderGoButton(true);
-    const button = getByRole('button', { name: 'Prepare Job File' });
+    const button = getByRole('button', { name: 'Go' });
 
-    expect(button).toHaveAttribute('title', 'Prepare Job File (F2)');
+    expect(button).toHaveAttribute('title', 'Go (F2)');
     // the visible label (shown from 1024 px by CSS) sits inside the button, without the shortcut
-    expect(button).toHaveTextContent(/^Prepare Job File$/);
+    expect(button).toHaveTextContent(/^Go$/);
     expect(button).not.toHaveAttribute('aria-disabled');
     expect(button).not.toHaveAttribute('aria-describedby');
     fireEvent.click(button);
@@ -235,7 +235,7 @@ describe('test GoButton', () => {
         </CanvasContext>
       </div>,
     );
-    const button = getByRole('button', { name: 'Prepare Job File' });
+    const button = getByRole('button', { name: 'Go' });
 
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAccessibleDescription(reason);
@@ -264,20 +264,18 @@ describe('test GoButton', () => {
 
     const { findByRole, getByRole } = renderGoButton(false);
 
-    fireEvent.click(getByRole('button', { name: 'Prepare Job File' }));
+    fireEvent.click(getByRole('button', { name: 'Go' }));
 
     const tooltip = await findByRole('tooltip');
 
-    expect(tooltip).toHaveTextContent(
-      'Prepare Job FileNo machine found. Check the connection or open Add or Set Up a Machine.',
-    );
+    expect(tooltip).toHaveTextContent('GoNo machine found. Check the connection or open Add or Set Up a Machine.');
   });
 
   test('the tooltip stays open through a real tap or click, which focuses the button before it clicks', async () => {
     mockHandleExportClick.mockReturnValue(jest.fn());
 
     const { findByRole, getByRole } = renderGoButton(false);
-    const button = getByRole('button', { name: 'Prepare Job File' });
+    const button = getByRole('button', { name: 'Go' });
 
     // what a browser sends for one press: the pointer goes down, the button takes focus, then the click
     fireEvent.mouseDown(button);

@@ -5,6 +5,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { getArrangeSelection } from '@core/app/svgedit/operations/arrangeSelection';
 import selectionManager from '@core/app/svgedit/selection';
 import {
   INNER_ENGRAVING_DISABLED_MENU_ITEMS,
@@ -41,7 +42,10 @@ class BeamboxGlobalInteraction {
     useCanvasStore.subscribe(
       (state) => state.mode,
       (mode) => {
-        if (isAtPage('editor')) this.updateAskBeamy(mode);
+        if (isAtPage('editor')) {
+          this.updateSameSize();
+          this.updateAskBeamy(mode);
+        }
       },
     );
   }
@@ -59,6 +63,8 @@ class BeamboxGlobalInteraction {
    * Switch off what inner engraving mode cannot do — see the list for why each item is there.
    */
   onInnerEngravingChange(active = isInnerEngravingActive()) {
+    this.updateSameSize();
+
     if (active) {
       menu.disable(INNER_ENGRAVING_DISABLED_MENU_ITEMS);
 
@@ -147,7 +153,23 @@ class BeamboxGlobalInteraction {
 
     if (canUngroupOrDisassemble) menu.enable(['UNGROUP']);
 
+    this.updateSameSize();
     this.updateArrayNest();
+  }
+
+  private updateSameSize() {
+    const { selectedElement } = useSelectedElementStore.getState();
+    const ids = ['SAME_WIDTH', 'SAME_HEIGHT'];
+
+    if (
+      useCanvasStore.getState().mode === CanvasMode.Draw &&
+      !isInnerEngravingActive() &&
+      getArrangeSelection(selectedElement).length >= 2
+    ) {
+      menu.enable(ids);
+    } else {
+      menu.disable(ids);
+    }
   }
 
   /** Edit > Array / Smart Nest: enabled exactly when the object panel offers them, never in Path Preview. */
@@ -167,6 +189,8 @@ class BeamboxGlobalInteraction {
     menu.disable([
       'GROUP',
       'UNGROUP',
+      'SAME_WIDTH',
+      'SAME_HEIGHT',
       'DUPLICATE',
       'DELETE',
       'PATH',

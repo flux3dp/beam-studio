@@ -22,6 +22,8 @@ const EDIT_MENU_ITEMS = [
   'SELECT_ALL',
   'GROUP',
   'UNGROUP',
+  'SAME_WIDTH',
+  'SAME_HEIGHT',
   'ARRAY',
   'SMART_NEST',
   'PATH',

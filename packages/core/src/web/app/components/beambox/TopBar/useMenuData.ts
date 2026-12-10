@@ -8,6 +8,7 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { MenuItemKey } from '@core/app/constants/menuItems';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
 import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -81,6 +82,8 @@ const useMenuData = (email?: string): MenuNode[] => {
   const canUndo = useHistoryStore((state) => state.canUndo);
   const canRedo = useHistoryStore((state) => state.canRedo);
 
+  const standardToolbar = useGlobalPreferenceStore((state) => state.standard_toolbar);
+  const arrangeButtons = useGlobalPreferenceStore((state) => state.arrange_buttons);
   const shouldShowRulers = useGlobalPreferenceStore((state) => state.show_rulers);
   const shouldShowGrids = useGlobalPreferenceStore((state) => state.show_grids);
   const shouldUseLayerColor = useGlobalPreferenceStore((state) => state.use_layer_color);
@@ -130,6 +133,7 @@ const useMenuData = (email?: string): MenuNode[] => {
     topbar: { menu: menuCms },
   } = lang;
 
+  const toolbar = getToolbarLabels(lang);
   const isMobile = useIsMobile();
   const modulesTranslations = getModulesTranslations();
 
@@ -587,6 +591,8 @@ const useMenuData = (email?: string): MenuNode[] => {
       // the object panel's Array and Smart Nest, enabled when it offers them (arrayNestAvailability.ts)
       { id: 'ARRAY', label: lang.beambox.right_panel.object_panel.actions_panel.array, type: 'item' },
       { id: 'SMART_NEST', label: lang.beambox.right_panel.object_panel.actions_panel.smart_nest, type: 'item' },
+      { id: 'SAME_WIDTH', label: toolbar.same_width, type: 'item' },
+      { id: 'SAME_HEIGHT', label: toolbar.same_height, type: 'item' },
       divider,
       {
         children: [
@@ -632,6 +638,22 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const viewMenu: MenuNode = {
     children: [
+      {
+        children: [
+          { checked: standardToolbar, id: 'STANDARD_TOOLBAR', label: toolbar.standard, type: 'checkbox' },
+          {
+            checked: arrangeButtons,
+            disabled: !standardToolbar,
+            id: 'ARRANGE_BUTTONS',
+            label: toolbar.arrange_buttons,
+            type: 'checkbox',
+          },
+        ],
+        id: 'TOOLBARS',
+        label: toolbar.toolbars,
+        type: 'submenu',
+        visible: !isMobile,
+      },
       { hotkey: 'zoom_in', id: 'ZOOM_IN', type: 'item' },
       { hotkey: 'zoom_out', id: 'ZOOM_OUT', type: 'item' },
       { hint: isMac() ? '⌘0' : 'Ctrl+0', id: 'FITS_TO_WINDOW', label: menuCms.fit_to_window, type: 'item' },

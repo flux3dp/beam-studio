@@ -5,15 +5,20 @@ exports[`test GoButton should render correctly 1`] = `
   <button
     aria-describedby="_r_0_"
     aria-disabled="true"
-    aria-label="Prepare Job File"
+    aria-label="Go"
     class="button disabled"
     type="button"
   >
-    <svgr-url />
+    <span
+      aria-hidden="true"
+      class="icon"
+    >
+      <svgr-url />
+    </span>
     <span
       class="label"
     >
-      Prepare Job File
+      Go
     </span>
   </button>
   <span
