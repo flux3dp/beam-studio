@@ -55,6 +55,7 @@ import { getBBox } from '../../utils/getBBox';
 import workareaManager from '../../workarea';
 import wheelEventHandlerGenerator from '../wheelEventHandler';
 
+import { getDrawBox, getDrawEllipse } from './utils/getDrawBox';
 import { getEventPoint } from './utils/getEventPoint';
 import { initResizeTransform } from './utils/initResizeTransform';
 import { setRubberBoxStart } from './utils/setRubberBoxStart';
@@ -831,55 +832,40 @@ const mouseMove = (evt: MouseEvent) => {
       shape.setAttributeNS(null, 'y2', y2);
       ObjectPanelController.updateDimensionValues({ x2, y2 });
       break;
-    case 'rect':
-      const isSquare = evt.shiftKey;
-      let w = Math.abs(x - startX);
-      let h = Math.abs(y - startY);
-      let newX;
-      let newY;
+    case 'rect': {
+      const box = getDrawBox(
+        { x: startX, y: startY },
+        { x, y },
+        {
+          fromCenter: evt.altKey,
+          isSquare: evt.shiftKey,
+          snap: autoAlign.isEnabled() ? findAndDrawAlignPoints : undefined,
+        },
+      );
 
-      if (isSquare) {
-        w = Math.max(w, h);
-        h = w;
-        newX = startX < x ? startX : startX - w;
-        newY = startY < y ? startY : startY - h;
-      } else {
-        newX = Math.min(startX, x);
-        newY = Math.min(startY, y);
-      }
-
-      if (!isSquare && autoAlign.isEnabled()) {
-        [newX, newY] = findAndDrawAlignPoints(newX, newY);
-
-        // because we don't want to change the width and height of the element
-        w = Math.max(Math.abs(newX - startX), Math.abs(newX - x));
-        h = Math.max(Math.abs(newY - startY), Math.abs(newY - y));
-      }
-
-      svgedit.utilities.assignAttributes(shape, { height: h, width: w, x: newX, y: newY }, 1000);
-      ObjectPanelController.updateDimensionValues({ height: h, width: w, x: newX, y: newY });
+      svgedit.utilities.assignAttributes(shape, box, 1000);
+      ObjectPanelController.updateDimensionValues(box);
       svgCanvas.selectorManager.requestSelector(selected)?.resize();
 
       break;
-    case 'ellipse':
-      const c = $(shape).attr(['cx', 'cy']) as any;
+    }
+    case 'ellipse': {
+      // corner to corner like rect; Alt draws from the centre
+      const ellipse = getDrawEllipse(
+        { x: startX, y: startY },
+        { x, y },
+        {
+          fromCenter: evt.altKey,
+          isSquare: evt.shiftKey,
+          snap: autoAlign.isEnabled() ? findAndDrawAlignPoints : undefined,
+        },
+      );
 
-      cx = c.cx;
-      cy = c.cy;
-
-      if (!evt.shiftKey && autoAlign.isEnabled()) {
-        [x, y] = findAndDrawAlignPoints(x, y);
-      }
-
-      const rx = Math.abs(x - cx);
-      const ry = Math.abs(evt.shiftKey ? x - cx : y - cy);
-
-      shape.setAttributeNS(null, 'rx', rx);
-      shape.setAttributeNS(null, 'ry', ry);
-
-      ObjectPanelController.updateDimensionValues({ rx, ry });
+      svgedit.utilities.assignAttributes(shape, ellipse, 1000);
+      ObjectPanelController.updateDimensionValues(ellipse);
       svgCanvas.selectorManager.requestSelector(selected)?.resize();
       break;
+    }
     // update path stretch line coordinates
     case 'path':
     case 'pathedit':
