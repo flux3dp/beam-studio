@@ -108,7 +108,7 @@ const NumberBlock = ({
     max,
     min,
     unit: displayUnit,
-    value,
+    value: typeof value === 'number' ? value : 0,
   });
 
   const handleChange = useCallback(
