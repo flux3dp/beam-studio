@@ -1,0 +1,11 @@
+@use '@core/styles/variables' as variables;
+
+.label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.hint {
+  margin-top: 8px;
+  color: variables.$secondary-gray;
+}

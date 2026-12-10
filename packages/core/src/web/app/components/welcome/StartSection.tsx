@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 
-import { ApiOutlined, FolderOpenOutlined, PlusOutlined, ReadOutlined } from '@ant-design/icons';
+import { ApiOutlined, FileOutlined, FolderOpenOutlined, PlusOutlined, ReadOutlined } from '@ant-design/icons';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
@@ -8,8 +8,11 @@ import funcs from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import { LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import { useFlux101Store } from '@core/app/components/dialogs/Flux101/flux101Store';
 import { continueLessonId, isCourseComplete, useFlux101Bucket } from '@core/app/components/dialogs/Flux101/progress';
+import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { hashMap } from '@core/helpers/hashHelper';
+import { getStarterExampleKey, loadExampleFile } from '@core/helpers/menubar/exampleFiles';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './StartSection.module.scss';
@@ -36,6 +39,22 @@ const StartSection = ({ onOpenCourse }: StartSectionProps): React.JSX.Element =>
   const nextLesson = isCourseComplete(bucket) ? undefined : LESSONS.find(({ id }) => id === continueLessonId(bucket));
   // Set when a machine is added in setup or picked in the editor; unset for users who skipped setup
   const hasMachine = Boolean(useStorageStore((state) => state['selected-device']));
+  const model = useGlobalPreferenceStore((state) => state.model);
+  const exampleKey = getStarterExampleKey(model);
+  const isOpeningExample = useRef(false);
+
+  const openExample = async () => {
+    // a double click would open the example twice (two tabs on desktop)
+    if (!exampleKey || isOpeningExample.current) return;
+
+    isOpeningExample.current = true;
+
+    try {
+      await loadExampleFile(exampleKey);
+    } finally {
+      isOpeningExample.current = false;
+    }
+  };
 
   return (
     <section aria-labelledby="welcome-start-title" className={styles.container}>
@@ -62,6 +81,17 @@ const StartSection = ({ onOpenCourse }: StartSectionProps): React.JSX.Element =>
             <span className={styles.description}>{t.start.open_description}</span>
           </span>
         </button>
+        {exampleKey && (
+          <button className={styles.card} id="welcome-open-example" onClick={openExample} type="button">
+            <FileOutlined aria-hidden className={styles.icon} />
+            <span className={styles.text}>
+              <span className={styles.name}>{t.start.open_example}</span>
+              <span className={styles.description}>
+                {sprintf(t.start.open_example_description, getWorkarea(model).label)}
+              </span>
+            </span>
+          </button>
+        )}
         {!hasMachine && (
           <button
             className={classNames(styles.card, styles.notice)}

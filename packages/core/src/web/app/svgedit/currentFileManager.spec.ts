@@ -75,4 +75,29 @@ describe('test currentFileManager', () => {
     expect(mockToggleAutoSave).toHaveBeenCalledTimes(1);
     expect(mockToggleAutoSave).toHaveBeenCalledWith(true);
   });
+
+  describe('hasConfirmedLocalName', () => {
+    it('starts unconfirmed and keeps the value it is given', () => {
+      expect(currentFileManager.hasConfirmedLocalName).toBe(false);
+      currentFileManager.setHasConfirmedLocalName(true);
+      expect(currentFileManager.hasConfirmedLocalName).toBe(true);
+    });
+
+    it('stays confirmed when the name changes or artwork makes the document dirty', () => {
+      currentFileManager.setHasConfirmedLocalName(true);
+      currentFileManager.setFileName('renamed');
+      currentFileManager.setHasUnsavedChanges(true);
+      expect(currentFileManager.hasConfirmedLocalName).toBe(true);
+    });
+
+    it.each([
+      ['clear', () => currentFileManager.clear()],
+      ['setLocalFile', () => currentFileManager.setLocalFile('/some/path/to/test.beam')],
+      ['setCloudFile', () => currentFileManager.setCloudFile({ name: 'cloud', uuid: 'uuid' } as IFile)],
+    ])('is reset by %s', (_, change) => {
+      currentFileManager.setHasConfirmedLocalName(true);
+      change();
+      expect(currentFileManager.hasConfirmedLocalName).toBe(false);
+    });
+  });
 });

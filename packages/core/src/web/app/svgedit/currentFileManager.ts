@@ -1,4 +1,5 @@
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
+import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import autoSaveHelper from '@core/helpers/auto-save-helper';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -6,6 +7,12 @@ import type { IFile } from '@core/interfaces/IMyCloud';
 
 class CurrentFileManager {
   isCloudFile = false;
+  /**
+   * Web only: the user has named this document's download once (first Save), so later Saves
+   * download another copy under the same name without asking. Per document: reset whenever another
+   * document is opened, created or bound to a path / cloud file.
+   */
+  hasConfirmedLocalName = false;
   private name: null | string = null;
   private path: null | string = null;
   private hasUnsavedChanges = false;
@@ -16,8 +23,16 @@ class CurrentFileManager {
 
   getHasUnsavedChanges = (): boolean => this.hasUnsavedChanges;
 
+  setHasConfirmedLocalName = (val: boolean) => {
+    this.hasConfirmedLocalName = val;
+  };
+
   setHasUnsavedChanges = (val: boolean, shouldClearTimeEst = true) => {
     this.hasUnsavedChanges = val;
+
+    // a changed document is no longer an untouched blank one (clearing the flag never restores it)
+    if (val) retireFreshDocument();
+
     TopBarController.setHasUnsavedChange(val);
 
     if (shouldClearTimeEst) {
@@ -45,6 +60,8 @@ class CurrentFileManager {
     const name = extractFromPath ? this.extractFileName(fileName) : fileName;
 
     this.name = name;
+    // a named document (opened, saved, renamed) is no longer a fresh blank one
+    retireFreshDocument();
 
     if (clearPath && !this.isCloudFile) this.path = null;
 
@@ -57,6 +74,8 @@ class CurrentFileManager {
     this.name = fileName;
     this.path = filepath;
     this.isCloudFile = false;
+    this.hasConfirmedLocalName = false;
+    retireFreshDocument();
     this.updateTitle();
   };
 
@@ -64,6 +83,8 @@ class CurrentFileManager {
     this.name = file.name;
     this.path = file.uuid;
     this.isCloudFile = true;
+    this.hasConfirmedLocalName = false;
+    retireFreshDocument();
     this.updateTitle();
   };
 
@@ -78,6 +99,7 @@ class CurrentFileManager {
     this.name = null;
     this.path = null;
     this.isCloudFile = false;
+    this.hasConfirmedLocalName = false;
     this.updateTitle();
     this.setHasUnsavedChanges(false);
   };

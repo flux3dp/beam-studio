@@ -36,6 +36,13 @@ export function buildFileMenu(
       id: 'OPEN',
       label: r.open || 'Open',
     },
+    {
+      accelerator: `${fnKey}+I`,
+      click: callback,
+      enabled: false,
+      id: 'IMPORT',
+      label: r.import || 'Import',
+    },
     { enabled: false, id: 'RECENT', label: r.recent || 'Open Recent', submenu: [] },
     {
       click: callback,

@@ -46,6 +46,7 @@ import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import deviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { PATH_SEPARATORS } from '@core/helpers/file/export/utils/fileStem';
 import i18n from '@core/helpers/i18n';
 import versionChecker from '@core/helpers/version-checker';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
@@ -213,6 +214,30 @@ export default {
   isIdExist,
   popDialogById,
   promptDialog,
+  /**
+   * Web Save / Save As: ask for the name of the downloaded scene file
+   * @returns the file name without the `.beam` suffix, or null when cancelled
+   */
+  promptSceneDownloadName: (title: string): Promise<null | string> =>
+    new Promise<null | string>((resolve) => {
+      const { lang } = i18n;
+
+      addDialogComponent(
+        'scene-download-name',
+        <SaveFileModal
+          fieldLabel={lang.topmenu.file.file_name}
+          hint={lang.topmenu.file.download_copy_hint}
+          okText={lang.my_cloud.action.download}
+          onClose={(fileName: null | string) => {
+            popDialogById('scene-download-name');
+            resolve(fileName);
+          }}
+          separators={PATH_SEPARATORS}
+          suffix=".beam"
+          title={title}
+        />,
+      );
+    }),
   saveToCloud: (uuid?: string): Promise<{ fileName: null | string; isCancelled?: boolean }> =>
     new Promise<{ fileName: null | string; isCancelled?: boolean }>((resolve) => {
       addDialogComponent(

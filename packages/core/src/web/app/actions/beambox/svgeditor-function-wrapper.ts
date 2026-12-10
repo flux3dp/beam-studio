@@ -1,6 +1,7 @@
 import tabController from '@core/app/actions/tabController';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { checkFpm1UV } from '@core/helpers/checkFeature';
 import { checkTabCount, setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { checkIsAtEditor, hashMap, isAtPage } from '@core/helpers/hashHelper';
@@ -21,6 +22,33 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
   svgEditor = globalSVG.Editor;
 });
+
+const bitmapExtensions = [
+  'png',
+  'jpg',
+  'jpeg',
+  'jpe',
+  'jif',
+  'jfif',
+  'jfi',
+  'bmp',
+  'jp2',
+  'j2k',
+  'jpf',
+  'jpx',
+  'jpm',
+  'webp',
+];
+
+/**
+ * What File > Import offers: artwork the current canvas can take without changing mode. Vector
+ * documents (DXF / AI / PDF) only go on a 2D canvas, an STL only on an inner engraving one.
+ */
+export const getImportableArtworkExtensions = (): string[] => [
+  ...bitmapExtensions,
+  'svg',
+  ...(isInnerEngravingActive() ? (checkFpm1UV() ? ['stl'] : []) : ['dxf', 'ai', 'pdf']),
+];
 
 const align = (type: 'b' | 'c' | 'l' | 'm' | 'r' | 't') => {
   const selectedElements = selectionManager.getSelectedElements(true);
@@ -65,6 +93,22 @@ const funcs = {
 
     await svgEditor.clearScene();
   },
+  /**
+   * File > Import: add artwork to the current canvas, never replacing the document or switching
+   * the canvas mode (handleFile turns such a file away with a pointer to File > Open)
+   */
+  importArtwork: async (): Promise<void> => {
+    // the command only exists in the editor (disabled elsewhere), so its shortcut does nothing there
+    if (!isAtPage('editor')) return;
+
+    const file = await dialog.getFileFromDialog({
+      filters: [{ extensions: getImportableArtworkExtensions(), name: i18n.lang.topmenu.file.importable_artwork }],
+    });
+
+    if (file) await svgEditor.handleFile(file, { additiveOnly: true });
+
+    svgEditor.clickSelect();
+  },
   // main panel
   importImage: async (): Promise<void> => {
     if (isAtPage('welcome')) {
@@ -101,7 +145,7 @@ const funcs = {
             // outside inner engraving mode is what triggers the offer to switch into it
             ...(checkFpm1UV() ? ['stl'] : []),
           ],
-          name: 'Images',
+          name: i18n.lang.topmenu.file.supported_files,
         },
       ],
     });

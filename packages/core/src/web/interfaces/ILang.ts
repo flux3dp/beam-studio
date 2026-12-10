@@ -365,6 +365,9 @@ export interface ILang {
       Xmas: string;
       zodiac: string;
     };
+    empty_canvas: {
+      hint: string;
+    };
     image_trace_panel: {
       back: string;
       brightness: string;
@@ -1085,6 +1088,7 @@ export interface ILang {
       drop_one_file: string;
       unable_to_fetch_clipboard_img: string;
       unnsupported_file_type: string;
+      use_open_for_file: string;
     };
     tag: {
       g: string;
@@ -2496,6 +2500,8 @@ export interface ILang {
     enteringRedLaserMeasureMode: string;
     example_download_failed: string;
     exitingRotaryMode: string;
+    file_download_failed: string;
+    file_download_requested: string;
     getProbePosition: string;
     gettingLaserSpeed: string;
     homing: string;
@@ -3364,6 +3370,7 @@ export interface ILang {
       image_sharpen: string;
       image_stamp: string;
       image_vectorize: string;
+      import: string;
       import_acrylic_focus_probe: string;
       import_ador_laser_example: string;
       import_ador_printing_example_full: string;
@@ -3526,9 +3533,12 @@ export interface ILang {
       all_files: string;
       clear_recent: string;
       converting: string;
+      download_copy_hint: string;
       export_bvg: string;
       fcode_files: string;
+      file_name: string;
       import: string;
+      importable_artwork: string;
       jpg_files: string;
       label: string;
       path_not_exit: string;
@@ -3540,6 +3550,7 @@ export interface ILang {
       save_scene: string;
       save_svg: string;
       scene_files: string;
+      supported_files: string;
       svg_files: string;
     };
     version: string;
@@ -3733,6 +3744,8 @@ export interface ILang {
       new_project_description: string;
       next_lesson: string;
       open_description: string;
+      open_example: string;
+      open_example_description: string;
       title: string;
     };
   };

@@ -1,7 +1,10 @@
+import { match } from 'ts-pattern';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import { initState } from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
 import alertConstants from '@core/app/constants/alert-constants';
-import { promarkExampleParams } from '@core/app/constants/promark-constants';
+import { LaserType, promarkExampleParams } from '@core/app/constants/promark-constants';
+import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
@@ -29,6 +32,33 @@ export {
   materialTestFileKeys,
   promarkColorTestFileKeys,
 } from './exampleList';
+
+/**
+ * The example the welcome page offers as a starting point for a machine model: a laser design the
+ * model can run. null when there is none worth offering (Promark UV, Promark on web, models without
+ * a laser example) or the example has no file for this model.
+ */
+export const getStarterExampleKey = (model: undefined | WorkAreaModel): ExampleFileKey | null => {
+  if (!model) return null;
+
+  const key = match<WorkAreaModel, ExampleFileKey | null>(model)
+    .with('fbm1', () => 'IMPORT_EXAMPLE')
+    .with('fbb1b', 'fbb1p', () => 'IMPORT_HELLO_BEAMBOX')
+    .with('fbb2', () => 'IMPORT_EXAMPLE_BEAMBOX_2')
+    .with('fbm2', () => 'IMPORT_EXAMPLE_BEAMO_2_LASER')
+    .with('fhexa1', () => 'IMPORT_EXAMPLE_HEXA')
+    .with('fhx2rf', () => 'IMPORT_EXAMPLE_HEXA_RF')
+    .with('ado1', () => 'IMPORT_EXAMPLE_ADOR_LASER')
+    .with('fpm1', () =>
+      !isWeb() && [LaserType.Desktop, LaserType.MOPA].includes(getPromarkInfo().laserType)
+        ? 'IMPORT_EXAMPLE_PROMARK'
+        : null,
+    )
+    .with('flv1', 'fuv1', () => null)
+    .exhaustive();
+
+  return key && getExamples(model)[key] ? key : null;
+};
 
 export const getExampleFileName = (key: ExampleFileKey): string | undefined => {
   const workarea = useDocumentStore.getState().workarea;

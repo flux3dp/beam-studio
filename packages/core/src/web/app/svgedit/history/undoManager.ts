@@ -1,5 +1,6 @@
 import autoAlign from '@core/app/svgedit/autoAlign';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import isDev from '@core/helpers/is-dev';
 import type { IBatchCommand, IHistoryHandler, IUndoManager } from '@core/interfaces/IHistory';
 
@@ -113,6 +114,7 @@ export class UndoManager implements IUndoManager {
     // TODO: if you need to add more function during history change,
     // try to revise this function that accept plugin
     if (!isInitCommand) {
+      retireFreshDocument();
       currentFileManager.setHasUnsavedChanges(true);
       autoAlign.collectAlignPoints();
     }

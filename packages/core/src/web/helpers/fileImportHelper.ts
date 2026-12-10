@@ -8,6 +8,7 @@ import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import progressCaller from '@core/app/actions/progress-caller';
 import tabController from '@core/app/actions/tabController';
 import { TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
+import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import cloudFile from '@core/helpers/api/cloudFile';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import { hashMap } from '@core/helpers/hashHelper';
@@ -110,6 +111,9 @@ export const setFileInAnotherTab = async (importingFile: FileData): Promise<void
 };
 
 export const importFileInCurrentTab = async (importingFile: FileData): Promise<void> => {
+  // the tab exists to show this file: no empty canvas hint while it loads
+  retireFreshDocument();
+
   // TODO: this function cannot handle svg file correctly, which `type` equals ''
   await match(importingFile)
     .with({ type: 'normal' }, async (importingFile) => {
