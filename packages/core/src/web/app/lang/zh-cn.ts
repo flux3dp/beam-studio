@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: '显示桌面通知',
     off: '关',
     on: '开',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: '相机预览移动速度',
     printer_advanced_mode: '打印机高级模式',
     printing_offset_tooltip: '如果打印结果向左或向上偏移，请减少 X/Y 偏移量；如果向右或向下偏移，请增加 X/Y 偏移量。',

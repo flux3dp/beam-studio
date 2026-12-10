@@ -59,6 +59,12 @@ jest.mock('@core/helpers/device/promark/promark-data-store', () => ({
   get: () => ({ laserType: 1, watt: 20 }),
 }));
 
+const mockShowVectorSpeedConstraintSetting = jest.fn();
+
+jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({
+  showVectorSpeedConstraintSetting: (...args: any[]) => mockShowVectorSpeedConstraintSetting(...args),
+}));
+
 const mockRead = jest.fn();
 const mockWrite = jest.fn();
 
@@ -178,5 +184,89 @@ describe('test handleExportAlerts lens profile warning', () => {
   test('other machines are not checked', async () => {
     await handleExportAlerts({ model: 'fbm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo, i18n.lang);
     expect(mockGetDocumentLensProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe('test handleExportAlerts vector speed limit warning', () => {
+  const beamo = { model: 'fbm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
+  const speedAlerts = () => mockPopUp.mock.calls.filter(([args]) => /capped|constrained/.test(String(args.message)));
+
+  // what Alert does with a button press: with the checkbox checked and per-button checkbox
+  // callbacks, the checkbox callback of that button runs instead of the button's own
+  const press = (index: number, checked = false) =>
+    mockPopUp.mockImplementation((args) => {
+      if (!/constrained/.test(String(args.message))) return;
+
+      if (checked && Array.isArray(args.checkbox.callbacks) && args.checkbox.callbacks.length > index) {
+        args.checkbox.callbacks[index]();
+      } else {
+        args.callbacks[index]();
+      }
+    });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPopUp.mockReset();
+    document.body.innerHTML =
+      '<svg id="svgcontent"><g class="layer" data-speed="100"><rect fill="none"></rect></g></svg>';
+    // only the vector speed warning is not suppressed
+    mockRead.mockImplementation((alertKey) => alertKey !== 'skip_path_speed_constraint_warning');
+  });
+
+  test('offers Open Preferences left of OK and says it stops the export', async () => {
+    press(1);
+    await handleExportAlerts(beamo, i18n.lang);
+
+    const [args] = mockPopUp.mock.calls.find(([a]) => /constrained/.test(String(a.message)));
+
+    expect(args.buttonLabels).toEqual(['Open Preferences', 'OK']);
+    expect(args.primaryButtonIndex).toBe(1);
+    expect(args.footerLayout).toBe('stack-below-600');
+    expect(args.message).toMatch(/\nOpening Preferences stops this export\.$/);
+    expect(speedAlerts()).toHaveLength(1);
+  });
+
+  test.each([false, true])(
+    'Open Preferences ends the export and opens the setting (checkbox checked: %s)',
+    async (checked) => {
+      press(0, checked);
+
+      expect(await handleExportAlerts(beamo, i18n.lang)).toBe(false);
+      expect(mockShowVectorSpeedConstraintSetting).toHaveBeenCalledTimes(1);
+      // the warning is not suppressed by this choice
+      expect(mockWrite).not.toHaveBeenCalled();
+    },
+  );
+
+  test('OK continues the export as before', async () => {
+    press(1);
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockShowVectorSpeedConstraintSetting).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
+  });
+
+  test('OK with "Don\'t show again" continues and suppresses the next warning', async () => {
+    press(1, true);
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockWrite).toHaveBeenCalledWith('skip_path_speed_constraint_warning', true);
+    expect(mockShowVectorSpeedConstraintSetting).not.toHaveBeenCalled();
+  });
+
+  test('Esc continues the export as before', async () => {
+    mockPopUp.mockImplementation((args) => args.onClose?.());
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(speedAlerts()).toHaveLength(1);
+    expect(mockShowVectorSpeedConstraintSetting).not.toHaveBeenCalled();
+    expect(mockWrite).not.toHaveBeenCalled();
+  });
+
+  test('a suppressed warning does not show', async () => {
+    mockRead.mockReturnValue(true);
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockPopUp).not.toHaveBeenCalled();
   });
 });

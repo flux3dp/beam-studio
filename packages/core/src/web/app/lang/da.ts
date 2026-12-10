@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'Skrivebordspåmindelser',
     off: 'Fra',
     on: 'Til',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Eksempel på bevægelses hastighed',
     printer_advanced_mode: 'Avanceret printer tilstand',
     printing_offset_tooltip: 'Hvis udskriftsresultatet er forskudt til venstre eller opad, skal du mindske X/Y-forskydningen; hvis det er forskudt til højre eller nedad, skal du øge X/Y-forskydningen.',

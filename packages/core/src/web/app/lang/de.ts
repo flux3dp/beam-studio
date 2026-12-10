@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'Desktop-Benachrichtigungen',
     off: 'Aus',
     on: 'An',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Vorschau der Bewegungsgeschwindigkeit',
     printer_advanced_mode: 'Druckerfortgeschrittener Modus',
     printing_offset_tooltip: 'Wenn das Druckergebnis nach links oder oben verschoben ist, verringern Sie den X/Y-Versatz; wenn es nach rechts oder unten verschoben ist, erhöhen Sie den X/Y-Versatz.',

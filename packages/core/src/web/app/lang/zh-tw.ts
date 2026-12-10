@@ -3183,6 +3183,7 @@ const lang: ILang = {
     notifications: '通知',
     off: '關',
     on: '開',
+    open_preferences_stops_export: '開啟偏好設定會中止這次匯出。',
     preview_movement_speed: '相機預覽移動速度',
     printer_advanced_mode: '列印進階模式',
     printing_offset_tooltip: '如果列印結果向左或向上偏移，請減少 X/Y 偏移量；如果向右或向下偏移，請增加 X/Y 偏移量。',

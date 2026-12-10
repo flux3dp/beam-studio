@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'Ειδοποιήσεις επιφάνειας εργασίας',
     off: 'Απενεργοποιημένο',
     on: 'Ενεργοποιημένο',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Ταχύτητα προεπισκόπησης κίνησης',
     printer_advanced_mode: 'Προηγμένη λειτουργία εκτυπωτή',
     printing_offset_tooltip: 'Αν το αποτέλεσμα εκτύπωσης μετατοπίζεται προς τα αριστερά ή προς τα πάνω, μειώστε την μετατόπιση X/Y· αν μετατοπίζεται προς τα δεξιά ή προς τα κάτω, αυξήστε την μετατόπιση X/Y.',

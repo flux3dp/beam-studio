@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'デスクトップ通知',
     off: 'オフ',
     on: 'オン',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'プレビューの移動速度',
     printer_advanced_mode: 'プリンターの高級なモード',
     printing_offset_tooltip: '印刷結果が左または上にずれている場合は、X/Yオフセットを減らしてください。右または下にずれている場合は、X/Yオフセットを増やしてください。',

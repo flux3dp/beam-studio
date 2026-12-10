@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'Thông báo trên màn hình',
     off: 'Tắt',
     on: 'Bật',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Tốc độ xem trước chuyển động',
     printer_advanced_mode: 'Chế độ nâng cao Máy in',
     printing_offset_tooltip: 'Khi kết quả in bị lệch sang trái hoặc lên trên, vui lòng giảm giá trị bù X/Y; khi bị lệch sang phải hoặc xuống dưới, vui lòng tăng giá trị bù X/Y.',

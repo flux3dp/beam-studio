@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'Bureaubladmeldingen',
     off: 'Uit',
     on: 'Aan',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Voorbeeld bewegingssnelheid',
     printer_advanced_mode: 'Printer geavanceerde modus',
     printing_offset_tooltip: 'Als het afdrukresultaat naar links of omhoog is verschoven, verlaag dan de X/Y-verschuiving; als het naar rechts of omlaag is verschoven, verhoog dan de X/Y-verschuiving.',

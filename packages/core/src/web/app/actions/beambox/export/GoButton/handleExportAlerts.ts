@@ -7,6 +7,7 @@ import curveEngravingModeController from '@core/app/actions/canvas/curveEngravin
 import Dialog from '@core/app/actions/dialog-caller';
 import { showPromarkSettings } from '@core/app/components/dialogs/promark/PromarkSettings';
 import { describeLensProfileKey } from '@core/app/components/dialogs/promark/useLensProfiles';
+import { showVectorSpeedConstraintSetting } from '@core/app/components/settings/modal/SettingsModal';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import alertConstants from '@core/app/constants/alert-constants';
 import { getWarningSpeed } from '@core/app/constants/curveEngraving';
@@ -317,14 +318,15 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
     return true;
   }
 
-  const handleSpeedAlert = async (): Promise<void> => {
+  /** false when the user chose to open Preferences: that ends this export */
+  const handleSpeedAlert = async (): Promise<boolean> => {
     const curveSpeedLimit = isCurveEngravingTask
       ? getWarningSpeed(workarea, useCurveEngravingStore.getState().maxAngle)
       : null;
     const vectorSpeedLimit =
       (isAutoFeederTask && addOnInfo.autoFeeder?.vectorSpeedLimit) || workareaObj.vectorSpeedLimit;
 
-    if (!curveSpeedLimit && !vectorSpeedLimit) return;
+    if (!curveSpeedLimit && !vectorSpeedLimit) return true;
 
     const doLayerContainVectors = (layer: Element) => {
       const paths: SVGElement[] = Array.from(layer.querySelectorAll('path, rect, ellipse, polygon, line'));
@@ -400,7 +402,7 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
     }
 
     if (vectorLayers.length > 0) {
-      await new Promise<void>((resolve) => {
+      return new Promise<boolean>((resolve) => {
         const limit = getStorage('isInch') ? `${round(vectorSpeedLimit! / 25.4, 2)} in/s` : `${vectorSpeedLimit!} mm/s`;
 
         if (!globalPreference['vector_speed_constraint']) {
@@ -411,20 +413,20 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
             );
 
             alertCaller.popUp({
-              callbacks: () => resolve(),
+              callbacks: () => resolve(true),
               checkbox: {
                 callbacks: () => {
                   alertConfig.write('skip_path_speed_warning', true);
-                  resolve();
+                  resolve(true);
                 },
                 text: lang.alert.dont_show_again,
               },
               message,
-              onClose: () => resolve(),
+              onClose: () => resolve(true),
               type: alertConstants.SHOW_POPUP_WARNING,
             });
           } else {
-            resolve();
+            resolve(true);
           }
         } else if (!alertConfig.read('skip_path_speed_constraint_warning')) {
           const message = sprintf(
@@ -436,28 +438,47 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
               limit,
             },
           );
+          // the export control, to return to when Preferences closes
+          const exportControl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const continueExport = () => resolve(true);
+          // ends this export (nothing is sent; the caller closes the preparing progress), then opens
+          // the setting; a checked "Don't show again" is not saved by this choice
+          const openPreferences = () => {
+            resolve(false);
+            showVectorSpeedConstraintSetting(() => {
+              if (exportControl?.isConnected && exportControl !== document.body) exportControl.focus();
+            });
+          };
 
           alertCaller.popUp({
-            callbacks: () => resolve(),
+            alwaysTriggerCheckboxCallbacks: false,
+            buttonLabels: [lang.print_and_cut.open_preferences, lang.alert.ok],
+            callbacks: [openPreferences, continueExport],
             checkbox: {
-              callbacks: () => {
-                alertConfig.write('skip_path_speed_constraint_warning', true);
-                resolve();
-              },
+              // per button: Open Preferences ignores the checkbox, OK saves it as before
+              callbacks: [
+                openPreferences,
+                () => {
+                  alertConfig.write('skip_path_speed_constraint_warning', true);
+                  continueExport();
+                },
+              ],
               text: lang.alert.dont_show_again,
             },
-            message,
-            onClose: () => resolve(),
+            footerLayout: 'stack-below-600',
+            message: `${message}\n${lang.settings.open_preferences_stops_export}`,
+            onClose: continueExport,
+            primaryButtonIndex: 1,
             type: alertConstants.SHOW_POPUP_WARNING,
           });
         } else {
-          resolve();
+          resolve(true);
         }
       });
     }
+
+    return true;
   };
 
-  await handleSpeedAlert();
-
-  return true;
+  return handleSpeedAlert();
 };

@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'Powiadomienia na komputerze',
     off: 'Wyłączony',
     on: 'Włączony',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: 'Prędkość ruchu - podgląd',
     printer_advanced_mode: 'Tryb zaawansowany drukarki',
     printing_offset_tooltip: 'Jeśli wynik wydruku jest przesunięty w lewo lub w górę, zmniejsz przesunięcie X/Y; jeśli jest przesunięty w prawo lub w dół, zwiększ przesunięcie X/Y.',

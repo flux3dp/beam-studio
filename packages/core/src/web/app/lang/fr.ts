@@ -3182,6 +3182,7 @@ const lang: ILang = {
     notifications: 'Notifications de bureau',
     off: 'Arrêt',
     on: 'Marche',
+    open_preferences_stops_export: 'Opening Preferences stops this export.',
     preview_movement_speed: "Vitesse d'aperçu du mouvement",
     printer_advanced_mode: "Mode avancé de l'imprimante",
     printing_offset_tooltip: "Si le résultat de l'impression est décalé vers la gauche ou vers le haut, veuillez diminuer le décalage X/Y ; s'il est décalé vers la droite ou vers le bas, veuillez augmenter le décalage X/Y.",
