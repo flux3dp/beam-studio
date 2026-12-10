@@ -76,21 +76,29 @@ describe('SettingFormItem', () => {
     expect(control).toHaveAccessibleDescription('What it does.');
   });
 
-  test('on mobile, rows with a description and select rows stack; plain switch rows do not', () => {
+  test('on mobile, rows with a description and select rows stack; switch rows do not', () => {
     mockUseIsMobile.mockReturnValue(true);
 
     const { container: described } = render(
-      <SettingSwitch checked={false} description="What it does." id="a" label="A" onChange={jest.fn()} />,
+      <SettingFormItem description="What it does." id="a" label="A">
+        <input />
+      </SettingFormItem>,
     );
     const { container: plain } = render(<SettingSwitch checked={false} id="b" label="B" onChange={jest.fn()} />);
     const { container: select } = render(
       <SettingSelect defaultValue="a" id="c" label="C" onChange={jest.fn()} options={[{ label: 'A', value: 'a' }]} />,
+    );
+    // a switch with a description keeps its place at the end of the label line, like the one without
+    const { container: describedSwitch, getByText } = render(
+      <SettingSwitch checked={false} description="What the switch does." id="d" label="D" onChange={jest.fn()} />,
     );
 
     expect(described.querySelector('.stacked')).not.toBeNull();
     expect(plain.querySelector('.stacked')).toBeNull();
     expect(select.querySelector('.stacked')).not.toBeNull();
     expect(select.querySelector('.ant-select')).toHaveStyle({ width: '100%' });
+    expect(describedSwitch.querySelector('.stacked')).toBeNull();
+    expect(getByText('What the switch does.')).toBeInTheDocument();
   });
 });
 

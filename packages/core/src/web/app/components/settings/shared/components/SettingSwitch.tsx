@@ -28,8 +28,11 @@ const SettingSwitch = ({
 }: SettingSwitchProps): React.JSX.Element => {
   const rowId = `${id}-label`;
 
+  // keepInlineOnMobile: on a phone a row with a description puts its control underneath, which is right
+  // for a select or a number field; a switch stays at the end of the label line, in line with the
+  // switches of the rows around it
   return (
-    <SettingFormItem description={description} id={rowId} label={label} tooltip={tooltip} url={url}>
+    <SettingFormItem description={description} id={rowId} keepInlineOnMobile label={label} tooltip={tooltip} url={url}>
       <Switch
         aria-describedby={description ? getSettingDescriptionId(rowId) : undefined}
         aria-labelledby={getSettingLabelId(rowId)}
