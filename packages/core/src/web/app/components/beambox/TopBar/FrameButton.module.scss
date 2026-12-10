@@ -3,4 +3,5 @@
 .button {
   @include mixins.button-reset();
   @include mixins.button();
+  @include mixins.mobile-web-hit-area();
 }

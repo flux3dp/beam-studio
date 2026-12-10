@@ -13,6 +13,8 @@
     gap: 4px;
   }
 
+  @include mixins.mobile-web-hit-area();
+
   .text {
     font-size: 12px;
     font-style: normal;
@@ -71,6 +73,12 @@
       position: absolute;
       top: 3px;
       right: 0;
+
+      // the 40px button centres the 30px icon: keep the dot on the icon's corner
+      @include coreMixins.is-web {
+        top: 8px;
+        right: 4px;
+      }
     }
   }
 }

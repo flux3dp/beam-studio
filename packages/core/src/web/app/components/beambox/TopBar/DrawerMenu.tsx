@@ -109,8 +109,16 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
 
   return (
     <>
-      <button className={styles.trigger} data-testid="drawer-menu-trigger" onClick={open} type="button">
-        <img className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
+      <button
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        aria-label={menuCms.main_menu}
+        className={styles.trigger}
+        data-testid="drawer-menu-trigger"
+        onClick={open}
+        type="button"
+      >
+        <img alt="" className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
         <span className={styles['trigger-hamburger']}>
           <span />
           <span />

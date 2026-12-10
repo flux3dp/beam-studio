@@ -41,7 +41,8 @@ function CommonTools({ hide }: Props): React.ReactNode {
   const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
   const canDelete = hasSelection || isPathEditing;
 
-  if (hide) {
+  // phones get Undo and Redo from the bottom tab bar (CanvasTabBar), so the top bar leaves them out
+  if (hide || isMobile) {
     return null;
   }
 
@@ -63,16 +64,14 @@ function CommonTools({ hide }: Props): React.ReactNode {
       >
         <TopBarIcons.Redo />
       </button>
-      {!isMobile && (
-        <button
-          className={classNames(styles.button, { [styles.disabled]: !canDelete })}
-          disabled={!canDelete}
-          onClick={() => svgEditor.deleteSelected()}
-          title={t.delete}
-        >
-          <TopBarIcons.Trash />
-        </button>
-      )}
+      <button
+        className={classNames(styles.button, { [styles.disabled]: !canDelete })}
+        disabled={!canDelete}
+        onClick={() => svgEditor.deleteSelected()}
+        title={t.delete}
+      >
+        <TopBarIcons.Trash />
+      </button>
     </div>
   );
 }
