@@ -48,6 +48,7 @@
   color: $text-secondary;
 
   .credit-icon {
+    display: inline-flex;
     flex-shrink: 0;
     font-size: 16px;
     color: $ai-credit-icon;

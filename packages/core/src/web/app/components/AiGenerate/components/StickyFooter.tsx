@@ -120,7 +120,9 @@ const StickyFooter = ({
                   browser.open(buyLink);
                 }}
               >
-                <FluxIcons.FluxCredit aria-hidden className={styles['credit-icon']} />
+                <span aria-hidden className={styles['credit-icon']}>
+                  <FluxIcons.FluxCredit />
+                </span>
                 <span className={styles['balance-label']}>{lang.beambox.ai_upscale_panel.credit_balance}</span>
                 <span className={styles['ai-credit']}>{isBalancePending ? '–' : String(credit)}</span>
                 <ExportOutlined aria-hidden className={styles['external-icon']} />
