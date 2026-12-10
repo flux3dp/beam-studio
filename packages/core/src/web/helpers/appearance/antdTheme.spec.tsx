@@ -9,7 +9,7 @@ import { getRoleColor } from '@core/helpers/designTokens';
 import { getAppearanceTokens, getRootAntdTheme, getStaticAntdTheme } from './antdTheme';
 
 describe('Ant Design theme for the appearance', () => {
-  test('light is Ant Design\'s own palette plus a hover wash on secondary buttons and a rounder tooltip', () => {
+  test("light is Ant Design's own palette plus a hover wash on secondary buttons and a rounder tooltip", () => {
     expect(getRootAntdTheme('light')).toEqual({
       algorithm: theme.defaultAlgorithm,
       components: {

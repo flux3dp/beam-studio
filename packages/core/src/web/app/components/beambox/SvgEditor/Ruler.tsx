@@ -12,7 +12,7 @@ import styles from './Ruler.module.scss';
 const RULER_TICK_COLOR = '#808080';
 const RULER_LABEL_COLOR = '#595959';
 
-const Ruler =(): React.JSX.Element => {
+const Ruler = (): React.JSX.Element => {
   const shouldShowRulers = useGlobalPreferenceStore((state) => state.show_rulers);
   const canvasEventEmitter = useMemo(() => eventEmitterFactory.createEventEmitter('canvas'), []);
   const rulersRef = useRef<HTMLDivElement>(null);
