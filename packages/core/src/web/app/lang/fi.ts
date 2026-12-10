@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Objekti',
       offset: 'Siirrä',
       open: 'Avaa',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Liitä',
       paste_in_place: 'Liitä paikalleen',
       path: 'Polku',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',
     download: 'VERKKO-PÄIVITYS',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
       do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',

@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: '기체',
       offset: '오프셋',
       open: '열기',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: '붙여넣기',
       paste_in_place: '공간에 붙여넣기',
       path: '경로',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요',
     download: '온라인 업데이트',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '기계에 펌웨어 업데이트가 가능합니다',
       confirm: '업로드',
       do_not_power_off: '업데이트 중에는 기계 전원을 끄지 마세요.',

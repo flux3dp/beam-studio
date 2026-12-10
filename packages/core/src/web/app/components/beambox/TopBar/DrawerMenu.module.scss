@@ -120,6 +120,14 @@
   color: #bbb;
 }
 
+// marks a link that leaves the app
+.external-icon {
+  flex: 0 0 auto;
+  padding-left: 8px;
+  font-size: 14px;
+  color: #8c8c8c;
+}
+
 .divider {
   height: 1px;
   margin: 0;

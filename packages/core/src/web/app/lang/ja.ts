@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'オブジェクト',
       offset: 'オフセット',
       open: '開く',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: '貼り付け',
       paste_in_place: '所定の位置に貼り付け',
       path: 'パス',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',
     download: 'オンラインアップデート',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
       do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',

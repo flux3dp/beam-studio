@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: '对象',
       offset: '轮廓偏移',
       open: '打开',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: '粘贴',
       paste_in_place: '粘贴到原位置',
       path: '路径',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 服务器无法连接<br/>请确认网络连接',
     download: '在线更新',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '有新的机器固件更新',
       confirm: '上传',
       do_not_power_off: '更新中请勿关闭机器电源。',

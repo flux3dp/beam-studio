@@ -3575,6 +3575,7 @@ const lang: ILang = {
       object: '物件',
       offset: '輪廓偏移',
       open: '開啟',
+      opens_in_new_tab_or_window: '在新分頁或視窗中開啟',
       paste: '貼上',
       paste_in_place: '原地貼上',
       path: '路徑',
@@ -3762,8 +3763,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',
     firmware: {
-      board_file_error: '請選擇 .bin 韌體檔案。',
       awaiting_result: '韌體可能仍在更新中。',
+      board_file_error: '請選擇 .bin 韌體檔案。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',

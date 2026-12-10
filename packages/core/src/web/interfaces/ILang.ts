@@ -3467,6 +3467,7 @@ export interface ILang {
       object: string;
       offset: string;
       open: string;
+      opens_in_new_tab_or_window: string;
       paste: string;
       paste_in_place: string;
       path: string;
@@ -3654,8 +3655,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

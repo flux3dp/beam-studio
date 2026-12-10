@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'วัตถุ',
       offset: 'ชดเชย',
       open: 'เปิด',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'วาง',
       paste_in_place: 'วางแทน',
       path: 'เส้นทาง',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 เซิร์ฟเวอร์เข้าถึงไม่ได้<br/>โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
     download: 'อัปเดตออนไลน์',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'มีการอัปเดตเฟิร์มแวร์ของเครื่อง',
       confirm: 'อัปโหลด',
       do_not_power_off: 'อย่าปิดเครื่องระหว่างการอัปเดต',

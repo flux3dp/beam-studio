@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 
+import { ExportOutlined } from '@ant-design/icons';
 import { MenuButton, MenuDivider, MenuItem, SubMenu, Menu as TopBarMenu } from '@szhsin/react-menu';
 import '@szhsin/react-menu/dist/index.css';
 import '@szhsin/react-menu/dist/transitions/slide.css';
@@ -23,6 +24,7 @@ export default function Menu({ email }: Props): React.JSX.Element {
   const eventEmitter = useMemo(() => eventEmitterFactory.createEventEmitter('top-bar-menu'), []);
   const menuData = useMenuData(email);
   const menuCms = useI18n().topbar.menu;
+  const externalDescriptionId = useId();
 
   const callback = (id: string, device?: IDeviceInfo) => {
     eventEmitter.emit(MenuEvents.MenuClick, null, {
@@ -48,6 +50,16 @@ export default function Menu({ email }: Props): React.JSX.Element {
         <>
           <span className={styles.action}>{node.label}</span>
           <span className={styles.hotkey}>{node.hint}</span>
+        </>
+      );
+    }
+
+    // a link that leaves the app: marked, and said so to assistive technology (aria-describedby)
+    if (node.url && node.type === 'item') {
+      return (
+        <>
+          <span className={styles.action}>{node.label}</span>
+          <ExportOutlined aria-hidden className={styles.external} />
         </>
       );
     }
@@ -95,23 +107,33 @@ export default function Menu({ email }: Props): React.JSX.Element {
     }
 
     return (
-      <MenuItem disabled={node.disabled} key={key} onClick={() => handleItemClick(node)}>
+      <MenuItem
+        aria-describedby={node.url ? externalDescriptionId : undefined}
+        disabled={node.disabled}
+        key={key}
+        onClick={() => handleItemClick(node)}
+      >
         {getLabel(node)}
       </MenuItem>
     );
   };
 
   return (
-    <TopBarMenu
-      menuButton={
-        <MenuButton aria-label={menuCms.main_menu} className={styles['menu-btn-container']} title={menuCms.main_menu}>
-          <img alt="" className={styles.icon} src="img/logo-line.svg" />
-          <img alt="" className={styles['icon-arrow']} src="img/icon-arrow-d.svg" />
-        </MenuButton>
-      }
-      transition
-    >
-      {menuData.map((node, index) => renderNode(node, index))}
-    </TopBarMenu>
+    <>
+      <span hidden id={externalDescriptionId}>
+        {menuCms.opens_in_new_tab_or_window}
+      </span>
+      <TopBarMenu
+        menuButton={
+          <MenuButton aria-label={menuCms.main_menu} className={styles['menu-btn-container']} title={menuCms.main_menu}>
+            <img alt="" className={styles.icon} src="img/logo-line.svg" />
+            <img alt="" className={styles['icon-arrow']} src="img/icon-arrow-d.svg" />
+          </MenuButton>
+        }
+        transition
+      >
+        {menuData.map((node, index) => renderNode(node, index))}
+      </TopBarMenu>
+    </>
   );
 }

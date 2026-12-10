@@ -231,3 +231,60 @@ describe('MenuManager machines menu', () => {
     );
   });
 });
+
+describe('MenuManager help menu', () => {
+  const originalPlatform = process.platform;
+  const setPlatform = (platform: string) => Object.defineProperty(process, 'platform', { value: platform });
+  const getHelpMenu = (manager: MenuManager): FakeMenuItem[] =>
+    (manager.appmenu as any).items.find((item: FakeMenuItem) => item.id === '_help').submenu.items;
+
+  afterEach(() => setPlatform(originalPlatform));
+
+  test('Windows and Linux: About first, the channel switch in Software', () => {
+    setPlatform('win32');
+
+    expect(summarize(getHelpMenu(new MenuManager()))).toEqual([
+      'ABOUT_BEAM_STUDIO',
+      '---',
+      'START_TUTORIAL',
+      'START_UI_INTRO',
+      'START_101_COURSE',
+      'KEYBOARD_SHORTCUTS',
+      '---',
+      'ASK_BEAMY',
+      'HELP_CENTER',
+      'CONNECTION_ISSUE_GUIDE',
+      'MAINTENANCE_CHECKLIST',
+      '---',
+      'BUG_REPORT',
+      'CONTACT_US',
+      'FORUM',
+      'FOLLOW_US',
+      '---',
+      'CHANGE_LOGS',
+      'UPDATE_BS',
+      'SWITCH_VERSION',
+      'PLUGIN',
+      'DEV_TOOL',
+      'BEAM_STUDIO_API',
+    ]);
+  });
+
+  test('macOS: About stays in the app menu, no leading separator, no channel switch here', () => {
+    setPlatform('darwin');
+
+    const items = getHelpMenu(new MenuManager());
+    const ids = summarize(items);
+
+    expect(ids[0]).toBe('START_TUTORIAL');
+    expect(ids).not.toContain('ABOUT_BEAM_STUDIO');
+    expect(ids).not.toContain('SWITCH_VERSION');
+    expect(ids.at(-1)).toBe('BEAM_STUDIO_API');
+    expect(ids.join(',')).not.toContain('---,---');
+    expect(items.find((item) => item.id === 'DEV_TOOL')!.accelerator).toBe('Cmd+Option+J');
+    expect(items.find((item) => item.id === 'ASK_BEAMY')!.label).toBe(en.beamy.ask_assistant);
+    expect(items.find((item) => item.id === 'CONNECTION_ISSUE_GUIDE')!.label).toBe(
+      en.connection_issue_guide.alert_link,
+    );
+  });
+});

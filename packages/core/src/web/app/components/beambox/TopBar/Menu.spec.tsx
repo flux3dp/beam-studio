@@ -142,21 +142,37 @@ describe('should render correctly', () => {
     expect(open).toHaveBeenNthCalledWith(1, 'https://helpcenter.flux3dp.com/');
   });
 
-  test('Help ends with Bug Report, which sends the BUG_REPORT action', () => {
+  test('Help opens Contact and community with Bug Report, which sends the BUG_REPORT action', () => {
     const { container, getByText } = render(<Menu email={undefined} />);
 
     fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Help'));
 
-    const helpItems = Array.from(getByText('Follow Us').parentElement.children);
+    const bugReport = getByText('Bug Report');
 
-    expect(helpItems[helpItems.length - 1]).toHaveTextContent('Bug Report');
-    expect(helpItems[helpItems.length - 2]).toHaveClass('szh-menu__divider');
+    expect(bugReport.previousElementSibling).toHaveClass('szh-menu__divider');
 
-    fireEvent.click(getByText('Bug Report'));
+    fireEvent.click(bugReport);
     expect(open).not.toHaveBeenCalled();
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'BUG_REPORT' });
+  });
+
+  test('links that leave the app are marked and described, other items are not', () => {
+    const { container, getByRole, getByText } = render(<Menu email={undefined} />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Help'));
+
+    const helpCenter = getByRole('menuitem', { name: 'Help Center' });
+
+    expect(helpCenter.querySelector('.anticon-export')).toBeInTheDocument();
+    expect(helpCenter).toHaveAccessibleDescription('Opens in a new tab or window');
+
+    const followUs = getByRole('menuitem', { name: 'Follow Us' });
+
+    expect(followUs.querySelector('.anticon-export')).not.toBeInTheDocument();
+    expect(followUs).not.toHaveAttribute('aria-describedby');
   });
 
   test('test checkbox menu item', () => {

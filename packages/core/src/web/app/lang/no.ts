@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Objekt',
       offset: 'Forskyv',
       open: 'Åpne',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Lim inn',
       paste_in_place: 'Lim inn på plass',
       path: 'Bane',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Serveren er utilgjengelig<br/>Sjekk internettforbindelsen',
     download: 'NETTOPPDATERING',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En fastvareoppdatering til maskinen er tilgjengelig',
       confirm: 'LAST OPP',
       do_not_power_off: 'Ikke slå av maskinen under oppdateringen.',

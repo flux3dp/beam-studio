@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Objek',
       offset: 'Ofset',
       open: 'Buka',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Tempel',
       paste_in_place: 'Tempel di Tempat',
       path: 'Jalur',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server tidak dapat dijangkau<br/>Harap periksa koneksi internet',
     download: 'PEMBARUAN ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Pembaruan Firmware untuk mesin tersedia',
       confirm: 'UNGGAH',
       do_not_power_off: 'Jangan matikan mesin selama pembaruan berlangsung.',

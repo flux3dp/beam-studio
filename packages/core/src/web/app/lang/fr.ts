@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Objet',
       offset: 'Décaler',
       open: 'Ouvrir',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Coller',
       paste_in_place: 'Coller en place',
       path: 'Trajet',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Le serveur est inaccessible<br/>Veuillez vérifier la connexion Internet',
     download: 'MISE À JOUR EN LIGNE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Une mise à jour du micrologiciel de la machine est disponible',
       confirm: 'TÉLÉCHARGER',
       do_not_power_off: "N'éteignez pas la machine pendant la mise à jour.",

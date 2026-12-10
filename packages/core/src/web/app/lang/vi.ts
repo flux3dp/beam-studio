@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Đối tượng',
       offset: 'Dịch chuyển',
       open: 'Mở',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Dán',
       paste_in_place: 'Dán tại vị trí',
       path: 'Đường dẫn',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Không kết nối được máy chủ<br/>Vui lòng kiểm tra kết nối internet',
     download: 'CẬP NHẬT TRỰC TUYẾN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
       do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',

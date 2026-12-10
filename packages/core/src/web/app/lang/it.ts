@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Oggetto',
       offset: 'Sposta',
       open: 'Apri',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Incolla',
       paste_in_place: 'Incolla sul posto',
       path: 'Tracciato',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server irraggiungibile<br/>Controlla la connessione a internet',
     download: 'AGGIORNAMENTO ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Disponibile aggiornamento firmware per la macchina',
       confirm: 'CARICA',
       do_not_power_off: "Non spegnere la macchina durante l'aggiornamento.",

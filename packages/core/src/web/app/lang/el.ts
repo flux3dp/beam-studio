@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Αντικείμενο',
       offset: 'Μετατόπιση',
       open: 'Άνοιγμα',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Επικόλληση',
       paste_in_place: 'Επικόλληση στη θέση',
       path: 'Διαδρομή',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Ο διακομιστής δεν είναι προσβάσιμος<br/>Ελέγξτε τη σύνδεση στο διαδίκτυο',
     download: 'ΔΙΑΔΙΚΤΥΑΚΗ ΕΝΗΜΕΡΩΣΗ',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Μια ενημέρωση υλικολογισμικού για το μηχάνημα είναι διαθέσιμη',
       confirm: 'ΜΕΤΑΦΟΡΤΩΣΗ',
       do_not_power_off: 'Μην απενεργοποιείτε το μηχάνημα κατά τη διάρκεια της ενημέρωσης.',

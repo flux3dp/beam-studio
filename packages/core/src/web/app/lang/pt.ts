@@ -3574,6 +3574,7 @@ const lang: ILang = {
       object: 'Objeto',
       offset: 'Deslocamento',
       open: 'Abrir',
+      opens_in_new_tab_or_window: 'Opens in a new tab or window',
       paste: 'Colar',
       paste_in_place: 'Colar no lugar',
       path: 'Caminho',
@@ -3761,8 +3762,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Servidor inacessível<br/>Verifique a conexão com a Internet',
     download: 'ATUALIZAÇÃO ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Uma atualização de firmware para a máquina está disponível',
       confirm: 'ENVIAR',
       do_not_power_off: 'Não desligue a máquina durante a atualização.',
