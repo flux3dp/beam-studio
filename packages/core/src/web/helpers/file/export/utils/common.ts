@@ -38,9 +38,8 @@ export const toggleUnsavedChangedDialog = async (): Promise<boolean> =>
       Alert.popUp({
         buttonLabels: [lang.alert.save, lang.alert.dont_save, lang.alert.cancel],
         callbacks: [
-          async () => {
-            if (await saveFile()) resolve(true);
-          },
+          // A cancelled or failed save answers false, so the caller stays where it is
+          async () => resolve(await saveFile()),
           () => resolve(true),
           () => resolve(false),
         ],
