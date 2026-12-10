@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Saiz Font',
     hide_text: 'Sembunyikan Teks',
     invert_color: 'Balik Warna',
+    placeholder: 'Enter numbers or text',
     text: 'Teks',
     text_margin: 'Margin Teks',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'Tetapan berjaya disegerakkan ke awan.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Kod Bar',
     content: 'Kandungan',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Import ke kanvas',
     qr_code: 'Kod QR',
     type: 'Jenis',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Songsangkan warna latar belakang',
     placeholder: 'Masukkan teks',
+    side_length: 'Side length',
     title: 'Penjana Kod QR',
   },
   resolution: {

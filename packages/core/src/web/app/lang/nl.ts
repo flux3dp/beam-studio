@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Lettergrootte',
     hide_text: 'Tekst verbergen',
     invert_color: 'Kleur omkeren',
+    placeholder: 'Enter numbers or text',
     text: 'Tekst',
     text_margin: 'Tekstmarge',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'Instellingen succesvol gesynchroniseerd met de cloud.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Streepjescode',
     content: 'Inhoud',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Importeren naar canvas',
     qr_code: 'QR-code',
     type: 'Type',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Achtergrondkleur omkeren',
     placeholder: 'Tekst invoeren',
+    side_length: 'Side length',
     title: 'QR-codegenerator',
   },
   resolution: {

@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Velikost písma',
     hide_text: 'Skrýt text',
     invert_color: 'Invertovat barvu',
+    placeholder: 'Enter numbers or text',
     text: 'Text',
     text_margin: 'Okraj textu',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'Nastavení byla úspěšně synchronizována do cloudu.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Čárový kód',
     content: 'Obsah',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Importovat na plátno',
     qr_code: 'QR kód',
     type: 'Typ',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Obrátit barvu pozadí',
     placeholder: 'Zadejte text',
+    side_length: 'Side length',
     title: 'Generátor QR kódu',
   },
   resolution: {

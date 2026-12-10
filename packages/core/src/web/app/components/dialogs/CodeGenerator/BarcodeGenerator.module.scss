@@ -20,10 +20,23 @@
   @include mixins.input;
 }
 
+.preview-column {
+  flex: 0 1 380px;
+  min-width: 0;
+
+  @media screen and (max-width: 600px) {
+    flex: 1 1 auto;
+  }
+}
+
+.artwork-size {
+  min-height: 20px;
+  color: rgba(0, 0, 0, 0.65);
+}
+
 .preview {
   position: relative;
   display: flex;
-  flex: 0 1 380px;
   align-items: center;
   justify-content: center;
   background-color: #f8f8f8;
@@ -33,7 +46,6 @@
   overflow: hidden;
 
   @media screen and (max-width: 600px) {
-    flex: 1 1 auto;
     height: 200px;
   }
 }

@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Kích thước phông chữ',
     hide_text: 'Ẩn văn bản',
     invert_color: 'Đảo màu',
+    placeholder: 'Enter numbers or text',
     text: 'Văn bản',
     text_margin: 'Lề văn bản',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'Cài đặt đã được đồng bộ lên đám mây thành công.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Mã vạch',
     content: 'Nội dung',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Nhập vào canvas',
     qr_code: 'Mã QR',
     type: 'Loại',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Đảo ngược màu nền',
     placeholder: 'Nhập văn bản',
+    side_length: 'Side length',
     title: 'Tạo mã QR',
   },
   resolution: {

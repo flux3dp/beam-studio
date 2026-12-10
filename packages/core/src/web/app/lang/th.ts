@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'ขนาดฟอนต์',
     hide_text: 'ซ่อนข้อความ',
     invert_color: 'กลับสี',
+    placeholder: 'Enter numbers or text',
     text: 'ข้อความ',
     text_margin: 'ระยะขอบข้อความ',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'ซิงค์การตั้งค่าไปยังคลาวด์สำเร็จ',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'บาร์โค้ด',
     content: 'เนื้อหา',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'นำเข้าไปยังแคนวาส',
     qr_code: 'คิวอาร์โค้ด',
     type: 'ประเภท',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'สีพื้นหลังกลับกัน',
     placeholder: 'ป้อนข้อความ',
+    side_length: 'Side length',
     title: 'ตัวสร้างคิวอาร์โค้ด',
   },
   resolution: {

@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Skriftstørrelse',
     hide_text: 'Skjul tekst',
     invert_color: 'Inverter farge',
+    placeholder: 'Enter numbers or text',
     text: 'Tekst',
     text_margin: 'Tekstmarg',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'Innstillinger synkronisert til skyen.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Strekkode',
     content: 'Innhold',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Importer til lerret',
     qr_code: 'QR-kode',
     type: 'Type',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Inverter bakgrunnsfarge',
     placeholder: 'Skriv inn tekst',
+    side_length: 'Side length',
     title: 'QR-kodegenerator',
   },
   resolution: {

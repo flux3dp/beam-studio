@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'フォントサイズ',
     hide_text: 'テキストを隠す',
     invert_color: '色を反転',
+    placeholder: 'Enter numbers or text',
     text: 'テキスト',
     text_margin: 'テキスト余白',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: '設定がクラウドに正常に同期されました。',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'バーコード',
     content: 'コンテンツ',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'キャンバスにインポート',
     qr_code: 'QRコード',
     type: 'タイプ',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: '背景色を反転',
     placeholder: 'テキストを入力',
+    side_length: 'Side length',
     title: 'QRコードジェネレーター',
   },
   resolution: {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 
 import {
   AlignCenterOutlined,
@@ -8,18 +8,25 @@ import {
   ItalicOutlined,
 } from '@ant-design/icons';
 import { Button, ConfigProvider, Divider, Flex, Input, InputNumber, Radio, Switch } from 'antd';
+import { sprintf } from 'sprintf-js';
 
 import fontFuncs from '@core/app/actions/beambox/font-funcs';
 import Select from '@core/app/widgets/AntdSelect';
+import UnitInput from '@core/app/widgets/UnitInput';
 import { fontFamilySelectFilterOption, renderTextOptions } from '@core/helpers/fonts/renderTextOptions';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './BarcodeGenerator.module.scss';
-import type { BarcodeRef } from './BarcodePreview';
+import type { ArtworkSize, BarcodeRef } from './BarcodePreview';
 import BarcodePreview, { defaultOptions, formats } from './BarcodePreview';
+import { formatLength } from './sizeUtils';
 
 interface Props {
+  /** size of the artwork that will be imported, in mm, or null when there is none */
+  artworkSize?: ArtworkSize | null;
+  isInch?: boolean;
   isInvert: boolean;
+  onArtworkSizeChange?: (size: ArtworkSize | null) => void;
   setIsInvert: (isInvert: boolean) => void;
   setText: (text: string) => void;
   tabSlot?: React.ReactNode;
@@ -27,7 +34,10 @@ interface Props {
 }
 
 const BarcodeGenerator = ({
+  artworkSize = null,
+  isInch = false,
   isInvert,
+  onArtworkSizeChange,
   ref,
   setIsInvert,
   setText,
@@ -48,6 +58,8 @@ const BarcodeGenerator = ({
     [options.fontOptions],
   );
   const showText = options.displayValue;
+  const unit = isInch ? 'in' : 'mm';
+  const labelId = useId();
 
   useEffect(() => {
     const fontStyles = fontFuncs.requestFontsOfTheFontFamily(options.font).map(({ style }) => style);
@@ -68,9 +80,20 @@ const BarcodeGenerator = ({
 
   return (
     <Flex className={styles.layout} gap={24}>
-      <div className={styles.preview}>
-        <BarcodePreview options={options} ref={ref} renderer="svg" value={text} />
-      </div>
+      <Flex className={styles['preview-column']} gap={8} vertical>
+        <div className={styles.preview}>
+          <BarcodePreview onRender={onArtworkSizeChange} options={options} ref={ref} renderer="svg" value={text} />
+        </div>
+        <div aria-live="polite" className={styles['artwork-size']}>
+          {artworkSize &&
+            sprintf(
+              tCode.artwork_size,
+              formatLength(artworkSize.width, isInch),
+              formatLength(artworkSize.height, isInch),
+              unit,
+            )}
+        </div>
+      </Flex>
       <Flex className={styles.form} gap={12} vertical>
         {tabSlot}
         <div className={styles.field}>
@@ -80,7 +103,7 @@ const BarcodeGenerator = ({
             maxLength={200}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.stopPropagation()}
-            placeholder={tQr.placeholder}
+            placeholder={t.placeholder}
             rows={4}
             showCount
             value={text}
@@ -100,24 +123,38 @@ const BarcodeGenerator = ({
           />
         </Flex>
         <Flex align="center" gap={12} justify="space-between">
-          <span className={styles.label}>{t.bar_width}</span>
-          <InputNumber
+          <span className={styles.label} id={`${labelId}-bar-width`}>
+            {t.bar_width}
+          </span>
+          <UnitInput
+            addonAfter={unit}
+            aria-labelledby={`${labelId}-bar-width`}
             className={styles.control}
+            isInch={isInch}
             max={4}
             min={1}
             onChange={(width) => setOptions({ ...options, width })}
             onKeyDown={(e) => e.stopPropagation()}
+            precision={isInch ? 4 : 2}
+            step={isInch ? 0.254 : 1}
             value={options.width}
           />
         </Flex>
         <Flex align="center" gap={12} justify="space-between">
-          <span className={styles.label}>{t.bar_height}</span>
-          <InputNumber
+          <span className={styles.label} id={`${labelId}-bar-height`}>
+            {t.bar_height}
+          </span>
+          <UnitInput
+            addonAfter={unit}
+            aria-labelledby={`${labelId}-bar-height`}
             className={styles.control}
+            isInch={isInch}
             max={300}
             min={1}
             onChange={(height) => setOptions({ ...options, height })}
             onKeyDown={(e) => e.stopPropagation()}
+            precision={isInch ? 4 : 2}
+            step={isInch ? 0.254 : 1}
             value={options.height}
           />
         </Flex>

@@ -93,6 +93,7 @@ export interface ILang {
     font_size: string;
     hide_text: string;
     invert_color: string;
+    placeholder: string;
     text: string;
     text_margin: string;
   };
@@ -1469,8 +1470,10 @@ export interface ILang {
     sync_success: string;
   };
   code_generator: {
+    artwork_size: string;
     barcode: string;
     content: string;
+    dimension_range: string;
     import: string;
     qr_code: string;
     type: string;
@@ -2991,6 +2994,7 @@ export interface ILang {
     error_tolerance_link: string;
     invert: string;
     placeholder: string;
+    side_length: string;
     title: string;
   };
   resolution: {

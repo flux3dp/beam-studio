@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Schriftgröße',
     hide_text: 'Text ausblenden',
     invert_color: 'Farben umkehren',
+    placeholder: 'Enter numbers or text',
     text: 'Text',
     text_margin: 'Textabstand',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'Einstellungen erfolgreich in die Cloud synchronisiert.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Barcode',
     content: 'Inhalt',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'In Leinwand importieren',
     qr_code: 'QR-Code',
     type: 'Typ',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Hintergrundfarbe umkehren',
     placeholder: 'Text eingeben',
+    side_length: 'Side length',
     title: 'QR-Code-Generator',
   },
   resolution: {

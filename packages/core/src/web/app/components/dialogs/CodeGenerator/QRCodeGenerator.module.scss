@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .layout {
@@ -68,4 +69,12 @@
   .placeholder {
     color: #acacac;
   }
+}
+
+.side-length {
+  width: 100%;
+}
+
+.error {
+  color: variables.$status-critical;
 }

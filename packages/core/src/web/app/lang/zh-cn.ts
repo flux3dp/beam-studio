@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: '字体大小',
     hide_text: '隐藏文本',
     invert_color: '反转颜色',
+    placeholder: 'Enter numbers or text',
     text: '文字',
     text_margin: '文本边距',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: '设置已成功同步到云端。',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: '条形码',
     content: '内容',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: '导入至画布',
     qr_code: '二维码',
     type: '类型',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: '反转背景色',
     placeholder: '输入文字',
+    side_length: 'Side length',
     title: '二维码生成器',
   },
   resolution: {

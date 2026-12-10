@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: '字型大小',
     hide_text: '隱藏文字',
     invert_color: '反轉顏色',
+    placeholder: '輸入數字或文字',
     text: '文字',
     text_margin: '文字邊距',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: '設定已成功同步到雲端。',
   },
   code_generator: {
+    artwork_size: '圖案尺寸：%s × %s %s',
     barcode: '條碼',
     content: '內容',
+    dimension_range: '請輸入 %s 至 %s %s 之間的數值。',
     import: '匯入至畫布',
     qr_code: 'QR Code',
     type: '類型',
@@ -3091,7 +3094,8 @@ const lang: ILang = {
     error_tolerance: '容錯率',
     error_tolerance_link: 'https://support.flux3dp.com/hc/zh-tw/articles/9113705072143',
     invert: '反轉背景顏色',
-    placeholder: '輸入文字',
+    placeholder: '輸入網址或文字',
+    side_length: '邊長',
     title: 'QR Code 產生器',
   },
   resolution: {

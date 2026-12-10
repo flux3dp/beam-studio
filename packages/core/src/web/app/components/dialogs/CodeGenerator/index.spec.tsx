@@ -10,27 +10,72 @@ jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, maskClo
 ));
 jest.mock('@core/app/widgets/AntdSelect', () => () => null);
 jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fbm1');
+
+const mockSetVariableCodeData = jest.fn();
+
 jest.mock('@core/helpers/variableText', () => ({
   isVariableTextSupported: () => false,
-  setVariableCodeData: jest.fn(),
+  setVariableCodeData: (...args: unknown[]) => mockSetVariableCodeData(...args),
 }));
 jest.mock('@core/implementations/browser', () => ({ open: jest.fn() }));
 
-const mockSvgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const mockLengthUnit = { decimal: 2, unit: 'mm', unitRatio: 1 };
 
-const MockGenerator = ({ ref, setText }: any) => {
+jest.mock('@core/app/components/boxgen/useBoxgenWorkarea', () => () => ({
+  lengthUnit: mockLengthUnit,
+  workarea: { canvasHeight: 210, canvasWidth: 300, label: 'beamo', value: 'fbm1' },
+}));
+
+const mockSetSvgElemSize = jest.fn();
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (globalSVG: unknown) => void) =>
+    callback({ Canvas: { setSvgElemSize: (...args: unknown[]) => mockSetSvgElemSize(...args) } }),
+}));
+
+const mockAddCommandToHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
+}));
+
+const mockBatchCommand = { addSubCommand: jest.fn(), isEmpty: () => false };
+
+jest.mock('@core/app/svgedit/history/HistoryCommandFactory', () => ({
+  createBatchCommand: () => mockBatchCommand,
+}));
+
+const mockSvgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const mockGeneratorProps = jest.fn();
+
+const MockGenerator = (props: any) => {
+  const { onArtworkSizeChange, onSideLengthChange, ref, setText, tabSlot } = props;
+
+  mockGeneratorProps(props);
   useImperativeHandle(ref, () => ({ getElem: () => mockSvgElement, getProps: () => ({}) }));
 
-  return <button onClick={() => setText('hello')}>set-text</button>;
+  return (
+    <>
+      {tabSlot}
+      <button onClick={() => setText('hello')}>set-text</button>
+      {onSideLengthChange && <button onClick={() => onSideLengthChange(25.4)}>set-one-inch</button>}
+      {onSideLengthChange && <button onClick={() => onSideLengthChange(400)}>set-too-long</button>}
+      {onArtworkSizeChange && (
+        <button onClick={() => onArtworkSizeChange({ height: 50, width: 120 })}>render-barcode</button>
+      )}
+      {onArtworkSizeChange && <button onClick={() => onArtworkSizeChange(null)}>invalid-barcode</button>}
+    </>
+  );
 };
 
 jest.mock('./QRCodeGenerator', () => (props: any) => <MockGenerator {...props} />);
 jest.mock('./BarcodeGenerator', () => (props: any) => <MockGenerator {...props} />);
 
 const mockImportQrCodeSvgElement = jest.fn();
+const mockImportBarcodeSvgElement = jest.fn();
 
 jest.mock('./svgOperation', () => ({
-  importBarcodeSvgElement: jest.fn(),
+  importBarcodeSvgElement: (...args: unknown[]) => mockImportBarcodeSvgElement(...args),
   importQrCodeSvgElement: (...args: unknown[]) => mockImportQrCodeSvgElement(...args),
 }));
 
@@ -43,6 +88,16 @@ jest.mock('@core/app/svgedit/selection', () => ({
 import CodeGenerator from './index';
 
 describe('CodeGenerator', () => {
+  const imported = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLengthUnit.unit = 'mm';
+    mockImportQrCodeSvgElement.mockResolvedValue(imported);
+    mockImportBarcodeSvgElement.mockResolvedValue(imported);
+    mockSetSvgElemSize.mockImplementation((type: string) => ({ isEmpty: () => false, type }));
+  });
+
   it('does not close when the mask is clicked', () => {
     const { getByTestId } = render(<CodeGenerator onClose={jest.fn()} />);
 
@@ -50,10 +105,7 @@ describe('CodeGenerator', () => {
   });
 
   it('selects the imported code element before closing', async () => {
-    const imported = document.createElementNS('http://www.w3.org/2000/svg', 'use');
     const onClose = jest.fn();
-
-    mockImportQrCodeSvgElement.mockResolvedValue(imported);
 
     const { getByText } = render(<CodeGenerator onClose={onClose} />);
 
@@ -63,8 +115,72 @@ describe('CodeGenerator', () => {
     });
 
     expect(mockImportQrCodeSvgElement).toHaveBeenCalledTimes(1);
-    expect(mockSelectOnly).toHaveBeenCalledTimes(1);
-    expect(mockSelectOnly).toHaveBeenCalledWith([imported], true);
+    expect(mockSelectOnly).toHaveBeenLastCalledWith([imported], true);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('scales a QR code to 30 mm by default, in the same undo step as its import', async () => {
+    const { getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    expect(mockGeneratorProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isInch: false, isSideLengthValid: true, maxSideLength: 210, sideLength: 30 }),
+    );
+    fireEvent.click(getByText('set-text'));
+    await act(async () => {
+      fireEvent.click(getByText('Import to Canvas'));
+    });
+
+    expect(mockImportQrCodeSvgElement).toHaveBeenCalledWith(mockSvgElement, false, { batchCmd: mockBatchCommand });
+    expect(mockSetSvgElemSize).toHaveBeenCalledTimes(2);
+    expect(mockSetSvgElemSize).toHaveBeenNthCalledWith(1, 'width', 300);
+    expect(mockSetSvgElemSize).toHaveBeenNthCalledWith(2, 'height', 300);
+    expect(mockBatchCommand.addSubCommand).toHaveBeenCalledTimes(2);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).toHaveBeenCalledWith(mockBatchCommand);
+  });
+
+  it('scales a QR code to the side length entered in inches', async () => {
+    mockLengthUnit.unit = 'inch';
+
+    const { getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('set-text'));
+    fireEvent.click(getByText('set-one-inch'));
+    await act(async () => {
+      fireEvent.click(getByText('Import to Canvas'));
+    });
+
+    expect(mockSetSvgElemSize).toHaveBeenNthCalledWith(1, 'width', 254);
+    expect(mockSetSvgElemSize).toHaveBeenNthCalledWith(2, 'height', 254);
+  });
+
+  it('disables Import while the side length is out of range', () => {
+    const { getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('set-text'));
+    expect(getByText('Import to Canvas').closest('button')).not.toBeDisabled();
+    fireEvent.click(getByText('set-too-long'));
+    expect(getByText('Import to Canvas').closest('button')).toBeDisabled();
+    expect(mockGeneratorProps).toHaveBeenLastCalledWith(expect.objectContaining({ isSideLengthValid: false }));
+  });
+
+  it('imports a barcode unscaled and only while it renders', async () => {
+    const { getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Barcode'));
+    fireEvent.click(getByText('set-text'));
+    expect(getByText('Import to Canvas').closest('button')).toBeDisabled();
+    fireEvent.click(getByText('render-barcode'));
+    expect(getByText('Import to Canvas').closest('button')).not.toBeDisabled();
+    fireEvent.click(getByText('invalid-barcode'));
+    expect(getByText('Import to Canvas').closest('button')).toBeDisabled();
+    fireEvent.click(getByText('render-barcode'));
+    await act(async () => {
+      fireEvent.click(getByText('Import to Canvas'));
+    });
+
+    expect(mockImportBarcodeSvgElement).toHaveBeenCalledWith(mockSvgElement, false, { batchCmd: mockBatchCommand });
+    expect(mockSetSvgElemSize).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 });

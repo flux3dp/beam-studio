@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: '글꼴 크기',
     hide_text: '텍스트 숨기기',
     invert_color: '색상 반전',
+    placeholder: 'Enter numbers or text',
     text: '텍스트',
     text_margin: '텍스트 여백',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: '설정이 클라우드에 성공적으로 동기화되었습니다.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: '바코드',
     content: '내용',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: '캔버스로 가져오기',
     qr_code: 'QR 코드',
     type: '유형',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: '배경색 반전',
     placeholder: '텍스트 입력',
+    side_length: 'Side length',
     title: 'QR 코드 생성기',
   },
   resolution: {

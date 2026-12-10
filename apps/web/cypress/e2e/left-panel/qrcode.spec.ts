@@ -82,8 +82,8 @@ describe('qrcode', () => {
     // (29x29) at level H, so L -> H is guaranteed to change and grow the generated path.
     typeValue('.ant-modal-content textarea', 'https://flux3dp.com');
 
-    // Baseline at default level L (7%).
-    cy.contains('.ant-segmented-item', '7%').should('exist');
+    // Baseline at level L (7%); the dialog starts at M (15%).
+    cy.contains('.ant-segmented-item', '7%').click();
 
     getQrPathData().then((low) => {
       expect(low.length).to.be.greaterThan(10);

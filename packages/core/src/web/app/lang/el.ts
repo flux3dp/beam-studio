@@ -91,6 +91,7 @@ const lang: ILang = {
     font_size: 'Μέγεθος γραμματοσειράς',
     hide_text: 'Απόκρυψη κειμένου',
     invert_color: 'Αντιστροφή χρώματος',
+    placeholder: 'Enter numbers or text',
     text: 'Κείμενο',
     text_margin: 'Περιθώριο κειμένου',
   },
@@ -1465,8 +1466,10 @@ const lang: ILang = {
     sync_success: 'Οι ρυθμίσεις συγχρονίστηκαν στο cloud με επιτυχία.',
   },
   code_generator: {
+    artwork_size: 'Artwork size: %s × %s %s',
     barcode: 'Γραμμωτός κώδικας',
     content: 'Περιεχόμενο',
+    dimension_range: 'Enter a value from %s to %s %s.',
     import: 'Εισαγωγή στον καμβά',
     qr_code: 'QR Κωδικός',
     type: 'Τύπος',
@@ -3091,6 +3094,7 @@ const lang: ILang = {
     error_tolerance_link: 'https://support.flux3dp.com/hc/en-us/articles/9113705072143',
     invert: 'Αντιστροφή χρωμάτων φόντου',
     placeholder: 'Εισαγωγή κειμένου',
+    side_length: 'Side length',
     title: 'Δημιουργός κωδικού QR',
   },
   resolution: {
