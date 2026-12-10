@@ -4,6 +4,7 @@ exports[`test workarea should render correctly 1`] = `
 <body>
   <div>
     <div
+      aria-describedby="keyboard-shape-hint"
       aria-label="Canvas"
       class="ant-dropdown-trigger mac"
       id="workarea"
@@ -23,6 +24,7 @@ exports[`test workarea should render correctly 2`] = `
 <body>
   <div>
     <div
+      aria-describedby="keyboard-shape-hint"
       aria-label="Canvas"
       class="ant-dropdown-trigger mac"
       disabled=""

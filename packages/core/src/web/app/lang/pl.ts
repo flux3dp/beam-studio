@@ -1106,6 +1106,8 @@ const lang: ILang = {
     svg_editor: {
       drop_first_file_only: 'Only the first file will be used',
       drop_one_file: 'Drop one file here',
+      keyboard_shape_hint: 'M for Rectangle, C for Oval. Press Enter to add the shape.',
+      shape_layer_unavailable: 'Select a visible, unlocked layer to add a shape.',
       unable_to_fetch_clipboard_img: 'Nie udało się pobrać obrazu ze schowka',
       unnsupported_file_type: 'Typ pliku nie jest bezpośrednio obsługiwany. Przekonwertuj plik na format SVG lub bitmapę',
       use_open_for_file: "This file can't be added to the current canvas. Use File > Open to open it.",

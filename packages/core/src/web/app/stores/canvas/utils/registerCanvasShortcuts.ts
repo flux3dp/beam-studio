@@ -1,15 +1,27 @@
+import type React from 'react';
+
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { CanvasMode } from '@core/app/constants/canvasMode';
+import { isMobile } from '@core/app/stores/screenStore';
+import { insertKeyboardShape } from '@core/app/svgedit/operations/insertKeyboardShape';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import type { HashMapKey } from '@core/helpers/hashHelper';
 import { isAtPage } from '@core/helpers/hashHelper';
 import shortcuts from '@core/helpers/shortcuts';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { useCanvasStore } from '../canvasStore';
 import type { CanvasMouseMode } from '../canvasStore';
 
 import { leaveNodeEditing, setMouseMode } from './mouseMode';
+
+let svgCanvas: ISVGCanvas;
+
+getSVGAsync(({ Canvas }) => {
+  svgCanvas = Canvas;
+});
 
 type ConditionChecker = {
   targetMode?: CanvasMode;
@@ -79,4 +91,41 @@ export const registerCanvasShortcuts = () => {
   });
 
   return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
+};
+
+const hasModifier = (e: KeyboardEvent | React.KeyboardEvent) => e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
+
+/**
+ * Keys that act only while keyboard focus is on the 2D canvas itself (#workarea, not a control
+ * inside it): with the rectangle or oval tool armed, Enter adds that shape in the middle of the view.
+ * The window-wide shortcuts above are not registered on mobile, so there M and C arm the two tools
+ * here as well; on desktop they stay with the shortcuts alone.
+ */
+export const handleCanvasKeyDown = (e: React.KeyboardEvent<HTMLElement>): void => {
+  if (e.target !== e.currentTarget || e.nativeEvent.isComposing || hasModifier(e)) return;
+
+  if (!checkPageAndMode() || isInnerEngravingActive()) return;
+
+  if (e.key === 'Enter') {
+    const { mouseMode } = useCanvasStore.getState();
+
+    if (e.repeat || (mouseMode !== 'rect' && mouseMode !== 'ellipse')) return;
+
+    // in the middle of a pointer gesture
+    if (svgCanvas?.getStarted()) return;
+
+    e.preventDefault();
+    insertKeyboardShape(mouseMode);
+
+    return;
+  }
+
+  if (isMobile() && !e.repeat) {
+    const key = e.key.toLowerCase();
+
+    if (key === 'm' || key === 'c') {
+      e.preventDefault();
+      drawWith(key === 'm' ? 'rect' : 'ellipse')();
+    }
+  }
 };

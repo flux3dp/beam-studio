@@ -1106,6 +1106,8 @@ const lang: ILang = {
     svg_editor: {
       drop_first_file_only: 'Only the first file will be used',
       drop_one_file: 'Drop one file here',
+      keyboard_shape_hint: 'M for Rectangle, C for Oval. Press Enter to add the shape.',
+      shape_layer_unavailable: 'Select a visible, unlocked layer to add a shape.',
       unable_to_fetch_clipboard_img: '无法读取所复制链接中的文件',
       unnsupported_file_type: 'Beam Studio 不直接支持此文件格式。请先输出成图片文件或 SVG 格式',
       use_open_for_file: "This file can't be added to the current canvas. Use File > Open to open it.",

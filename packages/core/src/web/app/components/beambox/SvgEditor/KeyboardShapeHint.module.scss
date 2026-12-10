@@ -1,0 +1,31 @@
+// below the element title row (top 5px + 40px + 8px), fixed to the canvas viewport
+.hint {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
+  top: 53px;
+  left: 20px;
+  right: 20px;
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 16px;
+  color: #333333;
+  // the same white outline as the element title
+  text-shadow:
+    -1px 0 white,
+    0 1px white,
+    1px 0 white,
+    0 -1px white;
+
+  &.shown {
+    display: block;
+  }
+
+  // the element title row moves down 20px on narrow screens
+  @media screen and (max-width: 600px) {
+    top: 73px;
+    left: 15px;
+    right: 15px;
+  }
+}

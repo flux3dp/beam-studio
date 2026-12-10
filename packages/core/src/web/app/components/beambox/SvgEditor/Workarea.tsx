@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/shallow';
 
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import { menuItems } from '@core/app/constants/menuItems';
+import { handleCanvasKeyDown } from '@core/app/stores/canvas/utils/registerCanvasShortcuts';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
@@ -22,6 +23,7 @@ import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { KEYBOARD_SHAPE_HINT_ID } from './KeyboardShapeHint';
 import styles from './Workarea.module.scss';
 
 let svgCanvas: ISVGCanvas;
@@ -220,7 +222,9 @@ const Workarea = memo(({ className, isActiveSurface = true }: WorkareaProps) => 
         className={className}
         id="workarea"
         {...(isActiveSurface && {
+          'aria-describedby': KEYBOARD_SHAPE_HINT_ID,
           'aria-label': lang.accessibility.canvas,
+          onKeyDown: handleCanvasKeyDown,
           role: 'main',
           tabIndex: 0,
           ...pointerFocusGuard,

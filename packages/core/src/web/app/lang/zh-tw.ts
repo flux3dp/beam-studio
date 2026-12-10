@@ -1106,6 +1106,8 @@ const lang: ILang = {
     svg_editor: {
       drop_first_file_only: '只會處理第一個檔案',
       drop_one_file: '將一個檔案拖放到這裡',
+      keyboard_shape_hint: '按 M 選擇方塊，按 C 選擇橢圓，再按 Enter 新增圖形。',
+      shape_layer_unavailable: '請選取可見且未鎖定的圖層以新增圖形。',
       unable_to_fetch_clipboard_img: '無法讀取複製連結中的檔案',
       unnsupported_file_type: 'Beam Studio 不直接支援此檔案格式。請先輸出成圖片檔或 SVG 格式',
       use_open_for_file: '這個檔案無法加入目前的畫布。請從「檔案」>「開啟」開啟檔案。',

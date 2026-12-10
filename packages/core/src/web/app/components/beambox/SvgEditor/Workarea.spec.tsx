@@ -88,6 +88,12 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   moveToOtherLayer: (...args: any[]) => mockMoveToOtherLayer(...args),
 }));
 
+const mockHandleCanvasKeyDown = jest.fn();
+
+jest.mock('@core/app/stores/canvas/utils/registerCanvasShortcuts', () => ({
+  handleCanvasKeyDown: (...args: any[]) => mockHandleCanvasKeyDown(...args),
+}));
+
 import { useScreenStore } from '@core/app/stores/screenStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
@@ -286,6 +292,20 @@ describe('test workarea', () => {
     expect(queryByRole('main')).toBeNull();
     expect(workarea).not.toHaveAttribute('tabindex');
     expect(workarea).not.toHaveAttribute('aria-label');
+  });
+
+  test('takes its keys and its keyboard hint only as the active surface', () => {
+    const { getByRole, rerender } = render(<Workarea className="mac" />);
+    const workarea = getByRole('main', { name: 'Canvas' });
+
+    expect(workarea).toHaveAttribute('aria-describedby', 'keyboard-shape-hint');
+    fireEvent.keyDown(workarea, { key: 'Enter' });
+    expect(mockHandleCanvasKeyDown).toHaveBeenCalledTimes(1);
+
+    rerender(<Workarea className="mac" isActiveSurface={false} />);
+    expect(workarea).not.toHaveAttribute('aria-describedby');
+    fireEvent.keyDown(workarea, { key: 'Enter' });
+    expect(mockHandleCanvasKeyDown).toHaveBeenCalledTimes(1);
   });
 
   test('does not keep focus from a mouse press', () => {
