@@ -32,6 +32,14 @@
   line-height: 1.6;
 }
 
+.link {
+  align-self: flex-start;
+  height: auto;
+  padding: 0;
+  white-space: normal;
+  text-align: left;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

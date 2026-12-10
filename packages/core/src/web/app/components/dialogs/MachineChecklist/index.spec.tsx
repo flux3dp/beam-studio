@@ -65,12 +65,21 @@ jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () =>
   getSelectedDevice: () => mockGetSelectedDevice(),
 }));
 
+const mockCanMakeFirstProject = jest.fn((_model?: string) => false);
+const mockOpenFirstProjectGuide = jest.fn();
+
+jest.mock('@core/app/components/FirstProjectGuide/openFirstProjectGuide', () => ({
+  canMakeFirstProject: (model?: string) => mockCanMakeFirstProject(model),
+  openFirstProjectGuide: (...args: unknown[]) => mockOpenFirstProjectGuide(...args),
+}));
+
 import { showMachineChecklist, showMachineChecklistFromHelp } from './showMachineChecklist';
 import { useMachineChecklistStore } from './useMachineChecklistStore';
 
 import MachineChecklist from './index';
 
 const t = en.machine_checklist;
+const guide = en.first_project_guide;
 const KEY_A = 'serial:FAKESN0001';
 const KEY_B = 'serial:FAKESN0002';
 
@@ -104,6 +113,7 @@ describe('MachineChecklist', () => {
     useMachineProgressStore.setState({ saveFailed: false, unsaved: {} });
     mockIsMobile.mockReturnValue(false);
     mockIsIdExist.mockReturnValue(false);
+    mockCanMakeFirstProject.mockReturnValue(false);
     mockDevices.mockReturnValue([deviceA, deviceB]);
     rememberMachine(deviceA);
     rememberMachine(deviceB);
@@ -323,6 +333,144 @@ describe('MachineChecklist', () => {
 
       expect(screen.queryByRole('alert')).toBeNull();
       expect(within(row('camera-basic')).getByTestId('status-camera-basic')).toHaveTextContent(t.status.skipped);
+    });
+  });
+
+  describe('first project guide', () => {
+    /** The options of the last openFirstProjectGuide call */
+    const guideOptions = () => mockOpenFirstProjectGuide.mock.lastCall![0];
+    const machineA = { model: 'fbm1', name: 'Lab A', serial: 'FAKESN0001', uuid: 'fake-uuid-a' };
+
+    test('without an approved project the row keeps View steps; its steps link to the reading edition', () => {
+      open(KEY_A);
+
+      expect(mockCanMakeFirstProject).toHaveBeenCalledWith('fbm1');
+      expect(within(row('test-engraving')).queryByText(guide.title_make)).toBeNull();
+      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
+
+      // below the instructions, beside the manual confirmation
+      expect(screen.getByText(t.test_engraving_steps)).toBeInTheDocument();
+      expect(screen.getByText(t.i_made_test_engraving)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: guide.title_read }));
+
+      // one dialog at a time: the checklist steps aside while the guide is open
+      expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
+      expect(mockOpenFirstProjectGuide).toHaveBeenCalledTimes(1);
+      expect(guideOptions().machine).toEqual(machineA);
+      // reading records nothing: the guide gets no completion to call
+      expect(guideOptions().onComplete).toBeUndefined();
+      expect(getDecision(KEY_A, 'test-engraving')).toBeUndefined();
+
+      // Back to checklist: the same machine, focus on the row that opened it
+      act(() => guideOptions().onBackToChecklist());
+      expect(mockAddDialogComponent).toHaveBeenCalledWith('machine-checklist', expect.anything());
+      expect(useMachineChecklistStore.getState()).toMatchObject({
+        focusTarget: 'test-engraving',
+        machineKey: KEY_A,
+        view: 'list',
+      });
+    });
+
+    test('with an approved project the row makes it, bound to this machine, and its completion marks this row', () => {
+      mockCanMakeFirstProject.mockReturnValue(true);
+      open(KEY_A);
+
+      expect(within(row('test-engraving')).queryByText(t.view_steps)).toBeNull();
+      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.title_make }));
+
+      expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
+      expect(guideOptions().machine).toEqual(machineA);
+      // opening it records nothing
+      expect(getTaskStatus(KEY_A, 'test-engraving')).toBe('todo');
+
+      guideOptions().onComplete();
+      expect(getTaskStatus(KEY_A, 'test-engraving')).toBe('done');
+      expect(getDecision(KEY_A, 'test-engraving')?.source).toBe('first-project');
+      // idempotent: a repeated confirmation leaves the decision as it is
+      guideOptions().onComplete();
+      expect(getDecision(KEY_A, 'test-engraving')?.rev).toBe(1);
+    });
+
+    test('a piece made outside the guide can still be recorded on the row', () => {
+      mockCanMakeFirstProject.mockReturnValue(true);
+      open(KEY_A);
+
+      fireEvent.click(within(row('test-engraving')).getByText(t.already_done));
+      expect(getDecision(KEY_A, 'test-engraving')?.source).toBe('operator');
+      expect(mockOpenFirstProjectGuide).not.toHaveBeenCalled();
+    });
+
+    test('the completion marks only the machine the guide was opened for', () => {
+      mockCanMakeFirstProject.mockReturnValue(true);
+      open(KEY_A);
+      fireEvent.click(within(row('test-engraving')).getByText(guide.title_make));
+
+      const { onBackToChecklist, onComplete } = guideOptions();
+
+      // meanwhile the operator opens B's list from the machine menu
+      mockIsIdExist.mockReturnValue(true);
+      act(() => {
+        showMachineChecklist(KEY_B);
+      });
+      onComplete();
+
+      expect(getTaskStatus(KEY_A, 'test-engraving')).toBe('done');
+      expect(getTaskStatus(KEY_B, 'test-engraving')).toBe('todo');
+      // Back to checklist does not take the open list away from B
+      act(() => onBackToChecklist());
+      expect(useMachineChecklistStore.getState().machineKey).toBe(KEY_B);
+    });
+
+    test('a completion that could not be saved rejects, so the guide offers Retry', () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      mockCanMakeFirstProject.mockReturnValue(true);
+      open(KEY_A);
+      fireEvent.click(within(row('test-engraving')).getByText(guide.title_make));
+
+      const set = jest.spyOn(storage, 'set').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+
+      expect(() => guideOptions().onComplete()).toThrow();
+      expect(useMachineProgressStore.getState().saveFailed).toBe(true);
+
+      set.mockRestore();
+      expect(() => guideOptions().onComplete()).not.toThrow();
+      expect(useMachineProgressStore.getState().saveFailed).toBe(false);
+      reloadMachineProgress();
+      expect(getTaskStatus(KEY_A, 'test-engraving')).toBe('done');
+    });
+
+    test('without a machine it reads the guide, records nothing and comes back to the same state', () => {
+      const stored = storage.get('machine-onboarding');
+
+      open(undefined);
+      fireEvent.click(screen.getByRole('button', { name: guide.title_read }));
+
+      expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
+      expect(guideOptions().machine).toBeUndefined();
+      expect(guideOptions().onComplete).toBeUndefined();
+      expect(storage.get('machine-onboarding')).toEqual(stored);
+
+      act(() => guideOptions().onBackToChecklist());
+      expect(useMachineChecklistStore.getState()).toMatchObject({ focusTarget: 'read-guide', machineKey: undefined });
+    });
+
+    test('on return focus goes to the link that opened the guide', async () => {
+      useMachineChecklistStore.getState().reset(undefined, 'read-guide');
+      render(<MachineChecklist onClose={jest.fn()} />);
+
+      await waitFor(() => expect(screen.getByRole('button', { name: guide.title_read })).toHaveFocus());
+    });
+
+    test('on return to a completed list, focus goes to Show steps', async () => {
+      setTaskStatus(KEY_A, 'camera-basic', 'done');
+      setTaskStatus(KEY_A, 'test-engraving', 'done');
+      setTaskStatus(KEY_A, 'maintenance-review', 'skipped');
+      useMachineChecklistStore.getState().reset(KEY_A, 'test-engraving');
+      render(<MachineChecklist onClose={jest.fn()} />);
+
+      await waitFor(() => expect(screen.getByRole('button', { name: t.show_steps })).toHaveFocus());
     });
   });
 

@@ -4,13 +4,18 @@ import {
   MAINTENANCE_CHECKLIST_DIALOG_ID,
   showMaintenanceChecklist,
 } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
+import type { GuideMachine } from '@core/app/components/FirstProjectGuide/openFirstProjectGuide';
+import { openFirstProjectGuide } from '@core/app/components/FirstProjectGuide/openFirstProjectGuide';
+import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { isMobile } from '@core/app/stores/screenStore';
 import getDevice from '@core/helpers/device/get-device';
 import { checkIsAtEditor, isAtPage } from '@core/helpers/hashHelper';
-import { getTaskRevision, recordTaskResult } from '@core/helpers/machineChecklist/progress';
+import { serialOfKey, uuidOfKey } from '@core/helpers/machineChecklist/identity';
+import { completeTestEngraving, getTaskRevision, recordTaskResult } from '@core/helpers/machineChecklist/progress';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { closeMachineChecklist, showMachineChecklist, showMachineChecklistForDevice } from './showMachineChecklist';
+import type { ChecklistMachine } from './useChecklistMachine';
 import type { FocusTarget } from './useMachineChecklistStore';
 import { useMachineChecklistStore } from './useMachineChecklistStore';
 
@@ -66,4 +71,48 @@ export const selectMachineForChecklist = async (): Promise<void> => {
 
   if (device) showMachineChecklistForDevice(device);
   else returnTo(undefined);
+};
+
+/**
+ * The machine as the first project guide binds it: the checklist's own identity (the serial or UUID
+ * of its key, completed by the live device), with the name and model the checklist shows
+ */
+const guideMachineOf = ({ key, liveDevice, model, name }: ChecklistMachine): GuideMachine => ({
+  model: model as WorkAreaModel,
+  name,
+  serial: serialOfKey(key) ?? liveDevice?.serial,
+  uuid: uuidOfKey(key) ?? liveDevice?.uuid,
+});
+
+/**
+ * "Make your first project" on the test-engraving row of a model with an approved starter: the
+ * guide's physical edition, bound to this machine. Only its "I made this piece" marks the row done,
+ * for this machine's key whichever list is open by then. The checklist steps aside while the guide
+ * is open; "Back to checklist" returns to this machine's list, on the row.
+ */
+export const makeFirstProject = (machine: ChecklistMachine): void => {
+  const { key } = machine;
+
+  closeMachineChecklist();
+  openFirstProjectGuide({
+    machine: guideMachineOf(machine),
+    onBackToChecklist: () => returnTo(key, 'test-engraving'),
+    onComplete: () => {
+      // the guide shows a rejection as "could not be saved" with Retry; the row keeps it as Not saved meanwhile
+      if (!completeTestEngraving(key)) throw new Error('The test engraving could not be saved on this device');
+    },
+  });
+};
+
+/**
+ * "Read the first project guide": the guide's reading edition, which records nothing. From a
+ * machine's test-engraving steps it names that machine and returns to its row; from the no-machine
+ * state it reads with its example machine and returns there.
+ */
+export const readFirstProjectGuide = (machine?: ChecklistMachine): void => {
+  closeMachineChecklist();
+  openFirstProjectGuide({
+    machine: machine ? guideMachineOf(machine) : undefined,
+    onBackToChecklist: () => returnTo(machine?.key, machine ? 'test-engraving' : 'read-guide'),
+  });
 };

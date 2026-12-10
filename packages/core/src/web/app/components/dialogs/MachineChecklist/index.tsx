@@ -6,7 +6,7 @@ import classNames from 'classnames';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import useI18n from '@core/helpers/useI18n';
 
-import { selectMachineForChecklist } from './actions';
+import { readFirstProjectGuide, selectMachineForChecklist } from './actions';
 import ChecklistBody from './components/ChecklistBody';
 import styles from './index.module.scss';
 import { useMachineChecklistStore } from './useMachineChecklistStore';
@@ -23,7 +23,8 @@ const TITLE_ID = 'machine-checklist-title';
  * Escape leave the reading panel before it closes the dialog.
  */
 const MachineChecklist = ({ onClose }: MachineChecklistProps): React.JSX.Element => {
-  const t = useI18n().machine_checklist;
+  const lang = useI18n();
+  const t = lang.machine_checklist;
   const isMobile = useIsMobile();
   const machineKey = useMachineChecklistStore((state) => state.machineKey);
   const view = useMachineChecklistStore((state) => state.view);
@@ -37,10 +38,12 @@ const MachineChecklist = ({ onClose }: MachineChecklistProps): React.JSX.Element
     // after the dialog has placed its own initial focus
     const frame = requestAnimationFrame(() => {
       const dialog = bodyRef.current?.closest('.ant-modal') ?? document;
+      // a row that is not shown because its completed list is collapsed: the control that shows it again
       const target =
         focusTarget === 'heading'
           ? dialog.querySelector<HTMLElement>(`#${TITLE_ID}`)
-          : dialog.querySelector<HTMLElement>(`[data-focus-target="${focusTarget}"]`);
+          : (dialog.querySelector<HTMLElement>(`[data-focus-target="${focusTarget}"]`) ??
+            dialog.querySelector<HTMLElement>('[data-focus-target="show-steps"]'));
 
       target?.focus();
       useMachineChecklistStore.getState().setFocusTarget(undefined);
@@ -87,9 +90,12 @@ const MachineChecklist = ({ onClose }: MachineChecklistProps): React.JSX.Element
         ) : (
           <div className={styles.empty}>
             <p>{t.no_machine}</p>
-            {/* Seam for the first project guide: its reading edition adds "Read the first project guide" here. */}
             <Button onClick={() => selectMachineForChecklist()} type="primary">
               {t.select_machine}
+            </Button>
+            {/* reading needs no machine and records nothing */}
+            <Button data-focus-target="read-guide" onClick={() => readFirstProjectGuide()}>
+              {lang.first_project_guide.title_read}
             </Button>
           </div>
         )}

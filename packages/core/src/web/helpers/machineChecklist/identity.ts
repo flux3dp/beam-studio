@@ -44,6 +44,10 @@ export const checklistKeyOf = (device: null | Pick<IDeviceInfo, 'serial' | 'uuid
 export const serialOfKey = (key: string): string | undefined =>
   key.startsWith(SERIAL_PREFIX) ? key.slice(SERIAL_PREFIX.length) : undefined;
 
+/** The UUID behind a key, or undefined for a machine keyed by its serial. */
+export const uuidOfKey = (key: string): string | undefined =>
+  isUuidKey(key) ? key.slice(UUID_PREFIX.length) : undefined;
+
 /** The last characters of a serial, enough to tell two machines with the same name apart. */
 export const serialSuffixOfKey = (key: string): string | undefined => {
   const serial = serialOfKey(key);

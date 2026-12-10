@@ -7,9 +7,10 @@ export type ChecklistView = 'list' | 'test-steps';
 
 /**
  * What gets focus once the dialog has rendered: its heading, a row's own action, Show steps after the
- * list collapsed, or the heading of the test-engraving steps
+ * list collapsed, the heading of the test-engraving steps, or the no-machine state's link to the
+ * first project guide
  */
-export type FocusTarget = 'heading' | 'show-steps' | 'test-steps' | ChecklistTask;
+export type FocusTarget = 'heading' | 'read-guide' | 'show-steps' | 'test-steps' | ChecklistTask;
 
 const initialState = {
   /** Polite live-region text for a change the user just caused */

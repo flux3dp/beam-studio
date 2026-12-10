@@ -9,13 +9,17 @@ export type { GuideMachine, OpenFirstProjectGuideOptions } from './types';
 
 /**
  * Opens the first project guide in the editor (docs/prd/first-project-guide.md). The machine
- * checklist is its only entry point:
+ * checklist is its only entry point (`MachineChecklist/actions.ts`):
  *
- * - no machine (Help, the no-machine state, the link under other models' instructions):
- *   `openFirstProjectGuide({ onBackToChecklist })` reads the four steps, stores nothing;
- * - a machine's test-engraving row: `openFirstProjectGuide({ machine, onBackToChecklist, onComplete })`
- *   gives the physical edition when an approved starter exists for that exact model on a computer
- *   or tablet, and the reading edition otherwise.
+ * - its no-machine state (also reached from Help): `openFirstProjectGuide({ onBackToChecklist })`
+ *   reads the four steps with the example machine, stores nothing;
+ * - the link under a machine's test-engraving steps (models without an approved starter, and
+ *   phones): `openFirstProjectGuide({ machine, onBackToChecklist })` reads them for that machine,
+ *   stores nothing;
+ * - "Make your first project" on the test-engraving row, where `canMakeFirstProject` holds:
+ *   `openFirstProjectGuide({ machine, onBackToChecklist, onComplete })` gives the physical edition
+ *   (it is the reading edition if no approved starter exists for that exact model on a computer or
+ *   tablet).
  *
  * Opening never imports, takes a photo or moves a machine. Opening it again starts a new attempt.
  */
@@ -25,7 +29,10 @@ export const openFirstProjectGuide = (options: OpenFirstProjectGuideOptions = {}
   useFirstProjectGuideStore.getState().open(options, { isMobile: isMobile(), opener });
 };
 
-/** Whether the checklist can offer "Make your first project" for this model (else "Read the first project guide") */
+/**
+ * Whether the checklist's test-engraving row offers "Make your first project" for this model; else it
+ * keeps "View steps", whose panel links to "Read the first project guide"
+ */
 export const canMakeFirstProject = (model: undefined | WorkAreaModel): boolean =>
   !isMobile() && !!getApprovedPack(model);
 
