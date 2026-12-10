@@ -6,6 +6,7 @@
 
 // antd draws focus in a tint of the button's own colour, which disappears on a yellow or white button
 .black,
+.outline,
 .white,
 .yellow {
   &:global(.ant-btn):focus-visible {

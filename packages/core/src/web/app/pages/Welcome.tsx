@@ -2,6 +2,7 @@ import React, { type ReactNode, useCallback, useEffect, useMemo, useState } from
 
 import {
   CloudOutlined,
+  ExportOutlined,
   FolderOpenOutlined,
   LikeOutlined,
   PlusOutlined,
@@ -53,6 +54,8 @@ const welcomeEvents = eventEmitterFactory.createEventEmitter('welcome');
 
 interface MenuItem {
   icon: ReactNode;
+  /** Leaves the app for a website instead of switching the tab */
+  isExternal?: boolean;
   key: MenuKey;
   label: string;
   onClick?: () => void;
@@ -189,6 +192,7 @@ const Welcome = (): ReactNode => {
     },
     {
       icon: <DmktIcon className={styles['dmkt-icon']} />,
+      isExternal: true,
       key: 'dmkt',
       label: 'Design Market',
     },
@@ -257,17 +261,18 @@ const Welcome = (): ReactNode => {
                   title={
                     <div className={styles['menu-item']}>
                       {item.icon} {item.label}
+                      {item.isExternal && <ExportOutlined aria-hidden className={styles.external} />}
                     </div>
                   }
                 />
               ))}
               {defaultShopBanner && (
                 <CapsuleTabs.Tab
-                  className={styles['cta-tab']}
                   key="shop"
                   title={
                     <div className={styles['menu-item']}>
                       <ShoppingOutlined /> {t.shop}
+                      <ExportOutlined aria-hidden className={styles.external} />
                     </div>
                   }
                 />
@@ -284,20 +289,18 @@ const Welcome = (): ReactNode => {
                   type="button"
                 >
                   {item.icon} {item.label}
+                  {item.isExternal && <ExportOutlined aria-hidden className={styles.external} />}
                 </button>
               ))}
             </nav>
           )}
           {!isMobile && defaultShopBanner && (
-            <div className={styles.cta}>
-              <ThemedButton
-                block
-                icon={<ShoppingOutlined />}
-                onClick={() => browser.open(defaultShopBanner.url)}
-                theme="yellow"
-              >
+            <div className={styles.shop}>
+              <button className={styles['shop-link']} onClick={() => browser.open(defaultShopBanner.url)} type="button">
+                <ShoppingOutlined />
                 {t.shop_products}
-              </ThemedButton>
+                <ExportOutlined aria-hidden className={styles.external} />
+              </button>
             </div>
           )}
         </div>

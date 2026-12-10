@@ -53,12 +53,12 @@ const UserInfo = ({ user }: Props): ReactNode => {
             icon={<TopBarIcons.Account />}
             onClick={() => browser.open(t.member_center_url)}
             size="large"
-            theme="yellow"
+            theme="outline"
           >
             {t.member_center}
           </ThemedButton>
         ) : (
-          <ThemedButton block onClick={() => dialogCaller.showLoginDialog()} size="large" theme="yellow">
+          <ThemedButton block onClick={() => dialogCaller.showLoginDialog()} size="large" theme="outline">
             {tMenu.login_or_register}
           </ThemedButton>
         )}

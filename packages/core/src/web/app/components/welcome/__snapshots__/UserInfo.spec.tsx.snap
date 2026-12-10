@@ -42,7 +42,7 @@ exports[`test UserInfo should render correctly 1`] = `
       class="action-section"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-lg ant-btn-block yellow"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-lg ant-btn-block outline"
         type="button"
       >
         <span
@@ -101,7 +101,7 @@ exports[`test UserInfo should render correctly in mobile 1`] = `
       class="action-section"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-lg ant-btn-block yellow"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-lg ant-btn-block outline"
         type="button"
       >
         <span
@@ -132,7 +132,7 @@ exports[`test UserInfo should render correctly when not login 1`] = `
       class="action-section"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-lg ant-btn-block yellow"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-lg ant-btn-block outline"
         type="button"
       >
         <span>
