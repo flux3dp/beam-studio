@@ -13,7 +13,7 @@
  *   - Electron window lifecycle side-effects (openDevTools, loadURL, sessions)
  * These are faked so the pure bookkeeping logic can be exercised.
  */
-import { MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
+import { MenuEvents, MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
 
 // ---------------------------------------------------------------------------
 // Lightweight Electron fakes
@@ -605,6 +605,44 @@ describe('TabManager', () => {
       const { returnValue } = emitIpc(TabEvents.GetTabId, { id: 4242 });
 
       expect(returnValue).toBe(4242);
+    });
+  });
+
+  describe('selected machine per tab (Machines menu marker)', () => {
+    test('reports the focused tab selection, on focus change and on update', () => {
+      const [a, b] = addTabs(manager, 2);
+      const listener = jest.fn();
+
+      manager.focusTab(a);
+      manager.onFocusedSelectedDeviceChange(listener);
+      expect(listener).toHaveBeenLastCalledWith(null);
+
+      const wcA = getPrivate(manager).tabsMap[a].view.webContents;
+      const wcB = getPrivate(manager).tabsMap[b].view.webContents;
+
+      emitIpc(MenuEvents.UpdateSelectedDevice, wcA, { source: 'lan', uuid: 'ua' });
+      expect(listener).toHaveBeenLastCalledWith({ source: 'lan', uuid: 'ua' });
+
+      // a background tab's selection is stored, not reported
+      listener.mockClear();
+      emitIpc(MenuEvents.UpdateSelectedDevice, wcB, { source: 'lan', uuid: 'ub' });
+      expect(listener).not.toHaveBeenCalled();
+
+      manager.focusTab(b);
+      expect(listener).toHaveBeenLastCalledWith({ source: 'lan', uuid: 'ub' });
+
+      manager.focusTab(a);
+      expect(listener).toHaveBeenLastCalledWith({ source: 'lan', uuid: 'ua' });
+    });
+
+    test('an update from an unknown sender is ignored', () => {
+      const listener = jest.fn();
+
+      manager.onFocusedSelectedDeviceChange(listener);
+      listener.mockClear();
+      emitIpc(MenuEvents.UpdateSelectedDevice, { id: 9999 }, { source: 'lan', uuid: 'x' });
+
+      expect(listener).not.toHaveBeenCalled();
     });
   });
 });

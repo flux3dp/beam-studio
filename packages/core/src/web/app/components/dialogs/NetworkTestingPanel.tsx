@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import type { InputRef } from 'antd';
 import { Button, Form, Input, Modal } from 'antd';
@@ -26,7 +26,9 @@ const NetworkTestingPanel = ({ ip, onClose }: Props): ReactNode => {
   const [localIps, setLocalIps] = useState<string[]>([]);
   const discoveredDevicesRef = useRef<IDeviceInfo[]>([]);
   const textInputRef = useRef<InputRef>(null);
-  const lang = useI18n().beambox.network_testing_panel;
+  const i18n = useI18n();
+  const lang = i18n.beambox.network_testing_panel;
+  const inputId = useId();
 
   useEffect(() => {
     const localIps: string[] = [];
@@ -176,7 +178,7 @@ const NetworkTestingPanel = ({ ip, onClose }: Props): ReactNode => {
       centered
       footer={[
         <Button key="end" onClick={onClose}>
-          {lang.end}
+          {i18n.alert.close}
         </Button>,
         <Button key="start" onClick={onStart} type="primary">
           {lang.start}
@@ -188,8 +190,8 @@ const NetworkTestingPanel = ({ ip, onClose }: Props): ReactNode => {
     >
       <Form>
         {localIps.length > 0 && <Form.Item label={lang.local_ip}>{localIps.join(', ')}</Form.Item>}
-        <Form.Item label={lang.insert_ip}>
-          <Input defaultValue={ip || ''} onKeyDown={onInputKeydown} ref={textInputRef} />
+        <Form.Item htmlFor={inputId} label={lang.insert_ip}>
+          <Input autoFocus defaultValue={ip || ''} id={inputId} onKeyDown={onInputKeydown} ref={textInputRef} />
         </Form.Item>
       </Form>
     </Modal>

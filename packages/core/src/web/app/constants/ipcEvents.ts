@@ -77,6 +77,8 @@ export const MenuEvents = {
   UpdateCustomTitlebar: 'update-custom-titlebar',
   UpdateMenu: 'update-menu',
   UpdateRecentFilesMenu: 'update-recent-files-menu',
+  // renderer -> main: the machine selected in this tab ({ source, uuid } or null), marked in the Machines menu
+  UpdateSelectedDevice: 'update-selected-device',
 } as const;
 
 // SVG processing events

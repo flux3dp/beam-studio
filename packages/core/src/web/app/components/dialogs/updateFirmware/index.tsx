@@ -1,3 +1,4 @@
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
@@ -48,9 +49,20 @@ export const showUploadFirmwareDialog = (device: IDeviceInfo, type: FirmwareType
     .with('headboard', () => t.upload_printer_board_title)
     .exhaustive();
 
+  // manual board flashes: say which machine is targeted and only take a .bin file; the .fxfw upload
+  // from the release-notes dialog stays as it is
+  const isBoard = type === 'mainboard' || type === 'headboard';
+
   dialogCaller.showInputLightbox('upload-firmware', {
     caption: title,
     confirmText: t.confirm,
+    ...(isBoard
+      ? {
+          accept: '.bin',
+          fileError: t.board_file_error,
+          inputHeader: `${sprintf(t.manual_board_warning, device.name)} ${t.do_not_power_off}`,
+        }
+      : {}),
     onSubmit: (files: FileList) => uploadToDevice(device, files.item(0)!, type),
     type: 'file',
   });

@@ -36,9 +36,13 @@ export type InputValue<T> = T extends 'file'
         : string;
 
 export interface IInputLightBox<T extends InputType> {
+  /** file inputs only: accepted extension(s), e.g. '.bin' */
+  accept?: string;
   caption: string;
   confirmText?: string;
   defaultValue?: string;
+  /** shown when the chosen file does not match `accept` */
+  fileError?: string;
   inputHeader?: string;
   isOpen?: boolean;
   maxLength?: number;

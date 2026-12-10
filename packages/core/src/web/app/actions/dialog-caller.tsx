@@ -543,9 +543,11 @@ export default {
     addDialogComponent(
       id,
       <InputLightBox
+        accept={args.accept}
         caption={args.caption}
         confirmText={args.confirmText!}
         defaultValue={args.defaultValue!}
+        fileError={args.fileError}
         inputHeader={args.inputHeader!}
         maxLength={args.maxLength!}
         onCancel={args.onCancel}

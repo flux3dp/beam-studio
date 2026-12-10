@@ -426,7 +426,6 @@ export interface ILang {
       connection_quality: string;
       device_not_on_list: string;
       empty_ip: string;
-      end: string;
       fail_to_start_network_test: string;
       hint_connect_camera_timeout: string;
       hint_connect_failed_when_sending_job: string;
@@ -1536,6 +1535,8 @@ export interface ILang {
     close_door_to_read_cartridge_info: string;
     completed: string;
     completing: string;
+    copy_info: string;
+    copy_info_failed: string;
     deviceList: string;
     disable: string;
     disconnectedError: {
@@ -1543,11 +1544,13 @@ export interface ILang {
       message: string;
     };
     firmware_version: string;
+    info_copied: string;
     ink_color: string;
     ink_level: string;
     ink_type: string;
     IP: string;
     model_name: string;
+    model_name_with_code: string;
     occupied: string;
     pause: string;
     paused: string;
@@ -2323,6 +2326,8 @@ export interface ILang {
       overdue: string;
       replace_tube: string;
     };
+    storage_note_desktop: string;
+    storage_note_web: string;
     tasks: Record<
       | 'align'
       | 'chassis'
@@ -3288,10 +3293,12 @@ export interface ILang {
       calibration: string;
       camera_calibration_data: string;
       change_logs: string;
+      check_firmware_updates: string;
       clear_scene: string;
       close: string;
       close_panel: string;
       commands: string;
+      computer_only_label: string;
       contact: string;
       copy: string;
       cut: string;
@@ -3396,7 +3403,6 @@ export interface ILang {
       material_test: string;
       minimize: string;
       my_account: string;
-      network_testing: string;
       object: string;
       offset: string;
       open: string;
@@ -3420,6 +3426,7 @@ export interface ILang {
       save_scene: string;
       save_to_cloud: string;
       scale: string;
+      selected_machine_label: string;
       service: string;
       set_as_default: string;
       show_gesture_tutorial: string;
@@ -3444,7 +3451,6 @@ export interface ILang {
       ungroup: string;
       update: string;
       update_firmware: string;
-      update_machine: string;
       update_mainboard: string;
       update_printer_board: string;
       using_beam_studio_api: string;
@@ -3491,7 +3497,6 @@ export interface ILang {
       log: {
         usblist: string;
       };
-      network_test: string;
     };
     file: {
       all_files: string;
@@ -3592,6 +3597,7 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;
@@ -3603,6 +3609,7 @@ export interface ILang {
         message: string;
         still_update: string;
       };
+      manual_board_warning: string;
       message_pattern_1: string;
       message_pattern_2: string;
       too_old_for_web: string;

@@ -1,12 +1,15 @@
 import type { Dispatch, SetStateAction } from 'react';
 import React, { createContext, useCallback, useEffect, useState } from 'react';
 
+import { MenuEvents } from '@core/app/constants/ipcEvents';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getPassThrough } from '@core/helpers/addOn';
 import { discoverManager } from '@core/helpers/api/discover';
 import { getHexa2RfWatt } from '@core/helpers/device/deviceStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import isWeb from '@core/helpers/is-web';
 import useForceUpdate from '@core/helpers/use-force-update';
+import communicator from '@core/implementations/communicator';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { IUser } from '@core/interfaces/IUser';
 
@@ -48,6 +51,8 @@ const CanvasProvider = (props: React.PropsWithChildren<Record<string, unknown>>)
   const [selectedDevice, setSelectedDevice] = useState<IDeviceInfo | null>(null);
   const [isPathEditing, setIsPathEditing] = useState<boolean>(false);
   const [hasPassthroughExtension, setHasPassthroughExtension] = useState<boolean>(false);
+  const selectedUuid = selectedDevice?.uuid;
+  const selectedSource = selectedDevice?.source;
 
   const setUser = useCallback((user: IUser | null) => setCurrentUser(user ? { ...user } : user), []);
 
@@ -78,6 +83,15 @@ const CanvasProvider = (props: React.PropsWithChildren<Record<string, unknown>>)
       topBarEventEmitter.removeListener('GET_SELECTED_DEVICE', handler);
     };
   }, [selectedDevice]);
+  useEffect(() => {
+    // the desktop app's native Machines menu marks the machine selected in the focused tab
+    if (isWeb()) return;
+
+    communicator.send(
+      MenuEvents.UpdateSelectedDevice,
+      selectedUuid ? { source: selectedSource, uuid: selectedUuid } : null,
+    );
+  }, [selectedUuid, selectedSource]);
   useEffect(() => {
     if (selectedDevice?.model !== 'fhx2rf') return;
 

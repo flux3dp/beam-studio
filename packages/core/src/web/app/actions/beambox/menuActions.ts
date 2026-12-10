@@ -5,6 +5,7 @@ import Tutorials from '@core/app/actions/beambox/tutorials';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Dialog from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
@@ -21,6 +22,7 @@ import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import workareaManager from '@core/app/svgedit/workarea';
 import { loadLayout, togglePanel } from '@core/app/widgets/dockable/utils';
 import { externalLinkMemberDashboard, signOut } from '@core/helpers/api/flux-id';
+import checkIPFormat from '@core/helpers/check-ip-format';
 import checkQuestionnaire from '@core/helpers/check-questionnaire';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import {
@@ -111,7 +113,12 @@ export default {
   LAYER_COLOR_CONFIG: (): void => Dialog.showLayerColorConfig(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),
-  NETWORK_TESTING: (): void => Dialog.showNetworkTestingPanel(),
+  NETWORK_TESTING: (): void => {
+    // prefill the machine selected in the top bar; never guess another one
+    const ip = TopBarController.getSelectedDevice()?.ipaddr;
+
+    Dialog.showNetworkTestingPanel(ip && ip !== '0.0.0.0' && checkIPFormat(ip) ? ip : undefined);
+  },
   OFFSET: () => showOffsetModal(),
   OPEN: (): void => void FnWrapper.importImage(),
   PASTE: (): Promise<null | {
