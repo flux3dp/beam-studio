@@ -459,6 +459,7 @@ const lang: ILang = {
       diameter: 'Đường kính',
       free: 'Tự do',
       invert: 'Đảo màu',
+      invert_blank_hint: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
       original: 'Gốc',
       phote_edit: 'Chỉnh sửa ảnh',
       processing: 'Đang xử lý',

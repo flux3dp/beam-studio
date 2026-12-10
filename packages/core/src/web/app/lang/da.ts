@@ -459,6 +459,7 @@ const lang: ILang = {
       diameter: 'Diameter',
       free: 'Fri',
       invert: 'Inverter farve',
+      invert_blank_hint: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
       original: 'Original',
       phote_edit: 'Fotoredigering',
       processing: 'Behandler',

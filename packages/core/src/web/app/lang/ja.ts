@@ -459,6 +459,7 @@ const lang: ILang = {
       diameter: '直径',
       free: '任意',
       invert: '色を反転',
+      invert_blank_hint: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
       original: '元のサイズ',
       phote_edit: '写真編集',
       processing: '処理中',

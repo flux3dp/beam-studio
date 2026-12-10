@@ -459,6 +459,7 @@ const lang: ILang = {
       diameter: 'เส้นผ่านศูนย์กลาง',
       free: 'อิสระ',
       invert: 'กลับสี',
+      invert_blank_hint: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
       original: 'ต้นฉบับ',
       phote_edit: 'แก้ไขรูปภาพ',
       processing: 'กําลังประมวลผล',

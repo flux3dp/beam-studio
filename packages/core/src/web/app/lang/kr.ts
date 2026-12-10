@@ -459,6 +459,7 @@ const lang: ILang = {
       diameter: '직경',
       free: '임의',
       invert: '색상 반전',
+      invert_blank_hint: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
       original: '원본 크기',
       phote_edit: '사진 편집',
       processing: '처리중',

@@ -459,6 +459,7 @@ const lang: ILang = {
       diameter: 'Halkaisija',
       free: 'Vapaa',
       invert: 'Käännä värit',
+      invert_blank_hint: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
       original: 'Alkuperäinen',
       phote_edit: 'Kuvan muokkaus',
       processing: 'Käsitellään',

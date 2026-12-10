@@ -1,5 +1,13 @@
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn(), popUpError: jest.fn() }));
-jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
+
+const mockBeginUndoableChange = jest.fn();
+const mockFinishUndoableChange = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: jest.fn(),
+  beginUndoableChange: (...args: unknown[]) => mockBeginUndoableChange(...args),
+  finishUndoableChange: (...args: unknown[]) => mockFinishUndoableChange(...args),
+}));
 jest.mock('@core/app/svgedit/operations/pathActions', () => ({ simplifyPath: jest.fn() }));
 jest.mock('@core/helpers/api/ai-image-process', () => ({
   estimateUpscaleMs: jest.fn(),
@@ -32,12 +40,23 @@ jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: jest.fn(),
   popById: (...args: unknown[]) => mockPopById(...args),
 }));
+
+const mockImageData = jest.fn();
+
 jest.mock(
   '@core/helpers/image-data',
   () =>
-    (_url: string, { onComplete }: { onComplete: (r: unknown) => void }) =>
-      onComplete({ data: 'gray' }),
+    (...args: unknown[]) =>
+      mockImageData(...args),
 );
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { INFO: 3 },
+}));
 
 const mockAppendSVGString = jest.fn();
 
@@ -110,6 +129,9 @@ describe('traceImage', () => {
       return g;
     });
     mockDeleteElements.mockReturnValue({ isEmpty: () => false });
+    mockImageData.mockImplementation((_url: string, { onComplete }: { onComplete: (r: unknown) => void }) =>
+      onComplete({ data: 'gray' }),
+    );
   });
 
   test('the new path stays selected after the image is deleted', async () => {
@@ -137,5 +159,68 @@ describe('traceImage', () => {
     expect(mockDeleteElements).not.toHaveBeenCalled();
     expect(mockSelectOnly).toHaveBeenLastCalledWith([img]);
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+});
+
+describe('colorInvert', () => {
+  const MIXED = new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 255]);
+  const OPAQUE = new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 255]);
+  const BLANK = new Uint8ClampedArray([0, 0, 0, 0, 0, 0, 0, 0]);
+  let img: SVGImageElement;
+
+  /** the source decodes to `source`, the rendered inverted image to `result` */
+  const setup = (source: Uint8ClampedArray, result: Uint8ClampedArray) => {
+    mockImageData.mockImplementation((url: string, { onComplete }: { onComplete: (r: unknown) => void }) =>
+      onComplete(
+        url === 'blob:inverted'
+          ? { imageBinary: result, pngBase64: 'data:new' }
+          : { imageBinary: source, pngBase64: '' },
+      ),
+    );
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    img = document.createElementNS(SVG_NS, 'image') as SVGImageElement;
+    img.setAttribute('origImage', 'blob:source');
+    mockJimpColorInvert.mockResolvedValue('blob:inverted');
+    mockFinishUndoableChange.mockReturnValue({ isEmpty: () => true });
+  });
+
+  test('a blank result from a partly transparent source shows one hint', async () => {
+    setup(MIXED, BLANK);
+    await imageEdit.colorInvert(img);
+
+    expect(img.getAttribute('xlink:href')).toBe('data:new');
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).toHaveBeenCalledWith({
+      content: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
+      duration: 6,
+      key: 'invert-blank-hint',
+      level: 3,
+    });
+    // after the progress is closed
+    expect(mockOpenMessage.mock.invocationCallOrder[0]).toBeGreaterThan(mockPopById.mock.invocationCallOrder[0]);
+  });
+
+  test.each([
+    ['an opaque source', OPAQUE, BLANK, false],
+    ['a fully transparent source', BLANK, BLANK, false],
+    ['a result with visible pixels', MIXED, MIXED, false],
+    ['a full-colour image', MIXED, BLANK, true],
+  ])('no hint for %s', async (_, source, result, fullColor) => {
+    if (fullColor) img.setAttribute('data-fullcolor', '1');
+
+    setup(source, result);
+    await imageEdit.colorInvert(img);
+    expect(mockOpenMessage).not.toHaveBeenCalled();
+  });
+
+  test('no hint when inverting fails', async () => {
+    mockJimpColorInvert.mockResolvedValue('');
+    setup(MIXED, BLANK);
+    await imageEdit.colorInvert(img);
+    expect(mockOpenMessage).not.toHaveBeenCalled();
+    expect(mockPopById).toHaveBeenCalledWith('photo-edit-processing');
   });
 });

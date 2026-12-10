@@ -459,6 +459,7 @@ const lang: ILang = {
       diameter: 'Diameter',
       free: 'Bebas',
       invert: 'Balik Warna',
+      invert_blank_hint: 'Colors inverted. The image appears blank with the current settings. Use Undo to restore it.',
       original: 'Asli',
       phote_edit: 'Edit Foto',
       processing: 'Memproses',

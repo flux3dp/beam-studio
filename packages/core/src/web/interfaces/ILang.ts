@@ -461,6 +461,7 @@ export interface ILang {
       diameter: string;
       free: string;
       invert: string;
+      invert_blank_hint: string;
       original: string;
       phote_edit: string;
       processing: string;

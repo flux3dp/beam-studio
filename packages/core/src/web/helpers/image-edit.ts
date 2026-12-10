@@ -2,6 +2,7 @@
 import ImageTracer from 'imagetracerjs';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progress from '@core/app/actions/progress-caller';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -13,6 +14,7 @@ import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { estimateUpscaleMs, processImageWithAi } from '@core/helpers/api/ai-image-process';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
+import { getAlphaCoverage, isAllTransparent } from '@core/helpers/image-alpha';
 import imageData from '@core/helpers/image-data';
 import { createImageTracerWorker, createPotraceWorker } from '@core/helpers/image-edit-workers';
 import jimpHelper from '@core/helpers/jimp-helper';
@@ -70,20 +72,32 @@ const getImageAttributes = (
   };
 };
 
-const generateBase64Image = (
+const renderImage = (
   imgSrc: string,
   shading: boolean,
   threshold: number,
   isFullColor = false,
-): Promise<string> =>
-  new Promise<string>((resolve) => {
+): Promise<{ imageBinary?: Uint8ClampedArray; pngBase64: string }> =>
+  new Promise((resolve) => {
     imageData(imgSrc, {
       grayscale: isFullColor ? undefined : { is_rgba: true, is_shading: shading, is_svg: false, threshold },
       isFullResolution: true,
       onComplete(result: any) {
-        resolve(result.pngBase64);
+        resolve({ imageBinary: result.imageBinary, pngBase64: result.pngBase64 });
       },
     });
+  });
+
+const generateBase64Image = async (
+  imgSrc: string,
+  shading: boolean,
+  threshold: number,
+  isFullColor = false,
+): Promise<string> => (await renderImage(imgSrc, shading, threshold, isFullColor)).pngBase64;
+
+const readPixels = (imgSrc: string): Promise<Uint8ClampedArray | undefined> =>
+  new Promise((resolve) => {
+    imageData(imgSrc, { isFullResolution: true, onComplete: (result: any) => resolve(result.imageBinary) });
   });
 
 const addBatchCommand = (
@@ -137,10 +151,11 @@ const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
 
   const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
   const newImgUrl = await jimpHelper.colorInvert(imgUrl);
+  let isBlank = false;
 
   if (newImgUrl) {
     const newThreshold = shading ? threshold : 256 - threshold;
-    const base64Img = await generateBase64Image(newImgUrl, shading, newThreshold, isFullColor);
+    const { imageBinary, pngBase64: base64Img } = await renderImage(newImgUrl, shading, newThreshold, isFullColor);
 
     addBatchCommand('Image Edit: invert', element, {
       'data-threshold': newThreshold,
@@ -148,9 +163,30 @@ const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
       'xlink:href': base64Img,
     });
     selectionManager.selectOnly([element], true);
+    // inverting keeps transparency, so the visible part of a mostly transparent image can vanish:
+    // say so when a source with both transparent and visible pixels now renders nothing at all
+    isBlank = !isFullColor && imageBinary !== undefined && isAllTransparent(imageBinary);
+
+    if (isBlank) {
+      const source = await readPixels(imgUrl);
+      const { hasOpaque, hasTransparent } = source
+        ? getAlphaCoverage(source)
+        : { hasOpaque: false, hasTransparent: false };
+
+      isBlank = hasOpaque && hasTransparent;
+    }
   }
 
   progress.popById('photo-edit-processing');
+
+  if (isBlank) {
+    MessageCaller.openMessage({
+      content: i18n.lang.beambox.photo_edit_panel.invert_blank_hint,
+      duration: 6,
+      key: 'invert-blank-hint',
+      level: MessageLevel.INFO,
+    });
+  }
 };
 
 const traceImage = async (img = getSelectedElem()): Promise<void> => {
