@@ -70,6 +70,8 @@ jest.mock('@core/helpers/api/discover', () => ({
   },
 }));
 
+import { useInitializeMachineStore } from '../store';
+
 import ConnectMachineIp from './index';
 
 const t = i18n.lang.initialize;
@@ -122,7 +124,9 @@ describe('test ConnectMachineIp', () => {
 
     fireEvent.change(input, { target: { value: ' １９２．１６８。１.23 ' } });
     expect(input).toHaveValue('192.168.1.23');
-    expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, '192.168.1.23', expect.any(Function));
+    expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, '192.168.1.23', expect.any(Function), {
+      expectedUuid: undefined,
+    });
 
     fireEvent.click(getByRole('button', { name: tIp.test_connection }));
     expect(mockHandleStartTest).toHaveBeenCalledTimes(1);
@@ -206,7 +210,9 @@ describe('test ConnectMachineIp', () => {
     fireEvent.click(getByText(device.name));
     expect(getInput(container)).toHaveValue(device.ipaddr);
     expect(mockHandleStartTest).toHaveBeenCalledTimes(1);
-    expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, device.ipaddr, expect.any(Function));
+    expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, device.ipaddr, expect.any(Function), {
+      expectedUuid: undefined,
+    });
   });
 
   test('offers help and a retry when the machine cannot be reached', () => {
@@ -320,7 +326,85 @@ describe('test ConnectMachineIp', () => {
 
     expect(getInput(container)).not.toBeInTheDocument();
     expect(getByText(tIp.check_usb)).toBeInTheDocument();
-    expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', true, '', expect.any(Function));
+    expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', true, '', expect.any(Function), {
+      expectedUuid: undefined,
+    });
+  });
+
+  describe('a machine picked from the found list on the machine picker', () => {
+    const picked = { ipaddr: device.ipaddr, uuid: device.uuid };
+
+    beforeEach(() => {
+      window.location.hash = '#/initialize/connect/connect-machine-ip?model=fbb2&via=found';
+      useInitializeMachineStore.setState({ pickedDevice: picked });
+    });
+
+    afterEach(() => {
+      useInitializeMachineStore.setState({ pickedDevice: null });
+    });
+
+    test('goes back to the picker when there is no picked machine (reload, deep link)', () => {
+      useInitializeMachineStore.setState({ pickedDevice: null });
+
+      const replace = jest.fn();
+      const originalLocation = window.location;
+
+      Object.defineProperty(window, 'location', { configurable: true, value: { ...originalLocation, replace } });
+
+      try {
+        const { container } = render(<ConnectMachineIp />);
+
+        expect(replace).toHaveBeenCalledWith('#/initialize/connect/select-machine-model');
+        expect(container).toBeEmptyDOMElement();
+        expect(mockHandleStartTest).not.toHaveBeenCalled();
+      } finally {
+        Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+      }
+    });
+
+    test('tests that machine once, at its address, without the panel guide', () => {
+      const { container, getByRole, queryByText } = render(<ConnectMachineIp />);
+
+      expect(getByRole('heading', { level: 1 })).toHaveTextContent(tIp.test_connection);
+      expect(getInput(container)).toHaveValue(device.ipaddr);
+      expect(queryByText(tIp.ip_location_hint)).not.toBeInTheDocument();
+      expect(container.querySelector('img')).toBeNull();
+      expect(mockHandleStartTest).toHaveBeenCalledTimes(1);
+      expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, device.ipaddr, expect.any(Function), {
+        expectedUuid: device.uuid,
+      });
+      // not a step to resume
+      expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+
+    test('does not warn about a link-local address it did not choose', () => {
+      useInitializeMachineStore.setState({ pickedDevice: { ...picked, ipaddr: '169.254.1.2' } });
+
+      const { queryByText } = render(<ConnectMachineIp />);
+
+      expect(queryByText(tIp.ip_169254_hint)).not.toBeInTheDocument();
+    });
+
+    test('becomes a manual test once the address is edited', () => {
+      setState({ testState: TestState.CONNECTION_TEST_FAILED });
+
+      const { container } = render(<ConnectMachineIp />);
+
+      fireEvent.change(getInput(container), { target: { value: '192.168.1.24' } });
+      expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, '192.168.1.24', expect.any(Function), {
+        expectedUuid: undefined,
+      });
+    });
+
+    test('goes back to the picker and forgets the pick', () => {
+      const { getByText, unmount } = render(<ConnectMachineIp />);
+
+      fireEvent.click(getByText(t.back));
+      expect(window.location.hash).toBe('#/initialize/connect/select-machine-model');
+
+      unmount();
+      expect(useInitializeMachineStore.getState().pickedDevice).toBeNull();
+    });
   });
 
   describe('setup progress', () => {

@@ -9,6 +9,7 @@ import { registerConnectionIssueGuide } from '@core/app/components/dialogs/Conne
 import TestInfo from '@core/app/components/settings/categories/Connection/TestInfo';
 import { isTesting, TestState } from '@core/app/constants/connection-test';
 import { normalizeIpInput } from '@core/helpers/check-ip-format';
+import { hashMap } from '@core/helpers/hashHelper';
 import useI18n from '@core/helpers/useI18n';
 import os from '@core/implementations/os';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -23,6 +24,7 @@ import PanelImage, {
 import SetupPageLayout from '../Components/SetupPageLayout';
 import UsbConnectionImage from '../Components/UsbConnectionImage';
 import styles from '../ConnectionPage.module.scss';
+import { useInitializeMachineStore } from '../store';
 import { backToGuide } from '../utils/navigation';
 import type { SetupConnection } from '../utils/setupProgress';
 import { useSaveSetupProgress } from '../utils/setupProgress';
@@ -59,17 +61,18 @@ const getResumeRoute = (model: string, isUsb: boolean): string => {
   return `#/initialize/connect/connect-machine-ip?${resumeParams}`;
 };
 
-const ConnectMachineIp = (): React.JSX.Element => {
+const ConnectMachineIp = (): null | React.JSX.Element => {
   const lang = useI18n();
   const t = lang.initialize.connect_machine_ip;
-  const [ipValue, setIpValue] = useState('');
-  const { isAdor, isNx, isUsb, isWired, model, via } = useMemo(() => {
+  const { isAdor, isFound, isNx, isUsb, isWired, model, via } = useMemo(() => {
     const queryString = window.location.hash.split('?')[1] || '';
     const urlParams = new URLSearchParams(queryString);
     const modelValue = urlParams.get('model')!;
 
     return {
       isAdor: adorModels.has(modelValue),
+      // picked from the machines found on the network (first-run picker on the desktop app)
+      isFound: urlParams.get('via') === 'found',
       isNx: nxModels.has(modelValue),
       isUsb: urlParams.get('usb') === '1',
       isWired: urlParams.get('wired') === '1',
@@ -77,15 +80,31 @@ const ConnectMachineIp = (): React.JSX.Element => {
       via: urlParams.get('via'),
     };
   }, []);
+  // Read once: the store is cleared on leaving, and a reload or deep link has none (then back to the picker)
+  const [pickedDevice] = useState(() => (isFound ? useInitializeMachineStore.getState().pickedDevice : null));
+  const isMissingPick = isFound && !pickedDevice;
+  const [ipValue, setIpValue] = useState(pickedDevice?.ipaddr ?? '');
+  // Editing the address after a failed test makes it a manual test, open to any machine at that address
+  const [isIpEdited, setIsIpEdited] = useState(false);
   const resumeRoute = useMemo(() => getResumeRoute(model, isUsb), [model, isUsb]);
 
-  useSaveSetupProgress(model, resumeRoute, isUsb ? 'usb' : viaConnections[via ?? '']);
+  // A picked machine is not a step to resume: its address comes from discovery, not from a guide
+  useSaveSetupProgress(isFound ? null : model, resumeRoute, isUsb ? 'usb' : viaConnections[via ?? '']);
+
+  useEffect(() => {
+    if (!isFound) return undefined;
+
+    if (isMissingPick) window.location.replace(hashMap.machineSetup);
+
+    return () => useInitializeMachineStore.getState().set('pickedDevice', null);
+  }, [isFound, isMissingPick]);
 
   const { handleStartTest, handleStopTest, isPromark, onFinish, state } = useConnectionTest(
     model,
     isUsb,
     ipValue,
     setIpValue,
+    { expectedUuid: pickedDevice && !isIpEdited ? pickedDevice.uuid : undefined },
   );
   const { countDownDisplay, device, isCameraSlow, testState } = state;
   // The format error is about the value that was tested; it goes away as soon as that value is edited
@@ -133,10 +152,13 @@ const ConnectMachineIp = (): React.JSX.Element => {
     if (key === 'Enter' && !isBusy && !nextButton.disabled) nextButton.onClick();
   };
 
-  // A machine picked from the found list: fill in its address, then test it once the field holds it
-  const [autoStartIp, setAutoStartIp] = useState<null | string>(null);
+  // A machine picked from the found list: fill in its address, then test it once the field holds it.
+  // One picked on the machine picker arrives with its address filled in and is tested once.
+  const [autoStartIp, setAutoStartIp] = useState<null | string>(pickedDevice?.ipaddr ?? null);
   const handleSelectFound = ({ ipaddr }: IDeviceInfo) => {
     setIpValue(ipaddr);
+    // a machine chosen here is tested like a typed address, not tied to the one picked earlier
+    setIsIpEdited(true);
     setAutoStartIp(ipaddr);
   };
 
@@ -149,7 +171,8 @@ const ConnectMachineIp = (): React.JSX.Element => {
   }, [autoStartIp, ipValue]);
 
   // Link-local addresses are what a direct cable normally gets, so there they are not a warning sign
-  const showLinkLocalHint = ipValue.startsWith('169.254.') && !isConnected && via !== 'ethernet';
+  // (not for a picked machine: discovery does not say which transport it answered over)
+  const showLinkLocalHint = ipValue.startsWith('169.254.') && !isConnected && via !== 'ethernet' && !isFound;
 
   // A connected Promark still has its laser source and lens parameters to set, so it is not "done" yet
   const connectedStep = isPromark ? 'promark' : 'done';
@@ -157,8 +180,12 @@ const ConnectMachineIp = (): React.JSX.Element => {
   const title = (() => {
     if (isConnected && device) return sprintf(t.connected_to, device.name);
 
+    if (isFound) return t.test_connection;
+
     return isUsb ? t.check_usb : t.enter_ip;
   })();
+
+  if (isMissingPick) return null;
 
   return (
     <SetupPageLayout
@@ -169,7 +196,8 @@ const ConnectMachineIp = (): React.JSX.Element => {
       showExit={!isConnected}
       step={isConnected ? connectedStep : 'connect'}
     >
-      {isUsb ? <UsbConnectionImage /> : <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />}
+      {isUsb && <UsbConnectionImage />}
+      {!isUsb && !isFound && <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />}
       <div className={classNames(styles.text, { [styles.ador]: isAdor })}>
         {/* announces the switch to "Connected to …" once; focus stays where it is */}
         <h1 aria-live="polite" className={styles.title}>
@@ -177,7 +205,7 @@ const ConnectMachineIp = (): React.JSX.Element => {
         </h1>
         {!isUsb && (
           <>
-            {!isConnected && <p className={styles.lead}>{t.ip_location_hint}</p>}
+            {!isConnected && !isFound && <p className={styles.lead}>{t.ip_location_hint}</p>}
             <input
               aria-describedby={isFormatError ? 'ip-input-error' : undefined}
               aria-invalid={isFormatError}
@@ -186,7 +214,10 @@ const ConnectMachineIp = (): React.JSX.Element => {
               className={classNames(styles.input, { [styles.invalid]: isFormatError })}
               id="ip-input"
               inputMode="decimal"
-              onChange={(e) => setIpValue(normalizeIpInput(e.currentTarget.value))}
+              onChange={(e) => {
+                setIpValue(normalizeIpInput(e.currentTarget.value));
+                setIsIpEdited(true);
+              }}
               onKeyDown={(e) => {
                 e.stopPropagation();
                 handleInputKeyDown(e);

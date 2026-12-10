@@ -32,7 +32,16 @@ export const useConnectionTest = (
   isUsb: boolean,
   ipValue: string,
   setIpValue: (ip: string) => void,
-  { discoverId = 'connect-machine-ip', skipCameraTest = false }: { discoverId?: string; skipCameraTest?: boolean } = {},
+  {
+    discoverId = 'connect-machine-ip',
+    expectedUuid,
+    skipCameraTest = false,
+  }: {
+    discoverId?: string;
+    /** only this machine completes the test, not another one answering at the same address */
+    expectedUuid?: string;
+    skipCameraTest?: boolean;
+  } = {},
 ) => {
   const lang = useI18n();
   const [state, setState] = useState<State>(initialState);
@@ -285,7 +294,9 @@ export const useConnectionTest = (
 
     testingIps.forEach((testingIp) => discoverManager.poke(testingIp));
 
-    const device = await testConnection();
+    const device = await testConnection(
+      expectedUuid ? ({ ipaddr, uuid }) => uuid === expectedUuid && testingIps.includes(ipaddr) : undefined,
+    );
 
     if (run !== runId.current) return;
 

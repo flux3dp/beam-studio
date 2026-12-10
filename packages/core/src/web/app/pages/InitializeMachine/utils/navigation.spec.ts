@@ -32,4 +32,9 @@ describe('test setup navigation', () => {
     backToGuide('ado1', 'somewhere-else');
     expect(window.location.hash).toBe('#/initialize/connect/select-connection-type?model=ado1');
   });
+
+  test('goes back to the machine picker from a machine picked off the found list', () => {
+    backToGuide('fbb2', 'found');
+    expect(window.location.hash).toBe('#/initialize/connect/select-machine-model');
+  });
 });

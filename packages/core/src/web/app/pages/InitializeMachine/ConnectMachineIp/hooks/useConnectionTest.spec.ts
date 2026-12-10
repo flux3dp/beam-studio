@@ -159,6 +159,20 @@ describe('test useConnectionTest', () => {
     expect(result.current.state.testState).toBe(TestState.TEST_COMPLETED);
   });
 
+  test('with an expected machine, another one answering at the same address does not complete the test', async () => {
+    const { result } = renderHook(() => useConnectionTest('fbb2', false, ip, jest.fn(), { expectedUuid: 'uuid' }));
+
+    await startTest(result);
+    mockDiscoverCallback([{ ...device, uuid: 'someone-else' }]);
+    await advance(1);
+    expect(result.current.state.device).toBeNull();
+    expect(result.current.state.testState).toBe(TestState.CONNECTION_TESTING);
+
+    mockDiscoverCallback([{ ...device, uuid: 'someone-else' }, device]);
+    await advance(1);
+    expect(result.current.state.device).toBe(device);
+  });
+
   test('says the camera check is slow without blocking the finish', async () => {
     mockCheckCamera.mockReturnValue(new Promise(() => {}));
 
