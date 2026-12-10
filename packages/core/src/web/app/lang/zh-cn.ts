@@ -117,7 +117,9 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: '历史',
-        reset_tooltip: '全部重置',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
+        reset_tooltip: '重置表单',
         title: 'AI 创作',
       },
       history: {
@@ -126,7 +128,7 @@ const lang: ILang = {
         error_message: '历史记录加载失败',
         login_required: '登录后可查看最近 10 条生成记录',
         not_generated: '❌ 未生成',
-        recreate: '重新生成',
+        recreate: '套用这组设置',
         status_failed: '请求失败',
         status_generating: '正在生成...',
         status_success: '成功',

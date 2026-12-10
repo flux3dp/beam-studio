@@ -43,10 +43,12 @@ const AiGenerate = memo(() => {
     setState,
     setStyle,
     showHistory,
+    styleFocusRequest,
     styleId,
     toggleLaserFriendly,
     user,
   } = useAiGenerateStore();
+  const styleButtonRef = useRef<HTMLButtonElement>(null);
   const {
     data: { styles: aiStyles },
     isError,
@@ -65,6 +67,9 @@ const AiGenerate = memo(() => {
     if (drawerMode !== 'ai-generate') return;
 
     const handleEscape = (e: KeyboardEvent) => {
+      // Esc in a confirmation over the panel (e.g. Reset form) closes only that confirmation
+      if (e.target instanceof Element && e.target.closest('.ant-modal-root')) return;
+
       if (e.key === 'Escape') {
         e.preventDefault();
         setDrawerMode('none');
@@ -75,6 +80,11 @@ const AiGenerate = memo(() => {
 
     return () => window.removeEventListener('keydown', handleEscape, { capture: true });
   }, [drawerMode, setDrawerMode]);
+
+  // After Reset form or Reuse settings, continue from the style selector
+  useEffect(() => {
+    if (styleFocusRequest) styleButtonRef.current?.focus();
+  }, [styleFocusRequest]);
 
   const handleStyleClick = () => showStyleSelectionPanel((s) => setStyle(s, aiStyles));
 
@@ -90,7 +100,13 @@ const AiGenerate = memo(() => {
       <>
         <div className={styles.section}>
           <h3 className={styles['section-title']}>{t.style.choose}</h3>
-          <Button block className={styles['style-selection-button']} onClick={handleStyleClick} size="large">
+          <Button
+            block
+            className={styles['style-selection-button']}
+            onClick={handleStyleClick}
+            ref={styleButtonRef}
+            size="large"
+          >
             {style.previewImage && <img alt={style.displayName} className={styles.img} src={style.previewImage} />}
             <div className={styles['button-content']}>
               <span className={styles['button-label']}>{style?.displayName || t.style.select}</span>

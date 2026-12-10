@@ -15,6 +15,7 @@ import useI18n from '@core/helpers/useI18n';
 import { LASER_FRIENDLY_VALUE } from '../constants';
 import { useAiConfigQuery } from '../hooks/useAiConfigQuery';
 import { useTipIndex } from '../hooks/useTipIndex';
+import { useAiGenerateStore } from '../useAiGenerateStore';
 import { getStyleConfig } from '../utils/categories';
 import { getSizePixels } from '../utils/dimensions';
 
@@ -68,6 +69,12 @@ const HistoryCard = memo(({ item, onImport }: HistoryCardProps) => {
     [t],
   );
 
+  // Reuse settings only restores the inputs (no generation); continue from the style selector
+  const handleReuse = () => {
+    onImport(item);
+    useAiGenerateStore.getState().requestStyleFocus();
+  };
+
   const statusBadge = match(item.state)
     .with('success', () => (
       <Badge className={classNames(styles.badge, styles.success)} status="success" text={t.history.status_success} />
@@ -113,7 +120,7 @@ const HistoryCard = memo(({ item, onImport }: HistoryCardProps) => {
               <span className={styles.date}>{formattedDate}</span>
             </div>
             <div className={styles.actions}>
-              <Button block={onMobile} className={styles.btnRecreate} onClick={() => onImport(item)}>
+              <Button block={onMobile} className={styles.btnRecreate} onClick={handleReuse}>
                 {t.history.recreate}
               </Button>
               <Button

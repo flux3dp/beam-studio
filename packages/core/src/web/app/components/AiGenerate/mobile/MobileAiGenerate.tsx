@@ -1,6 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-import { ReloadOutlined, RightOutlined } from '@ant-design/icons';
+import { RightOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider, Switch } from 'antd';
 import { Popup, Tabs } from 'antd-mobile';
 import classNames from 'classnames';
@@ -15,6 +15,7 @@ import ImageHistory from '../components/ImageHistory';
 import ImageResults from '../components/ImageResults';
 import InputFieldsSection from '../components/InputFieldsSection';
 import LoadingView from '../components/LoadingView';
+import ResetFormButton from '../components/ResetFormButton';
 import StickyFooter from '../components/StickyFooter';
 import { useAiConfigQuery } from '../hooks/useAiConfigQuery';
 import { useAiGenerateEffects } from '../hooks/useAiGenerateEffects';
@@ -91,9 +92,9 @@ const MobileAiGenerate = memo(() => {
     isLaserFriendly,
     maxImages,
     removeImageInput,
-    resetForm,
     setInputField,
     showHistory,
+    styleFocusRequest,
     styleId,
     toggleHistory,
     toggleLaserFriendly,
@@ -111,6 +112,7 @@ const MobileAiGenerate = memo(() => {
   });
   const style = getStyleConfig(styleId, aiStyles);
   const headerRef = useRef<HTMLDivElement>(null);
+  const styleButtonRef = useRef<HTMLButtonElement>(null);
   const [footerElement, setFooterElement] = useState<HTMLDivElement | null>(null);
   const [footerHeight, setFooterHeight] = useState<null | number>(null);
 
@@ -130,6 +132,11 @@ const MobileAiGenerate = memo(() => {
     headerRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, []);
   const closeSelector = () => setActiveSelector('none');
+
+  // After Reset form or Reuse settings, continue from the style selector
+  useEffect(() => {
+    if (styleFocusRequest) styleButtonRef.current?.focus();
+  }, [styleFocusRequest]);
 
   const handleTabChange = (key: string) => {
     if ((key === 'history' && !showHistory) || (key === 'editor' && showHistory)) {
@@ -159,12 +166,13 @@ const MobileAiGenerate = memo(() => {
         <div className={styles.section}>
           <div className={styles['section-header']}>
             <h3 className={styles['section-title']}>{t.style.choose}</h3>
-            <Button className={styles['reset-button']} icon={<ReloadOutlined />} onClick={resetForm} type="text" />
+            <ResetFormButton className={styles['reset-button']} />
           </div>
           <Button
             block
             className={styles['style-selection-button']}
             onClick={() => setActiveSelector('style')}
+            ref={styleButtonRef}
             size="large"
           >
             {style.previewImage && (

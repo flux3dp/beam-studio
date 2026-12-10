@@ -117,7 +117,9 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: '歷史',
-        reset_tooltip: '全部重設',
+        reset_confirm_description: '這會清除輸入內容、參考圖片和目前的結果，並還原預設值。生成紀錄會保留。',
+        reset_confirm_title: '要重設表單嗎？',
+        reset_tooltip: '重設表單',
         title: 'AI 創作',
       },
       history: {
@@ -126,7 +128,7 @@ const lang: ILang = {
         error_message: '歷史紀錄載入失敗',
         login_required: '登入後可查看最近 10 筆生成紀錄',
         not_generated: '❌ 未生成',
-        recreate: '重新生成',
+        recreate: '套用這組設定',
         status_failed: '請求失敗',
         status_generating: '正在生成…',
         status_success: '成功',

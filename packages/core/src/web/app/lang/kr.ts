@@ -117,6 +117,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: '기록',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: '모두 초기화',
         title: 'AI 생성',
       },

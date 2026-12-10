@@ -117,6 +117,8 @@ const lang: ILang = {
       },
       header: {
         history_tooltip: 'Historial',
+        reset_confirm_description: 'This clears your inputs, reference images and current results, and restores the default settings. Your generation history is kept.',
+        reset_confirm_title: 'Reset this form?',
         reset_tooltip: 'Restablecer todo',
         title: 'Creación IA',
       },

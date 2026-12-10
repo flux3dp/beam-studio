@@ -119,6 +119,8 @@ export interface ILang {
       };
       header: {
         history_tooltip: string;
+        reset_confirm_description: string;
+        reset_confirm_title: string;
         reset_tooltip: string;
         title: string;
       };

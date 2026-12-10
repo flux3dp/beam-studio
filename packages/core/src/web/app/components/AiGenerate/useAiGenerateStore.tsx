@@ -36,6 +36,8 @@ interface State {
   // Scroll control - increment scrollTrigger to trigger a scroll
   scrollTrigger: number;
   showHistory: boolean;
+  /** Increment to move keyboard focus to the style selector (after a reset or reusing history settings) */
+  styleFocusRequest: number;
   styleId: string;
   user: IUser | null;
 }
@@ -50,6 +52,7 @@ interface Actions {
   loadHistory: () => Promise<void>;
   markStyleInitialized: () => void;
   removeImageInput: (id: string) => void;
+  requestStyleFocus: () => void;
   resetForm: () => void;
 
   setGenerateDisabled: (disabled: boolean) => void;
@@ -90,8 +93,36 @@ const INITIAL_STATE: State = {
   scrollDirection: 'top',
   scrollTrigger: 0,
   showHistory: false,
+  styleFocusRequest: 0,
   user: getCurrentUser(),
 };
+
+type FormState = Pick<
+  State,
+  | 'dimensions'
+  | 'errorMessage'
+  | 'generatedImages'
+  | 'imageInputs'
+  | 'inputFields'
+  | 'isLaserFriendly'
+  | 'maxImages'
+  | 'styleId'
+>;
+
+/**
+ * Whether Reset form would change anything.
+ * @param initialStyleId the style a fresh form ends up with (the auto-selected server default), which does not count
+ */
+export const isFormDirty = (state: FormState, initialStyleId: string): boolean =>
+  Object.values(state.inputFields).some((value) => !!value) ||
+  state.imageInputs.length > 0 ||
+  state.styleId !== initialStyleId ||
+  state.dimensions.aspectRatio !== FORM_DEFAULTS.dimensions.aspectRatio ||
+  state.dimensions.size !== FORM_DEFAULTS.dimensions.size ||
+  state.maxImages !== FORM_DEFAULTS.maxImages ||
+  state.isLaserFriendly !== FORM_DEFAULTS.isLaserFriendly ||
+  state.generatedImages.length > 0 ||
+  !!state.errorMessage;
 
 export const useAiGenerateStore = create<Actions & State>((set, get) => ({
   ...INITIAL_STATE,
@@ -147,6 +178,7 @@ export const useAiGenerateStore = create<Actions & State>((set, get) => ({
   },
   markStyleInitialized: () => set({ hasInitializedStyle: true }),
   removeImageInput: (id) => set((state) => ({ imageInputs: state.imageInputs.filter((i) => i.id !== id) })),
+  requestStyleFocus: () => set((state) => ({ styleFocusRequest: state.styleFocusRequest + 1 })),
   resetForm: () => set({ ...FORM_DEFAULTS, hasInitializedStyle: false }),
   setGenerateDisabled: (isGenerateDisabled) => set({ isGenerateDisabled }),
   setInputField: (key, value) => set((state) => ({ inputFields: { ...state.inputFields, [key]: value } })),

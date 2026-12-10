@@ -12,6 +12,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 16px 20px;
   border-bottom: 1px solid $border-color;
 }
@@ -21,11 +22,22 @@
   font-size: 18px;
   font-weight: 600;
   color: $text-primary;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .actions {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+// "Reset form": a long translation wraps instead of being clipped
+.text-button {
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  color: $text-secondary;
 }
 
 .icon-button {
