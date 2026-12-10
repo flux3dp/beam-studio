@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './item' as item;
 
 .container {
@@ -12,22 +13,31 @@
       padding: 0px;
     }
 
-    > i {
+    // A badge on the thumbnail's top right corner, kept inside the item so the list never clips it.
+    // Only on the selected file: the delete handler acts on the highlighted item.
+    > .delete {
       position: absolute;
-      color: #ccc;
-      top: 3px;
-      right: -7px;
+      top: 0;
+      right: 0;
+      z-index: 1;
+      display: flex;
       visibility: hidden;
-      z-index: 99;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      // shows through the icon's cross, whatever the thumbnail underneath
+      background: #fff;
+      color: variables.$secondary-gray;
+      font-size: 20px;
       cursor: pointer;
 
       &:hover {
-        color: #333;
+        color: variables.$primary-gray;
       }
     }
 
     &.selected {
-      > i {
+      > .delete {
         visibility: visible;
       }
     }

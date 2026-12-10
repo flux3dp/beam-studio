@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
+import i18n from '@core/helpers/i18n';
 
 import FileItem from './FileItem';
 
@@ -97,7 +98,7 @@ describe('should render correctly', () => {
     mockFileInfo.mockResolvedValue(mockData);
     mockCreateObjectURL.mockReturnValue('mock-url');
 
-    const { container } = render(
+    const { container, getByRole } = render(
       <MonitorContext
         value={
           {
@@ -131,10 +132,12 @@ describe('should render correctly', () => {
     expect(mockOnSelectFile).toHaveBeenCalledTimes(1);
     expect(mockOnSelectFile).toHaveBeenLastCalledWith('file', mockData);
 
-    const icon = container.querySelector('i');
+    const deleteButton = getByRole('button', { name: i18n.lang.topbar.menu.delete });
 
+    // the glyph must ship with the component: an icon-font class renders nothing once the font is gone
+    expect(deleteButton.querySelector('svg')).toBeInTheDocument();
     expect(mockOnDeleteFile).not.toHaveBeenCalled();
-    fireEvent.click(icon);
+    fireEvent.click(deleteButton);
     expect(mockOnDeleteFile).toHaveBeenCalledTimes(1);
   });
 });
