@@ -13,7 +13,7 @@ let mockActiveLang = 'en';
 // A German table, for the Latin-script cases; the real one is still empty
 jest.mock('@core/app/constants/elementSearchKeywords/de', () => ({
   __esModule: true,
-  default: { cat: ['katze'], flower: ['star', 'stern'] },
+  default: { cat: ['katze'], flower: ['star', 'stern'], ring: ['ring'] },
 }));
 
 jest.mock('@core/helpers/i18n', () => ({
@@ -441,10 +441,22 @@ describe('ElementPanelContext search by keyword in the interface language', () =
       expect(getNPIconsByTerm).toHaveBeenCalledWith('cat', undefined);
     });
 
-    test('an English keyword wins over the same word in the table', () => {
+    test('a table word wins over an English keyword that means something else', async () => {
+      (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@flux3dp.com' });
+
       const { getByTestId } = search('star');
 
-      expect(fileNamesOf(getByTestId)).toEqual(getSearchMapPaths('star'));
+      await act(async () => {});
+
+      expect(fileNamesOf(getByTestId)).toEqual(getSearchMapPaths('flower'));
+      expect(getByTestId('label')).toHaveTextContent('star');
+      expect(getNPIconsByTerm).toHaveBeenCalledWith('flower', undefined);
+    });
+
+    test('a table word that is the English keyword for the same key searches as English', () => {
+      const { getByTestId } = search('ring');
+
+      expect(fileNamesOf(getByTestId)).toEqual(getSearchMapPaths('ring'));
       expect(getByTestId('label')).toBeEmptyDOMElement();
     });
 

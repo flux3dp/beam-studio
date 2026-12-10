@@ -449,10 +449,14 @@ export const ElementPanelProvider = ({
     }
 
     const isEnglishText = englishKeywordRegex.test(query);
-    // 2. An English keyword or English category name searches as typed (step 5), before any table word
-    const isEnglishKeyword = isEnglishText && (!!SearchMap[resolveSearchKey(query)] || englishMatches.length > 0);
-    // 3. A word of the interface language's keyword table searches as the English key it stands for
-    const localizedKey = isEnglishKeyword ? undefined : findLocalizedSearchKey(query, i18n.getActiveLang());
+    const englishKey = isEnglishText ? resolveSearchKey(query) : undefined;
+    // 2. An English keyword or English category name searches as typed (step 5)
+    const isEnglishKeyword = isEnglishText && (!!SearchMap[englishKey!] || englishMatches.length > 0);
+    const tableKey = findLocalizedSearchKey(query, i18n.getActiveLang());
+    // 3. A word of the interface language's keyword table searches as the English key it stands for. It
+    //    also wins over an English keyword that means something else in that language: in French "chat"
+    //    is a cat, in Dutch "beer" is a bear. A word that means the same in both searches as English.
+    const localizedKey = tableKey && (!isEnglishKeyword || tableKey !== englishKey) ? tableKey : undefined;
 
     if (localizedKey) {
       showKeywordResults(localizedKey, matchEnglishCategories(localizedKey), query);
