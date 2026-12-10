@@ -1475,6 +1475,7 @@ export interface ILang {
     completed: string;
     credit_pending: string;
     credits_earned: string;
+    credits_per_lesson: string;
     credits_plus: string;
     english_audio: string;
     expand: string;
@@ -1482,6 +1483,7 @@ export interface ILang {
     lesson_done: string;
     lessons: Record<string, string>;
     lessons_done: string;
+    login_to_collect: string;
     mark_done: string;
     marked_done_hint: string;
     minimize: string;

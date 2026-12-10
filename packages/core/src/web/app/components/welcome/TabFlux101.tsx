@@ -4,14 +4,17 @@ import { Button, Progress, Tooltip } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
+import dialogCaller from '@core/app/actions/dialog-caller';
 import { showCertificate } from '@core/app/components/dialogs/Flux101';
-import { CHAPTERS, LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
+import { CHAPTERS, CREDITS_PER_LESSON, LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import CourseBody from '@core/app/components/dialogs/Flux101/CourseBody';
 import {
+  ANONYMOUS,
   completedCount,
   creditsEarned,
   isChapterComplete,
   isCourseComplete,
+  ownerKey,
   useFlux101Bucket,
 } from '@core/app/components/dialogs/Flux101/progress';
 import { warnIfClaimed } from '@core/app/components/dialogs/Flux101/sync';
@@ -26,6 +29,7 @@ const TabFlux101 = (): React.JSX.Element => {
   const bucket = useFlux101Bucket();
   const done = completedCount(bucket);
   const credits = creditsEarned(bucket);
+  const loggedIn = ownerKey() !== ANONYMOUS;
 
   useEffect(warnIfClaimed, []);
 
@@ -37,7 +41,22 @@ const TabFlux101 = (): React.JSX.Element => {
       </div>
       <div className={styles.subtitle}>
         {sprintf(t.lessons_done, { done, total: LESSONS.length })}
-        {credits > 0 && ` · ${sprintf(t.credits_earned, { credits })}`}
+        {' · '}
+        {/* The reward is stated before the first lesson, not only once some of it has been earned */}
+        {credits > 0
+          ? sprintf(t.credits_earned, { credits })
+          : sprintf(t.credits_per_lesson, {
+              credit: CREDITS_PER_LESSON,
+              total: LESSONS.length * CREDITS_PER_LESSON,
+            })}
+        {!loggedIn && (
+          <>
+            {' · '}
+            <button className={styles['login-link']} onClick={() => dialogCaller.showLoginDialog()} type="button">
+              {t.login_to_collect}
+            </button>
+          </>
+        )}
       </div>
       <div className={styles.content}>
         <div className={styles.summary}>

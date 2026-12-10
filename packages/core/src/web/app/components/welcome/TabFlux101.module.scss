@@ -19,6 +19,24 @@
   @include mixins.subtitle;
 }
 
+.login-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: #1890ff;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1890ff;
+    outline-offset: 2px;
+  }
+}
+
 .content {
   @include mixins.content;
   display: flex;
