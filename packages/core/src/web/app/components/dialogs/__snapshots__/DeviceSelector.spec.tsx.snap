@@ -28,6 +28,36 @@ exports[`should render correctly no devices 1`] = `
             <div
               class="ant-modal-content"
             >
+              <button
+                aria-label="Close"
+                class="ant-modal-close"
+                type="button"
+              >
+                <span
+                  class="ant-modal-close-x"
+                >
+                  <span
+                    aria-label="close"
+                    class="anticon anticon-close ant-modal-close-icon"
+                    role="img"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      data-icon="close"
+                      fill="currentColor"
+                      fill-rule="evenodd"
+                      focusable="false"
+                      height="1em"
+                      viewBox="64 64 896 896"
+                      width="1em"
+                    >
+                      <path
+                        d="M799.86 166.31c.02 0 .04.02.08.06l57.69 57.7c.04.03.05.05.06.08a.12.12 0 010 .06c0 .03-.02.05-.06.09L569.93 512l287.7 287.7c.04.04.05.06.06.09a.12.12 0 010 .07c0 .02-.02.04-.06.08l-57.7 57.69c-.03.04-.05.05-.07.06a.12.12 0 01-.07 0c-.03 0-.05-.02-.09-.06L512 569.93l-287.7 287.7c-.04.04-.06.05-.09.06a.12.12 0 01-.07 0c-.02 0-.04-.02-.08-.06l-57.69-57.7c-.04-.03-.05-.05-.06-.07a.12.12 0 010-.07c0-.03.02-.05.06-.09L454.07 512l-287.7-287.7c-.04-.04-.05-.06-.06-.09a.12.12 0 010-.07c0-.02.02-.04.06-.08l57.7-57.69c.03-.04.05-.05.07-.06a.12.12 0 01.07 0c.03 0 .05.02.09.06L512 454.07l287.7-287.7c.04-.04.06-.05.09-.06a.12.12 0 01.07 0z"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </button>
               <div
                 class="ant-modal-header"
               >
@@ -45,32 +75,65 @@ exports[`should render correctly no devices 1`] = `
                   class="device-list"
                 >
                   <ul>
-                    <div
-                      aria-busy="true"
-                      aria-live="polite"
-                      class="ant-spin ant-spin-spinning spinner css-dev-only-do-not-override-hash"
+                    <li
+                      class="empty"
                     >
-                      <span
-                        aria-label="loading"
-                        class="anticon anticon-loading anticon-spin icon ant-spin-dot"
-                        role="img"
+                      <div
+                        aria-live="polite"
+                        class="searching"
+                        role="status"
                       >
-                        <svg
-                          aria-hidden="true"
-                          data-icon="loading"
-                          fill="currentColor"
-                          focusable="false"
-                          height="1em"
-                          viewBox="0 0 1024 1024"
-                          width="1em"
+                        <div
+                          aria-busy="true"
+                          aria-live="polite"
+                          class="ant-spin ant-spin-spinning css-dev-only-do-not-override-hash"
                         >
-                          <path
-                            d="M988 548c-19.9 0-36-16.1-36-36 0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 00-94.3-139.9 437.71 437.71 0 00-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.3C772.3 66 827 103 874 150c47 47 83.9 101.8 109.7 162.7 26.7 63.1 40.2 130.2 40.2 199.3.1 19.9-16 36-35.9 36z"
-                          />
-                        </svg>
-                      </span>
-                    </div>
+                          <span
+                            aria-label="loading"
+                            class="anticon anticon-loading anticon-spin icon ant-spin-dot"
+                            role="img"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              data-icon="loading"
+                              fill="currentColor"
+                              focusable="false"
+                              height="1em"
+                              viewBox="0 0 1024 1024"
+                              width="1em"
+                            >
+                              <path
+                                d="M988 548c-19.9 0-36-16.1-36-36 0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 00-94.3-139.9 437.71 437.71 0 00-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.3C772.3 66 827 103 874 150c47 47 83.9 101.8 109.7 162.7 26.7 63.1 40.2 130.2 40.2 199.3.1 19.9-16 36-35.9 36z"
+                              />
+                            </svg>
+                          </span>
+                        </div>
+                        <span>
+                          Searching for machines…
+                        </span>
+                      </div>
+                    </li>
                   </ul>
+                </div>
+                <div
+                  class="footer"
+                >
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Can't find your machine?
+                    </span>
+                  </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Add or Set Up a Machine
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -114,6 +177,36 @@ exports[`should render correctly no devices 2`] = `
             <div
               class="ant-modal-content"
             >
+              <button
+                aria-label="Close"
+                class="ant-modal-close"
+                type="button"
+              >
+                <span
+                  class="ant-modal-close-x"
+                >
+                  <span
+                    aria-label="close"
+                    class="anticon anticon-close ant-modal-close-icon"
+                    role="img"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      data-icon="close"
+                      fill="currentColor"
+                      fill-rule="evenodd"
+                      focusable="false"
+                      height="1em"
+                      viewBox="64 64 896 896"
+                      width="1em"
+                    >
+                      <path
+                        d="M799.86 166.31c.02 0 .04.02.08.06l57.69 57.7c.04.03.05.05.06.08a.12.12 0 010 .06c0 .03-.02.05-.06.09L569.93 512l287.7 287.7c.04.04.05.06.06.09a.12.12 0 010 .07c0 .02-.02.04-.06.08l-57.7 57.69c-.03.04-.05.05-.07.06a.12.12 0 01-.07 0c-.03 0-.05-.02-.09-.06L512 569.93l-287.7 287.7c-.04.04-.06.05-.09.06a.12.12 0 01-.07 0c-.02 0-.04-.02-.08-.06l-57.69-57.7c-.04-.03-.05-.05-.06-.07a.12.12 0 010-.07c0-.03.02-.05.06-.09L454.07 512l-287.7-287.7c-.04-.04-.05-.06-.06-.09a.12.12 0 010-.07c0-.02.02-.04.06-.08l57.7-57.69c.03-.04.05-.05.07-.06a.12.12 0 01.07 0c.03 0 .05.02.09.06L512 454.07l287.7-287.7c.04-.04.06-.05.09-.06a.12.12 0 01.07 0z"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </button>
               <div
                 class="ant-modal-header"
               >
@@ -133,26 +226,220 @@ exports[`should render correctly no devices 2`] = `
                   <ul>
                     <li
                       class=""
-                      data-testid="serial"
                     >
-                      <label
-                        class="name"
+                      <button
+                        aria-label="name, Initiating, Serial Number serial"
+                        class="row"
+                        data-testid="serial"
+                        type="button"
                       >
-                        name
-                      </label>
-                      <label
-                        class="status grey"
-                      >
-                        Initiating
-                         
-                      </label>
-                      <label
-                        class="connection-type"
-                      >
-                        <svgr-url />
-                      </label>
+                        <span
+                          class="line"
+                        >
+                          <span
+                            class="name"
+                          >
+                            name
+                          </span>
+                          <span
+                            class="status blue"
+                          >
+                            Initiating
+                             
+                          </span>
+                        </span>
+                        <span
+                          class="meta"
+                          data-testid="device-meta"
+                        >
+                          <span>
+                            Serial Number serial
+                          </span>
+                        </span>
+                      </button>
                     </li>
                   </ul>
+                </div>
+                <div
+                  class="footer"
+                >
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Can't find your machine?
+                    </span>
+                  </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Add or Set Up a Machine
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            style="width: 0px; height: 0px; overflow: hidden; outline: none;"
+            tabindex="0"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+`;
+
+exports[`should render correctly second line: model, address, serial, firmware network machine: model · IP · firmware, Wi-Fi icon 1`] = `
+<body>
+  <div />
+  <div>
+    <div
+      class="ant-modal-root css-dev-only-do-not-override-hash"
+    >
+      <div
+        class="ant-modal-mask"
+      />
+      <div
+        class="ant-modal-wrap ant-modal-centered"
+        tabindex="-1"
+      >
+        <div
+          aria-labelledby="test-id"
+          aria-modal="true"
+          class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
+          role="dialog"
+          style="width: 415px;"
+        >
+          <div
+            style="outline: none;"
+            tabindex="0"
+          >
+            <div
+              class="ant-modal-content"
+            >
+              <button
+                aria-label="Close"
+                class="ant-modal-close"
+                type="button"
+              >
+                <span
+                  class="ant-modal-close-x"
+                >
+                  <span
+                    aria-label="close"
+                    class="anticon anticon-close ant-modal-close-icon"
+                    role="img"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      data-icon="close"
+                      fill="currentColor"
+                      fill-rule="evenodd"
+                      focusable="false"
+                      height="1em"
+                      viewBox="64 64 896 896"
+                      width="1em"
+                    >
+                      <path
+                        d="M799.86 166.31c.02 0 .04.02.08.06l57.69 57.7c.04.03.05.05.06.08a.12.12 0 010 .06c0 .03-.02.05-.06.09L569.93 512l287.7 287.7c.04.04.05.06.06.09a.12.12 0 010 .07c0 .02-.02.04-.06.08l-57.7 57.69c-.03.04-.05.05-.07.06a.12.12 0 01-.07 0c-.03 0-.05-.02-.09-.06L512 569.93l-287.7 287.7c-.04.04-.06.05-.09.06a.12.12 0 01-.07 0c-.02 0-.04-.02-.08-.06l-57.69-57.7c-.04-.03-.05-.05-.06-.07a.12.12 0 010-.07c0-.03.02-.05.06-.09L454.07 512l-287.7-287.7c-.04-.04-.05-.06-.06-.09a.12.12 0 010-.07c0-.02.02-.04.06-.08l57.7-57.69c.03-.04.05-.05.07-.06a.12.12 0 01.07 0c.03 0 .05.02.09.06L512 454.07l287.7-287.7c.04-.04.06-.05.09-.06a.12.12 0 01.07 0z"
+                      />
+                    </svg>
+                  </span>
+                </span>
+              </button>
+              <div
+                class="ant-modal-header"
+              >
+                <div
+                  class="ant-modal-title"
+                  id="test-id"
+                >
+                  Select a machine
+                </div>
+              </div>
+              <div
+                class="ant-modal-body"
+              >
+                <div
+                  class="device-list"
+                >
+                  <ul>
+                    <li
+                      class=""
+                    >
+                      <button
+                        aria-label="beamo II (Test), Ready, beamo II · 192.0.2.10 · v6.5.7"
+                        class="row"
+                        data-testid="SN-NET-1"
+                        type="button"
+                      >
+                        <span
+                          class="line"
+                        >
+                          <span
+                            class="name"
+                          >
+                            beamo II (Test)
+                          </span>
+                          <span
+                            class="status green"
+                          >
+                            Ready
+                             
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            class="connection-type"
+                          >
+                            <svgr-url />
+                          </span>
+                        </span>
+                        <span
+                          class="meta"
+                          data-testid="device-meta"
+                        >
+                          <span>
+                            beamo II
+                          </span>
+                           · 
+                          <span
+                            class="ip"
+                          >
+                            192.0.2.10
+                          </span>
+                           · 
+                          <span>
+                            v6.5.7
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+                <div
+                  class="footer"
+                >
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Can't find your machine?
+                    </span>
+                  </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Add or Set Up a Machine
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>

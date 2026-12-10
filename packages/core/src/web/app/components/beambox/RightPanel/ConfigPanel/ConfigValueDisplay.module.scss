@@ -42,3 +42,25 @@
     font-size: 12px;
   }
 }
+
+// options mode while the selected layers disagree: pick one of the slider's options
+.select-container {
+  float: right;
+  line-height: 32px;
+
+  .select {
+    min-width: 80px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

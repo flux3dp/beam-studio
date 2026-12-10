@@ -30,11 +30,13 @@ const key = 'monitor.upload.file';
 const Monitor = ({ device }: Props): React.JSX.Element => {
   const LANG = useI18n();
   const isMobile = useIsMobile();
-  const { currentPath, mode, onClose, report, setMonitorMode, taskImageURL, uploadProgress } =
+  const { currentPath, filePreviewTarget, mode, onClose, report, setMonitorMode, taskImageURL, uploadProgress } =
     React.use(MonitorContext);
   const isPromark = useMemo(() => promarkModels.has(device.model), [device.model]);
   // if Promark, taskMode is always working to prevent FramingTaskManager unmount
-  const taskMode = report.st_id === deviceConstants.status.IDLE && !isPromark ? Mode.PREVIEW : Mode.WORKING;
+  // an opened machine file keeps its preview when the user comes back from Camera or File
+  const idleTaskMode = filePreviewTarget ? Mode.FILE_PREVIEW : Mode.PREVIEW;
+  const taskMode = report.st_id === deviceConstants.status.IDLE && !isPromark ? idleTaskMode : Mode.WORKING;
   const monitorMode = [Mode.FILE_PREVIEW, Mode.PREVIEW, Mode.WORKING].includes(mode) ? taskMode : mode;
   const [isUploadCompleted, setIsUploadCompleted] = React.useState(true);
 

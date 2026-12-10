@@ -4,18 +4,18 @@ describe('verify top bar behaviors under device disconnection', () => {
     cy.landingEditor();
   });
 
-  it('show #801 while clicking on preview button', () => {
+  it('show error code 801 while clicking on preview button', () => {
     cy.clickToolBtn('Preview', false);
-    cy.get('.ant-modal-content').contains('#801').should('exist');
+    cy.get('.ant-modal-content').contains('Error code 801').should('exist');
   });
 
-  it('show #801 while clicking on select machine button', () => {
+  it('show error code 801 while clicking on select machine button', () => {
     cy.findByTestId('select-machine').should('exist');
     cy.findByTestId('select-machine').click();
-    cy.get('.ant-modal-content').contains('#801').should('exist');
+    cy.get('.ant-modal-content').contains('Error code 801').should('exist');
   });
 
-  it('show #801 while clicking on framing button', () => {
+  it('show error code 801 while clicking on framing button', () => {
     cy.clickToolBtn('Rectangle');
     cy.get('svg#svgcontent').trigger('mousedown', 150, 150, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 350, 350, { force: true });
@@ -24,7 +24,7 @@ describe('verify top bar behaviors under device disconnection', () => {
 
     cy.getTopBar('[aria-label="Framing"]').should('exist');
     cy.getTopBar('[aria-label="Framing"]').click();
-    cy.get('.ant-modal-content').contains('#801').should('exist');
+    cy.get('.ant-modal-content').contains('Error code 801').should('exist');
   });
 
   if (!isRunningAtGithub) {
@@ -43,12 +43,12 @@ describe('verify top bar behaviors under device disconnection', () => {
   });
 
   it('toturial is unable to start', () => {
-    cy.getMenuItem(['Help'], 'Show Start Tutorial').click();
+    cy.getMenuItem(['Help'], 'Getting Started Tutorial').click();
     cy.contains('Searching machine for tutorial...').should('exist');
     cy.contains('Searching machine for tutorial...').should('not.exist');
     cy.get('.ant-modal-content').should(
       'have.text',
-      'Unable to find machine for Tutorial. Do you want to go to connection setting page, retry or skip tutorial?Set ConnectionRetrySkip',
+      'No machine found. To explore the interface without a machine, choose Skip, then open Help > Interface Tour.Set ConnectionRetrySkip',
     );
   });
 });

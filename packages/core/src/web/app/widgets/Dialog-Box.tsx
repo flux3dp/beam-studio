@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import classNames from 'classnames';
 
+import useI18n from '@core/helpers/useI18n';
 import type { ArrowDirection } from '@core/interfaces/IDialog';
 
 interface Position {
@@ -34,6 +35,7 @@ const DialogBox = ({
   onClose,
   position = { left: 100, top: 100 },
 }: DialogBoxProps): React.JSX.Element => {
+  const { alert: tAlert } = useI18n();
   const renderArrow = () => {
     const arrowStyle: any = {
       bottom: {
@@ -85,12 +87,17 @@ const DialogBox = ({
     const horizontalRef = position.left === undefined ? 'right' : 'left';
 
     return (
-      <div className={classNames('close-btn', horizontalRef)} onClick={onClose}>
+      <button
+        aria-label={tAlert.close}
+        className={classNames('close-btn', horizontalRef)}
+        onClick={onClose}
+        type="button"
+      >
         <div className="cross-wrapper">
           <div className="bars bar1" />
           <div className="bars bar2" />
         </div>
-      </div>
+      </button>
     );
   };
 

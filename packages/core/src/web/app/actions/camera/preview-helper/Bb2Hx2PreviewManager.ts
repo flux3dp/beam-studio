@@ -297,7 +297,7 @@ class Bb2Hx2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
     y1: number,
     x2: number,
     y2: number,
-    opts?: { overlapRatio?: number },
+    opts?: { overlapRatio?: number; stoppable?: boolean },
   ): Promise<boolean> => {
     return match(this._previewMode)
       .with(PreviewMode.FULL_AREA, () => this.previewWithWideAngleCamera())

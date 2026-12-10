@@ -45,7 +45,8 @@ export function gcode(drawCommands) {
       void main() {
         gl_Position = perspective * view * vec4(position.x, position.y + position.a * rotaryScale, position.z, 1);
         if(g == 0.0) {
-          color = showTraversal ? vec4(1.0, 0.0, 0.0, 0.9) : vec4(0.0, 0.0, 0.0, 0.0);
+          // t 12: travel inside a raster block (RASTER_TRAVEL_T in parseFcode), drawn faint
+          color = showTraversal ? (t == 12.0 ? vec4(1.0, 0.0, 0.0, 0.16) : vec4(1.0, 0.0, 0.0, 0.9)) : vec4(0.0, 0.0, 0.0, 0.0);
         } else if(t == 1.0)
           color = vec4(0.0, 0.0, 1.0, 1.0);
         else if(t == 2.0)
@@ -174,8 +175,10 @@ export class GcodePreview {
    *   itself from record index scaledYFrom (v1). The a slot of the draw array then holds the
    *   offset from the stored y to the design y, so the shader's y + a lands on the canvas
    *   position while the stored y stays machine y for start-here slicing.
+   * @param rasterTravelSegments ascending segment indices of travel inside a raster block
+   *   (parseFcode): their draw-array t becomes 12 so the shader draws them faint. Drawing only.
    */
-  setParsedGcode(parsed, isPromark = false, dpmm = 10, rotaryRatio = 1, rotary = null) {
+  setParsedGcode(parsed, isPromark = false, dpmm = 10, rotaryRatio = 1, rotary = null, rasterTravelSegments = []) {
     // display offset (a slot) for record i with preview-space y and parsed a (NaN = A unset)
     const rotaryOffset = (i, y, a) => {
       if (!rotary) return Number.isNaN(a) ? 0 : a;
@@ -219,6 +222,7 @@ export class GcodePreview {
       let lastFeedrate = 0;
       let lastDirection = 0;
       let lastDottingTime = 0;
+      let rasterTravelCursor = 0;
 
       for (let i = 0; i < parsed.length / parsedStride - 1; i += 1) {
         // g
@@ -256,12 +260,18 @@ export class GcodePreview {
           this.maxA = Math.max(this.maxA, a1, a2);
         }
 
+        while (rasterTravelCursor < rasterTravelSegments.length && rasterTravelSegments[rasterTravelCursor] < i) {
+          rasterTravelCursor += 1;
+        }
+        // draw-only t: the shader reads t only for laser-on segments, except this faint-travel tag
+        const drawT = !g && rasterTravelSegments[rasterTravelCursor] === i ? 12 : t;
+
         array[i * drawStride * 2 + 0] = g;
         array[i * drawStride * 2 + 1] = x1;
         array[i * drawStride * 2 + 2] = isPromark ? y1 - a1 / rotaryRatio : y1;
         array[i * drawStride * 2 + 3] = z1;
         array[i * drawStride * 2 + 4] = isPromark ? 0 : rotaryOffset(i, y1, a1);
-        array[i * drawStride * 2 + 5] = t;
+        array[i * drawStride * 2 + 5] = drawT;
         array[i * drawStride * 2 + 6] = g0Time;
         array[i * drawStride * 2 + 7] = g1Time;
         array[i * drawStride * 2 + 8] = s;
@@ -340,7 +350,7 @@ export class GcodePreview {
         array[i * drawStride * 2 + 11] = isPromark ? y2 - a2 / rotaryRatio : y2;
         array[i * drawStride * 2 + 12] = z2;
         array[i * drawStride * 2 + 13] = isPromark ? 0 : rotaryOffset(i + 1, y2, a2);
-        array[i * drawStride * 2 + 14] = t;
+        array[i * drawStride * 2 + 14] = drawT;
         array[i * drawStride * 2 + 15] = g0Time;
         array[i * drawStride * 2 + 16] = g1Time;
         array[i * drawStride * 2 + 17] = s;

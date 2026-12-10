@@ -1,0 +1,158 @@
+const mockHandleFile = jest.fn();
+const mockClickSelect = jest.fn();
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (globalSVG: unknown) => void) =>
+    callback({ Canvas: {}, Editor: { clickSelect: () => mockClickSelect(), handleFile: mockHandleFile } }),
+}));
+jest.mock('@core/app/actions/tabController', () => ({}));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
+jest.mock('@core/app/svgedit/selection', () => ({}));
+jest.mock('@core/helpers/image-data', () => jest.fn());
+jest.mock('@core/helpers/layer/layer-helper', () => ({}));
+
+const mockIsInnerEngravingActive = jest.fn();
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  isInnerEngravingActive: () => mockIsInnerEngravingActive(),
+}));
+
+const mockCheckFpm1UV = jest.fn();
+
+jest.mock('@core/helpers/checkFeature', () => ({ checkFpm1UV: () => mockCheckFpm1UV() }));
+
+const mockCheckTabCount = jest.fn();
+const mockSetFileInAnotherTab = jest.fn();
+
+jest.mock('@core/helpers/fileImportHelper', () => ({
+  checkTabCount: () => mockCheckTabCount(),
+  setFileInAnotherTab: (...args: unknown[]) => mockSetFileInAnotherTab(...args),
+}));
+
+const mockIsAtPage = jest.fn();
+const mockCheckIsAtEditor = jest.fn();
+
+jest.mock('@core/helpers/hashHelper', () => ({
+  checkIsAtEditor: () => mockCheckIsAtEditor(),
+  hashMap: { editor: '#/studio/beambox' },
+  isAtPage: (...args: unknown[]) => mockIsAtPage(...args),
+}));
+
+const mockGetFileFromDialog = jest.fn();
+
+jest.mock('@core/implementations/dialog', () => ({
+  getFileFromDialog: (...args: unknown[]) => mockGetFileFromDialog(...args),
+}));
+
+import funcs from './svgeditor-function-wrapper';
+
+const getFilter = () => mockGetFileFromDialog.mock.calls[0][0].filters[0];
+
+describe('svgeditor-function-wrapper file pickers', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockCheckIsAtEditor.mockReturnValue(true);
+    mockCheckFpm1UV.mockReturnValue(true);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockGetFileFromDialog.mockResolvedValue(null);
+  });
+
+  describe('importArtwork (File > Import)', () => {
+    it('offers bitmaps, SVG and 2D vector documents on a 2D canvas, but no STL or scene file', async () => {
+      await funcs.importArtwork();
+
+      const { extensions, name } = getFilter();
+
+      expect(name).toBe('Artwork for this canvas');
+      expect(extensions).toEqual(expect.arrayContaining(['png', 'jpg', 'webp', 'svg', 'dxf', 'ai', 'pdf']));
+      expect(extensions).not.toContain('stl');
+      expect(extensions).not.toContain('beam');
+      expect(extensions).not.toContain('bvg');
+    });
+
+    it('offers bitmaps, SVG and STL on an inner engraving canvas, but no PDF, AI or DXF', async () => {
+      mockIsInnerEngravingActive.mockReturnValue(true);
+
+      await funcs.importArtwork();
+
+      const { extensions } = getFilter();
+
+      expect(extensions).toEqual(expect.arrayContaining(['png', 'svg', 'stl']));
+      expect(extensions).not.toContain('pdf');
+      expect(extensions).not.toContain('ai');
+      expect(extensions).not.toContain('dxf');
+      expect(extensions).not.toContain('beam');
+    });
+
+    it('leaves STL out on an inner engraving canvas without the Promark UV check', async () => {
+      mockIsInnerEngravingActive.mockReturnValue(true);
+      mockCheckFpm1UV.mockReturnValue(false);
+
+      await funcs.importArtwork();
+
+      expect(getFilter().extensions).not.toContain('stl');
+    });
+
+    it('hands the picked file to handleFile as additive only', async () => {
+      const file = new File(['a'], 'logo.svg');
+
+      mockGetFileFromDialog.mockResolvedValue(file);
+
+      await funcs.importArtwork();
+
+      expect(mockHandleFile).toHaveBeenCalledWith(file, { additiveOnly: true });
+    });
+
+    it('does nothing outside the editor', async () => {
+      mockIsAtPage.mockReturnValue(false);
+
+      await funcs.importArtwork();
+
+      expect(mockGetFileFromDialog).not.toHaveBeenCalled();
+      expect(mockHandleFile).not.toHaveBeenCalled();
+    });
+
+    it('does not touch the document when the picker is cancelled', async () => {
+      await funcs.importArtwork();
+
+      expect(mockHandleFile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('importImage (File > Open)', () => {
+    it('keeps offering scene files, vectors and bitmaps under the Supported files filter', async () => {
+      await funcs.importImage();
+
+      const { extensions, name } = getFilter();
+
+      expect(name).toBe('Supported files');
+      expect(extensions).toEqual(
+        expect.arrayContaining(['beam', 'bvg', 'svg', 'dxf', 'ai', 'pdf', 'png', 'jpg', 'webp', 'stl']),
+      );
+    });
+
+    it('hands the picked file to handleFile without restrictions', async () => {
+      const file = new File(['a'], 'scene.beam');
+
+      mockGetFileFromDialog.mockResolvedValue(file);
+
+      await funcs.importImage();
+
+      expect(mockHandleFile).toHaveBeenCalledWith(file);
+    });
+
+    it('opens the file in another tab from the welcome page', async () => {
+      const file = new File(['a'], 'scene.beam');
+
+      mockIsAtPage.mockImplementation((page: string) => page === 'welcome');
+      mockCheckTabCount.mockReturnValue(true);
+      mockGetFileFromDialog.mockResolvedValue(file);
+
+      await funcs.importImage();
+
+      expect(mockSetFileInAnotherTab).toHaveBeenCalledWith({ data: file, type: 'normal' });
+      expect(mockHandleFile).not.toHaveBeenCalled();
+    });
+  });
+});

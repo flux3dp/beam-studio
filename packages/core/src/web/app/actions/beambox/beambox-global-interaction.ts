@@ -10,6 +10,7 @@ import {
   resolveInnerEngravingActive,
 } from '@core/helpers/addOn/innerEngraving';
 import { isAtPage } from '@core/helpers/hashHelper';
+import { isUvDev } from '@core/helpers/is-dev';
 import menu from '@core/implementations/menu';
 
 class BeamboxGlobalInteraction {
@@ -31,8 +32,11 @@ class BeamboxGlobalInteraction {
   onInnerEngravingChange(active = isInnerEngravingActive()) {
     if (active) {
       menu.disable(INNER_ENGRAVING_DISABLED_MENU_ITEMS);
+
+      // the 3D material test generator is only offered with uvDev, as in the toolbar
+      if (!isUvDev()) menu.disable(['GENERATOR_MATERIAL_TEST']);
     } else {
-      menu.enable(INNER_ENGRAVING_DISABLED_MENU_ITEMS);
+      menu.enable([...INNER_ENGRAVING_DISABLED_MENU_ITEMS, 'GENERATOR_MATERIAL_TEST']);
       // curve engraving (rotary, pass-through, auto-feeder), rotary setup (curve engraving) and
       // decompose path (selection) have conditions of their own, which the blanket enable above
       // would trample
@@ -75,6 +79,11 @@ class BeamboxGlobalInteraction {
 
     menu.enable(['DUPLICATE', 'DELETE', 'PATH']);
 
+    // the 2D canvas is not on screen in Path Preview or inner engraving
+    if (useCanvasStore.getState().mode !== CanvasMode.PathPreview && !isInnerEngravingActive()) {
+      menu.enable(['ZOOM_TO_SELECTION']);
+    }
+
     if (tagName === 'image') {
       menu.enable(['PHOTO_EDIT']);
       menu.disable(['PATH']);
@@ -101,7 +110,17 @@ class BeamboxGlobalInteraction {
   }
 
   onObjectBlur() {
-    menu.disable(['GROUP', 'UNGROUP', 'DUPLICATE', 'DELETE', 'PATH', 'DECOMPOSE_PATH', 'PHOTO_EDIT', 'SVG_EDIT']);
+    menu.disable([
+      'GROUP',
+      'UNGROUP',
+      'DUPLICATE',
+      'DELETE',
+      'PATH',
+      'DECOMPOSE_PATH',
+      'PHOTO_EDIT',
+      'SVG_EDIT',
+      'ZOOM_TO_SELECTION',
+    ]);
   }
 
   onCanvasModeChange(isPathPreviewMode = useCanvasStore.getState().mode === CanvasMode.PathPreview) {
@@ -110,12 +129,17 @@ class BeamboxGlobalInteraction {
       'SHOW_OBJECT_CONTROLS_PANEL',
       'SHOW_PATH_CONTROLS_PANEL',
       'RESET_LAYOUT',
+      'SELECT_ALL',
     ];
 
     if (isAtPage('editor') && !isPathPreviewMode) {
       menu.enable(menuItems);
+
+      if (selectionManager.getSelectedElements()?.length && !isInnerEngravingActive()) {
+        menu.enable(['ZOOM_TO_SELECTION']);
+      }
     } else {
-      menu.disable(menuItems);
+      menu.disable([...menuItems, 'ZOOM_TO_SELECTION']);
     }
   }
 

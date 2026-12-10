@@ -32,8 +32,12 @@ import SvgNestButtons from '@core/app/components/dialogs/SvgNestButtons';
 import ImageEditPanel from '@core/app/components/ImageEditPanel';
 import StampMakerPanel from '@core/app/components/StampMakerPanel';
 import TabPanel from '@core/app/components/TabPanel';
+import InterfaceTour from '@core/app/components/tutorials/InterfaceTour';
 import Tutorial from '@core/app/components/tutorials/Tutorial';
+import { saveScrollPositions } from '@core/app/components/tutorials/utils/tourGeometry';
 import alertConstants from '@core/app/constants/alert-constants';
+import type { DevicePickerResult } from '@core/app/constants/connection-constants';
+import { INTERFACE_TUTORIAL_ID } from '@core/app/constants/tutorial-constants';
 import { eventEmitter } from '@core/app/contexts/DialogContext';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import selectionManager from '@core/app/svgedit/selection';
@@ -46,6 +50,7 @@ import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import deviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { PATH_SEPARATORS } from '@core/helpers/file/export/utils/fileStem';
 import i18n from '@core/helpers/i18n';
 import versionChecker from '@core/helpers/version-checker';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
@@ -54,7 +59,7 @@ import type { IAnnouncement } from '@core/interfaces/IAnnouncement';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { IDialogBoxStyle, IInputLightBox, InputType, IPrompt } from '@core/interfaces/IDialog';
 import type { ICommand } from '@core/interfaces/IHistory';
-import type { IMediaTutorial, ITutorial } from '@core/interfaces/ITutorial';
+import type { IMediaTutorial, ITutorial, TutorialOutcome } from '@core/interfaces/ITutorial';
 import type { GlobalPreferenceKey } from '@core/interfaces/Preference';
 
 const layerPanelEventEmitter = eventEmitterFactory.createEventEmitter('layer-panel');
@@ -99,22 +104,24 @@ const getPromptId = (): string => {
   return id;
 };
 
-const showLoginDialog = (callback?: () => void, silent = false): void => {
+interface LoginDialogOptions {
+  /** One line under the title saying what needs the account; only for this invocation */
+  context?: string;
+}
+
+const showLoginDialog = (callback?: () => void, silent = false, { context }: LoginDialogOptions = {}): void => {
   if (isIdExist('flux-id-login')) {
     return;
   }
 
-  // The dialog is unmounted when it closes, so it cannot hand focus back by itself
-  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
+  // Focus goes back to the opener through DialogContext's shared focus return (keyboard users)
   addDialogComponent(
     'flux-id-login',
     <FluxIdLogin
+      context={context}
       onClose={() => {
         popDialogById('flux-id-login');
         callback?.();
-
-        if (opener?.isConnected) opener.focus();
       }}
       silent={silent}
     />,
@@ -154,7 +161,7 @@ const showFluxPlusWarning = (monotype?: boolean): void => {
 
 eventEmitter.on('SHOW_FLUX_PLUS_WARNING', showFluxPlusWarning);
 
-const showDeviceSelector = (onSelect: (device: IDeviceInfo | null) => void) => {
+const showDeviceSelector = (onSelect: (device: DevicePickerResult) => void) => {
   addDialogComponent(
     'device-selector',
     <DeviceSelector onClose={() => popDialogById('device-selector')} onSelect={onSelect} />,
@@ -207,6 +214,30 @@ export default {
   isIdExist,
   popDialogById,
   promptDialog,
+  /**
+   * Web Save / Save As: ask for the name of the downloaded scene file
+   * @returns the file name without the `.beam` suffix, or null when cancelled
+   */
+  promptSceneDownloadName: (title: string): Promise<null | string> =>
+    new Promise<null | string>((resolve) => {
+      const { lang } = i18n;
+
+      addDialogComponent(
+        'scene-download-name',
+        <SaveFileModal
+          fieldLabel={lang.topmenu.file.file_name}
+          hint={lang.topmenu.file.download_copy_hint}
+          okText={lang.my_cloud.action.download}
+          onClose={(fileName: null | string) => {
+            popDialogById('scene-download-name');
+            resolve(fileName);
+          }}
+          separators={PATH_SEPARATORS}
+          suffix=".beam"
+          title={title}
+        />,
+      );
+    }),
   saveToCloud: (uuid?: string): Promise<{ fileName: null | string; isCancelled?: boolean }> =>
     new Promise<{ fileName: null | string; isCancelled?: boolean }>((resolve) => {
       addDialogComponent(
@@ -220,9 +251,9 @@ export default {
         />,
       );
     }),
-  selectDevice: async (): Promise<IDeviceInfo | null> => {
+  selectDevice: async (): Promise<DevicePickerResult> => {
     const device = await webNeedConnectionWrapper(
-      () => new Promise<IDeviceInfo | null>((resolve) => showDeviceSelector(resolve)),
+      () => new Promise<DevicePickerResult>((resolve) => showDeviceSelector(resolve)),
     );
 
     return device;
@@ -543,9 +574,11 @@ export default {
     addDialogComponent(
       id,
       <InputLightBox
+        accept={args.accept}
         caption={args.caption}
         confirmText={args.confirmText!}
         defaultValue={args.defaultValue!}
+        fileError={args.fileError}
         inputHeader={args.inputHeader!}
         maxLength={args.maxLength!}
         onCancel={args.onCancel}
@@ -764,28 +797,54 @@ export default {
       />,
     );
   },
-  showTutorial: async (tutorial: ITutorial, callback: () => void): Promise<void> => {
+  showTutorial: async (tutorial: ITutorial, callback: (outcome: TutorialOutcome) => void): Promise<void> => {
     const { id } = tutorial;
 
     if (isIdExist(id)) {
       return;
     }
 
-    selectionManager.clearSelection();
+    const isInterfaceTour = id === INTERFACE_TUTORIAL_ID;
+    // the interface tour is read-only: it keeps the user's selection and puts the panels' scroll back
+    const restoreScroll = isInterfaceTour
+      ? saveScrollPositions(tutorial.dialogStylesAndContents.flatMap(({ refElementId }) => refElementId ?? []))
+      : null;
+
+    if (!isInterfaceTour) selectionManager.clearSelection();
+
     loadLayout('tutorial');
     await new Promise((resolve) => setTimeout(resolve, 50)); // wait for layout to load
     layerPanelEventEmitter.emit('startTutorial');
+
+    if (isInterfaceTour) {
+      addDialogComponent(
+        id,
+        <InterfaceTour
+          onClose={(outcome) => {
+            popDialogById(id);
+            layerPanelEventEmitter.emit('endTutorial');
+            loadLayout('cached');
+            requestAnimationFrame(() => restoreScroll?.());
+            callback(outcome);
+          }}
+          steps={tutorial.dialogStylesAndContents}
+        />,
+      );
+
+      return;
+    }
+
     addDialogComponent(
       id,
       <Tutorial
         dialogStylesAndContents={tutorial.dialogStylesAndContents}
         end_alert={tutorial.end_alert!}
         hasNextButton={tutorial.hasNextButton!}
-        onClose={() => {
+        onClose={(outcome) => {
           popDialogById(id);
           layerPanelEventEmitter.emit('endTutorial');
           loadLayout('cached');
-          callback();
+          callback(outcome);
         }}
       />,
     );

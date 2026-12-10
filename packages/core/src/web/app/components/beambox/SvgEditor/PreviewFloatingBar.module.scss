@@ -40,12 +40,17 @@
   }
 
   .button {
+    // native <button>: drop the browser look so it matches the former div
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    // End Preview is a native button: no native border or background
-    border: none;
-    background: none;
     color: #7c7c7c;
     font-size: 32px;
     height: 100%;
@@ -68,6 +73,11 @@
 
     &.blue {
       color: variables.$primary-blue;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$primary-blue;
+      outline-offset: -2px;
     }
 
     @media screen and (max-width: 600px) {

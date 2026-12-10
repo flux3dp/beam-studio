@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
+import { getKeyboardOpener, returnFocus } from './utils/focusReturn';
+
 interface IDialogComponent {
   component: React.JSX.Element;
   id: string;
@@ -24,9 +26,31 @@ export const DialogContextProvider = ({ children }: DialogContextProviderProps):
 
   dialogComponentsRef.current = dialogComponents;
 
+  // Keyboard users get focus back on the control they opened a dialog from (see utils/focusReturn)
+  const openersRef = useRef(new Map<string, HTMLElement>());
+
   const addDialogComponent = useCallback((id: string, dialogComponent: React.JSX.Element) => {
+    const opener = getKeyboardOpener();
+
+    if (opener) openersRef.current.set(id, opener);
+
     setDialogComponents((prev) => [...prev, { component: dialogComponent, id }]);
   }, []);
+
+  useEffect(() => {
+    const openers = openersRef.current;
+
+    if (openers.size === 0) return;
+
+    const openIds = new Set(dialogComponents.map(({ id }) => id));
+
+    openers.forEach((opener, id) => {
+      if (openIds.has(id)) return;
+
+      openers.delete(id);
+      returnFocus(opener);
+    });
+  }, [dialogComponents]);
 
   const isIdExist = useCallback((id: string, response: { isIdExist: boolean }) => {
     response.isIdExist = dialogComponentsRef.current.some((dialog) => dialog.id === id);
@@ -41,6 +65,7 @@ export const DialogContextProvider = ({ children }: DialogContextProviderProps):
   }, []);
 
   const clearAllDialogComponents = useCallback(() => {
+    openersRef.current.clear();
     setDialogComponents([]);
   }, []);
 

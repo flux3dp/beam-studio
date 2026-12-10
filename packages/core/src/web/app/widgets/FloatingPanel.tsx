@@ -6,6 +6,7 @@ import { FloatingPanel as AntdFloatingPanel } from 'antd-mobile';
 import classNames from 'classnames';
 
 import ActionIcon from '@core/app/icons/action-panel/ActionPanelIcons';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './FloatingPanel.module.scss';
 
@@ -35,6 +36,7 @@ const FloatingPanel = ({
   onReady,
   title,
 }: Props): React.JSX.Element => {
+  const closePanelLabel = useI18n().topbar.menu.close_panel;
   const [panelHeight, setPanelHeight] = React.useState(anchors[0]);
   const [isAnimating, setIsAnimating] = React.useState(true);
   const hasClosedRef = React.useRef(false);
@@ -86,9 +88,18 @@ const FloatingPanel = ({
       style={{ height: panelHeight }}
     >
       <Icon
+        aria-label={closePanelLabel}
         className={styles['close-icon']}
         component={ActionIcon.Delete}
         onClick={() => panelRef.current?.setHeight(0)}
+        onKeyDown={(e: React.KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            panelRef.current?.setHeight(0);
+          }
+        }}
+        role="button"
+        tabIndex={0}
       />
       <div className={styles.title}>{title}</div>
       {fixedContent}

@@ -13,6 +13,7 @@ jest.mock('@core/app/actions/message-caller', () => ({
   default: { openMessage: (...args: any[]) => mockOpenMessage(...args) },
   MessageLevel: { ERROR: 2 },
 }));
+jest.mock('@core/helpers/api/ai-image', () => ({ getAiImageHistory: jest.fn() }));
 jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => false }));
 jest.mock('../hooks/useAiConfigQuery', () => ({ useAiConfigQuery: () => ({ data: { styles: [] } }) }));
 jest.mock('./ImageCard', () => ({ isImporting, onImport, url }: any) => (
@@ -20,6 +21,7 @@ jest.mock('./ImageCard', () => ({ isImporting, onImport, url }: any) => (
 ));
 
 import HistoryCard from './HistoryCard';
+import { useAiGenerateStore } from '../useAiGenerateStore';
 
 const item = {
   aspect_ratio: '1:1',
@@ -65,5 +67,15 @@ describe('HistoryCard', () => {
     await waitFor(() => expect(getByText('import url-1')).toBeInTheDocument());
     expect(mockImportAiImage).toHaveBeenCalledWith('url-1');
     expect(mockOpenMessage).not.toHaveBeenCalled();
+  });
+
+  it('Reuse settings restores the inputs and asks to focus the style selector', () => {
+    const onImport = jest.fn();
+    const { styleFocusRequest } = useAiGenerateStore.getState();
+    const { getByRole } = render(<HistoryCard item={item} onImport={onImport} />);
+
+    fireEvent.click(getByRole('button', { name: 'Reuse settings' }));
+    expect(onImport).toHaveBeenCalledWith(item);
+    expect(useAiGenerateStore.getState().styleFocusRequest).toBe(styleFocusRequest + 1);
   });
 });

@@ -1,5 +1,6 @@
 import autoAlign from '@core/app/svgedit/autoAlign';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import isDev from '@core/helpers/is-dev';
 import type { IBatchCommand, IHistoryHandler, IUndoManager } from '@core/interfaces/IHistory';
 
@@ -15,6 +16,8 @@ export class UndoManager implements IUndoManager {
   private undoStack: BaseHistoryCommand[] = [];
   private undoChangeStackPointer: number = -1;
   private undoableChangeStack: Array<{ attrName: string; elements: Element[]; oldValues: Array<null | string> }> = [];
+  /** Counts every change of the history (add, merge, undo, redo, reset) */
+  private revision = 0;
 
   constructor() {}
 
@@ -34,7 +37,18 @@ export class UndoManager implements IUndoManager {
     useHistoryStore.setState({ canRedo, canUndo, version: version + 1 });
   }
 
+  /** Changes on every add, merge, undo, redo or reset, so callers can tell whether anything happened */
+  getRevision(): number {
+    return this.revision;
+  }
+
+  /** The command the next Undo would revert, or null */
+  getLastCommand(): BaseHistoryCommand | null {
+    return this.undoStackPointer > 0 ? this.undoStack[this.undoStackPointer - 1] : null;
+  }
+
   resetUndoStack(): void {
+    this.revision += 1;
     this.undoStack.length = 0;
     this.undoStackPointer = 0;
     this.updateHistoryStore();
@@ -65,6 +79,7 @@ export class UndoManager implements IUndoManager {
     if (this.undoStackPointer <= 0) return false;
 
     this.undoStackPointer--;
+    this.revision += 1;
 
     const cmd = this.undoStack[this.undoStackPointer];
 
@@ -80,6 +95,7 @@ export class UndoManager implements IUndoManager {
     const cmd = this.undoStack[this.undoStackPointer];
 
     this.undoStackPointer += 1;
+    this.revision += 1;
     cmd.apply(this.handler);
     this.updateHistoryStore();
 
@@ -99,6 +115,7 @@ export class UndoManager implements IUndoManager {
     }
 
     this.undoStack.push(cmd);
+    this.revision += 1;
 
     if (isDevMode) {
       console.log('add to undo stack: ', cmd.getText());
@@ -113,6 +130,7 @@ export class UndoManager implements IUndoManager {
     // TODO: if you need to add more function during history change,
     // try to revise this function that accept plugin
     if (!isInitCommand) {
+      retireFreshDocument();
       currentFileManager.setHasUnsavedChanges(true);
       autoAlign.collectAlignPoints();
     }
@@ -140,6 +158,7 @@ export class UndoManager implements IUndoManager {
     }
 
     this.undoStack.pop();
+    this.revision += 1;
 
     const batch = new history.BatchCommand(text);
 

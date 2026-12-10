@@ -30,6 +30,7 @@ jest.mock(
   './ConfigValueDisplay',
   () =>
     ({
+      ariaDescribedBy,
       ariaLabel,
       decimal = 0,
       hasMultiValue = false,
@@ -37,13 +38,22 @@ jest.mock(
       max,
       min,
       onChange,
+      onOutOfRange,
       options,
+      outOfRange,
       type = 'default',
       unit,
       value,
     }: any) => (
-      <div>
+      <div aria-describedby={ariaDescribedBy} data-multi={String(hasMultiValue)} data-testid="mock-value-display">
         MockConfigValueDisplay
+        <p>outOfRange: {outOfRange}</p>
+        <button onClick={() => onOutOfRange?.({ kind: 'max', limit: max, raw: '999' })} type="button">
+          MockTypeAboveMax
+        </button>
+        <button onClick={() => onOutOfRange?.({ kind: 'invalid', raw: 'abc' })} type="button">
+          MockTypeText
+        </button>
         <p>ariaLabel: {ariaLabel}</p>
         <p>inputId: {inputId}</p>
         <p>type: {type}</p>
@@ -421,5 +431,58 @@ describe('test PowerBlock', () => {
     expect(mockChange).toHaveBeenLastCalledWith({ configName: 'CUSTOM_PRESET_CONSTANT', power: 88 });
     expect(mockWriteDataLayer).not.toHaveBeenCalled();
     expect(mockBatchCommand).not.toHaveBeenCalled();
+  });
+
+  test('a typed power above the maximum is refused and explained', () => {
+    const { getByTestId, getByText } = render(<PowerBlock />);
+
+    expect(getByText('outOfRange: reject')).toBeInTheDocument();
+    fireEvent.click(getByText('MockTypeAboveMax'));
+    expect(mockChange).not.toHaveBeenCalled();
+    expect(mockWriteDataLayer).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+
+    const note = getByText('Power unchanged. Enter a value within 0–100%.');
+
+    expect(note.closest('[aria-live="polite"]')).toBeInTheDocument();
+    expect(getByTestId('mock-value-display')).toHaveAttribute('aria-describedby', note.parentElement!.id);
+  });
+
+  test('a refused power keeps the mixed value of several layers', () => {
+    mockUseConfigPanelStore.mockReturnValue({
+      change: mockChange,
+      power: { hasMultiValue: true, value: 87 },
+      update: mockUpdate,
+    });
+
+    const { getByTestId, getByText } = render(<PowerBlock />);
+
+    fireEvent.click(getByText('MockTypeAboveMax'));
+    expect(getByTestId('mock-value-display')).toHaveAttribute('data-multi', 'true');
+    expect(mockWriteDataLayer).not.toHaveBeenCalled();
+  });
+
+  test('text that is not a number is explained', () => {
+    const { getByText } = render(<PowerBlock />);
+
+    fireEvent.click(getByText('MockTypeText'));
+    expect(getByText('Power unchanged. Enter a number.')).toBeInTheDocument();
+    expect(mockWriteDataLayer).not.toHaveBeenCalled();
+  });
+
+  test('the refusal uses the Promark UV power range', () => {
+    mockUseIsPromarkUV.mockReturnValue(true);
+    mockUsePromarkLimit.mockReturnValue({ power: { max: 100, min: 15.6 } });
+    mockUseConfigPanelStore.mockReturnValue({
+      change: mockChange,
+      frequency: { hasMultiValue: false, value: 40 },
+      power: { hasMultiValue: false, value: 87 },
+      update: mockUpdate,
+    });
+
+    const { getByText } = render(<PowerBlock />);
+
+    fireEvent.click(getByText('MockTypeAboveMax'));
+    expect(getByText('Power unchanged. Enter a value within 15.6–100%.')).toBeInTheDocument();
   });
 });

@@ -1,5 +1,9 @@
 import { pipe, prop } from 'remeda';
+import { sprintf } from 'sprintf-js';
 
+import dialogCaller from '@core/app/actions/dialog-caller';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import Progress from '@core/app/actions/progress-caller';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
@@ -24,7 +28,97 @@ getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
 
+const getBeamBlob = async (): Promise<Blob> =>
+  pipe(
+    await generateBeamBuffer(),
+    (buffer) => Uint8Array.from(buffer),
+    prop('buffer'),
+    (arrayBuffer) => new Blob([arrayBuffer]),
+  );
+
+const WEB_SAVE_ID = 'web-save';
+
+/**
+ * Hand a copy of the scene to the browser as `${stem}.beam`. Only a failure up to the handoff is
+ * visible here; the browser owns the download from then on.
+ */
+const downloadSceneCopy = async (stem: string): Promise<boolean> => {
+  const { lang } = i18n;
+  const fileName = `${stem}.beam`;
+
+  selectionManager.clearSelection();
+  svgCanvas.removeUnusedDefs();
+  await Progress.openNonstopProgress({ id: WEB_SAVE_ID });
+
+  try {
+    const blob = await getBeamBlob();
+
+    await dialog.writeFileDialog(() => blob, lang.topmenu.file.save_scene, fileName, [
+      { extensions: ['beam'], name: lang.topmenu.file.scene_files },
+    ]);
+  } catch (error) {
+    console.error('Failed to download the scene', error);
+    MessageCaller.openMessage({
+      content: lang.message.file_download_failed,
+      key: WEB_SAVE_ID,
+      level: MessageLevel.ERROR,
+    });
+
+    return false;
+  } finally {
+    Progress.popById(WEB_SAVE_ID);
+  }
+
+  MessageCaller.openMessage({
+    content: sprintf(lang.message.file_download_requested, fileName),
+    duration: 4,
+    key: WEB_SAVE_ID,
+    level: MessageLevel.INFO,
+  });
+
+  return true;
+};
+
+const saveOnWeb = async ({ askName, title }: { askName: boolean; title: string }): Promise<boolean> => {
+  const isCloudDocument = currentFileManager.isCloudFile;
+  let stem = currentFileManager.getName() ?? '';
+
+  if (askName || !stem) {
+    const name = await dialogCaller.promptSceneDownloadName(title);
+
+    if (name === null) return false;
+
+    stem = name;
+  }
+
+  if (!(await downloadSceneCopy(stem))) return false;
+
+  // A local copy of a cloud file leaves the cloud title, link and owed edits as they are
+  if (!isCloudDocument) {
+    currentFileManager.setFileName(stem);
+    currentFileManager.setHasConfirmedLocalName(true);
+    currentFileManager.setHasUnsavedChanges(false, false);
+  }
+
+  return true;
+};
+
+let webSaveInFlight: null | Promise<boolean> = null;
+
+/** Repeated Save presses while one is naming or preparing the file join that one */
+const saveOnWebOnce = (options: { askName: boolean; title: string }): Promise<boolean> => {
+  if (!webSaveInFlight) {
+    webSaveInFlight = saveOnWeb(options).finally(() => {
+      webSaveInFlight = null;
+    });
+  }
+
+  return webSaveInFlight;
+};
+
 export const saveAsFile = async (): Promise<boolean> => {
+  if (isWeb()) return saveOnWebOnce({ askName: true, title: i18n.lang.topbar.menu.save_as });
+
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
 
@@ -56,17 +150,19 @@ export const saveAsFile = async (): Promise<boolean> => {
     return true;
   }
 
-  if (isWeb()) {
-    currentFileManager.setHasUnsavedChanges(false, false);
-
-    return true;
-  }
-
   return false;
 };
 
 export const saveFile = async (): Promise<boolean> => {
   const path = currentFileManager.getPath();
+
+  // on the web only a cloud file is saved in place; a local document is downloaded
+  if (isWeb() && !(currentFileManager.isCloudFile && path)) {
+    return saveOnWebOnce({
+      askName: !currentFileManager.hasConfirmedLocalName,
+      title: i18n.lang.topbar.menu.save_scene,
+    });
+  }
 
   if (!path) {
     return await saveAsFile();

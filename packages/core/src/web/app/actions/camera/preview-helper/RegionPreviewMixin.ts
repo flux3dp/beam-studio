@@ -140,6 +140,7 @@ export function RegionPreviewMixin<TBase extends new (...args: any[]) => BasePre
 
         const cameraPosition = this.getPreviewPosition(x, y);
         const imgUrl = await this.getPhotoAfterMoveTo(cameraPosition.x, cameraPosition.y);
+        const capturedAt = Date.now();
         const imgCanvas = await this.preprocessImage(imgUrl, { overlapFlag, overlapRatio });
 
         if (!imgCanvas) return false;
@@ -152,6 +153,7 @@ export function RegionPreviewMixin<TBase extends new (...args: any[]) => BasePre
         };
 
         await previewModeBackgroundDrawer.drawImageToCanvas(imgCanvas, drawCenter.x, drawCenter.y, {
+          capturedAt,
           opacityMerge: overlapRatio > 0,
         });
 
@@ -239,11 +241,12 @@ export function RegionPreviewMixin<TBase extends new (...args: any[]) => BasePre
       y1: number,
       x2: number,
       y2: number,
-      { overlapRatio = 0.05 }: { overlapRatio?: number } = {},
+      { overlapRatio = 0.05, stoppable = false }: { overlapRatio?: number; stoppable?: boolean } = {},
     ): Promise<boolean> => {
       return this.previewRegionFromPoints(x1, y1, x2, y2, {
         getPoints: () => this.getRegionPreviewPoints(x1, y1, x2, y2, { overlapRatio }),
         overlapRatio,
+        stoppable,
       });
     };
   };

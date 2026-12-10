@@ -19,6 +19,7 @@ import type { ILang } from '@core/interfaces/ILang';
 import { hasIpWarning } from '../categories/Connection/ipWarnings';
 import type { SettingUnitInputProps } from '../shared';
 import { useSettingStore } from '../shared';
+import { useApplyGuardStore } from '../shared/hooks/useApplyGuardStore';
 
 import { getCategoryConfigs } from './constants';
 import SettingsSidebar from './desktop/SettingsSidebar';
@@ -68,6 +69,7 @@ const SettingsModal = ({
   // each opening starts from what is saved: nothing staged, the IP list draft read again
   useEffect(() => {
     resetChanges();
+    useApplyGuardStore.getState().reset();
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
 
@@ -102,7 +104,14 @@ const SettingsModal = ({
     });
   };
 
+  // pressing Apply blurs a field being edited; a value corrected by that blur is shown, not saved unseen
+  const handleApplyPointerDown = (): void => useApplyGuardStore.getState().markApplyPressed();
+  const handleApplyPointerCancel = (): void => useApplyGuardStore.getState().reset();
+
   const handleApply = (): void => {
+    // the corrected field is on screen with its note; the next Apply saves
+    if (useApplyGuardStore.getState().consumeApplyClick()) return;
+
     const { failedKeys } = updateToStorage();
     let isAutoSaveFailed = false;
 
@@ -222,7 +231,13 @@ const SettingsModal = ({
         </div>
         <div className={styles['right-buttons']}>
           <Button onClick={handleCancel}>{lang.settings.cancel}</Button>
-          <Button disabled={hasWarnings} onClick={handleApply} type="primary">
+          <Button
+            disabled={hasWarnings}
+            onClick={handleApply}
+            onPointerCancel={handleApplyPointerCancel}
+            onPointerDown={handleApplyPointerDown}
+            type="primary"
+          >
             {lang.settings.done}
           </Button>
         </div>
@@ -239,6 +254,8 @@ const SettingsModal = ({
         footerNotice={footerNotice}
         isAllValid={!hasWarnings}
         onApply={handleApply}
+        onApplyPointerCancel={handleApplyPointerCancel}
+        onApplyPointerDown={handleApplyPointerDown}
         onCancel={handleCancel}
         onContentKeyDown={handleContentKeyDown}
         onRequestClose={handleRequestClose}
@@ -275,11 +292,13 @@ const SettingsModal = ({
 /**
  * @param onClosed called after the dialog is removed, e.g. to return focus to the button that opened it
  * (the dialog is unmounted directly, so antd's own focus return does not run)
+ * @param options.focusId a control to focus once it is scrolled into view; focusing it does not toggle it
  */
 export const showSettingsModal = (
   initialCategory?: SettingCategory,
   scrollToId?: string,
   onClosed?: () => void,
+  { focusId }: { focusId?: string } = {},
 ): void => {
   if (!isIdExist('settings-modal')) {
     addDialogComponent(
@@ -293,13 +312,27 @@ export const showSettingsModal = (
       />,
     );
 
-    if (scrollToId) {
-      // let the modal mount before scrolling the option into view
+    if (scrollToId || focusId) {
+      // let the modal mount before scrolling the option into view; by then the key that opened
+      // Preferences is released, so it cannot reach the focused control
       setTimeout(() => {
-        document.getElementById(scrollToId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (scrollToId) {
+          document.getElementById(scrollToId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
       }, 300);
     }
   }
 };
+
+/**
+ * Opens Cutting & Paths with the Limit Cutting Speed switch focused (not toggled), from the warnings
+ * about that limit
+ */
+export const showVectorSpeedConstraintSetting = (onClosed?: () => void): void =>
+  showSettingsModal(SettingCategory.PATH, 'set-vector-speed-constraint-label', onClosed, {
+    focusId: 'set-vector-speed-constraint',
+  });
 
 export default SettingsModal;

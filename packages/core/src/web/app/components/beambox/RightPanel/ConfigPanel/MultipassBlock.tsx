@@ -1,4 +1,4 @@
-import React, { memo, use, useMemo } from 'react';
+import React, { memo, use, useMemo, useState } from 'react';
 
 import { Button, Popover } from 'antd-mobile';
 import classNames from 'classnames';
@@ -21,6 +21,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import useRangeNotice from './useRangeNotice';
 
 interface Props {
   type?: 'default' | 'modal' | 'panel-item';
@@ -59,13 +60,23 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
   };
 
   const sliderOptions = useMemo(() => (simpleMode ? configOptions.multipassOptions : undefined), [simpleMode]);
+  const [preview, setPreview] = useState<null | number>(null);
+  const rangeNotice = useRangeNotice({
+    field: t.print_multipass,
+    hasMultiValue,
+    max: MAX_VALUE,
+    min: MIN_VALUE,
+    unit: t.times,
+    value,
+  });
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>{t.print_multipass}</span>
       <ConfigValueDisplay
+        ariaDescribedBy={rangeNotice.describedBy}
         ariaLabel={t.print_multipass}
-        hasMultiValue={hasMultiValue}
+        hasMultiValue={preview === null && hasMultiValue}
         inputId="multipass-input"
         max={MAX_VALUE}
         min={MIN_VALUE}
@@ -73,17 +84,21 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
         options={sliderOptions}
         type={type}
         unit={t.times}
-        value={value}
+        value={preview ?? value}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
+        hasMultiValue={hasMultiValue}
         id="multipass"
         max={MAX_VALUE}
         min={MIN_VALUE}
         onChange={handleChange}
+        onPreview={setPreview}
         options={sliderOptions}
         step={1}
         value={value}
       />
+      {rangeNotice.notice}
     </div>
   );
 
@@ -98,7 +113,7 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
             shape="rounded"
             size="mini"
           >
-            {value}
+            {hasMultiValue ? '-' : value}
           </Button>
         }
         id="multipass"

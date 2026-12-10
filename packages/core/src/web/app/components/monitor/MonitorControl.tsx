@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
-import React, { use, useEffect, useRef } from 'react';
+import React, { use, useEffect, useRef, useState } from 'react';
 
 import { CloseCircleFilled, LoadingOutlined, PauseCircleFilled, PlayCircleFilled } from '@ant-design/icons';
-import { Button, Space } from 'antd';
+import { Button, Modal, Space } from 'antd';
 
 import DeviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
+import { useMonitorChildModal } from '@core/app/contexts/monitorChildModal';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import MonitorStatus, { ButtonTypes } from '@core/helpers/monitor-status';
 import useI18n from '@core/helpers/useI18n';
+import type { IReport } from '@core/interfaces/IDevice';
 
 interface Props {
   handleFramingStop: () => Promise<void>;
@@ -21,6 +23,21 @@ interface Props {
   setIsOnPlaying: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
+const pausedStates: ReadonlySet<number> = new Set([
+  DeviceConstants.status.PAUSED,
+  DeviceConstants.status.PAUSED_FROM_STARTING,
+  DeviceConstants.status.PAUSED_FROM_RUNNING,
+]);
+
+/** Paused with no error reported: stopping now cannot be undone, so Stop asks first. Any other state stops at once. */
+const isQuietlyPaused = (report?: IReport): boolean => {
+  if (!report || !pausedStates.has(report.st_id)) return false;
+
+  const { error } = report;
+
+  return !error || (Array.isArray(error) && error.length === 0);
+};
+
 const MonitorControl = ({
   handleFramingStop,
   isFraming,
@@ -30,11 +47,69 @@ const MonitorControl = ({
   setIsFramingTask,
   setIsOnPlaying,
 }: Props): ReactNode => {
-  const { monitor: tMonitor } = useI18n();
+  const { alert: tAlert, monitor: tMonitor } = useI18n();
   const isMobile = useIsMobile();
   const buttonShape = isMobile ? 'round' : 'default';
-  const { mode, onPause, onPlay, onStop, report, totalTaskTime } = use(MonitorContext);
+  const { isConnectionLost, mode, onPause, onPlay, onStop, report, totalTaskTime } = use(MonitorContext);
   const onPlayingTimer = useRef<NodeJS.Timeout | null>(null);
+  const [isStopQuestionOpen, setIsStopQuestionOpen] = useState(false);
+  // the session the question was asked for: a new session means another job, so the question closes
+  const stopQuestionSession = useRef<IReport['session']>(undefined);
+  const hasConfirmedStop = useRef(false);
+  const stopButtonRef = useRef<HTMLButtonElement>(null);
+  const stopCancelRef = useRef<HTMLButtonElement>(null);
+
+  useMonitorChildModal(isStopQuestionOpen);
+
+  const handleStopClick = () => {
+    if (!isQuietlyPaused(report)) {
+      onStop();
+
+      return;
+    }
+
+    stopQuestionSession.current = report.session;
+    hasConfirmedStop.current = false;
+    setIsStopQuestionOpen(true);
+  };
+
+  const handleStopConfirm = () => {
+    if (hasConfirmedStop.current) return;
+
+    hasConfirmedStop.current = true;
+    setIsStopQuestionOpen(false);
+    onStop();
+  };
+
+  useEffect(() => {
+    if (!isStopQuestionOpen) return;
+
+    if (!isQuietlyPaused(report) || report.session !== stopQuestionSession.current || isConnectionLost) {
+      setIsStopQuestionOpen(false);
+    }
+  }, [isConnectionLost, isStopQuestionOpen, report]);
+
+  useEffect(() => {
+    if (!isStopQuestionOpen) return undefined;
+
+    // Cancel starts focused, so Enter right after opening keeps the job paused
+    const timer = setTimeout(() => stopCancelRef.current?.focus());
+
+    return () => clearTimeout(timer);
+  }, [isStopQuestionOpen]);
+
+  const restoreFocusAfterStopQuestion = () => {
+    const stopButton = stopButtonRef.current;
+
+    if (stopButton?.isConnected && !stopButton.disabled) {
+      stopButton.focus();
+
+      return;
+    }
+
+    // never Start or Resume: back to the Job tab
+    document.querySelector<HTMLElement>('.ant-modal [role="tab"][aria-selected="true"]')?.focus();
+  };
 
   const triggerOnPlay = async () => {
     setIsOnPlaying(true);
@@ -98,9 +173,16 @@ const MonitorControl = ({
       case ButtonTypes.STOP:
       case ButtonTypes.DISABLED_STOP:
         return (
-          <Button disabled={!enabled} key={type} onClick={() => onStop()} shape={buttonShape}>
+          <Button
+            danger
+            disabled={!enabled}
+            key={type}
+            onClick={handleStopClick}
+            ref={stopButtonRef}
+            shape={buttonShape}
+          >
             <CloseCircleFilled />
-            {tMonitor.stop}
+            {tMonitor.stop_job}
           </Button>
         );
       default:
@@ -133,7 +215,32 @@ const MonitorControl = ({
   }
 
   if (mode === Mode.WORKING) {
-    return <Space>{MonitorStatus.getControlButtonType(report).map((type) => mapButtonTypeToElement(type))}</Space>;
+    return (
+      <>
+        <Space size={16} wrap>
+          {MonitorStatus.getControlButtonType(report).map((type) => mapButtonTypeToElement(type))}
+        </Space>
+        <Modal
+          afterClose={restoreFocusAfterStopQuestion}
+          centered
+          focusTriggerAfterClose={false}
+          footer={[
+            <Button autoFocus key="cancel" onClick={() => setIsStopQuestionOpen(false)} ref={stopCancelRef}>
+              {tAlert.cancel}
+            </Button>,
+            <Button danger key="stop" onClick={handleStopConfirm}>
+              {tMonitor.stop_job}
+            </Button>,
+          ]}
+          maskClosable={false}
+          onCancel={() => setIsStopQuestionOpen(false)}
+          open={isStopQuestionOpen}
+          title={tMonitor.forceStop}
+        >
+          {tMonitor.stop_paused_consequence}
+        </Modal>
+      </>
+    );
   }
 
   return null;

@@ -65,7 +65,7 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                   class="ant-modal-title"
                   id="test-id"
                 >
-                  Network Testing
+                  Network Test
                 </div>
               </div>
               <div
@@ -116,6 +116,7 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                       >
                         <label
                           class=""
+                          for="_r_0_"
                           title="Target machine IP address:"
                         >
                           Target machine IP address
@@ -132,6 +133,7 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                           >
                             <input
                               class="ant-input css-dev-only-do-not-override-hash ant-input-outlined"
+                              id="_r_0_"
                               type="text"
                               value="192.168.68.163"
                             />
@@ -150,7 +152,7 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                   type="button"
                 >
                   <span>
-                    End
+                    Close
                   </span>
                 </button>
                 <button
@@ -158,7 +160,7 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                   type="button"
                 >
                   <span>
-                    Start
+                    Start Test
                   </span>
                 </button>
               </div>

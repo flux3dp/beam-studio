@@ -16,18 +16,21 @@ jest.mock('@core/app/stores/canvas/canvasStore', () => ({
 jest.mock('./generators.config', () => ({
   getGenerators: () => [
     {
+      descriptionKey: 'box',
       icon: <span data-testid="box-icon">BoxIcon</span>,
       id: 'box',
       onClick: mockOnClick,
       titleKey: 'box_generator',
     },
     {
+      descriptionKey: 'code',
       icon: <span data-testid="code-icon">CodeIcon</span>,
       id: 'code',
       onClick: mockOnClick,
       titleKey: 'code_generator',
     },
     {
+      descriptionKey: 'material_test',
       icon: <span data-testid="material-icon">MaterialIcon</span>,
       id: 'material-test',
       onClick: mockOnClick,
@@ -89,6 +92,19 @@ describe('Generators', () => {
 
     expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
     expect(mockOnClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('describes each generator under its title, wired for assistive technology', () => {
+    const { getByRole, getByText } = render(<Generators />);
+    const box = getByRole('button', { name: 'Box Generator' });
+
+    expect(box).toHaveAccessibleDescription('Set dimensions and joints for a box.');
+    expect(getByRole('button', { name: 'QR & Barcode Generator' })).toHaveAccessibleDescription(
+      'Turn text or numbers into a QR code or barcode.',
+    );
+    expect(getByText('Compare settings in a test grid.')).toBeInTheDocument();
+    expect(box).toHaveAttribute('tabindex', '0');
+    expect(box.querySelector('[aria-hidden="true"]')).toContainElement(box.querySelector('[data-testid="box-icon"]'));
   });
 
   it('should render icons for each generator', () => {

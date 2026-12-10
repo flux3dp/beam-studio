@@ -39,6 +39,7 @@ import { prefetchAiConfig } from '@core/helpers/query';
 import registerImageSymbolEvents from '@core/helpers/symbol-helper/registerImageSymbolEvents';
 import menu from '@core/implementations/menu';
 import storage from '@core/implementations/storage';
+import type { TutorialOutcome } from '@core/interfaces/ITutorial';
 
 class BeamboxInit {
   constructor() {
@@ -159,13 +160,19 @@ class BeamboxInit {
             resolve(false);
           },
           onYes: () => {
-            const tutorialCallback = () => {
+            // finished or skipped, it is not offered again; only finishing gets the completion message
+            // (a skipped interface tour shows its own "Tour skipped" message)
+            const tutorialCallback = (outcome: TutorialOutcome) => {
               AlertConfig.write('skip-interface-tutorial', true);
-              MessageCaller.openMessage({
-                content: t.tutorial_complete,
-                level: MessageLevel.SUCCESS,
-              });
-              resolve(true);
+
+              if (outcome === 'completed') {
+                MessageCaller.openMessage({
+                  content: t.tutorial_complete,
+                  level: MessageLevel.SUCCESS,
+                });
+              }
+
+              resolve(outcome === 'completed');
             };
 
             if (isNewUser) {

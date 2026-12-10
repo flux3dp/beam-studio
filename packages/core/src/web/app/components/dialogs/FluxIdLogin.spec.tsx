@@ -143,4 +143,37 @@ describe('should render correctly', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(showFluxCreditDialog).not.toHaveBeenCalled();
   });
+
+  describe('context line', () => {
+    test('is shown between the title and the benefits line and describes the dialog', () => {
+      const { container, getByText } = render(
+        <div role="dialog">
+          <FluxIdLogin context="Sign in to use AI Upscale." onClose={jest.fn()} silent={false} />
+        </div>,
+      );
+      const contextLine = getByText('Sign in to use AI Upscale.');
+      const benefits = getByText(i18n.lang.flux_id_login.benefits);
+
+      expect(contextLine.previousElementSibling?.tagName).toBe('H2');
+      expect(contextLine.nextElementSibling).toBe(benefits);
+      expect(container.querySelector('[role="dialog"]')).toHaveAttribute(
+        'aria-describedby',
+        `${contextLine.id} ${benefits.id}`,
+      );
+      expect(contextLine).not.toHaveAttribute('tabindex');
+    });
+
+    test('is absent without a context, and the dialog keeps no description', () => {
+      const { container, getByText } = render(
+        <div role="dialog">
+          <FluxIdLogin onClose={jest.fn()} silent={false} />
+        </div>,
+      );
+      const benefits = getByText(i18n.lang.flux_id_login.benefits);
+
+      expect(benefits.previousElementSibling?.tagName).toBe('H2');
+      expect(benefits).not.toHaveAttribute('id');
+      expect(container.querySelector('[role="dialog"]')).not.toHaveAttribute('aria-describedby');
+    });
+  });
 });

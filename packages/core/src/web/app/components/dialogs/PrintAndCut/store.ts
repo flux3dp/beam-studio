@@ -42,7 +42,7 @@ interface AlignState {
   cameraImageUrl: null | string;
   /** For Canvas Zoom upon mark detection */
   detectedMarkCenters: null | Point[];
-  /** Whether the align step's capture + align flow is running; blocks navigation */
+  /** Whether a step's long action (PDF export, capture + align flow) is running; blocks navigation */
   isProcessing: boolean;
 }
 
@@ -112,6 +112,12 @@ interface CanvasState extends SheetSetupState {
   isPrintingContentsChanged: boolean;
   /** True when the dialog was opened on the resume screen from a saved config */
   isResume: boolean;
+  /**
+   * Whether the PDF of the current sheet has been exported (or handed to the
+   * browser download) in this run; any change to what the PDF shows clears it.
+   * Only shifts the export step's button emphasis — Next never depends on it
+   */
+  pdfExported: boolean;
   /** Bounding box of the collected printing contents (the artwork), in canvas units (px) */
   printingContentsBBox: BBox | null;
   /**
@@ -150,6 +156,7 @@ const initialState: State = {
   offsetDistance: 2,
   orientation: 'portrait',
   paperKey: 'fit',
+  pdfExported: false,
   printingContentsBBox: null,
   printingContentsElementIds: null,
   printingContentsElements: null,
@@ -228,10 +235,12 @@ export const usePrintAndCutStore = create(
     // path, which arrives through setContourPathD; until then the old path is stale
     // (contourPathOffset no longer matches) and setup cannot be left
     setOffsetDistance: (offsetDistance: number): void => set({ offsetDistance }),
-    setOrientation: (orientation: 'landscape' | 'portrait'): void => set({ orientation }),
-    setPaperKey: (paperKey: PaperSelection): void => set({ paperKey }),
+    setOrientation: (orientation: 'landscape' | 'portrait'): void =>
+      set((state) => withPdfInvalidation(state, { orientation })),
+    setPaperKey: (paperKey: PaperSelection): void => set((state) => withPdfInvalidation(state, { paperKey })),
+    setPdfExported: (pdfExported: boolean): void => set({ pdfExported }),
     setStep: (step: 'resume' | PrintAndCutStep): void => set({ step }),
-    setWhiteMarkBase: (whiteMarkBase: boolean): void => set({ whiteMarkBase }),
+    setWhiteMarkBase: (whiteMarkBase: boolean): void => set((state) => withPdfInvalidation(state, { whiteMarkBase })),
   })),
 );
 
@@ -248,6 +257,18 @@ export const isContourCurrent = (
   (state.contourPathD !== null && state.contourPathOffset === state.offsetDistance);
 
 /**
+ * The patch, clearing pdfExported when it changes anything the exported PDF
+ * shows. A patch that writes the values already there keeps it: setup
+ * re-traces the same path on every entry, and going Back and Next over an
+ * unchanged sheet must not ask for the export again.
+ */
+const withPdfInvalidation = (state: State, patch: Partial<CanvasState>): Partial<CanvasState> => ({
+  ...patch,
+  pdfExported:
+    state.pdfExported && Object.entries(patch).every(([key, value]) => state[key as keyof CanvasState] === value),
+});
+
+/**
  * The patch plus the full box and marks recomputed from the patched state:
  * every change to what gets cut (source, layer, traced path) or how it is
  * arranged (grid) moves the sheet layout, and the marks always follow it. The
@@ -257,5 +278,9 @@ const withFullBBox = (state: State, patch: Partial<CanvasState>): Partial<Canvas
   const fullBBox = computeFullBBox({ ...state, ...patch });
   const marks = computeMarks({ ...state, ...patch, fullBBox });
 
-  return { ...patch, fullBBox, markPositions: marks.length > 0 ? marks : state.markPositions };
+  return {
+    ...withPdfInvalidation(state, patch),
+    fullBBox,
+    markPositions: marks.length > 0 ? marks : state.markPositions,
+  };
 };

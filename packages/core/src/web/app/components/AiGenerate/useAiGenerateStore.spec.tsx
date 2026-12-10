@@ -2,7 +2,7 @@ import { getAiImageHistory } from '@core/helpers/api/ai-image';
 import type { Style } from '@core/helpers/api/ai-image-config';
 import { LASER_FRIENDLY_VALUE } from './constants';
 import type { ImageInput } from './types';
-import { useAiGenerateStore } from './useAiGenerateStore';
+import { isFormDirty, useAiGenerateStore } from './useAiGenerateStore';
 
 jest.mock('@core/helpers/api/ai-image', () => ({ getAiImageHistory: jest.fn() }));
 
@@ -59,6 +59,32 @@ describe('useAiGenerateStore', () => {
 
       expect(state.maxImages).toBe(1);
       expect(state.styleId).toBe('customize');
+    });
+  });
+
+  describe('isFormDirty', () => {
+    const fresh = (styleId = 'line-art') => ({ ...useAiGenerateStore.getState(), styleId });
+
+    it('is false for a fresh form with the auto-selected default style', () => {
+      expect(isFormDirty(fresh(), 'line-art')).toBe(false);
+    });
+
+    it.each([
+      ['maxImages', { maxImages: 2 }],
+      ['isLaserFriendly', { isLaserFriendly: false }],
+      ['a prompt', { inputFields: { description: 'cat' } }],
+      ['a reference image', { imageInputs: [{ id: '1', type: 'url', url: 'a' }] }],
+      ['another style', { styleId: 'customize' }],
+      ['the ratio', { dimensions: { aspectRatio: '4:3', size: '1K' } }],
+      ['the size', { dimensions: { aspectRatio: '1:1', size: '2K' } }],
+      ['results', { generatedImages: ['a'] }],
+      ['an error', { errorMessage: 'failed' }],
+    ])('is true after changing only %s', (_, change) => {
+      expect(isFormDirty({ ...fresh(), ...(change as any) }, 'line-art')).toBe(true);
+    });
+
+    it('ignores empty input values', () => {
+      expect(isFormDirty({ ...fresh(), inputFields: { description: '' } }, 'line-art')).toBe(false);
     });
   });
 

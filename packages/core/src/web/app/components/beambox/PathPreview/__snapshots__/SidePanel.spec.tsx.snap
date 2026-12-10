@@ -1,5 +1,56 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`side panel test path legend renders after the buttons once loaded, as a list named by its heading 1`] = `
+<div
+  class="legend"
+>
+  <div
+    class="legend-title"
+    id="path-preview-legend-title"
+  >
+    Path legend
+  </div>
+  <ul
+    aria-labelledby="path-preview-legend-title"
+    class="legend-list"
+  >
+    <li
+      class="legend-entry"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch laser"
+      />
+      <span>
+        Laser on (cut or engrave)
+      </span>
+    </li>
+    <li
+      class="legend-entry"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch travel"
+      />
+      <span>
+        Travel (laser off)
+      </span>
+    </li>
+    <li
+      class="legend-entry"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch head"
+      />
+      <span>
+        Head position in preview
+      </span>
+    </li>
+  </ul>
+</div>
+`;
+
 exports[`side panel test should hide start here for Promark 1`] = `
 <div>
   <div
@@ -25,7 +76,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          100 x 100 mm
+          100 x 100 mm
         </div>
       </div>
       <div
@@ -39,7 +90,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          60 s
+          60 s
         </div>
       </div>
       <div
@@ -53,7 +104,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          30 s
+          30 s
         </div>
       </div>
       <div
@@ -67,7 +118,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          10 s
+          10 s
         </div>
       </div>
       <div
@@ -81,7 +132,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          50 mm
+          50 mm
         </div>
       </div>
       <div
@@ -95,7 +146,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          30 mm
+          30 mm
         </div>
       </div>
       <div
@@ -109,7 +160,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          50, 50 mm
+          50, 50 mm
         </div>
       </div>
     </div>
@@ -159,7 +210,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          100 x 100 mm
+          100 x 100 mm
         </div>
       </div>
       <div
@@ -173,7 +224,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          60 s
+          60 s
         </div>
       </div>
       <div
@@ -187,7 +238,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          30 s
+          30 s
         </div>
       </div>
       <div
@@ -201,7 +252,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          10 s
+          10 s
         </div>
       </div>
       <div
@@ -215,7 +266,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          50 mm
+          50 mm
         </div>
       </div>
       <div
@@ -229,7 +280,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          30 mm
+          30 mm
         </div>
       </div>
       <div
@@ -243,7 +294,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          50, 50 mm
+          50, 50 mm
         </div>
       </div>
     </div>
@@ -255,15 +306,26 @@ exports[`side panel test should render correctly when disabled 1`] = `
     <div
       class="buttons"
     >
-      <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-solid btn"
-        disabled=""
-        type="button"
+      <div
+        class="send"
       >
-        <span>
-          Start Here
-        </span>
-      </button>
+        <button
+          aria-describedby="path-preview-send-hint"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn send-btn"
+          disabled=""
+          type="button"
+        >
+          <span>
+            Send to Machine…
+          </span>
+        </button>
+        <div
+          class="hint"
+          id="path-preview-send-hint"
+        >
+          Pause to choose a start point.
+        </div>
+      </div>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn"
         type="button"
@@ -302,7 +364,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          100 x 100 mm
+          100 x 100 mm
         </div>
       </div>
       <div
@@ -316,7 +378,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          60 s
+          60 s
         </div>
       </div>
       <div
@@ -330,7 +392,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          30 s
+          30 s
         </div>
       </div>
       <div
@@ -344,7 +406,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          10 s
+          10 s
         </div>
       </div>
       <div
@@ -358,7 +420,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          50 mm
+          50 mm
         </div>
       </div>
       <div
@@ -372,7 +434,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          30 mm
+          30 mm
         </div>
       </div>
       <div
@@ -386,7 +448,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          50, 50 mm
+          50, 50 mm
         </div>
       </div>
     </div>
@@ -398,14 +460,25 @@ exports[`side panel test should render correctly when enabled 1`] = `
     <div
       class="buttons"
     >
-      <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-solid btn"
-        type="button"
+      <div
+        class="send"
       >
-        <span>
-          Start Here
-        </span>
-      </button>
+        <button
+          aria-describedby="path-preview-send-hint"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn send-btn"
+          type="button"
+        >
+          <span>
+            Send to Machine…
+          </span>
+        </button>
+        <div
+          class="hint"
+          id="path-preview-send-hint"
+        >
+          The whole job will open in the machine dashboard.
+        </div>
+      </div>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn"
         type="button"

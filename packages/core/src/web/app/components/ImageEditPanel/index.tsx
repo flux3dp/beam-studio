@@ -7,6 +7,7 @@ import { match } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
+import { redoShortcut } from '@core/app/constants/menuItems';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import useKonvaCanvas from '@core/helpers/hooks/konva/useKonvaCanvas';
 import { useKeyDown } from '@core/helpers/hooks/useKeyDown';
@@ -310,7 +311,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     const subscribedShortcuts = [
       shortcuts.on(['Escape'], handleClose, { isBlocking: true }),
       shortcuts.on(['Fnkey+z'], undo, { isBlocking: true }),
-      shortcuts.on(['Shift+Fnkey+z'], redo, { isBlocking: true }),
+      shortcuts.on(redoShortcut, redo, { isBlocking: true }),
       shortcuts.on(['Fnkey-+', 'Fnkey-='], () => handleZoomByScale(1.2), { isBlocking: true, splitKey: '-' }),
       shortcuts.on(['Fnkey+-'], () => handleZoomByScale(0.8), { isBlocking: true }),
     ];

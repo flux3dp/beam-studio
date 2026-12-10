@@ -4,6 +4,12 @@ import { shallow } from 'zustand/shallow';
 
 import { PreviewMode } from '@core/app/constants/cameraConstants';
 
+/**
+ * when the photos on the canvas background were taken (ms epoch): a single photo has first === last;
+ * 'unknown' when imagery of unknown time is present; undefined when there is no photo
+ */
+export type PreviewPhotoTime = 'unknown' | { first: number; last: number };
+
 type CameraPreviewState = {
   backgroundUrl: string;
   bgOpacity: number;
@@ -16,6 +22,7 @@ type CameraPreviewState = {
   /** physical camera used by the current preview mode; undefined for single-camera managers */
   previewCameraIndex?: number;
   previewMode: PreviewMode;
+  previewPhotoTime?: PreviewPhotoTime;
   supportedPreviewModes: PreviewMode[];
 };
 

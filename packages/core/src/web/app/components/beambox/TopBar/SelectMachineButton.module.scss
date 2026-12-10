@@ -13,6 +13,14 @@
     gap: 4px;
   }
 
+  // icon and status dot; on narrow windows the dot becomes a badge on the icon's top-right corner
+  .icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   .text {
     font-size: 12px;
     font-style: normal;
@@ -71,6 +79,69 @@
       position: absolute;
       top: 3px;
       right: 0;
+    }
+  }
+
+  // Web windows 601-799 px wide: the file name needs the room, so the machine name gives way to the icon,
+  // the status dot as a badge, and the job percentage
+  @media screen and (min-width: 601px) and (max-width: 799px) {
+    @include coreMixins.is-web {
+      .text {
+        display: none;
+      }
+
+      .dot {
+        position: absolute;
+        top: 3px;
+        right: 0;
+      }
+    }
+  }
+}
+
+// The machine menu (rendered in document.body): a summary of the machine above Dashboard / Machine Info / Select
+.machine-menu {
+  max-width: calc(100vw - 16px);
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow:
+    0 6px 16px 0 rgba(0, 0, 0, 0.08),
+    0 3px 6px -4px rgba(0, 0, 0, 0.12),
+    0 9px 28px 8px rgba(0, 0, 0, 0.05);
+
+  .summary {
+    padding: 8px 12px;
+    border-bottom: 1px solid variables.$panelBorderColor;
+    overflow-wrap: anywhere;
+  }
+
+  .summary-name {
+    color: variables.$primary-gray;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .summary-status {
+    color: variables.$tertiary-gray;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  :global(.ant-dropdown-menu) {
+    box-shadow: none;
+  }
+
+  :global(.ant-dropdown-menu-title-content) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @include coreMixins.is-mobile {
+    :global(.ant-dropdown-menu-item) {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
     }
   }
 }

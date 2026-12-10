@@ -1,6 +1,8 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
+
+import { getCurrentUser } from '@core/helpers/api/flux-id';
 
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 import { ContentType, MainTypes } from '@core/app/constants/element-panel-constants';
@@ -51,6 +53,79 @@ describe('test MainContent', () => {
 
     fireEvent.click(loginButton!);
     expect(mockShowLoginDialog).toHaveBeenCalledTimes(1);
+    expect(mockShowLoginDialog).toHaveBeenCalledWith(expect.any(Function), false, {
+      context: 'Sign in to get 10,000+ free icons',
+    });
+  });
+
+  describe('focus after signing in from the banner', () => {
+    const renderWithHeader = (hasLogin: boolean, contentType: ContentType) => (
+      <>
+        <input id="element-panel-search-input" />
+        <input id="element-panel-category-select" />
+        <ElementPanelContext value={{ contents: [], contentType, hasLogin, historyIcons: [] } as any}>
+          <MainContent types={[]} />
+        </ElementPanelContext>
+      </>
+    );
+
+    afterEach(() => {
+      (getCurrentUser as jest.Mock).mockReturnValue(null);
+    });
+
+    test.each([
+      [ContentType.MainType, 'element-panel-category-select'],
+      [ContentType.Search, 'element-panel-search-input'],
+    ])('in %s mode, moves to the header control once the banner is gone', (contentType, targetId) => {
+      const { container, rerender } = render(renderWithHeader(false, contentType));
+      const banner = container.querySelector('.login') as HTMLElement;
+
+      banner.focus();
+      fireEvent.click(banner);
+      (getCurrentUser as jest.Mock).mockReturnValue({ email: 'a@b.c' });
+      rerender(renderWithHeader(true, contentType));
+
+      expect(container.querySelector('.login')).toBeNull();
+      expect(document.activeElement?.id).toBe(targetId);
+    });
+
+    test('after the dialog closes, if the banner was removed while it was open', () => {
+      jest.useFakeTimers();
+
+      const { container, rerender } = render(renderWithHeader(false, ContentType.MainType));
+      const other = document.createElement('button');
+
+      document.body.appendChild(other);
+      fireEvent.click(container.querySelector('.login') as HTMLElement);
+      // focus is inside the sign-in dialog while the user signs in
+      other.focus();
+      (getCurrentUser as jest.Mock).mockReturnValue({ email: 'a@b.c' });
+      rerender(renderWithHeader(true, ContentType.MainType));
+      expect(document.activeElement).toBe(other);
+
+      // the dialog closes and cannot hand focus back to the removed banner
+      other.remove();
+      act(() => {
+        mockShowLoginDialog.mock.calls.at(-1)[0]();
+        jest.runAllTimers();
+      });
+      expect(document.activeElement?.id).toBe('element-panel-category-select');
+      jest.useRealTimers();
+    });
+
+    test('cancelling leaves focus alone', () => {
+      const { container, rerender } = render(renderWithHeader(false, ContentType.MainType));
+      const banner = container.querySelector('.login') as HTMLElement;
+
+      fireEvent.click(banner);
+      mockShowLoginDialog.mock.calls.at(-1)[0]();
+      banner.focus();
+      // signing in later from somewhere else does not move focus into the panel
+      (getCurrentUser as jest.Mock).mockReturnValue({ email: 'a@b.c' });
+      (document.activeElement as HTMLElement).blur();
+      rerender(renderWithHeader(true, ContentType.MainType));
+      expect(document.activeElement).toBe(document.body);
+    });
   });
 
   it('should render history correctly', () => {
@@ -146,6 +221,29 @@ describe('test MainContent', () => {
     expect(renderEmpty(true).container.querySelector('.empty')).toHaveTextContent(
       'No results for "robot". Try a different keyword.',
     );
+  });
+
+  it('should explain inline why a search found nothing', () => {
+    const renderNotice = (content: object) =>
+      render(
+        <ElementPanelContext
+          value={{ contents: [content], contentType: ContentType.Search, hasLogin: true, historyIcons: [] } as any}
+        >
+          <MainContent types={[]} />
+        </ElementPanelContext>,
+      );
+
+    const invalid = renderNotice({ notice: { type: 'invalid_characters' }, term: '花' });
+
+    expect(invalid.getByRole('status')).toHaveTextContent(
+      'No category matches “花”. Try a full category name or an English keyword such as flower.',
+    );
+    expect(invalid.container.querySelector('ul')).toHaveAttribute('id', 'element-panel-search-hints');
+    invalid.unmount();
+
+    expect(
+      renderNotice({ notice: { label: 'Heart', type: 'category_empty' }, term: 'Heart' }).getByRole('status'),
+    ).toHaveTextContent('No built-in icons in “Heart”. Try an English keyword.');
   });
 
   it('should render search hint correctly when no result', () => {

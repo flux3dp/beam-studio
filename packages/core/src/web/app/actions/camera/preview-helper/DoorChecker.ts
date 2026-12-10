@@ -2,9 +2,19 @@ import alertCaller from '@core/app/actions/alert-caller';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 
+interface DoorCheckerOptions {
+  /** message of the door-open error; defaults to message.camera.door_opened_text */
+  openErrorMessage?: string;
+}
+
 class DoorChecker {
   public keepClosed = false;
   private timer: NodeJS.Timeout | null = null;
+  private openErrorMessage?: string;
+
+  constructor({ openErrorMessage }: DoorCheckerOptions = {}) {
+    this.openErrorMessage = openErrorMessage;
+  }
 
   checkDoorClosed = async (showError = false): Promise<boolean> => {
     let isDoorClosed: boolean;
@@ -26,7 +36,7 @@ class DoorChecker {
       if (showError) {
         alertCaller.popUpError({
           caption: i18n.lang.message.camera.door_opened,
-          message: i18n.lang.message.camera.door_opened_text,
+          message: this.openErrorMessage ?? i18n.lang.message.camera.door_opened_text,
         });
       }
     }

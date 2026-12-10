@@ -71,6 +71,9 @@ exports[`test InkBlock should render correctly 1`] = `
       type="range"
       value="7"
     />
+    <div
+      aria-live="polite"
+    />
   </div>
 </div>
 `;

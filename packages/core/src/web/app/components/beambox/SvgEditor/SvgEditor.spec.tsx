@@ -33,6 +33,7 @@ jest.mock('@core/app/components/dialogs/ElementPanel/ElementPanel', () => () => 
 jest.mock('./Banner', () => () => <div>MockBanner</div>);
 jest.mock('./DpiInfo', () => () => <div>MockDpiInfo</div>);
 jest.mock('./ElementTitle', () => () => <div>MockElementTitle</div>);
+jest.mock('./EmptyCanvasHint', () => () => <div>MockEmptyCanvasHint</div>);
 jest.mock('./FileDropOverlay', () => () => <div>MockFileDropOverlay</div>);
 jest.mock('./PreviewFloatingBar', () => () => <div>MockPreviewFloatingBar</div>);
 jest.mock('./Ruler', () => () => <div>MockRuler</div>);

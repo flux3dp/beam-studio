@@ -24,6 +24,14 @@ export const RASTER_T = 6;
  */
 export const PRINTER_CHANNEL_T = 7;
 
+/**
+ * Draw-array `t` value for laser-off travel inside a raster block (gaps and tails of a sweep and
+ * the moves from one sweep to the next), drawn fainter than other travel. It is written into the
+ * GcodePreview draw array only (see `rasterTravelSegments`); parsed records keep their own `t`,
+ * which start-here slicing reads.
+ */
+export const RASTER_TRAVEL_T = 12;
+
 // bm2 4C physical nozzle-column x offsets in pixels at the task's fixed dot pitch
 // (fluxclient DEFAULT_COLOR_OFFSETS), indexed C, M, Y, K. Payload channels are
 // aligned with each other (verified by cross-correlation on a real export), so the
@@ -263,6 +271,13 @@ export interface ParsedFcode {
    * start-here slicing re-emits them after restoring the y/axis position.
    */
   pauseEvents: Array<[number, number]>;
+  /**
+   * Ascending segment indices (segment i runs from record i to record i + 1) of laser-off travel
+   * inside a raster block: the gaps and tail of each sweep and the moves between consecutive
+   * sweeps. The approach before a block's first sweep and the departure after its last are not
+   * included. Drawing only: it never changes records, time or distance.
+   */
+  rasterTravelSegments: number[];
   /** Per record: byte offset of the END of the command that produced it (for start-here slicing) */
   recordOffsets: number[];
   /**
@@ -284,6 +299,11 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
   const accelEvents: Array<[number, [number, number]]> = [];
   const sCurveEvents: Array<[number, number, [number, number] | null]> = [];
   const pauseEvents: Array<[number, number]> = [];
+  const rasterTravelSegments: number[] = [];
+  // Record index where the previous raster sweep of the current block ended; null outside a
+  // block, before its first sweep, and after any laser-on record between sweeps.
+  let lastSweepEnd: null | number = null;
+  let inSweep = false;
   let pendingBlock: null | { bodyStart: number; recordCount: number } = null;
   const reader = new Reader(buffer);
 
@@ -314,6 +334,13 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
     parsedGcode.push(s);
     parsedGcode.push(t);
     recordOffsets.push(reader.pos);
+
+    if (g !== 0 && !inSweep) lastSweepEnd = null;
+  };
+
+  // Marks the segment arriving at the record just pushed as raster-internal travel.
+  const markRasterTravel = () => {
+    rasterTravelSegments.push(recordOffsets.length - 2);
   };
 
   const emitRasterSweep = (targetX: number) => {
@@ -321,11 +348,22 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
     const x1 = state.x;
     const pixelWidth = (targetX - x1) / pixelCount;
     const runs = decodePixelRuns(pixels.length > pixelCount ? pixels.slice(0, pixelCount) : pixels);
+    const sweepStart = recordOffsets.length - 1;
+
+    // moves since the previous sweep of this block (next line positioning) are raster travel
+    if (lastSweepEnd !== null) {
+      for (let i = lastSweepEnd; i < sweepStart; i += 1) rasterTravelSegments.push(i);
+    }
+
+    inSweep = true;
 
     // The preview shades segment i by record i's `t` and record i+1's `s`, so tag both ends of each run.
     for (const [start, end, power] of runs) {
       state.x = x1 + start * pixelWidth;
       push(0, state.pwm, RASTER_T);
+
+      if (recordOffsets.length > 1) markRasterTravel();
+
       state.x = x1 + end * pixelWidth;
       push(1, power, RASTER_T);
     }
@@ -333,8 +371,12 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
     if (state.x !== targetX) {
       state.x = targetX;
       push(0);
+
+      if (recordOffsets.length > 1) markRasterTravel();
     }
 
+    inSweep = false;
+    lastSweepEnd = recordOffsets.length - 1;
     raster!.armed = false;
     raster!.pixels = [];
   };
@@ -512,6 +554,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
         const modeChar = reader.u8();
 
         raster = { armed: false, pixelCount: 0, pixels: [], pwmMode: PWM_MODE_CHARS.has(modeChar) };
+        lastSweepEnd = null;
         gradientEvents.push([recordOffsets.length, modeChar]);
         break;
       }
@@ -544,6 +587,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
         break;
       case 6:
         raster = null;
+        lastSweepEnd = null;
         gradientEvents.push([recordOffsets.length, null]);
         break;
       default:
@@ -798,6 +842,7 @@ export const parseFcode = (buffer: ArrayBuffer): ParsedFcode => {
     moduleEvents,
     parsedGcode,
     pauseEvents,
+    rasterTravelSegments,
     recordOffsets,
     sCurveEvents,
   };

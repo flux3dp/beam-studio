@@ -40,6 +40,7 @@ function Path({ unitInputProps }: Props): React.JSX.Element {
           {...unitInputProps}
           aria-describedby={getSettingDescriptionId('set-loop-compensation')}
           aria-labelledby={getSettingLabelId('set-loop-compensation')}
+          fieldLabel={lang.settings.loop_compensation}
           id="loop-input"
           max={20}
           min={0}

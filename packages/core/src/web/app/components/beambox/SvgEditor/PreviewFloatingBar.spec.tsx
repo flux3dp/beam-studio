@@ -1,62 +1,211 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+
+import { PreviewMode } from '@core/app/constants/cameraConstants';
+import { CanvasMode } from '@core/app/constants/canvasMode';
+import { setCameraPreviewState } from '@core/app/stores/cameraPreview';
+import { useDocumentStore } from '@core/app/stores/documentStore';
+
+import { LONG_PRESS_MS, PreviewFloatingBar } from './PreviewFloatingBar';
+
+const mockSwitchPreviewMode = jest.fn();
+const mockToggleFullWorkareaLiveMode = jest.fn();
+const mockResetFishEyeObjectHeight = jest.fn();
+
+jest.mock('@core/app/actions/beambox/preview-mode-controller', () => ({
+  resetFishEyeObjectHeight: () => mockResetFishEyeObjectHeight(),
+  switchPreviewMode: (...args: any[]) => mockSwitchPreviewMode(...args),
+  toggleFullWorkareaLiveMode: () => mockToggleFullWorkareaLiveMode(),
+}));
+
+const mockResetCoordinates = jest.fn();
+const mockClear = jest.fn();
+
+jest.mock('@core/app/actions/beambox/preview-mode-background-drawer', () => ({
+  clear: () => mockClear(),
+  resetCoordinates: () => mockResetCoordinates(),
+}));
 
 const mockEndPreviewMode = jest.fn();
+const mockHandlePreviewClick = jest.fn();
 
 jest.mock('@core/helpers/device/camera/previewMode', () => ({
-  endPreviewMode: (...args: any[]) => mockEndPreviewMode(...args),
-  handlePreviewClick: jest.fn(),
+  endPreviewMode: () => mockEndPreviewMode(),
+  handlePreviewClick: () => mockHandlePreviewClick(),
 }));
 
-jest.mock('@core/app/actions/beambox/constant', () => ({ adorModels: new Set(['ado1']) }));
-jest.mock('@core/app/actions/beambox/preview-mode-background-drawer', () => ({ clear: jest.fn() }));
-jest.mock('@core/app/actions/beambox/preview-mode-controller', () => ({ switchPreviewMode: jest.fn() }));
-jest.mock('@core/app/stores/beambox-store', () => ({ emitShowCropper: jest.fn() }));
-jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
-jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fbm1');
+const mockEmitShowCropper = jest.fn();
+
+jest.mock('@core/app/stores/beambox-store', () => ({
+  emitShowCropper: () => mockEmitShowCropper(),
+}));
+
+const mockClearSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({
+  clearSelection: () => mockClearSelection(),
+}));
+
 jest.mock('@core/helpers/locale-helper', () => ({ isNorthAmerica: false }));
 
-const mockCameraPreviewState = jest.fn();
-
-jest.mock('@core/app/stores/cameraPreview', () => ({
-  setCameraPreviewState: jest.fn(),
-  useCameraPreviewStore: () => mockCameraPreviewState(),
-}));
-
-const mockCanvasState = { mode: 1, mouseMode: 'select' };
+const mockCanvasState = { mode: CanvasMode.Draw, mouseMode: 'select' };
 
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
-  useCanvasStore: (selector: (state: any) => any) => selector(mockCanvasState),
+  useCanvasStore: (selector: (state: typeof mockCanvasState) => unknown) => selector(mockCanvasState),
 }));
 
-import { CanvasMode } from '@core/app/constants/canvasMode';
+const renderBar = () => render(<PreviewFloatingBar />);
 
-import { PreviewFloatingBar } from './PreviewFloatingBar';
+// jsdom has no PointerEvent, so fireEvent.pointer* would drop pointerType and clientX/Y
+class MockPointerEvent extends MouseEvent {
+  pointerType: string;
+
+  constructor(type: string, init: MouseEventInit & { pointerType?: string } = {}) {
+    super(type, init);
+    this.pointerType = init.pointerType ?? '';
+  }
+}
 
 describe('test PreviewFloatingBar', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCanvasState.mode = CanvasMode.Draw;
-    mockCanvasState.mouseMode = 'select';
-    mockCameraPreviewState.mockReturnValue({
-      isClean: true,
+    mockCanvasState.mouseMode = 'preview';
+    useDocumentStore.setState({ workarea: 'fbm2' });
+    setCameraPreviewState({
+      isClean: false,
       isDrawing: false,
       isLiveMode: false,
       isPreviewMode: true,
       isStarting: false,
-      pendingPreviewMode: null,
-      previewMode: null,
-      supportedPreviewModes: [],
+      pendingPreviewMode: undefined,
+      previewMode: PreviewMode.REGION,
+      supportedPreviewModes: [PreviewMode.REGION, PreviewMode.FULL_AREA],
     });
   });
 
-  test('End Preview is a named button that keeps its id and ends the preview', () => {
-    const { getByRole } = render(<PreviewFloatingBar />);
-    const button = getByRole('button', { name: 'End Preview' });
+  it('should render nothing outside preview', () => {
+    mockCanvasState.mouseMode = 'select';
+    setCameraPreviewState({ isPreviewMode: false });
 
-    expect(button).toHaveAttribute('id', 'end-preview-mode');
-    fireEvent.click(button);
+    const { container } = renderBar();
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('should name camera buttons by what they do on beamo II', () => {
+    const { container } = renderBar();
+
+    const wholeArea = screen.getByRole('button', { name: 'Capture Whole Work Area' });
+    const region = screen.getByRole('button', { name: 'Select Preview Area' });
+
+    expect(wholeArea.id).toBe('wide-angle-camera');
+    expect(wholeArea).not.toHaveAttribute('aria-pressed');
+    expect(region.id).toBe('laser-head-camera');
+    expect(region).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Select Area for Precise Preview' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'End Preview' }).id).toBe('end-preview-mode');
+    expect(container).toMatchSnapshot();
+  });
+
+  it('should name the laser-head camera button as a whole-area capture on Ador', () => {
+    useDocumentStore.setState({ workarea: 'ado1' });
+    setCameraPreviewState({ previewMode: PreviewMode.FULL_AREA, supportedPreviewModes: [PreviewMode.FULL_AREA] });
+    renderBar();
+
+    const button = screen.getByRole('button', { name: 'Capture Whole Work Area' });
+
+    expect(button.id).toBe('laser-head-camera');
+    expect(button).not.toHaveAttribute('aria-pressed');
+    expect(screen.getByRole('button', { name: 'Live Feed' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('should show the precise button only when supported and mark the armed tool pressed', () => {
+    setCameraPreviewState({
+      previewMode: PreviewMode.PRECISE_REGION,
+      supportedPreviewModes: [PreviewMode.REGION, PreviewMode.PRECISE_REGION],
+    });
+    renderBar();
+
+    expect(screen.getByRole('button', { name: 'Select Area for Precise Preview' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Select Preview Area' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('should set the disabled attribute on unavailable buttons', () => {
+    setCameraPreviewState({ isDrawing: true });
+    renderBar();
+
+    expect(screen.getByRole('button', { name: 'Capture Whole Work Area' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Select Preview Area' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'End Preview' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select Preview Area' }));
+    expect(mockHandlePreviewClick).not.toHaveBeenCalled();
+  });
+
+  it('should keep the click behaviour of each button', async () => {
+    renderBar();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Capture Whole Work Area' }));
+    });
+    expect(mockSwitchPreviewMode).toHaveBeenCalledWith(PreviewMode.FULL_AREA);
+    expect(mockHandlePreviewClick).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Preview' }));
+    expect(mockResetCoordinates).toHaveBeenCalledTimes(1);
+    expect(mockClear).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Preview' }));
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
+  });
+
+  describe('touch long-press', () => {
+    const originalPointerEvent = window.PointerEvent;
+
+    beforeAll(() => {
+      window.PointerEvent = MockPointerEvent as unknown as typeof PointerEvent;
+    });
+    afterAll(() => {
+      window.PointerEvent = originalPointerEvent;
+    });
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('should open the tooltip and swallow the click after a long-press', () => {
+      renderBar();
+
+      const button = screen.getByRole('button', { name: 'End Preview' });
+
+      fireEvent.pointerDown(button, { clientX: 10, clientY: 10, pointerType: 'touch' });
+      act(() => jest.advanceTimersByTime(LONG_PRESS_MS));
+      expect(screen.getByRole('tooltip')).toHaveTextContent('End Preview');
+      fireEvent.pointerUp(button, { pointerType: 'touch' });
+      fireEvent.click(button);
+      expect(mockEndPreviewMode).not.toHaveBeenCalled();
+
+      // the next ordinary tap works again
+      fireEvent.pointerDown(button, { pointerType: 'touch' });
+      fireEvent.pointerUp(button, { pointerType: 'touch' });
+      fireEvent.click(button);
+      expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
+    });
+
+    it('should cancel the long-press when the finger moves', () => {
+      renderBar();
+
+      const button = screen.getByRole('button', { name: 'End Preview' });
+
+      fireEvent.pointerDown(button, { clientX: 10, clientY: 10, pointerType: 'touch' });
+      fireEvent.pointerMove(button, { clientX: 30, clientY: 10, pointerType: 'touch' });
+      act(() => jest.advanceTimersByTime(LONG_PRESS_MS));
+      fireEvent.pointerUp(button, { pointerType: 'touch' });
+      fireEvent.click(button);
+      expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
+    });
   });
 });

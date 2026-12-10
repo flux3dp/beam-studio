@@ -3,7 +3,7 @@ import React, { memo, use } from 'react';
 
 import { CapsuleTabs } from 'antd-mobile';
 
-import { ContentType, type MainType } from '@core/app/constants/element-panel-constants';
+import { CATEGORY_SELECT_ID, ContentType, type MainType } from '@core/app/constants/element-panel-constants';
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import Select from '@core/app/widgets/AntdSelect';
@@ -29,6 +29,7 @@ const MainTypeSelector = (): ReactNode => {
   ) : contentType !== ContentType.MainType ? null : (
     <Select
       className={styles.select}
+      id={CATEGORY_SELECT_ID}
       onChange={setActiveMainType}
       options={allTypes.map((key) => ({ label: lang[key], value: key }))}
       popupMatchSelectWidth={false}

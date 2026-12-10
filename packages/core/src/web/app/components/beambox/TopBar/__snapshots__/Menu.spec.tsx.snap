@@ -538,7 +538,7 @@ exports[`should render correctly open the browser and reach the correct page 3`]
             role="menuitem"
             tabindex="-1"
           >
-            Show Start Tutorial
+            Getting Started Tutorial
           </li>
           <li
             aria-disabled="true"
@@ -546,7 +546,7 @@ exports[`should render correctly open the browser and reach the correct page 3`]
             role="menuitem"
             tabindex="-1"
           >
-            Show Interface Introduction
+            Interface Tour
           </li>
           <li
             class="szh-menu__item"
@@ -792,7 +792,23 @@ exports[`should render correctly test checkbox menu item 2`] = `
             role="menuitem"
             tabindex="-1"
           >
-            Fit to Window Size
+            <span
+              class="action"
+            >
+              Fit to Window
+            </span>
+            <span
+              class="hotkey"
+            >
+              ⌘0
+            </span>
+          </li>
+          <li
+            class="szh-menu__item"
+            role="menuitem"
+            tabindex="-1"
+          >
+            Zoom to Selection
           </li>
           <li
             class="szh-menu__divider"
@@ -804,7 +820,7 @@ exports[`should render correctly test checkbox menu item 2`] = `
             role="menuitemcheckbox"
             tabindex="-1"
           >
-            Auto Fit to Window Size
+            Auto-fit on Resize
           </li>
           <li
             class="szh-menu__divider"
@@ -1060,7 +1076,23 @@ exports[`should render correctly test checkbox menu item 3`] = `
             role="menuitem"
             tabindex="-1"
           >
-            Fit to Window Size
+            <span
+              class="action"
+            >
+              Fit to Window
+            </span>
+            <span
+              class="hotkey"
+            >
+              ⌘0
+            </span>
+          </li>
+          <li
+            class="szh-menu__item"
+            role="menuitem"
+            tabindex="-1"
+          >
+            Zoom to Selection
           </li>
           <li
             class="szh-menu__divider"
@@ -1072,7 +1104,7 @@ exports[`should render correctly test checkbox menu item 3`] = `
             role="menuitemcheckbox"
             tabindex="-1"
           >
-            Auto Fit to Window Size
+            Auto-fit on Resize
           </li>
           <li
             class="szh-menu__divider"

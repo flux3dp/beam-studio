@@ -8,13 +8,21 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import useI18n from '@core/helpers/useI18n';
 import type { IProgressDialog } from '@core/interfaces/IProgress';
 
+import { HideProgressBlock, useHideProgress } from './HideProgress';
 import styles from './Progress.module.scss';
 
-const Progress = ({ data }: { data: IProgressDialog }): React.JSX.Element => {
+interface ProgressProps {
+  data: IProgressDialog;
+  /** False while another alert or progress is above this one */
+  isTopmost?: boolean;
+}
+
+const Progress = ({ data, isTopmost = true }: ProgressProps): React.JSX.Element => {
   const lang = useI18n();
   const isMobile = useIsMobile();
   const { popById } = use(AlertProgressContext);
   const { caption, id, key, message, onCancel, percentage, progressKey, timeout } = data;
+  const hideState = useHideProgress(data);
 
   useEffect(() => {
     if (timeout) {
@@ -43,6 +51,13 @@ const Progress = ({ data }: { data: IProgressDialog }): React.JSX.Element => {
       maskClosable={false}
       okButtonProps={{ style: { display: 'none' } }}
       onCancel={() => {
+        // Without a real cancel, Esc must not make the bar disappear: it only offers Hide Progress
+        if (hideState.canHide) {
+          hideState.handleEscape();
+
+          return;
+        }
+
         popById(id!);
         onCancel?.();
       }}
@@ -62,6 +77,7 @@ const Progress = ({ data }: { data: IProgressDialog }): React.JSX.Element => {
         strokeColor={{ '0%': '#108ee9', '100%': '#87d068' }}
       />
       {data.showTips && <Tips />}
+      <HideProgressBlock align="end" data={data} isTopmost={isTopmost} state={hideState} />
     </Modal>
   );
 };

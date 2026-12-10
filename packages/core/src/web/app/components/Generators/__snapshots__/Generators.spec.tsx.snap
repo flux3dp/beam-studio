@@ -51,11 +51,14 @@ exports[`Generators should render correctly 1`] = `
       class="list"
     >
       <div
+        aria-describedby="generator-box-description"
+        aria-labelledby="generator-box-title"
         class="item"
         role="button"
         tabindex="0"
       >
         <span
+          aria-hidden="true"
           class="icon"
         >
           <span
@@ -65,17 +68,31 @@ exports[`Generators should render correctly 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Box Generator
+          <span
+            class="label"
+            id="generator-box-title"
+          >
+            Box Generator
+          </span>
+          <span
+            class="description"
+            id="generator-box-description"
+          >
+            Set dimensions and joints for a box.
+          </span>
         </span>
       </div>
       <div
+        aria-describedby="generator-code-description"
+        aria-labelledby="generator-code-title"
         class="item"
         role="button"
         tabindex="0"
       >
         <span
+          aria-hidden="true"
           class="icon"
         >
           <span
@@ -85,17 +102,31 @@ exports[`Generators should render correctly 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          QR & Barcode Generator
+          <span
+            class="label"
+            id="generator-code-title"
+          >
+            QR & Barcode Generator
+          </span>
+          <span
+            class="description"
+            id="generator-code-description"
+          >
+            Turn text or numbers into a QR code or barcode.
+          </span>
         </span>
       </div>
       <div
+        aria-describedby="generator-material-test-description"
+        aria-labelledby="generator-material-test-title"
         class="item"
         role="button"
         tabindex="0"
       >
         <span
+          aria-hidden="true"
           class="icon"
         >
           <span
@@ -105,9 +136,20 @@ exports[`Generators should render correctly 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Material Test Generator
+          <span
+            class="label"
+            id="generator-material-test-title"
+          >
+            Material Test Generator
+          </span>
+          <span
+            class="description"
+            id="generator-material-test-description"
+          >
+            Compare settings in a test grid.
+          </span>
         </span>
       </div>
     </div>

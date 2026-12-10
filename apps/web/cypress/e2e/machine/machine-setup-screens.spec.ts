@@ -10,7 +10,7 @@ const MODEL_SELECT_URL = '#/initialize/connect/select-machine-model';
 const CONNECTION_TYPE_URL = '#/initialize/connect/select-connection-type';
 
 const openMachineSetup = () => {
-  cy.getMenuItem(['Machines'], 'Machine Setup').click();
+  cy.getMenuItem(['Machines'], 'Add or Set Up a Machine').click();
   cy.location('hash', { timeout: 15000 }).should('include', MODEL_SELECT_URL);
   // Model-selection screen landed with its heading.
   cy.contains('h1', 'Select Your Machine Type').should('be.visible');

@@ -37,6 +37,7 @@ import { useHighPowerWarning } from './highPowerWarning';
 import initState from './initState';
 import { clearMinPower } from './sideEffects';
 import usePromarkLimit, { useIsPromarkUV } from './usePromarkLimit';
+import useRangeNotice from './useRangeNotice';
 
 const MAX_VALUE = 100;
 const MIN_VALUE = 0;
@@ -135,6 +136,20 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       ? t.low_power_warning
       : null;
   const warningId = useId();
+  const [preview, setPreview] = useState<null | number>(null);
+  // a mistyped power is refused, not clamped: 250 must not become 100%
+  const rangeNotice = useRangeNotice({
+    decimal: 1,
+    field: t.strength,
+    hasMultiValue: power.hasMultiValue,
+    max,
+    min,
+    mode: 'reject',
+    unit: '%',
+    value: power.value,
+  });
+  const describedBy =
+    [warningText ? warningId : undefined, rangeNotice.describedBy].filter(Boolean).join(' ') || undefined;
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
@@ -153,20 +168,22 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
-        ariaDescribedBy={warningText ? warningId : undefined}
+        ariaDescribedBy={describedBy}
         ariaLabel={t.strength}
         decimal={1}
-        hasMultiValue={power.hasMultiValue}
+        hasMultiValue={preview === null && power.hasMultiValue}
         inputId="power-input"
         max={max}
         min={min}
         onChange={handleChange}
         type={type}
         unit="%"
-        value={power.value}
+        value={preview ?? power.value}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
         ariaDescribedBy={warningText ? warningId : undefined}
+        hasMultiValue={power.hasMultiValue}
         id="power_value"
         isGradient
         max={max}
@@ -174,6 +191,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         // down to the real minimum are typed into the input
         min={Math.ceil(min)}
         onChange={handleChange}
+        onPreview={setPreview}
         value={power.value}
       />
       <div aria-live="polite">
@@ -186,6 +204,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
           </div>
         )}
       </div>
+      {rangeNotice.notice}
     </div>
   );
 
@@ -197,7 +216,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
             autoClose={false}
             content={
               <Button className={objectPanelItemStyles['number-item']} fill="outline" shape="rounded" size="mini">
-                {power.value}
+                {power.hasMultiValue ? '-' : power.value}
               </Button>
             }
             id="power"

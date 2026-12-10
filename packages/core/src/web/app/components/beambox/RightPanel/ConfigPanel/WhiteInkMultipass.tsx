@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import configOptions from '@core/app/constants/config-options';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -6,6 +6,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
 
 interface Props {
@@ -23,28 +24,42 @@ const WhiteInkMultipass = ({ hasMultiValue, onChange, value }: Props): React.JSX
   const simpleMode = !useGlobalPreferenceStore((state) => state['print-advanced-mode']);
   const sliderOptions = useMemo(() => (simpleMode ? configOptions.whiteMultipassOptions : undefined), [simpleMode]);
 
+  const [preview, setPreview] = useState<null | number>(null);
+  const rangeNotice = useRangeNotice({
+    field: t.print_multipass,
+    hasMultiValue,
+    max: MAX_VALUE,
+    min: MIN_VALUE,
+    value,
+  });
+
   return (
     <div className={styles.panel}>
       <span className={styles.title}>{t.print_multipass}</span>
       <ConfigValueDisplay
+        ariaDescribedBy={rangeNotice.describedBy}
         ariaLabel={t.print_multipass}
-        hasMultiValue={hasMultiValue}
+        hasMultiValue={preview === null && hasMultiValue}
         inputId="white-multipass-input"
         max={MAX_VALUE}
         min={MIN_VALUE}
         onChange={onChange}
         options={sliderOptions}
         type="modal"
-        value={value}
+        value={preview ?? value}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
+        hasMultiValue={hasMultiValue}
         id="white-multipass-slider"
         max={MAX_VALUE}
         min={MIN_VALUE}
         onChange={onChange}
+        onPreview={setPreview}
         options={sliderOptions}
         value={value}
       />
+      {rangeNotice.notice}
     </div>
   );
 };

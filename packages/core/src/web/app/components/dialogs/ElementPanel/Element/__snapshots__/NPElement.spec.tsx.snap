@@ -3,12 +3,20 @@
 exports[`test NPElement should render correctly 1`] = `
 <div>
   <div
-    class="icon loading"
-    id="1234"
+    class="cell"
+    data-ready="false"
+    data-tile-key="np/1234"
+    role="gridcell"
   >
-    <img
-      src="img_thumbnail_url"
-    />
+    <div
+      class="icon loading"
+      id="1234"
+    >
+      <img
+        alt=""
+        src="img_thumbnail_url"
+      />
+    </div>
   </div>
 </div>
 `;
@@ -16,12 +24,23 @@ exports[`test NPElement should render correctly 1`] = `
 exports[`test NPElement should render correctly 2`] = `
 <div>
   <div
-    class="icon"
-    id="1234"
+    class="cell"
+    data-ready="true"
+    data-tile-key="np/1234"
+    role="gridcell"
   >
-    <img
-      src="img_thumbnail_url"
-    />
+    <button
+      aria-label="Icon 1234"
+      class="icon"
+      id="1234"
+      tabindex="0"
+      type="button"
+    >
+      <img
+        alt=""
+        src="img_thumbnail_url"
+      />
+    </button>
   </div>
 </div>
 `;

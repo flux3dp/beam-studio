@@ -18,12 +18,12 @@ describe('manipulate view', () => {
   });
 
   it('top menu - fit to window size', () => {
-    cy.getMenuItem(['View'], 'Fit to Window Size').click();
+    cy.getMenuItem(['View'], 'Fit to Window').click();
     zoomRatio().should('have.text', '51%');
   });
 
   it('auto fit to window size', () => {
-    cy.getMenuItem(['View'], 'Auto Fit to Window Size').click();
+    cy.getMenuItem(['View'], 'Auto-fit on Resize').click();
     zoomRatio().should('have.text', '51%');
     cy.viewport(1500, 1200);
     zoomRatio().should('have.text', '71%');

@@ -14,9 +14,19 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
   /** id(s) of the elements that describe the slider handle, e.g. a warning under it */
   ariaDescribedBy?: string;
   decimal?: number;
+  /**
+   * The selected layers disagree: show an empty rail (no handle, fill or tooltip) and keep it out of
+   * the tab order until the user presses on it; the press previews and the release commits once.
+   */
+  hasMultiValue?: boolean;
   id?: string;
   isGradient?: boolean;
   onChange: (value: number) => void;
+  /**
+   * The value under the handle while it is dragged, null once it is released; nothing is committed
+   * until release. Not called for option sliders.
+   */
+  onPreview?: (value: null | number) => void;
   step?: number;
   unit?: string;
   value: number;
@@ -29,11 +39,13 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
 const ConfigSlider = ({
   ariaDescribedBy,
   decimal = 0,
+  hasMultiValue = false,
   id,
   isGradient,
   max,
   min,
   onChange,
+  onPreview,
   options,
   step = 1,
   unit,
@@ -82,16 +94,70 @@ const ConfigSlider = ({
 
   useEffect(() => setDisplayValue(getDisplayValueFromValue(value)), [value, getDisplayValueFromValue]);
 
+  // a value changed from outside (another selection, undo) ends any preview
+  useEffect(() => {
+    if (!optionValues) onPreview?.(null);
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, [value]);
+
+  // mixed values: the handle shows only while the user presses on the rail
+  const [isPressing, setIsPressing] = useState(false);
+  const cancelledRef = useRef(false);
+  const showMixed = hasMultiValue && !isPressing;
+
+  const cancelPress = useCallback(() => {
+    cancelledRef.current = true;
+    setIsPressing(false);
+    setDisplayValue(getDisplayValueFromValue(value));
+
+    if (!optionValues) onPreview?.(null);
+  }, [getDisplayValueFromValue, onPreview, optionValues, value]);
+
+  useEffect(() => {
+    if (!hasMultiValue || !isPressing) return undefined;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') cancelPress();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('pointercancel', cancelPress);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('pointercancel', cancelPress);
+    };
+  }, [hasMultiValue, isPressing, cancelPress]);
+
+  const handlePointerDown = () => {
+    cancelledRef.current = false;
+
+    if (hasMultiValue) setIsPressing(true);
+  };
+
   const handleChangeComplete = (val: number) => {
+    setIsPressing(false);
+
+    if (cancelledRef.current) {
+      cancelledRef.current = false;
+
+      return;
+    }
+
     if (optionValues) {
       onChange(optionValues[val]);
     } else {
+      onPreview?.(null);
       onChange(val);
     }
   };
 
   const handleChange = (val: number) => {
+    if (cancelledRef.current) return;
+
     setDisplayValue(val);
+
+    if (!optionValues) onPreview?.(val);
   };
   const maxValue = sliderOptions ? sliderOptions.length - 1 : max;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -108,11 +174,14 @@ const ConfigSlider = ({
 
   return (
     <div
+      aria-hidden={showMixed || undefined}
       className={classNames(styles.container, {
         [styles.gradient]: isGradient,
         [styles.limit]: warningPercent !== undefined,
+        [styles.mixed]: showMixed,
       })}
       id={id}
+      onPointerDownCapture={handlePointerDown}
       ref={containerRef}
       style={
         warningPercent !== undefined
@@ -144,6 +213,8 @@ const ConfigSlider = ({
         }
       >
         <Slider
+          // antd's types leave out rc-slider's tabIndex, which antd forwards to the handle
+          {...({ tabIndex: showMixed ? -1 : 0 } as object)}
           max={sliderOptions ? sliderOptions.length - 1 : max}
           min={sliderOptions ? 0 : min}
           onChange={handleChange}
@@ -154,6 +225,8 @@ const ConfigSlider = ({
               arrow: { pointAtCenter: true },
               formatter: (val: number) =>
                 sliderOptions ? optionLabels?.[val] : units.convertUnit(val, fakeUnit, 'mm').toFixed(decimal),
+              // no number to show for a rail without a handle
+              ...(showMixed && { open: false }),
               // hack because antd tooltip of slider won't auto slide
               placement: displayValue === maxValue ? 'topLeft' : 'top',
             } as TooltipProps as any

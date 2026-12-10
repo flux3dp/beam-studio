@@ -43,13 +43,14 @@ exports[`test MonitorControl should render correctly in mobile mode is preview 1
 exports[`test MonitorControl should render correctly in mobile mode is working 1`] = `
 <div>
   <div
-    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center ant-space-gap-row-small ant-space-gap-col-small"
+    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center"
+    style="flex-wrap: wrap; column-gap: 16px; row-gap: 16px;"
   >
     <div
       class="ant-space-item"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-round ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-round ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined"
         type="button"
       >
         <span
@@ -73,7 +74,7 @@ exports[`test MonitorControl should render correctly in mobile mode is working 1
           </svg>
         </span>
         <span>
-          Stop
+          Stop job
         </span>
       </button>
     </div>
@@ -84,13 +85,14 @@ exports[`test MonitorControl should render correctly in mobile mode is working 1
 exports[`test MonitorControl should render correctly in mobile mode is working 2`] = `
 <div>
   <div
-    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center ant-space-gap-row-small ant-space-gap-col-small"
+    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center"
+    style="flex-wrap: wrap; column-gap: 16px; row-gap: 16px;"
   >
     <div
       class="ant-space-item"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-round ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-round ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined"
         type="button"
       >
         <span
@@ -114,7 +116,7 @@ exports[`test MonitorControl should render correctly in mobile mode is working 2
           </svg>
         </span>
         <span>
-          Stop
+          Stop job
         </span>
       </button>
     </div>
@@ -156,13 +158,14 @@ exports[`test MonitorControl should render correctly in mobile mode is working 2
 exports[`test MonitorControl should render correctly in mobile mode is working 3`] = `
 <div>
   <div
-    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center ant-space-gap-row-small ant-space-gap-col-small"
+    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center"
+    style="flex-wrap: wrap; column-gap: 16px; row-gap: 16px;"
   >
     <div
       class="ant-space-item"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-round ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-round ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined"
         type="button"
       >
         <span
@@ -186,7 +189,7 @@ exports[`test MonitorControl should render correctly in mobile mode is working 3
           </svg>
         </span>
         <span>
-          Stop
+          Stop job
         </span>
       </button>
     </div>
@@ -268,13 +271,14 @@ exports[`test MonitorControl should render correctly mode is preview 1`] = `
 exports[`test MonitorControl should render correctly mode is working 1`] = `
 <div>
   <div
-    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center ant-space-gap-row-small ant-space-gap-col-small"
+    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center"
+    style="flex-wrap: wrap; column-gap: 16px; row-gap: 16px;"
   >
     <div
       class="ant-space-item"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined"
         type="button"
       >
         <span
@@ -298,7 +302,7 @@ exports[`test MonitorControl should render correctly mode is working 1`] = `
           </svg>
         </span>
         <span>
-          Stop
+          Stop job
         </span>
       </button>
     </div>
@@ -309,13 +313,14 @@ exports[`test MonitorControl should render correctly mode is working 1`] = `
 exports[`test MonitorControl should render correctly mode is working 2`] = `
 <div>
   <div
-    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center ant-space-gap-row-small ant-space-gap-col-small"
+    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center"
+    style="flex-wrap: wrap; column-gap: 16px; row-gap: 16px;"
   >
     <div
       class="ant-space-item"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined"
         type="button"
       >
         <span
@@ -339,7 +344,7 @@ exports[`test MonitorControl should render correctly mode is working 2`] = `
           </svg>
         </span>
         <span>
-          Stop
+          Stop job
         </span>
       </button>
     </div>
@@ -381,13 +386,14 @@ exports[`test MonitorControl should render correctly mode is working 2`] = `
 exports[`test MonitorControl should render correctly mode is working 3`] = `
 <div>
   <div
-    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center ant-space-gap-row-small ant-space-gap-col-small"
+    class="ant-space css-dev-only-do-not-override-hash ant-space-horizontal ant-space-align-center"
+    style="flex-wrap: wrap; column-gap: 16px; row-gap: 16px;"
   >
     <div
       class="ant-space-item"
     >
       <button
-        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-dangerous ant-btn-color-dangerous ant-btn-variant-outlined"
         type="button"
       >
         <span
@@ -411,7 +417,7 @@ exports[`test MonitorControl should render correctly mode is working 3`] = `
           </svg>
         </span>
         <span>
-          Stop
+          Stop job
         </span>
       </button>
     </div>

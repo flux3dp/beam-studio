@@ -75,7 +75,7 @@ describe('test tutorials', () => {
     expect(onSkip).toHaveBeenCalledTimes(1);
     expect(mockPopUp).toHaveBeenCalledTimes(1);
     expect(mockPopUp).toHaveBeenCalledWith({
-      message: 'You have skipped the tutorial. You can always start tutorial by click "Help" > "Show Start Tutorial"',
+      message: 'You skipped the tutorial. You can start it later from Help > Getting Started Tutorial.',
     });
   });
 
@@ -102,5 +102,28 @@ describe('test tutorials', () => {
     mockPopUp.mock.calls[1][0].buttons[2].onClick();
     expect(onSkip).toHaveBeenCalledTimes(1);
     expect(mockPopUp).toHaveBeenCalledTimes(3);
+  });
+
+  test('the no-machine alert points to the interface tour, and Esc takes the Skip path', async () => {
+    noMachine();
+
+    const onSkip = jest.fn();
+    const started = tutorials.startNewUserTutorial(jest.fn(), onSkip);
+
+    await jest.advanceTimersByTimeAsync(3000);
+    await started;
+
+    const { buttons, message } = mockPopUp.mock.calls[0][0];
+
+    expect(message).toBe(
+      'No machine found. To explore the interface without a machine, choose Skip, then open Help > Interface Tour.',
+    );
+    // Esc presses the dismiss button: only Skip is one, so Set Connection and Retry never run on Esc
+    expect(buttons.map(({ isDismiss }: { isDismiss?: boolean }) => !!isDismiss)).toEqual([false, false, true]);
+    buttons[2].onClick();
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).toHaveBeenLastCalledWith({
+      message: 'You skipped the tutorial. You can start it later from Help > Getting Started Tutorial.',
+    });
   });
 });
