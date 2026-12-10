@@ -50,7 +50,7 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
         </div>
         <span
           class="hint"
-          id="_r_k_"
+          id="font_size_hint"
         >
           This is the font's em size. The height of the characters depends on the font and text.
         </span>
@@ -218,7 +218,7 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
         </div>
         <span
           class="hint"
-          id="_r_0_"
+          id="font_size_hint"
         >
           This is the font's em size. The height of the characters depends on the font and text.
         </span>
@@ -382,7 +382,7 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         </div>
         <span
           class="hint"
-          id="_r_2_"
+          id="font_size_hint"
         >
           This is the font's em size. The height of the characters depends on the font and text.
         </span>

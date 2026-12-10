@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useId, useState } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 
 import { Tooltip } from 'antd';
 
@@ -29,6 +29,7 @@ const readValues = (textElements: SVGTextElement[]) => {
 
 // Stored font-size is in canvas user units (constant.dpmm per mm); only the displayed value is converted
 const MIN_FONT_SIZE = 1;
+const HINT_ID = 'font_size_hint';
 const MM_PRECISION = 1;
 const INCH_PRECISION = 3;
 
@@ -61,7 +62,6 @@ const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode =
   }, [textElements]);
 
   const isInch = useStorageStore((s) => s.isInch);
-  const hintId = useId();
   const unitsPerMm = constant.dpmm;
   const precision = isInch ? INCH_PRECISION : MM_PRECISION;
   const unitLabel = isInch ? 'in' : 'mm';
@@ -108,7 +108,7 @@ const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode =
     <Tooltip title={t.font_size_hint} trigger={['hover', 'focus']}>
       <div className={styles.container}>
         <OptionsInput
-          aria-describedby={hintId}
+          aria-describedby={HINT_ID}
           aria-label={t.font_size}
           className={styles.input}
           displayMultiValue={state.hasMultiValue}
@@ -123,7 +123,7 @@ const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode =
           value={valueInUnit}
           width={68}
         />
-        <span className={styles.hint} id={hintId}>
+        <span className={styles.hint} id={HINT_ID}>
           {t.font_size_hint}
         </span>
       </div>
