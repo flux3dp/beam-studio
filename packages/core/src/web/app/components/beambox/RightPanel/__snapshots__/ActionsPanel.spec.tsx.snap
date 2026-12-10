@@ -1118,7 +1118,7 @@ exports[`should render correctly in mobile ellipse 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Path
       </div>
     </div>
     <div
@@ -1133,7 +1133,7 @@ exports[`should render correctly in mobile ellipse 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -1235,7 +1235,7 @@ exports[`should render correctly in mobile g multiple selection 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -1322,7 +1322,7 @@ exports[`should render correctly in mobile g single selection 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -1649,7 +1649,7 @@ exports[`should render correctly in mobile line 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Path
       </div>
     </div>
     <div
@@ -1664,7 +1664,7 @@ exports[`should render correctly in mobile line 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -1808,7 +1808,7 @@ exports[`should render correctly in mobile path 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -1925,7 +1925,7 @@ exports[`should render correctly in mobile polygon 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Path
       </div>
     </div>
     <div
@@ -1940,7 +1940,7 @@ exports[`should render correctly in mobile polygon 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -2042,7 +2042,7 @@ exports[`should render correctly in mobile rect 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Path
       </div>
     </div>
     <div
@@ -2057,7 +2057,7 @@ exports[`should render correctly in mobile rect 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -2174,7 +2174,7 @@ exports[`should render correctly in mobile text 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Path
       </div>
     </div>
     <div
@@ -2189,7 +2189,7 @@ exports[`should render correctly in mobile text 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div
@@ -2378,7 +2378,7 @@ exports[`should render correctly in mobile use 1`] = `
       <div
         class="label"
       >
-        Outline
+        To Image
       </div>
     </div>
     <div

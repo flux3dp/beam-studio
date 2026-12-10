@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { RotaryType } from '@core/app/constants/addOn';
+import i18n from '@core/helpers/i18n';
 
 import RotarySettings from './RotarySettings';
 
@@ -296,6 +297,49 @@ describe('test RotarySettings', () => {
       expect(queryByText('Select Chuck to enter the object diameter or circumference.')).not.toBeInTheDocument();
       expect(baseElement.querySelector('#object_diameter')).not.toHaveAttribute('disabled');
       expect(baseElement.querySelector('#rotary_type')).not.toHaveAttribute('aria-describedby');
+    });
+
+    describe('translated type names', () => {
+      const tRotary = i18n.lang.rotary_settings;
+      const original = {
+        chuck: tRotary.chuck,
+        measurement_type_hint: tRotary.measurement_type_hint,
+        roller: tRotary.roller,
+      };
+
+      beforeEach(() => {
+        Object.assign(tRotary, {
+          chuck: '夾爪式',
+          measurement_type_hint: '選取「%s」即可輸入物件直徑或圓周。',
+          roller: '滾輪式',
+        });
+      });
+
+      afterEach(() => {
+        Object.assign(tRotary, original);
+      });
+
+      test('the type switch and its hint use the names from the language file', () => {
+        const { baseElement, getByText, queryByText } = render(<RotarySettings onClose={mockOnClose} />);
+
+        fireEvent.click(baseElement.querySelector('#rotary_mode'));
+        expect(getByText('滾輪式')).toBeInTheDocument();
+        expect(getByText('選取「夾爪式」即可輸入物件直徑或圓周。')).toBeInTheDocument();
+        expect(queryByText('Roller')).not.toBeInTheDocument();
+        expect(queryByText('Chuck')).not.toBeInTheDocument();
+
+        fireEvent.click(getByText('夾爪式'));
+        expect(baseElement.querySelector('#object_diameter')).not.toHaveAttribute('disabled');
+      });
+
+      test('a roller-only model shows the translated name', () => {
+        mockGetState.mockReturnValue({ update: mockUpdate, workarea: 'fbb1b' });
+
+        const { getByText, queryByText } = render(<RotarySettings onClose={mockOnClose} />);
+
+        expect(getByText('滾輪式')).toBeInTheDocument();
+        expect(queryByText('Roller')).not.toBeInTheDocument();
+      });
     });
 
     test('keeps the typed diameter across type and rotary toggles', () => {

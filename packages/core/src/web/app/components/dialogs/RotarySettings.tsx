@@ -143,12 +143,10 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
   const hasRotary = Boolean(addOnInfo.rotary);
   const hasChuck = Boolean(addOnInfo.rotary?.chuck);
   const chuckOptionDisabled = rotaryDisabled || !hasChuck || rotaryType !== RotaryType.Chuck;
-  // Roller and Chuck stay literal English names until the product owner decides their translation
-  const chuckLabel = 'Chuck';
   let typeHint: null | string = null;
 
   if (hasChuck && rotaryDisabled) typeHint = t.enable_rotary_hint;
-  else if (hasChuck && rotaryType !== RotaryType.Chuck) typeHint = sprintf(t.measurement_type_hint, chuckLabel);
+  else if (hasChuck && rotaryType !== RotaryType.Chuck) typeHint = sprintf(t.measurement_type_hint, t.chuck);
 
   const typeHintId = typeHint ? 'rotary_type_hint' : undefined;
 
@@ -181,7 +179,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
               </div>
               <div aria-labelledby="rotary_type_label" className={styles['static-type']} id="rotary_type" role="group">
                 <RotaryIcons.Roller />
-                <div>Roller</div>
+                <div>{t.roller}</div>
               </div>
             </>
           )}
@@ -204,7 +202,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
                       label: (
                         <div className={styles.seg}>
                           <RotaryIcons.Roller />
-                          <div>Roller</div>
+                          <div>{t.roller}</div>
                         </div>
                       ),
                       value: RotaryType.Roller,
@@ -213,7 +211,7 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
                       label: (
                         <div className={styles.seg}>
                           <RotaryIcons.Chuck />
-                          <div>{chuckLabel}</div>
+                          <div>{t.chuck}</div>
                         </div>
                       ),
                       value: RotaryType.Chuck,

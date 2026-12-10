@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, getAllByText, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import i18n from '@core/helpers/i18n';
@@ -858,6 +858,28 @@ describe('should render correctly in mobile', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('the two conversions keep their own names, apart from each other and from the image Outline tool', () => {
+    document.body.innerHTML = '<rect id="svg_1" />';
+
+    const { container, getByText, queryByText } = render(
+      <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+    );
+    const toPath = container.querySelector('#to_path');
+    const toImage = container.querySelector('#to_image');
+
+    expect(toPath).toHaveTextContent(tActionPanel.to_path);
+    expect(toImage).toHaveTextContent(tActionPanel.to_image);
+    expect(toPath?.textContent).not.toBe(toImage?.textContent);
+    expect(queryByText(tActionPanel.outline)).not.toBeInTheDocument();
+
+    fireEvent.click(getByText(tActionPanel.to_image));
+    expect(convertSvgToImage).toHaveBeenCalledTimes(1);
+    expect(dispatchConvertToPath).not.toHaveBeenCalled();
+
+    fireEvent.click(getByText(tActionPanel.to_path));
+    expect(dispatchConvertToPath).toHaveBeenCalledTimes(1);
+  });
+
   test('Use in AI Create sits between upscale and Smart Nest, named in full, and works from the keyboard', () => {
     document.body.innerHTML = '<image id="svg_1" />';
 
@@ -956,7 +978,7 @@ describe('should render correctly in mobile', () => {
     expect(container).toMatchSnapshot();
 
     convertTextToPathFontFunc.mockResolvedValueOnce({ path: null });
-    fireEvent.click(getAllByText(container, tActionPanel.outline)[0]);
+    fireEvent.click(getByText(tActionPanel.to_path));
     await tick();
     expect(dispatchConvertToPath).toHaveBeenCalledTimes(1);
     expect(dispatchConvertToPath).toHaveBeenNthCalledWith(1, document.getElementById('svg_1'), {
@@ -1011,7 +1033,7 @@ describe('should render correctly in mobile', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(getAllByText(container, tActionPanel.outline)[0]);
+    fireEvent.click(getByText(tActionPanel.to_path));
     fireEvent.click(getByText(tActionPanel.offset));
     expect(mockShowOffsetModal).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.array));
@@ -1029,7 +1051,7 @@ describe('should render correctly in mobile', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(getAllByText(container, tActionPanel.outline)[0]);
+    fireEvent.click(getByText(tActionPanel.to_path));
     expect(dispatchConvertToPath).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.offset));
     expect(mockShowOffsetModal).toHaveBeenCalledTimes(1);
@@ -1048,7 +1070,7 @@ describe('should render correctly in mobile', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(getAllByText(container, tActionPanel.outline)[0]);
+    fireEvent.click(getByText(tActionPanel.to_path));
     expect(dispatchConvertToPath).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.offset));
     expect(mockShowOffsetModal).toHaveBeenCalledTimes(1);
@@ -1067,7 +1089,7 @@ describe('should render correctly in mobile', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(getAllByText(container, tActionPanel.outline)[0]);
+    fireEvent.click(getByText(tActionPanel.to_path));
     expect(dispatchConvertToPath).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.offset));
     expect(mockShowOffsetModal).toHaveBeenCalledTimes(1);

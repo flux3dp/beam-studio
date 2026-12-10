@@ -3713,6 +3713,7 @@ const lang: ILang = {
     },
   },
   rotary_settings: {
+    chuck: '夾爪式',
     circumference: '圓周',
     enable_rotary_hint: '開啟旋轉軸後即可編輯這些設定。',
     extend_workarea: '擴展工作範圍',
@@ -3720,6 +3721,7 @@ const lang: ILang = {
     mirror: '鏡像',
     object_diameter: '物件直徑',
     overlap_size: '重疊大小',
+    roller: '滾輪式',
     rotary_scale: '旋轉倍率',
     split_setting: '分割設定',
     split_setting_url: 'https://support.flux3dp.com/hc/zh-tw/articles/12276094010767',
@@ -3739,6 +3741,7 @@ const lang: ILang = {
     apply_failed: '部分設定未能儲存。請再按一次「套用」以儲存剩餘的變更。',
     auto_connect: '只有一台機器時自動選取',
     auto_full_area_preview: '自動全範圍拍照',
+    auto_full_area_preview_description: '所選的 beamo II、Beambox II 或 HEXA RF 閒置時，每次打開再關上門蓋，就會自動拍攝整個工作範圍。beamo II 拍攝時雷射頭會移動。',
     auto_switch_tab: '自動切換圖層與物件面板',
     autofocus_offset: '自動對焦高度補償',
     autosave_enabled: '自動儲存',

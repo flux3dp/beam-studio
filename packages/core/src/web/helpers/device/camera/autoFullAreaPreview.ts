@@ -45,6 +45,7 @@ export const pickPhoto = (photos: Photo[], lastOpenAt: number): Photo | undefine
 /** Captures a full-area photo when the user closes the machine door (docs/prd/auto-full-area-preview.md) */
 class AutoFullAreaPreview implements BackgroundTask {
   readonly id = 'auto-full-area-preview';
+  // Settings names these models, and fbm2 as the one whose head moves (settings.auto_full_area_preview_description)
   readonly models: ReadonlySet<WorkAreaModel> = new Set<WorkAreaModel>(['fbb2', 'fbm2', 'fhx2rf']);
   private device: IDeviceInfo | null = null;
   private timer: NodeJS.Timeout | null = null;
