@@ -15,6 +15,7 @@ import { setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import DeviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { beginRun as beginMaintenanceRun } from '@core/helpers/maintenance/runTracker';
 import MonitorStatus from '@core/helpers/monitor-status';
 import VersionChecker from '@core/helpers/version-checker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -166,6 +167,8 @@ const launchLocked = async (
 
   // notifications name the run and time it, and the usage tracker counts it, as for any new start
   setJobRunInfo(device.uuid, { fileName: record.name, startedAt: Date.now() });
+  // an accepted upload-and-start is an attributed run of the maintenance usage counter (never throws)
+  beginMaintenanceRun(device);
   deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, device);
 
   return { device, ok: true, runId: run?.id ?? null };

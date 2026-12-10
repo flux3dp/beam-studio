@@ -43,6 +43,12 @@ jest.mock('@core/helpers/device/jobRunInfo', () => ({
   setJobRunInfo: (...args: unknown[]) => mockSetJobRunInfo(...args),
 }));
 
+const mockBeginMaintenanceRun = jest.fn();
+
+jest.mock('@core/helpers/maintenance/runTracker', () => ({
+  beginRun: (...args: unknown[]) => mockBeginMaintenanceRun(...args),
+}));
+
 const mockGetJobLens = jest.fn();
 const mockApplyLensProfile = jest.fn();
 
@@ -181,6 +187,9 @@ describe('resend', () => {
       startedAt: expect.any(Number),
     });
     expect(jobStarted).toHaveBeenCalledWith(benchB);
+    // the maintenance usage counter counts it like any other accepted start
+    expect(mockBeginMaintenanceRun).toHaveBeenCalledTimes(1);
+    expect(mockBeginMaintenanceRun).toHaveBeenCalledWith(benchB);
     expect(mockStartObserving).toHaveBeenCalledWith(run, expect.any(Function));
     expect(mockStop).not.toHaveBeenCalled();
   });
@@ -276,6 +285,7 @@ describe('resend', () => {
       unknownReason: 'ambiguous-dispatch',
     });
     expect(jobStarted).not.toHaveBeenCalled();
+    expect(mockBeginMaintenanceRun).not.toHaveBeenCalled();
   });
 
   test('keeps the origin reset of an ordinary start', async () => {
