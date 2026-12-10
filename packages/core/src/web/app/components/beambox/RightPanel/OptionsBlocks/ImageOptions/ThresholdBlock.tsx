@@ -1,4 +1,4 @@
-import React, { memo, use, useCallback, useMemo } from 'react';
+import React, { memo, use, useCallback, useId, useMemo } from 'react';
 
 import { ConfigProvider, InputNumber, Slider } from 'antd';
 import { Popover } from 'antd-mobile';
@@ -15,6 +15,7 @@ import useI18n from '@core/helpers/useI18n';
 import OptionsInput from '../OptionsInput';
 
 import styles from './ImageOptions.module.scss';
+import SettingHelp from './SettingHelp';
 
 const config = {
   max: 255,
@@ -34,6 +35,15 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
   const { activeKey } = use(ObjectPanelContext);
   const thresholdVisible = useMemo(() => activeKey === 'threshold', [activeKey]);
   const { checkIsLatestCall, getNextCallID } = useAsyncTask();
+  const descriptionId = useId();
+
+  // antd Slider does not forward aria-describedby to its handle, so set it on the rendered handle
+  const describeSliderHandle = useCallback(
+    (container: HTMLDivElement | null) => {
+      container?.querySelector('[role="slider"]')?.setAttribute('aria-describedby', descriptionId);
+    },
+    [descriptionId],
+  );
 
   const handleThresholdChange = useCallback(
     async (val: null | number) => {
@@ -74,6 +84,7 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
             value={threshold}
             {...config}
           />
+          <p className={styles['help-text-inline']}>{lang.threshold_desc}</p>
         </div>
       }
       visible={thresholdVisible}
@@ -88,8 +99,12 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
   ) : (
     <>
       <div className={classNames(styles['option-block'], styles['with-slider'])}>
-        <div className={styles.label}>{lang.threshold}</div>
+        <div className={styles.label}>
+          {lang.threshold}
+          <SettingHelp description={lang.threshold_desc} descriptionId={descriptionId} label={lang.threshold} />
+        </div>
         <OptionsInput
+          aria-describedby={descriptionId}
           className={styles.input}
           height={20}
           onChange={handleThresholdChange}
@@ -97,9 +112,11 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
           {...config}
         />
       </div>
-      <ConfigProvider theme={sliderTheme}>
-        <Slider onChange={handleThresholdChange} value={threshold} {...config} />
-      </ConfigProvider>
+      <div ref={describeSliderHandle}>
+        <ConfigProvider theme={sliderTheme}>
+          <Slider ariaLabelForHandle={lang.threshold} onChange={handleThresholdChange} value={threshold} {...config} />
+        </ConfigProvider>
+      </div>
     </>
   );
 };
