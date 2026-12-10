@@ -19,7 +19,7 @@ import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import type { MenuNode } from './useMenuData';
 import useMenuData from './useMenuData';
 
-const getFileItems = (menus: MenuNode[]) => menus[0].children!;
+const getFileItems = (menus: MenuNode[]) => menus.find((node) => node.label === 'File')!.children!;
 
 describe('useMenuData File menu', () => {
   beforeEach(() => {

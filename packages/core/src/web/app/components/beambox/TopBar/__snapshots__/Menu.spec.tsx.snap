@@ -39,6 +39,27 @@ exports[`should render correctly already signed in 1`] = `
       tabindex="-1"
     >
       <li
+        aria-disabled="true"
+        class="szh-menu__item szh-menu__item--disabled"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Find in Beam Studio…
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘/
+        </span>
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
         class="szh-menu__submenu"
         role="none"
         style="position: relative;"
@@ -287,6 +308,27 @@ exports[`should render correctly open the browser and reach the correct page 2`]
       tabindex="-1"
     >
       <li
+        aria-disabled="true"
+        class="szh-menu__item szh-menu__item--disabled"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Find in Beam Studio…
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘/
+        </span>
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
         class="szh-menu__submenu"
         role="none"
         style="position: relative;"
@@ -449,6 +491,27 @@ exports[`should render correctly open the browser and reach the correct page 3`]
       style="margin: 0px; position: absolute; left: 0px; top: 0px;"
       tabindex="-1"
     >
+      <li
+        aria-disabled="true"
+        class="szh-menu__item szh-menu__item--disabled"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Find in Beam Studio…
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘/
+        </span>
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
       <li
         class="szh-menu__submenu"
         role="none"
@@ -860,6 +923,26 @@ exports[`should render correctly test checkbox menu item 2`] = `
       tabindex="-1"
     >
       <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Find in Beam Studio…
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘/
+        </span>
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
         class="szh-menu__submenu"
         role="none"
         style="position: relative;"
@@ -1164,6 +1247,26 @@ exports[`should render correctly test checkbox menu item 3`] = `
       style="margin: 0px; position: absolute; left: 0px; top: 0px;"
       tabindex="-1"
     >
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Find in Beam Studio…
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘/
+        </span>
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
       <li
         class="szh-menu__submenu"
         role="none"

@@ -3,6 +3,7 @@ import { sprintf } from 'sprintf-js';
 import menuActions from '@core/app/actions/beambox/menuActions';
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { isFindInBeamStudioOpen } from '@core/app/components/dialogs/FindInBeamStudio/openState';
 import { isKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 import DeviceMaster from '@core/helpers/device-master';
@@ -31,6 +32,12 @@ export default abstract class AbstractMenu {
 
   abstract updateLanguage(): void;
 
+  /**
+   * Applies enable/disable changes still waiting to reach the menu (the desktop app batches them),
+   * so that Find in Beam Studio checks an entry against the menu as the user would see it now.
+   */
+  flushPendingChanges(): void {}
+
   private menuEventRegistered = false;
 
   protected initMenuEvents(): void {
@@ -54,6 +61,9 @@ export default abstract class AbstractMenu {
 
           // reading the shortcut reference runs nothing, native accelerators included
           if (isKeyboardShortcutsOpen() && actionId !== 'KEYBOARD_SHORTCUTS') return;
+
+          // nor does searching: a background accelerator must not edit the document under the palette
+          if (isFindInBeamStudioOpen() && actionId !== 'FIND_IN_BEAM_STUDIO') return;
 
           const commonActions: MenuActions = {
             ...menuActions,

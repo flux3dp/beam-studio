@@ -6,10 +6,15 @@ import { funnel } from 'remeda';
 import { sprintf } from 'sprintf-js';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
+import {
+  DESKTOP_FIND_ACCELERATOR,
+  FIND_COMMAND_ID,
+  FIND_SHORTCUT_ACTION_ID,
+} from '@core/app/components/dialogs/FindInBeamStudio/constants';
 import { AuthEvents, MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
 import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
 import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
-import { orderMenuDevices } from '@core/helpers/menubar/machineMenuOrder';
+import { isSelectedDevice, orderMenuDevices } from '@core/helpers/menubar/machineMenuOrder';
 import versionChecker from '@core/helpers/version-checker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -17,6 +22,8 @@ import i18n from './helpers/i18n';
 import { getFocusedView, getTabManager } from './helpers/tabHelper';
 import type { MenuData } from './interfaces/Menu';
 import { buildFileMenu, updateRecentMenu } from './menu/fileMenu';
+import type { NativeFindEntry, NativeFindRef, NativeMenuLike } from './menu/findMenuSnapshot';
+import { projectNativeMenu, resolveNativeChain } from './menu/findMenuSnapshot';
 
 let r = i18n.lang.topbar.menu;
 let accountInfo: null | { email: string } = null;
@@ -262,6 +269,9 @@ class MenuManager extends EventEmitter {
   private reconstructMenu: () => void;
   // machine selected in the focused tab, reported by tabManager
   private selectedDevice: SelectedDeviceRef = null;
+  // Find in Beam Studio: the tokens of the last snapshot, for the tab that asked for it only
+  private findRevision = 0;
+  private findTokens = new Map<string, NativeFindRef & { ownerId: number }>();
 
   constructor() {
     super();
@@ -370,6 +380,64 @@ class MenuManager extends EventEmitter {
     }
 
     if (shouldApply) Menu.setApplicationMenu(this.appmenu);
+  }
+
+  private getCurrentMenu(): NativeMenuLike | null {
+    return (Menu.getApplicationMenu?.() ?? this.appmenu) as NativeMenuLike | null;
+  }
+
+  /**
+   * Find in Beam Studio: what the native menu offers right now, as plain data for the tab `ownerId`.
+   * Each call replaces the tokens of the previous one.
+   */
+  getFindSnapshot(ownerId: number): NativeFindEntry[] {
+    const menu = this.getCurrentMenu();
+
+    this.findRevision += 1;
+    this.findTokens.clear();
+
+    if (!menu) return [];
+
+    const { entries, refs } = projectNativeMenu(menu, {
+      getDevice: (deviceMenuId) => this.deviceList[deviceMenuId],
+      isMac: process.platform === 'darwin',
+      isSelected: (device) => isSelectedDevice(device, this.selectedDevice),
+      logoutLabel: r.logout,
+      revision: this.findRevision,
+    });
+
+    refs.forEach((ref, token) => this.findTokens.set(token, { ...ref, ownerId }));
+
+    return entries;
+  }
+
+  /**
+   * Runs an entry of the last snapshot, once, for the tab that asked for it: the token is resolved
+   * against the current menu and refused when the item, or one of its parents, is gone, hidden or
+   * disabled, or when its machine left or changed. Otherwise the item is clicked, so the command
+   * takes its ordinary route to the focused tab.
+   */
+  activateFindEntry(ownerId: number, token: string): boolean {
+    const ref = this.findTokens.get(token);
+
+    this.findTokens.delete(token);
+
+    if (!ref || ref.ownerId !== ownerId) return false;
+
+    const menu = this.getCurrentMenu();
+    const item = menu ? resolveNativeChain(menu, ref.chain) : undefined;
+
+    if (!item?.click) return false;
+
+    if (ref.deviceMenuId) {
+      const device = this.deviceList[ref.deviceMenuId];
+
+      if (!device || (ref.serial && device.serial !== ref.serial)) return false;
+    }
+
+    item.click();
+
+    return true;
   }
 
   setSelectedDevice(device: SelectedDeviceRef): void {
@@ -823,7 +891,22 @@ class MenuManager extends EventEmitter {
     const isMac = process.platform === 'darwin';
     const openExternal = (url: string) => () => shell.openExternal(url);
     const separator = { type: 'separator' as const };
-    const helpSubmenu: MenuItemConstructorOptions[] = [];
+    const helpSubmenu: MenuItemConstructorOptions[] = [
+      {
+        accelerator: isMac ? DESKTOP_FIND_ACCELERATOR.mac : DESKTOP_FIND_ACCELERATOR.other,
+        // the key goes through the renderer's focus checks; a click in the menu opens it as asked
+        click: (item, _window, event) =>
+          callback({
+            ...item,
+            id: event?.triggeredByAccelerator ? FIND_SHORTCUT_ACTION_ID : FIND_COMMAND_ID,
+          } as MenuData),
+        // editor only: enabled by menu.attach() in the editor
+        enabled: false,
+        id: FIND_COMMAND_ID,
+        label: i18n.lang.find_in_beam_studio.menu_item,
+      },
+      separator,
+    ];
 
     if (!isMac) {
       helpSubmenu.push({ click: callback, id: 'ABOUT_BEAM_STUDIO', label: r.about_beam_studio }, separator);

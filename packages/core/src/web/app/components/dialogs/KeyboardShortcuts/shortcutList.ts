@@ -99,6 +99,14 @@ export const getShortcutGroups = (): ShortcutGroup[] => {
           nativeId: 'PREFERENCE',
           web: fromMenuItem('preferences'),
         },
+        // Help > Find in Beam Studio… on desktop, first entry of the web menu (FindInBeamStudio/constants.ts)
+        {
+          desktop: keys('Mod K'),
+          id: 'find',
+          label: (l) => l.find_in_beam_studio.title,
+          nativeId: 'FIND_IN_BEAM_STUDIO',
+          web: keys('Mod /'),
+        },
         {
           desktop: keys('Mod T'),
           desktopOnly: true,

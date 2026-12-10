@@ -81,6 +81,8 @@ export const MENU_ITEMS = [
   ...DOCKABLE_MENU_ITEMS,
   ...EDITOR_REQUIRED_DEVICE_ITEMS,
   'NETWORK_TESTING',
+  // editor only: elsewhere the palette would have nothing to act on
+  'FIND_IN_BEAM_STUDIO',
   // _help
   'START_TUTORIAL',
   'START_UI_INTRO',

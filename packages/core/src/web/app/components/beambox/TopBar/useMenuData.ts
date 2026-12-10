@@ -3,6 +3,8 @@ import { use, useEffect, useMemo, useState } from 'react';
 import { sprintf } from 'sprintf-js';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
+import { FIND_COMMAND_ID } from '@core/app/components/dialogs/FindInBeamStudio/constants';
+import { usePublishFindMenuSnapshot } from '@core/app/components/dialogs/FindInBeamStudio/menuSnapshotStore';
 import { getGeneratorMenuId, getGenerators } from '@core/app/components/Generators/generators.config';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { MenuItemKey } from '@core/app/constants/menuItems';
@@ -46,6 +48,9 @@ export interface MenuNode {
 }
 
 const divider: MenuNode = { type: 'divider' };
+
+const getDeviceMenuKey = ({ model, name, serial, source, uuid, version }: IDeviceInfo): string =>
+  [name, uuid, source, serial, model, version].join('\u0000');
 
 /**
  * Resolve `disabled` from the shared menu item status, an explicit `disabled` on the node wins so
@@ -113,7 +118,9 @@ const useMenuData = (email?: string): MenuNode[] => {
       // discoverManager hands every listener the same array: sort a copy
       const newDevices = [...discovered].sort(compareDeviceNames);
 
-      if (newDevices.map((d) => d.name).join('') !== devices.map((d) => d.name).join('')) {
+      // the whole identity, not just the names: a same-name replacement or a firmware update changes
+      // which machine a row acts on and which commands it offers
+      if (newDevices.map(getDeviceMenuKey).join('\n') !== devices.map(getDeviceMenuKey).join('\n')) {
         setDevices(newDevices);
       }
     });
@@ -816,10 +823,34 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const fileMenuForWorkarea: MenuNode = { ...fileMenu, children: hideExamples(fileMenu.children!, hiddenExampleIds) };
 
-  return applyDisabledKeys(
-    [fileMenuForWorkarea, editMenu, viewMenu, machinesMenu, toolsMenu, accountMenu, windowMenu, helpMenu],
+  // first at the root, above File; no chord is advertised at phone width, where the entry is the way in
+  const findItem: MenuNode = {
+    hint: isMobile ? undefined : isMac() ? '⌘/' : 'Ctrl+/',
+    id: FIND_COMMAND_ID,
+    label: lang.find_in_beam_studio.menu_item,
+    type: 'item',
+  };
+
+  const menuData = applyDisabledKeys(
+    [
+      findItem,
+      divider,
+      fileMenuForWorkarea,
+      editMenu,
+      viewMenu,
+      machinesMenu,
+      toolsMenu,
+      accountMenu,
+      windowMenu,
+      helpMenu,
+    ],
     disabledKeys,
   );
+
+  // Find in Beam Studio reads this very tree
+  usePublishFindMenuSnapshot(menuData);
+
+  return menuData;
 };
 
 export default useMenuData;
