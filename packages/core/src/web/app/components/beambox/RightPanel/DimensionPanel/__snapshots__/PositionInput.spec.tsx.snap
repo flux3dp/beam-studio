@@ -26,7 +26,11 @@ exports[`test PositionInput should render correctly on desktop 1`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="X position"
         id="x_position"
         value="0"
       />
@@ -61,7 +65,11 @@ exports[`test PositionInput should render correctly on desktop 2`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="Y position"
         id="y_position"
         value="0"
       />
@@ -99,7 +107,11 @@ exports[`test PositionInput should render correctly on desktop 3`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="Start point X"
         id="x1_position"
         value="0"
       />
@@ -137,7 +149,11 @@ exports[`test PositionInput should render correctly on desktop 4`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="Start point Y"
         id="y1_position"
         value="0"
       />
@@ -175,7 +191,11 @@ exports[`test PositionInput should render correctly on desktop 5`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="End point X"
         id="x2_position"
         value="0"
       />
@@ -213,7 +233,11 @@ exports[`test PositionInput should render correctly on desktop 6`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="End point Y"
         id="y2_position"
         value="0"
       />
@@ -251,7 +275,11 @@ exports[`test PositionInput should render correctly on desktop 7`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="Center X"
         id="cx_position"
         value="0"
       />
@@ -289,7 +317,11 @@ exports[`test PositionInput should render correctly on desktop 8`] = `
         unit: 
         mm
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="Center Y"
         id="cy_position"
         value="0"
       />

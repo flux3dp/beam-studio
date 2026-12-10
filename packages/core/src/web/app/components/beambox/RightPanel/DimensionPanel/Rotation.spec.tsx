@@ -108,4 +108,12 @@ describe('test Rotation', () => {
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     expect(mockOnChange).toHaveBeenLastCalledWith(1, true);
   });
+
+  test('desktop input is named', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { getByRole } = render(<Rotation onChange={mockOnChange} value={0} />);
+
+    expect(getByRole('textbox', { name: 'Rotation' })).toHaveAttribute('id', 'rotate');
+  });
 });

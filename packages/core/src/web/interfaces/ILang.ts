@@ -903,6 +903,19 @@ export interface ILang {
         bottom_align: string;
         center_align: string;
         difference: string;
+        dimension: {
+          cx: string;
+          cy: string;
+          height: string;
+          rotation: string;
+          width: string;
+          x: string;
+          x1: string;
+          x2: string;
+          y: string;
+          y1: string;
+          y2: string;
+        };
         distribute: string;
         flip: string;
         group: string;

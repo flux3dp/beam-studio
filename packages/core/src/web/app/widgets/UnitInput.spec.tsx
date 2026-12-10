@@ -73,4 +73,58 @@ describe('test UnitInput', () => {
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     expect(mockOnChange).toHaveBeenCalledWith(10);
   });
+
+  describe('allowExpression', () => {
+    test('evaluates arithmetic on Enter', () => {
+      const { container } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={0} />);
+      const input = container.querySelector('input');
+
+      fireEvent.change(input, { target: { value: '50+10' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(mockOnChange).toHaveBeenCalledTimes(1);
+      expect(mockOnChange).toHaveBeenCalledWith(60);
+    });
+
+    test('evaluates in the displayed unit, then converts inches to mm', () => {
+      const { container } = render(
+        <UnitInput allowExpression id="test" isInch onChange={mockOnChange} precision={0} value={25.4} />,
+      );
+      const input = container.querySelector('input');
+
+      fireEvent.change(input, { target: { value: '1+1' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).toHaveBeenCalledTimes(1);
+      expect(mockOnChange).toHaveBeenCalledWith(50.8);
+    });
+
+    test('clips the result to min and max', () => {
+      const { container } = render(<UnitInput allowExpression id="test" max={100} onChange={mockOnChange} value={0} />);
+      const input = container.querySelector('input');
+
+      fireEvent.change(input, { target: { value: '60*2' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).toHaveBeenCalledWith(100);
+    });
+
+    test('invalid input restores the previous value without onChange', () => {
+      const { container } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={10} />);
+      const input = container.querySelector('input');
+
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: '5/0' } });
+      fireEvent.blur(input);
+      expect(mockOnChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue('10');
+    });
+
+    test('is off by default: only the leading number is read', () => {
+      const { container } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
+      const input = container.querySelector('input');
+
+      fireEvent.change(input, { target: { value: '50+10' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(mockOnChange).toHaveBeenCalledTimes(1);
+      expect(mockOnChange).toHaveBeenCalledWith(50);
+    });
+  });
 });

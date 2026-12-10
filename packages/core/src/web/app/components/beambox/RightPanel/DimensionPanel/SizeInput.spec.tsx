@@ -120,4 +120,17 @@ describe('test SizeInput', () => {
     fireEvent.blur(input);
     expect(mockOnBlur).toHaveBeenCalledTimes(1);
   });
+
+  test.each([
+    ['w', 'Width'],
+    ['h', 'Height'],
+    ['rx', 'Width'],
+    ['ry', 'Height'],
+  ] as const)('desktop input %s is named "%s"', (type, name) => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { getByRole } = render(<SizeInput onChange={mockOnChange} type={type} value={0} />);
+
+    expect(getByRole('textbox', { name })).toHaveAttribute('id', `${type}_size`);
+  });
 });

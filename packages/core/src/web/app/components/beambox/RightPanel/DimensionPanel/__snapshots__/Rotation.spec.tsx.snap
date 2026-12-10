@@ -29,7 +29,11 @@ exports[`test Rotation should render correctly on desktop 1`] = `
       <p>
         fireOnChange
       </p>
+      <p>
+        allowExpression
+      </p>
       <input
+        aria-label="Rotation"
         id="rotate"
         value="0"
       />

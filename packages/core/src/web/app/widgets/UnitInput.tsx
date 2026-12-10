@@ -5,9 +5,13 @@ import type { InputNumberProps, ThemeConfig } from 'antd';
 import { ConfigProvider, InputNumber } from 'antd';
 import classNames from 'classnames';
 
+import { evaluateExpression } from '@core/helpers/evaluateExpression';
+
 import styles from './UnitInput.module.scss';
 
 export interface UnitInputProps extends InputNumberProps<number> {
+  /** Accept arithmetic such as `50+10` or `2*(3+4)`, evaluated in the displayed unit. Off by default. */
+  allowExpression?: boolean;
   clipValue?: boolean;
   containerClassName?: string;
   displayMultiValue?: boolean;
@@ -20,6 +24,9 @@ export interface UnitInputProps extends InputNumberProps<number> {
   unitClassName?: string;
 }
 
+// what Number.parseFloat reads in full; with allowExpression, anything else goes to evaluateExpression
+const PLAIN_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+
 /**
  * Unit Input by Antd InputNumber
  * using formatter and parser to display unit
@@ -27,6 +34,7 @@ export interface UnitInputProps extends InputNumberProps<number> {
  * the transfer will be handled by formatter and parser
  */
 const UnitInput = ({
+  allowExpression = false,
   clipValue = true,
   containerClassName,
   displayMultiValue = false,
@@ -76,13 +84,18 @@ const UnitInput = ({
 
   const parser = useCallback(
     (input: string = '') => {
-      const value = Number.parseFloat(input.trim().replaceAll(',', '.')) * (isInch ? 25.4 : 1);
+      const normalized = input.trim().replaceAll(',', '.');
+      const typed =
+        allowExpression && !PLAIN_NUMBER.test(normalized)
+          ? evaluateExpression(normalized)
+          : Number.parseFloat(normalized);
+      const value = typed * (isInch ? 25.4 : 1);
 
       const parsedValue = clipValue ? Math.max(min, Math.min(max, value)) : value;
 
       return parsedValue;
     },
-    [clipValue, isInch, max, min],
+    [allowExpression, clipValue, isInch, max, min],
   );
 
   const handleValueChange = useCallback(

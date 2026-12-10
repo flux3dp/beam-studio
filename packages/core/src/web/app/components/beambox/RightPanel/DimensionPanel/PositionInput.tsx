@@ -5,6 +5,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import UnitInput from '@core/app/widgets/UnitInput';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import useI18n from '@core/helpers/useI18n';
 import type { DimensionValues, PositionKey } from '@core/interfaces/ObjectPanel';
 
 import ObjectPanelItem from '../ObjectPanelItem';
@@ -22,6 +23,7 @@ const PositionInput = ({ onChange, type, value }: Props): React.JSX.Element => {
   const inputRef = useRef<HTMLInputElement>(null);
   const objectPanelEventEmitter = useMemo(() => eventEmitterFactory.createEventEmitter('object-panel'), []);
   const isMobile = useIsMobile();
+  const lang = useI18n().beambox.right_panel.object_panel.dimension;
   const isInch = useStorageStore((state) => state.isInch);
   const { precision, unit } = useMemo<{ precision: number; unit: 'in' | 'mm' }>(
     () => (isInch ? { precision: 4, unit: 'in' } : { precision: 2, unit: 'mm' }),
@@ -123,6 +125,8 @@ const PositionInput = ({ onChange, type, value }: Props): React.JSX.Element => {
     <div className={styles.dimension}>
       <div className={styles.label}>{label}</div>
       <UnitInput
+        allowExpression
+        aria-label={lang[type]}
         className={styles.input}
         controls={false}
         id={inputId}
