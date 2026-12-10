@@ -1458,6 +1458,8 @@ export interface ILang {
     close_door_to_read_cartridge_info: string;
     completed: string;
     completing: string;
+    copy_info: string;
+    copy_info_failed: string;
     deviceList: string;
     disable: string;
     disconnectedError: {
@@ -1465,11 +1467,13 @@ export interface ILang {
       message: string;
     };
     firmware_version: string;
+    info_copied: string;
     ink_color: string;
     ink_level: string;
     ink_type: string;
     IP: string;
     model_name: string;
+    model_name_with_code: string;
     occupied: string;
     pause: string;
     paused: string;

@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { sprintf } from 'sprintf-js';
+
 import Alert from '@core/app/actions/alert-caller';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
@@ -12,6 +14,7 @@ import { showManualConfiguration } from '@core/app/components/dialogs/camera/Man
 import { parsingChipData } from '@core/app/components/dialogs/CartridgeSettingPanel';
 import { showDiodeCalibration } from '@core/app/components/dialogs/DiodeCalibration';
 import { showLaserDelaySettingPanel } from '@core/app/components/dialogs/LaserDelay';
+import MachineInfoCopyButton from '@core/app/components/dialogs/MachineInfoCopyButton';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
 import { showPrintAndCutCalibration } from '@core/app/components/dialogs/PrintAndCut/calibration';
 import { showPromarkSettings } from '@core/app/components/dialogs/promark/PromarkSettings';
@@ -22,6 +25,7 @@ import { InkDetectionStatus } from '@core/app/constants/layer-module/ink-cartrid
 import type { DetectedLayerModuleType, LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { Mode } from '@core/app/constants/monitor-constants';
+import { workareaConstants } from '@core/app/constants/workarea-constants';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { backUpCalibrationData } from '@core/helpers/device/camera/backUpCalibrationData';
 import { checkBlockedSerial } from '@core/helpers/device/checkBlockedSerial';
@@ -418,7 +422,8 @@ export default {
   MACHINE_INFO: async (device: IDeviceInfo): Promise<void> => {
     const isAdor = constant.adorModels.includes(device.model);
     const { lang } = i18n;
-    let subModuleInfo = null;
+    // Ador module / cartridge rows, read from the machine when the dialog opens
+    const moduleLines: string[] = [];
 
     if (isAdor) {
       try {
@@ -445,40 +450,24 @@ export default {
           type: string;
         };
 
-        subModuleInfo = (
-          <div>
-            <br />
-            <div>
-              {lang.device.submodule_type}: {moduleName}
-            </div>
-            <br />
-            {headType === LayerModule.PRINTER && (
-              <>
-                {state === InkDetectionStatus.PENDING && <div>{lang.device.close_door_to_read_cartridge_info}</div>}
-                {state === InkDetectionStatus.FAILED && <div>{lang.device.cartridge_info_read_failed}</div>}
-                {state === InkDetectionStatus.VALIDATE_FAILED && (
-                  <div>{lang.device.cartridge_info_verification_failed}</div>
-                )}
-                {[InkDetectionStatus.SUCCESS, InkDetectionStatus.UNUSED].includes(state) && (
-                  <>
-                    <div>
-                      {lang.device.cartridge_serial_number}: {serialNumber ?? '-'}
-                    </div>
-                    <div>
-                      {lang.device.ink_color}: {color}
-                    </div>
-                    <div>
-                      {lang.device.ink_type}: {type}
-                    </div>
-                    <div>
-                      {lang.device.ink_level}: {Math.round((InkDetectionStatus.UNUSED ? 1 : inkLevel) * 100)}%
-                    </div>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        );
+        moduleLines.push(`${lang.device.submodule_type}: ${moduleName}`);
+
+        if (headType === LayerModule.PRINTER) {
+          if (state === InkDetectionStatus.PENDING) {
+            moduleLines.push(lang.device.close_door_to_read_cartridge_info);
+          } else if (state === InkDetectionStatus.FAILED) {
+            moduleLines.push(lang.device.cartridge_info_read_failed);
+          } else if (state === InkDetectionStatus.VALIDATE_FAILED) {
+            moduleLines.push(lang.device.cartridge_info_verification_failed);
+          } else if ([InkDetectionStatus.SUCCESS, InkDetectionStatus.UNUSED].includes(state)) {
+            moduleLines.push(
+              `${lang.device.cartridge_serial_number}: ${serialNumber ?? '-'}`,
+              `${lang.device.ink_color}: ${color}`,
+              `${lang.device.ink_type}: ${type}`,
+              `${lang.device.ink_level}: ${Math.round((InkDetectionStatus.UNUSED ? 1 : inkLevel) * 100)}%`,
+            );
+          }
+        }
       } catch (error) {
         console.log(error);
       }
@@ -494,24 +483,32 @@ export default {
       serial = res.success ? device.serial : '-';
     }
 
+    const modelLabel = workareaConstants[device.model]?.label;
+    const modelCode = device.model.toUpperCase();
+    // built once: what is shown is exactly what Copy Info copies
+    const baseLines = [
+      `${lang.device.model_name}: ${modelLabel ? sprintf(lang.device.model_name_with_code, modelLabel, modelCode) : modelCode}`,
+      `${lang.device.IP}: ${device.ipaddr}`,
+      `${lang.device.serial_number}: ${serial}`,
+      `${lang.device.firmware_version}: ${device.version}`,
+      `${lang.device.UUID}: ${device.uuid}`,
+    ];
     const info = (
       <div>
-        <div>
-          {lang.device.model_name}: {device.model.toUpperCase()}
-        </div>
-        <div>
-          {lang.device.IP}: {device.ipaddr}
-        </div>
-        <div>
-          {lang.device.serial_number}: {serial}
-        </div>
-        <div>
-          {lang.device.firmware_version}: {device.version}
-        </div>
-        <div>
-          {lang.device.UUID}: {device.uuid}
-        </div>
-        {subModuleInfo}
+        {baseLines.map((line, i) => (
+          <div key={i}>{line}</div>
+        ))}
+        {moduleLines.length > 0 && (
+          <div>
+            <br />
+            <div>{moduleLines[0]}</div>
+            <br />
+            {moduleLines.slice(1).map((line, i) => (
+              <div key={i}>{line}</div>
+            ))}
+          </div>
+        )}
+        <MachineInfoCopyButton lines={[...baseLines, ...moduleLines]} />
       </div>
     );
 
