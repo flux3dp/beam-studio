@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'ความละเอียด',
           invert: 'กลับด้าน',
           offset: 'ชดเชย',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'เส้นกรอบ',
           replace_with: 'แทนที่ด้วย...',
           replace_with_short: 'แทนที่',

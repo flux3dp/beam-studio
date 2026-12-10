@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: '曲线',
           invert: '色彩反转',
           offset: '轮廓偏移',
+          offset_desc: '生成比原图形大或小一圈的轮廓',
           outline: '勾勒轮廓',
           replace_with: '替换图片',
           replace_with_short: '替换图片',

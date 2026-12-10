@@ -860,6 +860,7 @@ export interface ILang {
           grading: string;
           invert: string;
           offset: string;
+          offset_desc: string;
           outline: string;
           replace_with: string;
           replace_with_short: string;

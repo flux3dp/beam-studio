@@ -65,6 +65,8 @@ interface Props {
 
 interface ButtonOpts {
   autoClose?: boolean;
+  /** Shown as a tooltip on desktop while the button is enabled; replaces the native title */
+  description?: string;
   isDisabled?: boolean;
   isFullLine?: boolean;
   mobileLabel?: string;
@@ -106,7 +108,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       onClick: () => void,
       icon: React.JSX.Element,
       mobileIcon: React.JSX.Element,
-      { autoClose, isDisabled, isFullLine, mobileLabel, supportedIn3D = false, tooltipIfDisabled }: ButtonOpts = {},
+      {
+        autoClose,
+        description,
+        isDisabled,
+        isFullLine,
+        mobileLabel,
+        supportedIn3D = false,
+        tooltipIfDisabled,
+      }: ButtonOpts = {},
     ): React.JSX.Element => {
       const disabled = isDisabled || (is3d && !supportedIn3D);
 
@@ -121,7 +131,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           onClick={onClick}
         />
       ) : (
-        <Tooltip key={label} title={disabled ? tooltipIfDisabled : undefined}>
+        <Tooltip key={label} title={disabled ? tooltipIfDisabled : description}>
           <div className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}>
             <Button
               block
@@ -130,7 +140,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
               icon={icon}
               id={id}
               onClick={onClick}
-              title={label}
+              title={description ? undefined : label}
             >
               <span className={styles.label}>{label}</span>
             </Button>
@@ -161,6 +171,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
   const renderOffsetButton = (opts: ButtonOpts = {}): React.JSX.Element =>
     renderButtons('offset', lang.offset, showOffsetModal, <ActionPanelIcons.Offset />, <ActionPanelIcons.Offset />, {
       autoClose: false,
+      description: lang.offset_desc,
       ...opts,
     });
 

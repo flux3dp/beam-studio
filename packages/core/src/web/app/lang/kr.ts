@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: '그레이딩',
           invert: '반전',
           offset: '오프셋',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: '윤곽 그리기',
           replace_with: '다른 것으로 바꾸기...',
           replace_with_short: '대체',

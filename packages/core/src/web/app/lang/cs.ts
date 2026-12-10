@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'Přechod',
           invert: 'Převrátit',
           offset: 'Ofset',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'Obrys',
           replace_with: 'Nahradit s...',
           replace_with_short: 'Nahradit',

@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'Pemeringkatan',
           invert: 'Invert',
           offset: 'Offset',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'Garis Besar',
           replace_with: 'Ganti Dengan...',
           replace_with_short: 'Ganti',

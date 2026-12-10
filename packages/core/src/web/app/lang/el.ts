@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'Βαθμονόμηση',
           invert: 'Αντιστροφή',
           offset: 'Μετατόπιση',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'Περίγραμμα',
           replace_with: 'Αντικατάσταση με...',
           replace_with_short: 'Αντικατάσταση',

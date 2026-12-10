@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'Arvostelu',
           invert: 'Käännä',
           offset: 'Siirtymä',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'Ääriviiva',
           replace_with: 'Korvaa...',
           replace_with_short: 'Korvaa',

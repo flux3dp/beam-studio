@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'Phân cấp màu',
           invert: 'Đảo ngược',
           offset: 'Offset',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'Đường viền',
           replace_with: 'Thay thế bằng...',
           replace_with_short: 'Thay',

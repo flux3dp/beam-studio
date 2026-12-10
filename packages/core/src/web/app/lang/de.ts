@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'Benotung',
           invert: 'Farbe umkehren',
           offset: 'Offset',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'Umriss',
           replace_with: 'Ersetzen mit...',
           replace_with_short: 'Ersetzen',

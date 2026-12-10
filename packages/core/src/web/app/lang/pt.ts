@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'Classificação',
           invert: 'Inverter',
           offset: 'Deslocamento',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: 'Contorno',
           replace_with: 'Substituir por...',
           replace_with_short: 'Substituir',

@@ -858,6 +858,7 @@ const lang: ILang = {
           grading: 'カーブ',
           invert: '色を反転',
           offset: 'オフセット',
+          offset_desc: 'Create an outline larger or smaller than the shape',
           outline: '輪郭描画',
           replace_with: '置き換える',
           replace_with_short: '置き換える',
