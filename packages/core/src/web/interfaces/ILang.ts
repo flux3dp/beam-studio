@@ -3087,6 +3087,7 @@ export interface ILang {
       start_preview_timeout: string;
       variable_text_warning: string;
     };
+    current_machine_tooltip: string;
     frame_task: string;
     hint: {
       polygon: string;
@@ -3220,6 +3221,7 @@ export interface ILang {
       logout: string;
       machine_info: string;
       machines: string;
+      main_menu: string;
       maintenance_checklist: string;
       manage_account: string;
       manual_configuration: string;
@@ -3286,6 +3288,7 @@ export interface ILang {
     };
     rename_tab: string;
     select_machine: string;
+    select_machine_tooltip: string;
     tag_names: {
       dxf: string;
       ellipse: string;
@@ -3309,6 +3312,7 @@ export interface ILang {
     };
     task_preview: string;
     untitled: string;
+    welcome_page: string;
   };
   topmenu: {
     credit: string;

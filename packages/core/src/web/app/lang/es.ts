@@ -3193,6 +3193,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Se ha producido un tiempo de espera al iniciar el modo de vista previa. Reinicie su máquina o Beam Studio. Si el error persiste, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">esta guía</a>.',
       variable_text_warning: 'Este trabajo contiene texto variable. El sistema dará prioridad al grabado del contenido de texto variable y no seguirá el orden de las capas.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Bastidor móvil',
     hint: {
       polygon: 'Pulse la tecla + / - para aumentar / disminuir los lados.',
@@ -3326,6 +3327,7 @@ const lang: ILang = {
       logout: 'Cerrar sesión',
       machine_info: 'Información de la máquina',
       machines: 'Máquinas',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Lista de mantenimiento',
       manage_account: 'Administrar mi cuenta',
       manual_configuration: 'Configuración manual',
@@ -3392,6 +3394,7 @@ const lang: ILang = {
     },
     rename_tab: 'Renombrar pestaña',
     select_machine: 'Seleccionar una máquina',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Objeto DXF',
       ellipse: 'Óvalo',
@@ -3415,6 +3418,7 @@ const lang: ILang = {
     },
     task_preview: 'Vista previa del trazado',
     untitled: 'Sin título',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio es posible gracias al proyecto de código abierto <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> y a otro <a target="_blank" href="https://flux3dp.com/credits/">software de código abierto</a>.',

@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Během spuštění náhledu došlo k přerušení. Restartujte prosím své zařízení nebo Beam Studio. Pokud bude tato chyba přetrvávat, přečtěte si prosím <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">tento návod</a>.',
       variable_text_warning: 'Tato úloha obsahuje proměnný text. Systém nejprve vyryje obsah proměnného textu a nebude postupovat podle pořadí vrstev.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Rámování',
     hint: {
       polygon: 'Pro zvyšování / snižování stran využívejte klávesy + / -.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Odhlásit se',
       machine_info: 'Informace o přístroji',
       machines: 'Přístroje',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Kontrolní seznam údržby',
       manage_account: 'Nastavit Můj účet',
       manual_configuration: 'Ruční nastavení',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Přejmenovat kartu',
     select_machine: 'Vybrat přístroj',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF objekt',
       ellipse: 'Ovál',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Náhled cesty',
     untitled: 'Bez názvu',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio bylo vytvořeno díky open source projektu <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> a dalšímu <a target="_blank" href="https://flux3dp.com/credits/">open source softwaru</a>.',

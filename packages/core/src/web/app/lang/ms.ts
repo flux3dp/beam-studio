@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout telah berlaku ketika memulakan mod pratonton. Sila mulakan semula mesin atau Beam Studio anda. Jika ralat ini berterusan, sila ikuti <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">panduan ini</a>.',
       variable_text_warning: 'Kerja ini mengandungi teks berubah. Sistem akan mengutamakan ukiran kandungan teks berubah dan tidak mengikut susunan lapisan.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Pembingkaian',
     hint: {
       polygon: 'Tekan kekunci + / - untuk menambah / mengurangkan sisi.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Log keluar',
       machine_info: 'Maklumat Mesin',
       machines: 'Mesin',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Senarai Semak Penyelenggaraan',
       manage_account: 'Urus Akaun Saya',
       manual_configuration: 'Konfigurasi Manual',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Namakan semula tab',
     select_machine: 'Pilih mesin',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Objek DXF',
       ellipse: 'Bulatan',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Pratonton Laluan',
     untitled: 'Tanpa Tajuk',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio dimungkinkan oleh projek sumber terbuka <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> dan <a target="_blank" href="https://flux3dp.com/credits/">perisian sumber terbuka</a> lain.',

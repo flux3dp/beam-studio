@@ -68,7 +68,7 @@ Cypress.Commands.add('landingEditor', (opts: Partial<Cypress.VisitOptions> = {})
         setStorage();
         // Visit once to ensure the session is properly initialized
         cy.visit('/#/studio/beambox', { failOnStatusCode: false });
-        cy.get('[title="Start Job"]', { timeout: 30000 }).should('be.visible');
+        cy.get('[aria-label="Start Job"]', { timeout: 30000 }).should('be.visible');
       },
       {
         cacheAcrossSpecs: false, // Disable cross-spec caching to prevent parallel test interference
@@ -93,7 +93,7 @@ Cypress.Commands.add('landingEditor', (opts: Partial<Cypress.VisitOptions> = {})
   // Then wait for the editor container to be visible (indicates app has mounted)
   cy.get('.studio-container', { timeout: 30000 }).should('be.visible');
   // Finally wait for GoButton to detect frontend render complete
-  cy.get('[title="Start Job"]', { timeout: 30000 }).should('exist');
+  cy.get('[aria-label="Start Job"]', { timeout: 30000 }).should('exist');
   // Wait for svgCanvas to be available on window object
   cy.window().its('svgCanvas', { timeout: 5000 }).should('exist');
 });
@@ -359,20 +359,20 @@ Cypress.Commands.add('go2Preference', () => {
 });
 
 Cypress.Commands.add('checkToolBtnActive', (id: string, active = true) => {
-  cy.get(`div#left-${id}`).should('exist');
-  cy.get(`div#left-${id}[class*='LeftPanelButton-module__active']`).should(active ? 'exist' : 'not.exist');
+  cy.get(`#left-${id}`).should('exist');
+  cy.get(`#left-${id}[class*='LeftPanelButton-module__active']`).should(active ? 'exist' : 'not.exist');
 });
 
 Cypress.Commands.add('clickToolBtn', (id: string, checkActive = true) => {
-  cy.get(`div#left-${id}`).should('exist');
-  cy.get(`div#left-${id}`).click({ timeout: 15000, force: true });
+  cy.get(`#left-${id}`).should('exist');
+  cy.get(`#left-${id}`).click({ timeout: 15000, force: true });
   if (checkActive) cy.checkToolBtnActive(id);
 });
 
 Cypress.Commands.add('clickToolGroupBtn', (groupId: string, optionId: string, checkActive = true) => {
-  cy.get(`div#left-${groupId}`).should('exist');
+  cy.get(`#left-${groupId}`).should('exist');
   // The options popover opens on right-click (or a long press) on the group button
-  cy.get(`div#left-${groupId}`).rightclick({ force: true });
+  cy.get(`#left-${groupId}`).rightclick({ force: true });
   cy.get(`#tool-option-${optionId}`, { timeout: 5000 }).should('be.visible').click();
 
   if (checkActive) cy.checkToolBtnActive(groupId);

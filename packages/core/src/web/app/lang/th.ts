@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 หมดเวลาในการเริ่มโหมดแสดงตัวอย่าง โปรดรีสตาร์ทเครื่องของคุณหรือ Beam Studio หากยังคงเกิดข้อผิดพลาดนี้ โปรดปฏิบัติตาม <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">คําแนะนํานี้</a>',
       variable_text_warning: 'งานนี้มีข้อความที่เปลี่ยนแปลงได้ ระบบจะเน้นแกะสลักข้อความที่เปลี่ยนแปลงได้ก่อน โดยไม่ยึดตามลำดับของเลเยอร์',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'การจัดองค์ประกอบภาพ',
     hint: {
       polygon: 'กดปุ่ม + / - เพื่อเพิ่ม / ลดด้าน',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'ออกจากระบบ',
       machine_info: 'ข้อมูลเครื่อง',
       machines: 'เครื่อง',
+      main_menu: 'Main menu',
       maintenance_checklist: 'รายการตรวจสอบการบำรุงรักษา',
       manage_account: 'จัดการบัญชี',
       manual_configuration: 'ตั้งค่าด้วยตนเอง',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'เปลี่ยนชื่อแท็บ',
     select_machine: 'เลือกเครื่อง',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'วัตถุ DXF',
       ellipse: 'วงรี',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'ดูตัวอย่างเส้นทาง',
     untitled: 'ไม่มีชื่อ',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio เป็นไปได้ด้วยโครงการโอเพนซอร์ส <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> และ <a target="_blank" href="https://flux3dp.com/credits/">ซอฟต์แวร์โอเพนซอร์ส</a> อื่นๆ',

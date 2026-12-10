@@ -31,20 +31,31 @@ function PathPreviewButton({ isDeviceConnected }: Props): ReactNode {
   }
 
   const changeToPathPreviewMode = (): void => {
-    if (mode !== CanvasMode.PathPreview && !isCanvasEmpty()) {
+    // a second click leaves the preview, like its End Preview button
+    if (mode === CanvasMode.PathPreview) {
+      togglePathPreview();
+    } else if (!isCanvasEmpty()) {
       selectionManager.clearSelection();
       togglePathPreview();
     }
   };
+  const isDisabled = !isDeviceConnected && isWeb();
   const className = classNames(styles.button, {
-    [styles.disabled]: !isDeviceConnected && isWeb(),
+    [styles.disabled]: isDisabled,
     [styles.highlighted]: mode === CanvasMode.PathPreview,
   });
 
   return (
-    <div className={className} onClick={changeToPathPreviewMode} title={lang.task_preview}>
+    <button
+      aria-label={lang.task_preview}
+      className={className}
+      disabled={isDisabled}
+      onClick={changeToPathPreviewMode}
+      title={lang.task_preview}
+      type="button"
+    >
       <TopBarIcons.PathPreview />
-    </div>
+    </button>
   );
 }
 

@@ -26,13 +26,13 @@ describe('path preview', () => {
     cy.get('.tools-panel').should('exist');
     cy.get('#path-preview-side-panel').should('exist');
     cy.get('#path-preview-side-panel', { timeout: 30000 }).should('not.contain', 'NaN');
-    cy.get('[title="Undo"]').should('not.exist');
-    cy.get('[title="Redo"]').should('not.exist');
+    cy.get('[title^="Undo ("]').should('not.exist');
+    cy.get('[title^="Redo ("]').should('not.exist');
     cy.get('[title="Delet"]').should('not.exist');
 
     cy.get('.btn').contains('End Preview').click();
-    cy.get('[title="Undo"]', { timeout: 5000 }).should('exist');
-    cy.get('[title="Redo"]').should('exist');
+    cy.get('[title^="Undo ("]', { timeout: 5000 }).should('exist');
+    cy.get('[title^="Redo ("]').should('exist');
     cy.get('[title="Delete"]').should('exist');
 
     cy.get('#svg_1').should('exist').should('have.attr', 'width', '200').should('have.attr', 'height', '140');

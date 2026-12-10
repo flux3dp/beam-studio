@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Đã xảy ra lỗi khi bắt đầu chế độ xem trước. Vui lòng khởi động lại máy hoặc Beam Studio. Nếu lỗi này vẫn xảy ra, vui lòng làm theo <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">hướng dẫn này</a>.',
       variable_text_warning: 'Công việc này có chứa văn bản biến đổi. Hệ thống sẽ ưu tiên khắc nội dung văn bản biến đổi và không theo thứ tự lớp.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Đóng khung',
     hint: {
       polygon: 'Nhấn phím + / - để tăng / giảm số cạnh',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Đăng xuất',
       machine_info: 'Thông tin máy in',
       machines: 'Máy in',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Danh sách bảo trì',
       manage_account: 'Quản lý tài khoản của tôi',
       manual_configuration: 'Cấu hình thủ công',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Đổi tên tab',
     select_machine: 'Chọn máy',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Đối tượng DXF',
       ellipse: 'Hình elip',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Xem trước đường dẫn',
     untitled: 'Chưa đặt tên',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio được tạo ra nhờ dự án nguồn mở <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> và các <a target="_blank" href="https://flux3dp.com/credits/">phần mềm nguồn mở</a> khác.',

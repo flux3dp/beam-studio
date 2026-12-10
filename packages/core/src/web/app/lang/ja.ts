@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 プレビューモードの開始時にタイムアウトが発生しました。マシンまたはBeam Studioを再起動してください。このエラーが続く場合は、この<a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">ガイド</a>に従ってください。',
       variable_text_warning: 'このジョブには可変テキストが含まれています。システムは可変テキストの内容を優先的に彫刻し、レイヤーの順序には従いません。',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'フレーミング',
     hint: {
       polygon: '+ / - キーを押して、辺を増減します。',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'ログアウト',
       machine_info: 'マシン情報',
       machines: 'マシン',
+      main_menu: 'Main menu',
       maintenance_checklist: 'メンテナンスチェックリスト',
       manage_account: 'アカウントを管理する',
       manual_configuration: '手動設定',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'タブの名前を変更',
     select_machine: 'マシンの選択',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXFオブジェクト',
       ellipse: '楕円',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'パスプレビュー',
     untitled: '無題',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studioの開発は<a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a>オープンソースプロジェクトと他の<a target="_blank" href="https://flux3dp.com/credits/">オープンソースソフトウェア</a>の協力で完成されたものです。',

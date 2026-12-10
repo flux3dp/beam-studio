@@ -6,14 +6,16 @@ exports[`should render correctly is mobile 1`] = `
     class="common-tools-container"
   >
     <button
-      class="button"
-      title="Undo"
+      class="button disabled"
+      disabled=""
+      title="Undo (Ctrl+Z)"
     >
       <svgr-url />
     </button>
     <button
-      class="button"
-      title="Redo"
+      class="button disabled"
+      disabled=""
+      title="Redo (Shift+Ctrl+Z)"
     >
       <svgr-url />
     </button>
@@ -28,13 +30,13 @@ exports[`should render correctly not hiding, not mobile and in web version 1`] =
   >
     <button
       class="button"
-      title="Undo"
+      title="Undo (Ctrl+Z)"
     >
       <svgr-url />
     </button>
     <button
       class="button"
-      title="Redo"
+      title="Redo (Shift+Ctrl+Z)"
     >
       <svgr-url />
     </button>

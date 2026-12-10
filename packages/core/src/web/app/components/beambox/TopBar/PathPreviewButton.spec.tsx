@@ -71,8 +71,10 @@ describe('test PathPreviewButton', () => {
 
         const { container } = render(<PathPreviewButton isDeviceConnected />);
 
-        fireEvent.click(container.querySelector('div[class*="button"]')!);
+        fireEvent.click(container.querySelector('button[class*="button"]')!);
         expect(clearSelection).not.toHaveBeenCalled();
+        // a second click leaves the preview
+        expect(useCanvasStore.getState().mode).toBe(CanvasMode.Draw);
       });
 
       describe('is not path previewing', () => {
@@ -87,8 +89,9 @@ describe('test PathPreviewButton', () => {
 
           const { container } = render(<PathPreviewButton isDeviceConnected />);
 
-          fireEvent.click(container.querySelector('div[class*="button"]')!);
+          fireEvent.click(container.querySelector('button[class*="button"]')!);
           expect(isCanvasEmpty).toHaveBeenCalledTimes(1);
+          expect(useCanvasStore.getState().mode).toBe(CanvasMode.Draw);
         });
 
         test('with non-empty canvas', () => {
@@ -97,7 +100,7 @@ describe('test PathPreviewButton', () => {
 
           const { container } = render(<PathPreviewButton isDeviceConnected />);
 
-          fireEvent.click(container.querySelector('div[class*="button"]')!);
+          fireEvent.click(container.querySelector('button[class*="button"]')!);
           expect(isCanvasEmpty).toHaveBeenCalledTimes(1);
           expect(clearSelection).toHaveBeenCalledTimes(1);
           expect(useCanvasStore.getState().mode).toBe(CanvasMode.PathPreview);

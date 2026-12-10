@@ -2,18 +2,25 @@
 
 exports[`should render correctly already signed in 1`] = `
 <div>
-  <div
-    class="menu-btn-container"
+  <button
+    aria-expanded="true"
+    aria-haspopup="true"
+    aria-label="Main menu"
+    class="szh-menu-button szh-menu-button--open menu-btn-container"
+    title="Main menu"
+    type="button"
   >
     <img
+      alt=""
       class="icon"
       src="img/logo-line.svg"
     />
     <img
+      alt=""
       class="icon-arrow"
       src="img/icon-arrow-d.svg"
     />
-  </div>
+  </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
     style="position: absolute;"
@@ -181,35 +188,49 @@ exports[`should render correctly already signed in 1`] = `
 
 exports[`should render correctly open the browser and reach the correct page 1`] = `
 <div>
-  <div
-    class="menu-btn-container"
+  <button
+    aria-expanded="false"
+    aria-haspopup="true"
+    aria-label="Main menu"
+    class="szh-menu-button menu-btn-container"
+    title="Main menu"
+    type="button"
   >
     <img
+      alt=""
       class="icon"
       src="img/logo-line.svg"
     />
     <img
+      alt=""
       class="icon-arrow"
       src="img/icon-arrow-d.svg"
     />
-  </div>
+  </button>
 </div>
 `;
 
 exports[`should render correctly open the browser and reach the correct page 2`] = `
 <div>
-  <div
-    class="menu-btn-container"
+  <button
+    aria-expanded="true"
+    aria-haspopup="true"
+    aria-label="Main menu"
+    class="szh-menu-button szh-menu-button--open menu-btn-container"
+    title="Main menu"
+    type="button"
   >
     <img
+      alt=""
       class="icon"
       src="img/logo-line.svg"
     />
     <img
+      alt=""
       class="icon-arrow"
       src="img/icon-arrow-d.svg"
     />
-  </div>
+  </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
     style="position: absolute;"
@@ -348,18 +369,25 @@ exports[`should render correctly open the browser and reach the correct page 2`]
 
 exports[`should render correctly open the browser and reach the correct page 3`] = `
 <div>
-  <div
-    class="menu-btn-container"
+  <button
+    aria-expanded="true"
+    aria-haspopup="true"
+    aria-label="Main menu"
+    class="szh-menu-button szh-menu-button--open menu-btn-container"
+    title="Main menu"
+    type="button"
   >
     <img
+      alt=""
       class="icon"
       src="img/logo-line.svg"
     />
     <img
+      alt=""
       class="icon-arrow"
       src="img/icon-arrow-d.svg"
     />
-  </div>
+  </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
     style="position: absolute;"
@@ -611,35 +639,49 @@ exports[`should render correctly open the browser and reach the correct page 3`]
 
 exports[`should render correctly test checkbox menu item 1`] = `
 <div>
-  <div
-    class="menu-btn-container"
+  <button
+    aria-expanded="false"
+    aria-haspopup="true"
+    aria-label="Main menu"
+    class="szh-menu-button menu-btn-container"
+    title="Main menu"
+    type="button"
   >
     <img
+      alt=""
       class="icon"
       src="img/logo-line.svg"
     />
     <img
+      alt=""
       class="icon-arrow"
       src="img/icon-arrow-d.svg"
     />
-  </div>
+  </button>
 </div>
 `;
 
 exports[`should render correctly test checkbox menu item 2`] = `
 <div>
-  <div
-    class="menu-btn-container"
+  <button
+    aria-expanded="true"
+    aria-haspopup="true"
+    aria-label="Main menu"
+    class="szh-menu-button szh-menu-button--open menu-btn-container"
+    title="Main menu"
+    type="button"
   >
     <img
+      alt=""
       class="icon"
       src="img/logo-line.svg"
     />
     <img
+      alt=""
       class="icon-arrow"
       src="img/icon-arrow-d.svg"
     />
-  </div>
+  </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
     style="position: absolute;"
@@ -703,9 +745,8 @@ exports[`should render correctly test checkbox menu item 2`] = `
           tabindex="-1"
         >
           <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
+            class="szh-menu__item"
+            role="menuitem"
             tabindex="-1"
           >
             <span
@@ -720,9 +761,8 @@ exports[`should render correctly test checkbox menu item 2`] = `
             </span>
           </li>
           <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
+            class="szh-menu__item"
+            role="menuitem"
             tabindex="-1"
           >
             <span
@@ -737,13 +777,16 @@ exports[`should render correctly test checkbox menu item 2`] = `
             </span>
           </li>
           <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
+            class="szh-menu__item"
+            role="menuitem"
             tabindex="-1"
           >
             Fit to Window Size
           </li>
+          <li
+            class="szh-menu__divider"
+            role="separator"
+          />
           <li
             aria-checked="false"
             class="szh-menu__item szh-menu__item--type-checkbox"
@@ -888,18 +931,25 @@ exports[`should render correctly test checkbox menu item 2`] = `
 
 exports[`should render correctly test checkbox menu item 3`] = `
 <div>
-  <div
-    class="menu-btn-container"
+  <button
+    aria-expanded="false"
+    aria-haspopup="true"
+    aria-label="Main menu"
+    class="szh-menu-button menu-btn-container"
+    title="Main menu"
+    type="button"
   >
     <img
+      alt=""
       class="icon"
       src="img/logo-line.svg"
     />
     <img
+      alt=""
       class="icon-arrow"
       src="img/icon-arrow-d.svg"
     />
-  </div>
+  </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
     style="position: absolute;"
@@ -963,9 +1013,8 @@ exports[`should render correctly test checkbox menu item 3`] = `
           tabindex="-1"
         >
           <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
+            class="szh-menu__item"
+            role="menuitem"
             tabindex="-1"
           >
             <span
@@ -980,9 +1029,8 @@ exports[`should render correctly test checkbox menu item 3`] = `
             </span>
           </li>
           <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
+            class="szh-menu__item"
+            role="menuitem"
             tabindex="-1"
           >
             <span
@@ -997,13 +1045,16 @@ exports[`should render correctly test checkbox menu item 3`] = `
             </span>
           </li>
           <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
+            class="szh-menu__item"
+            role="menuitem"
             tabindex="-1"
           >
             Fit to Window Size
           </li>
+          <li
+            class="szh-menu__divider"
+            role="separator"
+          />
           <li
             aria-checked="false"
             class="szh-menu__item szh-menu__item--type-checkbox"

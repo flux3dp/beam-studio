@@ -10,9 +10,15 @@ const DocumentButton = (): React.JSX.Element => {
   const lang = useI18n().topbar.menu;
 
   return (
-    <div className={styles.button} onClick={dialogCaller.showDocumentSettings} title={lang.document_setting}>
+    <button
+      aria-label={lang.document_setting}
+      className={styles.button}
+      onClick={dialogCaller.showDocumentSettings}
+      title={lang.document_setting}
+      type="button"
+    >
       <TopBarIcons.Document />
-    </div>
+    </button>
   );
 };
 

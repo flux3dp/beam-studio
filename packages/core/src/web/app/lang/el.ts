@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Χρονικό όριο κατά την εκκίνηση της προεπισκόπησης. Κάντε επανεκκίνηση του μηχανήματος ή του Beam Studio. Αν το σφάλμα επιμένει, ακολουθήστε <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">αυτόν τον οδηγό</a>.',
       variable_text_warning: 'Αυτή η εργασία περιέχει μεταβλητό κείμενο. Το σύστημα θα δώσει προτεραιότητα στη χάραξη του μεταβλητού κειμένου και δεν θα ακολουθήσει τη σειρά των επιπέδων.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Καδράρισμα',
     hint: {
       polygon: 'Πατήστε το πλήκτρο + / - για να αυξήσετε / μειώσετε τις πλευρές.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Αποσύνδεση',
       machine_info: 'Πληροφορίες μηχανήματος',
       machines: 'Μηχανές',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Λίστα συντήρησης',
       manage_account: 'Διαχείριση λογαριασμού',
       manual_configuration: 'Χειροκίνητη ρύθμιση',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Μετονομασία καρτέλας',
     select_machine: 'Επιλέξτε μηχανή',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF Αντικείμενο',
       ellipse: 'Ελλειψοειδές',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Προεπισκόπηση διαδρομής',
     untitled: 'Χωρίς τίτλο',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Το Beam Studio καθίσταται δυνατό από το ανοιχτού κώδικα έργο <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> και άλλο <a target="_blank" href="https://flux3dp.com/credits/">λογισμικό ανοιχτού κώδικα</a>.',

@@ -72,6 +72,15 @@ describe('should render correctly', () => {
     mockRegister.mockReturnValue(mockUnregister);
   });
 
+  test('the menu trigger is a named button', () => {
+    const { getByRole, getByText } = render(<Menu email={undefined} />);
+    const button = getByRole('button', { name: 'Main menu' });
+
+    expect(button).toHaveAttribute('aria-haspopup', 'true');
+    fireEvent.click(button);
+    expect(getByText('Help')).toBeInTheDocument();
+  });
+
   test('open the browser and reach the correct page', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
@@ -79,7 +88,7 @@ describe('should render correctly', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Help'));
@@ -104,7 +113,7 @@ describe('should render correctly', () => {
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('View'));
     expect(container).toMatchSnapshot();
 
@@ -118,12 +127,60 @@ describe('should render correctly', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('zoom actions are plain items, separated from the toggles', () => {
+    useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('View'));
+
+    ['Zoom In', 'Zoom Out', 'Fit to Window Size'].forEach((label) => {
+      const item = getByText(label).closest('li');
+
+      expect(item).toHaveAttribute('role', 'menuitem');
+      expect(item).not.toHaveAttribute('aria-checked');
+    });
+
+    const autoFit = getByText('Auto Fit to Window Size').closest('li');
+
+    expect(autoFit).toHaveAttribute('role', 'menuitemcheckbox');
+    expect(autoFit.previousElementSibling).toHaveAttribute('role', 'separator');
+    expect(getByText('Fit to Window Size').closest('li').nextElementSibling).toBe(autoFit.previousElementSibling);
+
+    fireEvent.click(getByText('Zoom In'));
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ZOOM_IN' });
+  });
+
+  test('Edit has Delete right after Duplicate, following the selection status', () => {
+    mockUseGlobalPreferenceStore.mockReturnValue(true);
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+
+    const deleteItem = getByText('Delete').closest('[role="menuitem"]');
+
+    expect(getByText('Duplicate').closest('li').nextElementSibling).toBe(deleteItem);
+    // disabled until something is selected
+    expect(deleteItem).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(getByText('Delete'));
+    expect(emit).not.toHaveBeenCalled();
+
+    act(() => useMenuItemStatusStore.getState().enable(['DELETE']));
+    expect(deleteItem).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(getByText('Delete'));
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenNthCalledWith(1, MenuEvents.MenuClick, null, { id: 'DELETE' });
+  });
+
   test('disabled status follows menu item status store', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
     const { container, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Edit'));
 
     // DUPLICATE starts disabled, like `enabled: false` in the electron menu template
@@ -145,7 +202,7 @@ describe('should render correctly', () => {
 
     const { container, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Edit'));
 
     expect(getByText('Image').closest('[role="menuitem"]')).toHaveAttribute('aria-disabled', 'true');
@@ -159,7 +216,7 @@ describe('should render correctly', () => {
 
     const { container, getByText } = render(<Menu email="tester@flux3dp.com" />);
 
-    fireEvent.click(container.querySelector('div.menu-btn-container'));
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Account'));
     expect(container).toMatchSnapshot();
   });

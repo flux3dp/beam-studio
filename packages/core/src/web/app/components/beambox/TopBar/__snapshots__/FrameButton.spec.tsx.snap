@@ -2,11 +2,13 @@
 
 exports[`test FrameButton should render correctly 1`] = `
 <div>
-  <div
+  <button
+    aria-label="Framing"
     class="button"
-    title="Framing"
+    title="Framing (F1)"
+    type="button"
   >
     <svgr-url />
-  </div>
+  </button>
 </div>
 `;

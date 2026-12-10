@@ -60,4 +60,37 @@ describe('test LeftPanelButtonGroup', () => {
     expect(newFitText).toHaveBeenCalledTimes(1);
     expect(oldFitText).toHaveBeenCalledTimes(1);
   });
+
+  it('should be a native button that runs the selected option from the keyboard after a long press', () => {
+    jest.useFakeTimers();
+
+    const onText = jest.fn();
+    const { getByRole } = render(
+      <LeftPanelButtonGroup id="left-Text" options={makeOptions(onText, jest.fn())} shortcut="T" />,
+    );
+    const button = getByRole('button', { name: 'Text (T)' });
+
+    expect(button).toHaveAttribute('id', 'left-Text');
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+
+    // A long press opens the options; the mouse click that follows the release is swallowed
+    fireEvent.mouseDown(button, { button: 0 });
+    jest.advanceTimersByTime(600);
+    fireEvent.mouseUp(button);
+    fireEvent.click(button, { detail: 1 });
+    expect(onText).not.toHaveBeenCalled();
+
+    // Enter or Space on the focused button fires a click with detail 0, with no mousedown before it
+    fireEvent.click(button, { detail: 0 });
+    expect(onText).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it('should expose the active state as aria-pressed', () => {
+    const { getByRole } = render(
+      <LeftPanelButtonGroup active id="left-Text" options={makeOptions(jest.fn(), jest.fn())} />,
+    );
+
+    expect(getByRole('button', { name: 'Text' })).toHaveAttribute('aria-pressed', 'true');
+  });
 });

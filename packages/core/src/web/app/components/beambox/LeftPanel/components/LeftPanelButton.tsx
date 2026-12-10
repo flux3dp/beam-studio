@@ -13,6 +13,8 @@ interface Props {
   disabled?: boolean;
   icon: React.ReactNode;
   id: string;
+  /** A mode tool (e.g. Rectangle) rather than an action: exposes `active` as aria-pressed. */
+  isToggle?: boolean;
   onClick: () => void;
   showBadge?: boolean;
   style?: React.CSSProperties;
@@ -25,18 +27,23 @@ function LeftPanelButton({
   disabled = false,
   icon,
   id,
+  isToggle = false,
   onClick,
   showBadge = false,
   style,
   title,
 }: Props): React.JSX.Element {
   return (
-    <div
+    <button
+      aria-label={title}
+      aria-pressed={isToggle ? active : undefined}
       className={classNames(styles.container, { [styles.active]: active, [styles.disabled]: disabled }, className)}
+      disabled={disabled}
       id={id}
       onClick={disabled ? undefined : onClick}
       style={style}
       title={title}
+      type="button"
     >
       <Badge
         className={styles.badge}
@@ -45,7 +52,7 @@ function LeftPanelButton({
       >
         {icon}
       </Badge>
-    </div>
+    </button>
   );
 }
 

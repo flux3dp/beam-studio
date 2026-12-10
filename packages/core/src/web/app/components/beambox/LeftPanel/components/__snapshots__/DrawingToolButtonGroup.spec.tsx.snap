@@ -5,39 +5,47 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
   <div
     class="flux"
   >
-    <div
+    <button
+      aria-label="Camera Preview"
+      aria-pressed="false"
       class="container"
       id="left-Preview"
       title="Camera Preview"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Select (V)"
+      aria-pressed="true"
       class="container active"
       id="left-Cursor"
       title="Select (V)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Image (I)"
       class="container"
       id="left-Photo"
       title="Image (I)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
+    </button>
     <div
       data-testid="button-group"
       id="left-Text"
@@ -54,101 +62,124 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         Text Box
       </button>
     </div>
-    <div
+    <button
+      aria-label="Elements (E)"
       class="container"
       id="left-Element"
       title="Elements (E)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Rectangle (M)"
+      aria-pressed="false"
       class="container"
       id="left-Rectangle"
       title="Rectangle (M)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Oval (C)"
+      aria-pressed="false"
       class="container"
       id="left-Ellipse"
       title="Oval (C)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Polygon"
+      aria-pressed="false"
       class="container"
       id="left-Polygon"
       title="Polygon"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Line (\\)"
+      aria-pressed="false"
       class="container"
       id="left-Line"
       title="Line (\\)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Pen (P)"
+      aria-pressed="false"
       class="container"
       id="left-Pen"
       title="Pen (P)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="AI Create"
       class="container"
       id="left-AiGenerate"
       title="AI Create"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Generators"
       class="container"
       id="left-Generator"
       title="Generators"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
+    </button>
     <div
       class="separator"
     />
-    <div
+    <button
+      aria-label="FLUX 101"
       class="container"
       id="left-Flux101"
       title="FLUX 101"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
@@ -188,18 +219,20 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
           </sup>
         </span>
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Beamy"
       class="container beamy"
       id="left-Beamy"
       title="Beamy"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
+    </button>
   </div>
 </div>
 `;
@@ -209,39 +242,47 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
   <div
     class="flux"
   >
-    <div
+    <button
+      aria-label="Camera Preview"
+      aria-pressed="false"
       class="container"
       id="left-Preview"
       title="Camera Preview"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Select (V)"
+      aria-pressed="true"
       class="container active"
       id="left-Cursor"
       title="Select (V)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Image (I)"
       class="container"
       id="left-Photo"
       title="Image (I)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
+    </button>
     <div
       data-testid="button-group"
       id="left-Text"
@@ -258,112 +299,137 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         Text Box
       </button>
     </div>
-    <div
+    <button
+      aria-label="Elements (E)"
       class="container"
       id="left-Element"
       title="Elements (E)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Rectangle (M)"
+      aria-pressed="false"
       class="container"
       id="left-Rectangle"
       title="Rectangle (M)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Oval (C)"
+      aria-pressed="false"
       class="container"
       id="left-Ellipse"
       title="Oval (C)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Polygon"
+      aria-pressed="false"
       class="container"
       id="left-Polygon"
       title="Polygon"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Line (\\)"
+      aria-pressed="false"
       class="container"
       id="left-Line"
       title="Line (\\)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Pen (P)"
+      aria-pressed="false"
       class="container"
       id="left-Pen"
       title="Pen (P)"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="AI Create"
       class="container"
       id="left-AiGenerate"
       title="AI Create"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Generators"
       class="container"
       id="left-Generator"
       title="Generators"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Passthrough"
       class="container"
       id="left-PassThrough"
       title="Passthrough"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
+    </button>
     <div
       class="separator"
     />
-    <div
+    <button
+      aria-label="FLUX 101"
       class="container"
       id="left-Flux101"
       title="FLUX 101"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
@@ -403,18 +469,20 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
           </sup>
         </span>
       </span>
-    </div>
-    <div
+    </button>
+    <button
+      aria-label="Beamy"
       class="container beamy"
       id="left-Beamy"
       title="Beamy"
+      type="button"
     >
       <span
         class="ant-badge badge css-dev-only-do-not-override-hash"
       >
         <svgr-url />
       </span>
-    </div>
+    </button>
   </div>
 </div>
 `;

@@ -605,6 +605,7 @@ class MenuManager extends EventEmitter {
           label: r.zoom_out || 'Zoom Out',
         },
         { click: callback, enabled: false, id: 'FITS_TO_WINDOW', label: r.fit_to_window || 'Fit To Window' },
+        { type: 'separator' },
         {
           click: callback,
           enabled: false,

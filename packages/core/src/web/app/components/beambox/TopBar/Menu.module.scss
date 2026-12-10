@@ -1,4 +1,9 @@
+@use './_mixins.scss' as mixins;
+
 .menu-btn-container {
+  @include mixins.button-reset();
+
+  align-items: flex-start;
   height: 40px;
   opacity: 0.7;
   cursor: pointer;

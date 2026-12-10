@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout durante l\'avvio della modalità anteprima. Riavviare la macchina o Beam Studio. Se l\'errore persiste, seguire <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">questa guida</a>.',
       variable_text_warning: "Questo lavoro contiene testo variabile. Il sistema inciderà prima il testo variabile e non seguirà l'ordine dei livelli.",
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Inquadratura',
     hint: {
       polygon: 'Premere + / - per aumentare / diminuire i lati.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Disconnettersi',
       machine_info: 'Informazioni macchina',
       machines: 'Macchine',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Lista di manutenzione',
       manage_account: 'Gestisci account',
       manual_configuration: 'Configurazione manuale',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Rinomina scheda',
     select_machine: 'Seleziona una macchina',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Oggetto DXF',
       ellipse: 'Ovale',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Anteprima percorso',
     untitled: 'Senza titolo',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio è reso possibile dal progetto open source <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> e da altri <a target="_blank" href="https://flux3dp.com/credits/">software open source</a>.',

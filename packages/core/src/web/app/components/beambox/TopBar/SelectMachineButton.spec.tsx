@@ -56,14 +56,14 @@ describe('test SelectMachineButton', () => {
   });
 
   test('should render correctly', () => {
-    const { container } = render(
+    const { container, getByRole } = render(
       <CanvasContext value={{ selectedDevice: null } as any}>
         <SelectMachineButton />
       </CanvasContext>,
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('div[class*="button"]'));
+    fireEvent.click(getByRole('button', { name: 'Select a machine' }));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
@@ -71,27 +71,36 @@ describe('test SelectMachineButton', () => {
   test('mobile', () => {
     useScreenStore.setState({ isMobile: true });
 
-    const { container } = render(
+    const { container, getByRole } = render(
       <CanvasContext value={{ selectedDevice: null } as any}>
         <SelectMachineButton />
       </CanvasContext>,
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('div[class*="button"]'));
+
+    // the text is hidden on mobile, so the button carries the name itself
+    const button = getByRole('button', { name: 'Select a machine' });
+
+    expect(button).toHaveAttribute('title', 'Choose the machine to work with');
+    fireEvent.click(button);
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
 
   test('with device', () => {
-    const { container } = render(
+    const { container, getByRole } = render(
       <CanvasContext value={{ selectedDevice: { model: 'fbm1', name: 'device name' } } as any}>
         <SelectMachineButton />
       </CanvasContext>,
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('div[class*="button"]'));
+
+    const button = getByRole('button', { name: 'device name' });
+
+    expect(button).toHaveAttribute('title', 'Current machine: device name (click to switch)');
+    fireEvent.click(button);
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
@@ -105,7 +114,7 @@ describe('test SelectMachineButton', () => {
       </CanvasContext>,
     );
 
-    await act(() => fireEvent.click(container.querySelector('div[class*="button"]')));
+    await act(() => fireEvent.click(container.querySelector('button[class*="button"]')));
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
     expect(mockSetMouseMode).toHaveBeenCalledWith('select');
   });
@@ -120,7 +129,7 @@ describe('test SelectMachineButton', () => {
     );
 
     expect(container).toMatchSnapshot();
-    await act(() => fireEvent.click(container.querySelector('div[class*="button"]')));
+    await act(() => fireEvent.click(container.querySelector('button[class*="button"]')));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
   });

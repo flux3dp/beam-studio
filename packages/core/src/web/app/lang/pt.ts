@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 O tempo limite ocorreu ao iniciar o modo de visualização. Reinicie seu computador ou o Beam Studio. Se este erro persistir, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">este guia</a>.',
       variable_text_warning: 'Este trabalho contém texto variável. O sistema priorizará a gravação do conteúdo de texto variável e não seguirá a ordem das camadas.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Enquadramento',
     hint: {
       polygon: 'Pressione as teclas + / - para aumentar / diminuir os lados.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Sair',
       machine_info: 'Informações da Máquina',
       machines: 'Máquinas',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Lista de Manutenção',
       manage_account: 'Gerenciar minha conta',
       manual_configuration: 'Configuração manual',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Renomear aba',
     select_machine: 'Selecionar uma máquina',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'Objeto DXF',
       ellipse: 'Elipse',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Pré-visualização do caminho',
     untitled: 'Sem título',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio é possível graças ao projeto de código aberto <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> e outro <a target="_blank" href="https://flux3dp.com/credits/">software de código aberto</a>.',

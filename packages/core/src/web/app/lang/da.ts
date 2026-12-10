@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout opstod ved start af forhåndsvisning. Genstart maskinen eller Beam Studio. Hvis fejlen fortsætter, se <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">denne vejledning</a>.',
       variable_text_warning: 'Dette job indeholder variabel tekst. Systemet vil prioritere gravering af den variable tekst og vil ikke følge lagrækkefølgen.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Indramning',
     hint: {
       polygon: 'Tryk på + / - tasten for at øge / mindske sider.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Log ud',
       machine_info: 'Maskininfo',
       machines: 'Maskiner',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Vedligeholdelsestjekliste',
       manage_account: 'Administrer min konto',
       manual_configuration: 'Manuel konfiguration',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Omdøb fane',
     select_machine: 'Vælg en maskine',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF-objekt',
       ellipse: 'Oval',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Sti-forhåndsvisning',
     untitled: 'Untitled',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio er muliggjort af <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> open source projektet og anden <a target="_blank" href="https://flux3dp.com/credits/">open source software</a>.',

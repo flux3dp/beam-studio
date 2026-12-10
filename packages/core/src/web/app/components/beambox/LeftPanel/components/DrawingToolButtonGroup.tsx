@@ -32,6 +32,7 @@ type ToolButtonProps = {
   disabled?: boolean;
   icon: React.JSX.Element;
   id: string;
+  isToggle?: boolean;
   label?: string;
   onClick: () => void;
   showBadge?: boolean;
@@ -87,6 +88,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     disabled = false,
     icon,
     id,
+    isToggle = false,
     label = id,
     onClick,
     showBadge = false,
@@ -100,6 +102,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         disabled={disabled}
         icon={icon}
         id={`left-${id}`}
+        isToggle={isToggle}
         onClick={() => {
           selectionManager.clearSelection();
           onClick();
@@ -116,6 +119,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         disabled: isDrawing || isStarting,
         icon: <LeftPanelIcons.Camera />,
         id: 'Preview',
+        isToggle: true,
         label: t.label.preview,
         onClick: async () => handlePreviewClick(),
         supportedIn3D: true,
@@ -123,6 +127,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
       {renderToolButton({
         icon: <LeftPanelIcons.Cursor />,
         id: 'Cursor',
+        isToggle: true,
         label: `${t.label.cursor} (V)`,
         onClick: FnWrapper.useSelectTool,
         supportedIn3D: true,
@@ -179,30 +184,35 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
       {renderToolButton({
         icon: <LeftPanelIcons.Rect />,
         id: 'Rectangle',
+        isToggle: true,
         label: `${t.label.rect} (M)`,
         onClick: () => setMouseMode('rect'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Oval />,
         id: 'Ellipse',
+        isToggle: true,
         label: `${t.label.oval} (C)`,
         onClick: () => setMouseMode('ellipse'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Polygon />,
         id: 'Polygon',
+        isToggle: true,
         label: t.label.polygon,
         onClick: () => setMouseMode('polygon'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Line />,
         id: 'Line',
+        isToggle: true,
         label: `${t.label.line} (\\)`,
         onClick: () => setMouseMode('line'),
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Draw />,
         id: 'Pen',
+        isToggle: true,
         label: `${t.label.pen} (P)`,
         onClick: () => setMouseMode('path'),
       })}

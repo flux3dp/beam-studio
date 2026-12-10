@@ -2,10 +2,12 @@
 
 exports[`test LeftPanelButton should render correctly 1`] = `
 <div>
-  <div
+  <button
+    aria-label="test"
     class="container"
     id="test"
     title="test"
+    type="button"
   >
     <span
       class="ant-badge badge css-dev-only-do-not-override-hash"
@@ -14,16 +16,18 @@ exports[`test LeftPanelButton should render correctly 1`] = `
         test
       </div>
     </span>
-  </div>
+  </button>
 </div>
 `;
 
 exports[`test LeftPanelButton should render flux plus icon correctly 1`] = `
 <div>
-  <div
+  <button
+    aria-label="test"
     class="container"
     id="test"
     title="test"
+    type="button"
   >
     <span
       class="ant-badge badge css-dev-only-do-not-override-hash"
@@ -36,6 +40,6 @@ exports[`test LeftPanelButton should render flux plus icon correctly 1`] = `
         style="margin-top: 6px; right: 4px;"
       />
     </span>
-  </div>
+  </button>
 </div>
 `;

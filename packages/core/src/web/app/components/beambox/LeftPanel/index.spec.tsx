@@ -73,9 +73,9 @@ describe('test LeftPanel', () => {
 
     expect(container).toMatchSnapshot();
 
-    const div = container.querySelector('div#Exit-Preview');
+    const button = container.querySelector('button#Exit-Preview');
 
-    fireEvent.click(div);
+    fireEvent.click(button);
     expect(useCanvasStore.getState().mode).toBe(CanvasMode.Draw);
   });
 

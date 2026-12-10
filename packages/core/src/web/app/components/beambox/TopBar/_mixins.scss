@@ -1,3 +1,15 @@
+// Strips the native <button> look so a control converted from a <div> renders as it did. `display: flex`
+// keeps the content at the top-left: a block-level <button> would centre its content vertically instead.
+// Include it first in a rule: `font: inherit` resets any font-size or line-height set before it.
+@mixin button-reset() {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
 // Container-level concerns: sizing, cursor, drag region. Kept separate from opacity so callers with
 // an overlay (e.g. a badge) can dim the glyph alone and leave the overlay opaque.
 @mixin button-container() {

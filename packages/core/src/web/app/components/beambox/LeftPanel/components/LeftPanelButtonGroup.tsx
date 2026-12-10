@@ -83,7 +83,8 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
       // Prevent antd's click trigger from auto-toggling the popover.
       e.stopPropagation();
 
-      if (longPressedRef.current) return;
+      // Enter and Space also fire a click (with detail 0), with no mousedown to reset the flag first.
+      if (longPressedRef.current && e.detail !== 0) return;
 
       selectedOption?.onClick();
       setPopoverOpen(false);
@@ -145,17 +146,20 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
       trigger="click"
     >
       <div className={classNames(styles.wrapper, { [styles.active]: active })}>
-        <div
+        <button
+          aria-label={title}
+          aria-pressed={active}
           className={classNames(buttonStyles.container, { [buttonStyles.active]: active })}
           id={id}
           onClick={handleClick}
           onContextMenu={handleContextMenu}
           onMouseDown={handleMouseDown}
           title={title}
+          type="button"
         >
           {selectedOption?.icon}
-          <div className={styles.indicator} />
-        </div>
+          <span className={styles.indicator} />
+        </button>
       </div>
     </Popover>
   );

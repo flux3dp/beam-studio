@@ -1,8 +1,12 @@
 import * as React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
+import { menuItems } from '@core/app/constants/menuItems';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 
 const getSVGAsync = jest.fn();
 
@@ -47,6 +51,8 @@ describe('should render correctly', () => {
 
   test('not hiding, not mobile and in web version', () => {
     useScreenStore.setState({ isMobile: false });
+    useHistoryStore.setState({ canRedo: true, canUndo: true });
+    useSelectedElementStore.setState({ selectedElement: document.createElement('div') });
 
     const { container } = render(<CommonTools hide={false} />);
 
@@ -62,5 +68,54 @@ describe('should render correctly', () => {
 
     fireEvent.click(buttons[2]);
     expect(deleteSelected).toHaveBeenCalledTimes(1);
+  });
+
+  describe('disabled states', () => {
+    // the shortcut follows the platform, as in the menus
+    const undoTitle = `Undo (${menuItems.undo!.representation})`;
+    const redoTitle = `Redo (${menuItems.redo!.representation})`;
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      useScreenStore.setState({ isMobile: false });
+    });
+
+    test('undo, redo and delete are disabled with nothing to undo, redo or delete', () => {
+      const { getByTitle } = render(<CommonTools hide={false} />);
+
+      [getByTitle(undoTitle), getByTitle(redoTitle), getByTitle('Delete')].forEach((button) => {
+        expect(button).toBeDisabled();
+        expect(button).toHaveClass('disabled');
+        fireEvent.click(button);
+      });
+      expect(undo).not.toHaveBeenCalled();
+      expect(redo).not.toHaveBeenCalled();
+      expect(deleteSelected).not.toHaveBeenCalled();
+    });
+
+    test('follow the history and selection stores', () => {
+      const { getByTitle } = render(<CommonTools hide={false} />);
+
+      act(() => useHistoryStore.setState({ canRedo: false, canUndo: true }));
+      expect(getByTitle(undoTitle)).toBeEnabled();
+      expect(getByTitle(redoTitle)).toBeDisabled();
+
+      act(() => useHistoryStore.setState({ canRedo: true, canUndo: false }));
+      expect(getByTitle(undoTitle)).toBeDisabled();
+      expect(getByTitle(redoTitle)).toBeEnabled();
+
+      act(() => useSelectedElementStore.setState({ selectedElement: document.createElement('div') }));
+      expect(getByTitle('Delete')).toBeEnabled();
+      fireEvent.click(getByTitle('Delete'));
+      expect(deleteSelected).toHaveBeenCalledTimes(1);
+    });
+
+    test('delete stays enabled in path edit, where it removes the selected nodes', () => {
+      const { getByTitle } = render(<CommonTools hide={false} />);
+
+      expect(getByTitle('Delete')).toBeDisabled();
+      act(() => useCanvasStore.setState({ mouseMode: 'pathedit' }));
+      expect(getByTitle('Delete')).toBeEnabled();
+    });
   });
 });

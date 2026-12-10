@@ -3195,6 +3195,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 啟動相機預覽時超時，請重新開啟您的機器或是 Beam Studio，如果此錯誤持續發生，請參考<a target="_blank" href="https://support.flux3dp.com/hc/zh-tw/articles/360001791895">此則引導</a>。',
       variable_text_warning: '此工作包含可變文字，系統將優先雕刻可變文字內容，不會依照圖層順序進行。',
     },
+    current_machine_tooltip: '目前機器：%s（點選可切換）',
     frame_task: '外框預覽',
     hint: {
       polygon: '按下 + / - 鍵以增加 / 減少邊數。',
@@ -3328,6 +3329,7 @@ const lang: ILang = {
       logout: '登出',
       machine_info: '機器資訊',
       machines: '機器',
+      main_menu: '主選單',
       maintenance_checklist: '維護檢查表',
       manage_account: '管理我的帳號',
       manual_configuration: '手動輸入',
@@ -3394,6 +3396,7 @@ const lang: ILang = {
     },
     rename_tab: '重新命名分頁',
     select_machine: '選擇機器',
+    select_machine_tooltip: '選擇要使用的機器',
     tag_names: {
       dxf: 'DXF 物件',
       ellipse: '橢圓',
@@ -3417,6 +3420,7 @@ const lang: ILang = {
     },
     task_preview: '工作預覽',
     untitled: '未命名',
+    welcome_page: '首頁',
   },
   topmenu: {
     credit: 'Beam Studio 的開發仰賴 <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> 開放原始碼計畫與其他<a target="_blank" href="https://flux3dp.com/credits/">開放原始碼的軟體</a>的協助才得以完成。',

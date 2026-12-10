@@ -5,6 +5,7 @@ import type { IBatchCommand, IHistoryHandler, IUndoManager } from '@core/interfa
 
 import type { BaseHistoryCommand } from './history';
 import history from './history';
+import { useHistoryStore } from './historyStore';
 
 const isDevMode = isDev();
 
@@ -21,9 +22,19 @@ export class UndoManager implements IUndoManager {
     this.handler = historyEventHandler;
   }
 
+  /** Publishes whether undo()/redo() would do anything, for the Undo/Redo buttons. */
+  private updateHistoryStore(): void {
+    const canUndo = this.getUndoStackSize() > 0;
+    const canRedo = this.getRedoStackSize() > 0;
+    const state = useHistoryStore.getState();
+
+    if (state.canUndo !== canUndo || state.canRedo !== canRedo) useHistoryStore.setState({ canRedo, canUndo });
+  }
+
   resetUndoStack(): void {
     this.undoStack.length = 0;
     this.undoStackPointer = 0;
+    this.updateHistoryStore();
   }
 
   getUndoStackSize(): number {
@@ -50,6 +61,7 @@ export class UndoManager implements IUndoManager {
     const cmd = this.undoStack[this.undoStackPointer];
 
     cmd.unapply(this.handler);
+    this.updateHistoryStore();
 
     return true;
   }
@@ -61,6 +73,7 @@ export class UndoManager implements IUndoManager {
 
     this.undoStackPointer += 1;
     cmd.apply(this.handler);
+    this.updateHistoryStore();
 
     return true;
   }
@@ -85,6 +98,7 @@ export class UndoManager implements IUndoManager {
     }
 
     this.undoStackPointer = this.undoStack.length;
+    this.updateHistoryStore();
 
     const isInitCommand = this.undoStack.length === 1 && cmd.getText() === 'Create Layer';
 
@@ -125,6 +139,7 @@ export class UndoManager implements IUndoManager {
     batch.addSubCommand(cmd);
     this.undoStack.push(batch);
     this.undoStackPointer = this.undoStack.length;
+    this.updateHistoryStore();
     currentFileManager.setHasUnsavedChanges(true);
     autoAlign.collectAlignPoints();
   }

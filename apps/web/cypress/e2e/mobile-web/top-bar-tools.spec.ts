@@ -29,16 +29,16 @@ describe('check the existence of the top bar tools on mobile', () => {
   it('common tools', () => {
     cy.get(`[class*="${topbarModulesPrefix}CommonTools-module__common-tools-container"]`).should('exist');
     cy.getTopBar('[title="Delete"]').should('not.exist');
-    cy.getTopBar('[title="Undo"]').should('exist');
-    cy.getTopBar('[title="Redo"]').should('exist');
+    cy.getTopBar('[title^="Undo ("]').should('exist');
+    cy.getTopBar('[title^="Redo ("]').should('exist');
   });
 
   it('buttons on right', () => {
     cy.get(`[class*="${topbarModulesPrefix}TopBar-module__right"]`).should('exist');
     cy.get(`[class*="${topbarModulesPrefix}SelectMachineButton-module__button"]`).should('exist');
     cy.getTopBar('[title="Document Settings"]').should('exist');
-    cy.getTopBar('[title="Framing"]').should('exist');
-    cy.getTopBar('[title="Start Job"]').should('exist');
+    cy.getTopBar('[aria-label="Framing"]').should('exist');
+    cy.getTopBar('[aria-label="Start Job"]').should('exist');
   });
 
   it('file name', () => {

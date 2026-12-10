@@ -28,11 +28,13 @@ import WelcomePageButton from './WelcomePageButton';
 
 describe('test WelcomePageButton', () => {
   it('should render correctly', async () => {
-    const { container } = render(<WelcomePageButton />);
+    const { container, getByRole } = render(<WelcomePageButton />);
 
     expect(container).toMatchSnapshot();
 
-    const button = container.querySelector('.button');
+    const button = getByRole('button', { name: 'Welcome page' });
+
+    expect(button).toHaveAttribute('title', 'Welcome page');
 
     mockToggleUnsavedChangedDialog.mockResolvedValue(false);
     await act(() => fireEvent.click(button));

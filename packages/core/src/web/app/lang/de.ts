@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Beim Starten des Vorschaumodus ist eine Zeitüberschreitung aufgetreten. Bitte starten Sie Ihren Maschinen oder Beam Studio neu. Wenn dieser Fehler weiterhin besteht, befolgen Sie <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">diese Anleitung</a>.',
       variable_text_warning: 'Dieser Auftrag enthält variablen Text. Das System graviert zuerst den variablen Textinhalt und folgt nicht der Ebenenreihenfolge.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Bildausschnitt',
     hint: {
       polygon: 'Press + / - key to increse / decrease sides.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Abmelden',
       machine_info: 'Maschineninfo',
       machines: 'Maschinen',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Wartungs-Checkliste',
       manage_account: 'Mein Konto verwalten',
       manual_configuration: 'Manuelle Konfiguration',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Tab umbenennen',
     select_machine: 'Wählen Sie eine Maschine aus',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF-Objekt',
       ellipse: 'Oval',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Pfadvorschau',
     untitled: 'Ohne Titel',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio ist dank <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a>Open-Sorce-Projekt sowie anderen <a target="_blank" href="https://flux3dp.com/credits/">Open-Source-Softwares</a> ermöglicht.',

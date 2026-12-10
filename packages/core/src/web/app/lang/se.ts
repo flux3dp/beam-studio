@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout uppstod när förhandsgranskningsläget startades. Starta om din dator eller Beam Studio. Om felet kvarstår, följ <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">denna guide</a>.',
       variable_text_warning: 'Det här jobbet innehåller variabel text. Systemet prioriterar att gravera den variabla texten och följer inte lagerordningen.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Bildkomposition',
     hint: {
       polygon: 'Tryck på + / - tangenten för att öka / minska sidor.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: 'Logga ut',
       machine_info: 'Maskininfo',
       machines: 'Maskiner',
+      main_menu: 'Main menu',
       maintenance_checklist: 'Underhållschecklista',
       manage_account: 'Hantera mitt konto',
       manual_configuration: 'Manuell konfiguration',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: 'Byt namn på flik',
     select_machine: 'Välj en maskin',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF-objekt',
       ellipse: 'Oval',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: 'Förhandsvisning av sökväg',
     untitled: 'Namnlös',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio är möjlig tack vare det öppen källkodsprojektet <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> och annan <a target="_blank" href="https://flux3dp.com/credits/">öppen källkod</a>.',

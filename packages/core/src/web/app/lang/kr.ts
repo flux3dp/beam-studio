@@ -3194,6 +3194,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 미리보기 모드로 시작할 때 시간초과가 발생합니다. 기계 또는 빔스튜디오를 다시 시작해 주세요. 이 에러가 지속된다면 다음 가이드를 따라주세요. <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">this guide</a>',
       variable_text_warning: '이 작업에는 가변 텍스트가 포함되어 있습니다. 시스템은 가변 텍스트 내용을 우선적으로 각인하며, 레이어 순서를 따르지 않습니다.',
     },
+    current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: '프레이밍',
     hint: {
       polygon: '늘리기 / 줄이기를 위해 + /- 키를 누르세요.',
@@ -3327,6 +3328,7 @@ const lang: ILang = {
       logout: '로그아웃',
       machine_info: '기계 정보',
       machines: '기계',
+      main_menu: 'Main menu',
       maintenance_checklist: '유지보수 체크리스트',
       manage_account: '내 계정 관리',
       manual_configuration: '수동 설정',
@@ -3393,6 +3395,7 @@ const lang: ILang = {
     },
     rename_tab: '탭 이름 변경',
     select_machine: '기계를 선택하세요',
+    select_machine_tooltip: 'Choose the machine to work with',
     tag_names: {
       dxf: 'DXF 개체',
       ellipse: '타원형',
@@ -3416,6 +3419,7 @@ const lang: ILang = {
     },
     task_preview: '경로 미리보기',
     untitled: '언타이틀',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio는 <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> 오픈 소스 프로젝트와 다른 <a target="_blank" href="https://flux3dp.com/credits/">오픈 소스 소프트웨어</a>에 의해 가능하게 되었습니다.',

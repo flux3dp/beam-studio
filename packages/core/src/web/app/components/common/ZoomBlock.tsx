@@ -154,7 +154,10 @@ interface Props {
 }
 
 const ZoomBlock = ({ className, getZoom, ratioClassName, resetView, setZoom }: Props): ReactNode => {
-  const lang = useI18n().beambox.zoom_block;
+  const {
+    beambox: { zoom_block: lang },
+    global: { editing },
+  } = useI18n();
   const [dpmm, setDpmm] = useState(() => dpmmCache ?? DEFAULT_DPMM);
   // seeded from the canvas rather than from a flat 100%, so the first paint already shows the zoom
   // the canvas is actually at instead of a placeholder that corrects itself a frame later
@@ -242,15 +245,17 @@ const ZoomBlock = ({ className, getZoom, ratioClassName, resetView, setZoom }: P
 
   return (
     <div className={classNames(styles.container, { [styles.mobile]: isMobile }, className)}>
-      <div className={styles.btn} onClick={() => zoomOut(displayRatio)}>
-        <img src="img/icon-minus.svg" />
-      </div>
+      <button aria-label={editing.zoom_out} className={styles.btn} onClick={() => zoomOut(displayRatio)} type="button">
+        <img alt="" src="img/icon-minus.svg" />
+      </button>
       <ContextMenu items={zoomMenuItems} onClick={handleMenuClick} trigger={['contextMenu', 'click']}>
-        <div className={classNames(styles.ratio, ratioClassName)}>{`${Math.round(displayRatio * 100)}%`}</div>
+        <button className={classNames(styles.ratio, ratioClassName)} type="button">
+          {`${Math.round(displayRatio * 100)}%`}
+        </button>
       </ContextMenu>
-      <div className={styles.btn} onClick={() => zoomIn(displayRatio)}>
-        <img src="img/icon-plus.svg" />
-      </div>
+      <button aria-label={editing.zoom_in} className={styles.btn} onClick={() => zoomIn(displayRatio)} type="button">
+        <img alt="" src="img/icon-plus.svg" />
+      </button>
     </div>
   );
 };

@@ -40,11 +40,17 @@ const MaintenanceButton = (): React.JSX.Element => {
   const handleClick = (): void => showMaintenanceChecklist(selectedDevice ? machineKeyOf(selectedDevice) : undefined);
 
   return (
-    <div className={styles.button} onClick={handleClick} title={lang.maintenance_checklist}>
+    <button
+      aria-label={lang.maintenance_checklist}
+      className={styles.button}
+      onClick={handleClick}
+      title={lang.maintenance_checklist}
+      type="button"
+    >
       <Badge className={styles.badge} dot={hasOverdueEssential} offset={[-2, 2]} size="default">
         <TopBarIcons.Maintenance className={styles.icon} />
       </Badge>
-    </div>
+    </button>
   );
 };
 

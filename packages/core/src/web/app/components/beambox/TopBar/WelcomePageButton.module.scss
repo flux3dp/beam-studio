@@ -1,6 +1,8 @@
 @use './_mixins.scss' as mixins;
 
 .button {
+  @include mixins.button-reset();
+
   display: flex;
   align-items: center;
   font-size: 22px;

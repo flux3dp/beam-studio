@@ -26,11 +26,27 @@ describe('test FrameButton', () => {
   });
 
   test('should render correctly', async () => {
-    const { container } = render(<FrameButton />);
+    const { container, getByRole } = render(<FrameButton />);
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('div[class*="button"]'));
+
+    const button = getByRole('button', { name: 'Framing' });
+
+    expect(button).toHaveAttribute('title', 'Framing (F1)');
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
     expect(mockShowFramingModal).toHaveBeenCalledTimes(1);
+  });
+
+  test('disabled outside of draw mode', () => {
+    useCanvasStore.getState().setMode(CanvasMode.PathPreview);
+
+    const { getByRole } = render(<FrameButton />);
+    const button = getByRole('button', { name: 'Framing' });
+
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(mockShowFramingModal).not.toHaveBeenCalled();
   });
 
   test('shortcut should work', () => {
@@ -53,7 +69,7 @@ describe('test FrameButton', () => {
   //   mockGetExpansion.mockReturnValue([0, 0]);
   //   mockGetVisibleElementsAndBBoxes.mockReturnValue([]);
   //   const { container } = render(<FrameButton />);
-  //   await act(async () => fireEvent.click(container.querySelector('div[class*="button"]')));
+  //   await act(async () => fireEvent.click(container.querySelector('button[class*="button"]')));
   //   await act(async () => jest.runAllTimers());
   //   expect(mockOpenMessage).toHaveBeenCalledTimes(1);
   //   expect(mockOpenMessage).toHaveBeenCalledWith({
@@ -73,7 +89,7 @@ describe('test FrameButton', () => {
   //   mockGetDeviceDetailInfo.mockResolvedValue({ head_type: 1 });
   //   mockRead.mockReturnValueOnce(null).mockReturnValueOnce(3).mockReturnValueOnce(0);
   //   mockGetDoorOpen.mockResolvedValue({ value: '1', cmd: 'play get_door_open', status: 'ok' });
-  //   await act(async () => fireEvent.click(container.querySelector('div[class*="button"]')));
+  //   await act(async () => fireEvent.click(container.querySelector('button[class*="button"]')));
   //   await act(async () => jest.runAllTimers());
   //   expect(mockPopById).toHaveBeenCalledTimes(1);
   //   expect(mockGetAllLayers).toHaveBeenCalledTimes(1);
@@ -131,7 +147,7 @@ describe('test FrameButton', () => {
   //   mockRead.mockReturnValueOnce(null).mockReturnValueOnce(3).mockReturnValueOnce(1);
   //   mockGetDoorOpen.mockResolvedValue({ value: '1', cmd: 'play get_door_open', status: 'ok' });
   //   mockGetPosition.mockReturnValue(10);
-  //   await act(async () => fireEvent.click(container.querySelector('div[class*="button"]')));
+  //   await act(async () => fireEvent.click(container.querySelector('button[class*="button"]')));
   //   await act(async () => jest.runAllTimers());
   //   expect(mockPopById).toHaveBeenCalledTimes(1);
   //   expect(mockGetAllLayers).toHaveBeenCalledTimes(1);
@@ -204,7 +220,7 @@ describe('test FrameButton', () => {
   //   mockGetDoorOpen.mockResolvedValue({ value: '1', cmd: 'play get_door_open', status: 'ok' });
   //   mockGetPosition.mockReturnValue(10);
   //   mockGetJobOrigin.mockReturnValue({ x: 100, y: 100 });
-  //   await act(async () => fireEvent.click(container.querySelector('div[class*="button"]')));
+  //   await act(async () => fireEvent.click(container.querySelector('button[class*="button"]')));
   //   await act(async () => jest.runAllTimers());
   //   expect(mockPopById).toHaveBeenCalledTimes(1);
   //   expect(mockGetAllLayers).toHaveBeenCalledTimes(1);
@@ -260,7 +276,7 @@ describe('test FrameButton', () => {
   //   const mockConsoleLog = jest.spyOn(console, 'log').mockImplementation();
   //   const { container } = render(<FrameButton />);
   //   mockGetDevice.mockResolvedValue({ device: { model: 'fpm1', version: '12.34.56' } });
-  //   await act(async () => fireEvent.click(container.querySelector('div[class*="button"]')));
+  //   await act(async () => fireEvent.click(container.querySelector('button[class*="button"]')));
   //   expect(mockGetDevice).toHaveBeenCalledTimes(1);
   //   expect(mockCheckDeviceStatus).toHaveBeenCalledTimes(1);
   //   expect(mockFetchFraming).toHaveBeenCalledTimes(1);
@@ -269,7 +285,7 @@ describe('test FrameButton', () => {
   //   expect(mockConsoleLog).toHaveBeenCalledTimes(2);
   //   expect(mockConsoleLog).toHaveBeenNthCalledWith(1, 'start framing upload');
   //   expect(mockConsoleLog).toHaveBeenNthCalledWith(2, 'start framing');
-  //   await act(async () => fireEvent.click(container.querySelector('div[class*="button"]')));
+  //   await act(async () => fireEvent.click(container.querySelector('button[class*="button"]')));
   //   expect(mockStopFraming).toHaveBeenCalledTimes(1);
   //   expect(mockStartFraming).toHaveBeenCalledTimes(1);
   //   // make sure original framing is not called

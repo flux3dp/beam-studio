@@ -49,9 +49,11 @@ jest.mock('@core/helpers/device/camera/previewMode', () => ({
 }));
 
 const mockToggleDrawerMode = jest.fn();
+let mockMouseMode: string | undefined;
 
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
   useCanvasStore: () => ({
+    mouseMode: mockMouseMode,
     toggleDrawerMode: mockToggleDrawerMode,
   }),
 }));
@@ -90,6 +92,20 @@ describe('test DrawingToolButtonGroup', () => {
     jest.useRealTimers();
     jest.mocked(isParamsLabelDev).mockReturnValue(false);
     mockInnerEngraving = false;
+    mockMouseMode = undefined;
+  });
+
+  test('mode tools expose their pressed state, action tools do not', () => {
+    mockMouseMode = 'rect';
+
+    const { container } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container.querySelector('#left-Rectangle')).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('#left-Cursor')).toHaveAttribute('aria-pressed', 'false');
+    expect(container.querySelector('#left-Pen')).toHaveAttribute('aria-pressed', 'false');
+    expect(container.querySelector('#left-Photo')).not.toHaveAttribute('aria-pressed');
+    expect(container.querySelector('#left-Element')).not.toHaveAttribute('aria-pressed');
+    expect(container.querySelector('#left-Flux101')).not.toHaveAttribute('aria-pressed');
   });
 
   test('should render correctly', () => {
