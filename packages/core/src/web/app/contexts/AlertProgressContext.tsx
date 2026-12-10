@@ -272,7 +272,7 @@ export const AlertProgressContextProvider = ({
           caption = caption || t.info;
           break;
         case AlertConstants.SHOW_POPUP_WARNING:
-          caption = t.warning;
+          caption = caption || t.warning;
           break;
         case AlertConstants.SHOW_POPUP_ERROR:
           caption = caption || t.error;
