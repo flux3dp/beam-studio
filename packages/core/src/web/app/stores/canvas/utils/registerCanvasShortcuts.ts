@@ -23,6 +23,20 @@ const checkPageAndMode = ({ targetMode = CanvasMode.Draw, targetPage = 'editor' 
 };
 
 /**
+ * Esc leaves Path Preview like its End Preview button, but not while a dialog is open over the
+ * preview (that Esc belongs to the dialog) or while typing in an editable element.
+ */
+const exitPathPreview = () => {
+  const isDialogOpen = Array.from(document.querySelectorAll<HTMLElement>('.ant-modal-wrap')).some(
+    (wrap) => wrap.style.display !== 'none',
+  );
+
+  if (isDialogOpen || (document.activeElement as HTMLElement | null)?.isContentEditable) return;
+
+  useCanvasStore.getState().togglePathPreview();
+};
+
+/**
  * Inner engraving is not a CanvasMode, so it is checked on its own: the 2D drawing tools have no 3D
  * counterpart (DrawingToolButtonGroup hides their buttons) and would only leave the 3D canvas with
  * a crosshair cursor and nothing to draw.
@@ -40,6 +54,7 @@ const shortcutsMap: Array<{
   { callback: () => setMouseMode('select'), keys: ['v'] },
   { callback: () => useCanvasStore.getState().toggleDrawerMode('element-panel'), keys: ['e'] },
   { callback: () => FnWrapper.importImage(), keys: ['i'] },
+  { callback: exitPathPreview, condition: { targetMode: CanvasMode.PathPreview }, keys: ['Escape'] },
 ];
 
 export const registerCanvasShortcuts = () => {

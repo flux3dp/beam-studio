@@ -31,7 +31,10 @@ function PathPreviewButton({ isDeviceConnected }: Props): ReactNode {
   }
 
   const changeToPathPreviewMode = (): void => {
-    if (mode !== CanvasMode.PathPreview && !isCanvasEmpty()) {
+    // a second click leaves the preview, like its End Preview button
+    if (mode === CanvasMode.PathPreview) {
+      togglePathPreview();
+    } else if (!isCanvasEmpty()) {
       selectionManager.clearSelection();
       togglePathPreview();
     }

@@ -30,6 +30,7 @@ const mockSetMouseMode = jest.fn();
 jest.mock('./mouseMode', () => ({ setMouseMode: (...args: unknown[]) => mockSetMouseMode(...args) }));
 
 const mockToggleDrawerMode = jest.fn();
+const mockTogglePathPreview = jest.fn();
 const mockGetState = jest.fn();
 
 jest.mock('../canvasStore', () => ({ useCanvasStore: { getState: () => mockGetState() } }));
@@ -82,5 +83,45 @@ describe('registerCanvasShortcuts', () => {
     handlers.m();
     handlers.v();
     expect(mockSetMouseMode).not.toHaveBeenCalled();
+  });
+
+  describe('Escape in path preview', () => {
+    beforeEach(() => {
+      mockGetState.mockReturnValue({ mode: CanvasMode.PathPreview, togglePathPreview: mockTogglePathPreview });
+      document.body.innerHTML = '';
+    });
+
+    test('leaves the preview', () => {
+      handlers.Escape();
+      expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
+    });
+
+    test('does nothing in draw mode', () => {
+      mockGetState.mockReturnValue({ mode: CanvasMode.Draw, togglePathPreview: mockTogglePathPreview });
+      handlers.Escape();
+      expect(mockTogglePathPreview).not.toHaveBeenCalled();
+    });
+
+    test('leaves a dialog over the preview to close itself', () => {
+      document.body.innerHTML = '<div class="ant-modal-wrap"><div class="ant-modal"></div></div>';
+      handlers.Escape();
+      expect(mockTogglePathPreview).not.toHaveBeenCalled();
+
+      // a closed modal stays in the DOM, hidden
+      document.querySelector<HTMLElement>('.ant-modal-wrap')!.style.display = 'none';
+      handlers.Escape();
+      expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
+    });
+
+    test('is ignored while typing in an editable element', () => {
+      document.body.innerHTML = '<div contenteditable="true" tabindex="0"></div>';
+
+      const editable = document.querySelector<HTMLElement>('[contenteditable]')!;
+
+      Object.defineProperty(editable, 'isContentEditable', { value: true });
+      editable.focus();
+      handlers.Escape();
+      expect(mockTogglePathPreview).not.toHaveBeenCalled();
+    });
   });
 });
