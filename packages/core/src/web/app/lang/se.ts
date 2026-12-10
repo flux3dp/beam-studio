@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Skriv ut och skär - Skärning',
     design_changed: 'Designen har ändrats sedan den skrevs ut, så endast skärbanan visas.\nFortsätt för att justera ett tidigare utskrivet material, eller börja om för att förbereda den aktuella designen.',
     export_pdf: 'Exportera PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Slutför',
     fit_content: 'Anpassa till innehåll',
     generate_from_contour: 'Generera från kontur',

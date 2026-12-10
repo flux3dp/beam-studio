@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Printen en snijden - Snijden',
     design_changed: 'Het ontwerp is gewijzigd sinds het is geprint, daarom wordt alleen het snijpad getoond.\nGa door om eerder bedrukt materiaal uit te lijnen, of begin opnieuw om het huidige ontwerp voor te bereiden.',
     export_pdf: 'PDF exporteren',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Voltooien',
     fit_content: 'Aanpassen aan inhoud',
     generate_from_contour: 'Genereren uit contour',

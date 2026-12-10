@@ -35,6 +35,7 @@ const PrintAndCut = ({ onClose }: Props): React.JSX.Element => {
   const isMissingContour = usePrintAndCutStore((state) => state.step === 'setup' && !isContourCurrent(state));
   const isResume = usePrintAndCutStore((state) => state.isResume);
   const nextStep = usePrintAndCutStore((state) => state.nextStep);
+  const pdfExported = usePrintAndCutStore((state) => state.pdfExported);
   const prevStep = usePrintAndCutStore((state) => state.prevStep);
   const reset = usePrintAndCutStore((state) => state.reset);
   const setStep = usePrintAndCutStore((state) => state.setStep);
@@ -91,7 +92,13 @@ const PrintAndCut = ({ onClose }: Props): React.JSX.Element => {
                     {t.finish}
                   </Button>
                 ) : (
-                  <Button disabled={isMissingContour} onClick={nextStep} type="primary">
+                  // on export, Next stays default until the PDF is exported, leaving
+                  // Export PDF the sole primary action; it never blocks on it
+                  <Button
+                    disabled={isMissingContour || isProcessing}
+                    onClick={nextStep}
+                    type={step === 'export' && !pdfExported ? 'default' : 'primary'}
+                  >
                     {tButtons.next}
                   </Button>
                 )}

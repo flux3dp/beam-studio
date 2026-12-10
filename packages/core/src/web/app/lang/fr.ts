@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Impression et découpe - Découpe',
     design_changed: 'Le design a été modifié depuis son impression, seul le tracé de découpe est donc affiché.\nContinuez pour aligner un matériau imprimé précédemment, ou recommencez pour préparer le design actuel.',
     export_pdf: 'Exporter le PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Terminer',
     fit_content: 'Ajuster au contenu',
     generate_from_contour: 'Générer à partir du contour',

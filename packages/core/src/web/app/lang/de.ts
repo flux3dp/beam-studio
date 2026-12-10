@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Drucken & Schneiden - Schnitt',
     design_changed: 'Das Design wurde seit dem Druck geändert, daher wird nur der Schneidpfad angezeigt.\nFahren Sie fort, um ein zuvor bedrucktes Material auszurichten, oder beginnen Sie neu, um das aktuelle Design vorzubereiten.',
     export_pdf: 'PDF exportieren',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Fertigstellen',
     fit_content: 'An Inhalt anpassen',
     generate_from_contour: 'Aus Kontur erzeugen',

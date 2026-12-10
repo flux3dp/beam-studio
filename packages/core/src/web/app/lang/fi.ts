@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Tulosta ja leikkaa - Leikkaus',
     design_changed: 'Suunnitelmaa on muutettu tulostuksen jälkeen, joten vain leikkausreitti näytetään.\nJatka kohdistaaksesi aiemmin tulostetun materiaalin, tai aloita alusta valmistellaksesi nykyisen suunnitelman.',
     export_pdf: 'Vie PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Valmis',
     fit_content: 'Sovita sisältöön',
     generate_from_contour: 'Luo ääriviivasta',

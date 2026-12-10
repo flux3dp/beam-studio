@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Tisk a řez - Řezání',
     design_changed: 'Návrh byl od tisku změněn, proto se zobrazuje pouze řezací dráha.\nPokračujte pro zarovnání dříve potištěného materiálu, nebo začněte znovu a připravte aktuální návrh.',
     export_pdf: 'Exportovat PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Dokončit',
     fit_content: 'Přizpůsobit obsahu',
     generate_from_contour: 'Vytvořit z obrysu',

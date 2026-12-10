@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Stampa e taglia - Taglio',
     design_changed: 'Il design è stato modificato dopo la stampa, quindi viene mostrato solo il percorso di taglio.\nContinua per allineare un materiale stampato in precedenza, oppure ricomincia per preparare il design attuale.',
     export_pdf: 'Esporta PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Termina',
     fit_content: 'Adatta al contenuto',
     generate_from_contour: 'Genera dal contorno',

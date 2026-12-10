@@ -2882,6 +2882,7 @@ const lang: ILang = {
     cutting_layer_name: 'Imprimir e cortar - Corte',
     design_changed: 'O design foi alterado desde a impressão, por isso apenas o caminho de corte é exibido.\nContinue para alinhar um material impresso anteriormente ou recomece para preparar o design atual.',
     export_pdf: 'Exportar PDF',
+    export_pdf_failed: 'Could not export the PDF. Try again.',
     finish: 'Concluir',
     fit_content: 'Ajustar ao conteúdo',
     generate_from_contour: 'Gerar a partir do contorno',

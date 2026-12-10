@@ -8,6 +8,7 @@ import i18n from '@core/helpers/i18n';
 import { getOriginalImageHrefs, restoreOriginalColors } from '@core/helpers/image/originalColors';
 import { svgStringToCanvas } from '@core/helpers/image/svgStringToCanvas';
 import { buildWebFontFaceCss } from '@core/helpers/image/webFontFaceCss';
+import isWeb from '@core/helpers/is-web';
 import { isMac } from '@core/helpers/system-helper';
 import { convertVariableText } from '@core/helpers/variableText';
 import dialog from '@core/implementations/dialog';
@@ -116,7 +117,10 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
 /**
  * Export the design and the alignment marks as a printable PDF.
  * The offset cut paths are not included: they are only used by the laser cutter.
- * @returns whether the pdf was saved
+ * @returns true when the PDF was exported: written to the chosen file on
+ * desktop, handed to the browser download on web (the web save dialog has no
+ * path to return and no cancel to observe); false when the save was cancelled
+ * @throws when the PDF could not be built or written
  */
 export const exportPrintAndCutPdf = async (): Promise<boolean> => {
   const t = i18n.lang.topmenu.file;
@@ -133,7 +137,7 @@ export const exportPrintAndCutPdf = async (): Promise<boolean> => {
     variableTextRevert?.();
   }
 
-  if (!content) return false;
+  if (!content) throw new Error('Print and Cut: no content to export');
 
   const state = usePrintAndCutStore.getState();
   const { heightMm, widthMm } = getPaperDimensionsMm(state);
@@ -151,5 +155,5 @@ export const exportPrintAndCutPdf = async (): Promise<boolean> => {
     { extensions: ['*'], name: t.all_files },
   ]);
 
-  return Boolean(filePath);
+  return isWeb() || Boolean(filePath);
 };
