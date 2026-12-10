@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'Đường kính',
         wobble_step: 'Kích thước bước',
         z_step: 'Bước Z',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'Lớp hiện tại',

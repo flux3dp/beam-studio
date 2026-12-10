@@ -225,4 +225,15 @@ describe('test NumberBlock', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenCalledWith(batchCmd);
   });
+
+  test('renders a warning as an announced note', () => {
+    const { getByText } = render(
+      <NumberBlock configKey="speed" id="id" title="title" type="default" unit="mm" warning="mock warning" />,
+    );
+    const note = getByText('mock warning').parentElement!;
+
+    expect(note).toHaveClass('warning');
+    expect(note.id).toBeTruthy();
+    expect(note.parentElement).toHaveAttribute('aria-live', 'polite');
+  });
 });

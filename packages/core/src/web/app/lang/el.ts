@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'Διάμετρος',
         wobble_step: 'Μέγεθος βήματος',
         z_step: 'Βήμα Z',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'Τρέχον Στρώμα',

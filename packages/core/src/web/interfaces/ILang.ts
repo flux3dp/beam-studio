@@ -802,6 +802,7 @@ export interface ILang {
         wobble_diameter: string;
         wobble_step: string;
         z_step: string;
+        zero_pass_hint: string;
       };
       layer_panel: {
         current_layer: string;

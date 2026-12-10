@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'Diameter',
         wobble_step: 'Saiz langkah',
         z_step: 'Langkah Z',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'Lapisan Semasa',

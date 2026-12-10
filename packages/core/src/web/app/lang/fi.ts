@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'Halkaisija',
         wobble_step: 'Askelkoko',
         z_step: 'Z-askel',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'Nykyinen kerros',

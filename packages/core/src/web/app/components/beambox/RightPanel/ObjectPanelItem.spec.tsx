@@ -386,6 +386,17 @@ describe('should render correctly', () => {
       expect(mockUpdateValue).toHaveBeenCalledTimes(3);
       expect(displayBtn).toHaveTextContent('50');
     });
+    test('shows a note in the keypad', () => {
+      const { baseElement, getByText } = render(
+        <ObjectPanelContextProvider>
+          <ObjectPanelItem.Mask />
+          <ObjectPanelItem.Number id="mock-number-item-note" label="mock-label" note="mock note" value={0} />
+        </ObjectPanelContextProvider>,
+      );
+
+      fireEvent.click(baseElement.querySelector('div.object-panel-item'));
+      expect(getByText('mock note').closest('.note')).not.toBeNull();
+    });
   });
 
   describe('select', () => {

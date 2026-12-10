@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'Diâmetro',
         wobble_step: 'Tamanho do passo',
         z_step: 'Passo Z',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'Camada Atual',

@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'Diameter',
         wobble_step: 'Stapgrootte',
         z_step: 'Z-stap',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'Huidige laag',

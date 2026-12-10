@@ -1,7 +1,7 @@
 /* eslint-disable reactRefresh/only-export-components */
 import React, { use, useEffect, useMemo, useRef } from 'react';
 
-import Icon, { DownOutlined } from '@ant-design/icons';
+import Icon, { DownOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
 import { Button, Divider, Popover } from 'antd-mobile';
 import classNames from 'classnames';
 
@@ -70,6 +70,8 @@ interface NumberItemProps {
   label?: React.ReactNode;
   max?: number;
   min?: number;
+  /** shown in the keypad below the step buttons */
+  note?: string;
   unit?: string;
   updateValue?: (val: number) => void;
   value: number;
@@ -82,6 +84,7 @@ const ObjectPanelNumber = ({
   label,
   max = Number.MAX_SAFE_INTEGER,
   min = Number.MIN_SAFE_INTEGER,
+  note,
   unit = 'mm',
   updateValue,
   value = 0,
@@ -165,6 +168,14 @@ const ObjectPanelNumber = ({
         <Button onClick={() => onChange((+displayValue + 1).toString())} shape="rounded">
           <Icon className={styles.icon} component={ObjectPanelIcons.Plus} />
         </Button>
+      </div>
+      <div aria-live="polite">
+        {note && (
+          <div className={styles.note}>
+            <ExclamationCircleOutlined aria-hidden className={styles['note-icon']} />
+            <span>{note}</span>
+          </div>
+        )}
       </div>
     </>
   );

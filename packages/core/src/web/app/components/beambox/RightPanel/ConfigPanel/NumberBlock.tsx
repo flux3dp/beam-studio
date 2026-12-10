@@ -1,4 +1,4 @@
-import React, { memo, use, useCallback, useEffect, useMemo } from 'react';
+import React, { memo, use, useCallback, useEffect, useId, useMemo } from 'react';
 
 import { ExclamationCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Tooltip } from 'antd';
@@ -49,6 +49,7 @@ interface Props {
   tooltip?: string;
   type?: 'default' | 'modal' | 'panel-item';
   unit?: string;
+  /** a note under the control, also read as the input's description */
   warning?: string;
 }
 
@@ -72,6 +73,7 @@ const NumberBlock = ({
   warning,
 }: Props): React.ReactNode => {
   const isPanelType = useMemo(() => type === 'panel-item', [type]);
+  const warningId = useId();
   const { activeKey } = use(ObjectPanelContext);
   const {
     change,
@@ -151,10 +153,12 @@ const NumberBlock = ({
     return (
       <ObjectPanelItem.Number
         decimal={displayPrecision}
+        hasMultiValue={hasMultiValue}
         id={id ?? key}
         label={title}
         max={max}
         min={min}
+        note={warning}
         unit={unit}
         updateValue={handleChange}
         value={value}
@@ -173,6 +177,7 @@ const NumberBlock = ({
         )}
       </span>
       <ConfigValueDisplay
+        ariaDescribedBy={warning ? warningId : undefined}
         ariaLabel={title}
         decimal={displayPrecision}
         hasMultiValue={hasMultiValue}
@@ -196,14 +201,16 @@ const NumberBlock = ({
           value={value}
         />
       )}
-      {warning && (
-        <div className={styles.warning}>
-          <div className={styles['warning-icon']}>
-            <ExclamationCircleOutlined />
+      <div aria-live="polite">
+        {warning && (
+          <div className={styles.warning} id={warningId}>
+            <div aria-hidden className={styles['warning-icon']}>
+              <ExclamationCircleOutlined />
+            </div>
+            <div className={styles['warning-text']}>{warning}</div>
           </div>
-          <div className={styles['warning-text']}>{warning}</div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 

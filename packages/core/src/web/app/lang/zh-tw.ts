@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: '直徑',
         wobble_step: '間距',
         z_step: '每次遞降',
+        zero_pass_hint: '執行次數為 0 的圖層不會加工。',
       },
       layer_panel: {
         current_layer: '目前圖層',

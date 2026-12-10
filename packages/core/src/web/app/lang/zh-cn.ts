@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: '直径',
         wobble_step: '步距',
         z_step: '每次递降',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: '目前图层',

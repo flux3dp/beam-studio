@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'Średnica',
         wobble_step: 'Rozmiar kroku',
         z_step: 'Krok Z',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'Bieżąca warstwa',

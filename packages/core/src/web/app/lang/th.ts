@@ -800,6 +800,7 @@ const lang: ILang = {
         wobble_diameter: 'เส้นผ่านศูนย์กลาง',
         wobble_step: 'ขนาดขั้น',
         z_step: 'ขั้นตอน Z',
+        zero_pass_hint: 'Layers with 0 passes will be skipped.',
       },
       layer_panel: {
         current_layer: 'ชั้นปัจจุบัน',
