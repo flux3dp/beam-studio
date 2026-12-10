@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: '一括',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'ブロック設定',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: '列',
     columns_x: 'Columns (X)',
     count: '数量',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'テーブル設定',
     text_settings: 'テキスト設定',
     title: '材料テストジェネレーター',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'インチ',

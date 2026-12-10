@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Satu offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Pengaturan Blok',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Kolom',
     columns_x: 'Columns (X)',
     count: 'Jumlah',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Pengaturan Tabel',
     text_settings: 'Pengaturan Teks',
     title: 'Generator Uji Material',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Inci',

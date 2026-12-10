@@ -2554,7 +2554,9 @@ const lang: ILang = {
     wide_angle_single: '單一',
   },
   material_test_generator: {
+    back_to_settings: '返回設定',
     block_settings: '區塊設定',
+    canvas_preview_hint: '測試表會顯示在畫布上。選擇「匯入至畫布」即可保留。',
     columns: '欄',
     columns_x: '欄（X 軸）',
     count: '數量',
@@ -2576,6 +2578,7 @@ const lang: ILang = {
     table_settings: '參數設定',
     text_settings: '文字設定',
     title: '材質測試產生器',
+    view_canvas: '檢視畫布',
   },
   menu: {
     inches: '英吋',

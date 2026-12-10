@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Một độ lệch',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Cài đặt khối',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Cột',
     columns_x: 'Columns (X)',
     count: 'Số lượng',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Cài đặt bảng',
     text_settings: 'Cài đặt văn bản',
     title: 'Trình tạo thử nghiệm vật liệu',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Inches',

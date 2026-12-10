@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Jeden posun',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Nastavení bloků',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Sloupce',
     columns_x: 'Columns (X)',
     count: 'Počet',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Nastavení tabulky',
     text_settings: 'Nastavení textu',
     title: 'Generátor testování materiálu',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'palců',

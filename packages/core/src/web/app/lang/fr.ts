@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Un seul décalage',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Paramètres du Bloc',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Colonnes',
     columns_x: 'Columns (X)',
     count: 'Quantité',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Paramètres du Tableau',
     text_settings: 'Paramètres texte',
     title: 'Générateur de Test de Matériau',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Pouces',

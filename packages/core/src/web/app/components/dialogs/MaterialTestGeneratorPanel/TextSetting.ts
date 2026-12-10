@@ -11,6 +11,6 @@ export const textParams = ['power', 'speed'] as const;
 
 export const getTextSetting = (workarea: WorkAreaModel): TextSetting => ({
   power: 15,
-  select: { label: 'Custom', value: 'custom' },
+  select: { label: 'custom', value: 'custom' },
   speed: promarkModels.has(workarea) ? 1000 : 20,
 });

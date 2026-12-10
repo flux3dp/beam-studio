@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: '单一',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: '块设置',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: '列',
     columns_x: 'Columns (X)',
     count: '数量',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: '表格设置',
     text_settings: '文本设置',
     title: '材质测试生成器',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: '英寸',

@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Μία μετατόπιση',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Ρυθμίσεις Μπλοκ',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Στήλες',
     columns_x: 'Columns (X)',
     count: 'Ποσότητα',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Ρυθμίσεις Πίνακα',
     text_settings: 'Ρυθμίσεις κειμένου',
     title: 'Γεννήτρια Δοκιμής Υλικού',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Ίντσες',

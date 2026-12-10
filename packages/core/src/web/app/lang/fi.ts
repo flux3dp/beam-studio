@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Yksi siirtymä',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Lohkon Asetukset',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Sarakkeet',
     columns_x: 'Columns (X)',
     count: 'Määrä',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Taulukon Asetukset',
     text_settings: 'Tekstiasetukset',
     title: 'Materiaalitestin Generaattori',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'tuumaa',

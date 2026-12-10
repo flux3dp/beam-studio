@@ -2448,7 +2448,9 @@ export interface ILang {
     wide_angle_single: string;
   };
   material_test_generator: Record<
+    | 'back_to_settings'
     | 'block_settings'
+    | 'canvas_preview_hint'
     | 'columns'
     | 'columns_x'
     | 'count'
@@ -2471,7 +2473,8 @@ export interface ILang {
     // block setting form
     | 'table_settings'
     | 'text_settings'
-    | 'title',
+    | 'title'
+    | 'view_canvas',
     string
   >;
   menu: {

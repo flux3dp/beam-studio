@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Ét offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Blokindstillinger',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Kolonner',
     columns_x: 'Columns (X)',
     count: 'Antal',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Tabelindstillinger',
     text_settings: 'Tekstindstillinger',
     title: 'Materialetestgenerator',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Tommer',

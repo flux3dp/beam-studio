@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'ค่าเดียว',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'การตั้งค่าบล็อก',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'คอลัมน์',
     columns_x: 'Columns (X)',
     count: 'จำนวน',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'การตั้งค่าตาราง',
     text_settings: 'การตั้งค่าข้อความ',
     title: 'ตัวสร้างการทดสอบวัสดุ',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'นิ้ว',

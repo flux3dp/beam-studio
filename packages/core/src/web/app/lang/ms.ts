@@ -2553,7 +2553,9 @@ const lang: ILang = {
     wide_angle_single: 'Satu offset',
   },
   material_test_generator: {
+    back_to_settings: 'Back to settings',
     block_settings: 'Tetapan Blok',
+    canvas_preview_hint: 'The test grid is previewed on the canvas. Choose Import to Canvas to keep it.',
     columns: 'Lajur',
     columns_x: 'Columns (X)',
     count: 'Kuantiti',
@@ -2575,6 +2577,7 @@ const lang: ILang = {
     table_settings: 'Tetapan Jadual',
     text_settings: 'Tetapan Teks',
     title: 'Penjana Ujian Bahan',
+    view_canvas: 'View canvas',
   },
   menu: {
     inches: 'Inci',
