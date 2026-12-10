@@ -1,22 +1,14 @@
-import Alert from '@core/app/actions/alert-caller';
 import { migrate } from '@core/app/actions/beambox/beambox-preference';
-import Tutorials from '@core/app/actions/beambox/tutorials';
 import { boundaryDrawer } from '@core/app/actions/canvas/boundaryDrawer';
 import Dialog from '@core/app/actions/dialog-caller';
-import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import tabController from '@core/app/actions/tabController';
 import { registerConnectionIssueGuide } from '@core/app/components/dialogs/ConnectionIssueGuide/registerConnectionIssueGuide';
-import { showFlux101Nudge } from '@core/app/components/dialogs/Flux101';
-import AlertConstants from '@core/app/constants/alert-constants';
-import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
-import { isMobile } from '@core/app/stores/screenStore';
 import { getStorage, setStorage } from '@core/app/stores/storageStore';
 import { initCurText } from '@core/app/svgedit/text/textedit';
 import alertHelper from '@core/helpers/alert-helper';
 import announcementHelper from '@core/helpers/announcement-helper';
 import aiExtension from '@core/helpers/api/ai-extension';
-import AlertConfig from '@core/helpers/api/alert-config';
 import cloud from '@core/helpers/api/cloud';
 import { discoverManager } from '@core/helpers/api/discover';
 import fluxId, { recordMachines } from '@core/helpers/api/flux-id';
@@ -27,19 +19,14 @@ import registerPromarkInfoListener from '@core/helpers/device/promark/registerPr
 import { refreshWebFontCatalog } from '@core/helpers/fonts/fontHelper';
 import { initializeAllFonts } from '@core/helpers/fonts/fontInitialization';
 import i18n from '@core/helpers/i18n';
-import {
-  askAndInitSentry,
-  initializeDefaultFont,
-  showFirstCalibrationDialog,
-  showUpdatePathEngineDialog,
-} from '@core/helpers/initialization';
+import { askAndInitSentry, initializeDefaultFont, showUpdatePathEngineDialog } from '@core/helpers/initialization';
 import isWeb from '@core/helpers/is-web';
+import { markFirstLinkPending } from '@core/helpers/machineChecklist/progress';
 import { registerMaintenanceUsageTracker } from '@core/helpers/maintenance/usageTracker';
 import { prefetchAiConfig } from '@core/helpers/query';
 import registerImageSymbolEvents from '@core/helpers/symbol-helper/registerImageSymbolEvents';
 import menu from '@core/implementations/menu';
 import storage from '@core/implementations/storage';
-import type { TutorialOutcome } from '@core/interfaces/ITutorial';
 
 class BeamboxInit {
   constructor() {
@@ -92,106 +79,53 @@ class BeamboxInit {
     }
   }
 
+  /**
+   * The first editor visit of this profile: right after first-run setup, or with no installed
+   * version recorded (an existing account on a new browser). Set as `showStartUpDialogs` starts.
+   */
+  protected isFirstVisit = false;
+
+  /**
+   * Startup contract shared by the machine checklist and the first project guide
+   * (docs/prd/machine-newcomer-checklist.md §7): after setup the only discretionary question before the
+   * canvas is usable is the existing, unanswered error-reporting consent. The calibration question,
+   * tutorial invitation, touch lesson and FLUX 101 nudge are no longer offered automatically, on any
+   * visit; Help and the machine menu keep them, and no dismissal flag is written for them. A first
+   * visit gets no announcement or upgrade question either; later updates keep their change log.
+   */
   async showStartUpDialogs(): Promise<void> {
+    const isNewUser = Boolean(storage.get('new-user'));
+
+    this.isFirstVisit = isNewUser || !storage.get('last-installed-version');
+
+    // the passive "Getting started" link of the first connected, untouched editor after setup
+    if (isNewUser) markFirstLinkPending();
+
     await askAndInitSentry();
 
     const globalPreference = useGlobalPreferenceStore.getState();
-    const isNewUser = Boolean(storage.get('new-user'));
 
-    if (isWeb() && navigator.maxTouchPoints >= 1) {
-      const res = await fluxId.getPreference('did_gesture_tutorial', true);
-
-      if (res && !res.error) {
-        if (res.status === 'ok' && !res.value) {
-          await Dialog.showMediaTutorial(getGestureIntroduction());
-          await fluxId.setPreference({ did_gesture_tutorial: true });
-        } else if (res.status === 'error' && res.info === 'NOT_LOGGED_IN' && !storage.get('did-gesture-tutorial')) {
-          await Dialog.showMediaTutorial(getGestureIntroduction());
-          storage.set('did-gesture-tutorial', 1);
-        }
-      }
-    }
-
-    await showFirstCalibrationDialog(isNewUser);
-
-    // Not tied to a machine being in reach: that was sampled once, as this sequence started, while
-    // discovery was still connecting, so the same user on the same network was asked or not by timing
-    // alone, and 'new-user' is removed below either way. The new-user tutorial looks for a machine
-    // itself when it starts; the interface tutorial needs none.
-    if (!isMobile()) {
-      await this.showTutorial(isNewUser);
-    }
-
-    if (!isMobile()) await showFlux101Nudge();
-
-    if (!isNewUser) {
+    if (!this.isFirstVisit) {
       const lastInstalledVersion = storage.get('last-installed-version');
 
-      // no recorded version means a first run (e.g. an existing account on a new browser), not an update
-      if (lastInstalledVersion && window.FLUX.version !== lastInstalledVersion) {
+      if (window.FLUX.version !== lastInstalledVersion) {
         await this.showChangeLog();
       }
     }
 
-    await showUpdatePathEngineDialog(isNewUser);
+    // a first visit gets the new-user path engine without the upgrade question
+    await showUpdatePathEngineDialog(this.isFirstVisit);
 
     if (isNewUser && globalPreference['use-auto-exposure'] === undefined) {
       globalPreference.set('use-auto-exposure', true);
     }
 
     // ratingHelper.init();
-    announcementHelper.init(isNewUser);
+    // promotional announcements wait for a later visit; a first visit includes every new user
+    if (!this.isFirstVisit) announcementHelper.init(false);
+
     storage.removeAt('new-user');
     storage.set('last-installed-version', window.FLUX.version);
-  }
-
-  private showTutorial(isNewUser: boolean): Promise<boolean> {
-    if (!AlertConfig.read('skip-interface-tutorial')) {
-      const t = i18n.lang.tutorial;
-
-      return new Promise<boolean>((resolve) => {
-        Alert.popUp({
-          buttonType: AlertConstants.YES_NO,
-          caption: t.welcome,
-          id: 'ask-tutorial',
-          message: isNewUser ? t.needNewUserTutorial : t.needNewInterfaceTutorial,
-          onNo: () => {
-            AlertConfig.write('skip-interface-tutorial', true);
-            resolve(false);
-          },
-          onYes: () => {
-            // finished or skipped, it is not offered again; only finishing gets the completion message
-            // (a skipped interface tour shows its own "Tour skipped" message)
-            const tutorialCallback = (outcome: TutorialOutcome) => {
-              AlertConfig.write('skip-interface-tutorial', true);
-
-              if (outcome === 'completed') {
-                MessageCaller.openMessage({
-                  content: t.tutorial_complete,
-                  level: MessageLevel.SUCCESS,
-                });
-              }
-
-              resolve(outcome === 'completed');
-            };
-
-            if (isNewUser) {
-              // The rest of the start-up sequence waits for this promise, so it has to settle when
-              // the tutorial does not start too (no machine found and skipped, or none picked). That
-              // counts as "no": the tutorial stays in the Help menu and is not offered again.
-              Tutorials.startNewUserTutorial(tutorialCallback, () => {
-                AlertConfig.write('skip-interface-tutorial', true);
-                resolve(false);
-              });
-            } else {
-              Tutorials.startInterfaceTutorial(tutorialCallback);
-            }
-          },
-        });
-      });
-    }
-
-    return Promise.resolve(false);
   }
 
   private showChangeLog = () =>

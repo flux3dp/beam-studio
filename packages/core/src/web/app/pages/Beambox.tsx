@@ -6,6 +6,7 @@ import classNames from 'classnames';
 import BeamboxGlobalInteraction from '@core/app/actions/beambox/beambox-global-interaction';
 import RightPanel from '@core/app/components/beambox/RightPanel';
 import { ObjectPanelContextProvider } from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelContext';
+import StartupNotices from '@core/app/components/beambox/StartupNotices';
 import SvgEditor from '@core/app/components/beambox/SvgEditor';
 import RealSvgEditor from '@core/app/components/beambox/SvgEditor/RealSvgEditor';
 import TopBar from '@core/app/components/beambox/TopBar';
@@ -74,6 +75,7 @@ const Beambox = (): React.JSX.Element => {
     <CanvasProvider>
       <div className={classNames('studio-container', 'beambox-studio', activeLang, styles.container)}>
         <TopBar />
+        <StartupNotices />
         <ObjectPanelContextProvider>
           <ToolBarDrawerContainer />
           {isMobile ? (
