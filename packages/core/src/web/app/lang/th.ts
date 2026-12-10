@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: 'ชื่อชุดค่าที่ซ้ํากัน',
     error: 'โอ้โห',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'ข้อมูล',
     instruction: 'คําแนะนํา',
     learn_more: 'เรียนรู้เพิ่มเติม',

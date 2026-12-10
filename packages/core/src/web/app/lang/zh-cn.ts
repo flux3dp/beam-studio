@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: '重复的预设名称',
     error: '错误',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: '消息',
     instruction: '提示',
     learn_more: '了解更多',

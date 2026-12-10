@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: '프리셋 이름 중복됨.',
     error: 'UH-OH',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: '지시',
     learn_more: '자세히 알아보기',

@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: '重複したプリセット名',
     error: 'おっと',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: '情報',
     instruction: 'ヒント',
     learn_more: 'もっと詳しく知る',

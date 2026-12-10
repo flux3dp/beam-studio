@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: 'Duplikeret forudindstillet navn',
     error: 'UH-OH',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Instruktion',
     learn_more: 'Lær mere',

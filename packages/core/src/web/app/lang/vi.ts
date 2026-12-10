@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: 'Tên tiền định đã tồn tại',
     error: 'Ối...',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'THÔNG TIN',
     instruction: 'Hướng dẫn',
     learn_more: 'Tìm hiểu thêm',

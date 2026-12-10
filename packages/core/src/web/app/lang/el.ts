@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: 'Όνομα προεπιλογής υπάρχει ήδη',
     error: 'Σφάλμα',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'ΠΛΗΡΟΦΟΡΙΕΣ',
     instruction: 'Οδηγία',
     learn_more: 'Μάθετε περισσότερα',

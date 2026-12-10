@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: 'Kaksoiskappaleen esiasetuksen nimi',
     error: 'VIRHE',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Ohje',
     learn_more: 'Lisätietoja',

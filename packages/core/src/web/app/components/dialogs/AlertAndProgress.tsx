@@ -37,13 +37,18 @@ const AlertsAndProgress = (): React.JSX.Element => {
     return <div />;
   }
 
-  const alertModals = alertProgressStack.map((data) => {
+  const isVisible = (d: IAlert | IProgressDialog) => !(isProgress(d) && d.hidden);
+  const topmostIndex = alertProgressStack.findLastIndex(isVisible);
+
+  const alertModals = alertProgressStack.map((data, index) => {
     if (isProgress(data)) {
       // Hidden by the user: no modal, mask, focus trap or live region; the item stays in the stack
       if (data.hidden) return null;
 
+      const isTopmost = index === topmostIndex;
+
       if (data.type === ProgressTypes.NONSTOP) {
-        return <NonStopProgress data={data} key={`${data.key}-${data.id}`} />;
+        return <NonStopProgress data={data} isTopmost={isTopmost} key={`${data.key}-${data.id}`} />;
       }
 
       return <Progress data={data} key={`${data.key}-${data.id}`} />;

@@ -25,6 +25,8 @@ const lang: ILang = {
     duplicated_preset_name: 'Duplicated preset name',
     error: 'Error',
     error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'Notice',
     instruction: 'Instruction',
     learn_more: 'Learn More',
