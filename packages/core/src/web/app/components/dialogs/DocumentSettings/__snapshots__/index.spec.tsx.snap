@@ -161,7 +161,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -170,6 +170,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -184,6 +185,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -232,6 +234,17 @@ exports[`test DocumentSettings should render correctly 1`] = `
                               </svg>
                             </span>
                           </span>
+                        </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
                         </div>
                       </div>
                       <div
@@ -661,7 +674,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -670,6 +683,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -684,6 +698,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -732,6 +747,17 @@ exports[`test DocumentSettings should render correctly 2`] = `
                               </svg>
                             </span>
                           </span>
+                        </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
                         </div>
                       </div>
                       <div
@@ -1769,7 +1795,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -1778,6 +1804,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -1792,6 +1819,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -1840,6 +1868,17 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                               </svg>
                             </span>
                           </span>
+                        </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
                         </div>
                       </div>
                       <div
@@ -2525,7 +2564,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -2534,6 +2573,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                           Resolution for all layers
                         </label>
                         <div
+                          aria-describedby="dpi-default-hint"
                           class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                         >
                           <div
@@ -2548,6 +2588,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                                 <input
                                   aria-autocomplete="list"
                                   aria-controls="dpi-select_list"
+                                  aria-describedby="dpi-default-hint"
                                   aria-expanded="false"
                                   aria-haspopup="listbox"
                                   aria-owns="dpi-select_list"
@@ -2596,6 +2637,17 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                               </svg>
                             </span>
                           </span>
+                        </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        >
+                          <div
+                            class="hint"
+                            id="dpi-default-hint"
+                          >
+                            Saving also changes the default resolution for new layers.
+                          </div>
                         </div>
                       </div>
                       <div
@@ -3358,7 +3410,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -3430,6 +3482,10 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        />
                       </div>
                       <div
                         class="row"
@@ -4367,7 +4423,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row"
+                        class="row wrap"
                       >
                         <label
                           class="title"
@@ -4439,6 +4495,10 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                             </span>
                           </span>
                         </div>
+                        <div
+                          aria-live="polite"
+                          class="hint-container"
+                        />
                       </div>
                     </div>
                     <div

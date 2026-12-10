@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: 'Zadat délku objektu k rozšíření pracovní oblasti.',
       prespray_times: 'Počet pročištění',
       resolution_all_layers: 'Rozlišení pro všechny vrstvy',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: 'Rotační',
       scale: 'Měřítko',
       skip_prespray: 'Přeskočit pročištění',

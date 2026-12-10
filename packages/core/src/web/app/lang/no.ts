@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: 'Skriv inn lengden på objektet for å utvide arbeidsområdet.',
       prespray_times: 'Antall rensinger',
       resolution_all_layers: 'Oppløsning for alle lag',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: 'Roterende',
       scale: 'Skala',
       skip_prespray: 'Hopp over rensing',

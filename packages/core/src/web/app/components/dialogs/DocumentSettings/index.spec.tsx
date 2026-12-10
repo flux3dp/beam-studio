@@ -6,6 +6,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import { LaserType } from '@core/app/constants/promark-constants';
 import i18n from '@core/helpers/i18n';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 
 const mockEventEmitter = { emit: jest.fn(), on: jest.fn() };
 const mockCreateEventEmitter = jest.fn();
@@ -301,6 +302,54 @@ describe('test DocumentSettings', () => {
     fireEvent.click(getByRole('radio', { name: 'Center' }));
     fireEvent.click(getByText('Save'));
     expect(mockUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ 'job-origin': 5 }));
+  });
+
+  describe('default resolution note', () => {
+    const hint = 'Saving also changes the default resolution for new layers.';
+    let origPrefDpi: any;
+
+    beforeEach(() => {
+      origPrefDpi = useGlobalPreferenceStore.getState().engrave_dpi;
+      useGlobalPreferenceStore.setState({ engrave_dpi: 'medium' });
+    });
+
+    afterEach(() => {
+      useGlobalPreferenceStore.setState({ engrave_dpi: origPrefDpi });
+    });
+
+    const selectDpi = (baseElement: HTMLElement, title: string) => {
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#dpi-select')));
+      fireEvent.click(baseElement.querySelector(`.rc-virtual-list [title="${title}"]`));
+    };
+
+    it('shows the note only while the chosen resolution differs from the default', () => {
+      const group = document.createElement('g');
+
+      mockGetAllLayers.mockReturnValue([{ getGroup: () => group }]);
+      mockGetData.mockReturnValue('high');
+
+      const { baseElement, getByLabelText, queryByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      expect(queryByText(hint)).toBeInTheDocument();
+      expect(getByLabelText('Resolution for all layers')).toHaveAttribute('aria-describedby', 'dpi-default-hint');
+      selectDpi(baseElement, 'Standard (250 DPI)');
+      expect(queryByText(hint)).not.toBeInTheDocument();
+      expect(getByLabelText('Resolution for all layers')).not.toHaveAttribute('aria-describedby');
+      selectDpi(baseElement, 'Fine (500 DPI)');
+      expect(queryByText(hint)).toBeInTheDocument();
+    });
+
+    it('does not show the note for mixed resolutions', () => {
+      const group1 = document.createElement('g');
+      const group2 = document.createElement('g');
+
+      mockGetAllLayers.mockReturnValue([{ getGroup: () => group1 }, { getGroup: () => group2 }]);
+      mockGetData.mockImplementation((group) => (group === group1 ? 'low' : 'high'));
+
+      const { queryByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      expect(queryByText(hint)).not.toBeInTheDocument();
+    });
   });
 
   it('labels the resolution select as applying to all layers', () => {

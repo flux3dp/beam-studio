@@ -137,6 +137,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   }, [workarea]);
   const [watt, setWatt] = useState(useCanvasStore.getState().watt);
   const isInch = useStorageStore((state) => state.isInch);
+  const prefDpi = useGlobalPreferenceStore((state) => state.engrave_dpi);
   const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(() => {
     const defaultDpi = defaultEngraveDpiOptions[0];
     const getDpiFromGroups = (groups: Element[]) => {
@@ -164,6 +165,9 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
 
     return options;
   }, [workareaObj.engraveDpiOptions, dpiValue, tResolution.values]);
+
+  // saving a single resolution also becomes the default for new layers (engrave_dpi preference)
+  const showDpiDefaultHint = dpiValue !== 'mixed' && dpiValue !== prefDpi;
 
   const {
     autoFeederHeight,
@@ -654,11 +658,12 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                 />
               </div>
             )}
-            <div className={styles.row}>
+            <div className={classNames(styles.row, styles.wrap)}>
               <label className={styles.title} htmlFor="dpi-select">
                 {tDocument.resolution_all_layers}
               </label>
               <Select
+                aria-describedby={showDpiDefaultHint ? 'dpi-default-hint' : undefined}
                 className={styles.control}
                 id="dpi-select"
                 onChange={(val) => setDpiValue(val)}
@@ -666,6 +671,13 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                 value={dpiValue}
                 variant="outlined"
               />
+              <div aria-live="polite" className={styles['hint-container']}>
+                {showDpiDefaultHint && (
+                  <div className={styles.hint} id="dpi-default-hint">
+                    {tDocument.resolution_default_hint}
+                  </div>
+                )}
+              </div>
             </div>
             {!isPromark && (
               <div className={styles.row}>

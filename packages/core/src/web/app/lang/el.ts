@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: 'Εισαγάγετε το μήκος του αντικειμένου για να επεκτείνετε την περιοχή εργασίας.',
       prespray_times: 'Φορές καθαρισμού',
       resolution_all_layers: 'Ανάλυση για όλα τα στρώματα',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: 'Περιστροφική λειτουργία',
       scale: 'Skala',
       skip_prespray: 'Παράλειψη καθαρισμού',

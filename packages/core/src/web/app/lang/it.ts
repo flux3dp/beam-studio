@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: "Inserisci la lunghezza dell'oggetto per estendere l'area di lavoro.",
       prespray_times: 'Numero di spurghi',
       resolution_all_layers: 'Risoluzione di tutti i livelli',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: 'Rotativo',
       scale: 'Scala',
       skip_prespray: 'Salta spurgo',

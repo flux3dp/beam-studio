@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: 'Syötä objektin pituus työalueen laajentamiseksi.',
       prespray_times: 'Puhdistuskerrat',
       resolution_all_layers: 'Kaikkien tasojen resoluutio',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: 'Pyörivä',
       scale: 'Mittakaava',
       skip_prespray: 'Ohita puhdistus',

@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: 'Enter the length of the object to extend work area.',
       prespray_times: 'Purge times',
       resolution_all_layers: 'Resolution for all layers',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: 'Rotary',
       scale: 'Scale',
       skip_prespray: 'Skip purge',

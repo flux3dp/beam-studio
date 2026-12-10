@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: '작업 영역을 확장하기 위해 객체의 길이를 입력하십시오.',
       prespray_times: '예비 분사 횟수',
       resolution_all_layers: '모든 레이어의 해상도',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: '로터리',
       scale: '스케일',
       skip_prespray: '예비 분사 건너뛰기',

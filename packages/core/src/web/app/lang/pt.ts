@@ -259,6 +259,7 @@ const lang: ILang = {
       pass_through_height_desc: 'Insira o comprimento do objeto para estender a área de trabalho.',
       prespray_times: 'Vezes de purga',
       resolution_all_layers: 'Resolução de todas as camadas',
+      resolution_default_hint: 'Saving also changes the default resolution for new layers.',
       rotary_mode: 'Modo rotativo',
       scale: 'Escala',
       skip_prespray: 'Ignorar a purga',

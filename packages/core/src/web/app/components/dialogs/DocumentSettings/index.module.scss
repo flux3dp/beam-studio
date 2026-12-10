@@ -21,6 +21,21 @@
       padding: 6px 5%;
       min-height: 48px;
 
+      &.wrap {
+        flex-wrap: wrap;
+      }
+
+      .hint-container {
+        flex-basis: 100%;
+      }
+
+      .hint {
+        margin-top: 4px;
+        font-size: 12px;
+        color: variables.$primary-gray;
+        white-space: normal;
+      }
+
       &.full {
         display: block;
 
