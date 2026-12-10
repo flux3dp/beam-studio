@@ -97,6 +97,8 @@ jest.mock('./SettingsContent', () => ({ commonProps }: any) => (
 ));
 jest.mock('./mobile/MobileCategoryTabs', () => () => <div>mock-mobile-tabs</div>);
 
+import { useApplyGuardStore } from '../shared/hooks/useApplyGuardStore';
+
 import SettingsModal from './SettingsModal';
 
 describe('test SettingsModal reset', () => {
@@ -300,6 +302,35 @@ describe('test SettingsModal close and apply', () => {
 
     fireEvent.click(getByText('Apply'));
     expect(mockSetAutoSaveConfig).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+  test('a value corrected by the press on Apply keeps Preferences open once', () => {
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+    const apply = getByText('Apply').closest('button');
+
+    // the press blurs the field being edited, which corrects its value
+    fireEvent.pointerDown(apply);
+    useApplyGuardStore.getState().reportCorrection();
+    fireEvent.click(apply);
+    expect(mockUpdateToStorage).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    // the next Apply saves
+    fireEvent.pointerDown(apply);
+    fireEvent.click(apply);
+    expect(mockUpdateToStorage).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('a correction shown before Apply was pressed does not stop it', () => {
+    const { getByText } = render(<SettingsModal onClose={onClose} />);
+    const apply = getByText('Apply').closest('button');
+
+    // Enter or Tab corrected the field earlier; its note is already on screen
+    useApplyGuardStore.getState().reportCorrection();
+    fireEvent.pointerDown(apply);
+    fireEvent.click(apply);
+    expect(mockUpdateToStorage).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

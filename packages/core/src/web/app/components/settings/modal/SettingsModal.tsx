@@ -19,6 +19,7 @@ import type { ILang } from '@core/interfaces/ILang';
 import { hasIpWarning } from '../categories/Connection/ipWarnings';
 import type { SettingUnitInputProps } from '../shared';
 import { useSettingStore } from '../shared';
+import { useApplyGuardStore } from '../shared/hooks/useApplyGuardStore';
 
 import { getCategoryConfigs } from './constants';
 import SettingsSidebar from './desktop/SettingsSidebar';
@@ -68,6 +69,7 @@ const SettingsModal = ({
   // each opening starts from what is saved: nothing staged, the IP list draft read again
   useEffect(() => {
     resetChanges();
+    useApplyGuardStore.getState().reset();
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
 
@@ -102,7 +104,14 @@ const SettingsModal = ({
     });
   };
 
+  // pressing Apply blurs a field being edited; a value corrected by that blur is shown, not saved unseen
+  const handleApplyPointerDown = (): void => useApplyGuardStore.getState().markApplyPressed();
+  const handleApplyPointerCancel = (): void => useApplyGuardStore.getState().reset();
+
   const handleApply = (): void => {
+    // the corrected field is on screen with its note; the next Apply saves
+    if (useApplyGuardStore.getState().consumeApplyClick()) return;
+
     const { failedKeys } = updateToStorage();
     let isAutoSaveFailed = false;
 
@@ -222,7 +231,13 @@ const SettingsModal = ({
         </div>
         <div className={styles['right-buttons']}>
           <Button onClick={handleCancel}>{lang.settings.cancel}</Button>
-          <Button disabled={hasWarnings} onClick={handleApply} type="primary">
+          <Button
+            disabled={hasWarnings}
+            onClick={handleApply}
+            onPointerCancel={handleApplyPointerCancel}
+            onPointerDown={handleApplyPointerDown}
+            type="primary"
+          >
             {lang.settings.done}
           </Button>
         </div>
@@ -239,6 +254,8 @@ const SettingsModal = ({
         footerNotice={footerNotice}
         isAllValid={!hasWarnings}
         onApply={handleApply}
+        onApplyPointerCancel={handleApplyPointerCancel}
+        onApplyPointerDown={handleApplyPointerDown}
         onCancel={handleCancel}
         onContentKeyDown={handleContentKeyDown}
         onRequestClose={handleRequestClose}
