@@ -483,6 +483,15 @@ class MenuManager extends EventEmitter {
           id: 'REDO',
           label: r.redo || 'Redo',
         },
+        // hidden item for the Windows/Linux Ctrl+Y redo convention, enabled together with REDO by id
+        process.platform !== 'darwin' && {
+          accelerator: 'Ctrl+Y',
+          click: callback,
+          enabled: false,
+          id: 'REDO',
+          label: r.redo || 'Redo',
+          visible: false,
+        },
         { type: 'separator' },
         { id: 'CUT', label: r.cut, role: 'cut' },
         { id: 'COPY', label: r.copy, role: 'copy' },

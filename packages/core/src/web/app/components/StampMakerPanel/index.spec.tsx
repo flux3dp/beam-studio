@@ -129,6 +129,7 @@ jest.mock('./store', () => ({
   useStampMakerPanelStore: mockUseStampMakerPanelStore,
 }));
 
+import { redoShortcut } from '@core/app/constants/menuItems';
 import StampMakerPanel from './index';
 
 describe('test StampMakerPanel', () => {
@@ -235,7 +236,7 @@ describe('test StampMakerPanel', () => {
 
     expect(mockShortcutsOn).toHaveBeenCalledWith(['Escape'], mockOnClose, { isBlocking: true });
     expect(mockShortcutsOn).toHaveBeenCalledWith(['Fnkey+z'], mockUndo, { isBlocking: true });
-    expect(mockShortcutsOn).toHaveBeenCalledWith(['Shift+Fnkey+z'], mockRedo, { isBlocking: true });
+    expect(mockShortcutsOn).toHaveBeenCalledWith(redoShortcut, mockRedo, { isBlocking: true });
   });
 
   it('should handle zoom shortcuts', () => {

@@ -40,6 +40,12 @@ const createShortcut = (action: string, shortcut: string[], splitKey = '+'): Men
   splitKey,
 });
 
+/**
+ * Redo keys; the first one is the displayed hint. Windows and Linux users also expect Ctrl+Y, macOS has
+ * no such convention. Editors with their own history (image edit, stamp maker, tab panel) reuse this list.
+ */
+export const redoShortcut: string[] = isMac() ? ['Shift+Fnkey+z'] : ['Shift+Fnkey+z', 'Fnkey+y'];
+
 export type MenuItemKey = KeysWithType<ILang['topbar']['menu'], string>;
 
 export const menuItems: Partial<Record<MenuItemKey, MenuItem>> = {
@@ -55,7 +61,7 @@ export const menuItems: Partial<Record<MenuItemKey, MenuItem>> = {
   paste: createShortcut('PASTE', ['Fnkey+v']),
   paste_in_place: createShortcut('PASTE_IN_PLACE', ['Shift+Fnkey+v']),
   preferences: createShortcut('PREFERENCE', ['Fnkey+k']),
-  redo: createShortcut('REDO', ['Shift+Fnkey+z']),
+  redo: createShortcut('REDO', redoShortcut),
   save_as: createShortcut('SAVE_AS', ['Shift+Fnkey+s']),
   save_scene: createShortcut('SAVE_SCENE', ['Fnkey+s']),
   undo: createShortcut('UNDO', ['Fnkey+z']),

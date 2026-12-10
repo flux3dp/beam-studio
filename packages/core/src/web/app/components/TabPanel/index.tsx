@@ -6,6 +6,7 @@ import { pipe, tap } from 'remeda';
 import { match } from 'ts-pattern';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
+import { redoShortcut } from '@core/app/constants/menuItems';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import { usePaperCanvas } from '@core/helpers/hooks/paperjs/usePaperCanvas';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -246,7 +247,7 @@ function UnmemorizedTabPanel({ bbox, command, element, onClose }: Props): React.
     const subscribedShortcuts = [
       shortcuts.on(['Escape'], () => handleOnClose(), { isBlocking: true }),
       shortcuts.on(['Fnkey+z'], handleHistoryChange('undo'), { isBlocking: true }),
-      shortcuts.on(['Shift+Fnkey+z'], handleHistoryChange('redo'), { isBlocking: true }),
+      shortcuts.on(redoShortcut, handleHistoryChange('redo'), { isBlocking: true }),
       shortcuts.on(['Fnkey-+', 'Fnkey-='], () => handleZoomByScale(1.2), { isBlocking: true, splitKey: '-' }),
       shortcuts.on(['Fnkey+-'], () => handleZoomByScale(0.8), { isBlocking: true }),
     ];
