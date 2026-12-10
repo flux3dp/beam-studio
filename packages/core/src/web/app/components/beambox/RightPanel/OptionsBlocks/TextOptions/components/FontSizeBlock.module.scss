@@ -2,4 +2,19 @@
   width: 68px;
   margin-bottom: 1px;
   margin-right: auto;
+
+  // Keep the typed value clear of the unit suffix drawn at the right edge of the input
+  .input :global(.ant-input-number-input) {
+    padding-right: 20px;
+  }
+
+  // Read by screen readers only (aria-describedby); sighted users get the same text in the tooltip
+  .hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

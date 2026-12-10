@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Farciment',
           font_family: 'Font',
           font_size: 'Mida',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Estil',
           layer_count: 'Recompte de capes',
           letter_spacing: 'Espaiat entre lletres',

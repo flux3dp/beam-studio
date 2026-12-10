@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'เติมสีใน',
           font_family: 'แบบอักษร',
           font_size: 'ขนาด',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'สไตล์',
           layer_count: 'จำนวนชั้น',
           letter_spacing: 'ระยะห่างตัวอักษร',

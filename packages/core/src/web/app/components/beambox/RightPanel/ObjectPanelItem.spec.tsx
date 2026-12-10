@@ -50,7 +50,7 @@ const MockNumberItem = ({
   id,
   unit,
   ...optIns
-}: Pick<React.ComponentProps<typeof ObjectPanelItem.Number>, 'suffix' | 'valueText'> & {
+}: Pick<React.ComponentProps<typeof ObjectPanelItem.Number>, 'hint' | 'step' | 'suffix' | 'valueText'> & {
   decimal?: number;
   id: string;
   unit?: string;
@@ -351,6 +351,27 @@ describe('should render correctly', () => {
 
       rerender(<MockNumberItem id="mock-number-item-suffix" suffix="×" unit="" valueText={(val) => `${val} times`} />);
       expect(baseElement.querySelector('button.number-item')).toHaveAttribute('aria-label', 'mock-label 1 times');
+    });
+
+    test('with opt-in step and hint', () => {
+      const { baseElement, getByText, queryByText } = render(
+        <MockNumberItem decimal={1} hint="mock-hint" id="mock-number-item-step" step={0.1} />,
+      );
+      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
+      const displayBtn = baseElement.querySelector('button.number-item');
+
+      expect(queryByText('mock-hint')).toBeNull();
+      fireEvent.click(objectPanelItem);
+      expect(getByText('mock-hint')).toBeInTheDocument();
+
+      fireEvent.click(baseElement.querySelectorAll('.step-buttons button')[1]);
+      fireEvent.click(baseElement.querySelectorAll('.step-buttons button')[1]);
+      expect(mockUpdateValue).toHaveBeenNthCalledWith(1, 1.1);
+      expect(mockUpdateValue).toHaveBeenNthCalledWith(2, 1.2);
+      expect(displayBtn).toHaveTextContent('1.2');
+
+      fireEvent.click(baseElement.querySelectorAll('.step-buttons button')[0]);
+      expect(mockUpdateValue).toHaveBeenNthCalledWith(3, 1.1);
     });
 
     test('when decimal is given', async () => {

@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Εσωτερική πλήρωση',
           font_family: 'Γραμματοσειρά',
           font_size: 'Μέγεθος',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Στυλ',
           layer_count: 'Αριθμός επιπέδων',
           letter_spacing: 'Διάστημα γραμμάτων',

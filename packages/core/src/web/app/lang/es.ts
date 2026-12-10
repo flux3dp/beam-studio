@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Relleno',
           font_family: 'Fuente',
           font_size: 'Tamaño',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Estilo',
           layer_count: 'Número de capas',
           letter_spacing: 'Espaciado entre letras',

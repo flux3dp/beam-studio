@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Vulling',
           font_family: 'Lettertype',
           font_size: 'Grootte',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Stijl',
           layer_count: 'Aantal lagen',
           letter_spacing: 'Letterspatiëring',

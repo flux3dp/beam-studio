@@ -519,7 +519,8 @@ describe('TextOptions', () => {
       const inputs = container.querySelectorAll('input');
       const fontSizeInput = inputs[0];
 
-      fireEvent.change(fontSizeInput!, { target: { value: '300' } });
+      // the field shows mm, the element keeps canvas units (10 per mm)
+      fireEvent.change(fontSizeInput!, { target: { value: '30' } });
 
       expect(mockSetFontSize).toHaveBeenCalledWith(300, [mockTextElement]);
     });

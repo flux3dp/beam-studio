@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Remplissage',
           font_family: 'Police',
           font_size: 'Taille',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Style',
           layer_count: 'Nombre de couches',
           letter_spacing: 'Espacement des lettres',

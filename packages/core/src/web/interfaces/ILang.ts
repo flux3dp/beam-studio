@@ -919,6 +919,7 @@ export interface ILang {
           fill: string;
           font_family: string;
           font_size: string;
+          font_size_hint: string;
           font_style: string;
           layer_count: string;
           letter_spacing: string;

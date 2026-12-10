@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Täyttö',
           font_family: 'Fontti',
           font_size: 'Koko',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Tyyli',
           layer_count: 'Kerrosmäärä',
           letter_spacing: 'Kirjainväli',

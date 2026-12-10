@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: '填充',
           font_family: '字型',
           font_size: '字級',
+          font_size_hint: '字級以字型的 em 方框為準。實際字高會隨字型與文字內容而異。',
           font_style: '字型樣式',
           layer_count: '層數',
           letter_spacing: '字距',

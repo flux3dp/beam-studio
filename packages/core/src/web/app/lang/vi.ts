@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Mức độ đặc',
           font_family: 'Phông chữ',
           font_size: 'Cỡ chữ',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Kiểu',
           layer_count: 'Số lớp',
           letter_spacing: 'Khoảng cách chữ',

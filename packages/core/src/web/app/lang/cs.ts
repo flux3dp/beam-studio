@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Výplň',
           font_family: 'Font',
           font_size: 'Velikost',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Styl',
           layer_count: 'Počet vrstev',
           letter_spacing: 'Mezery mezi písmeny',

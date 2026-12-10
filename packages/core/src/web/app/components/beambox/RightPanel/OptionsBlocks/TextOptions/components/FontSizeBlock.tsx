@@ -1,7 +1,11 @@
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useId, useState } from 'react';
 
+import { Tooltip } from 'antd';
+
+import constant from '@core/app/actions/beambox/constant';
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import { getFontSize, setFontSize } from '@core/app/svgedit/text/textedit';
 import useI18n from '@core/helpers/useI18n';
 
@@ -22,6 +26,13 @@ const readValues = (textElements: SVGTextElement[]) => {
 
   return { hasMultiValue: false, value };
 };
+
+// Stored font-size is in canvas user units (constant.dpmm per mm); only the displayed value is converted
+const MIN_FONT_SIZE = 1;
+const MM_PRECISION = 1;
+const INCH_PRECISION = 3;
+
+const roundTo = (value: number, precision: number): number => Math.round(value * 10 ** precision) / 10 ** precision;
 
 interface Props {
   onSizeChange?: () => void;
@@ -49,8 +60,24 @@ const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode =
     return () => observer.disconnect();
   }, [textElements]);
 
-  const handleChange = (val: null | number): void => {
-    if (val === null) return;
+  const isInch = useStorageStore((s) => s.isInch);
+  const hintId = useId();
+  const unitsPerMm = constant.dpmm;
+  const precision = isInch ? INCH_PRECISION : MM_PRECISION;
+  const unitLabel = isInch ? 'in' : 'mm';
+
+  /**
+   * Commit a size typed in mm. Values that only repeat what the field shows (focus + blur, a unit
+   * switch) are ignored so the stored font-size, fractions included, is never rewritten.
+   */
+  const commitMm = (mm: number): void => {
+    if (!Number.isFinite(mm)) return;
+
+    const toDisplay = (valueMm: number) => roundTo(isInch ? valueMm / 25.4 : valueMm, precision);
+
+    if (!state.hasMultiValue && toDisplay(mm) === toDisplay(state.value / unitsPerMm)) return;
+
+    const val = Math.max(MIN_FONT_SIZE, roundTo(mm * unitsPerMm, 6));
 
     setFontSize(val, textElements);
     setState({ hasMultiValue: false, value: val });
@@ -60,31 +87,47 @@ const FontSizeBlock = ({ onSizeChange, textElements }: Props): React.ReactNode =
   if (isMobile) {
     return (
       <ObjectPanelItem.Number
-        decimal={0}
+        decimal={precision}
         hasMultiValue={state.hasMultiValue}
+        hint={t.font_size_hint}
         id="font_size"
         label={t.font_size}
-        min={1}
-        unit="px"
-        updateValue={handleChange}
-        value={state.value}
+        min={MIN_FONT_SIZE / unitsPerMm}
+        step={isInch ? 0.01 : 0.1}
+        suffix={unitLabel}
+        unit="mm"
+        updateValue={commitMm}
+        value={state.value / unitsPerMm}
       />
     );
   }
 
+  const valueInUnit = isInch ? state.value / unitsPerMm / 25.4 : state.value / unitsPerMm;
+
   return (
-    <div className={styles.container} title={t.font_size}>
-      <OptionsInput
-        displayMultiValue={state.hasMultiValue}
-        id="font_size"
-        min={1}
-        onChange={handleChange}
-        precision={0}
-        unit="px"
-        value={state.value}
-        width={68}
-      />
-    </div>
+    <Tooltip title={t.font_size_hint} trigger={['hover', 'focus']}>
+      <div className={styles.container}>
+        <OptionsInput
+          aria-describedby={hintId}
+          aria-label={t.font_size}
+          className={styles.input}
+          displayMultiValue={state.hasMultiValue}
+          id="font_size"
+          min={isInch ? MIN_FONT_SIZE / unitsPerMm / 25.4 : MIN_FONT_SIZE / unitsPerMm}
+          onChange={(val) => {
+            if (val !== null) commitMm(isInch ? val * 25.4 : val);
+          }}
+          precision={precision}
+          step={isInch ? 0.01 : 0.1}
+          unit={unitLabel}
+          value={valueInUnit}
+          width={68}
+        />
+        <span className={styles.hint} id={hintId}>
+          {t.font_size_hint}
+        </span>
+      </div>
+    </Tooltip>
   );
 };
 

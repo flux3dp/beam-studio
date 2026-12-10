@@ -60,6 +60,14 @@ div.divider {
   }
 }
 .number-keyboard {
+  // Same width as the keypad grid below (3 × 40px keys, 2 × 10px gaps), so long hints wrap
+  .hint {
+    max-width: 140px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: normal;
+  }
   .input-keys {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;

@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Fyllning',
           font_family: 'Typsnitt',
           font_size: 'Storlek',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Stil',
           layer_count: 'Antal lager',
           letter_spacing: 'Bokstavsavstånd',

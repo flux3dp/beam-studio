@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: '내부 채우기',
           font_family: '글꼴',
           font_size: '크기',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: '스타일',
           layer_count: '레이어 수',
           letter_spacing: '자간',

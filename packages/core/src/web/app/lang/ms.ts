@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Isi',
           font_family: 'Font',
           font_size: 'Saiz',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Gaya',
           layer_count: 'Bilangan lapisan',
           letter_spacing: 'Jarak huruf',

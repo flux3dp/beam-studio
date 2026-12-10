@@ -66,10 +66,14 @@ const ObjectPanelItem = ({
 interface NumberItemProps {
   decimal?: number;
   hasMultiValue?: boolean;
+  /** Opt-in text shown above the keypad while it is open */
+  hint?: React.ReactNode;
   id: string;
   label?: React.ReactNode;
   max?: number;
   min?: number;
+  /** Opt-in step of the +/- buttons in the displayed unit, results rounded to the precision; defaults to 1 */
+  step?: number;
   /** Opt-in unit shown inside the button after the value, e.g. 'mm' or '×'; no unit conversion is implied */
   suffix?: string;
   unit?: string;
@@ -82,10 +86,12 @@ interface NumberItemProps {
 const ObjectPanelNumber = ({
   decimal,
   hasMultiValue = false,
+  hint,
   id,
   label,
   max = Number.MAX_SAFE_INTEGER,
   min = Number.MIN_SAFE_INTEGER,
+  step,
   suffix,
   unit = 'mm',
   updateValue,
@@ -139,8 +145,14 @@ const ObjectPanelNumber = ({
 
     return displayValue.split('.')[1]?.length >= precision;
   };
+  const stepValue = (direction: -1 | 1) => {
+    if (step === undefined) return (+displayValue + direction).toString();
+
+    return (+(+displayValue + direction * step).toFixed(precision)).toString();
+  };
   const NumberKeyboard = () => (
     <>
+      {hint && <div className={styles.hint}>{hint}</div>}
       <div className={styles['input-keys']}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map((key) => (
           <Button
@@ -165,10 +177,10 @@ const ObjectPanelNumber = ({
         </Button>
       </div>
       <div className={styles['step-buttons']}>
-        <Button onClick={() => onChange((+displayValue - 1).toString())} shape="rounded">
+        <Button onClick={() => onChange(stepValue(-1))} shape="rounded">
           <Icon className={styles.icon} component={ObjectPanelIcons.Minus} />
         </Button>
-        <Button onClick={() => onChange((+displayValue + 1).toString())} shape="rounded">
+        <Button onClick={() => onChange(stepValue(1))} shape="rounded">
           <Icon className={styles.icon} component={ObjectPanelIcons.Plus} />
         </Button>
       </div>

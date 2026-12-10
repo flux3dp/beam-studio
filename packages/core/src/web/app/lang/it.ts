@@ -917,6 +917,7 @@ const lang: ILang = {
           fill: 'Riempimento',
           font_family: 'Carattere',
           font_size: 'Dimensione',
+          font_size_hint: "This is the font's em size. The height of the characters depends on the font and text.",
           font_style: 'Stile',
           layer_count: 'Numero di livelli',
           letter_spacing: 'Spaziatura',

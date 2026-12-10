@@ -24,30 +24,36 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
     >
       <div
         class="container"
-        title="Size"
       >
         <div
-          class="input"
+          class="input input"
         >
           UnitInput: 
           font_size
           <p>
             precision: 
-            0
+            1
           </p>
           <p>
             underline
           </p>
           <p>
             unit: 
-            px
+            mm
           </p>
           <input
+            aria-label="Font size"
             id="font_size"
-            min="1"
-            value="200"
+            min="0.1"
+            value="20"
           />
         </div>
+        <span
+          class="hint"
+          id="_r_k_"
+        >
+          This is the font's em size. The height of the characters depends on the font and text.
+        </span>
       </div>
       <div
         class="font-style"
@@ -186,30 +192,36 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
     >
       <div
         class="container"
-        title="Size"
       >
         <div
-          class="input"
+          class="input input"
         >
           UnitInput: 
           font_size
           <p>
             precision: 
-            0
+            1
           </p>
           <p>
             underline
           </p>
           <p>
             unit: 
-            px
+            mm
           </p>
           <input
+            aria-label="Font size"
             id="font_size"
-            min="1"
-            value="200"
+            min="0.1"
+            value="20"
           />
         </div>
+        <span
+          class="hint"
+          id="_r_0_"
+        >
+          This is the font's em size. The height of the characters depends on the font and text.
+        </span>
       </div>
       <div
         class="font-style"
@@ -344,30 +356,36 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
     >
       <div
         class="container"
-        title="Size"
       >
         <div
-          class="input"
+          class="input input"
         >
           UnitInput: 
           font_size
           <p>
             precision: 
-            0
+            1
           </p>
           <p>
             underline
           </p>
           <p>
             unit: 
-            px
+            mm
           </p>
           <input
+            aria-label="Font size"
             id="font_size"
-            min="1"
-            value="200"
+            min="0.1"
+            value="20"
           />
         </div>
+        <span
+          class="hint"
+          id="_r_2_"
+        >
+          This is the font's em size. The height of the characters depends on the font and text.
+        </span>
       </div>
       <div
         class="font-style"
@@ -538,9 +556,9 @@ exports[`TextOptions Mobile view should render correctly for multi-line text in 
     mock-object-panel-number id:
     font_size
      label:
-    Size
+    Font size
      value:
-    200
+    20
      hasMultiValue:
     false
     <input />
@@ -654,9 +672,9 @@ exports[`TextOptions Mobile view should render correctly for text path in mobile
     mock-object-panel-number id:
     font_size
      label:
-    Size
+    Font size
      value:
-    200
+    20
      hasMultiValue:
     false
     <input />
@@ -787,9 +805,9 @@ exports[`TextOptions Mobile view should render correctly in mobile mode 1`] = `
     mock-object-panel-number id:
     font_size
      label:
-    Size
+    Font size
      value:
-    200
+    20
      hasMultiValue:
     false
     <input />
