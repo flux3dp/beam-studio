@@ -233,11 +233,14 @@ export interface ILang {
       auto_feeder: string;
       auto_feeder_url: string;
       auto_shrink: string;
+      auto_shrink_help: string;
       auto_shrink_tooltip: string;
+      auto_shrink_unavailable: string;
       auto_shrink_url: string;
       borderless_mode: string;
       cartridge_version: string;
       current_position: string;
+      current_position_help: string;
       disable: string;
       document_settings: string;
       door_protect: string;
@@ -245,6 +248,7 @@ export interface ILang {
       enable_autofocus: string;
       enable_diode: string;
       enable_nozzle_refresh_area: string;
+      execute_button_guide: string;
       extend_y_area: string;
       frame_before_start: string;
       frame_before_start_url: string;

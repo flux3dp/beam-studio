@@ -42,6 +42,7 @@ const JobOriginBlock = memo(({ enableJobOrigin, jobOrigin, setEnableJobOrigin, s
             {t.start_from}
           </label>
           <Select
+            aria-describedby={enableJobOrigin ? 'currentPositionHelp' : undefined}
             className={styles.control}
             id="startFrom"
             onChange={setEnableJobOrigin}
@@ -56,7 +57,7 @@ const JobOriginBlock = memo(({ enableJobOrigin, jobOrigin, setEnableJobOrigin, s
           />
         </div>
         {enableJobOrigin && (
-          <div className={styles.row}>
+          <div className={classNames(styles.row, styles.wrap)}>
             <label className={styles.title} id="jobOriginLabel">
               {t.job_origin}
             </label>
@@ -92,6 +93,9 @@ const JobOriginBlock = memo(({ enableJobOrigin, jobOrigin, setEnableJobOrigin, s
                   })}
                 />
               </div>
+            </div>
+            <div className={styles.help} id="currentPositionHelp">
+              {t.current_position_help}
             </div>
           </div>
         )}

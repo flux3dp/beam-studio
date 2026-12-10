@@ -206,6 +206,8 @@ describe('test DocumentSettings', () => {
     mockGetState.mockReturnValue(mockDocumentState);
     mockUseDocumentStore.mockImplementation((selector) => selector(mockDocumentState));
     mockUseStorageStore.mockImplementation((selector) => selector(mockStorageState));
+    // a save writes the real preference store; reset it so the default resolution note does not depend on test order
+    useGlobalPreferenceStore.setState({ engrave_dpi: 'medium' });
   });
 
   it('should render correctly for ador', async () => {
@@ -306,16 +308,6 @@ describe('test DocumentSettings', () => {
 
   describe('default resolution note', () => {
     const hint = 'Saving also changes the default resolution for new layers.';
-    let origPrefDpi: any;
-
-    beforeEach(() => {
-      origPrefDpi = useGlobalPreferenceStore.getState().engrave_dpi;
-      useGlobalPreferenceStore.setState({ engrave_dpi: 'medium' });
-    });
-
-    afterEach(() => {
-      useGlobalPreferenceStore.setState({ engrave_dpi: origPrefDpi });
-    });
 
     const selectDpi = (baseElement: HTMLElement, title: string) => {
       act(() => fireEvent.mouseDown(baseElement.querySelector('input#dpi-select')));
@@ -383,6 +375,54 @@ describe('test DocumentSettings', () => {
     });
   });
 
+  describe('terms explained', () => {
+    const tDocument = i18n.lang.beambox.document_panel;
+
+    it('opens the Auto Shrink help without opening the article or toggling the switch', async () => {
+      const { baseElement, findByText, getByRole } = render(<DocumentSettings unmount={mockUnmount} />);
+      const helpButton = getByRole('button', { name: 'About Auto Shrink' });
+
+      expect(helpButton).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(helpButton);
+      expect(await findByText(tDocument.auto_shrink_tooltip)).toBeInTheDocument();
+      expect(helpButton).toHaveAttribute('aria-expanded', 'true');
+      expect(mockOpen).not.toHaveBeenCalled();
+      expect(baseElement.querySelector('button#autoShrink')).toHaveAttribute('aria-checked', 'false');
+
+      fireEvent.click(getByRole('button', { name: 'Learn More' }));
+      expect(mockOpen).toHaveBeenCalledTimes(1);
+      expect(mockOpen).toHaveBeenLastCalledWith(tDocument.auto_shrink_url);
+
+      fireEvent.keyDown(getByRole('button', { name: 'Learn More' }), { key: 'Escape' });
+      expect(helpButton).toHaveAttribute('aria-expanded', 'false');
+      expect(helpButton).toHaveFocus();
+      expect(mockUnmount).not.toHaveBeenCalled();
+    });
+
+    it('says Auto Shrink has no effect on a model without it', async () => {
+      mockGetState.mockReturnValue({ ...mockDocumentState, workarea: 'fuv1' });
+
+      const { findByText, getByRole } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.click(getByRole('button', { name: 'About Auto Shrink' }));
+      expect(await findByText(tDocument.auto_shrink_unavailable)).toBeInTheDocument();
+    });
+
+    it('explains Current Position only while it is selected', () => {
+      mockGetState.mockReturnValue({ ...mockDocumentState, 'enable-job-origin': true, workarea: 'ado1' });
+
+      const { baseElement, getByLabelText, queryByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      expect(queryByText(tDocument.current_position_help)).toBeInTheDocument();
+      expect(getByLabelText('Start From')).toHaveAttribute('aria-describedby', 'currentPositionHelp');
+
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#startFrom')));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Origin"]'));
+      expect(queryByText(tDocument.current_position_help)).not.toBeInTheDocument();
+      expect(getByLabelText('Start From')).not.toHaveAttribute('aria-describedby');
+    });
+  });
+
   it('labels the resolution select as applying to all layers', () => {
     const { getByLabelText } = render(<DocumentSettings unmount={mockUnmount} />);
 
@@ -426,7 +466,7 @@ describe('test DocumentSettings', () => {
   });
 
   it('should render correctly for promark', async () => {
-    const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+    const { baseElement, getByRole, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 
     act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
     fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Promark"]'));
@@ -441,8 +481,9 @@ describe('test DocumentSettings', () => {
     act(() => fireEvent.click(baseElement.querySelector('button#start_button')));
     expect(baseElement.querySelector('input#frame_before_start')).toBeInTheDocument();
     fireEvent.click(baseElement.querySelector('input#frame_before_start'));
-    fireEvent.click(baseElement.querySelector('.anticon-question-circle'));
+    fireEvent.click(getByRole('link', { name: 'Open the Execute Button guide' }));
     expect(mockOpen).toHaveBeenCalledTimes(1);
+    expect(mockOpen).toHaveBeenLastCalledWith(i18n.lang.beambox.document_panel.frame_before_start_url);
     expect(baseElement.querySelector('button#door_protect')).toBeInTheDocument();
     act(() => fireEvent.click(baseElement.querySelector('button#door_protect')));
 

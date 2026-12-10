@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { QuestionCircleOutlined, SettingFilled, WarningOutlined } from '@ant-design/icons';
-import { Checkbox, ConfigProvider, Segmented, Switch, Tooltip } from 'antd';
+import { Button, Checkbox, ConfigProvider, Popover, Segmented, Switch, Tooltip } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -28,6 +28,7 @@ import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import { defaultEngraveDpiOptions, dpiValueMap } from '@core/app/constants/resolutions';
 import type { AnnotatedWorkareaModel, ModelAnnotation } from '@core/app/constants/workarea-constants';
 import { getWorkarea, workareaConstants, workareaOptions } from '@core/app/constants/workarea-constants';
+import AlertIcons from '@core/app/icons/alerts/AlertIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
@@ -83,6 +84,7 @@ interface Props {
 
 const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   const {
+    alert: tAlert,
     beambox: { document_panel: tDocument },
     device: tDevice,
     global: tGlobal,
@@ -129,6 +131,8 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   const [enable4C, setEnable4C] = useState(!!useDocumentStore.getState()['enable-4c']);
   const [enable1064, setEnable1064] = useState(!!useDocumentStore.getState()['enable-1064']);
   const lastPassthroughMode = useRef<'auto' | 'manual' | null>(null);
+  const [autoShrinkHelpOpen, setAutoShrinkHelpOpen] = useState(false);
+  const autoShrinkHelpRef = useRef<HTMLButtonElement>(null);
   const workareaObj = useMemo(() => getWorkarea(workarea), [workarea]);
   const pmWorkareaOptions = useMemo(() => getPromarkWorkareaOptions(pmInfo.laserType), [pmInfo.laserType]);
   const wattsOptions = useMemo(() => {
@@ -755,12 +759,54 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
               <div className={styles.row}>
                 <div className={styles.title}>
                   <label htmlFor="autoShrink">{tDocument.auto_shrink}</label>
-                  <Tooltip title={tDocument.auto_shrink_tooltip}>
-                    <QuestionCircleOutlined
-                      className={styles.icon}
-                      onClick={() => browser.open(tDocument.auto_shrink_url)}
+                  <Popover
+                    content={
+                      <div
+                        className={styles['help-popover']}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Escape') return;
+
+                          // close only the help, not Document Settings
+                          e.stopPropagation();
+                          setAutoShrinkHelpOpen(false);
+                          autoShrinkHelpRef.current?.focus();
+                        }}
+                      >
+                        <p>
+                          {workareaObj.autoShrink ? tDocument.auto_shrink_tooltip : tDocument.auto_shrink_unavailable}
+                        </p>
+                        <Button
+                          className={styles['learn-more']}
+                          onClick={() => browser.open(tDocument.auto_shrink_url)}
+                          type="link"
+                        >
+                          {tAlert.learn_more}
+                          <AlertIcons.ExtLink />
+                        </Button>
+                      </div>
+                    }
+                    // rendered next to the button so Learn More is the next tab stop
+                    getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
+                    onOpenChange={setAutoShrinkHelpOpen}
+                    open={autoShrinkHelpOpen}
+                    trigger="click"
+                  >
+                    <Button
+                      aria-expanded={autoShrinkHelpOpen}
+                      aria-label={tDocument.auto_shrink_help}
+                      className={styles['help-button']}
+                      icon={<QuestionCircleOutlined />}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Escape' || !autoShrinkHelpOpen) return;
+
+                        e.stopPropagation();
+                        setAutoShrinkHelpOpen(false);
+                      }}
+                      ref={autoShrinkHelpRef}
+                      size="small"
+                      type="text"
                     />
-                  </Tooltip>
+                  </Popover>
                 </div>
                 <div className={styles.control}>
                   <Switch checked={autoShrink} id="autoShrink" onChange={setAutoShrink} />
@@ -785,9 +831,14 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                     <div className={styles.row}>
                       <div className={styles.title}>
                         <label htmlFor="start_button">{tDocument.start_work_button}</label>
-                        <QuestionCircleOutlined
-                          className={styles.icon}
+                        <Button
+                          aria-label={tDocument.execute_button_guide}
+                          className={styles['help-button']}
+                          icon={<AlertIcons.ExtLink />}
                           onClick={() => browser.open(tDocument.frame_before_start_url)}
+                          role="link"
+                          size="small"
+                          type="link"
                         />
                       </div>
                       <div className={styles.control}>
