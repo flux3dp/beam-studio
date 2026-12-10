@@ -2,6 +2,8 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import { DEVICE_PICKER_EXITED } from '@core/app/constants/connection-constants';
+
 import DeviceSelector from './DeviceSelector';
 
 const mockGetSelectedDevice = jest.fn();
@@ -32,10 +34,27 @@ jest.mock('@core/helpers/api/discover', () => ({
   SEND_DEVICES_INTERVAL: 5000,
 }));
 
+const mockShowConnectionIssueGuide = jest.fn();
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  showConnectionIssueGuide: (...args) => mockShowConnectionIssueGuide(...args),
+}));
+
+const mockDocumentState = { workarea: 'fbm2' };
+
+jest.mock('@core/app/stores/documentStore', () => {
+  const useDocumentStore = (selector) => selector(mockDocumentState);
+
+  useDocumentStore.getState = () => mockDocumentState;
+
+  return { useDocumentStore };
+});
+
 describe('should render correctly', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockRegister.mockReturnValue(mockUnregister);
+    mockDocumentState.workarea = 'fbm2';
   });
 
   test('no devices', () => {
@@ -194,6 +213,89 @@ describe('should render correctly', () => {
       expect(onSelect).toHaveBeenCalledTimes(1);
       expect(onSelect).toHaveBeenLastCalledWith(usb);
       expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('footer and empty list', () => {
+    test('empty list shows the searching caption; the footer has both exits', () => {
+      const { getByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+
+      expect(getByRole('status')).toHaveTextContent('Searching for machines…');
+      expect(getByRole('button', { name: "Can't find your machine?" })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Machine Setup' })).toBeInTheDocument();
+    });
+
+    test('the first machine replaces the searching caption', () => {
+      const { queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener([{ name: 'name', serial: 'serial', st_id: 0, uuid: 'uuid' }]);
+      });
+      expect(queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    test('connection help: leaves the picker without a machine and opens the guide for the document model', () => {
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+
+      fireEvent.click(getByRole('button', { name: "Can't find your machine?" }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledWith(DEVICE_PICKER_EXITED);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(mockShowConnectionIssueGuide).toHaveBeenCalledWith('fbm2');
+      expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(
+        mockShowConnectionIssueGuide.mock.invocationCallOrder[0],
+      );
+    });
+
+    test.each([
+      [true, '#/initialize/connect/select-machine-model'],
+      [false, ''],
+    ])('Machine Setup: unsaved-changes check %p sets the hash only when it passes', async (passes, hash) => {
+      window.location.hash = '';
+      mockToggleUnsavedChangedDialog.mockResolvedValue(passes);
+
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+
+      await act(async () => {
+        fireEvent.click(getByRole('button', { name: 'Machine Setup' }));
+      });
+      expect(onSelect).toHaveBeenCalledWith(DEVICE_PICKER_EXITED);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(1);
+      expect(window.location.hash).toBe(hash);
+    });
+
+    test('choosing a footer exit before 15 s prevents the #801 alert', () => {
+      jest.useFakeTimers();
+
+      const { getByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+
+      fireEvent.click(getByRole('button', { name: "Can't find your machine?" }));
+      act(() => jest.advanceTimersByTime(20000));
+      expect(mockPopUp).not.toHaveBeenCalled();
+      jest.useRealTimers();
+    });
+
+    test('without a footer exit, #801 still pops after 15 s', () => {
+      jest.useFakeTimers();
+      render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+      act(() => jest.advanceTimersByTime(15000));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      jest.useRealTimers();
+    });
+
+    test('a Promark document shows only Machine Setup', () => {
+      mockDocumentState.workarea = 'fpm1';
+
+      const { getByRole, queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+
+      expect(queryByRole('button', { name: "Can't find your machine?" })).not.toBeInTheDocument();
+      expect(getByRole('button', { name: 'Machine Setup' })).toBeInTheDocument();
     });
   });
 });

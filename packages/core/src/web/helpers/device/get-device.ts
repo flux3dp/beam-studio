@@ -2,7 +2,7 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
-import type { SelectionResult } from '@core/app/constants/connection-constants';
+import { DEVICE_PICKER_EXITED, type SelectionResult } from '@core/app/constants/connection-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import backgroundTasks from '@core/helpers/device/background';
@@ -67,7 +67,14 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
     const autoSelect = storage.get('auto_connect');
     const devices = DeviceMaster.getAvailableDevices();
 
-    device = !showModal && autoSelect && devices.length === 1 ? devices[0] : await dialogCaller.selectDevice();
+    const picked = !showModal && autoSelect && devices.length === 1 ? devices[0] : await dialogCaller.selectDevice();
+
+    // left through the picker's footer (connection help / Machine Setup): end here and keep the current selection
+    if (picked === DEVICE_PICKER_EXITED) {
+      return { device: null };
+    }
+
+    device = picked;
 
     if (device && !checkSoftwareForAdor(device)) {
       return { device: null };

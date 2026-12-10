@@ -27,19 +27,26 @@
       background: #c1c1c1;
       border-radius: 4px;
     }
-    .spinner {
+    .empty {
       display: flex;
       align-items: center;
       justify-content: center;
-      position: absolute;
-      margin: auto;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      top: 36px;
+      min-height: 140px;
+      .searching {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        color: variables.$tertiary-gray;
+        font-size: 12px;
+        line-height: 16px;
+      }
       .icon {
         font-size: 40px;
         color: #dddddd;
+      }
+      &:hover {
+        background-color: transparent;
       }
     }
     li {
@@ -142,6 +149,36 @@
           font-weight: 700;
         }
       }
+    }
+  }
+}
+
+// Leaves for when the machine is not in the list: below the list, outside its scroll area
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  :global(.ant-btn) {
+    height: auto;
+    padding: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  &.setup-only {
+    justify-content: flex-end;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .footer,
+  .footer.setup-only {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    :global(.ant-btn) {
+      min-height: 44px;
     }
   }
 }

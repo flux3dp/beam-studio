@@ -1,12 +1,16 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
 import { LoadingOutlined } from '@ant-design/icons';
-import { Modal, Spin } from 'antd';
+import { Button, Modal, Spin } from 'antd';
 import classNames from 'classnames';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import { promarkModels } from '@core/app/actions/beambox/constant';
+import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
+import { DEVICE_PICKER_EXITED, type DevicePickerResult } from '@core/app/constants/connection-constants';
 import ConnectionTypeIcons from '@core/app/icons/connection-type/ConnectionTypeIcons';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { SEND_DEVICES_INTERVAL } from '@core/helpers/api/discover';
 import { getDeviceIdentityParts, getDeviceTransport, getFirmwareLabel } from '@core/helpers/device/deviceIdentity';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
@@ -24,7 +28,7 @@ import styles from './DeviceSelector.module.scss';
 
 interface Props {
   onClose: () => void;
-  onSelect: (device: IDeviceInfo | null) => void;
+  onSelect: (device: DevicePickerResult) => void;
 }
 
 const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
@@ -108,6 +112,30 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [deviceList.length]);
 
+  const documentWorkarea = useDocumentStore((state) => state.workarea);
+  // a USB-only Promark document has no network machine to troubleshoot
+  const showConnectionHelp = !(promarkModels as ReadonlySet<string>).has(documentWorkarea);
+
+  // leaving through the footer ends the flow that opened the picker and keeps the current selection
+  const exitPicker = () => {
+    clearTimeout(timeout.current);
+    onSelect(DEVICE_PICKER_EXITED);
+    onClose();
+  };
+
+  const handleConnectionHelp = () => {
+    exitPicker();
+    showConnectionIssueGuide(useDocumentStore.getState().workarea);
+  };
+
+  const handleMachineSetup = async () => {
+    exitPicker();
+
+    if (await toggleUnsavedChangedDialog()) {
+      window.location.hash = hashMap.machineSetup;
+    }
+  };
+
   const list =
     deviceList.length > 0 ? (
       deviceList.map((device: IDeviceInfo) => {
@@ -182,7 +210,12 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
         );
       })
     ) : (
-      <Spin className={styles.spinner} indicator={<LoadingOutlined className={styles.icon} spin />} />
+      <li className={styles.empty}>
+        <div aria-live="polite" className={styles.searching} role="status">
+          <Spin indicator={<LoadingOutlined className={styles.icon} spin />} />
+          <span>{lang.device_selection.searching}</span>
+        </div>
+      </li>
     );
 
   return (
@@ -200,6 +233,16 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     >
       <div className={styles['device-list']}>
         <ul>{list}</ul>
+      </div>
+      <div className={classNames(styles.footer, { [styles['setup-only']]: !showConnectionHelp })}>
+        {showConnectionHelp && (
+          <Button onClick={handleConnectionHelp} type="link">
+            {lang.device_selection.cant_find_machine}
+          </Button>
+        )}
+        <Button onClick={handleMachineSetup} type="link">
+          {lang.topbar.menu.add_new_machine}
+        </Button>
       </div>
     </Modal>
   );

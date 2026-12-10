@@ -1549,10 +1549,12 @@ const lang: ILang = {
     UUID: 'UUID',
   },
   device_selection: {
+    cant_find_machine: "Can't find your machine?",
     go_to_settings: 'Ir a Configuración',
     macos_15_local_network_permission: 'En macOS 15 o posterior, habilite el acceso de Beam Studio a la red local en Configuración del Sistema > Privacidad y Seguridad > Red Local.',
     no_device: '#801 No se puede encontrar su máquina en la red.\nPor favor, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">la guía</a> para solucionar el problema de conexión.',
     no_device_web: '#801 Compruebe el estado de su máquina, o a continuación pulse en "Configuración de la máquina" para configurarla.',
+    searching: 'Searching for machines…',
     select_usb_device: 'Seleccionar dispositivo USB',
   },
   editor: {

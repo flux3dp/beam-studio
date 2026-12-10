@@ -45,32 +45,65 @@ exports[`should render correctly no devices 1`] = `
                   class="device-list"
                 >
                   <ul>
-                    <div
-                      aria-busy="true"
-                      aria-live="polite"
-                      class="ant-spin ant-spin-spinning spinner css-dev-only-do-not-override-hash"
+                    <li
+                      class="empty"
                     >
-                      <span
-                        aria-label="loading"
-                        class="anticon anticon-loading anticon-spin icon ant-spin-dot"
-                        role="img"
+                      <div
+                        aria-live="polite"
+                        class="searching"
+                        role="status"
                       >
-                        <svg
-                          aria-hidden="true"
-                          data-icon="loading"
-                          fill="currentColor"
-                          focusable="false"
-                          height="1em"
-                          viewBox="0 0 1024 1024"
-                          width="1em"
+                        <div
+                          aria-busy="true"
+                          aria-live="polite"
+                          class="ant-spin ant-spin-spinning css-dev-only-do-not-override-hash"
                         >
-                          <path
-                            d="M988 548c-19.9 0-36-16.1-36-36 0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 00-94.3-139.9 437.71 437.71 0 00-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.3C772.3 66 827 103 874 150c47 47 83.9 101.8 109.7 162.7 26.7 63.1 40.2 130.2 40.2 199.3.1 19.9-16 36-35.9 36z"
-                          />
-                        </svg>
-                      </span>
-                    </div>
+                          <span
+                            aria-label="loading"
+                            class="anticon anticon-loading anticon-spin icon ant-spin-dot"
+                            role="img"
+                          >
+                            <svg
+                              aria-hidden="true"
+                              data-icon="loading"
+                              fill="currentColor"
+                              focusable="false"
+                              height="1em"
+                              viewBox="0 0 1024 1024"
+                              width="1em"
+                            >
+                              <path
+                                d="M988 548c-19.9 0-36-16.1-36-36 0-59.4-11.6-117-34.6-171.3a440.45 440.45 0 00-94.3-139.9 437.71 437.71 0 00-139.9-94.3C629 83.6 571.4 72 512 72c-19.9 0-36-16.1-36-36s16.1-36 36-36c69.1 0 136.2 13.5 199.3 40.3C772.3 66 827 103 874 150c47 47 83.9 101.8 109.7 162.7 26.7 63.1 40.2 130.2 40.2 199.3.1 19.9-16 36-35.9 36z"
+                              />
+                            </svg>
+                          </span>
+                        </div>
+                        <span>
+                          Searching for machines…
+                        </span>
+                      </div>
+                    </li>
                   </ul>
+                </div>
+                <div
+                  class="footer"
+                >
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Can't find your machine?
+                    </span>
+                  </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Machine Setup
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -166,6 +199,26 @@ exports[`should render correctly no devices 2`] = `
                       </button>
                     </li>
                   </ul>
+                </div>
+                <div
+                  class="footer"
+                >
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Can't find your machine?
+                    </span>
+                  </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Machine Setup
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -277,6 +330,26 @@ exports[`should render correctly second line: model, address, serial, firmware n
                       </button>
                     </li>
                   </ul>
+                </div>
+                <div
+                  class="footer"
+                >
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Can't find your machine?
+                    </span>
+                  </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link"
+                    type="button"
+                  >
+                    <span>
+                      Machine Setup
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>

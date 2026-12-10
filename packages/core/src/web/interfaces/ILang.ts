@@ -1552,10 +1552,12 @@ export interface ILang {
     UUID: string;
   };
   device_selection: {
+    cant_find_machine: string;
     go_to_settings: string;
     macos_15_local_network_permission: string;
     no_device: string;
     no_device_web: string;
+    searching: string;
     select_usb_device: string;
   };
   editor: {
