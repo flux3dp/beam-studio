@@ -2275,6 +2275,8 @@ const lang: ILang = {
       overdue: 'Terlambat',
       replace_tube: 'Ganti tabung',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: 'Sesuaikan saat jalur optik tidak sejajar.',

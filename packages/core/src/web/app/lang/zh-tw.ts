@@ -2276,6 +2276,8 @@ const lang: ILang = {
       overdue: '已逾期',
       replace_tube: '更換雷射管',
     },
+    storage_note_desktop: '維護紀錄只儲存在這台電腦的 Beam Studio 中。',
+    storage_note_web: '維護紀錄只儲存在這台裝置的這個瀏覽器中。',
     tasks: {
       align: {
         keyPoints: '光路偏移時進行調整。',

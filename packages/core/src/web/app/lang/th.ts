@@ -2275,6 +2275,8 @@ const lang: ILang = {
       overdue: 'เกินกำหนด',
       replace_tube: 'เปลี่ยนหลอดเลเซอร์',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: 'ปรับเมื่อเส้นทางลำแสงคลาดเคลื่อน',

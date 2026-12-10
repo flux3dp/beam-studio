@@ -2275,6 +2275,8 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       overdue: 'Vençut',
       replace_tube: 'Substituir tub',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: 'Ajusta-ho quan el camí òptic estigui desalineat.',

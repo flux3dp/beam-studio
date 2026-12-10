@@ -2275,6 +2275,8 @@ const lang: ILang = {
       overdue: '期限超過',
       replace_tube: 'レーザー管を交換',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: '光路がずれている場合に調整します。',

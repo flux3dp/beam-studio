@@ -2275,6 +2275,8 @@ const lang: ILang = {
       overdue: '기한 초과',
       replace_tube: '레이저 튜브 교체',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: '광로가 틀어졌을 때 조정하세요.',

@@ -2275,6 +2275,8 @@ const lang: ILang = {
       overdue: 'Überfällig',
       replace_tube: 'Röhre tauschen',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: 'Justieren Sie, wenn der Strahlengang nicht ausgerichtet ist.',

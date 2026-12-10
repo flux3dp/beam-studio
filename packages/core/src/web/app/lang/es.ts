@@ -2274,6 +2274,8 @@ const lang: ILang = {
       overdue: 'Vencido',
       replace_tube: 'Sustituir tubo',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: 'Ajústela cuando la trayectoria óptica esté desalineada.',

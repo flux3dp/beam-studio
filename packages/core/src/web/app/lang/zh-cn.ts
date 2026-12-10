@@ -2275,6 +2275,8 @@ const lang: ILang = {
       overdue: '已逾期',
       replace_tube: '更换激光管',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: '光路偏移时进行调整。',

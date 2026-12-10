@@ -2242,6 +2242,8 @@ export interface ILang {
       overdue: string;
       replace_tube: string;
     };
+    storage_note_desktop: string;
+    storage_note_web: string;
     tasks: Record<
       | 'align'
       | 'chassis'

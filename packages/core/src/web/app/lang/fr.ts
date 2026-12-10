@@ -2275,6 +2275,8 @@ const lang: ILang = {
       overdue: 'En retard',
       replace_tube: 'Remplacer le tube',
     },
+    storage_note_desktop: 'Maintenance records are saved only in Beam Studio on this computer.',
+    storage_note_web: 'Maintenance records are saved only in this browser on this device.',
     tasks: {
       align: {
         keyPoints: 'Ajustez lorsque le chemin optique est mal aligné.',
