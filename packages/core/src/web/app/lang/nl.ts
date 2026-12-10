@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Focus Verlagen',
         lower_focus_desc: 'Verlagen van de focushoogte met een specifieke afstand na het focussen om de snijprestaties te verbeteren.',
         min_overscanning: 'Minimale overscan',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Module',
         more: 'Beheren',
         multi_layer: 'Meerdere lagen',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automatisch: %s mm',
         para_in_use: 'Deze parameter wordt gebruikt.',
         parameters: 'Parameters',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Nieuwe Toevoegen',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'Dat is alles voor de zelfstudie. Nu is het tijd om te creëren!',
     unable_to_find_machine: 'Kan geen machine vinden voor tutorial. Wilt u naar de verbindingsinstellingenpagina gaan, de tutorial opnieuw proberen of overslaan?',
     welcome: 'WELKOM',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Server is niet bereikbaar<br/>Controleer de internetverbinding',

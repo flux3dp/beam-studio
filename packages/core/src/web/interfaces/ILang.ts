@@ -766,6 +766,7 @@ export interface ILang {
         lower_focus: string;
         lower_focus_desc: string;
         min_overscanning: string;
+        mixed_values_desc: string;
         module: string;
         more: string;
         multi_layer: string;
@@ -774,6 +775,7 @@ export interface ILang {
         override_auto: string;
         para_in_use: string;
         parameters: string;
+        parameters_for_layers: string;
         preset_management: {
           add_new: string;
           copy_fixed_values: string;
@@ -3579,6 +3581,12 @@ export interface ILang {
     tutorial_complete: string;
     unable_to_find_machine: string;
     welcome: string;
+  };
+  unit_input: {
+    adjusted_to_maximum: string;
+    adjusted_to_minimum: string;
+    invalid: string;
+    rejected_range: string;
   };
   update: {
     cannot_reach_internet: string;

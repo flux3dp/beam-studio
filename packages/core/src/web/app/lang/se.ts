@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Sänk Fokus',
         lower_focus_desc: 'Sänka fokus höjden med ett specifikt avstånd efter fokusering för att förbättra skärprestanda.',
         min_overscanning: 'Minsta överskanning',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modul',
         more: 'Hantera',
         multi_layer: 'Flera lager',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automatiskt: %s mm',
         para_in_use: 'Den här parametern används.',
         parameters: 'Parametrar',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Lägg till Ny',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'Det var allt för handledningen. Dags att börja skapa!',
     unable_to_find_machine: 'Det gick inte att hitta maskinen för handledningen. Vill du gå till anslutningsinställningssidan, försöka igen eller hoppa över handledningen?',
     welcome: 'VÄLKOMMEN',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Servern är inte nåbar<br/>Kontrollera internetanslutningen',

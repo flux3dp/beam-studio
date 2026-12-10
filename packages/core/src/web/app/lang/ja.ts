@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'フォーカスを下げる',
         lower_focus_desc: '切断性能を向上させるために、フォーカス後に特定の距離だけ焦点高さを下げます。',
         min_overscanning: '最小オーバースキャン',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'モジュール',
         more: '管理する',
         multi_layer: '複数のレイヤ',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: '自動：%s mm',
         para_in_use: 'このパラメーターは使用中です。',
         parameters: 'パラメーター',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: '新規追加',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: '紹介が終わりました、作っていきましょう！',
     unable_to_find_machine: 'チュートリアル用のマシンが見つかりません。接続設定ページに移動しますか？再試行するか、チュートリアルをスキップしますか？',
     welcome: 'ようこそ',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',

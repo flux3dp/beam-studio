@@ -3,6 +3,7 @@ import React, { useId } from 'react';
 import type { ThemeConfig } from 'antd';
 
 import { configPanelInputTheme } from '@core/app/constants/antd-config';
+import type { UnitInputProps } from '@core/app/widgets/UnitInput';
 import UnitInput from '@core/app/widgets/UnitInput';
 
 import styles from './Input.module.scss';
@@ -18,6 +19,10 @@ interface Props {
   max?: number;
   min?: number;
   onChange: (value: number) => void;
+  /** called when the user types or pastes into the field */
+  onEdit?: () => void;
+  onOutOfRange?: UnitInputProps['onOutOfRange'];
+  outOfRange?: UnitInputProps['outOfRange'];
   precision?: number;
   step?: number;
   theme?: ThemeConfig;
@@ -36,6 +41,9 @@ export const Input = ({
   max,
   min,
   onChange,
+  onEdit,
+  onOutOfRange,
+  outOfRange,
   precision,
   step,
   theme = configPanelInputTheme,
@@ -64,6 +72,9 @@ export const Input = ({
       onChange={(val) => {
         if (val !== null) onChange(val);
       }}
+      onInput={onEdit}
+      onOutOfRange={onOutOfRange}
+      outOfRange={outOfRange}
       precision={precision}
       step={step}
       theme={theme}

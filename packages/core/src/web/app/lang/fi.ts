@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Laske Tarkennusta',
         lower_focus_desc: 'Fokuskorkeuden laskeminen tietyn matkan verran tarkennuksen jälkeen parantaaksesi leikkaustehokkuutta.',
         min_overscanning: 'Vähimmäisyliajo',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Moduuli',
         more: 'Hallitse',
         multi_layer: 'Useita tasoja',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automaattinen: %s mm',
         para_in_use: 'Tätä parametriä käytetään.',
         parameters: 'Parametrit',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Lisää Uusi',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'Tässä oli tämän opastuksen anti. Nyt on aika luoda!',
     unable_to_find_machine: 'Opetusohjelman konetta ei löydy. Haluatko mennä yhteysasetussivulle, yrittää uudelleen tai ohittaa opetusohjelman?',
     welcome: 'TERVETULOA',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',

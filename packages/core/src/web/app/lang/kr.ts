@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: '초점 낮추기',
         lower_focus_desc: '절단 성능을 향상시키기 위해 초점을 맞춘 후 특정 거리만큼 초점 높이를 낮춥니다.',
         min_overscanning: '최소 오버스캔',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: '모듈',
         more: '관리',
         multi_layer: '다중 레이어',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: '자동: %s mm',
         para_in_use: '이 매개 변수가 사용 중입니다.',
         parameters: '파라미터',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: '새로 추가',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: '튜토리얼은 여기까지입니다. 이제 창작의 시간입니다!',
     unable_to_find_machine: '튜토리얼을 위한 기기를 찾지 못했습니다. 연결 설정 페이지로 이동하거나 다시 시도하거나 튜토리얼을 건너뛰시겠습니까?',
     welcome: '환영합니다.',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요',

@@ -1,0 +1,16 @@
+// a note under a number field after a typed value was adjusted or refused; same look as the block
+// warnings, but self-contained so it also works in the white ink and ink panels
+.notice {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 20px;
+
+  .icon {
+    flex: none;
+    font-size: 16px;
+    line-height: 20px;
+    color: #333333;
+  }
+}

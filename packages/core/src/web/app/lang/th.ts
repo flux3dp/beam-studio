@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'ลดระยะโฟกัส',
         lower_focus_desc: 'ลดความสูงของโฟกัสตามระยะทางที่กำหนดหลังจากโฟกัสเพื่อปรับปรุงประสิทธิภาพการตัด',
         min_overscanning: 'โอเวอร์สแกนขั้นต่ำ',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'โหมด',
         more: 'จัดการ',
         multi_layer: 'หลายเลเยอร์',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'อัตโนมัติ: %s mm',
         para_in_use: 'กําลังใช้พารามิเตอร์นี้อยู่',
         parameters: 'พารามิเตอร์',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'เพิ่มใหม่',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'นั่นคือทั้งหมดสําหรับบทสอน ตอนนี้เป็นเวลาที่จะสร้าง!',
     unable_to_find_machine: 'ไม่พบเครื่องสําหรับตัวช่วยสอน คุณต้องการไปที่หน้าตั้งค่าการเชื่อมต่อ ลองใหม่อีกครั้ง หรือข้ามตัวช่วยสอนหรือไม่?',
     welcome: 'ยินดีต้อนรับ',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 เซิร์ฟเวอร์เข้าถึงไม่ได้<br/>โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',

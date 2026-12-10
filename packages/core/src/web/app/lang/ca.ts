@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Baixar enfocament',
         lower_focus_desc: "Baixar l'alçada d'enfocament una distància específica després d'enfocar per millorar el rendiment de tall.",
         min_overscanning: 'Sobreescaneig mínim',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Mòdul',
         more: 'Gestionar',
         multi_layer: 'Múltiples capes',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automàtic: %s mm',
         para_in_use: "Aquest paràmetre s'està utilitzant.",
         parameters: 'Paràmetres',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Afegir nou',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     tutorial_complete: 'Això és tot per al tutorial. Ara és hora de crear!',
     unable_to_find_machine: 'No es pot trobar màquina per al Tutorial. Vols anar a la pàgina de configuració de connexió, reintentar o saltar el tutorial?',
     welcome: 'BENVINGUT',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 El servidor és inaccessible<br/>Si us plau comprovant connexió a internet',

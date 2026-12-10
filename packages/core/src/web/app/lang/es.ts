@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Reducir enfoque',
         lower_focus_desc: 'Reduce la altura de enfoque a una distancia específica para mejorar el rendimiento del corte.',
         min_overscanning: 'Sobrebarrido mínimo',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Módulo',
         more: 'Gestionar',
         multi_layer: 'Capas múltiples',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automático: %s mm',
         para_in_use: 'Este parámetro se está utilizando.',
         parameters: 'Parámetros',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Añadir nuevo',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3685,6 +3687,12 @@ const lang: ILang = {
     tutorial_complete: 'Esto es todo lo que respecta al tutorial. ¡Ahora es el momento de crear!',
     unable_to_find_machine: 'No se encuentra la máquina para el tutorial. ¿Desea ir a la página de configuración de conexión, volver a intentarlo u omitir el tutorial?',
     welcome: 'BIENVENIDO',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 No se ha podido acceder al servidor<br/>Compruebe la conexión a Internet.',

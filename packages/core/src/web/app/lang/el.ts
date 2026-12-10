@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Χαμηλώστε την Εστίαση',
         lower_focus_desc: 'Χαμήλωμα του ύψους εστίασης κατά συγκεκριμένη απόσταση μετά την εστίαση για βελτίωση της απόδοσης κοπής.',
         min_overscanning: 'Ελάχιστη υπερσάρωση',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Μονάδα',
         more: 'Διαχείριση',
         multi_layer: 'Πολλαπλά στρώματα',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Αυτόματα: %s mm',
         para_in_use: 'Αυτή η παράμετρος χρησιμοποιείται.',
         parameters: 'Παράμετροι',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Προσθήκη Νέου',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'Αυτό ήταν όλο για το εκπαιδευτικό. Ώρα για δημιουργία!',
     unable_to_find_machine: 'Δεν βρέθηκε μηχανή για το εκπαιδευτικό. Θέλετε να μεταβείτε στις ρυθμίσεις, να επαναλάβετε ή να το παραλείψετε;',
     welcome: 'ΚΑΛΩΣ ΟΡΙΣΑΤΕ',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Ο διακομιστής δεν είναι προσβάσιμος<br/>Ελέγξτε τη σύνδεση στο διαδίκτυο',

@@ -25,4 +25,12 @@
       }
     }
   }
+
+  // selected layers disagree: an empty rail, no handle or fill, until the user presses on it
+  &.mixed {
+    :global(.ant-slider-handle),
+    :global(.ant-slider-track) {
+      visibility: hidden;
+    }
+  }
 }

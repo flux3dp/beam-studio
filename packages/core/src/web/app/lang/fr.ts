@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Abaisser la Mise au Point',
         lower_focus_desc: "Abaisser la hauteur du focus d'une distance spécifique après la mise au point pour améliorer la performance de coupe.",
         min_overscanning: 'Surbalayage minimal',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Module',
         more: 'Plus',
         multi_layer: 'Couches multiples',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Auto : %s mm',
         para_in_use: 'Ce paramètre est utilisé.',
         parameters: 'Paramètres',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Ajouter Nouveau',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: "C'est tout pour le didacticiel. Maintenant, c'est le moment de créer !",
     unable_to_find_machine: 'Impossible de trouver la machine pour le didacticiel. Voulez-vous accéder à la page des paramètres de connexion, réessayer ou ignorer le didacticiel ?',
     welcome: 'BIENVENUE',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Le serveur est inaccessible<br/>Veuillez vérifier la connexion Internet',

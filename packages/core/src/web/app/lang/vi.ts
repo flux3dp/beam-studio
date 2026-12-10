@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Hạ Tiêu Cự',
         lower_focus_desc: 'Hạ độ cao tiêu cự theo một khoảng cách cụ thể sau khi lấy nét để cải thiện hiệu suất cắt.',
         min_overscanning: 'Quét vượt tối thiểu',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Mô-đun',
         more: 'Quản lý',
         multi_layer: 'Nhiều lớp',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Tự động: %s mm',
         para_in_use: 'Thông số này đang được sử dụng.',
         parameters: 'Thông số',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Thêm Mới',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'Đó là tất cả cho hướng dẫn. Bây giờ là lúc để tạo!',
     unable_to_find_machine: 'Không tìm thấy máy cho Hướng dẫn. Bạn có muốn đến trang cài đặt kết nối, thử lại hoặc bỏ qua hướng dẫn?',
     welcome: 'CHÀO MỪNG',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Không kết nối được máy chủ<br/>Vui lòng kiểm tra kết nối internet',

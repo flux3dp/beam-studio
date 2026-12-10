@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Abbassa la Messa a Fuoco',
         lower_focus_desc: "Abbassare l'altezza del fuoco di una distanza specifica dopo la messa a fuoco per migliorare le prestazioni di taglio.",
         min_overscanning: 'Sovrascansione minima',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modulo',
         more: 'Gestisci',
         multi_layer: 'Livelli multipli',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automatico: %s mm',
         para_in_use: 'Questo parametro è già in uso.',
         parameters: 'Parametri',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Aggiungi Nuovo',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'Ecco fatto per il tutorial. Ora è il momento di creare!',
     unable_to_find_machine: 'Impossibile trovare la macchina per il tutorial. Vuoi andare alla pagina delle impostazioni di connessione, riprovare o saltare il tutorial?',
     welcome: 'BENVENUTO',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Server irraggiungibile<br/>Controlla la connessione a internet',

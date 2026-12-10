@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Senk Fokus',
         lower_focus_desc: 'Senke fokushøyden med en spesifikk avstand etter fokusering for å forbedre kutteytelsen.',
         min_overscanning: 'Minimum overskanning',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modul',
         more: 'Administrer',
         multi_layer: 'Flere lag',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automatisk: %s mm',
         para_in_use: 'Denne parameteren er i bruk.',
         parameters: 'Parametere',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Legg til Ny',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'Det var alt for opplæringen. Nå er det på tide å begynne å lage!',
     unable_to_find_machine: 'Kunne ikke finne maskin for opplæring. Vil du gå til tilkoblingsside, prøve på nytt eller hoppe over opplæring?',
     welcome: 'VELKOMMEN',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Serveren er utilgjengelig<br/>Sjekk internettforbindelsen',

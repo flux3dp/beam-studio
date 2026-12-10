@@ -12,7 +12,10 @@ exports[`test ConfigSlider should render correctly when isGradient is true 1`] =
         theme: 
         {"components":{"Slider":{"dotActiveBorderColor":"#494949","handleActiveColor":"#494949","handleColor":"#cecece","trackBg":"transparent","trackBgDisabled":"transparent","trackHoverBg":"transparent"}},"token":{"colorPrimary":"#494949","colorPrimaryBorder":"#cecece","colorPrimaryBorderHover":"#494949"}}
       </p>
-      <div>
+      <div
+        data-tabindex="0"
+        data-tooltip-open="undefined"
+      >
         Mock Antd Slider
         <p>
           min: 
@@ -57,7 +60,10 @@ exports[`test ConfigSlider should work 1`] = `
       <p>
         theme: 
       </p>
-      <div>
+      <div
+        data-tabindex="0"
+        data-tooltip-open="undefined"
+      >
         Mock Antd Slider
         <p>
           min: 
@@ -103,7 +109,10 @@ exports[`test ConfigSlider should work 2`] = `
       <p>
         theme: 
       </p>
-      <div>
+      <div
+        data-tabindex="0"
+        data-tooltip-open="undefined"
+      >
         Mock Antd Slider
         <p>
           min: 
@@ -149,7 +158,10 @@ exports[`test ConfigSlider should work 3`] = `
       <p>
         theme: 
       </p>
-      <div>
+      <div
+        data-tabindex="0"
+        data-tooltip-open="undefined"
+      >
         Mock Antd Slider
         <p>
           min: 

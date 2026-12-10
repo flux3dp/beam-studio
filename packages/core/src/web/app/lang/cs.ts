@@ -764,6 +764,7 @@ const lang: ILang = {
         lower_focus: 'Nižší zaostření',
         lower_focus_desc: 'Snížení výšky zaostření o určitou vzdálenost po zaostření pro zlepšení řezného výkonu.',
         min_overscanning: 'Minimální přejezd',
+        mixed_values_desc: 'Mixed values. Changes apply to all selected layers.',
         module: 'Modul',
         more: 'Spravovat',
         multi_layer: 'Několik vrstev',
@@ -772,6 +773,7 @@ const lang: ILang = {
         override_auto: 'Automaticky: %s mm',
         para_in_use: 'Tento parametr je již používán.',
         parameters: 'Parametry',
+        parameters_for_layers: 'Parameters (%(count)d layers)',
         preset_management: {
           add_new: 'Přidat nový',
           copy_fixed_values: 'The copy uses the values shown here at every resolution.',
@@ -3686,6 +3688,12 @@ const lang: ILang = {
     tutorial_complete: 'To je z výuky vše. Nyní je čas tvořit!',
     unable_to_find_machine: 'Nepodařilo se najít přístroj pro Výuku. Přejete si jít do nastavení připojení, opakovat nebo výuku přeskočit?',
     welcome: 'VÍTEJTE',
+  },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Server není dosažitelný<br/> Zkontrolujte prosím internetové připojení',
