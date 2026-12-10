@@ -1027,7 +1027,6 @@ const lang: ILang = {
           disconnect: 'Ngắt kết nối',
           empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
           empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
-          node_type: 'KIỂU NODE',
           node_type: 'Kiểu node',
           round: 'Tròn',
           sharp: 'Sắc nét',

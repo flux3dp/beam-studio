@@ -1027,7 +1027,6 @@ const lang: ILang = {
           disconnect: 'Odłączyć',
           empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
           empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
-          node_type: 'TYP WĘZŁA',
           node_type: 'Typ węzła',
           round: 'Okrągłe',
           sharp: 'Ostre',

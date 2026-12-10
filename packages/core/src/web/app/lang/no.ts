@@ -1027,7 +1027,6 @@ const lang: ILang = {
           disconnect: 'Koble fra',
           empty_hint_desktop: 'Click a node to edit it, or click the path outline to add one. Press Esc to finish.',
           empty_hint_mobile: 'Tap a node to edit it, or tap the path outline to add one.',
-          node_type: 'NODETYPE',
           node_type: 'Nodetype',
           round: 'Rund',
           sharp: 'Skarp',
