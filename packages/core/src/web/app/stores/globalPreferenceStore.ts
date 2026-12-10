@@ -75,6 +75,7 @@ const getInitStore = (): GlobalPreference => {
     use_ga_reorder: preference.use_ga_reorder,
     use_layer_color: preference.use_layer_color,
     vector_speed_constraint: preference.vector_speed_constraint,
+    work_manager_max_files: preference.work_manager_max_files ?? 30,
     zoom_with_window: preference.zoom_with_window,
   };
 };

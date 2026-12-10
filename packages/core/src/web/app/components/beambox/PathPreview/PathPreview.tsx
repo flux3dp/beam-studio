@@ -1673,11 +1673,11 @@ class PathPreview extends React.Component<Props, State> {
         const res = await checkDeviceStatus(device);
 
         if (res) {
-          await exportFuncs.openTaskInDeviceMonitor(device, {
-            blob: fcodeBlob,
-            taskTime: fileTimeCost,
-            thumbnailUrl,
-          });
+          await exportFuncs.openTaskInDeviceMonitor(
+            device,
+            { blob: fcodeBlob, taskTime: fileTimeCost, thumbnailUrl },
+            { jobKind: 'remaining-path' },
+          );
         }
       }
     };
@@ -1704,11 +1704,11 @@ class PathPreview extends React.Component<Props, State> {
             const report = await deviceMaster.getReport();
 
             if (report && (await checkDeviceStatus(device))) {
-              await exportFuncs.openTaskInDeviceMonitor(device, {
-                blob: slicedBlob,
-                taskTime: remainingTime,
-                thumbnailUrl,
-              });
+              await exportFuncs.openTaskInDeviceMonitor(
+                device,
+                { blob: slicedBlob, taskTime: remainingTime, thumbnailUrl },
+                { jobKind: 'remaining-path' },
+              );
             }
 
             return;
