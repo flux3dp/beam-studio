@@ -32,7 +32,7 @@
 /// "Essential" tag next to a task name.
 @mixin ess {
   font-size: 12px;
-  color: variables.$tertiary-gray;
+  color: variables.$secondary-gray;
   border: 1px solid variables.$panelBorderColor;
   border-radius: 4px;
   padding: 0 4px;

@@ -25,14 +25,16 @@
   }
 }
 
+// A light tray with the job lying on it like a sheet of paper
 .preview {
   position: relative;
   display: grid;
   place-items: center;
   min-height: 96px;
   overflow: hidden;
-  border-radius: 4px;
-  background: variables.$backgroundColor;
+  border-radius: 8px;
+  background: #f7f7f7;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   color: variables.$tertiary-gray;
   line-height: 20px;
 
@@ -41,15 +43,17 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px variables.$panelBorderColor;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
     pointer-events: none;
   }
 
   img {
     position: absolute;
-    width: 100%;
-    height: 100%;
+    inset: 12px;
+    width: calc(100% - 24px);
+    height: calc(100% - 24px);
     object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1)) drop-shadow(0 4px 12px rgba(0, 0, 0, 0.06));
   }
 }
 
@@ -68,6 +72,9 @@
   justify-content: space-between;
   gap: 16px;
   color: variables.$primary-gray;
+  :global(.anticon) {
+    color: rgba(0, 0, 0, 0.45);
+  }
   @media (max-width: 600px) {
     flex-direction: column;
     align-items: flex-start;
@@ -89,7 +96,7 @@
   flex-wrap: wrap;
   gap: 8px 16px;
   padding: var(--monitor-footer-padding) var(--monitor-inset);
-  box-shadow: inset 0 1px variables.$panelBorderColor;
+  box-shadow: inset 0 1px #f0f0f0;
   min-height: 56px;
   background: white;
 
@@ -102,8 +109,13 @@
   }
 }
 
+// The job bar: the app's blue-to-green gradient while the job is under way, and a bright two-tone bar of the
+// status colour once it is paused / stopped (amber), failed (red) or done (green). A lost connection greys it.
+// The colours run across the whole track, as they did before the bar was rebuilt: a job starts blue and
+// turns green as it nears the end, so the colour itself says how far along it is.
 .meter {
-  --fill: #1677ff;
+  --fill: linear-gradient(90deg, #108ee9, #87d068);
+  --mark: #1677ff;
   flex: 1 1 112px;
   display: inline-flex;
   align-items: center;
@@ -111,16 +123,21 @@
   gap: 8px;
 
   &.completed {
-    --fill: #237804;
+    --fill: linear-gradient(90deg, #87d068, #52c41a);
+    --mark: #52c41a;
   }
   &.aborted {
-    --fill: #874d00;
+    --fill: linear-gradient(90deg, #ffc53d, #faad14);
+    --mark: #faad14;
   }
   &.alarm {
-    --fill: #cf1322;
+    --fill: linear-gradient(90deg, #ff7875, #ff4d4f);
+    --mark: #ff4d4f;
   }
+  // the last known value stays readable, in a grey that says nothing is arriving
   &.disconnected {
-    --fill: #bfbfbf;
+    --fill: linear-gradient(90deg, #d0d0d0, #bfbfbf);
+    --mark: #bfbfbf;
   }
 
   @container (max-width: 512px) {
@@ -129,10 +146,11 @@
 }
 
 .track {
+  container-type: inline-size;
   flex: 1;
   height: 8px;
   border-radius: 4px;
-  background: variables.$backgroundColor;
+  background: rgba(0, 0, 0, 0.06);
 }
 
 .fill {
@@ -141,16 +159,43 @@
   height: 100%;
   overflow: hidden;
   border-radius: inherit;
-  background: var(--fill);
+  // as wide as the track (100cqi), cut off by the fill: the part of the gradient reached so far
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100cqi;
+    background: var(--fill);
+    // a thin highlight along the top edge: the bar reads as a glossy pill, not a flat strip
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: width 0.3s ease;
+  }
   .live .fill::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-    animation: sweep 2.6s linear infinite;
+    background: linear-gradient(90deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%);
+    animation: sweep 2.4s ease-in-out infinite;
+  }
+  // the tick lands with a small bounce when the job is done
+  .completed .indicator > :global(.anticon) {
+    animation: pop 0.36s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -176,8 +221,8 @@
     grid-area: 1/1;
   }
   > :global(.anticon) {
-    color: var(--fill);
-    font-size: 14px;
+    color: var(--mark);
+    font-size: 16px;
   }
   > span {
     grid-area: 1/1;
@@ -250,6 +295,15 @@
   }
   :global(.ant-modal-footer) {
     margin-top: 16px;
+  }
+  // as on the dashboard: red stays in its own family under the pointer
+  :global(.ant-btn-dangerous):not(:global(.ant-btn-primary)):enabled {
+    &:hover {
+      background: #fff1f0;
+    }
+    &:active {
+      background: #ffe4e1;
+    }
   }
   @media (max-width: 600px) {
     :global(.ant-modal-content) {

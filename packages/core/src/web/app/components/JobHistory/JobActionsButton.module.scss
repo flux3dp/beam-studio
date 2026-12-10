@@ -36,14 +36,16 @@
     font-size: 13px;
     line-height: 20px;
     color: variables.$primary-gray;
+    transition: background-color 0.15s;
 
+    // the same soft tints as the machine menu beside it
     @media (hover: hover) {
       &:hover {
-        background: variables.$backgroundColor;
+        background: rgba(0, 0, 0, 0.04);
       }
     }
     &:active {
-      background: variables.$panelBorderColor;
+      background: rgba(0, 0, 0, 0.08);
     }
     &:focus-visible {
       outline: 2px solid variables.$focus-edge-color;

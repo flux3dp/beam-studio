@@ -107,8 +107,9 @@
   color: #0958d9;
   text-decoration: underline;
   text-underline-offset: 2px;
+  transition: color 0.15s;
   &:hover {
-    color: #003eb3;
+    color: #1677ff;
   }
   &:focus-visible {
     --focus-edge-color: #{variables.$focus-edge-color};
@@ -142,7 +143,7 @@ input[type='text'].input {
 
   &::placeholder {
     font: inherit;
-    color: variables.$tertiary-gray;
+    color: #8c8c8c;
   }
 
   &:read-only {
@@ -188,5 +189,5 @@ input[type='text'].input {
 }
 
 .warning {
-  color: #874d00;
+  color: #ad6800;
 }

@@ -8,23 +8,30 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
-  color: variables.$primary-gray;
+  color: rgba(0, 0, 0, 0.65);
   font-size: 20px;
   line-height: 1;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
   &:disabled {
-    color: #bfbfbf;
+    color: rgba(0, 0, 0, 0.25);
+  }
+  &:enabled {
+    cursor: pointer;
   }
   &:enabled:hover {
-    color: #0958d9;
-    background: #f5f5f5;
+    color: #1677ff;
+    background: #f0f7ff;
   }
   &:enabled:active {
+    color: #0958d9;
     background: #e6f4ff;
   }
   &:enabled:focus-visible {
-    outline: 2px solid #0958d9;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: -2px;
   }
   &.mobile {

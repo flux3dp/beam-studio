@@ -7,14 +7,18 @@
   width: 100%;
   min-width: 0;
   padding: 8px;
-  border-radius: 4px;
+  border-radius: 8px;
   color: variables.$tertiary-gray;
   font-size: 12px;
   line-height: 16px;
   text-align: center;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    color 0.15s;
 
   &:hover {
-    background: #f5f5f5;
+    background: #f0f7ff;
     color: variables.$primary-gray;
   }
   &[aria-selected='true'] {
@@ -24,22 +28,28 @@
   }
   &:focus-visible {
     color: variables.$primary-gray;
-    outline: 2px solid #0958d9;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: -4px;
   }
 
+  // a light tray; the picture (or folder) lies on it
   .img-container {
     display: grid;
     place-items: center;
     height: 84px;
     border-radius: 4px;
-    background: variables.$backgroundColor;
+    background: #f7f7f7;
     overflow: hidden;
+    transition: background-color 0.15s;
     > img {
       width: 100%;
       height: 84px;
       object-fit: contain;
     }
+  }
+  &:hover .img-container,
+  &[aria-selected='true'] .img-container {
+    background: rgba(255, 255, 255, 0.6);
   }
 
   .name {

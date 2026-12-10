@@ -1,5 +1,3 @@
-@use '@core/styles/variables' as variables;
-
 // one 4:3 slot for every state, so the dialog does not jump when the image arrives
 .slot {
   position: relative;
@@ -13,7 +11,10 @@
   aspect-ratio: 4 / 3;
   margin: 0 auto;
   padding: 16px;
-  background: variables.$backgroundColor;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f7f7f7;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
   text-align: center;
   :global(.ant-spin-dot) {
     font-size: 20px;

@@ -46,7 +46,7 @@
   margin-top: 4px;
   font-size: 12px;
   line-height: 16px;
-  color: variables.$tertiary-gray;
+  color: variables.$secondary-gray;
   flex-wrap: wrap;
 
   .sep {
@@ -58,24 +58,25 @@
   .due {
     font-weight: 500;
 
+    // the status colours one step deeper than the dots, so 12 px text still reads on white
     &.ok {
-      color: #237804;
+      color: #389e0d;
     }
 
     &.dueSoon {
-      color: #874d00;
+      color: #d46b08;
     }
 
     &.overdue {
-      color: #cf1322;
+      color: #f5222d;
     }
 
     &.never {
-      color: variables.$tertiary-gray;
+      color: #8c8c8c;
     }
 
     &.muted {
-      color: variables.$tertiary-gray;
+      color: variables.$secondary-gray;
     }
   }
 }
@@ -121,8 +122,13 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  color: variables.$tertiary-gray;
+  color: rgba(0, 0, 0, 0.45);
   font-size: 16px;
+  transition: color 0.15s;
+
+  &:hover {
+    color: #1677ff;
+  }
 }
 
 .guideLink {

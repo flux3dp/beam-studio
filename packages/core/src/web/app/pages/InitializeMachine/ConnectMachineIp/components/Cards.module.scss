@@ -81,9 +81,10 @@
   font-size: 14px;
   color: #0958d9;
   text-decoration: underline;
+  transition: color 0.15s;
 
   &:hover {
-    color: #003eb3;
+    color: #1677ff;
   }
 
   &:focus-visible {

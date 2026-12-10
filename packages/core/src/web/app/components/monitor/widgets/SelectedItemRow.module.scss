@@ -1,5 +1,3 @@
-@use '@core/styles/variables' as variables;
-
 .row {
   flex: none;
   display: flex;
@@ -8,7 +6,7 @@
   gap: 16px;
   min-height: 56px;
   padding: var(--monitor-footer-padding) var(--monitor-inset);
-  box-shadow: inset 0 1px variables.$panelBorderColor;
+  box-shadow: inset 0 1px #f0f0f0;
   button {
     min-height: 32px;
     height: auto;

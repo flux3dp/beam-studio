@@ -7,8 +7,8 @@
   margin-top: 12px;
   text-align: left;
   ul {
-    border: 1px solid #cecece;
-    border-radius: 4px;
+    border: 1px solid #e6e6e6;
+    border-radius: 8px;
     color: #333333;
     font-family: inherit;
     // Room for five machines at rest; a longer list grows with the window before it scrolls
@@ -24,7 +24,7 @@
       width: 8px;
     }
     &::-webkit-scrollbar-thumb {
-      background: #c1c1c1;
+      background: #d9d9d9;
       border-radius: 4px;
     }
     .empty {
@@ -57,8 +57,10 @@
       }
     }
     li {
+      position: relative;
       width: 100%;
-      border-radius: 2px;
+      border-radius: 4px;
+      transition: background-color 0.15s;
       .row {
         display: flex;
         flex-direction: column;
@@ -67,7 +69,7 @@
         min-height: 48px;
         padding: 4px 12px;
         border: 0;
-        border-radius: 2px;
+        border-radius: 4px;
         background: transparent;
         color: inherit;
         cursor: pointer;
@@ -75,7 +77,7 @@
         justify-content: center;
         text-align: left;
         &:focus-visible {
-          outline: 2px solid #0958d9;
+          outline: 2px solid variables.$focus-edge-color;
           outline-offset: -2px;
         }
       }
@@ -118,17 +120,27 @@
         align-items: center;
         color: variables.$tertiary-gray;
       }
+      // the pale blue wash the list always had under the pointer; a shade deeper while pressed
       &:hover {
-        background-color: #f5f5f5;
+        background-color: #f0f7ff;
       }
       &:active {
-        background: variables.$panelBorderColor;
+        background: #e6f4ff;
       }
       &.selected {
         background: #e6f4ff;
-        box-shadow: inset 3px 0 #1677ff;
         .name {
           font-weight: 600;
+        }
+        // the selected machine's marker: a short rounded bar instead of a full-height edge
+        &::before {
+          content: '';
+          position: absolute;
+          inset-block: 8px;
+          inset-inline-start: 0;
+          width: 4px;
+          border-radius: 0 2px 2px 0;
+          background: #1677ff;
         }
       }
     }

@@ -4,6 +4,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 
+  // the separator and the current folder stay level with a link that is 44px tall on a phone
+  &:global(.ant-breadcrumb) :global(ol) {
+    align-items: center;
+  }
+
   .current {
     font-weight: 600;
   }
@@ -20,21 +25,22 @@
     color: variables.$tertiary-gray;
     font: inherit;
     cursor: pointer;
+    border-radius: 2px;
+    transition: color 0.15s;
     @media (max-width: 600px) {
       min-height: 44px;
     }
 
     &:hover {
-      color: #0958d9;
-      text-decoration: underline;
+      color: #1677ff;
     }
 
     &:active {
-      color: #003eb3;
+      color: #0958d9;
     }
 
     &:focus-visible {
-      outline: 2px solid #0958d9;
+      outline: 2px solid variables.$focus-edge-color;
       outline-offset: 2px;
     }
   }

@@ -20,7 +20,6 @@
     padding: 0;
     overflow: hidden;
     border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.13);
   }
 
   :global(.ant-modal-header) {
@@ -38,32 +37,34 @@
     top: calc((var(--monitor-header) - var(--monitor-close)) / 2);
     width: var(--monitor-close);
     height: var(--monitor-close);
-    color: variables.$tertiary-gray;
   }
 
-  :global(.ant-modal-close),
-  [data-monitor-actions] > button {
-    &:enabled:hover {
-      background: #f5f5f5;
-    }
-    &:enabled:active {
-      background: #e6f4ff;
-    }
-  }
-
-  :global(.ant-btn):focus-visible,
   :global(.ant-modal-close):focus-visible {
-    outline: 2px solid #0958d9;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
   }
 
-  :global(.ant-btn-default):not(:global(.ant-btn-dangerous)):enabled {
-    color: variables.$primary-gray;
-    border-color: #d9d9d9;
+  // Stop and Delete keep to their own colour under the pointer: the shared pale blue wash reads wrong behind red
+  :global(.ant-btn-dangerous):not(:global(.ant-btn-primary)):enabled {
     &:hover {
-      background: #f5f5f5;
+      background: #fff1f0;
     }
     &:active {
+      background: #ffe4e1;
+    }
+  }
+
+  // Resend / History in the header: quiet at rest, the app's blue on a pale wash under the pointer
+  [data-monitor-actions] > button {
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+    &:enabled:hover {
+      color: #1677ff;
+      background: #f0f7ff;
+    }
+    &:enabled:active {
+      color: #0958d9;
       background: #e6f4ff;
     }
   }
@@ -158,14 +159,6 @@
   line-height: 24px;
 }
 
-.dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 .tabs:global(.ant-tabs) {
   width: 100%;
   min-width: 0;
@@ -175,19 +168,29 @@
     margin: 0;
     padding-inline: var(--monitor-inset);
     &::before {
-      border-color: variables.$panelBorderColor;
+      border-color: #f0f0f0;
     }
   }
 
+  // unselected tabs sit back a little; the selected one and the pointer bring the blue
+  :global(.ant-tabs-tab):not(:global(.ant-tabs-tab-active)) {
+    color: rgba(0, 0, 0, 0.65);
+    &:hover {
+      color: #4096ff;
+    }
+    &:active {
+      color: #0958d9;
+    }
+  }
+  :global(.ant-tabs-ink-bar) {
+    border-radius: 2px 2px 0 0;
+  }
   :global(.ant-tabs-tab-btn):focus-visible {
-    outline: 2px solid #0958d9;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
   }
   .tabLabel .icon {
     margin: 0;
-  }
-  :global(.ant-tabs-tab-active) .tabLabel {
-    font-weight: 600;
   }
   :global(.ant-tabs-content-holder) {
     min-height: 0;

@@ -49,9 +49,10 @@
   color: #0958d9;
   text-decoration: underline;
   cursor: pointer;
+  transition: color 0.15s;
 
   &:hover {
-    color: #003eb3;
+    color: #1677ff;
   }
 
   &:focus-visible {
@@ -95,14 +96,19 @@
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background-color 0.2s;
 
   &:hover {
     border-color: variables.$primary-blue;
     box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
   }
   &:active {
-    background: variables.$backgroundColor;
-    box-shadow: none;
+    background: #f0f7ff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
   }
   &:focus-visible {
     --focus-edge-color: #{variables.$focus-edge-color};

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 
 import { CameraOutlined, FolderOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons';
-import { ConfigProvider, Tabs } from 'antd';
+import { Tabs } from 'antd';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
@@ -172,7 +172,7 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
               {device.name}
             </span>
             <span className={`${badge.status} ${badge[getBadgeColor()]}`} data-monitor-status>
-              {reconnecting ? <LoadingOutlined aria-hidden /> : <i aria-hidden className={styles.dot} />}
+              {reconnecting ? <LoadingOutlined aria-hidden /> : <i aria-hidden className={badge.dot} />}
               {statusText}
             </span>
           </div>
@@ -181,26 +181,13 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
       }
       width="var(--monitor-width)"
     >
-      <ConfigProvider
-        theme={{
-          components: {
-            Tabs: {
-              inkBarColor: '#1677ff',
-              itemActiveColor: '#003eb3',
-              itemHoverColor: '#0958d9',
-              itemSelectedColor: '#0958d9',
-            },
-          },
-        }}
-      >
-        <Tabs
-          activeKey={monitorMode}
-          className={styles.tabs}
-          items={tabItems}
-          onChange={(key) => setMonitorMode(key as Mode)}
-          tabBarGutter={isMobile ? 16 : 24}
-        />
-      </ConfigProvider>
+      <Tabs
+        activeKey={monitorMode}
+        className={styles.tabs}
+        items={tabItems}
+        onChange={(key) => setMonitorMode(key as Mode)}
+        tabBarGutter={isMobile ? 16 : 24}
+      />
     </DraggableModal>
   );
 };
