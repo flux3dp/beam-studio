@@ -57,6 +57,26 @@ const Filter = {
 // the only built-in that needs the diode add-on; a custom copy could not carry that requirement
 const DIODE_PRESET_KEY = 'stainless_steel_bw_engraving_diode';
 
+// key order and an absent vs undefined key do not matter, so a reverted edit compares equal
+const canonical = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(canonical);
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
+        .map((key) => [key, canonical((value as Record<string, unknown>)[key])]),
+    );
+  }
+
+  return value;
+};
+
+/** an independent copy of a whole catalogue for the unsaved-changes check; an unset eye is shown */
+const serializeCatalogue = (list: Preset[]): string =>
+  JSON.stringify(list.map(({ hide, ...rest }) => canonical({ ...rest, hide: Boolean(hide) })));
+
 interface Props {
   currentModule: LayerModuleType;
   initPreset?: string;
@@ -79,7 +99,10 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
   const isInch = useStorageStore((state) => state.isInch);
   const lengthUnit = useMemo(() => (isInch ? 'in' : 'mm'), [isInch]);
   const moduleTranslations = useMemo(() => getModulesTranslations(), []);
-  const [editingPresets, setEditingPresets] = useState(getAllPresets());
+  // a copy, so toggling the eye in the draft does not reach the stored list before Save and Exit
+  const [editingPresets, setEditingPresets] = useState(() => structuredClone(getAllPresets()));
+  // the last committed catalogue: on open and after an Import
+  const [committedCatalogue, setCommittedCatalogue] = useState(() => serializeCatalogue(getAllPresets()));
   const [editingValues, setEditingValues] = useState<Record<string, Preset>>({});
   const displayList = useMemo(
     () =>
@@ -270,12 +293,34 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
     const res = await importPresets();
 
     if (res) {
-      const newPresets = getAllPresets();
+      const newPresets = structuredClone(getAllPresets());
 
+      // Import has stored the list: it is the new baseline and replaces any draft values
+      setCommittedCatalogue(serializeCatalogue(newPresets));
+      setEditingValues({});
       setEditingPresets(newPresets);
       setSelectedPreset(newPresets[0]);
     }
   }, []);
+
+  // Cancel, the close button, Esc and the backdrop: ask before dropping unsaved changes
+  const requestClose = useCallback(() => {
+    if (serializeCatalogue(getCurrentPresets()) === committedCatalogue) {
+      onClose();
+
+      return;
+    }
+
+    alertCaller.popUp({
+      buttonLabels: [lang.image_edit_panel.discard, lang.image_edit_panel.keep_editing],
+      callbacks: [onClose, () => {}],
+      id: 'presets-management-discard',
+      message: t.discard_confirm,
+      // Esc keeps editing
+      onClose: () => {},
+      primaryButtonIndex: 1,
+    });
+  }, [committedCatalogue, getCurrentPresets, lang, onClose, t]);
 
   const handleExport = useCallback(() => {
     exportPresets(getCurrentPresets());
@@ -403,8 +448,8 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
   return (
     <Modal
       centered
-      footer={<Footer handleReset={handleReset} handleSave={handleSave} onClose={onClose} />}
-      onCancel={onClose}
+      footer={<Footer handleReset={handleReset} handleSave={handleSave} onClose={requestClose} />}
+      onCancel={requestClose}
       open
       title={t.title}
       wrapClassName={styles['modal-wrap']}

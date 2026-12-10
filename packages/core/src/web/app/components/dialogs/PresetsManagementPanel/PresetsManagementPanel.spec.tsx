@@ -440,6 +440,118 @@ describe('test PresetsManagementPanel', () => {
     });
   });
 
+  describe('unsaved changes', () => {
+    const tManagement = i18n.lang.beambox.right_panel.laser_panel.preset_management;
+    const customs = (): Preset[] => [
+      { module: LayerModule.LASER_20W_DIODE, name: 'name1', power: 15 },
+      { module: LayerModule.LASER_20W_DIODE, name: 'name2' },
+    ];
+
+    beforeEach(() => {
+      mockPopUp.mockReset();
+      mockUseWorkarea.mockReturnValue('ado1');
+      jest.spyOn(presetHelper, 'getAllPresets').mockReturnValue(customs());
+    });
+
+    test('an edit asks before Cancel drops it', () => {
+      const mockSavePresetList = jest.spyOn(presetHelper, 'savePresetList');
+      const { baseElement, getByTestId } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
+      );
+
+      fireEvent.change(getByTestId('power'), { target: { value: '10' } });
+      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(mockOnClose).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenLastCalledWith({
+        buttonLabels: [i18n.lang.image_edit_panel.discard, i18n.lang.image_edit_panel.keep_editing],
+        callbacks: [mockOnClose, expect.any(Function)],
+        id: 'presets-management-discard',
+        message: tManagement.discard_confirm,
+        onClose: expect.any(Function),
+        primaryButtonIndex: 1,
+      });
+
+      // Keep editing
+      const { callbacks } = mockPopUp.mock.calls[0][0];
+
+      callbacks[1]();
+      expect(mockOnClose).not.toHaveBeenCalled();
+      expect((getByTestId('power') as HTMLInputElement).value).toBe('10');
+
+      // the close button asks too; Discard closes without saving
+      fireEvent.click(baseElement.querySelector('.ant-modal-close'));
+      expect(mockPopUp).toHaveBeenCalledTimes(2);
+      mockPopUp.mock.calls[1][0].callbacks[0]();
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+      expect(mockSavePresetList).not.toHaveBeenCalled();
+    });
+
+    test('a reverted edit closes directly', () => {
+      const { baseElement, getByTestId } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
+      );
+
+      fireEvent.change(getByTestId('power'), { target: { value: '10' } });
+      fireEvent.change(getByTestId('power'), { target: { value: '15' } });
+      // back to the stored value: nothing to lose
+      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('the eye counts, unless toggled back', () => {
+      const { baseElement } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
+      );
+
+      fireEvent.click(baseElement.querySelector('#name2 #hide'));
+      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockOnClose).not.toHaveBeenCalled();
+
+      fireEvent.click(baseElement.querySelector('#name2 #hide'));
+      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+      // the draft did not touch the stored list
+      expect(presetHelper.getAllPresets()).toEqual(customs());
+    });
+
+    test('selecting and deleting', () => {
+      const { baseElement, getByText } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
+      );
+
+      fireEvent.click(baseElement.querySelector('#name2'));
+      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(getByText('Delete'));
+      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+    });
+
+    test('Import sets a new baseline', async () => {
+      const mockImportPresets = jest.spyOn(presetHelper, 'importPresets').mockResolvedValue(true);
+      const { baseElement, getByTestId } = render(
+        <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
+      );
+
+      fireEvent.change(getByTestId('power'), { target: { value: '10' } });
+      jest
+        .spyOn(presetHelper, 'getAllPresets')
+        .mockReturnValue([...customs(), { module: LayerModule.LASER_20W_DIODE, name: 'name3' }]);
+      fireEvent.click(baseElement.querySelector('button[title="Import"]'));
+      expect(mockImportPresets).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(baseElement.querySelector('#name3')).toBeTruthy());
+      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
   test('add preset', async () => {
     jest.spyOn(presetHelper, 'getAllPresets').mockReturnValue([
       { key: 'key1', module: LayerModule.LASER_20W_DIODE, name: 'name1' },
