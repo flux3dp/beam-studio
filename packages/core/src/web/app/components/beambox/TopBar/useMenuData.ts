@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
+
+import { sprintf } from 'sprintf-js';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { MenuItemKey } from '@core/app/constants/menuItems';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
@@ -13,6 +16,7 @@ import { checkBM24C } from '@core/helpers/checkFeature';
 import isWeb from '@core/helpers/is-web';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import { getExampleLabel } from '@core/helpers/menubar/exampleLabels';
+import { compareDeviceNames, orderMenuDevices } from '@core/helpers/menubar/machineMenuOrder';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -46,6 +50,8 @@ const applyDisabledKeys = (nodes: MenuNode[], disabledKeys: Set<string>): MenuNo
 
 const useMenuData = (email?: string): MenuNode[] => {
   const [devices, setDevices] = useState<IDeviceInfo[]>([]);
+  // same source as SelectMachineButton, so the menu marks the machine the top bar shows
+  const { selectedDevice } = use(CanvasContext);
   const disabledKeys = useMenuItemStatusStore((state) => state.disabledKeys);
 
   const shouldShowRulers = useGlobalPreferenceStore((state) => state.show_rulers);
@@ -63,7 +69,7 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   useEffect(() => {
     const unregister = discoverManager.register('top-bar-menu', (newDevices: IDeviceInfo[]) => {
-      newDevices.sort((a, b) => (a.name >= b.name ? 1 : -1));
+      newDevices.sort(compareDeviceNames);
 
       if (newDevices.map((d) => d.name).join('') !== devices.map((d) => d.name).join('')) {
         setDevices(newDevices);
@@ -88,7 +94,7 @@ const useMenuData = (email?: string): MenuNode[] => {
   const isMobile = useIsMobile();
   const modulesTranslations = getModulesTranslations();
 
-  const buildDeviceSubmenu = (device: IDeviceInfo): MenuNode => {
+  const buildDeviceSubmenu = (device: IDeviceInfo, isSelected: boolean): MenuNode => {
     const { model, name, serial } = device;
     const hasModules = modelsWithModules.has(model);
     const supportedModules = hasModules ? getWorkarea(model).supportedModules : undefined;
@@ -201,20 +207,19 @@ const useMenuData = (email?: string): MenuNode[] => {
       { device, id: 'MANUAL_CONFIGURATION', label: menuCms.manual_configuration, type: 'item' },
     ];
 
-    const children: MenuNode[] = [
-      { device, id: 'DASHBOARD', label: menuCms.dashboard, type: 'item' },
-      { device, id: 'MACHINE_INFO', label: menuCms.machine_info, type: 'item' },
-      { device, id: 'DEVICE_MAINTENANCE_CHECKLIST', label: menuCms.maintenance_checklist, type: 'item' },
-      ...(isPromark
-        ? [
-            { device, id: 'PROMARK_SETTINGS', label: tPromarkSettings.title, type: 'item' as const },
-            { device, id: 'Z_AXIS_ADJUSTMENT', label: tPromarkSettings.z_axis_adjustment.title, type: 'item' as const },
-            { device, id: 'CONNECTION_TEST', label: tPromarkConnectionTest.title, type: 'item' as const },
-          ]
-        : []),
-      divider,
-      { children: calibrationChildren, id: 'CALIBRATION', label: menuCms.calibration, type: 'submenu' },
-      ...(!isPromark ? [divider] : []),
+    const logChildren: MenuNode[] = [
+      { device, id: 'LOG_NETWORK', label: menuCms.log.network, type: 'item' },
+      { device, id: 'LOG_HARDWARE', label: menuCms.log.hardware, type: 'item' },
+      { device, id: 'LOG_DISCOVER', label: menuCms.log.discover, type: 'item' },
+      { device, id: 'LOG_USB', label: menuCms.log.usb, type: 'item' },
+      { device, id: 'LOG_USBLIST', label: menuCms.log.usblist, type: 'item' },
+      { device, id: 'LOG_CAMERA', label: menuCms.log.camera, type: 'item' },
+      { device, id: 'LOG_PLAYER', label: menuCms.log.player, type: 'item' },
+      { device, id: 'LOG_ROBOT', label: menuCms.log.robot, type: 'item' },
+      { device, id: 'LOG_LIGHTBURN', label: 'LightBurn', type: 'item' },
+    ];
+    const advancedChildren: MenuNode[] = [
+      { children: logChildren, label: menuCms.download_log, type: 'submenu' },
       ...(fcodeV2Models.has(model)
         ? [
             {
@@ -237,43 +242,48 @@ const useMenuData = (email?: string): MenuNode[] => {
             },
           ]
         : []),
-      ...(!isPromark
+      divider,
+      { device, id: 'UPDATE_MAINBOARD', label: menuCms.update_mainboard, type: 'item' },
+      ...(isBeamo2
+        ? [{ device, id: 'UPDATE_PRINTER_BOARD', label: menuCms.update_printer_board, type: 'item' as const }]
+        : []),
+    ];
+
+    const children: MenuNode[] = [
+      { device, id: 'DASHBOARD', label: menuCms.dashboard, type: 'item' },
+      { device, id: 'MACHINE_INFO', label: menuCms.machine_info, type: 'item' },
+      { device, id: 'DEVICE_MAINTENANCE_CHECKLIST', label: menuCms.maintenance_checklist, type: 'item' },
+      ...(isPromark
         ? [
-            {
-              children: [
-                { device, id: 'UPDATE_FIRMWARE', label: menuCms.update_firmware, type: 'item' as const },
-                { device, id: 'UPDATE_MAINBOARD', label: menuCms.update_mainboard, type: 'item' as const },
-                ...(isBeamo2
-                  ? [{ device, id: 'UPDATE_PRINTER_BOARD', label: menuCms.update_printer_board, type: 'item' as const }]
-                  : []),
-              ],
-              label: menuCms.update_machine,
-              type: 'submenu' as const,
-            },
+            { device, id: 'PROMARK_SETTINGS', label: tPromarkSettings.title, type: 'item' as const },
+            { device, id: 'Z_AXIS_ADJUSTMENT', label: tPromarkSettings.z_axis_adjustment.title, type: 'item' as const },
+            { device, id: 'CONNECTION_TEST', label: tPromarkConnectionTest.title, type: 'item' as const },
           ]
         : []),
+      divider,
+      { children: calibrationChildren, id: 'CALIBRATION', label: menuCms.calibration, type: 'submenu' },
       ...(!isPromark
         ? [
+            divider,
+            { device, id: 'UPDATE_FIRMWARE', label: menuCms.update_firmware, type: 'item' as const },
             {
-              children: [
-                { device, id: 'LOG_NETWORK', label: menuCms.log.network, type: 'item' as const },
-                { device, id: 'LOG_HARDWARE', label: menuCms.log.hardware, type: 'item' as const },
-                { device, id: 'LOG_DISCOVER', label: menuCms.log.discover, type: 'item' as const },
-                { device, id: 'LOG_USB', label: menuCms.log.usb, type: 'item' as const },
-                { device, id: 'LOG_USBLIST', label: menuCms.log.usblist, type: 'item' as const },
-                { device, id: 'LOG_CAMERA', label: menuCms.log.camera, type: 'item' as const },
-                { device, id: 'LOG_PLAYER', label: menuCms.log.player, type: 'item' as const },
-                { device, id: 'LOG_ROBOT', label: menuCms.log.robot, type: 'item' as const },
-                { device, id: 'LOG_LIGHTBURN', label: 'LightBurn', type: 'item' as const },
-              ],
-              label: menuCms.download_log,
+              children: advancedChildren,
+              id: 'DEVICE_ADVANCED',
+              label: lang.initialize.connection_tags.advanced,
               type: 'submenu' as const,
             },
           ]
         : []),
     ];
 
-    return { children, id: serial, label: name, type: 'submenu' };
+    return {
+      children,
+      // the drawer menu keys this level by serial, so the row it is browsing cannot change under it
+      device,
+      id: serial,
+      label: isSelected ? sprintf(menuCms.selected_machine_label, name) : name,
+      type: 'submenu',
+    };
   };
 
   const fileMenu: MenuNode = {
@@ -595,11 +605,13 @@ const useMenuData = (email?: string): MenuNode[] => {
     type: 'submenu',
   };
 
+  const { ordered: orderedDevices, selectedDevice: selectedMenuDevice } = orderMenuDevices(devices, selectedDevice);
   const machinesMenu: MenuNode = {
     children: [
       { hotkey: 'add_new_machine', id: 'ADD_NEW_MACHINE', type: 'item' },
       { id: 'NETWORK_TESTING', label: menuCms.network_testing, type: 'item' },
-      ...devices.map((device) => buildDeviceSubmenu(device)),
+      ...(orderedDevices.length > 0 ? [divider] : []),
+      ...orderedDevices.map((device) => buildDeviceSubmenu(device, device === selectedMenuDevice)),
     ],
     label: menuCms.machines,
     type: 'submenu',

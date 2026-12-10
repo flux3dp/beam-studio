@@ -3301,6 +3301,7 @@ export interface ILang {
       save_scene: string;
       save_to_cloud: string;
       scale: string;
+      selected_machine_label: string;
       service: string;
       set_as_default: string;
       show_gesture_tutorial: string;
@@ -3325,7 +3326,6 @@ export interface ILang {
       ungroup: string;
       update: string;
       update_firmware: string;
-      update_machine: string;
       update_mainboard: string;
       update_printer_board: string;
       using_beam_studio_api: string;

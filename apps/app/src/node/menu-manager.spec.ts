@@ -1,0 +1,233 @@
+/**
+ * Machines menu of the native menu: order, selected marker and the per-machine submenu grouping.
+ * Electron's Menu / MenuItem are replaced by plain objects that keep the tree, nothing is rendered.
+ */
+import en from '@core/app/lang/en';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+class FakeMenuItem {
+  [key: string]: any;
+
+  constructor(options: Record<string, any>) {
+    Object.assign(this, options);
+
+    if (Array.isArray(options.submenu)) {
+      this.submenu = FakeMenu.buildFromTemplate(options.submenu);
+    }
+  }
+}
+
+class FakeMenu {
+  static buildFromTemplate = (template: any[]): FakeMenu => {
+    const menu = new FakeMenu();
+
+    template.forEach((item) => menu.append(item instanceof FakeMenuItem ? item : new FakeMenuItem(item)));
+
+    return menu;
+  };
+
+  static setApplicationMenu = jest.fn();
+
+  items: FakeMenuItem[] = [];
+
+  append(item: FakeMenuItem): void {
+    this.items.push(item);
+  }
+
+  insert(pos: number, item: FakeMenuItem): void {
+    this.items.splice(pos, 0, item);
+  }
+}
+
+jest.mock('electron', () => ({
+  app: { getVersion: () => '2.0.0' },
+  ipcMain: { on: jest.fn() },
+  Menu: FakeMenu,
+  MenuItem: FakeMenuItem,
+  shell: { openExternal: jest.fn() },
+}));
+
+jest.mock('./helpers/i18n', () => ({
+  lang: jest.requireActual('@core/app/lang/en').default,
+  reloadActiveLang: jest.fn(),
+}));
+
+jest.mock('./helpers/tabHelper', () => ({
+  getFocusedView: () => null,
+  getTabManager: () => ({ isAtWelcomeTab: false }),
+}));
+
+jest.mock('./menu/fileMenu', () => ({
+  buildFileMenu: () => ({ id: '_file', label: 'File', submenu: [] }),
+  updateRecentMenu: jest.fn(),
+}));
+
+import MenuManager from './menu-manager';
+
+const makeDevice = (overrides: Partial<IDeviceInfo>): IDeviceInfo =>
+  ({
+    model: 'fbm2',
+    name: 'machine',
+    serial: 'serial',
+    source: 'lan',
+    uuid: 'uuid',
+    version: '5.0.0',
+    ...overrides,
+  }) as IDeviceInfo;
+
+const getMachinesMenu = (manager: MenuManager): FakeMenuItem[] =>
+  (manager.appmenu as any).items.find((item: FakeMenuItem) => item.id === '_machines').submenu.items;
+
+const summarize = (items: FakeMenuItem[]): string[] =>
+  items.map((item) => (item.type === 'separator' ? '---' : item.id));
+
+describe('MenuManager machines menu', () => {
+  test('without machines: only the two commands', () => {
+    const manager = new MenuManager();
+
+    expect(summarize(getMachinesMenu(manager))).toEqual(['ADD_NEW_MACHINE', 'NETWORK_TESTING']);
+  });
+
+  test('selected machine first and marked, the others by name, after a separator', () => {
+    const manager = new MenuManager();
+    const devices = [
+      makeDevice({ name: 'Zulu', serial: 'SZ', uuid: 'uz' }),
+      makeDevice({ name: 'Alpha', serial: 'SA', uuid: 'ua' }),
+      makeDevice({ name: 'Mike', serial: 'SM', uuid: 'um' }),
+    ];
+
+    devices.forEach((device) => manager.updateDevice(device.uuid, device));
+
+    expect(getMachinesMenu(manager).map((item) => item.label ?? '---')).toEqual([
+      en.topbar.menu.add_new_machine,
+      en.topbar.menu.network_testing,
+      '---',
+      'Alpha',
+      'Mike',
+      'Zulu',
+    ]);
+
+    manager.setSelectedDevice({ source: 'lan', uuid: 'um' });
+    expect(
+      getMachinesMenu(manager)
+        .slice(3)
+        .map((item) => item.label),
+    ).toEqual(['Mike (selected)', 'Alpha', 'Zulu']);
+
+    manager.setSelectedDevice(null);
+    expect(
+      getMachinesMenu(manager)
+        .slice(3)
+        .map((item) => item.label),
+    ).toEqual(['Alpha', 'Mike', 'Zulu']);
+  });
+
+  test('same uuid from another source is not marked', () => {
+    const manager = new MenuManager();
+
+    manager.updateDevice('u1', makeDevice({ name: 'A', source: 'lan', uuid: 'u1' }));
+    manager.updateDevice('u1', makeDevice({ name: 'A', source: 'h2h', uuid: 'u1' }));
+    manager.setSelectedDevice({ source: 'h2h', uuid: 'u1' });
+
+    const rows = getMachinesMenu(manager).slice(3);
+
+    expect(rows.map((item) => [item.id, item.label])).toEqual([
+      ['device:h2h:u1', 'A (selected)'],
+      ['device:lan:u1', 'A'],
+    ]);
+  });
+
+  test('removing the last machine drops the separator', () => {
+    const manager = new MenuManager();
+    const device = makeDevice({ name: 'A', uuid: 'u1' });
+
+    manager.updateDevice('u1', device);
+    manager.removeDevice('u1', device);
+
+    expect(summarize(getMachinesMenu(manager))).toEqual(['ADD_NEW_MACHINE', 'NETWORK_TESTING']);
+  });
+
+  test('beamo II submenu: grouping and Advanced children', () => {
+    const manager = new MenuManager();
+
+    manager.updateDevice('u1', makeDevice({ model: 'fbm2', name: 'B2', uuid: 'u1' }));
+
+    const machine = getMachinesMenu(manager)[3];
+
+    expect(summarize(machine.submenu.items)).toEqual([
+      'DASHBOARD',
+      'MACHINE_INFO',
+      'DEVICE_MAINTENANCE_CHECKLIST',
+      '---',
+      'CALIBRATION',
+      '---',
+      'UPDATE_FIRMWARE',
+      'DEVICE_ADVANCED',
+    ]);
+
+    const advanced = machine.submenu.items[7];
+
+    expect(advanced.label).toBe(en.initialize.connection_tags.advanced);
+    expect(summarize(advanced.submenu.items)).toEqual([
+      'DOWNLOAD_LOG',
+      'CAMERA_CALIBRATION_DATA',
+      '---',
+      'UPDATE_MAINBOARD',
+      'UPDATE_PRINTER_BOARD',
+    ]);
+    expect(summarize(advanced.submenu.items[0].submenu.items)).toEqual([
+      'LOG_NETWORK',
+      'LOG_HARDWARE',
+      'LOG_DISCOVER',
+      'LOG_USB',
+      'LOG_USBLIST',
+      'LOG_CAMERA',
+      'LOG_PLAYER',
+      'LOG_ROBOT',
+      'LOG_LIGHTBURN',
+    ]);
+  });
+
+  test('beamo has no printer board; Promark ends at Calibration', () => {
+    const manager = new MenuManager();
+
+    manager.updateDevice('u1', makeDevice({ model: 'fbm1', name: 'A', uuid: 'u1' }));
+    manager.updateDevice('u2', makeDevice({ model: 'fpm1', name: 'B', uuid: 'u2' }));
+
+    const [beamo, promark] = getMachinesMenu(manager).slice(3);
+    const advanced = beamo.submenu.items.find((item: FakeMenuItem) => item.id === 'DEVICE_ADVANCED');
+
+    expect(summarize(advanced.submenu.items)).toEqual(['DOWNLOAD_LOG', '---', 'UPDATE_MAINBOARD']);
+    expect(summarize(promark.submenu.items)).toEqual([
+      'DASHBOARD',
+      'MACHINE_INFO',
+      'DEVICE_MAINTENANCE_CHECKLIST',
+      'PROMARK_SETTINGS',
+      'Z_AXIS_ADJUSTMENT',
+      'CONNECTION_TEST',
+      '---',
+      'CALIBRATION',
+    ]);
+  });
+
+  test('a click still carries the machine it was built for', () => {
+    const manager = new MenuManager();
+    const onClick = jest.fn();
+
+    manager.on('menu-click', onClick);
+    manager.updateDevice('u1', makeDevice({ name: 'A', serial: 'S1', uuid: 'u1' }));
+    manager.setSelectedDevice({ source: 'lan', uuid: 'u1' });
+
+    const advanced = getMachinesMenu(manager)[3].submenu.items.find(
+      (item: FakeMenuItem) => item.id === 'DEVICE_ADVANCED',
+    );
+    const mainboard = advanced.submenu.items.find((item: FakeMenuItem) => item.id === 'UPDATE_MAINBOARD');
+
+    mainboard.click(mainboard);
+
+    expect(onClick).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'UPDATE_MAINBOARD', machineName: 'A', serial: 'S1', source: 'lan', uuid: 'u1' }),
+      expect.anything(),
+    );
+  });
+});

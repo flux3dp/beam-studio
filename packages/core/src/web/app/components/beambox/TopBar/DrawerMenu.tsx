@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CheckOutlined, CloseOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Drawer } from 'antd';
@@ -21,21 +21,37 @@ interface Props {
 
 const ROOT_TITLE = 'Beam Studio';
 
+/**
+ * A level the user opened. Machine submenus are found again by serial, not by position, so a list
+ * reordered or changed by discovery cannot swap the machine being browsed.
+ */
+interface NavEntry {
+  index: number;
+  serial?: string;
+}
+
+const getMachineSerial = (node: MenuNode): string | undefined =>
+  node.type === 'submenu' ? node.device?.serial : undefined;
+
 export default function DrawerMenu({ email }: Props): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const menuData = useMenuData(email);
   const menuCms = useI18n().topbar.menu;
-  const [navStack, setNavStack] = useState<number[]>([]);
+  const [navStack, setNavStack] = useState<NavEntry[]>([]);
   const pendingAction = useRef<null | { device?: IDeviceInfo; id: string }>(null);
 
-  const { currentNodes, currentTitle } = useMemo(() => {
+  const { currentNodes, currentTitle, lostMachineLevel } = useMemo(() => {
     let nodes = menuData;
     let title = ROOT_TITLE;
+    let lostLevel = -1;
 
-    for (const index of navStack) {
-      const node = nodes[index];
+    for (let level = 0; level < navStack.length; level += 1) {
+      const { index, serial } = navStack[level];
+      const node = serial ? nodes.find((n) => getMachineSerial(n) === serial) : nodes[index];
 
       if (!node || node.type !== 'submenu' || !node.children) {
+        if (serial) lostLevel = level;
+
         break;
       }
 
@@ -43,8 +59,16 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
       nodes = node.children;
     }
 
-    return { currentNodes: nodes, currentTitle: title };
+    return { currentNodes: nodes, currentTitle: title, lostMachineLevel: lostLevel };
   }, [menuData, navStack]);
+
+  useEffect(() => {
+    if (lostMachineLevel < 0) return;
+
+    // the machine being browsed is gone: back to the machine list, and nothing it queued is sent
+    pendingAction.current = null;
+    setNavStack((prev) => prev.slice(0, lostMachineLevel));
+  }, [lostMachineLevel]);
 
   const open = () => setIsOpen(true);
   const close = () => setIsOpen(false);
@@ -79,7 +103,7 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
     if (node.disabled) return;
 
     if (node.type === 'submenu' && node.children) {
-      setNavStack((prev) => [...prev, index]);
+      setNavStack((prev) => [...prev, { index, serial: getMachineSerial(node) }]);
 
       return;
     }

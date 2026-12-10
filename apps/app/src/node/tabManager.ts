@@ -6,13 +6,16 @@ import type { BaseWindow, IpcMainEvent } from 'electron';
 import { ipcMain, shell, WebContentsView } from 'electron';
 
 import type { CanvasMode } from '@core/app/constants/canvasMode';
-import { MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
+import { MenuEvents, MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
+import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
 import type { Tab as FrontendTab } from '@core/interfaces/Tab';
 
 import i18n from './helpers/i18n';
 import initStore from './helpers/initStore';
 
 interface Tab extends Omit<FrontendTab, 'id'> {
+  // machine selected in the tab, reported by the renderer for the Machines menu
+  selectedDevice?: SelectedDeviceRef;
   view: WebContentsView;
 }
 
@@ -24,6 +27,7 @@ class TabManager {
   private focusOnReadyId = -1;
   private focusedId = -1;
   private isDebug = false;
+  private focusedSelectedDeviceListener: ((device: SelectedDeviceRef) => void) | null = null;
   public welcomeTabId = -1;
 
   constructor(mainWindow: BaseWindow, { isDebug = false } = {}) {
@@ -69,6 +73,16 @@ class TabManager {
         this.tabsMap[e.sender.id].isPreviewMode = isPreviewMode;
         this.notifyTabUpdated();
       }
+    });
+
+    ipcMain.on(MenuEvents.UpdateSelectedDevice, (e, device: SelectedDeviceRef) => {
+      const tab = this.tabsMap[e.sender.id];
+
+      if (!tab) return;
+
+      tab.selectedDevice = device;
+
+      if (e.sender.id === this.focusedId) this.notifyFocusedSelectedDevice();
     });
 
     ipcMain.on(TabEvents.GetAllTabs, (e) => {
@@ -336,7 +350,23 @@ class TabManager {
 
       view.webContents.send(TabEvents.TabFocused);
       this.focusOnReadyId = -1;
+      this.notifyFocusedSelectedDevice();
     }
+  };
+
+  getFocusedSelectedDevice = (): SelectedDeviceRef => this.tabsMap[this.focusedId]?.selectedDevice ?? null;
+
+  /**
+   * Called with the focused tab's selected machine whenever it may have changed (focus moved, or the
+   * focused tab reported a new selection).
+   */
+  onFocusedSelectedDeviceChange = (listener: (device: SelectedDeviceRef) => void): void => {
+    this.focusedSelectedDeviceListener = listener;
+    listener(this.getFocusedSelectedDevice());
+  };
+
+  private notifyFocusedSelectedDevice = (): void => {
+    this.focusedSelectedDeviceListener?.(this.getFocusedSelectedDevice());
   };
 
   getFocusedView = (): null | WebContentsView => {
