@@ -13,19 +13,24 @@ interface TestEngravingStepsProps {
   machine: ChecklistMachine;
   onBack: () => void;
   onConfirm: () => void;
+  /** Opens the first project guide's reading edition for this machine */
+  onReadGuide: () => void;
 }
 
 /**
- * The short reading panel behind "View steps", until an approved guide exists for this model.
- * Reading it records nothing; only "I made a test engraving" sets the row.
- *
- * Seam for the first project guide (docs/prd/first-project-guide.md): once its reading edition
- * ships, a "Read the first project guide" link belongs below these instructions, and for the pilot
- * model the row's "View steps" becomes "Make your first project". The guide records its result with
- * `completeTestEngraving` from `@core/helpers/machineChecklist/progress`.
+ * The short reading panel behind "View steps", for models without an approved first project (where
+ * the row offers "Make your first project" instead, docs/prd/first-project-guide.md). Below the
+ * instructions it links to the guide's reading edition. Reading either records nothing; only
+ * "I made a test engraving" sets the row.
  */
-const TestEngravingSteps = ({ machine, onBack, onConfirm }: TestEngravingStepsProps): React.JSX.Element => {
-  const t = useI18n().machine_checklist;
+const TestEngravingSteps = ({
+  machine,
+  onBack,
+  onConfirm,
+  onReadGuide,
+}: TestEngravingStepsProps): React.JSX.Element => {
+  const lang = useI18n();
+  const t = lang.machine_checklist;
 
   return (
     <section aria-labelledby="machine-checklist-test-steps" className={styles.panel}>
@@ -36,6 +41,9 @@ const TestEngravingSteps = ({ machine, onBack, onConfirm }: TestEngravingStepsPr
         <span className={styles.machine}>{machineLabel(machine)}</span>
       </div>
       <p className={styles.text}>{t.test_engraving_steps}</p>
+      <Button className={styles.link} onClick={onReadGuide} type="link">
+        {lang.first_project_guide.title_read}
+      </Button>
       <div className={styles.actions}>
         <Button onClick={onBack}>{t.back_to_checklist}</Button>
         <Button onClick={onConfirm} type="primary">

@@ -1,5 +1,7 @@
 import { match } from 'ts-pattern';
 
+import { canMakeFirstProject } from '@core/app/components/FirstProjectGuide/openFirstProjectGuide';
+import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { maintenanceKeyFor } from '@core/helpers/machineChecklist/identity';
 import type { ChecklistTask } from '@core/helpers/machineChecklist/types';
 import { getRecord } from '@core/helpers/maintenance/records';
@@ -11,6 +13,8 @@ export type UnavailableReason = 'computer_only' | 'looking_for' | 'maintenance_o
 
 export interface PrimaryActionState {
   available: boolean;
+  /** For the test-engraving row: an approved first project exists for this model, so the row makes it */
+  firstProject?: boolean;
   /** For the maintenance row: the key to open the maintenance checklist on */
   maintenanceKey?: string;
   reason?: UnavailableReason;
@@ -18,16 +22,24 @@ export interface PrimaryActionState {
 
 /**
  * Whether a row's own workflow can start for this machine now. Calibration needs this exact machine
- * live and a computer; the test-engraving steps are reading only; the maintenance checklist needs
- * the machine to be selectable there (live, or already known to it) under a key no other entry shares.
+ * live and a computer; the test-engraving row opens the first project guide for a model with an
+ * approved starter on a computer or tablet (the guide itself waits for its machine), otherwise its
+ * reading panel, so it can always open; the maintenance checklist needs the machine to be selectable there (live, or already known to it)
+ * under a key no other entry shares.
  */
 export const getPrimaryActionState = (
   task: ChecklistTask,
-  machine: Pick<ChecklistMachine, 'availability' | 'key' | 'liveDevice'>,
+  machine: Pick<ChecklistMachine, 'availability' | 'key' | 'liveDevice' | 'model'>,
   { isMobile }: { isMobile: boolean },
 ): PrimaryActionState =>
   match(task)
-    .with('test-engraving', (): PrimaryActionState => ({ available: true }))
+    .with(
+      'test-engraving',
+      (): PrimaryActionState => ({
+        available: true,
+        firstProject: canMakeFirstProject(machine.model as undefined | WorkAreaModel),
+      }),
+    )
     .with('camera-basic', (): PrimaryActionState => {
       if (isMobile) return { available: false, reason: 'computer_only' };
 

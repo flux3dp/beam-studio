@@ -48,7 +48,7 @@ const TaskRow = ({
   // the destinations keep their own labels; the test-engraving steps are this checklist's own panel
   const primaryLabel = match(task)
     .with('camera-basic', () => lang.topbar.menu.calibrate_beambox_camera)
-    .with('test-engraving', () => t.view_steps)
+    .with('test-engraving', () => (primary.firstProject ? lang.first_project_guide.title_make : t.view_steps))
     .with('maintenance-review', () => t.open_checklist)
     .exhaustive();
   const reason = primary.reason

@@ -1,4 +1,4 @@
-import { checklistKeyOf, maintenanceKeyFor, serialSuffixOfKey } from './identity';
+import { checklistKeyOf, maintenanceKeyFor, serialOfKey, serialSuffixOfKey, uuidOfKey } from './identity';
 
 const device = (serial: string, uuid: string) => ({ serial, uuid });
 
@@ -37,4 +37,11 @@ describe('maintenanceKeyFor', () => {
 test('serialSuffixOfKey', () => {
   expect(serialSuffixOfKey('serial:FAKESN0001')).toBe('0001');
   expect(serialSuffixOfKey('uuid:fake-uuid-1')).toBeUndefined();
+});
+
+test('serialOfKey and uuidOfKey give the identity behind a key', () => {
+  expect(serialOfKey('serial:FAKESN0001')).toBe('FAKESN0001');
+  expect(uuidOfKey('serial:FAKESN0001')).toBeUndefined();
+  expect(uuidOfKey('uuid:fake-uuid-1')).toBe('fake-uuid-1');
+  expect(serialOfKey('uuid:fake-uuid-1')).toBeUndefined();
 });

@@ -9,7 +9,7 @@ import { retryUnsavedProgress, setTaskStatus, useMachineProgressStore } from '@c
 import type { ChecklistTask, TaskStatus } from '@core/helpers/machineChecklist/types';
 import useI18n from '@core/helpers/useI18n';
 
-import { launchCalibration, openMaintenanceReview } from '../actions';
+import { launchCalibration, makeFirstProject, openMaintenanceReview, readFirstProjectGuide } from '../actions';
 import { showMachineChecklist } from '../showMachineChecklist';
 import { machineLabel, useChecklistMachine, useLiveChecklistDevices } from '../useChecklistMachine';
 import { useMachineChecklistStore } from '../useMachineChecklistStore';
@@ -78,7 +78,10 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
       .with('camera-basic', () => {
         if (machine.liveDevice) launchCalibration(machineKey, machine.liveDevice);
       })
-      .with('test-engraving', () => setView('test-steps', 'test-steps'))
+      .with('test-engraving', () => {
+        if (state.firstProject) makeFirstProject(machine);
+        else setView('test-steps', 'test-steps');
+      })
       .with('maintenance-review', () => {
         if (state.maintenanceKey) openMaintenanceReview(machineKey, state.maintenanceKey);
       })
@@ -106,6 +109,7 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
           changeStatus('test-engraving', 'done');
           setView('list', useMachineChecklistStore.getState().focusTarget);
         }}
+        onReadGuide={() => readFirstProjectGuide(machine)}
       />
     );
   }
