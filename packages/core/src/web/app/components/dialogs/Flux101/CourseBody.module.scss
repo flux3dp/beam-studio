@@ -57,6 +57,8 @@
   container-type: size;
   display: flex;
   flex: 1;
+  // centred, not stretched: a stretched flex item takes the slot's height and drops its own aspect ratio
+  align-items: center;
   justify-content: center;
   min-height: 0;
   > div {
