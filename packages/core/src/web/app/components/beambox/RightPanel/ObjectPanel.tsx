@@ -29,7 +29,7 @@ import ConfigPanel from './ConfigPanel/ConfigPanel';
 import DimensionPanel from './DimensionPanel/DimensionPanel';
 import DimensionPanelStl from './DimensionPanel/DimensionPanelStl';
 import DimensionPanelStlMulti from './DimensionPanel/DimensionPanelStlMulti';
-import HintTooltip from './HintTooltip';
+import HintTooltip, { type DockHintGeometry } from './HintTooltip';
 import MobileToolStrip from './MobileToolStrip';
 import ObjectLayerRow from './ObjectLayerRow';
 import styles from './ObjectPanel.module.scss';
@@ -46,10 +46,11 @@ getSVGAsync((globalSVG) => {
 });
 
 interface Props {
+  dockGeometry?: DockHintGeometry;
   hide?: boolean;
 }
 
-function ObjectPanel({ hide }: Props): React.JSX.Element {
+function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
   const lang = useI18n();
   const tObjectPanel = lang.beambox.right_panel.object_panel;
   const isMobile = useIsMobile();
@@ -109,7 +110,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
     onClick: () => void,
     id: string,
   ): React.JSX.Element => (
-    <HintTooltip className={styles['tool-btn']} inline panelEdge title={label}>
+    <HintTooltip className={styles['tool-btn']} dockGeometry={dockGeometry} inline panelEdge title={label}>
       <Button aria-label={label} disabled={disabled} icon={icon} id={id} onClick={onClick} type="text" />
     </HintTooltip>
   );
@@ -369,11 +370,13 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
   const renderActionPanel = (): React.JSX.Element =>
     isStl ? (
       <>
-        {sourceType && !isStlMulti && <ActionsPanel elem={elem as SVGElement} is3d typeOverride={sourceType} />}
+        {sourceType && !isStlMulti && (
+          <ActionsPanel dockGeometry={dockGeometry} elem={elem as SVGElement} is3d typeOverride={sourceType} />
+        )}
         <ActionsPanelStl ids={stlIds} />
       </>
     ) : (
-      <ActionsPanel elem={elem as SVGElement} />
+      <ActionsPanel dockGeometry={dockGeometry} elem={elem as SVGElement} />
     );
 
   // the tool row is entirely about arranging several objects relative to each other — align,

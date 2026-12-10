@@ -1,23 +1,36 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import type { ReactElement } from 'react';
+import React, { cloneElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, MouseEventHandler, ReactElement } from 'react';
 
 import { ConfigProvider, Dropdown } from 'antd';
 import type { DropdownProps, MenuProps } from 'antd';
+import classNames from 'classnames';
 
+import { compactDropdownTheme } from '@core/app/constants/antd-config';
 import { isIOS } from '@core/helpers/system-helper';
+
+import styles from './ContextMenu.module.scss';
+
+interface MenuAnchor {
+  boundary: HTMLElement;
+  group: HTMLElement;
+  trigger: HTMLElement;
+}
 
 interface ContextMenuProps {
   children: ReactElement;
   disabled?: boolean;
+  /** Align to the trigger and the space above its group, including for a context click. */
+  getAnchor?: () => MenuAnchor | undefined;
+  getPopupContainer?: DropdownProps['getPopupContainer'];
   items: MenuProps['items'];
   onClick?: MenuProps['onClick'];
+  placement?: DropdownProps['placement'];
   rootClassName?: string;
   trigger?: DropdownProps['trigger'];
 }
 
 const LONG_PRESS_DURATION = 500;
 const MOVE_THRESHOLD = 10;
-const DROPDOWN_THEME = { components: { Dropdown: { controlHeight: 20, controlPaddingHorizontal: 16, fontSize: 12 } } };
 const isTouchDevice = () => typeof window !== 'undefined' && 'ontouchstart' in window;
 
 let touchCloseRegistered = false;
@@ -34,7 +47,7 @@ const registerTouchClose = () => {
 
       if (!popup) return;
 
-      if (popup.contains(e.target as Node)) return;
+      if (e.target instanceof Element && e.target.closest('.ant-dropdown, .ant-dropdown-menu-submenu-popup')) return;
 
       // Synthesize mousedown + click on document.body — @rc-component/trigger
       // listens for mousedown (via useWinClick) to dismiss context-menu-triggered
@@ -49,11 +62,61 @@ const registerTouchClose = () => {
 const ContextMenu = ({
   children,
   disabled,
+  getAnchor,
+  getPopupContainer,
   items,
   onClick,
+  placement,
   rootClassName,
   trigger = ['contextMenu'],
 }: ContextMenuProps) => {
+  const [open, setOpen] = useState(false);
+  const [openKeys, setOpenKeys] = useState<string[]>([]);
+  const [anchor, setAnchor] = useState<{ height: number; offset: [number, number]; width: number }>();
+  const popupClass = classNames(styles.commands, rootClassName);
+  const changeOpen = useCallback((next: boolean) => {
+    setOpen(next);
+
+    if (!next) setOpenKeys([]);
+  }, []);
+
+  useEffect(() => {
+    if (disabled) changeOpen(false);
+  }, [disabled, changeOpen]);
+
+  useLayoutEffect(() => {
+    if (!open || !getAnchor) return;
+
+    const elements = getAnchor();
+
+    if (!elements) return;
+
+    const measure = () => {
+      const bounds = elements.boundary.getBoundingClientRect();
+      const triggerRect = elements.trigger.getBoundingClientRect();
+      const groupTop = elements.group.getBoundingClientRect().top;
+      const right = Math.min(triggerRect.right, bounds.right - 8, window.innerWidth - 8);
+
+      setAnchor({
+        height: Math.max(0, groupTop - Math.max(0, bounds.top) - 16),
+        offset: [right - triggerRect.right, groupTop - triggerRect.top - 8],
+        width: Math.max(0, right - Math.max(0, bounds.left) - 8),
+      });
+    };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined;
+
+    Object.values(elements).forEach((el) => observer?.observe(el));
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    measure();
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [getAnchor, open]);
+
   const needsLongPress = trigger.includes('contextMenu') && isIOS();
   const timerRef = useRef<null | ReturnType<typeof setTimeout>>(null);
   const touchStartRef = useRef<null | { x: number; y: number }>(null);
@@ -134,17 +197,48 @@ const ContextMenu = ({
     registerTouchClose();
   }, []);
 
+  const child = children as ReactElement<{ onContextMenu?: MouseEventHandler }>;
+  const triggerChild =
+    getAnchor && trigger.includes('contextMenu') && !disabled
+      ? cloneElement(child, {
+          onContextMenu: (event) => {
+            child.props.onContextMenu?.(event);
+            event.preventDefault();
+            changeOpen(true);
+          },
+        })
+      : children;
+
   const content = needsLongPress ? (
     <div ref={wrapperRef} style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}>
-      {children}
+      {triggerChild}
     </div>
   ) : (
-    children
+    triggerChild
   );
 
   return (
-    <ConfigProvider theme={DROPDOWN_THEME}>
-      <Dropdown disabled={disabled} menu={{ items, onClick }} rootClassName={rootClassName} trigger={trigger}>
+    <ConfigProvider theme={compactDropdownTheme}>
+      <Dropdown
+        align={
+          getAnchor && anchor ? { offset: anchor.offset, overflow: { adjustX: false, adjustY: false } } : undefined
+        }
+        autoFocus={getAnchor ? true : undefined}
+        destroyPopupOnHide
+        disabled={disabled}
+        getPopupContainer={getPopupContainer}
+        menu={{ items, onClick, onOpenChange: setOpenKeys, openKeys, rootClassName: popupClass }}
+        onOpenChange={changeOpen}
+        open={!disabled && open}
+        overlayStyle={
+          getAnchor && anchor
+            ? ({ '--command-menu-height': `${anchor.height}px`, maxWidth: anchor.width } as CSSProperties)
+            : undefined
+        }
+        placement={placement}
+        rootClassName={popupClass}
+        trigger={getAnchor ? trigger.filter((action) => action !== 'contextMenu') : trigger}
+      >
         {content}
       </Dropdown>
     </ConfigProvider>

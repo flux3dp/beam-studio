@@ -1,3 +1,5 @@
+@use '../../../../../../packages/core/src/web/styles/mixins' as core;
+@use '../../../../../../packages/core/src/web/styles/tokens';
 .dialog-box-container {
   position: absolute;
   z-index: 4;
@@ -96,8 +98,8 @@
     padding: 0;
 
     &:focus-visible {
-      outline: 2px solid #0091ff;
-      outline-offset: 2px;
+      --focus-edge-color: #{tokens.$field-focus};
+      @include core.keyboard-focus-ring(-2px);
     }
 
     &.left {

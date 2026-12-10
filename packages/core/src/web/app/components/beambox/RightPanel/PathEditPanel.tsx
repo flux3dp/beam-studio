@@ -120,42 +120,40 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
       )}
       {isMobile && emptyHint}
       <ConfigProvider theme={textButtonTheme}>
-        <ConfigProvider theme={{ token: { borderRadius: 4, controlHeight: isMobile ? 30 : 24 } }}>
-          <Space.Compact aria-label={lang.node_type} block role="group">
-            {[
-              { icon: <PathEditIcons.Corner />, name: lang.corner, value: LINKTYPE_CORNER },
-              { icon: <PathEditIcons.Smooth />, name: lang.smooth, value: LINKTYPE_SMOOTH },
-              { icon: <PathEditIcons.Symmetry />, name: lang.symmetric, value: LINKTYPE_SYMMETRIC },
-            ].map(({ icon, name, value }) => {
-              const isPressed = selectedNodeTypes.includes(value);
-              const button = (
-                <Button
-                  aria-label={name}
-                  aria-pressed={isPressed}
-                  className={classNames(styles['compact-button'], {
-                    [styles.active]: isPressed,
-                    [styles['with-label']]: isMobile,
-                  })}
-                  disabled={isDisabled}
-                  icon={icon}
-                  key={value}
-                  onClick={() => onNodeTypeChange(value)}
-                  shape={buttonShape}
-                >
-                  {isMobile && <span className={styles['node-type-label']}>{name}</span>}
-                </Button>
-              );
+        <Space.Compact aria-label={lang.node_type} block role="group">
+          {[
+            { icon: <PathEditIcons.Corner />, name: lang.corner, value: LINKTYPE_CORNER },
+            { icon: <PathEditIcons.Smooth />, name: lang.smooth, value: LINKTYPE_SMOOTH },
+            { icon: <PathEditIcons.Symmetry />, name: lang.symmetric, value: LINKTYPE_SYMMETRIC },
+          ].map(({ icon, name, value }) => {
+            const isPressed = selectedNodeTypes.includes(value);
+            const button = (
+              <Button
+                aria-label={name}
+                aria-pressed={isPressed}
+                className={classNames(styles['compact-button'], {
+                  [styles.active]: isPressed,
+                  [styles['with-label']]: isMobile,
+                })}
+                disabled={isDisabled}
+                icon={icon}
+                key={value}
+                onClick={() => onNodeTypeChange(value)}
+                shape={buttonShape}
+              >
+                {isMobile && <span className={styles['node-type-label']}>{name}</span>}
+              </Button>
+            );
 
-              return isMobile ? (
-                button
-              ) : (
-                <Tooltip key={value} title={name}>
-                  {button}
-                </Tooltip>
-              );
-            })}
-          </Space.Compact>
-        </ConfigProvider>
+            return isMobile ? (
+              button
+            ) : (
+              <Tooltip key={value} title={name}>
+                {button}
+              </Tooltip>
+            );
+          })}
+        </Space.Compact>
         <Divider className={styles.divider} />
         <Space className={styles.actions} wrap>
           <Button

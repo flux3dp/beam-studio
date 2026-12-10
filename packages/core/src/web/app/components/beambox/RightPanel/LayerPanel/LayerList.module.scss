@@ -1,4 +1,4 @@
-@use '@core/styles/variables' as variables;
+@use '@core/styles/tokens' as tokens;
 @use '../mixins' as panel;
 
 .list {
@@ -10,6 +10,8 @@
 }
 
 .item {
+  --focus-edge-color: #{tokens.$field-focus};
+  --focus-ring-offset: -2px;
   --target: 24px;
   --command: 28px;
   --sensor: 4px;
@@ -25,6 +27,7 @@
 
   &.selected {
     color: white;
+    --focus-edge-color: white;
     background: #444;
 
     .module svg,
@@ -39,7 +42,7 @@
   }
 
   &.current {
-    box-shadow: inset 4px 0 variables.$focus-edge-color;
+    box-shadow: inset 4px 0 tokens.$layer-indicator;
   }
 
   @media (pointer: coarse), (max-width: 600px) {
@@ -52,9 +55,6 @@
   @media (max-width: 600px) {
     &.selected {
       background: #0958d9;
-      button:focus-visible {
-        outline-color: white;
-      }
     }
 
     &.current {
@@ -94,7 +94,7 @@
     top: 0;
     height: 2px;
     pointer-events: none;
-    background: variables.$focus-edge-color;
+    background: tokens.$layer-indicator;
   }
 
   &:last-child::after {
@@ -208,15 +208,6 @@
 }
 
 .commands:global(.ant-dropdown-menu) {
-  max-height: calc(100dvh - 16px);
-  overflow-y: auto;
-
-  > :global(.ant-dropdown-menu-item) {
-    min-height: 28px;
-    padding: 4px 12px;
-    line-height: 20px;
-  }
-
   > :global(.ant-dropdown-menu-item:not(.ant-dropdown-menu-item-danger, .ant-dropdown-menu-item-disabled)):active {
     background: rgba(0, 0, 0, 0.08);
   }

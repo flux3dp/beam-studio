@@ -2,17 +2,106 @@
 // then run UPDATE_DESIGN_TOKENS=1 npx jest -c packages/core/jest.config.ts --runInBand \
 //   packages/core/src/web/helpers/designTokens/generated.spec.ts
 @use 'sass:list';
+@use 'sass:map';
 
 // Compatibility literals: a consumer's exact present colour, shared by name until it moves to a role.
+// Disabled chrome control
+$chrome-disabled: #8c8c8c;
+// Destructive command
+$danger-action: #cf1322;
+// Hovered destructive command
+$danger-action-hover: #a8071a;
+// Pressed destructive command
+$danger-action-pressed: #820014;
+// Hovered editable underline
+$field-edge-hover: #6b6b6b;
 // The 2 px focus edge of right-panel fields: Sass $focus-edge-color and antd-config fieldFocusColor
 $field-focus: #0074bf;
+// Secondary hint and unit text
+$hint-secondary: #6b6b6b;
+// Inner focus line on the job control
+$job-focus-inner: #1e1e1e;
+// Job button background
+$job-yellow: #f6c026;
+// Current layer and drag insertion marker
+$layer-indicator: #0091ff;
+// Pressed outline brand button
+$neutral-button-pressed-bg: #e6e6e6;
+// Active object control
+$object-active: #0091ff;
 // Accent blue; the maintenance health ring while an essential task is due
 $primary-blue: #1890ff;
+// Secondary button border
+$secondary-button-border: #d9d9d9;
+// Hovered secondary button
+$secondary-button-hover-bg: #f0f7ff;
+// Pressed secondary button
+$secondary-button-pressed-bg: #e6f4ff;
+// Segment interaction background
+$segmented-interaction-bg: #e6f4ff;
+// Unselected segment label
+$segmented-label: #595959;
+// Selection and checked controls
+$selection-accent: #1677ff;
+// Critical status indicator
+$status-critical: #fe4348;
+// Information status indicator
+$status-info: #1677ff;
 // Healthy status green; the maintenance health ring once every essential task is up to date
 $status-normal: #4fbb30;
+// Warning status indicator
+$status-warning: #faa22d;
+// Unchecked switch track
+$switch-off: #8c8c8c;
+// Hovered unchecked switch track
+$switch-off-hover: #6b6b6b;
+// Pressed editor tool
+$tool-pressed: #c9c9c9;
 
 // Semantic roles (PRD §7.3). Their colours follow the appearance on <html>, so Sass only sees var(--bs-*).
-$roles: (action, action-hover, action-pressed, brand, canvas-bed, canvas-surround, chrome, control-border, danger, divider, focus, link, on-action, on-brand, on-chrome, scrim, success, surface-app, surface-hover, surface-panel, surface-raised, surface-selected, text, text-disabled, text-secondary, warning);
+$roles: (action, action-hover, action-pressed, brand, canvas-bed, canvas-surround, chrome, control-border, control-border-raised, danger, divider, focus, link, link-hover, link-pressed, on-action, on-brand, on-chrome, on-tooltip, scrim, success, surface-app, surface-hover, surface-panel, surface-raised, surface-selected, text, text-disabled, text-secondary, tooltip-surface, transparency-dark, transparency-light, warning);
+
+// Default stylesheet when appearance switching is disabled. Only publish roles used by the caller.
+$light-roles: (
+  action: #0958d9,
+  action-hover: #003eb3,
+  action-pressed: #002c8c,
+  brand: #f8d464,
+  canvas-bed: #ffffff,
+  canvas-surround: #f0f0f0,
+  chrome: #333333,
+  control-border: #747c85,
+  control-border-raised: #8c8c8c,
+  danger: #a32132,
+  divider: #d6dade,
+  focus: #0074bf,
+  link: #0958d9,
+  link-hover: #003eb3,
+  link-pressed: #002c8c,
+  on-action: #ffffff,
+  on-brand: #161a1e,
+  on-chrome: #ffffff,
+  on-tooltip: #ffffff,
+  scrim: rgba(0, 0, 0, 0.45),
+  success: #236432,
+  surface-app: #f0f0f0,
+  surface-hover: #e9edf1,
+  surface-panel: #f8f8f8,
+  surface-raised: #ffffff,
+  surface-selected: #e6f0fc,
+  text: #1e1e1e,
+  text-disabled: #636970,
+  text-secondary: #595f66,
+  tooltip-surface: #1e1e1e,
+  transparency-dark: #e0e0e0,
+  transparency-light: #f7f7f7,
+  warning: #804800,
+);
+@mixin light-role-defaults($names...) {
+  @each $name in $names {
+    --bs-#{$name}: #{map.get($light-roles, $name)};
+  }
+}
 
 /// var(--bs-<name>) for a semantic role; an unknown name stops the build.
 @function role($name) {

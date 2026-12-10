@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 
 .container {
@@ -6,9 +7,7 @@
   width: fit-content;
   max-inline-size: min(72ch, calc(100% - 32px));
   margin: var(--drawing-hint-top, 40px) 12px 0 20px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: variables.$backgroundColor;
+  @include core.canvas-hint-surface;
   color: variables.$tertiary-gray;
   font-size: 13px;
   font-weight: 400;
@@ -36,10 +35,9 @@
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 3;
-      max-inline-size: min(72ch, 100%);
+      max-inline-size: min(72ch, calc(100% + 16px));
       min-width: 0;
-      margin: 0;
-      padding: 0;
+      margin: -4px -8px;
       overflow: hidden;
 
       &[data-single-line] {

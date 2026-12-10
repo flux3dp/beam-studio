@@ -4,9 +4,15 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
 {
   "ColorRatioModalBlock": {
     "components": {
+      "Button": {
+        "colorPrimary": "#494949",
+        "colorPrimaryActive": "#242424",
+        "colorPrimaryHover": "#575757",
+        "primaryColor": "#ffffff",
+      },
       "InputNumber": {
         "activeBorderColor": "#cecece",
-        "activeShadow": "none",
+        "activeShadow": "inset 0 -2px 0 var(--focus-edge-color, #0074bf)",
         "controlWidth": 40,
         "hoverBorderColor": "#cecece",
         "paddingInlineSM": 0,
@@ -37,7 +43,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
     "components": {
       "InputNumber": {
         "activeBorderColor": "#cecece",
-        "activeShadow": "none",
+        "activeShadow": "inset 0 -2px 0 var(--focus-edge-color, #0074bf)",
         "controlWidth": 40,
         "hoverBorderColor": "#cecece",
         "paddingInlineSM": 0,
@@ -55,10 +61,22 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
       "lineWidth": 0,
     },
   },
+  "compactDropdownTheme": {
+    "components": {
+      "Dropdown": {
+        "colorError": "#cf1322",
+        "colorTextLightSolid": "#ffffff",
+        "controlHeight": 28,
+        "controlPaddingHorizontal": 12,
+        "fontSize": 13,
+        "lineHeight": 1.5384615384615385,
+      },
+    },
+  },
   "configPanelInputTheme": {
     "components": {
       "InputNumber": {
-        "activeShadow": "inset 0 -2px 0 #0074bf",
+        "activeShadow": "inset 0 -2px 0 var(--focus-edge-color, #0074bf)",
         "controlWidth": 80,
       },
     },
@@ -70,7 +88,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
     },
   },
   "fieldFocusColor": "#0074bf",
-  "fieldFocusShadow": "inset 0 -2px 0 #0074bf",
+  "fieldFocusShadow": "inset 0 -2px 0 var(--focus-edge-color, #0074bf)",
   "iconButtonTheme": {
     "components": {
       "Button": {
@@ -86,7 +104,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
   "objectPanelInputTheme": {
     "components": {
       "InputNumber": {
-        "activeShadow": "inset 0 -2px 0 #0074bf",
+        "activeShadow": "inset 0 -2px 0 var(--focus-edge-color, #0074bf)",
         "controlWidth": 66,
       },
     },
@@ -118,9 +136,10 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
   "textButtonTheme": {
     "components": {
       "Button": {
-        "colorText": "#333333",
+        "borderRadius": 6,
         "colorTextDisabled": "#B9B9B9",
-        "controlHeight": 30,
+        "controlHeight": 32,
+        "defaultShadow": "none",
         "fontSize": 24,
         "lineHeight": 1,
         "marginXS": 4,
@@ -130,7 +149,7 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
   "underlineInputTheme": {
     "components": {
       "InputNumber": {
-        "activeShadow": "inset 0 -2px 0 #0074bf",
+        "activeShadow": "inset 0 -2px 0 var(--focus-edge-color, #0074bf)",
         "controlWidth": 70,
       },
     },

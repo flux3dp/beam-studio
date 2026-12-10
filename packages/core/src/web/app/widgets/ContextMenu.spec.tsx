@@ -48,6 +48,79 @@ describe('test ContextMenu', () => {
     expect(mockOnClick).toHaveBeenCalledWith(expect.objectContaining({ key: 'action' }));
   });
 
+  it.each(['escape', 'outside', 'command'])('clears submenu portals after closing by %s', async (method) => {
+    const { getByRole, queryByRole } = render(
+      <ContextMenu
+        items={[{ children: [{ key: 'action', label: 'Action', onClick: mockOnClick }], key: 'more', label: 'More' }]}
+      >
+        <button type="button">Trigger</button>
+      </ContextMenu>,
+    );
+
+    const trigger = getByRole('button');
+
+    fireEvent.contextMenu(trigger);
+    fireEvent.mouseEnter(await screen.findByText('More'));
+
+    const action = await screen.findByText('Action');
+
+    if (method === 'command') fireEvent.click(action);
+
+    if (method === 'outside') {
+      fireEvent.mouseDown(document.body);
+      fireEvent.click(document.body);
+    }
+
+    if (method === 'escape') fireEvent.keyDown(window, { key: 'Escape', keyCode: 27 });
+
+    await waitFor(() => expect(queryByRole('menu')).toBeNull());
+    fireEvent.contextMenu(trigger);
+    await screen.findByText('More');
+    expect(queryByRole('menuitem', { name: 'Action' })).toBeNull();
+    expect(mockOnClick).toHaveBeenCalledTimes(method === 'command' ? 1 : 0);
+  });
+
+  it.each(['click', 'contextMenu'] as const)('fits an anchored %s menu above the control group', async (action) => {
+    const boundary = React.createRef<HTMLDivElement>();
+    const group = React.createRef<HTMLDivElement>();
+    const trigger = React.createRef<HTMLButtonElement>();
+    const { getByRole } = render(
+      <div ref={boundary}>
+        <div ref={group}>
+          <ContextMenu
+            getAnchor={() => ({ boundary: boundary.current!, group: group.current!, trigger: trigger.current! })}
+            getPopupContainer={() => boundary.current!}
+            items={[{ key: 'fit', label: 'Fit' }]}
+            placement="topRight"
+            trigger={['contextMenu', 'click']}
+          >
+            <button ref={trigger} type="button">
+              Zoom
+            </button>
+          </ContextMenu>
+        </div>
+      </div>,
+    );
+    const bounds = (left: number, top: number, right: number) => ({ left, right, top }) as DOMRect;
+
+    jest.spyOn(boundary.current!, 'getBoundingClientRect').mockReturnValue(bounds(20, 50, 400));
+
+    const groupRect = jest.spyOn(group.current!, 'getBoundingClientRect').mockReturnValue(bounds(280, 250, 400));
+
+    jest.spyOn(trigger.current!, 'getBoundingClientRect').mockReturnValue(bounds(328, 256, 380));
+    fireEvent[action](getByRole('button'));
+
+    const popup = (await screen.findByRole('menu')).closest<HTMLElement>('.ant-dropdown')!;
+
+    expect(boundary.current).toContainElement(popup);
+    expect(popup.style.getPropertyValue('--command-menu-height')).toBe('184px');
+    expect(popup.style.maxWidth).toBe('352px');
+
+    groupRect.mockReturnValue(bounds(280, 200, 400));
+    fireEvent.resize(window);
+    expect(popup.style.getPropertyValue('--command-menu-height')).toBe('134px');
+  });
+
   it('should forward rootClassName to the dropdown', async () => {
     const { baseElement } = render(
       <ContextMenu items={[{ key: 'action', label: 'Action' }]} rootClassName="custom-root">

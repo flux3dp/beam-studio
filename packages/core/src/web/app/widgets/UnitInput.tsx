@@ -24,6 +24,8 @@ export interface UnitInputProps extends InputNumberProps<number> {
   allowExpression?: boolean;
   clipValue?: boolean;
   containerClassName?: string;
+  /** Fixed decimal places in the displayed unit while the field is idle. */
+  displayFractionDigits?: number;
   displayMultiValue?: boolean;
   /** Note: be careful with history cmd when fireOnChange is true */
   fireOnChange?: boolean;
@@ -61,6 +63,7 @@ const UnitInput = ({
   allowExpression = false,
   clipValue = true,
   containerClassName,
+  displayFractionDigits,
   displayMultiValue = false,
   fireOnChange = false,
   isInch,
@@ -101,16 +104,22 @@ const UnitInput = ({
   }, [props.value, valueRef.current]);
 
   const formatter = useCallback(
-    (value: number | string = '') => {
+    (value: number | string = '', info: { input: string; userTyping: boolean }) => {
+      if (displayFractionDigits !== undefined && info.userTyping) return info.input;
+
       if (displayMultiValue) return '-';
 
       let newVal = typeof value === 'string' ? Number.parseFloat(value) : value;
 
       if (isInch) newVal /= 25.4;
 
+      if (displayFractionDigits !== undefined) {
+        return Number.isFinite(newVal) ? newVal.toFixed(displayFractionDigits) : '';
+      }
+
       return String(Math.round(newVal * 10 ** precision) / 10 ** precision);
     },
-    [isInch, displayMultiValue, precision],
+    [isInch, displayFractionDigits, displayMultiValue, precision],
   );
 
   // the typed text in mm (or the unitless value), before any clipping
@@ -129,13 +138,19 @@ const UnitInput = ({
 
   const parser = useCallback(
     (input: string = '') => {
+      if (displayFractionDigits !== undefined && !editedRef.current && typeof props.value === 'number') {
+        const shown = isInch ? props.value / 25.4 : props.value;
+
+        if (input === shown.toFixed(displayFractionDigits)) return props.value;
+      }
+
       const value = parseTyped(input);
 
       const parsedValue = clipValue ? Math.max(min, Math.min(max, value)) : value;
 
       return parsedValue;
     },
-    [clipValue, max, min, parseTyped],
+    [clipValue, displayFractionDigits, isInch, max, min, parseTyped, props.value],
   );
 
   // opt-in: a value typed over a mixed display applies to every selected item, even when it equals the
@@ -209,7 +224,7 @@ const UnitInput = ({
     [onInput],
   );
 
-  const handlePressEnter = useCallback(() => {
+  const commitInput = useCallback(() => {
     if (checksRange) {
       commitTyped();
 
@@ -218,26 +233,18 @@ const UnitInput = ({
 
     const value = inputRef.current?.value;
 
-    if (value !== undefined) {
+    if (value !== undefined && (displayFractionDigits === undefined || editedRef.current)) {
       handleValueChange(parser(value));
+      editedRef.current = false;
     }
-  }, [checksRange, commitTyped, handleValueChange, parser]);
+  }, [checksRange, commitTyped, displayFractionDigits, handleValueChange, parser]);
 
   const handleBlur = useCallback(
     (e: FocusEvent<HTMLInputElement>) => {
-      if (checksRange) {
-        commitTyped();
-      } else {
-        const value = inputRef.current?.value;
-
-        if (value !== undefined) {
-          handleValueChange(parser(value));
-        }
-      }
-
+      commitInput();
       onBlur?.(e);
     },
-    [checksRange, commitTyped, handleValueChange, parser, onBlur],
+    [commitInput, onBlur],
   );
 
   const handleStep = useCallback(
@@ -246,18 +253,18 @@ const UnitInput = ({
       if (appliesOverMixed) return;
 
       // a step commits the stepped value, not what was typed before it
-      if (checksRange) editedRef.current = false;
+      editedRef.current = false;
 
       handleValueChange(value);
     },
-    [appliesOverMixed, checksRange, handleValueChange],
+    [appliesOverMixed, handleValueChange],
   );
 
   return (
     <div className={classNames(styles.input, { [styles.underline]: underline }, containerClassName)}>
       <ConfigProvider theme={theme}>
         <InputNumber
-          onPressEnter={handlePressEnter}
+          onPressEnter={commitInput}
           ref={inputRef}
           {...props}
           formatter={formatter}
@@ -265,7 +272,7 @@ const UnitInput = ({
           min={min}
           onBlur={handleBlur}
           onChange={fireOnChange ? onChange : undefined}
-          onInput={checksRange ? handleInput : onInput}
+          onInput={checksRange || displayFractionDigits !== undefined ? handleInput : onInput}
           onStep={handleStep}
           parser={parser}
         />

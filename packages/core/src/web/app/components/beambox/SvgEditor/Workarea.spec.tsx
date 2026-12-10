@@ -167,8 +167,8 @@ describe('test workarea', () => {
     await checkState({
       group: false,
       menuDisabled: true,
-      paste: true,
-      select: true,
+      paste: false,
+      select: false,
       ungroup: false,
     });
 
@@ -232,6 +232,7 @@ describe('test workarea', () => {
     const cut = getItem(baseElement, 'Cut');
     const del = getItem(baseElement, 'Delete');
 
+    expect(del).toHaveClass('ant-dropdown-menu-item-danger');
     expect(cut.querySelector('.ant-dropdown-menu-item-extra')).toHaveTextContent('⌘X');
     expect(cut.querySelector('.ant-dropdown-menu-item-extra span')).toHaveAttribute('aria-hidden', 'true');
     expect(cut).toHaveAttribute('aria-keyshortcuts', 'Meta+X');

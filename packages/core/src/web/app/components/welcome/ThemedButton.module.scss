@@ -1,7 +1,7 @@
-@use '@core/styles/variables' as variables;
+@use '@core/styles/mixins' as core;
 
 .black {
-  &:hover {
+  &:enabled:hover:not(:active) {
     color: #f8d464 !important;
   }
 }
@@ -12,7 +12,6 @@
 .white,
 .yellow {
   &:global(.ant-btn):focus-visible {
-    outline: 2px solid var(--focus-ring, #{variables.$focus-edge-color});
-    outline-offset: 2px;
+    @include core.keyboard-focus-ring;
   }
 }

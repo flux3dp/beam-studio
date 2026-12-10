@@ -32,10 +32,7 @@
     line-height: 22px;
     white-space: normal;
     overflow-wrap: anywhere;
-    &:not(:disabled) {
-      color: variables.$primary-gray;
-    }
-    @include panel.secondary-button;
+    @include panel.focus-ring;
   }
 
   .reason {

@@ -179,7 +179,13 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
         onClick: async () => cloneSelectedElements(20, 20),
       },
       { type: 'divider' as const },
-      { disabled: !select, ...withShortcut('delete'), label: t.delete, onClick: () => svgEditor.deleteSelected() },
+      {
+        danger: true,
+        disabled: !select,
+        ...withShortcut('delete'),
+        label: t.delete,
+        onClick: () => svgEditor.deleteSelected(),
+      },
       { type: 'divider' as const },
       {
         disabled: !select || !group,

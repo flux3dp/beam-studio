@@ -52,9 +52,12 @@
   }
 
   .mode {
+    width: 100%;
     min-height: 32px;
     padding-block: 2px;
     :global(.ant-segmented-group) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: stretch;
     }
     :global(.ant-segmented-item) {

@@ -35,7 +35,7 @@ $header-height: 60px;
   }
 
   .header {
-    --focus-ring: white;
+    --focus-edge-color: white;
     height: $header-height;
     display: flex;
     align-items: center;

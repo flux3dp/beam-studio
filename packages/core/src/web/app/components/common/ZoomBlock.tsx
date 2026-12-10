@@ -1,4 +1,4 @@
-import React, { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { type MenuProps } from 'antd';
 import classNames from 'classnames';
@@ -166,6 +166,14 @@ const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetV
   // the canvas is actually at instead of a placeholder that corrects itself a frame later
   const [displayRatio, setDisplayRatio] = useState(() => calculateRatio(getZoom, dpmmCache ?? DEFAULT_DPMM) ?? 1);
   const isMobile = useIsMobile();
+  const ratioButton = useRef<HTMLButtonElement>(null);
+  const getMenuAnchor = useCallback(() => {
+    const trigger = ratioButton.current;
+    const boundary = trigger?.closest<HTMLElement>('#workarea-container');
+    const group = trigger?.closest<HTMLElement>('[data-canvas-obstacle]');
+
+    return trigger && group && boundary ? { boundary, group, trigger } : undefined;
+  }, []);
 
   useEffect(() => {
     getDpmm().then((res) => setDpmm(res));
@@ -265,8 +273,17 @@ const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetV
           <img alt="" src="img/icon-minus.svg" />
         )}
       </button>
-      <ContextMenu items={zoomMenuItems} onClick={handleMenuClick} trigger={['contextMenu', 'click']}>
-        <button className={classNames(styles.ratio, ratioClassName)} type="button">
+      <ContextMenu
+        getAnchor={compact ? getMenuAnchor : undefined}
+        getPopupContainer={
+          compact ? (node) => node.closest<HTMLElement>('#workarea-container') ?? document.body : undefined
+        }
+        items={zoomMenuItems}
+        onClick={handleMenuClick}
+        placement={compact ? 'topRight' : undefined}
+        trigger={['contextMenu', 'click']}
+      >
+        <button className={classNames(styles.ratio, ratioClassName)} ref={ratioButton} type="button">
           {percent.format(displayRatio)}
         </button>
       </ContextMenu>

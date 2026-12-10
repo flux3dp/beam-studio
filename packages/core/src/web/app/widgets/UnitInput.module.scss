@@ -1,27 +1,77 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .input {
   position: relative;
 
   &.underline {
-    border: 1px solid #e6e6e6;
-    border-width: 0 0 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
 
-    // focus edge (see fieldFocusShadow in antd-config): 1 px border + 1 px inset shadow = 2 px inside the box,
-    // across the whole field including the unit; the InputNumber's own focus shadow is dropped so it does not stack
-    &:focus-within {
-      border-bottom-color: variables.$focus-edge-color;
-      box-shadow: inset 0 -1px 0 variables.$focus-edge-color;
+    > :global(.ant-input-number) {
+      flex: 1 1 0;
+      min-width: 0;
+      // The wrapper draws the full-width focus or status edge, including the unit.
+      box-shadow: none !important;
+    }
 
-      :global(.ant-input-number) {
-        box-shadow: none;
+    :global(.ant-input-number-input-wrap) {
+      min-width: 0;
+      width: 100%;
+    }
+
+    :global(.ant-input-number-input),
+    .unit {
+      line-height: 20px;
+    }
+
+    &:has(> .unit) :global(.ant-input-number-input) {
+      text-align: end;
+      padding-inline: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit {
+      position: static;
+      flex: none;
+      white-space: nowrap;
+    }
+
+    &:has(input:not(:disabled, [readonly])) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        pointer-events: none;
+        border-bottom: 1px solid var(--field-status, var(--bs-control-border-raised));
       }
 
-      // box shadows are dropped in forced colours
+      &:hover::after {
+        border-color: var(--field-status, #{tokens.$field-edge-hover});
+      }
+
+      &:focus-within::after {
+        border-bottom: 2px solid var(--field-status, var(--focus-edge-color));
+      }
+
       @media (forced-colors: active) {
-        border-bottom: 2px solid Highlight;
-        margin-bottom: -1px;
+        &::after,
+        &:hover::after {
+          border-color: CanvasText;
+        }
+
+        &:focus-within::after {
+          border-color: Highlight;
+        }
       }
+    }
+
+    &:has(:global(.ant-input-number-status-error)) {
+      --field-status: var(--bs-danger);
+    }
+    &:has(:global(.ant-input-number-status-warning)) {
+      --field-status: var(--bs-warning);
     }
   }
 

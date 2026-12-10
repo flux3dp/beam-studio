@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 
 .container {
@@ -54,8 +55,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
-    outline-offset: 2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring;
   }
 }
 
@@ -104,8 +105,8 @@
     box-shadow: none;
   }
   &:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
-    outline-offset: 2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring;
   }
   .image {
     width: var(--image-width, 112px);

@@ -2,18 +2,6 @@
 
 @use '../mixins' as panelStyles;
 
-@mixin switch-colors {
-  :global(.ant-switch:not(.ant-switch-checked, .ant-switch-disabled)) {
-    background: #8c8c8c;
-    &:hover {
-      background: variables.$secondary-gray;
-    }
-    &:active {
-      background: variables.$tertiary-gray;
-    }
-  }
-}
-
 @mixin notice {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);

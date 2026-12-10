@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 @use './mixins';
 
@@ -25,6 +26,7 @@
 }
 
 .panel:global(.szh-menu) {
+  --focus-edge-color: #{variables.$focus-edge-color};
   width: max-content;
   max-width: calc(100vw - 16px);
   min-width: min(160px, calc(100vw - 16px));
@@ -70,9 +72,13 @@
     }
   }
 
+  &.keyboard:focus:has(> :global(.szh-menu__item--hover)) {
+    outline: none;
+  }
+
   &.keyboard :global(.szh-menu__item:focus),
   &.keyboard:focus :global(.szh-menu__item--hover) {
-    box-shadow: inset 0 0 0 2px variables.$focus-edge-color;
+    @include core.keyboard-focus-ring(-2px);
   }
 
   // Reserve the indicator column on every row of a panel that has checks.
@@ -105,6 +111,9 @@
     color: variables.$tertiary-gray;
     background: currentColor;
     mask: url('./menu-chevron.svg?url') center / contain no-repeat;
+  }
+  &:dir(rtl) :global(.szh-menu__submenu > .szh-menu__item)::after {
+    transform: scaleX(-1);
   }
   :global(.szh-menu__submenu > .szh-menu__item--disabled)::after {
     color: inherit;
