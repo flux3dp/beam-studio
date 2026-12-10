@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'ใช้ล่าสุด',
       ribbon: 'ริบบิ้น',
       sea: 'ทะเล',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'ตัวอย่าง:',
       search_invalid_characters: 'การค้นหารองรับเฉพาะคำสำคัญภาษาอังกฤษ ลองใช้คำเช่น "flower"',
       search_no_results: 'ไม่พบผลลัพธ์สำหรับ "%s" ลองใช้คำสำคัญอื่น',

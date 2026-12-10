@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: '최근 사용됨:',
       ribbon: '리본',
       sea: '바다',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: '예시:',
       search_invalid_characters: '검색은 영어 키워드만 지원합니다. "flower"와 같은 단어로 검색해 보세요.',
       search_no_results: '"%s"에 대한 검색 결과가 없습니다. 다른 키워드를 사용해 보세요.',

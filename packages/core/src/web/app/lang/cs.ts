@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'Nedávno použité',
       ribbon: 'Stuha',
       sea: 'Moře',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'Příklady:',
       search_invalid_characters: 'Vyhledávání podporuje pouze anglická klíčová slova. Zkuste například "flower".',
       search_no_results: 'Pro "%s" nebyly nalezeny žádné výsledky. Zkuste jiné klíčové slovo.',

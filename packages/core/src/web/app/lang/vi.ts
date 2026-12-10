@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'Mới sử dụng',
       ribbon: 'Ruy băng',
       sea: 'Biển',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'Ví dụ:',
       search_invalid_characters: 'Tìm kiếm chỉ hỗ trợ từ khóa tiếng Anh. Hãy thử một từ như "flower".',
       search_no_results: 'Không có kết quả cho "%s". Hãy thử một từ khóa khác.',

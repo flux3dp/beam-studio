@@ -148,6 +148,29 @@ describe('test MainContent', () => {
     );
   });
 
+  it('should explain inline why a search found nothing', () => {
+    const renderNotice = (content: object) =>
+      render(
+        <ElementPanelContext
+          value={{ contents: [content], contentType: ContentType.Search, hasLogin: true, historyIcons: [] } as any}
+        >
+          <MainContent types={[]} />
+        </ElementPanelContext>,
+      );
+
+    const invalid = renderNotice({ notice: { type: 'invalid_characters' }, term: '花' });
+
+    expect(invalid.getByRole('status')).toHaveTextContent(
+      'No category matches “花”. Try a full category name or an English keyword such as flower.',
+    );
+    expect(invalid.container.querySelector('ul')).toHaveAttribute('id', 'element-panel-search-hints');
+    invalid.unmount();
+
+    expect(
+      renderNotice({ notice: { label: 'Heart', type: 'category_empty' }, term: 'Heart' }).getByRole('status'),
+    ).toHaveTextContent('No built-in icons in “Heart”. Try an English keyword.');
+  });
+
   it('should render search hint correctly when no result', () => {
     const { container } = render(
       <ElementPanelContext

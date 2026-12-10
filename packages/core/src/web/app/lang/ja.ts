@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: '最近使用した項目',
       ribbon: 'リボン',
       sea: '海',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: '例:',
       search_invalid_characters: '検索は英語のキーワードのみ対応しています。「flower」のような英単語で検索してください。',
       search_no_results: '「%s」に該当する結果はありません。別のキーワードを試してください。',

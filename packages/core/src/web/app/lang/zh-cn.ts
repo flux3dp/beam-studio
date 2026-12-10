@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: '最近使用',
       ribbon: '丝带',
       sea: '海洋',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: '示例：',
       search_invalid_characters: '目前仅支持英文关键字，请改用英文搜索（例如 flower）。',
       search_no_results: '未找到“%s”的结果，请尝试其他关键字。',

@@ -1,4 +1,13 @@
-import { resolveSearchKey, SearchExamples, SearchKeyMap, SearchMap } from './element-panel-constants';
+import LangEn from '@core/app/lang/en';
+
+import {
+  MainTypes,
+  matchCategoryLabels,
+  resolveSearchKey,
+  SearchExamples,
+  SearchKeyMap,
+  SearchMap,
+} from './element-panel-constants';
 
 describe('SearchKeyMap', () => {
   // categories that only exist in the Noun Project, searched when signed in
@@ -42,5 +51,27 @@ describe('resolveSearchKey', () => {
 
   test.each(SearchExamples.builtin)('the example "%s" resolves to a search key', (term) => {
     expect(SearchMap[resolveSearchKey(term)]).toBeDefined();
+  });
+});
+
+describe('matchCategoryLabels', () => {
+  const labels = LangEn.beambox.elements_panel as unknown as Record<string, string>;
+
+  test('matches a whole label, ignoring case and surrounding spaces', () => {
+    expect(matchCategoryLabels('  corner ', labels, MainTypes, 'en')).toEqual([
+      { label: 'Corner', mainType: 'decor', subType: 'corner' },
+    ]);
+  });
+
+  test('a part of a label is no match', () => {
+    expect(matchCategoryLabels('Corn', labels, MainTypes, 'en')).toEqual([]);
+    expect(matchCategoryLabels('', labels, MainTypes, 'en')).toEqual([]);
+  });
+
+  test('a main category only matches when the user can browse it', () => {
+    expect(matchCategoryLabels(labels.tools, labels, MainTypes, 'en')).toEqual([]);
+    expect(matchCategoryLabels(labels.tools, labels, [...MainTypes, 'tools'], 'en')).toEqual([
+      { label: labels.tools, mainType: 'tools' },
+    ]);
   });
 });

@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'Χρησιμοποιήθηκε πρόσφατα',
       ribbon: 'Κορδέλα',
       sea: 'Θάλασσα',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'Παραδείγματα:',
       search_invalid_characters: 'Η αναζήτηση υποστηρίζει μόνο αγγλικές λέξεις-κλειδιά. Δοκιμάστε μια λέξη όπως "flower".',
       search_no_results: 'Δεν βρέθηκαν αποτελέσματα για "%s". Δοκιμάστε διαφορετική λέξη-κλειδί.',

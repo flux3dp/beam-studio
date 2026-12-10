@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'Äskettäin käytetty',
       ribbon: 'Nauha',
       sea: 'Meri',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'Esimerkkejä:',
       search_invalid_characters: 'Haku tukee vain englanninkielisiä hakusanoja. Kokeile esimerkiksi sanaa "flower".',
       search_no_results: 'Ei tuloksia haulle "%s". Kokeile toista hakusanaa.',

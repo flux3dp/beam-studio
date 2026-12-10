@@ -322,6 +322,7 @@ export interface ILang {
       recently_used: string;
       ribbon: string;
       sea: string;
+      search_category_empty: string;
       search_examples: string;
       search_invalid_characters: string;
       search_no_results: string;

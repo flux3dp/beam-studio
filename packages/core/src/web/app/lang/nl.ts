@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'Recent gebruikt',
       ribbon: 'Lint',
       sea: 'Zee',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'Voorbeeld',
       search_invalid_characters: 'Zoeken ondersteunt alleen Engelse trefwoorden. Probeer een woord als "flower".',
       search_no_results: 'Geen resultaten voor "%s". Probeer een ander trefwoord.',

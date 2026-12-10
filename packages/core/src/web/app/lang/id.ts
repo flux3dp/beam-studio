@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'Baru-baru ini digunakan',
       ribbon: 'Pita',
       sea: 'Laut',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'Contoh:',
       search_invalid_characters: 'Pencarian hanya mendukung kata kunci bahasa Inggris. Coba kata seperti "flower".',
       search_no_results: 'Tidak ada hasil untuk "%s". Coba kata kunci lain.',

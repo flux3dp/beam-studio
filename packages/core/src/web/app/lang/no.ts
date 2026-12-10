@@ -320,6 +320,7 @@ const lang: ILang = {
       recently_used: 'Nylig brukt',
       ribbon: 'Bånd',
       sea: 'Hav',
+      search_category_empty: 'No built-in icons in “%s”. Try an English keyword.',
       search_examples: 'Eksempler:',
       search_invalid_characters: 'Søket støtter bare engelske søkeord. Prøv et ord som "flower".',
       search_no_results: 'Ingen resultater for "%s". Prøv et annet søkeord.',
