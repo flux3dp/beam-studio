@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft, 2026-12-10 — PRD written before the implementation |
+| Status | Implemented on branch simon, 2026-12-11 — awaiting product-owner review |
 | Author | Beam Studio engineering |
 | Created | 2026-12-10 |
 | Target product | Beam Studio desktop (Electron, macOS and Windows) and web, at tablet width and wider |
 | Owner area | Editor chrome, layers, Preferences and the View menu |
-| Related code | `packages/core/src/web/app/components/beambox/LayerColorBar/` (new), `packages/core/src/web/app/constants/layerColorPalette.ts` (new), `packages/core/src/web/helpers/randomColor.ts`, `packages/core/src/web/helpers/layer/layer-helper.ts`, `packages/core/src/web/app/components/beambox/SvgEditor/SvgEditor.tsx`, `packages/core/src/web/app/widgets/ColorPicker.tsx`, `packages/core/src/web/app/components/beambox/TopBar/useMenuData.ts`, `apps/app/src/node/menu-manager.ts` |
+| Related code | `packages/core/src/web/app/components/beambox/LayerColorBar/` (new), `packages/core/src/web/app/constants/layerColorPalette.ts` (new), `packages/core/src/web/helpers/randomColor.ts`, `packages/core/src/web/helpers/layer/layer-helper.ts`, `packages/core/src/web/app/components/beambox/SvgEditor/SvgEditor.tsx`, `packages/core/src/web/app/widgets/ColorPicker.tsx`, `packages/core/src/web/app/lang/layerColorBarLabels.ts` (new), `packages/core/src/web/app/actions/beambox/menuActions.ts`, `packages/core/src/web/app/components/beambox/TopBar/useMenuData.ts`, `packages/core/src/web/app/components/settings/categories/Editor/Workarea.tsx`, `apps/app/src/node/menu-manager.ts`, `apps/app/src/implementations/menu.ts` |
 
 ## Summary
 
@@ -118,7 +118,7 @@ Unless a criterion says otherwise: open the editor (`#/studio/beambox`) in a win
 ### 1. Turn the bar on and off
 
 - **AC1.1 Default.** On a profile that never used the setting, the bar is shown as a 32 px row under the canvas, between the left tool column and the right panel. *Edge:* a profile from an earlier version behaves the same; nothing is written to storage until the user changes the setting.
-- **AC1.2 Controls.** Each of these toggles the bar and all of them show the same state: View → Toolbars → Layer Color Bar in the web menu; the same item in the native menu on desktop; Preferences → Editor → Layer Color Bar; right-click on the bar → Layer Color Bar. The menu items show a check mark while the bar is on.
+- **AC1.2 Controls.** All of these act on the same setting and show the same state: View → Toolbars → Layer Color Bar in the web menu and the same item in the native menu on desktop (both toggle, with a check mark while the bar is on); the Layer Color Bar switch in Preferences → Editor, applied with the dialog's Apply button like every preference; right-click on the bar → Layer Color Bar, which is checked and turns the bar off. *Edge:* a bar that is off has no context menu; it comes back from the View menu or Preferences.
 - **AC1.3 Remembered and shared.** The choice survives a restart. On desktop, a second tab shows or hides the bar when the first one changes it, without reloading, and its native menu check mark follows.
 - **AC1.4 Where it does not appear.** No bar, whatever the setting: at 600 px and narrower; in Path Preview; in an inner-engraving document; with a work area that has no laser module (`fuv1`). *Edge:* the bar is shown but disabled (dimmed, not focusable, no tooltips) while the canvas is not in normal editing: camera preview, curve-engraving and autofocus modes, path editing and text editing. It keeps its height, so the canvas does not jump when the mode changes.
 - **AC1.5 Layout.** With the bar on, the zoom pill, the Estimate time pill and the resolution label sit 20 px above the bar, as they sit 20 px above the window edge without it; the canvas scrollbar ends above the bar; an open drawer (Elements, Beamy, generators) ends above the bar. The right panel and the left tool column keep their full height.
@@ -131,10 +131,10 @@ Operate: select one or more objects, click a swatch.
 - **AC2.2 No layer has the colour.** A new layer is created on top with that colour, the next free name `Layer N` (as "+" names it) and the default parameters of a new layer; the selection moves into it; it becomes the current layer. One Undo removes the layer and returns the objects; Redo brings both back.
 - **AC2.3 Several layers share the colour.** The target is the current layer when it has the colour; otherwise the top-most one that is neither locked nor hidden.
 - **AC2.4 Already there.** When every selected object is already on the target, nothing moves and the undo history gets no entry; the target becomes the current layer.
-- **AC2.5 Only locked or hidden layers have the colour.** Nothing moves and no layer is created. A warning names the layer: `Layer "…" is locked or hidden. Unlock and show it to move objects to it.`
+- **AC2.5 Only locked or hidden layers have the colour.** Nothing moves and no layer is created. A warning names the layer: `Layer “…” is locked or hidden. Unlock and show it to move objects to it.` Clicking again replaces the message instead of stacking a second one.
 - **AC2.6 Printing layers in the selection.** When a selected object sits on a printing layer, the existing confirmation ("Move selected element to … and convert it into laser element?") is shown first, with the target's name. Cancel leaves everything as it was — no layer is created either.
 - **AC2.7 Printing layers are never targets.** A printing or full-colour layer is not matched even when its `data-color` equals the swatch; the click creates a laser layer as in AC2.2.
-- *Edge:* a multi-selection across several layers moves as a whole, in one undo step. Objects in a group move with the group.
+- *Edge:* a multi-selection across several layers moves as a whole, in one undo step, also after it has been rotated. Objects in a group move with the group.
 
 ### 3. Choose the layer for the next shape
 
@@ -151,16 +151,16 @@ Operate: clear the selection (Escape or click empty canvas), click a swatch.
 - **AC4.3 Tooltips.** Hovering or focusing a swatch shows the colour name and what a click reaches: `Blue: Layer 2`; with several layers, their names from bottom to top separated by commas; `Red: new layer` when no layer has it.
 - **AC4.4 Colours outside the palette.** A laser layer whose colour is not one of the twenty (an import, an older document, a custom pick) gets a swatch of its exact colour after a divider, in layer order from the bottom, once per colour, labelled with the hex value and the layer names. The swatch disappears when no layer has the colour any more.
 - **AC4.5 Always current.** The marks, tooltips and extra swatches follow layer creation, deletion, recolouring, renaming, lock and visibility changes, a change of current layer, undo and redo, and opening another file, without reloading.
-- **AC4.6 Narrow windows.** Swatches that do not fit move, from the end, into a "More colors" button at the right end of the bar; its popover shows them with the same marks, tooltips and click behaviour. The button carries a dot when a swatch inside it is in use. Nothing wraps, scrolls or is clipped. At 1024 px and wider all twenty palette swatches are on the bar.
+- **AC4.6 Narrow windows.** Swatches that do not fit move, from the end, into a "More colors" button that follows the last swatch on the bar; its popover shows them, eight to a row, with the same marks, tooltips and click behaviour, and closes when one is picked with the pointer. The button carries a dot when a swatch inside it is in use. Nothing wraps, scrolls or is clipped. At 1024 px and wider all twenty palette swatches are on the bar; an 800 px window shows fifteen and the button, a 768 px window fourteen and the button.
 - *Edge:* an empty document shows one dot and the ring on black (Layer 1). With twenty layers in twenty colours every swatch has a dot.
 
 ### 5. Work without a mouse
 
 - **AC5.1 One Tab stop.** Tab reaches the bar once and leaves it with the next Tab. Arrow Left and Right move between swatches and the More button and wrap around; Home and End jump to the ends. The focused swatch has a visible 2 px focus ring that differs from the current-layer ring.
-- **AC5.2 Activation.** Enter or Space does what a click does. Focus stays on the swatch afterwards and the selection is kept, so a second colour can be tried at once.
+- **AC5.2 Activation.** Enter or Space does what a click does. Focus stays on the swatch afterwards and the selection is kept, so a second colour can be tried at once; in the More popover the popover stays open for the same reason. A mouse click does not leave focus on the swatch: the keyboard goes back to the canvas, so Delete, the arrow keys and undo act on the selection right away.
 - **AC5.3 No side effects.** Arrow keys pressed in the bar do not nudge the selected objects, and Enter or Space trigger no canvas shortcut.
-- **AC5.4 Names.** The bar is a toolbar named "Layer Color Bar". Each swatch is a button named by colour and layers — `Blue, Layer 2`, `Red, new layer`, `#FF0000, Layer 3` — and the current one is marked as current (`aria-current`). The More button is named "More colors" and reports whether it is open.
-- *Edge:* the popover of the More button is reachable and operable by keyboard, and Escape closes it and returns focus to the button.
+- **AC5.4 Names.** The bar is a toolbar named "Layer Color Bar". Each swatch is a button named by colour and layers — `Blue: Layer 2`, `Red: new layer`, `#FF0000: Layer 3` — and the current one says so in its name, `Blue: Layer 2 (current layer)`, and is marked as current (`aria-current`). The More button is named "More colors" and reports whether it is open.
+- *Edge:* the popover of the More button is reachable and operable by keyboard: Enter or Space on the button opens it with focus on its first swatch, the arrow keys, Home and End move inside it, and Escape closes it and returns focus to the button without clearing the selection.
 
 ### 6. Add layers the usual way
 
@@ -195,10 +195,10 @@ Every shared file the design touches, with its callers and the behaviour each mu
 - `app/components/dialogs/MaterialTestGeneratorPanel/index.tsx:229`, `app/components/dialogs/MaterialTestGeneratorPanel/InnerEngraving/generate.ts:170`, `app/actions/beambox/svgeditor-function-wrapper.ts:179` — one new layer per call, colour from the palette, each distinct while free colours remain.
 - Callers of `moveToOtherLayer` (`app/components/beambox/SvgEditor/Workarea.tsx`, `app/components/beambox/RightPanel/useSelectionLayer.ts`) — same move, same confirmation, same single history entry.
 
-**`app/widgets/ColorPicker.tsx`** — a fourth preset set, `layer`.
+**`app/widgets/ColorPicker.tsx`, `ColorPicker.module.scss`** — a fourth preset set, `layer`, shown in two rows of ten through the new `.two-rows` class (234 px wide: ten 18 px blocks and nine 6 px gaps, the width of the picker panel).
 
 - `app/components/beambox/RightPanel/LayerPanel/LayerList.tsx:204` — laser layers get `layer`; 4C printing layers keep `cmyk`, printer layers `cmykw`; the trigger button, its name, OK/Cancel and Escape behave as before.
-- `app/components/beambox/RightPanel/ColorPanel.tsx`, `app/components/beambox/RightPanel/OptionsBlocks/MultiColorOptions.tsx`, `app/components/beambox/RightPanel/DragImage.tsx`, `app/components/dialogs/AddColorConfigModal.tsx` — they pass no `colorPresets` and keep the nine `objectsColorPresets`.
+- `app/components/beambox/RightPanel/ColorPanel.tsx`, `app/components/beambox/RightPanel/OptionsBlocks/MultiColorOptions.tsx`, `app/components/beambox/RightPanel/DragImage.tsx`, `app/components/dialogs/AddColorConfigModal.tsx` — they pass no `colorPresets` and keep the nine `objectsColorPresets` in one row; the new class is not applied to them, nor to the `cmyk` and `cmykw` sets.
 
 **`app/components/beambox/SvgEditor/SvgEditor.tsx`, `SvgEditor.module.scss`, `DpiInfo.module.scss`** — the bar is mounted under `#workarea-container`; the overlays move up by the bar's height through a CSS variable that is `0px` without the bar.
 
@@ -220,11 +220,13 @@ Every shared file the design touches, with its callers and the behaviour each mu
 
 - Standard Toolbar and Arrange Buttons items — same ids, labels, check and enabled states.
 - Every other menu item, id, accelerator and the phone menu (which has no Toolbars submenu) — unchanged.
-- Native menu rebuild and tab focus — existing item states re-applied as before, plus the new check mark.
+- Native menu rebuild and tab focus — existing item states re-applied as before, plus the new check mark: `apps/app/src/implementations/menu.ts` subscribes to the new key and sets it in `updateToolbarMenu`, next to the two toolbar items that function already sets.
 
-**`app/components/settings/categories/Editor/Workarea.tsx`** — one more switch after the toolbar switches; the existing switches and their order above it stay.
+**`app/components/settings/categories/Editor/Workarea.tsx`** — one more switch (`#layer-color-bar-switch`) after the toolbar switches; the existing switches and their order above it stay. It is the fourth switch of the page, so `Editor/index.spec.tsx` addresses the later switches one index higher and its four snapshots gain the switch; nothing else in them changes.
 
-**`interfaces/ILang.ts`, `app/lang/en.ts`, `app/lang/zh-tw.ts`** — one new block, `layer_color_bar`; no existing key changes. The other 21 languages fall back to English for this block until translated.
+**`interfaces/ILang.ts`, `app/lang/en.ts`, `app/lang/zh-tw.ts`** — one new block, `layer_color_bar`; no existing key changes. The block is optional in `ILang` and read through `getLayerColorBarLabels` (`app/lang/layerColorBarLabels.ts`, new), which falls back to English, so the other 21 language files compile and run unchanged until they are translated.
+
+**Existing specs and snapshots** — edited alongside the files they test: `SvgEditor/SvgEditor.spec.tsx` (the bar is mocked; its two snapshots gain the mocked bar), `settings/categories/Editor/index.spec.tsx` (above), `RightPanel/LayerPanel/LayerList.spec.tsx`, `app/widgets/ColorPicker.spec.tsx`, `app/actions/beambox/menuActions.spec.ts`, `TopBar/Menu.spec.tsx`, `apps/app/src/node/menu-manager.spec.ts`. Existing assertions are kept, and extended only where they pin a list the new item joins (the native Toolbars submenu, the `getPreference` order and the switch indexes of the settings page).
 
 **`apps/web/cypress/e2e/`** — five specs assert the colour of the second or third layer added with "+" and are updated to the new sequence: `top-bar/view.spec.ts:50,56`, `right-panel/layer-panel-basic.spec.ts:39`, `right-panel/move-element.spec.ts:51,80`, `right-panel/layer-panel-operations.spec.ts:122`, `right-panel/layer-panel-advanced.spec.ts:36,54`. The assertions on `#333333` (Layer 1) and on colours that come from an imported file (`canvas/upload-with-machine.spec.ts`, `right-panel/svg-pdf-ai.spec.ts`, `right-panel/svg-laser-layering.spec.ts`) must pass unchanged.
 
@@ -237,26 +239,27 @@ The bar is the last row of the canvas column: a flex child of `#svg_editor` unde
 - It belongs to the canvas, like xTool's, rather than to the window. The right panel, which holds the layer list and the parameters, keeps its height; LightBurn's full-width palette would cost it 32 px where space is shortest.
 - It follows the editor for free: hidden with it in Path Preview, absent on phones, and it stays under the canvas when the user floats or re-docks the side panels.
 - The overlays keep their distance. The bar's stylesheet sets `--layer-color-bar-height: 32px` on the page while the bar is mounted; the pills (`SvgEditor.module.scss`), the resolution label (`DpiInfo.module.scss`) and the drawer container (`ToolBarDrawerContainer.module.scss`) add that variable to their bottom offset, with `0px` as the fallback. The canvas scrollbar lives inside `#workarea-container` and needs nothing.
-- Background `#f8f8f8` (the panel background) with a 1 px `$panelBorderColor` line on top, 8 px padding left and right.
+- Background `#f8f8f8` (the panel background) with a 1 px `$panelBorderColor` line on top, drawn as an inset shadow so the row stays 32 px, and 8 px padding left and right.
 
-Width budget: the canvas column is the window minus the 50 px tool column, the 260 px right panel and the 1 px dock border. Twenty swatches need 20 × 28 + 16 = 576 px; the divider before extra colours takes 9 px.
+Width budget: the canvas column is the window minus the 50 px tool column and the 260 px right panel (measured on the web build, 2026-12-11). Twenty swatches need 20 × 28 + 16 = 576 px, so all of them are on the bar from a window width of 886 px; the divider before extra colours takes 9 px.
 
 | Window | Canvas column | Cells that fit | Result |
 | --- | --- | --- | --- |
-| 1440 | about 1129 px | 39 | all twenty, and up to 19 extra colours |
-| 1280 | about 969 px | 34 | all twenty, and up to 13 extra colours |
-| 1024 | about 713 px | 24 | all twenty, and up to 4 extra colours |
-| 768 (tablet) | about 457 px | 15 | 14 swatches and the More button |
+| 1440 | 1130 px | 39 | all twenty, and up to 19 extra colours |
+| 1280 | 970 px | 34 | all twenty, and up to 13 extra colours |
+| 1024 | 714 px | 24 | all twenty, and up to 4 extra colours |
+| 800 | 490 px | 16 | 15 swatches and the More button |
+| 768 (tablet) | 458 px | 15 | 14 swatches and the More button |
 
 ### Swatch
 
 - Cell 28 × 28 px: the button and the hit target (WCAG 2.5.8 asks for 24 px). Swatch 20 × 20 px, 4 px radius, centred; the 8 px between swatches belongs to the cells, so there are no dead gaps.
-- **In use:** a 6 px dot in the centre of the swatch, white on the palette (every palette colour is at least 3:1 against white) and `#1e1e1e` on an extra colour too light for white.
+- **In use:** a 6 px dot in the centre of the swatch, white on the palette (every palette colour is at least 3:1 against white) and `#1e1e1e` on an extra colour too light for white (below 3:1); such a swatch also gets a hairline edge, so a near-white layer colour still has an outline on the bar.
 - **Current layer:** a 2 px `#1e1e1e` ring, 2 px away from the swatch — 28 px outside, exactly the cell. It is drawn with `box-shadow`, so nothing moves.
 - **Keyboard focus:** a 2 px `#0074bf` outline around the cell, the colour the standard toolbar uses; it sits outside the current ring, so both read at once.
 - **Hover:** the swatch gets the ring at 25 % strength. **Disabled:** the whole bar at 40 % opacity.
 - A divider (1 × 16 px, `$panelBorderColor`) separates the palette from the document's extra colours.
-- The More button is a 28 × 28 px cell with a three-dot glyph and, when it hides a colour in use, a 6 px dot.
+- The More button is a 28 × 28 px cell with a three-dot glyph and, when it hides a colour in use, a 6 px dot in its corner. It follows the last swatch on the bar instead of sitting at the far right, so the row reads as one group.
 
 Colour is never the only cue: the name is in the tooltip and in the accessible name, and the order is fixed.
 
@@ -272,7 +275,9 @@ Target for a colour: the layers with that colour → prefer unlocked and visible
 | **Nothing selected** | Make it current (`layerManager.setSelectedLayers`); no history entry. | Make it current, as the Layers panel does. | Create the layer as "+" does (`createLayer`, entry `Create Layer`) and make it current. |
 
 - The printing-to-laser confirmation of `moveToOtherLayer` is kept; for a new layer the same dialog is shown with the future name before anything is created.
-- The click runs inside `keepFocusDuring` (`app/stores/selectedElementStore.ts:136`), which stops the selection change from blurring the swatch, and re-selects the moved elements with `selectionManager.multiSelect`, as `moveSelectedToLayer` does.
+- The move runs inside `keepFocusDuring` (`app/stores/selectedElementStore.ts:136`), which stops the selection change from blurring the swatch, and the new-layer path re-selects the moved elements with `selectionManager.multiSelect`, as `moveSelectedToLayer` does. After a pointer click the swatch then gives focus up itself, so the canvas shortcuts work at once; after Enter or Space it keeps it (`event.detail` tells the two apart).
+- The target is resolved again from `layerManager` at the moment of the click, so a lock or visibility change that has not reached the marks yet cannot send objects to a locked or hidden layer.
+- The warning of the blocked case is a message with a fixed key (`layer-color-bar-layer-unavailable`) and `role="alert"`: repeated clicks update one message, and screen readers announce it.
 - The batch is not called `Create Layer`, so it always counts as a change of the document (`undoManager.ts:128`).
 - Layer state is written only through `layerManager` and the existing helpers.
 
@@ -280,17 +285,17 @@ Target for a colour: the layers with that colour → prefer unlocked and visible
 
 The bar derives its state from `useLayerStore` (`layers`, `currentLayerName`) and re-reads the layer attributes when `useHistoryStore`'s `version` changes, which covers recolouring, locking, hiding, module changes, undo and redo.
 
-For each palette colour and each extra colour: the names of the laser layers that have it (bottom to top), whether one of them is the current layer, and the target. The More button receives the cells that do not fit: a `ResizeObserver` on the bar gives the width, and the number of visible cells is `floor((width − 16) / 28)`, less one for the button when something overflows.
+For each palette colour and each extra colour: the names of the laser layers that have it (bottom to top), whether one of them is the current layer, and the target. The More button receives the cells that do not fit: a `ResizeObserver` on the bar gives the width, and the number of visible cells is `floor((width − 16) / 28)`, less one for the button when something overflows (`utils/overflow.ts`, which also counts the divider). The popover lays the hidden swatches out in rows of eight.
 
 ### Keyboard and screen readers
 
-`role="toolbar"`, one roving `tabindex`, Arrow Left/Right with wrap-around, Home and End, as the standard toolbar does it; key events the bar handles do not reach the canvas shortcuts. Swatches are native buttons, so Enter and Space work without extra code. The popover of the More button holds the same buttons with the same arrow-key handling; Escape closes it and focus returns to the button.
+`role="toolbar"`, one roving `tabindex` (the swatch focused last, else the current layer's, else the first), Arrow Left/Right with wrap-around, Home and End, as the standard toolbar does it; key events the bar handles do not reach the canvas shortcuts. Swatches are native buttons, so Enter and Space work without extra code. The popover of the More button holds the same buttons with the same arrow-key handling; Escape closes it and focus returns to the button.
 
 ### On and off
 
 - Preference `layer_color_bar?: boolean` in `GlobalPreference`. The store resolves an unset value to `true`; the key is not added to `DEFAULT_PREFERENCE`, so it is stored only once the user makes a choice and the default can still be changed for everyone who has not.
 - **Default: on.** A bar that is off until found in a submenu will not be found, and the three reference programs all show theirs. The cost is 32 px of canvas height, and hiding it takes one right-click.
-- Controls: View → Toolbars → Layer Color Bar (`LAYER_COLOR_BAR`) in the web menu and the native menu, a switch in Preferences → Editor, and a checked item in the bar's context menu. The store's existing tab sync carries the change to other tabs; `apps/app/src/implementations/menu.ts` updates the native check mark.
+- Controls: View → Toolbars → Layer Color Bar (`LAYER_COLOR_BAR`) in the web menu and the native menu, a switch in Preferences → Editor (staged and applied with the dialog, like its neighbours), and a checked item in the bar's context menu that turns it off. The store's existing tab sync carries the change to other tabs; `apps/app/src/implementations/menu.ts` updates the native check mark.
 
 ### Default layer colours
 
@@ -364,7 +369,7 @@ For comparison, the lowest neighbour distances of LightBurn 00–16 are 9.5 (nor
 - **Palette:** `layerColorPalette` in `app/constants/layerColorPalette.ts`, an ordered `as const` list of `{ key, hex }` with upper-case `#RRGGBB`; `key` is the i18n key of the colour name. `randomLayerColors` is the list of its hex values.
 - **Documents:** no new attribute and no format change. The bar reads `data-color`, `data-module`, `data-fullcolor`, `data-lock` and `display`, and writes only through `createLayer`, `moveElementsToLayer` and `layerManager`. Nothing to add to `sanitize.js`.
 - **History:** one new batch text, `Move Elements to New Layer`, containing a `Create Layer` batch and a `Move Elements to Layer` batch.
-- **i18n:** namespace `layer_color_bar` (title, tooltips, message, More button, twenty colour names).
+- **i18n:** namespace `layer_color_bar`, 27 keys in `en.ts` and `zh-tw.ts`: `title`, `more`, `color_layers` (`%(color)s: %(layers)s`), `color_new_layer` (`%(color)s: new layer`), `current_layer` (`%s (current layer)`, wrapped around the accessible name), `separator` (between layer names: `, ` in English, `、` in Traditional Chinese), `layer_unavailable` (`%s` is the layer name) and `colors.<key>` for the twenty colour names. Layer names in tooltips are the document's own: in Traditional Chinese the first layer is 預設圖層 and added ones are 圖層 N, as in the Layers panel.
 
 ## Performance and packaging
 
@@ -372,17 +377,17 @@ No new dependency. The bar recomputes its state from the layer list on layer-sto
 
 ## Rollout
 
-One branch, four commits: this PRD; the palette with the new-layer sequence and the picker presets; the bar with its preference, menus and strings; the Cypress expectations. No migration: the preference is unset for everyone and resolves to on. The remaining 21 languages are translated before the release PR.
+One branch (`r6/colorbar`), six commits: this PRD; the palette with the new-layer sequence and the picker presets; the bar with its preference and strings; the switch in the View menus and Preferences; the Cypress expectations; this PRD brought up to date with what was built. No migration: the preference is unset for everyone and resolves to on. The remaining 21 languages are translated before the release PR.
 
 ## Open decisions
 
-1. **Default on or off.** Recommended: on for everyone, stored only when the user changes it. Alternative: off for existing profiles and on for new ones, which needs a marker for "existing profile" and hides the feature from the people most likely to want it.
-2. **Does the palette replace the default colours of new layers?** Recommended: yes — otherwise the second layer added with "+" has a colour that is not on the bar, and eight of today's seventeen defaults stay below 3:1 on white. Alternative: keep the Material sequence and add its colours to the bar as extra swatches.
-3. **A click with a selection when only locked or hidden layers have the colour.** Recommended: do nothing and say why. Alternatives: move anyway (the objects become unselectable or invisible at once), or create a second layer of the same colour (two layers that look the same on the bar).
-4. **Colours outside the palette.** Recommended: show them after a divider while a layer uses them, so imported files work with the bar. Alternative: palette only.
-5. **Palette size.** Recommended: twenty. Alternative: all thirty LightBurn families, of which six are pastels that would have to become different colours to reach 3:1 on white.
-6. **Placement.** Recommended: under the canvas, as wide as the canvas. Alternative: the full window width, under the panels too, as in LightBurn.
-7. **Yellow.** Recommended: keep the 3:1 rule and accept an ochre (`#AA8D27`). Alternative: a light yellow, which reads as "yellow" on the bar and nearly disappears as a line on the work area.
+1. ~~**Default on or off.** Recommended: on for everyone, stored only when the user changes it. Alternative: off for existing profiles and on for new ones, which needs a marker for "existing profile" and hides the feature from the people most likely to want it.~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
+2. ~~**Does the palette replace the default colours of new layers?** Recommended: yes — otherwise the second layer added with "+" has a colour that is not on the bar, and eight of today's seventeen defaults stay below 3:1 on white. Alternative: keep the Material sequence and add its colours to the bar as extra swatches.~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
+3. ~~**A click with a selection when only locked or hidden layers have the colour.** Recommended: do nothing and say why. Alternatives: move anyway (the objects become unselectable or invisible at once), or create a second layer of the same colour (two layers that look the same on the bar).~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
+4. ~~**Colours outside the palette.** Recommended: show them after a divider while a layer uses them, so imported files work with the bar. Alternative: palette only.~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
+5. ~~**Palette size.** Recommended: twenty. Alternative: all thirty LightBurn families, of which six are pastels that would have to become different colours to reach 3:1 on white.~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
+6. ~~**Placement.** Recommended: under the canvas, as wide as the canvas. Alternative: the full window width, under the panels too, as in LightBurn.~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
+7. ~~**Yellow.** Recommended: keep the 3:1 rule and accept an ochre (`#AA8D27`). Alternative: a light yellow, which reads as "yellow" on the bar and nearly disappears as a line on the work area.~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
 
 ## Risks & follow-ups
 
@@ -391,7 +396,9 @@ One branch, four commits: this PRD; the palette with the new-layer sequence and 
 - **Tablet touch targets** are 28 px, above the 24 px minimum and below the 44 px that Apple recommends. A taller bar for coarse pointers is a follow-up, to be done together with the standard toolbar's tablet variant.
 - **Layer Color Config.** Import by colour applies saved per-colour parameters by layer name; a layer created from the bar does not. If users expect "red always cuts", the bar can look up the saved config by colour — a follow-up, because the dialog's own colours (`DefaultColorConfigs`) are pure RGB and not this palette.
 - **Tool layers** (a colour that is shown but never sent to the machine) need a layer type of their own.
-- **Transformed multi-selections:** ungrouping a rotated or scaled temporary group can add its own history entry before the move, as it already does for the object panel's layer select. If that shows up as two undo steps, both move paths should fold it into their batch.
+- **Transformed multi-selections:** ungrouping a rotated or scaled temporary group can add its own history entry before the move. Checked in the browser on 2026-12-11 with two rectangles rotated together by 30° and moved to a new layer: one Undo returned both and removed the layer, the next one undid the rotation. Scaled and nested selections were not tried; if one shows two undo steps, both move paths (the bar and the object panel's layer select) should fold the entry into their batch.
+- **Native check mark.** `apps/app/src/implementations/menu.ts` has no spec in the repository; the new subscription is type-checked and follows the two toolbar items next to it, but the check mark in the macOS and Windows menu bar, and its sync between tabs, need one look on a desktop build.
+- **The bar's right-click item only turns it off.** There is no bar to right-click once it is off; the View menu and Preferences bring it back. The standard toolbar's context menu works the same way.
 
 ## Test plan
 
@@ -404,12 +411,24 @@ Unit tests (Jest), mapped to the acceptance criteria:
 | `app/components/beambox/LayerColorBar/utils/barState.spec.ts` | Laser layers only, in-use and current flags, layer names bottom to top, extra colours and their order, target choice with shared colours, locked and hidden layers (AC2.3, AC2.5, AC2.7, AC3.3, AC4.2–AC4.5) |
 | `app/components/beambox/LayerColorBar/utils/applySwatch.spec.ts` | Every cell of the click table: move, no-op without history, blocked message, single batch for create-and-move, selection kept, printing confirmation and Cancel, current layer without history, create without selection (AC2.1–AC2.7, AC3.1–AC3.3) |
 | `app/components/beambox/LayerColorBar/utils/overflow.spec.ts` | Visible cell count per width, the More button's own cell, nothing hidden when everything fits (AC4.6) |
-| `app/components/beambox/LayerColorBar/index.spec.tsx` | Rendering of marks, names and tooltips, `aria-current`, roving focus with arrows, Home and End, Enter and Space, events not propagated, disabled state, More popover, context-menu toggle (AC1.2, AC1.4, AC4.1–AC4.6, AC5.1–AC5.4) |
-| `app/components/beambox/SvgEditor/SvgEditor.spec.tsx` | Bar mounted when the setting is on and the editor qualifies; absent when off, on phones, in inner engraving and without a laser module (AC1.1, AC1.4) |
+| `app/components/beambox/LayerColorBar/index.spec.tsx` | Rendering of marks, names and tooltips, `aria-current`, roving focus with arrows, Home and End, Enter and Space, focus kept after the keyboard and given up after a pointer click, events not propagated, disabled state, More popover (keyboard, Escape, closing after a pointer pick), context-menu item (AC1.2, AC1.4, AC4.1–AC4.6, AC5.1–AC5.4) |
+| `app/components/beambox/LayerColorBar/useLayerColorBarVisible.spec.ts` | Shown when the setting is on or unset; hidden when off, on phones, in an inner-engraving document and with a work area without a laser module (AC1.1, AC1.4) |
+| `app/components/beambox/SvgEditor/SvgEditor.spec.tsx` | The bar is the row after `#workarea-container`; absent when the hook says so and in Path Preview (AC1.1, AC1.4) |
 | `app/stores/globalPreferenceStore.layerColorBar.spec.ts` | Unset resolves to on, a stored value wins, `set` persists and notifies, an inbound tab event updates without writing back (AC1.1, AC1.3) |
-| `app/actions/beambox/menuActions.spec.ts`, `app/components/beambox/TopBar/useMenuData.spec.ts`, `apps/app/src/node/menu-manager.spec.ts`, `app/components/settings/categories/Editor/index.spec.tsx` | The menu action toggles the preference; the web and native menus list the checkbox with its state; the Preferences switch reads and writes it (AC1.2) |
-| `app/widgets/ColorPicker.spec.tsx`, `app/components/beambox/RightPanel/LayerPanel/LayerList.spec.tsx` | The `layer` presets are the palette; laser layers ask for them; printing layers and the default stay as they are (AC6.3) |
+| `app/actions/beambox/menuActions.spec.ts`, `app/components/beambox/TopBar/Menu.spec.tsx`, `apps/app/src/node/menu-manager.spec.ts`, `app/components/settings/categories/Editor/index.spec.tsx` | The menu action toggles the preference (unset counts as on); the web and native menus list the checkbox with its state; the Preferences switch is on until the bar is turned off, and writes the setting (AC1.2) |
+| `app/lang/layerColorBarLabels.spec.ts` | English and Traditional Chinese have the same keys and no empty string; a language without the block gets the English one (AC4.3, AC5.4) |
+| `app/widgets/ColorPicker.spec.tsx`, `app/components/beambox/RightPanel/LayerPanel/LayerList.spec.tsx` | The `layer` presets are the palette in two rows; laser layers ask for them; printing layers and the default stay as they are, in one row (AC6.3) |
 
 Browser checks (headless Chrome on the web build, device scale 2), at 1440, 1280 and 1024 px, in English and Traditional Chinese, with the standard toolbar on and off, with 1, 5 and 20 layers: the layout rules of AC1.5 and AC4.6 by measurement, the click table of sections 2 and 3 by operating the bar and reading the layer list and the undo stack, AC5 with the keyboard, and AC6.3 in the picker.
 
-Not covered here: the native menu on a packaged desktop build (unit-tested only), and the Cypress specs listed under Must not change (updated, not run).
+Results, 2026-12-11:
+
+- **Layout, all 36 combinations:** the bar is 32 px high at the bottom of the canvas column and 1130, 970 and 714 px wide; twenty cells of 28 × 28 px on whole pixels and one centre line; the pills and the resolution label end 20 px above the bar; the page does not scroll; no More button.
+- **Turning it off** (context menu, then the View menu to turn it on again): the canvas area grows by 32 px, the pills and the label move down by 32 px, and the drawing does not move on screen. The stored value survives a reload; a fresh profile shows the bar with nothing stored.
+- **Clicks:** every cell of the click table; one Undo and one Redo for the move, for create-and-move and for a layer created with nothing selected; no history entry in the other cells; a two-layer and a rotated multi-selection; a locked target (message, document unchanged); drawing on the layer chosen with nothing selected.
+- **Reading:** tooltips in both languages, an extra swatch for a custom `#FF6600` layer that goes away with Undo, and marks that follow every step.
+- **Keyboard:** one Tab stop, arrows with wrap-around, End, Enter creating a layer with focus kept, the bar disabled during text editing and enabled again after Escape.
+- **Narrow:** 800 px (fifteen swatches and the button) and 768 px (fourteen and the button); the popover by pointer and by keyboard; no bar at 600 px.
+- **Picker and Preferences:** twenty presets in two rows of ten in the layer colour picker; the switch on the Editor page.
+
+Not covered here: the native menu and tab sync on a desktop build (unit-tested and type-checked only), the printing-layer confirmation in the browser (unit-tested; the default work area has no printing module), and the Cypress specs listed under Must not change (updated, not run).
