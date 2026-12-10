@@ -55,6 +55,7 @@ exports[`should render correctly desktop version 1`] = `
     options:
     [{"label":"Deutsche","value":"de"},{"label":"English","value":"en"},{"label":"Español","value":"es"},{"label":"日本語","value":"ja"},{"label":"简体中文","value":"zh-cn"},{"label":"繁體中文","value":"zh-tw"}]
     <input
+      aria-label="Language"
       class="select-control"
       id="select-lang"
     />
@@ -107,6 +108,7 @@ exports[`should render correctly web version 1`] = `
     options:
     [{"label":"Deutsche","value":"de"},{"label":"English","value":"en"},{"label":"Español","value":"es"},{"label":"日本語","value":"ja"},{"label":"简体中文","value":"zh-cn"},{"label":"繁體中文","value":"zh-tw"}]
     <input
+      aria-label="Language"
       class="select-control"
       id="select-lang"
     />

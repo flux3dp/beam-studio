@@ -6,6 +6,7 @@ import type { OneOf } from '@core/interfaces/utils';
 import SettingFormItem from './SettingFormItem';
 
 type CommonProps = {
+  ariaLabel?: string;
   id: string;
   label: string;
   onChange: (value: any) => void;
@@ -16,10 +17,11 @@ type CommonProps = {
 
 type Props = CommonProps & OneOf<{ defaultValue: boolean | number | string }, { value: string }>;
 
-function SettingSelect({ defaultValue, id, label, onChange, options, tooltip, url, value }: Props) {
+function SettingSelect({ ariaLabel, defaultValue, id, label, onChange, options, tooltip, url, value }: Props) {
   return (
     <SettingFormItem id={`${id}-label`} label={label} tooltip={tooltip} url={url}>
       <Select
+        aria-label={ariaLabel}
         defaultValue={defaultValue}
         id={id}
         onChange={onChange}
