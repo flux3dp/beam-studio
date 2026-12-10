@@ -47,6 +47,9 @@
     }
 
     &.small {
+      // the Welcome tab is a native button: no native border or font
+      border: none;
+      font-family: inherit;
       min-width: 51px;
       max-width: 51px;
       padding: 0;
@@ -93,6 +96,12 @@
     }
 
     .close {
+      // native button reset
+      border: none;
+      background: none;
+      font-family: inherit;
+      line-height: inherit;
+      cursor: pointer;
       padding: 0 12px;
       font-size: 8px;
       color: #525252;
@@ -104,6 +113,10 @@
   }
 
   .add {
+    // native button reset
+    padding: 0;
+    border: none;
+    background: none;
     flex: 0 0;
     display: flex;
     align-items: center;
@@ -122,8 +135,23 @@
   }
 }
 
+// keyboard focus ring drawn inside the control (the strip scrolls and clips an outside ring): white on the dark
+// strip, dark on the light current tab
+.container :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
+.container .tab.focused:focus-visible {
+  outline-color: #333333;
+}
+
 .inverse {
   .tab {
+    &.focused:focus-visible {
+      outline-color: #ffffff;
+    }
+
     &.focused {
       color: #d9d9d9;
       background-color: #484848;

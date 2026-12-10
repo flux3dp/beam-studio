@@ -25,6 +25,7 @@ const InnerEngravingBlock = memo(
     const {
       beambox: { document_panel: tDocument },
       global: tGlobal,
+      inner_engraving_settings: tInnerEngravingSettings,
     } = useI18n();
 
     if (!show) return null;
@@ -39,7 +40,14 @@ const InnerEngravingBlock = memo(
             {renderWarningIcon(tGlobal.mode_conflict)}
             {/* the material settings stand on their own: they are saved by their own dialog, so they
                 stay editable whether or not the mode is being turned on in this session */}
-            <SettingFilled className={styles.icon} onClick={() => showInnerEngravingSettings(workarea)} />
+            <button
+              aria-label={tInnerEngravingSettings.title}
+              className={styles['icon-button']}
+              onClick={() => showInnerEngravingSettings(workarea)}
+              type="button"
+            >
+              <SettingFilled aria-hidden />
+            </button>
           </div>
           <div className={styles.control}>
             <Switch

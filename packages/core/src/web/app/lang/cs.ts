@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Během spuštění náhledu došlo k přerušení. Restartujte prosím své zařízení nebo Beam Studio. Pokud bude tato chyba přetrvávat, přečtěte si prosím <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">tento návod</a>.',
       variable_text_warning: 'Tato úloha obsahuje proměnný text. Systém nejprve vyryje obsah proměnného textu a nebude postupovat podle pořadí vrstev.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Aktuální přístroj: %s (kliknutím přepnete)',
     frame_task: 'Rámování',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: 'Oddálit',
       zoom_with_window: 'Automaticky přizpůsobit na velikost okna',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Přejmenovat kartu',
     select_machine: 'Vybrat přístroj',
     select_machine_tooltip: 'Vyberte přístroj, se kterým chcete pracovat',

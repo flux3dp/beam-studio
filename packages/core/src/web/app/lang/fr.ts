@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Délai d’attente dépassé lors du démarrage du mode aperçu. Veuillez redémarrer votre machine ou Beam Studio. Si cette erreur persiste, veuillez suivre <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">ce guide</a>.',
       variable_text_warning: "Ce travail contient du texte variable. Le système gravera d'abord le texte variable et ne suivra pas l'ordre des calques.",
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Machine actuelle : %s (cliquez pour changer)',
     frame_task: 'Cadrage',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: 'Zoom arrière',
       zoom_with_window: 'Ajuster automatiquement à la taille de la fenêtre',
     },
+    new_tab: 'New Tab',
     rename_tab: "Renommer l'onglet",
     select_machine: 'Sélectionner une machine',
     select_machine_tooltip: 'Choisissez la machine à utiliser',

@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Tidsavbrudd ved oppstart av forhåndsvisning. Start maskinen eller Beam Studio på nytt. Hvis feilen vedvarer, følg denne veiledningen',
       variable_text_warning: 'Denne jobben inneholder variabel tekst. Systemet vil prioritere gravering av variabel tekstinnhold og ikke følge lagrekkefølgen.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Gjeldende maskin: %s (klikk for å bytte)',
     frame_task: 'Innramming',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: 'Zoom ut',
       zoom_with_window: 'Auto tilpass til vindu',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Gi nytt navn til fane',
     select_machine: 'Velg en maskin',
     select_machine_tooltip: 'Velg maskinen du vil arbeide med',

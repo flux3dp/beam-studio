@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Upłynął limit czasu podczas uruchamiania trybu podglądu. Uruchom ponownie komputer i Beam Studio. Jeśli błąd będzie się powtarzał, postępuj zgodnie z <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">tym przewodnikiem</a>.',
       variable_text_warning: 'To zadanie zawiera zmienny tekst. System najpierw wygraweruje zawartość zmiennego tekstu i nie będzie postępować zgodnie z kolejnością warstw.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Bieżąca maszyna: %s (kliknij, aby zmienić)',
     frame_task: 'Kadrowanie',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: 'Zmniejsz',
       zoom_with_window: 'Automatyczne dopasowywuj obszar roboczy do okna',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Zmień nazwę karty',
     select_machine: 'Wybierz maszynę',
     select_machine_tooltip: 'Wybierz maszynę, z którą chcesz pracować',

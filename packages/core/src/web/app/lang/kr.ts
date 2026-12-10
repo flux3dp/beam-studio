@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 미리보기 모드로 시작할 때 시간초과가 발생합니다. 기계 또는 빔스튜디오를 다시 시작해 주세요. 이 에러가 지속된다면 다음 가이드를 따라주세요. <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">this guide</a>',
       variable_text_warning: '이 작업에는 가변 텍스트가 포함되어 있습니다. 시스템은 가변 텍스트 내용을 우선적으로 각인하며, 레이어 순서를 따르지 않습니다.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: '현재 기계: %s (클릭하여 전환)',
     frame_task: '프레이밍',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: '축소',
       zoom_with_window: '자동 창 크기 맞춤',
     },
+    new_tab: 'New Tab',
     rename_tab: '탭 이름 변경',
     select_machine: '기계를 선택하세요',
     select_machine_tooltip: '사용할 기계를 선택하세요',

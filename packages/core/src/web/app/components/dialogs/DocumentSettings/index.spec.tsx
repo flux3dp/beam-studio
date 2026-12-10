@@ -191,6 +191,13 @@ jest.mock('@core/app/actions/canvas/innerEngravingMode', () => ({
 
 const mockWorkareaBoundary = { maxX: 3000, maxY: 2100, minX: 0, minY: 0 };
 
+const mockShowModuleSettings4C = jest.fn();
+
+jest.mock('./utils', () => ({
+  ...jest.requireActual('./utils'),
+  showModuleSettings4C: (...args) => mockShowModuleSettings4C(...args),
+}));
+
 jest.mock('@core/app/svgedit/workarea', () => ({
   ...jest.requireActual('@core/app/svgedit/workarea'),
   __esModule: true,
@@ -620,6 +627,15 @@ describe('test DocumentSettings', () => {
       LayerModule.PRINTER_4C,
       LayerModule.LASER_UNIVERSAL,
     );
+  });
+
+  it('makes the 4C printing module gear a named button', () => {
+    const { baseElement, getByRole } = render(<DocumentSettings unmount={mockUnmount} />);
+
+    act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"]'));
+    fireEvent.click(getByRole('button', { name: 'Module (Printing)' }));
+    expect(mockShowModuleSettings4C).toHaveBeenCalledTimes(1);
   });
 
   test('set pass through master', async () => {

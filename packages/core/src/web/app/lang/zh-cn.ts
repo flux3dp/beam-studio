@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 启动相机预览时超时，请重新开启您的机器或是 Beam Studio ，如果此错误持续发生，请参考<a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">此指南</a>。',
       variable_text_warning: '此工作包含可变文字，系统将优先雕刻可变文字内容，不会依照图层顺序进行。',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: '当前机器：%s（点击可切换）',
     frame_task: '外框预览',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: '缩小',
       zoom_with_window: '自动适应窗口大小',
     },
+    new_tab: 'New Tab',
     rename_tab: '重命名标签页',
     select_machine: '选择机器',
     select_machine_tooltip: '选择要使用的机器',

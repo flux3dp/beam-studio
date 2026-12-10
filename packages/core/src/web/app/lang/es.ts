@@ -3355,6 +3355,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Se ha producido un tiempo de espera al iniciar el modo de vista previa. Reinicie su máquina o Beam Studio. Si el error persiste, siga <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">esta guía</a>.',
       variable_text_warning: 'Este trabajo contiene texto variable. El sistema dará prioridad al grabado del contenido de texto variable y no seguirá el orden de las capas.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Máquina actual: %s (haga clic para cambiar)',
     frame_task: 'Bastidor móvil',
     hint: {
@@ -3559,6 +3560,7 @@ const lang: ILang = {
       zoom_out: 'Alejar',
       zoom_with_window: 'Ajuste automático al tamaño de la ventana',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Renombrar pestaña',
     select_machine: 'Seleccionar una máquina',
     select_machine_tooltip: 'Elija la máquina con la que trabajar',

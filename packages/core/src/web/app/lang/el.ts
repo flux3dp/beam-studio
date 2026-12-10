@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Χρονικό όριο κατά την εκκίνηση της προεπισκόπησης. Κάντε επανεκκίνηση του μηχανήματος ή του Beam Studio. Αν το σφάλμα επιμένει, ακολουθήστε <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">αυτόν τον οδηγό</a>.',
       variable_text_warning: 'Αυτή η εργασία περιέχει μεταβλητό κείμενο. Το σύστημα θα δώσει προτεραιότητα στη χάραξη του μεταβλητού κειμένου και δεν θα ακολουθήσει τη σειρά των επιπέδων.',
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Τρέχουσα μηχανή: %s (κάντε κλικ για αλλαγή)',
     frame_task: 'Καδράρισμα',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: 'Σμίκρυνση',
       zoom_with_window: 'Αυτόματη προσαρμογή στο μέγεθος παραθύρου',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Μετονομασία καρτέλας',
     select_machine: 'Επιλέξτε μηχανή',
     select_machine_tooltip: 'Επιλέξτε τη μηχανή με την οποία θα εργαστείτε',

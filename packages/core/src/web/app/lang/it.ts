@@ -3356,6 +3356,7 @@ const lang: ILang = {
       start_preview_timeout: '#803 Timeout durante l\'avvio della modalità anteprima. Riavviare la macchina o Beam Studio. Se l\'errore persiste, seguire <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001791895">questa guida</a>.',
       variable_text_warning: "Questo lavoro contiene testo variabile. Il sistema inciderà prima il testo variabile e non seguirà l'ordine dei livelli.",
     },
+    close_tab: 'Close Tab',
     current_machine_tooltip: 'Macchina attuale: %s (clicca per cambiare)',
     frame_task: 'Inquadratura',
     hint: {
@@ -3560,6 +3561,7 @@ const lang: ILang = {
       zoom_out: 'Rimpicciolisci',
       zoom_with_window: 'Adatta automaticamente alla finestra',
     },
+    new_tab: 'New Tab',
     rename_tab: 'Rinomina scheda',
     select_machine: 'Seleziona una macchina',
     select_machine_tooltip: 'Scegli la macchina con cui lavorare',

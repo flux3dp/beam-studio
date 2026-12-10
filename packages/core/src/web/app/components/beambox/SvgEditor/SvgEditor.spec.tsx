@@ -61,6 +61,12 @@ describe('test svg-editor', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('text editing input is out of the Tab order', () => {
+    const { container } = render(<SvgEditor />);
+
+    expect(container.querySelector('#text')).toHaveAttribute('tabindex', '-1');
+  });
+
   test('should handle file correctly', () => {
     const mockFile: FileData = { filePath: 'mock-path', type: 'recent' };
 

@@ -3249,6 +3249,7 @@ export interface ILang {
       start_preview_timeout: string;
       variable_text_warning: string;
     };
+    close_tab: string;
     current_machine_tooltip: string;
     frame_task: string;
     hint: {
@@ -3453,6 +3454,7 @@ export interface ILang {
       zoom_out: string;
       zoom_with_window: string;
     };
+    new_tab: string;
     rename_tab: string;
     select_machine: string;
     select_machine_tooltip: string;

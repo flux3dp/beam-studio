@@ -151,6 +151,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
     beambox: { document_panel: tDocument },
     device: tDevice,
     global: tGlobal,
+    layer_module: tModule,
     pass_through: tPassThrough,
     resolution: tResolution,
   } = useI18n();
@@ -1050,7 +1051,15 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                   <div className={styles.row}>
                     <div className={styles.title}>
                       <label htmlFor="print_4c_module">{getModulesTranslations()[LayerModule.PRINTER]}</label>
-                      <SettingFilled className={styles.icon} onClick={showModuleSettings4C} />
+                      <button
+                        // named after the dialog it opens (ModuleSettings4C)
+                        aria-label={sprintf('%s (%s)', tDevice.submodule_type, tModule.printing)}
+                        className={styles['icon-button']}
+                        onClick={showModuleSettings4C}
+                        type="button"
+                      >
+                        <SettingFilled aria-hidden />
+                      </button>
                     </div>
                     <div className={styles.control}>
                       <Switch checked={enable4C} id="print_4c_module" onChange={setEnable4C} />
