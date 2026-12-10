@@ -34,7 +34,7 @@ exports[`test RepeatBlock should render correctly 1`] = `
     </p>
     <p>
       unit: 
-      times
+      ×
     </p>
   </div>
 </div>

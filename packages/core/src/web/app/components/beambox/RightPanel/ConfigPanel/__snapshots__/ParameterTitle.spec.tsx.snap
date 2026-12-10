@@ -7,8 +7,9 @@ exports[`test ParameterTitle should render correctly 1`] = `
   >
     <div
       class="title"
+      id="laser-config-dropdown-title"
     >
-      Parameters
+      Preset
     </div>
     <div>
       <div>

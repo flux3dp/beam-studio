@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useId, useMemo } from 'react';
 
 import UnitInput from '@core/app/widgets/UnitInput';
 import type ConfigOption from '@core/interfaces/ConfigOption';
@@ -8,6 +8,8 @@ import styles from './ConfigValueDisplay.module.scss';
 import Input from './Input';
 
 type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & {
+  /** id(s) of the elements that describe the input, e.g. a warning under it */
+  ariaDescribedBy?: string;
   /** Accessible name for the number input, normally the block's visible title */
   ariaLabel?: string;
   decimal?: number;
@@ -22,6 +24,7 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
 };
 
 const ConfigValueDisplay = ({
+  ariaDescribedBy,
   ariaLabel,
   decimal = 0,
   hasMultiValue = false,
@@ -36,6 +39,7 @@ const ConfigValueDisplay = ({
   unit,
   value,
 }: Props): React.JSX.Element => {
+  const unitId = useId();
   const selectedOption = useMemo(() => options?.find((opt) => opt.value === value), [options, value]);
 
   const handleChange = useCallback(
@@ -54,6 +58,7 @@ const ConfigValueDisplay = ({
   if (type === 'panel-item') {
     return (
       <UnitInput
+        aria-describedby={[unit ? unitId : undefined, ariaDescribedBy].filter(Boolean).join(' ') || undefined}
         aria-label={ariaLabel}
         className={styles.input}
         containerClassName={styles['panel-item']}
@@ -64,7 +69,7 @@ const ConfigValueDisplay = ({
         onChange={handleChange}
         precision={decimal}
         step={step}
-        suffix={unit}
+        suffix={unit && <span id={unitId}>{unit}</span>}
         theme={{ token: { borderRadius: 100 } }}
         type="number"
         value={value}
@@ -74,6 +79,7 @@ const ConfigValueDisplay = ({
 
   return (
     <Input
+      ariaDescribedBy={ariaDescribedBy}
       ariaLabel={ariaLabel}
       disabled={Boolean(options)}
       hasMultiValue={hasMultiValue}

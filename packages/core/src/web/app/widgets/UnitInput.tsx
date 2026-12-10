@@ -22,6 +22,8 @@ export interface UnitInputProps extends InputNumberProps<number> {
   underline?: boolean;
   unit?: string;
   unitClassName?: string;
+  /** id of the unit span, so the input can reference it with aria-describedby */
+  unitId?: string;
 }
 
 // what Number.parseFloat reads in full; with allowExpression, anything else goes to evaluateExpression
@@ -50,6 +52,7 @@ const UnitInput = ({
   underline,
   unit,
   unitClassName,
+  unitId,
   ...props
 }: UnitInputProps & { ref?: React.Ref<HTMLInputElement | null> }): React.JSX.Element => {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -158,7 +161,11 @@ const UnitInput = ({
           onStep={handleStep}
           parser={parser}
         />
-        {unit && <span className={classNames(styles.unit, unitClassName)}>{unit}</span>}
+        {unit && (
+          <span className={classNames(styles.unit, unitClassName)} id={unitId}>
+            {unit}
+          </span>
+        )}
       </ConfigProvider>
     </div>
   );

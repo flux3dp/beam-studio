@@ -239,7 +239,7 @@ exports[`PrintingInputs should render correctly for 4c printer module 1`] = `
           UnitInput: 
           <p>
             addonAfter: 
-            times
+            ×
           </p>
           <p>
             precision: 
@@ -517,7 +517,7 @@ exports[`PrintingInputs should render correctly in advanced mode 1`] = `
           UnitInput: 
           <p>
             addonAfter: 
-            times
+            ×
           </p>
           <p>
             precision: 
@@ -545,7 +545,7 @@ exports[`PrintingInputs should render correctly in advanced mode 1`] = `
           UnitInput: 
           <p>
             addonAfter: 
-            times
+            ×
           </p>
           <p>
             precision: 
@@ -990,7 +990,7 @@ exports[`PrintingInputs should render correctly in simple mode 1`] = `
           UnitInput: 
           <p>
             addonAfter: 
-            times
+            ×
           </p>
           <p>
             precision: 

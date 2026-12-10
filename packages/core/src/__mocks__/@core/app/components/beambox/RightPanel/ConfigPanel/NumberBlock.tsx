@@ -19,6 +19,7 @@ interface Props {
   tooltip?: string;
   type?: 'default' | 'modal' | 'panel-item';
   unit?: string;
+  warning?: string;
 }
 
 const MockNumberBlock = ({
@@ -38,6 +39,7 @@ const MockNumberBlock = ({
   tooltip,
   type,
   unit,
+  warning,
 }: Props) => {
   return (
     <div>
@@ -58,6 +60,7 @@ const MockNumberBlock = ({
       {tooltip && <p>tooltip: {tooltip}</p>}
       {type && <p>type: {type}</p>}
       {unit && <p>unit: {unit}</p>}
+      {warning && <p>warning: {warning}</p>}
     </div>
   );
 };

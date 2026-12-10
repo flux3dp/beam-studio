@@ -1,12 +1,28 @@
+// number and unit side by side: the field is at least 80px and grows only when the unit needs more
+// room, so the number always keeps at least 56px
 .input {
-  width: 80px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 80px;
+  width: auto;
+  padding: 0 4px;
   float: right;
 
+  :global(.ant-input-number) {
+    flex: 1 0 56px;
+    min-width: 56px;
+    width: auto;
+  }
+
   :global(.ant-input-number-input) {
-    padding: 5px 24px 5px 4px;
+    padding: 5px 0;
   }
 
   .unit {
-    font-size: 10px;
+    position: static;
+    flex: none;
+    font-size: 12px;
+    white-space: nowrap;
   }
 }

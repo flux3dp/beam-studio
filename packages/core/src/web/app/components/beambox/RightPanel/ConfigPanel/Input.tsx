@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 import type { ThemeConfig } from 'antd';
 
@@ -8,6 +8,8 @@ import UnitInput from '@core/app/widgets/UnitInput';
 import styles from './Input.module.scss';
 
 interface Props {
+  /** id(s) of the elements that describe the input, e.g. a warning under it */
+  ariaDescribedBy?: string;
   ariaLabel?: string;
   disabled?: boolean;
   hasMultiValue?: boolean;
@@ -25,6 +27,7 @@ interface Props {
 
 // TODO: replace unit input in config panel with this
 export const Input = ({
+  ariaDescribedBy,
   ariaLabel,
   disabled,
   hasMultiValue,
@@ -39,10 +42,16 @@ export const Input = ({
   unit,
   value,
 }: Props) => {
+  const unitId = useId();
+
   if (isInch === undefined) isInch = unit?.includes('in');
+
+  // the unit is announced as a description of the number, after any warning under the field
+  const describedBy = [unit ? unitId : undefined, ariaDescribedBy].filter(Boolean).join(' ') || undefined;
 
   return (
     <UnitInput
+      aria-describedby={describedBy}
       aria-label={ariaLabel}
       containerClassName={styles.input}
       controls={false}
@@ -61,6 +70,7 @@ export const Input = ({
       underline
       unit={unit}
       unitClassName={styles.unit}
+      unitId={unitId}
       value={value}
     />
   );

@@ -15,16 +15,30 @@
   width: 80px;
   float: right;
 
+  // with a unit suffix: at least 80px, grows only when the unit needs more room so the number keeps
+  // at least 56px
+  &:global(.ant-input-number-affix-wrapper) {
+    min-width: 80px;
+    width: auto;
+  }
+
+  > :global(div.ant-input-number) {
+    flex: 1 0 56px;
+    min-width: 56px;
+    width: auto;
+  }
+
   :global(.ant-input-number-input) {
-    padding: 5px 24px 5px 4px;
+    padding: 5px 0 5px 4px;
   }
 
   :global(.ant-input-number-suffix) {
-    font-size: 9px;
+    font-size: 12px;
+    white-space: nowrap;
     color: variables.$tertiary-gray;
   }
 
   .unit {
-    font-size: 9px;
+    font-size: 12px;
   }
 }

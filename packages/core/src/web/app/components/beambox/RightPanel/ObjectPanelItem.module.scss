@@ -71,6 +71,21 @@ div.divider {
       }
     }
   }
+  // a note under the step buttons, same look as the config panel's warning row
+  .note {
+    display: flex;
+    gap: 8px;
+    max-width: 140px;
+    margin-top: 10px;
+    font-size: 12px;
+
+    .note-icon {
+      flex: none;
+      font-size: 16px;
+      color: #333333;
+    }
+  }
+
   .step-buttons {
     display: flex;
     justify-content: space-evenly;

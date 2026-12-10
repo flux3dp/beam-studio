@@ -415,7 +415,7 @@ exports[`PromarkInputs should render correctly 1`] = `
           UnitInput: 
           <p>
             addonAfter: 
-            times
+            ×
           </p>
           <p>
             precision: 

@@ -1,6 +1,7 @@
 import React, { memo, useMemo } from 'react';
 
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import useI18n from '@core/helpers/useI18n';
 
@@ -13,6 +14,8 @@ const RepeatBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel
   const max = useMemo(() => {
     return getWorkarea(workarea).maxRepeat || 100;
   }, [workarea]);
+  const repeat = useConfigPanelStore((state) => state.repeat);
+  const isZeroPass = !repeat.hasMultiValue && repeat.value === 0;
 
   return (
     <NumberBlock
@@ -24,6 +27,7 @@ const RepeatBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel
       title={t.repeat}
       type={type}
       unit={t.times}
+      warning={isZeroPass ? t.zero_pass_hint : undefined}
     />
   );
 };

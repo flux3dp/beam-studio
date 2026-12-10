@@ -714,6 +714,8 @@ export interface ILang {
         halftone: string;
         halftone_link: string;
         height: string;
+        high_power_module_warning: string;
+        high_power_warning: string;
         high_quality: string;
         high_quality_desc: string;
         ink_saturation: string;
@@ -759,6 +761,7 @@ export interface ILang {
           wobble_step: string;
         };
         preset_setting: string;
+        preset_setting_title: string;
         presets: string;
         print_multipass: string;
         promark_speed_desc: string;
@@ -807,6 +810,7 @@ export interface ILang {
         wobble_diameter: string;
         wobble_step: string;
         z_step: string;
+        zero_pass_hint: string;
       };
       layer_panel: {
         current_layer: string;

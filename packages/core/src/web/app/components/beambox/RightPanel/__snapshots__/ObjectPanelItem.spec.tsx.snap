@@ -429,6 +429,9 @@ exports[`should render correctly number item when unit is mm 2`] = `
             </span>
           </button>
         </div>
+        <div
+          aria-live="polite"
+        />
       </div>
     </div>
   </div>
