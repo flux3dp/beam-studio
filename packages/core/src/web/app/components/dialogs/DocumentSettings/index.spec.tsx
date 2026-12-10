@@ -287,6 +287,42 @@ describe('test DocumentSettings', () => {
     expect(mockUnmount).toHaveBeenCalledTimes(1);
   });
 
+  describe('translated scale label', () => {
+    const tDocument = i18n.lang.beambox.document_panel;
+    const originalScale = tDocument.scale;
+
+    beforeEach(() => {
+      tDocument.scale = '倍率';
+    });
+
+    afterEach(() => {
+      tDocument.scale = originalScale;
+    });
+
+    it('should translate the rotary scale label', () => {
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect'));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Ador"]'));
+      fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
+      expect(getByText('倍率: 1')).toBeInTheDocument();
+      expect(baseElement.textContent).not.toContain('Scale:');
+    });
+
+    it('should translate the auto feeder scale label', () => {
+      mockGetState.mockReturnValue({ ...mockDocumentState, workarea: 'ado1' });
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo"]'));
+      fireEvent.click(baseElement.querySelector('button#openBottomMaster'));
+      fireEvent.click(baseElement.querySelector('button#passthroughMaster'));
+      expect(getByText('Y: 320 mm, 倍率: 1')).toBeInTheDocument();
+      expect(baseElement.textContent).not.toContain('Scale:');
+    });
+  });
+
   it('should render correctly for promark', async () => {
     const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 
