@@ -44,10 +44,14 @@
 }
 
 .first-use {
-  max-width: 280px;
+  max-width: 300px;
   font-size: 12px;
   color: variables.$secondary-gray;
   line-height: 1.4;
+  // two lines beside the machine picker: Chinese, Japanese and Korean break at punctuation or spaces,
+  // not in the middle of a quoted button name
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .legend {
