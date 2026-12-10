@@ -810,6 +810,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
         scrollableContent
         title={tDocument.document_settings}
         width={440}
+        wrapClassName={styles.modal}
       >
         <div className={styles.container}>
           <div className={styles.block}>

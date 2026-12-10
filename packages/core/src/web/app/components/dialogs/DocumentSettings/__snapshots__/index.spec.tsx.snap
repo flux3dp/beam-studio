@@ -11,7 +11,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
         class="ant-modal-mask"
       />
       <div
-        class="ant-modal-wrap ant-modal-centered"
+        class="ant-modal-wrap modal ant-modal-centered"
         tabindex="-1"
       >
         <div
@@ -544,7 +544,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
         class="ant-modal-mask"
       />
       <div
-        class="ant-modal-wrap ant-modal-centered"
+        class="ant-modal-wrap modal ant-modal-centered"
         tabindex="-1"
       >
         <div
@@ -1808,7 +1808,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
         class="ant-modal-mask"
       />
       <div
-        class="ant-modal-wrap ant-modal-centered"
+        class="ant-modal-wrap modal ant-modal-centered"
         tabindex="-1"
       >
         <div
@@ -2697,7 +2697,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
         class="ant-modal-mask"
       />
       <div
-        class="ant-modal-wrap ant-modal-centered"
+        class="ant-modal-wrap modal ant-modal-centered"
         tabindex="-1"
       >
         <div
@@ -3672,7 +3672,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
         class="ant-modal-mask"
       />
       <div
-        class="ant-modal-wrap ant-modal-centered"
+        class="ant-modal-wrap modal ant-modal-centered"
         tabindex="-1"
       >
         <div
@@ -4672,7 +4672,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
         class="ant-modal-mask"
       />
       <div
-        class="ant-modal-wrap ant-modal-centered"
+        class="ant-modal-wrap modal ant-modal-centered"
         tabindex="-1"
       >
         <div
