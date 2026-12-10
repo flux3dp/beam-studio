@@ -2564,6 +2564,9 @@ const lang: ILang = {
     objects_detected: '对象检测完成',
     please_enter_dpi: '请输入该文件的 dpi (in mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: '调整',
       adjust_height_tooltip: '单击复选框以启用编辑。',
       already_performed_auto_focus: '您已经执行了自动对焦，要使用现有数值吗？',
@@ -2574,7 +2577,6 @@ const lang: ILang = {
       moving_to_preview_position: '正在移动到预览位置...',
       please_enter_height: '请输入物体的高度，以拍摄精确的相机照片。',
       please_focus_before_preview: '为获得更好的预览质量，请在预览前执行自动对焦。',
-      press_esc_to_stop: '按下 ESC 以停止相机预览。',
       succeeded: '预览成功',
     },
     promark_disconnected: '#850 设备连接中断，请检查设备的连接状态。',

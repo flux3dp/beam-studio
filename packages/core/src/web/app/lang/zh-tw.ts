@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: '物件偵測完成',
     please_enter_dpi: '請輸入該檔案的單位長度（公釐）',
     preview: {
+      stopping_after_photo: '拍完這張後即會停止…',
+      stop_after_photo: '拍完這張後停止',
+      capturing_photo_count: '正在拍攝第 %1$d 張，共 %2$d 張',
       adjust: '調整',
       adjust_height_tooltip: '點選方塊以啟用編輯。',
       already_performed_auto_focus: '您已經執行了自動對焦，要使用現有數值嗎？',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: '正在移動至相機預覽位置…',
       please_enter_height: '請輸入物體的高度，以拍攝精確的相機照片。',
       please_focus_before_preview: '為獲得更好的預覽品質，請在預覽前執行自動對焦。',
-      press_esc_to_stop: '按下 ESC 鍵以停止相機預覽。',
       succeeded: '預覽成功',
     },
     promark_disconnected: '#850 機器連線中斷，請確認機器的連線狀態。',

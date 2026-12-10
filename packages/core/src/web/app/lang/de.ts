@@ -2564,6 +2564,9 @@ const lang: ILang = {
     objects_detected: 'Objekte erkannt',
     please_enter_dpi: 'Bitte geben Sie die Einheit Ihrer Datei ein (in mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Anpassen',
       adjust_height_tooltip: 'Die ausgewählte Beispieldatei wird von der aktuellen Arbeitsfläche nicht unterstützt.',
       already_performed_auto_focus: 'Sie haben bereits den Autofokus durchgeführt. Möchten Sie die vorhandenen Werte verwenden?',
@@ -2574,7 +2577,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Bewege zur Vorschauposition...',
       please_enter_height: 'Bitte geben Sie die Höhe des Objekts ein, um eine präzise Kameraaufnahme zu erfassen.',
       please_focus_before_preview: 'Um eine bessere Vorschauqualität zu erhalten, führen Sie bitte vor der Vorschau den Autofokus durch.',
-      press_esc_to_stop: 'Drücken Sie ESC, um die Kameravorschau zu stoppen.',
       succeeded: 'Erfolgreich vorgeschaut',
     },
     promark_disconnected: '#850 Die Verbindung zum Gerät wurde unterbrochen, bitte überprüfen Sie den Verbindungsstatus des Geräts.',

@@ -2462,6 +2462,9 @@ export interface ILang {
     objects_detected: string;
     please_enter_dpi: string;
     preview: {
+      stopping_after_photo: string;
+      stop_after_photo: string;
+      capturing_photo_count: string;
       adjust: string;
       adjust_height_tooltip: string;
       already_performed_auto_focus: string;
@@ -2472,7 +2475,6 @@ export interface ILang {
       moving_to_preview_position: string;
       please_enter_height: string;
       please_focus_before_preview: string;
-      press_esc_to_stop: string;
       succeeded: string;
     };
     promark_disconnected: string;

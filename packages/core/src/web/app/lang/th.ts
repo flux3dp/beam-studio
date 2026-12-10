@@ -2564,6 +2564,9 @@ const lang: ILang = {
     objects_detected: 'ตรวจจับวัตถุแล้ว',
     please_enter_dpi: 'โปรดป้อนหน่วยของไฟล์ของคุณ (เป็นมิลลิเมตร)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'ปรับ',
       adjust_height_tooltip: 'คลิกที่ช่องทําเครื่องหมายเพื่อเปิดใช้การแก้ไข',
       already_performed_auto_focus: 'คุณได้ทําการโฟกัสอัตโนมัติแล้ว ต้องการใช้ค่าที่มีอยู่หรือไม่?',
@@ -2574,7 +2577,6 @@ const lang: ILang = {
       moving_to_preview_position: 'กำลังย้ายไปยังตำแหน่งแสดงตัวอย่าง...',
       please_enter_height: 'โปรดป้อนความสูงของวัตถุ เพื่อจับภาพกล้องอย่างแม่นยํา',
       please_focus_before_preview: 'เพื่อให้ได้คุณภาพการแสดงตัวอย่างที่ดีขึ้น โปรดทำการโฟกัสอัตโนมัติก่อนแสดงตัวอย่าง',
-      press_esc_to_stop: 'กด ESC เพื่อหยุดการแสดงตัวอย่างกล้อง.',
       succeeded: 'ดูตัวอย่างสำเร็จ',
     },
     promark_disconnected: '#850 การเชื่อมต่ออุปกรณ์ถูกตัด กรุณาตรวจสอบสถานะการเชื่อมต่อของอุปกรณ์',

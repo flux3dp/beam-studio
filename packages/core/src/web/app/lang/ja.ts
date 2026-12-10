@@ -2564,6 +2564,9 @@ const lang: ILang = {
     objects_detected: 'オブジェクトを検出しました',
     please_enter_dpi: 'ファイルの単位を入力してください (in mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: '調整',
       adjust_height_tooltip: '編集を有効にするにはチェックボックスをクリックしてください。',
       already_performed_auto_focus: 'すでにオートフォーカスを行っています。既存の値を使用しますか？',
@@ -2574,7 +2577,6 @@ const lang: ILang = {
       moving_to_preview_position: 'プレビュー位置に移動中...',
       please_enter_height: '正確なカメラショットを撮影するために、物体の高さを入力してください。',
       please_focus_before_preview: 'より良いプレビュー品質を得るために、プレビュー前にオートフォーカスを実行してください。',
-      press_esc_to_stop: 'ESCを押してカメラプレビューを停止します。',
       succeeded: 'プレビューに成功しました',
     },
     promark_disconnected: '#850 デバイスの接続が中断されました。デバイスの接続状態を確認してください。',

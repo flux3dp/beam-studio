@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Objets détectés',
     please_enter_dpi: "Veuillez entrer l'unité de votre fichier (en mm)",
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Ajuster',
       adjust_height_tooltip: "Cliquez sur la case à cocher pour activer l'édition.",
       already_performed_auto_focus: 'Vous avez déjà effectué la mise au point automatique, utiliser les valeurs existantes ?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Déplacement vers la position d’aperçu...',
       please_enter_height: "Veuillez entrer la hauteur de l'objet. Afin de capturer un cliché de caméra précis.",
       please_focus_before_preview: "Pour obtenir une meilleure qualité d'aperçu, veuillez effectuer la mise au point automatique avant l'aperçu.",
-      press_esc_to_stop: 'Appuyez sur ESC pour arrêter l’aperçu de la caméra.',
       succeeded: 'Aperçu réussi',
     },
     promark_disconnected: "#850 Connexion de l'appareil interrompue, veuillez vérifier l'état de connexion de l'appareil.",

@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Đã phát hiện đối tượng',
     please_enter_dpi: 'Vui lòng nhập Đơn vị của tệp tin (tính bằng mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Điều chỉnh',
       adjust_height_tooltip: 'Nhấp vào hộp kiểm để bật chỉnh sửa.',
       already_performed_auto_focus: 'Bạn đã thực hiện lấy nét tự động, có sử dụng giá trị hiện tại không?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Đang di chuyển đến vị trí xem trước...',
       please_enter_height: 'Vui lòng nhập chiều cao của vật thể. Để chụp ảnh camera chính xác.',
       please_focus_before_preview: 'Để có chất lượng xem trước tốt hơn, vui lòng thực hiện lấy nét tự động trước khi xem trước.',
-      press_esc_to_stop: 'Nhấn ESC để dừng xem trước camera.',
       succeeded: 'Xem trước thành công',
     },
     promark_disconnected: '#850 Kết nối thiết bị bị gián đoạn, vui lòng kiểm tra trạng thái kết nối của thiết bị.',

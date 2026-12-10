@@ -420,11 +420,12 @@ class BeamPreviewManager extends BasePreviewManager implements PreviewManager {
     y1: number,
     x2: number,
     y2: number,
-    { overlapRatio = 0.05 }: { overlapRatio?: number } = {},
+    { overlapRatio = 0.05, stoppable = false }: { overlapRatio?: number; stoppable?: boolean } = {},
   ): Promise<boolean> => {
     return this.previewRegionFromPoints(x1, y1, x2, y2, {
       getPoints: () => this.getRegionPreviewPoints(x1, y1, x2, y2, { overlapRatio }),
       overlapRatio,
+      stoppable,
     });
   };
 }

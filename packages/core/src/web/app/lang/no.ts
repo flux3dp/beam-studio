@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Objekter oppdaget',
     please_enter_dpi: 'Angi enheten for filen (i mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Juster',
       adjust_height_tooltip: 'Klikk avkrysningsboksen for å aktivere redigering.',
       already_performed_auto_focus: 'Du har allerede utført autofokus, bruke eksisterende verdier?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Flytter til forhåndsvisningsposisjon...',
       please_enter_height: 'Oppgi høyden på objektet for å ta presis kamerabilde.',
       please_focus_before_preview: 'For å få bedre forhåndsvisningskvalitet, utfør autofokus før forhåndsvisning.',
-      press_esc_to_stop: 'Trykk ESC for å stoppe kameraforhåndsvisningen.',
       succeeded: 'Forhåndsvisning vellykket',
     },
     promark_disconnected: '#850 Enhetens tilkobling er brutt, vennligst sjekk enhetens tilkoblingsstatus.',

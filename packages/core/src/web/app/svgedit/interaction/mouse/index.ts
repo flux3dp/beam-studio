@@ -1018,7 +1018,7 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
       if (startX === realX && startY === realY) {
         PreviewModeController.preview(realX, realY, { callback, last: true });
       } else {
-        PreviewModeController.previewRegion(startX, startY, realX, realY, { callback });
+        PreviewModeController.previewRegion(startX, startY, realX, realY, { callback, stoppable: true });
       }
     }
   };

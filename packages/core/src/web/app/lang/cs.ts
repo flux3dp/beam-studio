@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Objekty detekovány',
     please_enter_dpi: 'Zadejte prosím jednotku svého souboru (v mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Přizpůsobit',
       adjust_height_tooltip: 'Použijte zaškrtávací políčko k povolení úprav.',
       already_performed_auto_focus: 'Již jste použili autofokus. Použít existující hodnoty?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Přesouvání do náhledové pozice...',
       please_enter_height: 'Zadejte prosím výšku objektu, aby kamera zachytila přesný záběr.',
       please_focus_before_preview: 'Pro lepší kvalitu náhledu prosím proveďte automatické zaostření před náhledem.',
-      press_esc_to_stop: 'Stisknutím ESC zastavíte náhled kamery.',
       succeeded: 'Úspěšně zobrazeno',
     },
     promark_disconnected: '#850 Připojení zařízení bylo přerušeno, zkontrolujte stav připojení zařízení.',

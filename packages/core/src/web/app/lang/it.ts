@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Oggetti rilevati',
     please_enter_dpi: 'Inserire la dimensione del file (in mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Regola',
       adjust_height_tooltip: 'Selezionare la casella di controllo per abilitare la modifica.',
       already_performed_auto_focus: 'Hai già eseguito la messa a fuoco automatica, vuoi utilizzare i valori esistenti?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Spostamento nella posizione di anteprima...',
       please_enter_height: "Inserire l'altezza dell'oggetto. Per catturare uno scatto di fotocamera preciso.",
       please_focus_before_preview: "Per ottenere una migliore qualità dell'anteprima, eseguire la messa a fuoco automatica prima dell'anteprima.",
-      press_esc_to_stop: 'Premi ESC per interrompere l’anteprima della fotocamera.',
       succeeded: 'Anteprima riuscita',
     },
     promark_disconnected: '#850 Connessione al dispositivo interrotta, controlla lo stato della connessione del dispositivo.',

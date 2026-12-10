@@ -219,7 +219,7 @@ class Beamo2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
     y1: number,
     x2: number,
     y2: number,
-    opts?: { overlapRatio?: number },
+    opts?: { overlapRatio?: number; stoppable?: boolean },
   ): Promise<boolean> => {
     await this.checkCameraModeAndReHome();
 

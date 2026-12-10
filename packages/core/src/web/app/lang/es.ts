@@ -2564,6 +2564,9 @@ const lang: ILang = {
     objects_detected: 'Objetos detectados',
     please_enter_dpi: 'Introduzca la unidad de medida de su archivo (en mm).',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Ajustar',
       adjust_height_tooltip: 'Pulse la casilla de verificación para habilitar la edición.',
       already_performed_auto_focus: 'Ya ha realizado el enfoque automático, ¿desea utilizar los valores existentes?',
@@ -2574,7 +2577,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Moviendo a la posición de vista previa...',
       please_enter_height: 'Introduzca la altura del objeto para capturar una toma precisa con la cámara.',
       please_focus_before_preview: 'Para obtener una mejor calidad de vista previa, realice el enfoque automático antes de previsualizar.',
-      press_esc_to_stop: 'Presiona ESC para detener la vista previa de la cámara.',
       succeeded: 'Vista previa con éxito',
     },
     promark_disconnected: '#850 Conexión del dispositivo interrumpida, compruebe el estado de la conexión.',

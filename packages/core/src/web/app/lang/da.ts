@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Objekter registreret',
     please_enter_dpi: 'Angiv venligst enheden for din fil (i mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Juster',
       adjust_height_tooltip: 'Aktiver redigering ved at afkrydse.',
       already_performed_auto_focus: 'Du har allerede udført autofokus, vil du bruge eksisterende værdier?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Flytter til forhåndsvisningsposition...',
       please_enter_height: 'Angiv venligst objektets højde. For at optage et præcist kamerabillede.',
       please_focus_before_preview: 'For at få bedre forhåndsvisningskvalitet, udfør venligst automatisk fokusering før forhåndsvisning.',
-      press_esc_to_stop: 'Tryk på ESC for at stoppe kameraforhåndsvisningen.',
       succeeded: 'Forhåndsvisning lykkedes',
     },
     promark_disconnected: '#850 Forbindelsen til enheden blev afbrudt, kontroller enhedens forbindelsesstatus.',

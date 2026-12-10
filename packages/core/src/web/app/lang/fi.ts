@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Kohteet tunnistettu',
     please_enter_dpi: 'Anna tiedoston mittayksikkö (mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Säädä',
       adjust_height_tooltip: 'Valitse valintaruutu muokataksesi.',
       already_performed_auto_focus: 'Olet jo suorittanut automaattitarkennuksen, käytetäänkö olemassa olevia arvoja?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Siirrytään esikatseluasentoon...',
       please_enter_height: 'Anna kohteen korkeus. Jotta kameran kuva olisi tarkka.',
       please_focus_before_preview: 'Saadaksesi paremman esikatselun laadun, suorita automaattitarkennus ennen esikatselua.',
-      press_esc_to_stop: 'Paina ESC lopettaaksesi kameran esikatselun.',
       succeeded: 'Esikatselu onnistui',
     },
     promark_disconnected: '#850 Yhteys laitteeseen katkaistu, tarkista laitteen yhteystila.',

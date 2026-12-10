@@ -118,7 +118,7 @@ const PreviewInteractionPlane = ({ height, width }: { height: number; width: num
     if (from[0] === to[0] && from[1] === to[1]) {
       previewModeController.preview(to[0], to[1], { last: true });
     } else {
-      previewModeController.previewRegion(from[0], from[1], to[0], to[1]);
+      previewModeController.previewRegion(from[0], from[1], to[0], to[1], { stoppable: true });
     }
   };
 

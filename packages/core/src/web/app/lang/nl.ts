@@ -2564,6 +2564,9 @@ const lang: ILang = {
     objects_detected: 'Objecten gedetecteerd',
     please_enter_dpi: 'Voer de eenheid van uw bestand in (in mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Aanpassen',
       adjust_height_tooltip: 'Schakel het selectievakje in om bewerken mogelijk te maken.',
       already_performed_auto_focus: 'U heeft al automatisch scherpgesteld, bestaande waarden gebruiken?',
@@ -2574,7 +2577,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Bezig met verplaatsen naar voorbeeldpositie...',
       please_enter_height: 'Voer de hoogte van het object in om een nauwkeurige camerafoto te maken.',
       please_focus_before_preview: 'Voor een betere voorbeeldkwaliteit, voer automatisch scherpstellen uit voordat u een voorbeeld bekijkt.',
-      press_esc_to_stop: 'Druk op ESC om de cameravoorvertoning te stoppen.',
       succeeded: 'Succesvol voorvertoond',
     },
     promark_disconnected: '#850 Apparaatverbinding onderbroken, controleer de verbindingsstatus van het apparaat.',

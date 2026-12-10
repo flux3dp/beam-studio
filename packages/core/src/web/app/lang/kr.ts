@@ -2564,6 +2564,9 @@ const lang: ILang = {
     objects_detected: '개체 감지 완료',
     please_enter_dpi: '파일의 단위를 입력해주세요 (mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: '조절',
       adjust_height_tooltip: '편집을 활성화하려면 확인란을 클릭하세요.',
       already_performed_auto_focus: '이미 오토포커스를 수행했습니다. 기존 값 사용하시겠습니까?',
@@ -2574,7 +2577,6 @@ const lang: ILang = {
       moving_to_preview_position: '미리보기 위치로 이동 중...',
       please_enter_height: '물체의 높이를 입력하여 정확한 카메라 촬영을 위해.',
       please_focus_before_preview: '더 나은 미리보기 품질을 얻으려면 미리보기 전에 자동 초점을 수행하세요.',
-      press_esc_to_stop: 'ESC를 눌러 카메라 미리보기를 중지하세요.',
       succeeded: '미리보기 성공',
     },
     promark_disconnected: '#850 장치 연결이 중단되었습니다. 장치의 연결 상태를 확인하세요.',

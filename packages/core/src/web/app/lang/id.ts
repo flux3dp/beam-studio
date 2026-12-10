@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Objek terdeteksi',
     please_enter_dpi: 'Harap masukkan Satuan file Anda (dalam mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Sesuaikan',
       adjust_height_tooltip: 'Centang kotak untuk mengaktifkan penyuntingan.',
       already_performed_auto_focus: 'Anda sudah melakukan fokus otomatis, gunakan nilai yang ada?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Memindahkan ke posisi pratinjau...',
       please_enter_height: 'Silakan masukkan tinggi objek agar dapat mengambil gambar kamera yang akurat.',
       please_focus_before_preview: 'Untuk mendapatkan kualitas pratinjau yang lebih baik, silakan lakukan fokus otomatis sebelum pratinjau.',
-      press_esc_to_stop: 'Tekan ESC untuk menghentikan pratinjau kamera.',
       succeeded: 'Berhasil dipratinjau',
     },
     promark_disconnected: '#850 Koneksi perangkat terputus, periksa status koneksi perangkat.',

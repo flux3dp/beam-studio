@@ -2565,6 +2565,9 @@ const lang: ILang = {
     objects_detected: 'Wykryto obiekty',
     please_enter_dpi: 'Wprowadź jednostkę swojego pliku (in mm)',
     preview: {
+      stopping_after_photo: 'Stopping after this photo…',
+      stop_after_photo: 'Stop after this photo',
+      capturing_photo_count: 'Capturing photo %1$d/%2$d',
       adjust: 'Regulować',
       adjust_height_tooltip: 'Kliknij pole wyboru, aby włączyć edycję.',
       already_performed_auto_focus: 'Wykonałeś już autofokus, używasz istniejących wartości?',
@@ -2575,7 +2578,6 @@ const lang: ILang = {
       moving_to_preview_position: 'Przenoszenie do pozycji podglądu...',
       please_enter_height: 'Proszę podać wysokość obiektu. Aby uchwycić precyzyjne ujęcie kamery.',
       please_focus_before_preview: 'Aby uzyskać lepszą jakość podglądu, wykonaj autofokus przed podglądem.',
-      press_esc_to_stop: 'Naciśnij ESC, aby zatrzymać podgląd kamery.',
       succeeded: 'Pomyślnie wyświetlono podgląd',
     },
     promark_disconnected: '#850 Połączenie z urządzeniem zostało przerwane, sprawdź status połączenia.',
