@@ -6,7 +6,7 @@ describe('verify shortcuts', () => {
   it('open the settings modal', () => {
     const cmdKey = Cypress.platform === 'darwin' ? 'command' : 'ctrl';
     cy.get('body').type(`{${cmdKey}+k}`);
-    cy.get('.ant-modal-title').should('have.text', 'Settings');
+    cy.get('.ant-modal-title').should('have.text', 'Preferences');
   });
 
   it('jump to the connection type selection page', () => {

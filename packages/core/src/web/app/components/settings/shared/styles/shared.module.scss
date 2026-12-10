@@ -33,3 +33,25 @@
 .xy-label {
   flex-shrink: 0;
 }
+
+// A note about the rows that follow it, in the style of a row description
+.scope-note {
+  padding-top: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+// Rows that share a caption, e.g. the defaults for new documents
+.setting-group {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f5f5f5;
+
+  > .group-caption + * {
+    padding-top: 8px;
+  }
+}
+
+.group-caption {
+  font-size: 12px;
+  line-height: 1.4;
+}

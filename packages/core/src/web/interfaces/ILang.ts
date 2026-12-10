@@ -2886,6 +2886,7 @@ export interface ILang {
     ai_contour_detection: string;
     ai_contour_detection_tooltip: string;
     anti_aliasing: string;
+    apply_failed: string;
     auto_connect: string;
     auto_full_area_preview: string;
     auto_switch_tab: string;
@@ -2895,6 +2896,8 @@ export interface ILang {
     autosave_number: string;
     autosave_path: string;
     autosave_path_not_correct: string;
+    bitmap_resolution_reduced: string;
+    bitmap_resolution_standard: string;
     blade_precut_position: string;
     blade_precut_switch: string;
     blade_radius: string;
@@ -2902,6 +2905,7 @@ export interface ILang {
     calculation_optimization: string;
     cancel: string;
     caption: string;
+    check_ip_addresses: string;
     check_updates: string;
     close: string;
     confirm_remove_default: string;
@@ -2917,6 +2921,7 @@ export interface ILang {
     default_font_family: string;
     default_font_style: string;
     default_laser_module: string;
+    default_laser_module_description: string;
     default_machine: string;
     default_machine_button: string;
     default_units: string;
@@ -2924,6 +2929,7 @@ export interface ILang {
     diode_one_way_engraving: string;
     diode_two_way_warning: string;
     disabled: string;
+    discard_unapplied_changes: string;
     done: string;
     enable_custom_backlash: string;
     enable_low_speed: string;
@@ -2933,6 +2939,8 @@ export interface ILang {
     engraving_offset_tooltip: string;
     fast_gradient: string;
     font_convert: string;
+    font_convert_default: string;
+    font_convert_legacy: string;
     font_substitute: string;
     grouped_objects: string;
     groups: {
@@ -2978,21 +2986,30 @@ export interface ILang {
       uv_print_export: string;
       vector_speed_constraint: string;
     };
+    help_for: string;
+    help_opens_externally: string;
     high: string;
     image_downsampling: string;
+    image_downsampling_description: string;
     ip: string;
+    ip_machine_identity: string;
+    ip_row_label: string;
     keep_preview_result: string;
     language: string;
     loop_compensation: string;
+    loop_compensation_description: string;
     low: string;
     low_laser_for_preview: string;
     mask: string;
     medium: string;
+    module_new_document_defaults: string;
     module_offset_2w_ir: string;
     module_offset_10w: string;
     module_offset_20w: string;
     module_offset_laser: string;
     module_offset_printer: string;
+    module_offsets_scope_desktop: string;
+    module_offsets_scope_web: string;
     none: string;
     normal: string;
     notification_blocked: string;
@@ -3012,6 +3029,7 @@ export interface ILang {
     share_with_flux: string;
     show_banners: string;
     simplify_clipper_path: string;
+    simplify_clipper_path_description: string;
     single_object: string;
     tabs: {
       device: string;
@@ -3028,6 +3046,7 @@ export interface ILang {
     use_union_boundary_tooltip: string;
     vector_order_optimization: string;
     vector_speed_constraint: string;
+    vector_speed_constraint_description: string;
     wrong_ip_format: string;
   };
   social_media: {

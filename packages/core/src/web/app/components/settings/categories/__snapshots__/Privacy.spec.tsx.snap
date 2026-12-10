@@ -33,5 +33,28 @@ exports[`should render correctly 1`] = `
       id="set-error-report-upload"
     />
   </div>
+  <div
+    class="policy"
+  >
+    <a
+      aria-describedby="privacy-policy-external"
+      class="policy-link"
+      href="https://flux3dp.com/privacy/"
+    >
+      Privacy Policy
+      <span
+        aria-hidden="true"
+        class="policy-icon"
+      >
+        <svgr-url />
+      </span>
+    </a>
+    <span
+      class="visually-hidden"
+      id="privacy-policy-external"
+    >
+      Opens outside Beam Studio
+    </span>
+  </div>
 </div>
 `;

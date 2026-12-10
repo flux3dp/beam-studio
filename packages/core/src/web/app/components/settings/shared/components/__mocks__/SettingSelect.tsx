@@ -1,12 +1,13 @@
 import React from 'react';
 
-function SettingSelect({ id, label, onChange, options, tooltip, url }: any) {
+function SettingSelect({ description, id, label, onChange, options, tooltip, url }: any) {
   return (
     <div>
       mock-select-control id:{id}
       label:{label}
       url:{url}
       {tooltip && `tooltip:${tooltip}`}
+      {description && `description:${description}`}
       options:{JSON.stringify(options)}
       <input
         className="select-control"

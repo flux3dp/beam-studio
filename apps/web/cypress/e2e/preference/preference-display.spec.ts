@@ -66,7 +66,7 @@ describe('update the preference (display)', () => {
     cy.get('#set-guide-axis-x').should('have.attr', 'value', '0');
     cy.get('#set-guide-axis-y').should('have.attr', 'value', '0');
 
-    cy.get('#set-bitmap-quality').closest('.ant-select').find('.ant-select-selection-item').should('have.text', 'Low');
+    cy.get('#set-bitmap-quality').closest('.ant-select').find('.ant-select-selection-item').should('have.text', 'Reduced resolution');
 
     // Switch - anti-aliasing defaults to On (true)
     cy.get('#set-anti-aliasing').should('have.attr', 'aria-checked', 'true');
@@ -80,7 +80,7 @@ describe('update the preference (display)', () => {
     // Switch - font-substitute defaults to On (true)
     cy.get('#font-substitue').should('have.attr', 'aria-checked', 'true');
 
-    cy.get('#font-convert').closest('.ant-select').find('.ant-select-selection-item').should('have.text', '2.0');
+    cy.get('#font-convert').closest('.ant-select').find('.ant-select-selection-item').should('have.text', '2.0 (Default)');
 
     // Engraving category
     cy.goToSettingsCategory('Engraving');

@@ -287,7 +287,7 @@ exports[`settings/Editor initially no warning 1`] = `
     url:
     https://support.flux3dp.com/hc/en-us/articles/9132766761743
     options:
-    [{"label":"1.0","value":"1.0"},{"label":"2.0","value":"2.0"}]
+    [{"label":"1.0 (Legacy)","value":"1.0"},{"label":"2.0 (Default)","value":"2.0"}]
     <input
       class="select-control"
       id="font-convert"
@@ -300,8 +300,9 @@ exports[`settings/Editor initially no warning 1`] = `
     Bitmap Preview Quality
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004494995
+    description:Lower resolution uses less memory to display large images on the canvas.
     options:
-    [{"label":"Low","value":true},{"label":"Normal","value":false}]
+    [{"label":"Reduced resolution","value":true},{"label":"Standard resolution","value":false}]
     <input
       class="select-control"
       id="set-bitmap-quality"
@@ -332,6 +333,7 @@ exports[`settings/Editor initially no warning 1`] = `
     Anchor Point Optimization
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004407276
+    description:Reduces the number of anchor points in generated offset paths.
     checked:
     false
     disabled:
@@ -669,7 +671,7 @@ exports[`settings/Editor initially no warning 2`] = `
     url:
     https://support.flux3dp.com/hc/en-us/articles/9132766761743
     options:
-    [{"label":"1.0","value":"1.0"},{"label":"2.0","value":"2.0"}]
+    [{"label":"1.0 (Legacy)","value":"1.0"},{"label":"2.0 (Default)","value":"2.0"}]
     <input
       class="select-control"
       id="font-convert"
@@ -682,8 +684,9 @@ exports[`settings/Editor initially no warning 2`] = `
     Bitmap Preview Quality
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004494995
+    description:Lower resolution uses less memory to display large images on the canvas.
     options:
-    [{"label":"Low","value":true},{"label":"Normal","value":false}]
+    [{"label":"Reduced resolution","value":true},{"label":"Standard resolution","value":false}]
     <input
       class="select-control"
       id="set-bitmap-quality"
@@ -714,6 +717,7 @@ exports[`settings/Editor initially no warning 2`] = `
     Anchor Point Optimization
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004407276
+    description:Reduces the number of anchor points in generated offset paths.
     checked:
     false
     disabled:
@@ -1051,7 +1055,7 @@ exports[`settings/Editor initially no warning 3`] = `
     url:
     https://support.flux3dp.com/hc/en-us/articles/9132766761743
     options:
-    [{"label":"1.0","value":"1.0"},{"label":"2.0","value":"2.0"}]
+    [{"label":"1.0 (Legacy)","value":"1.0"},{"label":"2.0 (Default)","value":"2.0"}]
     <input
       class="select-control"
       id="font-convert"
@@ -1064,8 +1068,9 @@ exports[`settings/Editor initially no warning 3`] = `
     Bitmap Preview Quality
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004494995
+    description:Lower resolution uses less memory to display large images on the canvas.
     options:
-    [{"label":"Low","value":true},{"label":"Normal","value":false}]
+    [{"label":"Reduced resolution","value":true},{"label":"Standard resolution","value":false}]
     <input
       class="select-control"
       id="set-bitmap-quality"
@@ -1096,6 +1101,7 @@ exports[`settings/Editor initially no warning 3`] = `
     Anchor Point Optimization
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004407276
+    description:Reduces the number of anchor points in generated offset paths.
     checked:
     false
     disabled:
@@ -1433,7 +1439,7 @@ exports[`settings/Editor initially no warning 4`] = `
     url:
     https://support.flux3dp.com/hc/en-us/articles/9132766761743
     options:
-    [{"label":"1.0","value":"1.0"},{"label":"2.0","value":"2.0"}]
+    [{"label":"1.0 (Legacy)","value":"1.0"},{"label":"2.0 (Default)","value":"2.0"}]
     <input
       class="select-control"
       id="font-convert"
@@ -1446,8 +1452,9 @@ exports[`settings/Editor initially no warning 4`] = `
     Bitmap Preview Quality
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004494995
+    description:Lower resolution uses less memory to display large images on the canvas.
     options:
-    [{"label":"Low","value":true},{"label":"Normal","value":false}]
+    [{"label":"Reduced resolution","value":true},{"label":"Standard resolution","value":false}]
     <input
       class="select-control"
       id="set-bitmap-quality"
@@ -1478,6 +1485,7 @@ exports[`settings/Editor initially no warning 4`] = `
     Anchor Point Optimization
     url:
     https://support.flux3dp.com/hc/en-us/articles/360004407276
+    description:Reduces the number of anchor points in generated offset paths.
     checked:
     false
     disabled:
