@@ -159,6 +159,18 @@ describe('test previewMode job-in-progress notice', () => {
     expect(useCameraPreviewStore.getState().pendingPreviewMode).toBeUndefined();
   });
 
+  test('also blocks when only the device report says a job is active', async () => {
+    const device = makeDevice('fbm1', status.RUNNING);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    mockGetLatestDeviceInfo.mockReturnValue({ ...device, st_id: status.IDLE });
+    answerNotice(0);
+
+    expect(await handlePreviewClick()).toBe(false);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockGetWideAngleCameraData).not.toHaveBeenCalled();
+  });
+
   test('uses the latest discovery status of the device', async () => {
     const device = makeDevice('fbm1', status.IDLE);
 

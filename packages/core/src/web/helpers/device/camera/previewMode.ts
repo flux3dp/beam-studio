@@ -50,15 +50,18 @@ const JOB_ACTIVE_STATUSES = new Set<number>([
 ]);
 
 /**
- * Camera preview must never offer to abort a job: when the machine is running, pausing or paused (per its latest
- * discovery status), show a notice with OK / Open Dashboard instead. Reads discovery only; sends nothing to the
- * machine and leaves the job untouched.
+ * Camera preview must never offer to abort a job: when the machine is running, pausing or paused, show a notice
+ * with OK / Open Dashboard instead. The status is the passed device's (getDevice merges a fresh report into it) or
+ * its latest discovery entry's; either one being active blocks, so a stale value errs on the side of the notice.
+ * Sends nothing to the machine and leaves the job untouched.
  * @returns true when the preview request is blocked (the caller must stop)
  */
 export const blockPreviewIfJobActive = async (device: IDeviceInfo): Promise<boolean> => {
-  const latestDevice = discoverManager.getLatestDeviceInfo(device.uuid) ?? device;
+  const discovered = discoverManager.getLatestDeviceInfo(device.uuid);
 
-  if (!JOB_ACTIVE_STATUSES.has(latestDevice.st_id)) return false;
+  if (!JOB_ACTIVE_STATUSES.has(device.st_id) && !(discovered && JOB_ACTIVE_STATUSES.has(discovered.st_id))) {
+    return false;
+  }
 
   const { lang } = i18n;
   const shouldOpenDashboard = await new Promise<boolean>((resolve) => {
@@ -74,7 +77,7 @@ export const blockPreviewIfJobActive = async (device: IDeviceInfo): Promise<bool
     });
   });
 
-  if (shouldOpenDashboard) void openDashboard(latestDevice);
+  if (shouldOpenDashboard) void openDashboard(device);
 
   return true;
 };
