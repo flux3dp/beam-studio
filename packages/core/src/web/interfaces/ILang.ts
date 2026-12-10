@@ -469,6 +469,7 @@ export interface ILang {
       rotary_warped_link: string;
       scale: string;
       sharpen: string;
+      sharpen_hint: string;
       sharpness: string;
       start: string;
       warp: string;

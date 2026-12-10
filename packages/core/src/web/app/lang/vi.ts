@@ -467,6 +467,7 @@ const lang: ILang = {
       rotary_warped_link: 'https://support.flux3dp.com/hc/en-us/articles/10828006201103',
       scale: 'Tỷ lệ',
       sharpen: 'Làm nét',
+      sharpen_hint: 'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.',
       sharpness: 'Độ sắc nét',
       start: 'Bắt đầu',
       warp: 'Biến Dạng',
