@@ -45,8 +45,12 @@ exports[`test svg-editor should render correctly in mac 1`] = `
       <div>
         MockPreviewFloatingBar
       </div>
-      <div>
-        MockDpiInfo
+      <div
+        class="dpi-wrapper"
+      >
+        <div>
+          MockDpiInfo
+        </div>
       </div>
       <div
         class="bottom-right"
@@ -54,6 +58,9 @@ exports[`test svg-editor should render correctly in mac 1`] = `
         <div
           class="controls"
         >
+          <div>
+            MockTimeEstimationButton
+          </div>
           <div>
             MockCanvasControl
           </div>
@@ -127,8 +134,12 @@ exports[`test svg-editor should render correctly in win 1`] = `
       <div>
         MockPreviewFloatingBar
       </div>
-      <div>
-        MockDpiInfo
+      <div
+        class="dpi-wrapper"
+      >
+        <div>
+          MockDpiInfo
+        </div>
       </div>
       <div
         class="bottom-right"
@@ -136,6 +147,9 @@ exports[`test svg-editor should render correctly in win 1`] = `
         <div
           class="controls"
         >
+          <div>
+            MockTimeEstimationButton
+          </div>
           <div>
             MockCanvasControl
           </div>

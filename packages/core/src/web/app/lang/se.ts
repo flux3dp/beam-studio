@@ -1377,6 +1377,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Uppskatta tid',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Exponering',
     inner_engraving_object_control: 'Objektkontroller för invändig gravering',
     inner_engraving_view_control: 'Vykontroller för invändig gravering',
@@ -3344,7 +3347,11 @@ const lang: ILang = {
     current_machine_tooltip: 'Aktuell maskin: %s (klicka för att byta)',
     frame_task: 'Bildkomposition',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Tryck på + / - tangenten för att öka / minska sidor.',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: 'Det går inte att hitta den här maskinen. Klicka för att välja en annan.',
     menu: {

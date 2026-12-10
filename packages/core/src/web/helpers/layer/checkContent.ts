@@ -8,8 +8,12 @@ const selector = CanvasElements.visibleElems
   .map((tag) => `g.layer:not([display="none"]):not([data-repeat="0"]) ${tag}`)
   .join(', ');
 
-export const isCanvasEmpty = (): boolean => {
-  selectionManager.clearSelection();
+/**
+ * Whether the canvas has nothing visible to process; shows the add-content message when empty.
+ * Clears the selection first unless `clearSelection` is false.
+ */
+export const isCanvasEmpty = ({ clearSelection = true }: { clearSelection?: boolean } = {}): boolean => {
+  if (clearSelection) selectionManager.clearSelection();
 
   const isEmpty = !document.querySelector(selector);
 

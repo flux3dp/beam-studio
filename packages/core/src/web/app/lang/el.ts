@@ -1377,6 +1377,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Υπολογισμός χρόνου',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Έκθεση',
     inner_engraving_object_control: 'Χειρισμός αντικειμένων εσωτερικής χάραξης',
     inner_engraving_view_control: 'Χειρισμός προβολής εσωτερικής χάραξης',
@@ -3344,7 +3347,11 @@ const lang: ILang = {
     current_machine_tooltip: 'Τρέχουσα μηχανή: %s (κάντε κλικ για αλλαγή)',
     frame_task: 'Καδράρισμα',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Πατήστε το πλήκτρο + / - για να αυξήσετε / μειώσετε τις πλευρές.',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: 'Δεν είναι δυνατή η εύρεση αυτής της μηχανής. Κάντε κλικ για να επιλέξετε άλλη.',
     menu: {

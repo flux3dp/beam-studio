@@ -4,18 +4,24 @@ import type { MenuProps } from 'antd';
 import { useShallow } from 'zustand/shallow';
 
 import svgEditor from '@core/app/actions/beambox/svg-editor';
+import { menuItems } from '@core/app/constants/menuItems';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
+import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { cloneSelectedElements, pasteElements } from '@core/app/svgedit/operations/clipboard';
+import { flipSelectedElements } from '@core/app/svgedit/operations/flip';
 import selectionManager from '@core/app/svgedit/selection';
 import ContextMenu from '@core/app/widgets/ContextMenu';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { useSetState } from '@core/helpers/hooks/useSetState';
 import { getObjectLayer, moveToOtherLayer } from '@core/helpers/layer/layer-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import styles from './Workarea.module.scss';
 
 let svgCanvas: ISVGCanvas;
 
@@ -51,6 +57,32 @@ const getCurrentLayer = (selectedElement?: Element): null | string => {
   return null;
 };
 
+type ShortcutKey = 'copy' | 'cut' | 'delete' | 'duplicate' | 'group' | 'paste' | 'paste_in_place' | 'ungroup';
+
+const ariaKeyMap: Record<string, string> = { Alt: 'Alt', Fnkey: 'Meta', Shift: 'Shift' };
+
+/**
+ * visible hint and aria-keyshortcuts value of a context menu command
+ */
+const getShortcut = (key: ShortcutKey): null | { aria: string; label: string } => {
+  if (key === 'delete') return isMac() ? { aria: 'Backspace', label: '⌫' } : { aria: 'Delete', label: 'Delete' };
+
+  const item = menuItems[key];
+
+  if (!item) return null;
+
+  const aria = item.shortcut[0]
+    .split(item.splitKey)
+    .map((k) => {
+      if (k === 'Fnkey') return isMac() ? 'Meta' : 'Control';
+
+      return ariaKeyMap[k] ?? k.toUpperCase();
+    })
+    .join('+');
+
+  return { aria, label: item.representation };
+};
+
 interface State {
   menuDisabled: boolean;
   paste: boolean;
@@ -68,6 +100,7 @@ const Workarea = memo(({ className }: { className: string }) => {
   );
   const lang = useI18n().beambox;
   const t = lang.context_menu;
+  const isMobile = useIsMobile();
 
   // Note: Keep context to update current layer(trigger rerender) when moving a single element
   useLayerStore();
@@ -88,27 +121,58 @@ const Workarea = memo(({ className }: { className: string }) => {
     const layerNames = layerManager.getAllLayerNames();
     const selectedElems = selectionManager.getSelectedElements();
     const currentLayer = getCurrentLayer(selectedElems?.[0]);
+    // keyboard shortcut hints are shown on desktop and tablet only
+    const withShortcut = (key: ShortcutKey) => {
+      const shortcut = isMobile ? null : getShortcut(key);
+
+      if (!shortcut) return { key };
+
+      return { 'aria-keyshortcuts': shortcut.aria, extra: <span aria-hidden="true">{shortcut.label}</span>, key };
+    };
 
     return [
-      { disabled: !select, key: 'cut', label: t.cut, onClick: () => svgEditor.cutSelected() },
-      { disabled: !select, key: 'copy', label: t.copy, onClick: () => svgEditor.copySelected() },
-      { disabled: !paste, key: 'paste', label: t.paste, onClick: () => pasteElements({ type: 'mouse' }) },
+      { disabled: !select, ...withShortcut('cut'), label: t.cut, onClick: () => svgEditor.cutSelected() },
+      { disabled: !select, ...withShortcut('copy'), label: t.copy, onClick: () => svgEditor.copySelected() },
+      { disabled: !paste, ...withShortcut('paste'), label: t.paste, onClick: () => pasteElements({ type: 'mouse' }) },
       {
         disabled: !paste,
-        key: 'paste_in_place',
+        ...withShortcut('paste_in_place'),
         label: t.paste_in_place,
         onClick: () => pasteElements({ type: 'inPlace' }),
       },
-      { disabled: !select, key: 'duplicate', label: t.duplicate, onClick: async () => cloneSelectedElements(20, 20) },
+      {
+        disabled: !select,
+        ...withShortcut('duplicate'),
+        label: t.duplicate,
+        onClick: async () => cloneSelectedElements(20, 20),
+      },
       { type: 'divider' as const },
-      { disabled: !select, key: 'delete', label: t.delete, onClick: () => svgEditor.deleteSelected() },
+      { disabled: !select, ...withShortcut('delete'), label: t.delete, onClick: () => svgEditor.deleteSelected() },
       { type: 'divider' as const },
-      { disabled: !select || !group, key: 'group', label: t.group, onClick: () => svgCanvas.groupSelectedElements() },
+      {
+        disabled: !select || !group,
+        ...withShortcut('group'),
+        label: t.group,
+        onClick: () => svgCanvas.groupSelectedElements(),
+      },
       {
         disabled: !select || !ungroup,
-        key: 'ungroup',
+        ...withShortcut('ungroup'),
         label: t.ungroup,
         onClick: () => svgCanvas.ungroupSelectedElement(),
+      },
+      { type: 'divider' as const },
+      {
+        disabled: !select,
+        key: 'hflip',
+        label: lang.right_panel.object_panel.hflip,
+        onClick: () => flipSelectedElements(-1, 1),
+      },
+      {
+        disabled: !select,
+        key: 'vflip',
+        label: lang.right_panel.object_panel.vflip,
+        onClick: () => flipSelectedElements(1, -1),
       },
       { type: 'divider' as const },
       {
@@ -138,10 +202,10 @@ const Workarea = memo(({ className }: { className: string }) => {
         label: lang.right_panel.layer_panel.move_elems_to,
       },
     ];
-  }, [t, lang, select, paste, group, ungroup]);
+  }, [t, lang, select, paste, group, ungroup, isMobile]);
 
   return (
-    <ContextMenu disabled={menuDisabled} items={getMenuItems()}>
+    <ContextMenu disabled={menuDisabled} items={getMenuItems()} rootClassName={styles['context-menu']}>
       <div className={className} id="workarea">
         <div
           id="svgcanvas"

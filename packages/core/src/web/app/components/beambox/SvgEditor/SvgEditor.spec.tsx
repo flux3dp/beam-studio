@@ -21,6 +21,7 @@ jest.mock('@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas', ()
   <div>MockInnerEngravingCanvas</div>
 ));
 jest.mock('./CanvasControl', () => () => <div>MockCanvasControl</div>);
+jest.mock('./TimeEstimationButton', () => () => <div>MockTimeEstimationButton</div>);
 jest.mock('@core/app/widgets/dockable/ToolBarDrawer', () => ({ children }) => <div>{children}</div>);
 jest.mock('@core/app/components/Chat', () => () => <div>MockChat</div>);
 jest.mock('@core/app/components/AiGenerate', () => () => <div>MockAiGenerate</div>);

@@ -1376,7 +1376,10 @@ const lang: ILang = {
   },
   canvas_control: {
     calculate: '計算時間',
-    canvas_zoom: '畫布調整',
+    canvas_zoom: '縮放',
+    choose_control: '選擇畫布控制項',
+    estimate_failed: '無法計算預估時間。',
+    estimated_duration: '約 %s',
     exposure: '曝光值',
     inner_engraving_object_control: '內雕物件控制方式',
     inner_engraving_view_control: '內雕視角控制',
@@ -3345,7 +3348,11 @@ const lang: ILang = {
     current_machine_tooltip: '目前機器：%s（點選可切換）',
     frame_task: '外框預覽',
     hint: {
+      pen: '點一下新增節點，拖曳可畫出曲線。點選起點可封閉路徑，按 Esc 可完成開放路徑。',
+      pen_touch: '輕點可新增節點，拖曳可畫出曲線。輕點起點可封閉路徑，再點一下最後一個節點可完成開放路徑。',
       polygon: '按下 + / - 鍵以增加 / 減少邊數。',
+      polygon_draw: '從中心向外拖曳。拖曳時按 + 或 − 調整邊數，按住 Shift 固定角度。',
+      polygon_draw_touch: '從中心向外拖曳，畫出多邊形。',
     },
     machine_offline_hint: '找不到這台機器，請點此重新選擇。',
     menu: {

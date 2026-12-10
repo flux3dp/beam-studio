@@ -1381,6 +1381,9 @@ export interface ILang {
   canvas_control: {
     calculate: string;
     canvas_zoom: string;
+    choose_control: string;
+    estimate_failed: string;
+    estimated_duration: string;
     exposure: string;
     inner_engraving_object_control: string;
     inner_engraving_view_control: string;
@@ -3237,7 +3240,11 @@ export interface ILang {
     current_machine_tooltip: string;
     frame_task: string;
     hint: {
+      pen: string;
+      pen_touch: string;
       polygon: string;
+      polygon_draw: string;
+      polygon_draw_touch: string;
     };
     machine_offline_hint: string;
     menu: {

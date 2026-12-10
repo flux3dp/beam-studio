@@ -1377,6 +1377,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Estimar tempo',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Exposição',
     inner_engraving_object_control: 'Controles de Objeto da Gravação Interna',
     inner_engraving_view_control: 'Controles de Visualização da Gravação Interna',
@@ -3344,7 +3347,11 @@ const lang: ILang = {
     current_machine_tooltip: 'Máquina atual: %s (clique para trocar)',
     frame_task: 'Enquadramento',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Pressione as teclas + / - para aumentar / diminuir os lados.',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: 'Não foi possível encontrar esta máquina. Clique para escolher outra.',
     menu: {

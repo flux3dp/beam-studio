@@ -1377,6 +1377,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Estimate time',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Exposure',
     inner_engraving_object_control: 'Inner Engraving Object Controls',
     inner_engraving_view_control: 'Inner Engraving View Controls',
@@ -3345,7 +3348,11 @@ Machines > ‘Promark Name’ > Promark Settings`,
     current_machine_tooltip: 'Current machine: %s (click to switch)',
     frame_task: 'Framing',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Press + / - key to increase / decrease sides.',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {

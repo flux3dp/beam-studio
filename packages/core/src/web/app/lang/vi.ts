@@ -1377,6 +1377,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Ước tính thời gian',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Phơi sáng',
     inner_engraving_object_control: 'Điều khiển đối tượng khắc bên trong',
     inner_engraving_view_control: 'Điều khiển góc nhìn khắc bên trong',
@@ -3344,7 +3347,11 @@ const lang: ILang = {
     current_machine_tooltip: 'Máy hiện tại: %s (nhấp để chuyển)',
     frame_task: 'Đóng khung',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Nhấn phím + / - để tăng / giảm số cạnh',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: 'Không tìm thấy máy này. Nhấp để chọn máy khác.',
     menu: {

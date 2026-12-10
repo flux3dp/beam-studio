@@ -169,3 +169,59 @@ test('fresh install defaults to V2 ink cartridge', () => {
   });
   expect(mockSet).toHaveBeenCalledWith('beambox-preference', expect.objectContaining({ 'swap-4c-ink-order': true }));
 });
+
+describe('show_rulers default', () => {
+  const originalWidth = window.innerWidth;
+
+  const initPreference = (stored: unknown) => {
+    mockGet.mockReset().mockReturnValue(stored);
+    mockSet.mockReset();
+    jest.isolateModules(() => {
+      require('./beambox-preference');
+    });
+
+    return mockSet.mock.calls[0][1];
+  };
+
+  const setWidth = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width, writable: true });
+  };
+
+  afterEach(() => {
+    setWidth(originalWidth);
+    window.FLUX.version = undefined as any;
+  });
+
+  test('fresh desktop install shows rulers', () => {
+    window.FLUX.version = '2.6.9' as any;
+    setWidth(400);
+    expect(initPreference(undefined).show_rulers).toBe(true);
+  });
+
+  test('fresh web install on a wide screen shows rulers', () => {
+    window.FLUX.version = 'web' as any;
+    setWidth(800);
+    expect(initPreference(undefined).show_rulers).toBe(true);
+    setWidth(601);
+    expect(initPreference(undefined).show_rulers).toBe(true);
+  });
+
+  test('fresh web install on a phone-width screen hides rulers', () => {
+    window.FLUX.version = 'web' as any;
+    setWidth(600);
+    expect(initPreference(undefined).show_rulers).toBe(false);
+  });
+
+  test('existing preference keeps its ruler setting', () => {
+    window.FLUX.version = '2.6.9' as any;
+    setWidth(1200);
+    expect(initPreference({ show_rulers: false }).show_rulers).toBe(false);
+    expect(initPreference({ show_rulers: true }).show_rulers).toBe(true);
+  });
+
+  test('existing preference without the key falls back to hidden rulers', () => {
+    window.FLUX.version = '2.6.9' as any;
+    setWidth(1200);
+    expect(initPreference({ abc: '123' }).show_rulers).toBe(false);
+  });
+});

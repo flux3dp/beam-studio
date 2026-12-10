@@ -1,29 +1,12 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`should render correctly 1`] = `
+exports[`test TopBarHints renders an empty live region by default 1`] = `
 <div>
   <div
+    aria-atomic="true"
+    aria-live="polite"
     class="container"
-  />
-</div>
-`;
-
-exports[`should render correctly 2`] = `
-<div>
-  <div
-    class="container"
-  >
-    <div>
-      Press + / - key to increase / decrease sides.
-    </div>
-  </div>
-</div>
-`;
-
-exports[`should render correctly 3`] = `
-<div>
-  <div
-    class="container"
+    role="status"
   />
 </div>
 `;

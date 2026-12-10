@@ -6,6 +6,35 @@ jest.mock('@core/app/svgedit/operations/clipboard', () => ({
   pasteElements: jest.fn(),
 }));
 
+const mockFlipSelectedElements = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/flip', () => ({
+  flipSelectedElements: (...args: any[]) => mockFlipSelectedElements(...args),
+}));
+
+const mockIsMac = jest.fn().mockReturnValue(true);
+
+jest.mock('@core/helpers/system-helper', () => ({
+  ...jest.requireActual('@core/helpers/system-helper'),
+  isMac: () => mockIsMac(),
+}));
+
+let mockMenuItems: Record<string, any> = {};
+
+jest.mock('@core/app/constants/menuItems', () => ({
+  get menuItems() {
+    return mockMenuItems;
+  },
+}));
+
+// menuItems computes its labels from isMac() when the module loads
+const loadMenuItems = (mac: boolean) => {
+  mockIsMac.mockReturnValue(mac);
+  jest.isolateModules(() => {
+    mockMenuItems = jest.requireActual('@core/app/constants/menuItems').menuItems;
+  });
+};
+
 jest.mock('@core/app/actions/beambox/svg-editor', () => ({
   copySelected: jest.fn(),
   cutSelected: jest.fn(),
@@ -59,6 +88,7 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   moveToOtherLayer: (...args: any[]) => mockMoveToOtherLayer(...args),
 }));
 
+import { useScreenStore } from '@core/app/stores/screenStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import Workarea from './Workarea';
@@ -69,6 +99,8 @@ describe('test workarea', () => {
 
     mockGetAllLayerNames.mockReturnValue(['Layer 1', 'Layer 2']);
     getSelectedElements.mockReturnValue([{}]);
+    loadMenuItems(true);
+    useScreenStore.setState({ isMobile: false });
   });
 
   test('should render correctly', async () => {
@@ -143,5 +175,99 @@ describe('test workarea', () => {
 
     unmount();
     expect(eventEmitter.eventNames().length).toBe(0);
+  });
+
+  const openMenu = async (container: HTMLElement) => {
+    await act(() => fireEvent.contextMenu(container.querySelector('#workarea')!));
+  };
+
+  const getItem = (baseElement: HTMLElement, label: string) =>
+    [...baseElement.querySelectorAll('.ant-dropdown-menu-item')].find((item) =>
+      item.querySelector('.ant-dropdown-menu-title-content')?.textContent?.startsWith(label),
+    )!;
+
+  test('flip items sit between ungroup and bring to front', async () => {
+    const eventEmitter = eventEmitterFactory.createEventEmitter('workarea');
+    const { baseElement, container } = render(<Workarea className="mac" />);
+
+    await openMenu(container);
+
+    const labels = [...baseElement.querySelectorAll('.ant-dropdown-menu-title-content')].map(
+      (node) => node.firstChild?.textContent,
+    );
+    const ungroupIndex = labels.indexOf('Ungroup');
+
+    expect(labels.slice(ungroupIndex, ungroupIndex + 4)).toEqual([
+      'Ungroup',
+      'Horizontal Flip',
+      'Vertical Flip',
+      'Bring to Front',
+    ]);
+    expect(getItem(baseElement, 'Horizontal Flip')).toHaveClass('ant-dropdown-menu-item-disabled');
+    expect(getItem(baseElement, 'Vertical Flip')).toHaveClass('ant-dropdown-menu-item-disabled');
+
+    act(() => eventEmitter.emit('update-context-menu', { select: true }));
+    await openMenu(container);
+    expect(getItem(baseElement, 'Horizontal Flip')).not.toHaveClass('ant-dropdown-menu-item-disabled');
+
+    fireEvent.click(getItem(baseElement, 'Horizontal Flip'));
+    expect(mockFlipSelectedElements).toHaveBeenCalledWith(-1, 1);
+
+    await openMenu(container);
+    fireEvent.click(getItem(baseElement, 'Vertical Flip'));
+    expect(mockFlipSelectedElements).toHaveBeenLastCalledWith(1, -1);
+  });
+
+  test('shows Mac shortcut hints', async () => {
+    const { baseElement, container } = render(<Workarea className="mac" />);
+
+    await openMenu(container);
+
+    const cut = getItem(baseElement, 'Cut');
+    const del = getItem(baseElement, 'Delete');
+
+    expect(cut.querySelector('.ant-dropdown-menu-item-extra')).toHaveTextContent('⌘X');
+    expect(cut.querySelector('.ant-dropdown-menu-item-extra span')).toHaveAttribute('aria-hidden', 'true');
+    expect(cut).toHaveAttribute('aria-keyshortcuts', 'Meta+X');
+    expect(del.querySelector('.ant-dropdown-menu-item-extra')).toHaveTextContent('⌫');
+    expect(del).toHaveAttribute('aria-keyshortcuts', 'Backspace');
+    // hints stay on disabled rows
+    expect(cut).toHaveClass('ant-dropdown-menu-item-disabled');
+    expect(getItem(baseElement, 'Paste in Place').querySelector('.ant-dropdown-menu-item-extra')).toHaveTextContent(
+      '⇧⌘V',
+    );
+  });
+
+  test('shows Windows and Linux shortcut hints', async () => {
+    loadMenuItems(false);
+
+    const { baseElement, container } = render(<Workarea className="win" />);
+
+    await openMenu(container);
+
+    const cut = getItem(baseElement, 'Cut');
+    const del = getItem(baseElement, 'Delete');
+
+    expect(cut.querySelector('.ant-dropdown-menu-item-extra')).toHaveTextContent('Ctrl+X');
+    expect(cut).toHaveAttribute('aria-keyshortcuts', 'Control+X');
+    expect(del.querySelector('.ant-dropdown-menu-item-extra')).toHaveTextContent('Delete');
+    expect(del).toHaveAttribute('aria-keyshortcuts', 'Delete');
+  });
+
+  test('hides shortcut hints on mobile', async () => {
+    useScreenStore.setState({ isMobile: true });
+
+    const { baseElement, container } = render(<Workarea className="mac" />);
+
+    await openMenu(container);
+    expect(baseElement.querySelector('.ant-dropdown-menu-item-extra')).toBeNull();
+    expect(getItem(baseElement, 'Cut')).not.toHaveAttribute('aria-keyshortcuts');
+  });
+
+  test('passes the context menu class to the dropdown', async () => {
+    const { baseElement, container } = render(<Workarea className="mac" />);
+
+    await openMenu(container);
+    expect(baseElement.querySelector('.ant-dropdown')).toHaveClass('context-menu');
   });
 });

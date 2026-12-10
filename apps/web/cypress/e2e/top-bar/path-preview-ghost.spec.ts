@@ -137,14 +137,12 @@ describe('path preview (FLUXGhost)', () => {
     drawRectAt(160, 150, 210, 200);
     cy.get('#svg_2').should('exist');
 
-    // Canvas bottom-right estimate: open the canvas-control dropdown, switch to "Estimate time",
-    // then click the display to trigger ExportFuncs.estimateTime() (FLUXGhost fileTimeCost).
-    cy.get('#svg_editor [class*="bottom-right"] .ant-dropdown-trigger').first().click({ force: true });
-    cy.contains('.ant-dropdown-menu-item', 'Estimate time').click({ force: true });
-    cy.get('[class*="timeDisplay"]', { timeout: 20000 }).should('exist').click({ force: true });
-    cy.get('[class*="timeDisplay"]', { timeout: 40000 }).should('not.contain', 'Estimate time');
+    // Canvas bottom-right estimate: click the always-visible "Estimate time" button to trigger
+    // ExportFuncs.estimateTime() (FLUXGhost fileTimeCost); it then reads "About …".
+    cy.contains('#svg_editor [class*="bottom-right"] button', 'Estimate time').click({ force: true });
+    cy.contains('#svg_editor [class*="bottom-right"] button', 'About', { timeout: 40000 }).should('exist');
 
-    cy.get('[class*="timeDisplay"]')
+    cy.contains('#svg_editor [class*="bottom-right"] button', 'About')
       .invoke('text')
       .then((canvasText) => {
         const canvasSeconds = parseHmsSeconds(canvasText);

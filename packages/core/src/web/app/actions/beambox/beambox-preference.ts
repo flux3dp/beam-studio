@@ -7,6 +7,7 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { ModuleOffsets } from '@core/app/constants/layer-module/moduleOffsets';
 import { defaultOffsetsForStore } from '@core/app/constants/layer-module/moduleOffsets';
 import { getOS } from '@core/helpers/getOS';
+import isWeb from '@core/helpers/is-web';
 import communicator from '@core/implementations/communicator';
 import storage from '@core/implementations/storage';
 import type { BeamboxPreference, BeamboxPreferenceKey, BeamboxPreferenceValue } from '@core/interfaces/Preference';
@@ -149,7 +150,12 @@ class BeamboxPreferenceClass {
       deepApplyDefaults(preference, DEFAULT_PREFERENCE);
     } else {
       // init beambox-preference; fresh installs default to the V2 ink cartridge, upgrades keep V1
-      preference = { ...DEFAULT_PREFERENCE, 'swap-4c-ink-order': true };
+      // fresh installs show rulers except on phone-width web screens; existing users keep their setting
+      preference = {
+        ...DEFAULT_PREFERENCE,
+        show_rulers: !isWeb() || window.innerWidth > 600,
+        'swap-4c-ink-order': true,
+      };
     }
 
     console.log('startup preference', preference);

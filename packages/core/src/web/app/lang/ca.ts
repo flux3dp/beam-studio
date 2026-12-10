@@ -1377,6 +1377,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Estimar temps',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Exposició',
     inner_engraving_object_control: "Controls d'objectes de gravat interior",
     inner_engraving_view_control: 'Controls de vista de gravat interior',
@@ -3344,7 +3347,11 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     current_machine_tooltip: 'Màquina actual: %s (fes clic per canviar)',
     frame_task: 'Enquadrament',
     hint: {
+      pen: 'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      pen_touch: 'Tap to add a point. Drag to make a curve. Tap the first point to close the path, or tap the last point again to leave it open.',
       polygon: 'Prem tecla + / - per augmentar / disminuir costats.',
+      polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
+      polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
     machine_offline_hint: 'No es troba aquesta màquina. Fes clic per triar-ne una altra.',
     menu: {
