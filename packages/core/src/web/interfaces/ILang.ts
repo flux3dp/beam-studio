@@ -51,6 +51,16 @@ export interface ILang {
     warning: string;
     yes: string;
   };
+  appearance: {
+    canvas_note: string;
+    dark: string;
+    label: string;
+    light: string;
+    system: string;
+    system_dark: string;
+    system_light: string;
+    system_pending: string;
+  };
   auto_fit: {
     artwork_size: string;
     error_tip1: string;

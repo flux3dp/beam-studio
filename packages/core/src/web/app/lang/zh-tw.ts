@@ -49,6 +49,16 @@ const lang: ILang = {
     warning: '警告',
     yes: '是',
   },
+  appearance: {
+    canvas_note: '畫布會維持淺色。',
+    dark: '深色',
+    label: '外觀',
+    light: '淺色',
+    system: '跟隨系統',
+    system_dark: '使用裝置的外觀設定，目前為深色。',
+    system_light: '使用裝置的外觀設定，目前為淺色。',
+    system_pending: '選取「套用」後，外觀會跟隨裝置設定。',
+  },
   auto_fit: {
     artwork_size: '圖檔大小',
     error_tip1: '1. 物件是否正確放置在材料上？',

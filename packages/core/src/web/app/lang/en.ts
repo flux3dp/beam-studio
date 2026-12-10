@@ -49,6 +49,16 @@ const lang: ILang = {
     warning: 'Warning',
     yes: 'Yes',
   },
+  appearance: {
+    canvas_note: 'The canvas stays light.',
+    dark: 'Dark',
+    label: 'Appearance',
+    light: 'Light',
+    system: 'System',
+    system_dark: 'Uses your device appearance. Currently dark.',
+    system_light: 'Uses your device appearance. Currently light.',
+    system_pending: 'Follows your device when you select Apply.',
+  },
   auto_fit: {
     artwork_size: 'Artwork Size',
     error_tip1: '1. Is the artwork placed on the material correctly?',
