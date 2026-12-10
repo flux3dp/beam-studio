@@ -10,6 +10,7 @@ import { MenuEvents, MiscEvents, TabConstants, TabEvents } from '@core/app/const
 import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
 import type { Tab as FrontendTab } from '@core/interfaces/Tab';
 
+import { getNativeBackgroundColor } from './appearance';
 import i18n from './helpers/i18n';
 import initStore from './helpers/initStore';
 
@@ -214,6 +215,11 @@ class TabManager {
         preload: path.join(__dirname, '../../../src/node', 'main-window-entry.js'),
       },
     });
+
+    // the saved appearance's surface until the document paints; without one, as before
+    const background = getNativeBackgroundColor();
+
+    if (background) tabView.setBackgroundColor(background);
 
     this.mainWindow.contentView.addChildView(tabView);
 

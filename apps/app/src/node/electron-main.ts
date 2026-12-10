@@ -25,6 +25,7 @@ import { pick } from 'remeda';
 import { BackendEvents, MenuEvents, MiscEvents, SvgEvents } from '@core/app/constants/ipcEvents';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import { getNativeBackgroundColor, initNativeAppearanceFromStore, registerAppearanceEvents } from './appearance';
 import BackendManager from './backend-manager';
 import bootstrap from './bootstrap';
 import { getDeepLinkUrl, handleDeepLinkUrl } from './deep-link-helper';
@@ -223,7 +224,11 @@ const createShadowWindow = () => {
 function createMainWindow() {
   console.log('Creating main window');
 
+  // the saved appearance's surface while the first tab loads; without one, Electron's default as before
+  const backgroundColor = getNativeBackgroundColor();
+
   mainWindow = new BaseWindow({
+    ...(backgroundColor && { backgroundColor }),
     frame: process.platform !== 'win32',
     height: 650,
     minHeight: 400,
@@ -505,6 +510,9 @@ ipcMain.handle(MenuEvents.FindMenuActivate, (event, token: unknown) =>
 );
 
 const init = () => {
+  // the saved appearance before the first window paints (design-tokens-and-dark-mode PRD)
+  initNativeAppearanceFromStore();
+  registerAppearanceEvents(() => mainWindow);
   menuManager = new MenuManager();
   menuManager.on(MenuEvents.MenuClick, onMenuClick);
   menuManager.on(MenuEvents.NewAppMenu, () => {
