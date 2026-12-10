@@ -39,6 +39,8 @@ const btnMargin = 6; // for shadow
 const btnPadding = 1;
 const iconWidth = 2 * (btnRadius - btnPadding);
 const rectDist = 25;
+// Space kept between the dimension label and the edge of the visible canvas
+const dimensionLabelMargin = 8;
 const SELECTOR_MAP_RESERVE_SIZE = 5;
 
 const init = (injectedSvgFactory: any): void => {
@@ -490,6 +492,9 @@ export class Selector {
         default:
           break;
       }
+
+      ({ rectCx, rectCy } = this.keepDimensionLabelInView(rectCx, rectCy, rectW, rectH, rotate));
+
       this.dimensionInfo.setAttribute('x', rectCx.toString());
       this.dimensionInfo.setAttribute('y', rectCy.toString());
       this.dimensionInfo.setAttribute('transform', `rotate(${rotate} ${rectCx} ${rectCy})`);
@@ -501,6 +506,49 @@ export class Selector {
     } else {
       this.dimensionBG.setAttribute('width', '0');
     }
+  }
+
+  /**
+   * Shift the dimension label along the object's edge so that it is not cut off by the left or right
+   * side of the visible canvas. The label always reads horizontally on screen, so only the horizontal
+   * overflow is corrected; a label that already fits stays where it is.
+   */
+  private keepDimensionLabelInView(
+    rectCx: number,
+    rectCy: number,
+    rectW: number,
+    rectH: number,
+    rotate: number,
+  ): { rectCx: number; rectCy: number } {
+    const workareaElem = document.getElementById('workarea');
+    const ctm = this.gripsGroup.getScreenCTM?.();
+
+    if (!workareaElem || !ctm) return { rectCx, rectCy };
+
+    const { left, right } = workareaElem.getBoundingClientRect();
+    const isQuarterTurn = rotate === 90 || rotate === 270;
+    const halfW = (isQuarterTurn ? rectH : rectW) / 2;
+    const halfH = (isQuarterTurn ? rectW : rectH) / 2;
+    const screenXs = [-1, 1].flatMap((sx) =>
+      [-1, 1].map((sy) => ctm.a * (rectCx + sx * halfW) + ctm.c * (rectCy + sy * halfH) + ctm.e),
+    );
+    const minX = Math.min(...screenXs);
+    const maxX = Math.max(...screenXs);
+    let dx = 0;
+
+    if (minX < left + dimensionLabelMargin) dx = left + dimensionLabelMargin - minX;
+    else if (maxX > right - dimensionLabelMargin) dx = right - dimensionLabelMargin - maxX;
+
+    if (dx === 0) return { rectCx, rectCy };
+
+    // Move along the label's long side: local x for a level label, local y for one turned a quarter
+    const screenXPerUnit = isQuarterTurn ? ctm.c : ctm.a;
+
+    if (Math.abs(screenXPerUnit) < 1e-6) return { rectCx, rectCy };
+
+    const shift = dx / screenXPerUnit;
+
+    return isQuarterTurn ? { rectCx, rectCy: rectCy + shift } : { rectCx: rectCx + shift, rectCy };
   }
 
   updateGripCursors() {

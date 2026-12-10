@@ -5,6 +5,17 @@ import { fireEvent, render } from '@testing-library/react';
 import ChangeLog from './ChangeLog';
 
 const mockOpen = jest.fn();
+const mockGetActiveLang = jest.fn();
+
+jest.mock('@core/helpers/i18n', () => {
+  const langEn = jest.requireActual('@core/app/lang/en').default;
+
+  return {
+    __esModule: true,
+    default: { getActiveLang: () => mockGetActiveLang(), lang: langEn },
+    getActiveLang: () => mockGetActiveLang(),
+  };
+});
 
 jest.mock('@core/implementations/browser', () => ({
   open: (...args) => mockOpen(...args),
@@ -32,6 +43,10 @@ jest.mock('@core/implementations/changelog', () => ({
 window.FLUX.version = '1.2.3';
 
 describe('test ChangeLog', () => {
+  beforeEach(() => {
+    mockGetActiveLang.mockReturnValue('en');
+  });
+
   it('should render correctly', () => {
     const onClose = jest.fn();
     const { baseElement, getByText } = render(<ChangeLog onClose={onClose} />);
@@ -44,5 +59,21 @@ describe('test ChangeLog', () => {
     fireEvent.click(getByText('See Older Versions'));
     expect(mockOpen).toHaveBeenCalledTimes(1);
     expect(mockOpen).toHaveBeenLastCalledWith('https://support.flux3dp.com/hc/en-us/sections/360000421876');
+  });
+
+  it('should show the Traditional Chinese log when the active language is zh-tw but not saved in storage', () => {
+    mockGetActiveLang.mockReturnValue('zh-tw');
+
+    const { queryByText } = render(<ChangeLog onClose={jest.fn()} />);
+
+    expect(queryByText('提升匯入 SVG 檔案的速度。')).toBeInTheDocument();
+    expect(queryByText('Increase the speed of import the SVG file.')).not.toBeInTheDocument();
+  });
+
+  it('should show the English log when the active language is en', () => {
+    const { queryByText } = render(<ChangeLog onClose={jest.fn()} />);
+
+    expect(queryByText('Increase the speed of import the SVG file.')).toBeInTheDocument();
+    expect(queryByText('提升匯入 SVG 檔案的速度。')).not.toBeInTheDocument();
   });
 });

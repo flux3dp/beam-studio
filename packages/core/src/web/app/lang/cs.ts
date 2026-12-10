@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Opakovat',
     save: 'Uložit',
     stop: 'Zastavit',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'VAROVÁNÍ',
     yes: 'Ano',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: 'Přizpůsobit oknu',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: 'Přidat možnost',

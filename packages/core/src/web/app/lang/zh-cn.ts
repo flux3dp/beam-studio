@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: '重试',
     save: '保存',
     stop: '停止',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: '警告',
     yes: ' 是',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: '适应窗口大小',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: '添加选项',

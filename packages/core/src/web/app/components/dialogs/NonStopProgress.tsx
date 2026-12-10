@@ -1,4 +1,4 @@
-import React, { use, useEffect } from 'react';
+import React, { use, useEffect, useState } from 'react';
 
 import { Modal } from 'antd';
 import { SpinLoading } from 'antd-mobile';
@@ -10,16 +10,25 @@ import type { IProgressDialog } from '@core/interfaces/IProgress';
 
 import styles from './AlertAndProgress.module.scss';
 
+const SLOW_HINT_DELAY = 10000;
+
 const NonStopProgress = ({ data }: { data: IProgressDialog }): React.JSX.Element => {
   const lang = useI18n();
   const { popById } = use(AlertProgressContext);
   const { caption, id, key, onCancel, timeout } = data;
+  const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
     if (timeout) {
       setTimeout(() => popById(id), timeout);
     }
     // eslint-disable-next-line hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), SLOW_HINT_DELAY);
+
+    return () => clearTimeout(timer);
   }, []);
 
   return (
@@ -46,7 +55,10 @@ const NonStopProgress = ({ data }: { data: IProgressDialog }): React.JSX.Element
         <div className={styles['spinner-container']}>
           <SpinLoading color="primary" style={{ '--size': '48px' }} />
         </div>
-        <div className={styles.caption}>{caption}</div>
+        <div aria-live="polite" role="status">
+          <div className={styles.caption}>{caption}</div>
+          {isSlow && <div className={styles['slow-hint']}>{lang.alert.taking_longer_than_usual}</div>}
+        </div>
         {data.showTips && <Tips />}
       </div>
     </Modal>

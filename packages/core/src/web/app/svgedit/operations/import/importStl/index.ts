@@ -234,7 +234,6 @@ const importStl = async (file: File): Promise<void> => {
     if (geometry.getAttribute('position')?.count === 0) {
       geometry.dispose();
       alertCaller.popUp({
-        caption: i18n.lang.beambox.svg_editor.unnsupported_file_type,
         id: 'stl-empty-mesh',
         message: t.empty_mesh,
         type: alertConstants.SHOW_POPUP_WARNING,

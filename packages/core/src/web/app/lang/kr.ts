@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: '재시도',
     save: '저장',
     stop: '정지',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: '경고',
     yes: '예',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: '화면에 맞게 조정',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: '옵션 추가',

@@ -143,6 +143,30 @@ describe('test Welcome', () => {
     expect(mockOpen).toHaveBeenNthCalledWith(2, 'https://shop.flux3dp.com/');
   });
 
+  it('should keep Beamy mounted but hidden after switching to another tab', () => {
+    const { container, getByText } = render(<Welcome />);
+
+    expect(container.querySelector('mock-chat')).toBeNull();
+
+    fireEvent.click(getByText('Beamy'));
+
+    const chat = container.querySelector('mock-chat');
+
+    expect(chat).not.toBeNull();
+    expect(chat.parentElement).not.toHaveAttribute('hidden');
+
+    fireEvent.click(getByText('Help Center'));
+    expect(container.querySelectorAll('mock-chat')).toHaveLength(1);
+    expect(container.querySelector('mock-chat')).toBe(chat);
+    expect(chat.parentElement).toHaveAttribute('hidden');
+    expect(container.querySelector('mock-tab-help-center')).not.toBeNull();
+
+    fireEvent.click(getByText('Beamy'));
+    expect(container.querySelector('mock-chat')).toBe(chat);
+    expect(chat.parentElement).not.toHaveAttribute('hidden');
+    expect(container.querySelector('mock-tab-help-center')).toBeNull();
+  });
+
   it('should redirect to editor correctly', () => {
     mockGetIsWelcomeTab.mockReturnValue(false);
     render(<Welcome />);

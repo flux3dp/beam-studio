@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Reintentar',
     save: 'Desar',
     stop: 'Aturar',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'ADVERTÈNCIA',
     yes: 'Sí',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: 'Ajustar a la finestra',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: 'Afegir opció',

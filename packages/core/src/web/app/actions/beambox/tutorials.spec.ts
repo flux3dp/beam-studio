@@ -59,6 +59,7 @@ describe('test tutorials', () => {
     await started;
     expect(mockShowTutorial).toHaveBeenCalledWith('new-user-tutorial-fbm2', callback);
     expect(onSkip).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
   });
 
   test('reports a skip when no machine is picked', async () => {
@@ -72,6 +73,10 @@ describe('test tutorials', () => {
     await started;
     expect(mockShowTutorial).not.toHaveBeenCalled();
     expect(onSkip).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).toHaveBeenCalledWith({
+      message: 'You have skipped the tutorial. You can always start tutorial by click "Help" > "Show Start Tutorial"',
+    });
   });
 
   test('offers setup, retry and skip when no machine is found, and reports the skip', async () => {

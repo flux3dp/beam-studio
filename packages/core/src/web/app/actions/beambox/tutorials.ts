@@ -46,6 +46,8 @@ const startNewUserTutorial = async (callback: () => void, onSkip?: () => void): 
     const { device } = await getDevice();
 
     if (!device) {
+      // cancelling the machine picker ends the tutorial: say so, as the Skip button does
+      Alert.popUp({ message: LANG.skip_tutorial });
       onSkip?.();
 
       return;

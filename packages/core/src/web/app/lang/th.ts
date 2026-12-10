@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'ลองใหม่',
     save: 'บันทึก',
     stop: 'หยุด',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'คําเตือน',
     yes: 'ใช่',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: 'พอดีกับหน้าต่าง',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: 'เพิ่มตัวเลือก',

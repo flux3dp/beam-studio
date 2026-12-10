@@ -60,7 +60,6 @@ export const resolveInnerEngravingForFile = async (
   // still opens — its projection rects are ordinary elements — it just opens in 2D
   if (!checkFpm1UV()) {
     alertCaller.popUp({
-      caption: i18n.lang.beambox.svg_editor.unnsupported_file_type,
       id: 'inner-engraving-unsupported',
       message: i18n.lang.inner_engraving.mode_unavailable,
       type: alertConstants.SHOW_POPUP_WARNING,
@@ -107,7 +106,6 @@ export const ensureModeForImport = async (needsInnerEngraving: boolean): Promise
 
   if (!checkFpm1UV()) {
     alertCaller.popUp({
-      caption: i18n.lang.beambox.svg_editor.unnsupported_file_type,
       id: 'inner-engraving-unsupported',
       message: t.mode_unavailable,
       type: alertConstants.SHOW_POPUP_WARNING,

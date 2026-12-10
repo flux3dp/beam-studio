@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Thử lại',
     save: 'Lưu',
     stop: 'Dừng',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'CẢNH BÁO',
     yes: 'Có',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: 'Vừa với Cửa sổ',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: 'Thêm tùy chọn',

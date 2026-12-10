@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .nonstop {
   [class~='ant-modal-title'] {
     text-align: center;
@@ -13,6 +15,16 @@
   }
 
   .caption {
+    text-align: center;
+  }
+
+  .slow-hint {
+    // width 0 + min-width 100% keeps the hint from widening the fit-content dialog; it wraps instead
+    width: 0;
+    min-width: 100%;
+    margin-top: 4px;
+    color: variables.$secondary-gray;
+    font-size: 12px;
     text-align: center;
   }
 }

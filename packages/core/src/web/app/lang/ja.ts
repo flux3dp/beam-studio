@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: '再試行',
     save: '保存する',
     stop: '停止',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: '警告',
     yes: 'はい',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: 'ウィンドウに合わせる',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: 'オプションを追加',

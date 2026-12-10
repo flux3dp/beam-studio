@@ -33,8 +33,10 @@ const applyPosition = (obj: Partial<TPosition>, rect: TPosition) => {
 };
 
 const TutorialComponent = ({ endTutorial }: ComponentProps): ReactNode => {
-  const lang = useI18n().tutorial;
+  const { buttons: tButtons, tutorial: lang } = useI18n();
   const { currentStep, dialogStylesAndContents, handleNextStep, hasNextButton } = use(TutorialContext);
+  const isLastStep = currentStep === dialogStylesAndContents.length - 1;
+  const nextLabel = isLastStep ? tButtons.done : lang.next;
   const { dialogBoxStyles, hintCircle, holePosition, holeSize, refElementId, subElement, text } =
     dialogStylesAndContents[currentStep];
   const refElement = useMemo(() => (refElementId ? document.getElementById(refElementId) : null), [refElementId]);
@@ -83,7 +85,7 @@ const TutorialComponent = ({ endTutorial }: ComponentProps): ReactNode => {
           centered
           className={styles.modal}
           mask={false}
-          okText={lang.next}
+          okText={nextLabel}
           onCancel={endTutorial}
           onOk={handleNextStep}
           open
@@ -109,7 +111,7 @@ const TutorialComponent = ({ endTutorial }: ComponentProps): ReactNode => {
             {subElement}
             {hasNextButton ? (
               <div className="next-button" onClick={handleNextStep}>
-                {lang.next}
+                {nextLabel}
               </div>
             ) : null}
           </div>

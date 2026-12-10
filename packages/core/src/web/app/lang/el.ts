@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Επανάληψη',
     save: 'Αποθήκευση',
     stop: 'Σταματήστε',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'ΠΡΟΕΙΔΟΠΟΙΗΣΗ',
     yes: 'Ναι',
   },
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: 'Προσαρμογή στο παράθυρο',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: 'Προσθήκη επιλογής',

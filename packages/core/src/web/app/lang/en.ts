@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: 'Retry',
     save: 'Save',
     stop: 'Stop',
+    taking_longer_than_usual: 'This is taking longer than usual…',
     warning: 'Warning',
     yes: 'Yes',
   },
@@ -396,7 +397,7 @@ const lang: ILang = {
       linux_permission_hint: 'This error usually occurs due to insufficient permissions.\nPlease run "sudo beam-studio --no-sandbox" in terminal to obtain permissions and perform network testing.',
       local_ip: 'Local IP address:',
       network_testing: 'Network Testing',
-      network_unhealthy: '#841 Connection quality <70 or average response time >100ms',
+      network_unhealthy: '#841 Weak network connection. The signal between your computer and the machine is weak and may drop. Move the machine closer to the router or use an Ethernet cable.',
       start: 'Start',
       test_completed: 'Test Completed',
       test_fail: 'Test Failed',
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: 'Fit to Window',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy can make mistakes. Double-check important information.',
   },
   boxgen: {
     add_option: 'Add Option',
@@ -2387,7 +2391,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     },
     device_busy: {
       caption: 'Machine Busy',
-      message: 'The machine is running another job. Try again later. If it stops working, please restart the machine.',
+      message: "It's running another job. Try again when it finishes. If the machine isn't actually doing anything, restart it.",
     },
     device_is_used: 'The machine is in use. Do you want to stop the current job?',
     device_not_found: {

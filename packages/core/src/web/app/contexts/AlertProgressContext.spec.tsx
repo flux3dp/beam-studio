@@ -238,3 +238,25 @@ test('marks only the generated No / Cancel / lone OK as the button Esc presses',
   expect(dismissLabels()).toEqual([['No'], ['Cancel'], ['Cancel'], ['Cancel'], ['OK'], [], [], []]);
   unmount();
 });
+
+test('keeps a caption passed to a warning and falls back to the default one', () => {
+  let stack: Array<{ caption?: string }> = [];
+  const Spy = () => {
+    stack = React.use(AlertProgressContext).alertProgressStack;
+
+    return null;
+  };
+  const { unmount } = render(
+    <AlertProgressContextProvider messageApi={mockMessageApi as any}>
+      <Spy />
+    </AlertProgressContextProvider>,
+  );
+  const popUp = (args: Record<string, unknown>) =>
+    act(() => void eventEmitter.emit('POP_UP', { message: '', ...args }));
+
+  popUp({ caption: 'Custom', type: AlertConstants.SHOW_POPUP_WARNING });
+  popUp({ type: AlertConstants.SHOW_POPUP_WARNING });
+
+  expect(stack.map(({ caption }) => caption)).toEqual(['Custom', 'WARNING']);
+  unmount();
+});

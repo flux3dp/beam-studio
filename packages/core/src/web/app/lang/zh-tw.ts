@@ -22,6 +22,7 @@ const lang: ILang = {
     retry: '重試',
     save: '儲存',
     stop: '停止',
+    taking_longer_than_usual: '處理時間比平常久，請稍候…',
     warning: '警告',
     yes: '是',
   },
@@ -396,7 +397,7 @@ const lang: ILang = {
       linux_permission_hint: '此問題通常是因為權限不足而發生，請在終端機執行 "sudo beam-studio --no-sandbox" 取得權限後再進行網路檢測。',
       local_ip: '本機 IP 位址：',
       network_testing: '網路檢測',
-      network_unhealthy: '#841 連線品質 < 70 或平均回覆時間 > 100ms',
+      network_unhealthy: '#841 網路連線品質不佳。機器與電腦之間的訊號偏弱，可能造成傳輸中斷。請把機器移近路由器，或改用網路線。',
       start: '檢測',
       test_completed: '檢測完成',
       test_fail: '檢測失敗',
@@ -1001,6 +1002,9 @@ const lang: ILang = {
     zoom_block: {
       fit_to_window: '配合視窗尺寸',
     },
+  },
+  beamy: {
+    disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
   },
   boxgen: {
     add_option: '新增選項',
@@ -2387,7 +2391,7 @@ const lang: ILang = {
     },
     device_busy: {
       caption: '機器忙碌中',
-      message: '機器正在進行另外一項工作，請稍後再試。如果機器持續沒有回應，請將機器重新啟動。',
+      message: '機器正在執行其他工作，請等它完成後再試。如果機器其實沒有在動作，請重新開機。',
     },
     device_is_used: '機器正在使用中，要停止目前的工作嗎？',
     device_not_found: {
@@ -3258,7 +3262,7 @@ const lang: ILang = {
       link: {
         autocad: 'https://support.flux3dp.com/hc/zh-tw/articles/16590795274895',
         beam_studio_api: 'https://github.com/flux3dp/beam-studio/wiki/Beam-Studio-Easy-API',
-        contact_us: 'https://support.flux3dp.com/hc/en-us/requests/new',
+        contact_us: 'https://support.flux3dp.com/hc/zh-tw/requests/new',
         design_market: 'https://dmkt.io',
         downloads: 'https://flux3dp.com/downloads/',
         forum: 'https://www.facebook.com/groups/flux.laser/',
