@@ -6,10 +6,10 @@ jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args) => mockPopUp(...args),
 }));
 
-const mockToggleUnsavedChangedDialog = jest.fn();
+const mockOpenMachineSetup = jest.fn();
 
-jest.mock('@core/helpers/file/export', () => ({
-  toggleUnsavedChangedDialog: (...args) => mockToggleUnsavedChangedDialog(...args),
+jest.mock('@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup', () => ({
+  openMachineSetup: (...args) => mockOpenMachineSetup(...args),
 }));
 
 const mockUpdateActiveKey = jest.fn();
@@ -73,8 +73,12 @@ describe('test webNeedConnectionWrapper', () => {
 
     const popUpCallback = mockPopUp.mock.calls[0][0].callbacks;
 
+    window.location.hash = '#/studio/beambox';
     await popUpCallback();
-    expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(1);
+    // setup opens over the editor; the action that asked for a machine is not run again
+    expect(mockOpenMachineSetup).toHaveBeenCalledTimes(1);
     expect(mockUpdateActiveKey).toHaveBeenCalledTimes(1);
+    expect(mockCallback).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#/studio/beambox');
   });
 });

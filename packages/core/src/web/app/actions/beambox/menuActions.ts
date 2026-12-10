@@ -19,6 +19,7 @@ import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings'
 import { getGenerators } from '@core/app/components/Generators/generators.config';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
+import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -46,9 +47,8 @@ import {
   saveAsFile,
   saveFile,
   saveToCloud,
-  toggleUnsavedChangedDialog,
 } from '@core/helpers/file/export';
-import { hashMap, isAtPage } from '@core/helpers/hashHelper';
+import { isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import imageEdit from '@core/helpers/image-edit';
 import { isUvDev } from '@core/helpers/is-dev';
@@ -117,11 +117,8 @@ const toggleToolbarPreference = (key: 'arrange_buttons' | 'standard_toolbar') =>
 
 export default {
   ABOUT_BEAM_STUDIO: (): void => Dialog.showAboutBeamStudio(),
-  ADD_NEW_MACHINE: async () => {
-    if (await toggleUnsavedChangedDialog()) {
-      window.location.hash = hashMap.machineSetup;
-    }
-  },
+  // over the drawing in the editor, the full-page setup elsewhere (the welcome page)
+  ADD_NEW_MACHINE: (): Promise<void> => openMachineSetup(),
   ANTI_ALIASING: (): boolean => viewMenu.toggleAntiAliasing(),
   ARRANGE_BUTTONS: () => toggleToolbarPreference('arrange_buttons'),
   // the object panel's Array and Smart Nest; the selection may have changed since the menu was enabled

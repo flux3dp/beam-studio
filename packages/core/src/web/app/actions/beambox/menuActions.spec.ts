@@ -168,6 +168,12 @@ jest.mock('@core/helpers/menubar/view', () => ({}));
 jest.mock('@core/helpers/output-error', () => ({}));
 jest.mock('@core/implementations/browser', () => ({}));
 
+const mockOpenMachineSetup = jest.fn();
+
+jest.mock('@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup', () => ({
+  openMachineSetup: (...args: unknown[]) => mockOpenMachineSetup(...args),
+}));
+
 import menuActions from './menuActions';
 
 describe('export menu actions', () => {
@@ -419,6 +425,13 @@ describe('CONNECTION_ISSUE_GUIDE', () => {
 
     expect(mockShowConnectionIssueGuide).not.toHaveBeenCalled();
   });
+});
+
+test('ADD_NEW_MACHINE opens machine setup, which decides between the editor dialog and the setup pages', async () => {
+  mockOpenMachineSetup.mockResolvedValue(undefined);
+  await menuActions.ADD_NEW_MACHINE();
+
+  expect(mockOpenMachineSetup).toHaveBeenCalledTimes(1);
 });
 
 test('KEYBOARD_SHORTCUTS opens the in-app reference', () => {

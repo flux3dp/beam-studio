@@ -4,9 +4,9 @@ import Alert from '@core/app/actions/alert-caller';
 import Dialog from '@core/app/actions/dialog-caller';
 import Progress from '@core/app/actions/progress-caller';
 import { generateInterfaceTutorial, generateNewUserTutorial } from '@core/app/constants/tutorial-constants';
+import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
 import { discoverManager } from '@core/helpers/api/discover';
 import getDevice from '@core/helpers/device/get-device';
-import { hashMap } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import type { TutorialOutcome } from '@core/interfaces/ITutorial';
 
@@ -67,8 +67,10 @@ const startNewUserTutorial = async (
       {
         className: 'btn-default primary',
         label: LANG.set_connection,
+        // the tutorial does not start: the user can start it again from Help once the machine is set up
         onClick: () => {
-          window.location.hash = hashMap.machineSetup;
+          onSkip?.();
+          openMachineSetup();
         },
       },
       {

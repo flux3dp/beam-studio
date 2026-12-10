@@ -10,12 +10,11 @@ import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import { DEVICE_PICKER_EXITED, type DevicePickerResult } from '@core/app/constants/connection-constants';
 import ConnectionTypeIcons from '@core/app/icons/connection-type/ConnectionTypeIcons';
+import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { SEND_DEVICES_INTERVAL } from '@core/helpers/api/discover';
 import { getDeviceIdentityParts, getDeviceTransport, getFirmwareLabel } from '@core/helpers/device/deviceIdentity';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
-import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
-import { hashMap } from '@core/helpers/hashHelper';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
 import i18n from '@core/helpers/i18n';
 import useI18n from '@core/helpers/useI18n';
@@ -69,13 +68,10 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
         const buttons: AlertButton[] = [
           {
             label: lang.topbar.menu.add_new_machine,
-            onClick: async () => {
-              onSelect(null);
-              onClose();
-
-              if (await toggleUnsavedChangedDialog()) {
-                window.location.hash = hashMap.machineSetup;
-              }
+            // like the footer: the flow waiting for a machine ends, and setup opens over the editor
+            onClick: () => {
+              exitPicker();
+              openMachineSetup();
             },
             type: 'primary',
           },
@@ -128,12 +124,9 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     showConnectionIssueGuide(useDocumentStore.getState().workarea);
   };
 
-  const handleMachineSetup = async () => {
+  const handleMachineSetup = () => {
     exitPicker();
-
-    if (await toggleUnsavedChangedDialog()) {
-      window.location.hash = hashMap.machineSetup;
-    }
+    openMachineSetup();
   };
 
   const list =

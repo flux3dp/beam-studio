@@ -3585,7 +3585,7 @@ const lang: ILang = {
       about_beam_studio: '關於 Beam Studio',
       accessories: '配件',
       account: '帳號',
-      add_new_machine: '新增或設定機器',
+      add_new_machine: '新增機器…',
       align_center: '置中',
       anti_aliasing: '反鋸齒',
       auto_align: '自動對齊',

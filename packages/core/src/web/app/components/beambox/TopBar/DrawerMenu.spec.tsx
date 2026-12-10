@@ -189,7 +189,7 @@ const makeMachine = (name: string, serial: string): MenuNode => {
 const makeMenu = (machines: MenuNode[]): MenuNode[] => [
   {
     children: [
-      { id: 'ADD_NEW_MACHINE', label: 'Add or Set Up a Machine', type: 'item' },
+      { id: 'ADD_NEW_MACHINE', label: 'Add Machine…', type: 'item' },
       { id: 'NETWORK_TESTING', label: 'Network Test', type: 'item' },
       ...(machines.length ? [{ type: 'divider' as const }] : []),
       ...machines,

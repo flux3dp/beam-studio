@@ -79,9 +79,7 @@ describe('test PathPreviewButton', () => {
 
       expect(button).toHaveAttribute('aria-disabled', 'true');
       expect(button).not.toHaveAttribute('title');
-      expect(button).toHaveAccessibleDescription(
-        'No machine found. Check the connection or open Add or Set Up a Machine.',
-      );
+      expect(button).toHaveAccessibleDescription('No machine found. Check the connection or open "Add Machine…".');
       fireEvent.click(button);
       expect(useCanvasStore.getState().mode).toBe(CanvasMode.Draw);
       expect(clearSelection).not.toHaveBeenCalled();
@@ -89,7 +87,7 @@ describe('test PathPreviewButton', () => {
       expect(onTopBarClick).not.toHaveBeenCalled();
       // the tap shows the action and the reason
       expect(await findByRole('tooltip')).toHaveTextContent(
-        'Path PreviewNo machine found. Check the connection or open Add or Set Up a Machine.',
+        'Path PreviewNo machine found. Check the connection or open "Add Machine…".',
       );
     });
 

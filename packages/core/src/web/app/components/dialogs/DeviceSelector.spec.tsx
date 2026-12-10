@@ -18,10 +18,10 @@ jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args) => mockPopUp(...args),
 }));
 
-const mockToggleUnsavedChangedDialog = jest.fn();
+const mockOpenMachineSetup = jest.fn();
 
-jest.mock('@core/helpers/file/export', () => ({
-  toggleUnsavedChangedDialog: (...args) => mockToggleUnsavedChangedDialog(...args),
+jest.mock('@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup', () => ({
+  openMachineSetup: (...args) => mockOpenMachineSetup(...args),
 }));
 
 const mockRegister = jest.fn();
@@ -222,7 +222,7 @@ describe('should render correctly', () => {
 
       expect(getByRole('status')).toHaveTextContent('Searching for machines…');
       expect(getByRole('button', { name: "Can't find your machine?" })).toBeInTheDocument();
-      expect(getByRole('button', { name: 'Add or Set Up a Machine' })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Add Machine…' })).toBeInTheDocument();
     });
 
     test('the first machine replaces the searching caption', () => {
@@ -250,24 +250,42 @@ describe('should render correctly', () => {
       );
     });
 
-    test.each([
-      [true, '#/initialize/connect/select-machine-model'],
-      [false, ''],
-    ])('Add or Set Up a Machine: unsaved-changes check %p sets the hash only when it passes', async (passes, hash) => {
+    test('Add Machine…: the waiting flow ends as exited, then setup opens, without leaving the page', () => {
       window.location.hash = '';
-      mockToggleUnsavedChangedDialog.mockResolvedValue(passes);
 
       const onSelect = jest.fn();
       const onClose = jest.fn();
       const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
 
-      await act(async () => {
-        fireEvent.click(getByRole('button', { name: 'Add or Set Up a Machine' }));
-      });
+      fireEvent.click(getByRole('button', { name: 'Add Machine…' }));
+      expect(onSelect).toHaveBeenCalledTimes(1);
       expect(onSelect).toHaveBeenCalledWith(DEVICE_PICKER_EXITED);
       expect(onClose).toHaveBeenCalledTimes(1);
-      expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(1);
-      expect(window.location.hash).toBe(hash);
+      expect(mockOpenMachineSetup).toHaveBeenCalledTimes(1);
+      expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(mockOpenMachineSetup.mock.invocationCallOrder[0]);
+      expect(window.location.hash).toBe('');
+    });
+
+    test('no-machine alert: Add Machine… ends the waiting flow as exited and opens setup; Cancel returns no device', () => {
+      jest.useFakeTimers();
+
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+
+      render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+      act(() => jest.advanceTimersByTime(15000));
+
+      const [{ buttons, onCancel }] = mockPopUp.mock.calls[0];
+
+      expect(buttons[0].label).toBe('Add Machine…');
+      buttons[0].onClick();
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenLastCalledWith(DEVICE_PICKER_EXITED);
+      expect(mockOpenMachineSetup).toHaveBeenCalledTimes(1);
+
+      onCancel();
+      expect(onSelect).toHaveBeenLastCalledWith(null);
+      jest.useRealTimers();
     });
 
     test('choosing a footer exit before 15 s prevents the #801 alert', () => {
@@ -289,13 +307,13 @@ describe('should render correctly', () => {
       jest.useRealTimers();
     });
 
-    test('a Promark document shows only Add or Set Up a Machine', () => {
+    test('a Promark document shows only Add Machine…', () => {
       mockDocumentState.workarea = 'fpm1';
 
       const { getByRole, queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
 
       expect(queryByRole('button', { name: "Can't find your machine?" })).not.toBeInTheDocument();
-      expect(getByRole('button', { name: 'Add or Set Up a Machine' })).toBeInTheDocument();
+      expect(getByRole('button', { name: 'Add Machine…' })).toBeInTheDocument();
     });
   });
 

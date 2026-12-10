@@ -4,6 +4,7 @@ import { match, P } from 'ts-pattern';
 import Alert from '@core/app/actions/alert-caller';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
+import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useGoogleFontStore } from '@core/app/stores/googleFontStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -20,12 +21,10 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import type { AttributeMap } from '@core/helpers/element/attribute';
 import { getAttributes, setAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { getBundledFont } from '@core/helpers/fonts/bundledFonts';
 import fontHelper from '@core/helpers/fonts/fontHelper';
 import { CLOSE_GAP_RATIO, isSingleLineFont, pathToOpenSvg } from '@core/helpers/fonts/singleLineFont';
 import { getOS } from '@core/helpers/getOS';
-import { hashMap } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
 import weldPath from '@core/helpers/path/weldPath';
@@ -849,11 +848,8 @@ const convertTextToPath = async (
         Alert.popUp({
           buttonLabels: [i18n.lang.topbar.menu.add_new_machine],
           buttonType: AlertConstants.CUSTOM_CANCEL,
-          callbacks: async () => {
-            if (await toggleUnsavedChangedDialog()) {
-              window.location.hash = hashMap.machineSetup;
-            }
-          },
+          // the conversion has already ended; setup opens over the drawing
+          callbacks: () => openMachineSetup(),
           caption: i18n.lang.alert.oops,
           message: i18n.lang.device_selection.no_device_web,
         });
