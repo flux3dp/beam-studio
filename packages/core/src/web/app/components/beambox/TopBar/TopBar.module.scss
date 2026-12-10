@@ -42,6 +42,12 @@
     align-items: center;
     gap: 12px;
     height: variables.$topBarHeight;
+
+    // Very narrow phones (320px): Home, Undo and Redo fit beside Select Machine, Maintenance,
+    // Frame and Go (Document Settings hides itself) only with the tighter gaps below.
+    @media screen and (max-width: 360px) {
+      gap: 8px;
+    }
   }
 
   .left {
@@ -53,6 +59,13 @@
 
       @media screen and (max-width: 600px) {
         width: 72px;
+      }
+
+      // 70 = the 68px menu button on its left + 2; the group takes its content width
+      // (Home 22 + 8 + Undo/Redo 68 = 98) so Redo is not cut off: 70 + 98 + 152 (right group) = 320
+      @media screen and (max-width: 360px) {
+        width: auto;
+        margin-left: 70px;
       }
     }
   }
