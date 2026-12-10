@@ -883,6 +883,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                       >
                         <label
                           class="title"
+                          id="jobOriginLabel"
                         >
                           Job Origin
                         </label>
@@ -890,50 +891,61 @@ exports[`test DocumentSettings should render correctly 2`] = `
                           class="control"
                         >
                           <div
+                            aria-labelledby="jobOriginLabel"
                             class="radioGroup"
+                            role="radiogroup"
                           >
                             <input
+                              aria-label="Top Left"
                               checked=""
                               id="jobOrigin-1"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Top"
                               id="jobOrigin-2"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Top Right"
                               id="jobOrigin-3"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Left"
                               id="jobOrigin-4"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Center"
                               id="jobOrigin-5"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Right"
                               id="jobOrigin-6"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Bottom Left"
                               id="jobOrigin-7"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Bottom"
                               id="jobOrigin-8"
                               name="jobOrigin"
                               type="radio"
                             />
                             <input
+                              aria-label="Bottom Right"
                               id="jobOrigin-9"
                               name="jobOrigin"
                               type="radio"
@@ -943,7 +955,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                             class="job-origin-example"
                           >
                             <img
-                              alt="Origin"
+                              alt=""
                               src="core-img/document-panel/job-origin-example.jpg"
                             />
                             <div

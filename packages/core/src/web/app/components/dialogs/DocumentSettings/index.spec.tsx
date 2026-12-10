@@ -287,6 +287,22 @@ describe('test DocumentSettings', () => {
     expect(mockUnmount).toHaveBeenCalledTimes(1);
   });
 
+  it('names the nine job origin positions', () => {
+    mockGetState.mockReturnValue({ ...mockDocumentState, 'enable-job-origin': true, workarea: 'ado1' });
+
+    const { baseElement, getByRole, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+    const group = getByRole('radiogroup', { name: 'Job Origin' });
+
+    expect(group.querySelectorAll('input[type="radio"]')).toHaveLength(9);
+    expect(getByRole('radio', { name: 'Top Left' })).toHaveAttribute('id', 'jobOrigin-1');
+    expect(getByRole('radio', { name: 'Bottom Right' })).toHaveAttribute('id', 'jobOrigin-9');
+    expect(baseElement.querySelector('img[src*="job-origin-example"]')).toHaveAttribute('alt', '');
+
+    fireEvent.click(getByRole('radio', { name: 'Center' }));
+    fireEvent.click(getByText('Save'));
+    expect(mockUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ 'job-origin': 5 }));
+  });
+
   it('labels the resolution select as applying to all layers', () => {
     const { getByLabelText } = render(<DocumentSettings unmount={mockUnmount} />);
 

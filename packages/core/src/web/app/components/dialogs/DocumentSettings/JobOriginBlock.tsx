@@ -1,11 +1,25 @@
 import React, { memo } from 'react';
 
+import { Tooltip } from 'antd';
 import classNames from 'classnames';
 
 import Select from '@core/app/widgets/AntdSelect';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './index.module.scss';
+
+// values 1-9 run row-major from the top-left, matching the mark classes below
+const positionKeys = [
+  'topLeft',
+  'top',
+  'topRight',
+  'left',
+  'center',
+  'right',
+  'bottomLeft',
+  'bottom',
+  'bottomRight',
+] as const;
 
 interface Props {
   enableJobOrigin: boolean;
@@ -15,7 +29,9 @@ interface Props {
 }
 
 const JobOriginBlock = memo(({ enableJobOrigin, jobOrigin, setEnableJobOrigin, setJobOrigin }: Props) => {
-  const t = useI18n().beambox.document_panel;
+  const lang = useI18n();
+  const t = lang.beambox.document_panel;
+  const tRegion = lang.manual_config.region;
 
   return (
     <>
@@ -41,22 +57,30 @@ const JobOriginBlock = memo(({ enableJobOrigin, jobOrigin, setEnableJobOrigin, s
         </div>
         {enableJobOrigin && (
           <div className={styles.row}>
-            <label className={styles.title}>{t.job_origin}</label>
+            <label className={styles.title} id="jobOriginLabel">
+              {t.job_origin}
+            </label>
             <div className={styles.control}>
-              <div className={styles.radioGroup}>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((val) => (
-                  <input
-                    checked={jobOrigin === val}
-                    id={`jobOrigin-${val}`}
-                    key={val}
-                    name="jobOrigin"
-                    onChange={() => setJobOrigin(val)}
-                    type="radio"
-                  />
-                ))}
+              <div aria-labelledby="jobOriginLabel" className={styles.radioGroup} role="radiogroup">
+                {positionKeys.map((key, idx) => {
+                  const val = idx + 1;
+
+                  return (
+                    <Tooltip key={val} title={tRegion[key]}>
+                      <input
+                        aria-label={tRegion[key]}
+                        checked={jobOrigin === val}
+                        id={`jobOrigin-${val}`}
+                        name="jobOrigin"
+                        onChange={() => setJobOrigin(val)}
+                        type="radio"
+                      />
+                    </Tooltip>
+                  );
+                })}
               </div>
               <div className={styles['job-origin-example']}>
-                <img alt="Origin" src="core-img/document-panel/job-origin-example.jpg" />
+                <img alt="" src="core-img/document-panel/job-origin-example.jpg" />
                 <div
                   className={classNames(styles.mark, {
                     [styles.b]: jobOrigin > 6,
