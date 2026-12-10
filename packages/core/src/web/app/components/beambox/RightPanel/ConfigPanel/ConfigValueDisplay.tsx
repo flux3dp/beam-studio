@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useId, useMemo } from 'react';
 
 import UnitInput from '@core/app/widgets/UnitInput';
 import type ConfigOption from '@core/interfaces/ConfigOption';
@@ -39,6 +39,7 @@ const ConfigValueDisplay = ({
   unit,
   value,
 }: Props): React.JSX.Element => {
+  const unitId = useId();
   const selectedOption = useMemo(() => options?.find((opt) => opt.value === value), [options, value]);
 
   const handleChange = useCallback(
@@ -57,7 +58,7 @@ const ConfigValueDisplay = ({
   if (type === 'panel-item') {
     return (
       <UnitInput
-        aria-describedby={ariaDescribedBy}
+        aria-describedby={[unit ? unitId : undefined, ariaDescribedBy].filter(Boolean).join(' ') || undefined}
         aria-label={ariaLabel}
         className={styles.input}
         containerClassName={styles['panel-item']}
@@ -68,7 +69,7 @@ const ConfigValueDisplay = ({
         onChange={handleChange}
         precision={decimal}
         step={step}
-        suffix={unit}
+        suffix={unit && <span id={unitId}>{unit}</span>}
         theme={{ token: { borderRadius: 100 } }}
         type="number"
         value={value}

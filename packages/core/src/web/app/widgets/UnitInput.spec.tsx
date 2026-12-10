@@ -23,6 +23,21 @@ describe('test UnitInput', () => {
     expect(getByRole('spinbutton', { name: 'Line spacing' })).toHaveAttribute('id', 'test');
   });
 
+  test('the unit can describe the input', () => {
+    const { getByRole } = render(
+      <UnitInput
+        aria-describedby="speed-unit"
+        aria-label="Speed"
+        id="test"
+        unit="mm/s"
+        unitId="speed-unit"
+        value={1}
+      />,
+    );
+
+    expect(getByRole('spinbutton', { name: 'Speed' })).toHaveAccessibleDescription('mm/s');
+  });
+
   test('onChange without fireOnChage', () => {
     const { container } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
     const input = container.querySelector('input');
