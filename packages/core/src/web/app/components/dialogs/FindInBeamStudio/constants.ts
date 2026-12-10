@@ -1,6 +1,21 @@
 /** Menu id of the Find command itself (web root menu, desktop Help menu). */
 export const FIND_COMMAND_ID = 'FIND_IN_BEAM_STUDIO';
 
+/**
+ * What the desktop Help menu item sends when its accelerator (⌘K / Ctrl+K) rather than a click
+ * triggered it: the renderer then opens Find only if nothing is being typed or shown in a dialog.
+ */
+export const FIND_SHORTCUT_ACTION_ID = 'FIND_IN_BEAM_STUDIO_SHORTCUT';
+
+/**
+ * Web opener: ⌘/ on macOS, Ctrl+/ elsewhere. The browser keeps ⌘K / Ctrl+K for Preferences
+ * (menuItems.ts); no other binding of the web app uses the slash. The desktop app binds ⌘K / Ctrl+K
+ * on its Help menu item instead, where Preferences is ⌘, / Ctrl+,.
+ */
+export const WEB_FIND_SHORTCUT = 'Fnkey+/';
+
+export const DESKTOP_FIND_ACCELERATOR = { mac: 'Cmd+K', other: 'Ctrl+K' } as const;
+
 export const PAGE_SIZE = 12;
 
 const CALIBRATE = ['calibrate', 'calibration', '校正'];

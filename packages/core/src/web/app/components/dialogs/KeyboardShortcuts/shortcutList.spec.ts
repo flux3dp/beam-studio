@@ -8,6 +8,7 @@ jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ leaveNodeEditing: 
 jest.mock('@core/app/svgedit/operations/insertKeyboardShape', () => ({ insertKeyboardShape: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
 
+import { WEB_FIND_SHORTCUT } from '@core/app/components/dialogs/FindInBeamStudio/constants';
 import { menuItems } from '@core/app/constants/menuItems';
 import { registerCanvasShortcuts } from '@core/app/stores/canvas/utils/registerCanvasShortcuts';
 
@@ -28,6 +29,14 @@ describe('shortcutList', () => {
     expect(find('new').web).toEqual(fromMenuItem('clear_scene'));
     expect(find('machine_setup').web).toEqual([['Alt', 'M']]);
     expect(menuItems.preferences!.shortcut).toEqual(['Fnkey+k']);
+  });
+
+  test('Find in Beam Studio: the key the web opener registers, next to the desktop accelerator', () => {
+    expect(WEB_FIND_SHORTCUT).toBe('Fnkey+/');
+    expect(find('find').web).toEqual([['Mod', '/']]);
+    expect(find('find').desktop).toEqual([['Mod', 'K']]);
+    // the browser keeps ⌘K / Ctrl+K for Preferences
+    expect(find('preferences').web).toEqual([['Mod', 'K']]);
   });
 
   test('tool keys are the ones the canvas registers', () => {

@@ -149,6 +149,10 @@ class Menu extends AbstractMenu {
     this.changeMenuItemStatus(ids, 'enabled', false);
   }
 
+  flushPendingChanges(): void {
+    this.updateMenuItemChangesHandler.flush();
+  }
+
   updateLanguage(): void {
     if (this.communicator) {
       this.communicator.send(MiscEvents.NotifyLanguage);

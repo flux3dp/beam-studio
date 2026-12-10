@@ -71,6 +71,10 @@ export const FontEvents = {
 
 // Menu events
 export const MenuEvents = {
+  // renderer -> main (invoke), Find in Beam Studio: run one entry of the last snapshot by its token
+  FindMenuActivate: 'find-menu-activate',
+  // renderer -> main (invoke), Find in Beam Studio: the focused tab's native menu as plain entries
+  FindMenuSnapshot: 'find-menu-snapshot',
   MenuClick: 'menu-click',
   NewAppMenu: 'new-app-menu',
   OpenRecentFiles: 'open-recent-files',

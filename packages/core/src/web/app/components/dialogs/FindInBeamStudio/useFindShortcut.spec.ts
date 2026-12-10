@@ -13,6 +13,10 @@ jest.mock('@core/helpers/shortcuts', () => ({
   isFocusingOnInputs: () => mockIsFocusingOnInputs(),
 }));
 
+const mockIsWeb = jest.fn(() => true);
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
+
 const mockIsMobile = jest.fn(() => false);
 
 jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => mockIsMobile() }));
@@ -36,7 +40,7 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 
-import { canOpenFindFromKeyboard, useFindShortcut, WEB_FIND_SHORTCUT } from './useFindShortcut';
+import { canOpenFindFromKeyboard, canOpenFindNow, useFindShortcut, WEB_FIND_SHORTCUT } from './useFindShortcut';
 
 const keyEvent = (init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: '/', metaKey: true, ...init });
 
@@ -76,10 +80,14 @@ describe('canOpenFindFromKeyboard', () => {
     expect(canOpenFindFromKeyboard(keyEvent())).toBe(false);
   });
 
-  test('not while the menu entry is disabled', () => {
+  test('not while the web menu entry is disabled; the desktop app gates its native item instead', () => {
     useMenuItemStatusStore.setState({ disabledKeys: new Set(['FIND_IN_BEAM_STUDIO']) });
 
     expect(canOpenFindFromKeyboard(keyEvent())).toBe(false);
+
+    mockIsWeb.mockReturnValue(false);
+    expect(canOpenFindNow()).toBe(true);
+    mockIsWeb.mockReturnValue(true);
   });
 
   test('not while typing: fields, editable content, canvas text', () => {

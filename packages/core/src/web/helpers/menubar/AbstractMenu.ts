@@ -32,6 +32,12 @@ export default abstract class AbstractMenu {
 
   abstract updateLanguage(): void;
 
+  /**
+   * Applies enable/disable changes still waiting to reach the menu (the desktop app batches them),
+   * so that Find in Beam Studio checks an entry against the menu as the user would see it now.
+   */
+  flushPendingChanges(): void {}
+
   private menuEventRegistered = false;
 
   protected initMenuEvents(): void {

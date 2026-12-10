@@ -19,7 +19,7 @@ import type { ILang } from '@core/interfaces/ILang';
 import { PAGE_SIZE, STARTING_POINT_IDS } from './constants';
 import styles from './FindInBeamStudio.module.scss';
 import { setFindInBeamStudioOpen } from './openState';
-import type { FindResult } from './types';
+import type { FindResult, MenuEntry } from './types';
 import { useMenuEntries } from './useMenuEntries';
 import { useOnline } from './useOnline';
 import { getArticleResults, getHelpCenterSearchResult } from './utils/articleResults';
@@ -41,8 +41,8 @@ export interface FindActions {
   openSetting: (setting: { category: SettingCategory; focusId: string; rowId: string }) => void;
   /** run a menu command after the palette is closed; resolves to a failure to reopen with */
   runMenuCommand: (result: FindResult) => Promise<undefined | ValidationFailure> | undefined | ValidationFailure;
-  /** check a menu command before the palette closes (undefined when it can run) */
-  validateMenuCommand: (result: FindResult) => undefined | ValidationFailure;
+  /** check a menu command against the menu shown before the palette closes (undefined when it can run) */
+  validateMenuCommand: (result: FindResult, entries: MenuEntry[]) => undefined | ValidationFailure;
 }
 
 export interface FindInBeamStudioProps {
@@ -237,7 +237,7 @@ export const FindInBeamStudio = ({
         close(() => actions.openSetting({ category, focusId, rowId }));
       })
       .with({ type: 'menu' }, () => {
-        const failure = actions.validateMenuCommand(result);
+        const failure = actions.validateMenuCommand(result, entries);
 
         if (failure) {
           markUnavailable(result, failure);

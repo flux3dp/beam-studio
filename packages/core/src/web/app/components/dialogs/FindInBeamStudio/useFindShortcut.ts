@@ -6,16 +6,16 @@ import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { isAtPage } from '@core/helpers/hashHelper';
+import isWeb from '@core/helpers/is-web';
 import shortcuts, { isFocusingOnInputs } from '@core/helpers/shortcuts';
 
-import { FIND_COMMAND_ID } from './constants';
+import { FIND_COMMAND_ID, WEB_FIND_SHORTCUT } from './constants';
 
 /**
- * ⌘/ on macOS, Ctrl+/ elsewhere. The browser keeps ⌘K / Ctrl+K for Preferences (menuItems.ts); no
- * other binding of the web app uses the slash. The key is matched by the character it types, so a
- * layout that needs another modifier for "/" gets no chord and uses the menu entry instead.
+ * The shortcut engine matches the character a key types, so a layout that needs another modifier
+ * for "/" gets no chord (rather than a US key that types something else) and uses the menu entry.
  */
-export const WEB_FIND_SHORTCUT = 'Fnkey+/';
+export { WEB_FIND_SHORTCUT };
 
 const isOverlayOpen = (): boolean =>
   Array.from(document.querySelectorAll<HTMLElement>('.ant-modal-wrap')).some((wrap) => wrap.style.display !== 'none') ||
@@ -33,20 +33,21 @@ const isEditingText = (): boolean => {
 };
 
 /**
- * The opener only takes the key in the editor itself: not on a phone-width layout, not while typing
- * (fields, canvas text, an IME composition), not while a dialog, drawer or menu has the keyboard,
- * not for auto-repeat, and only while the menu entry itself is enabled.
+ * An opener key only takes effect in the editor itself: not on a phone-width layout, not while typing
+ * (fields, canvas text), not while a dialog, drawer or menu has the keyboard, and on web only while the
+ * menu entry is enabled (the desktop app's native item is disabled outside the editor already).
  */
-export const canOpenFindFromKeyboard = (event: KeyboardEvent): boolean =>
-  !event.repeat &&
-  !event.isComposing &&
-  event.keyCode !== 229 &&
+export const canOpenFindNow = (): boolean =>
   !isMobile() &&
   isAtPage('editor') &&
   shortcuts.isInBaseScope() &&
-  !useMenuItemStatusStore.getState().disabledKeys.has(FIND_COMMAND_ID) &&
+  (!isWeb() || !useMenuItemStatusStore.getState().disabledKeys.has(FIND_COMMAND_ID)) &&
   !isEditingText() &&
   !isOverlayOpen();
+
+/** The web key press itself: never for auto-repeat or within an IME composition. */
+export const canOpenFindFromKeyboard = (event: KeyboardEvent): boolean =>
+  !event.repeat && !event.isComposing && event.keyCode !== 229 && canOpenFindNow();
 
 /**
  * Registers the web opener once, from the editor's top bar. It runs the same menu command as

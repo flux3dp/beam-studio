@@ -39,6 +39,9 @@ export interface MenuEntry {
   url?: string;
 }
 
+/** One entry of the desktop app's native menu snapshot (apps/app/src/node/menu/findMenuSnapshot.ts). */
+export type NativeFindEntryData = Omit<MenuEntry, 'order' | 'reason' | 'url'> & { token: string };
+
 export type FindKind = 'article' | 'command' | 'help-center' | 'location' | 'setting';
 
 export type FindActivation =

@@ -10,6 +10,7 @@ import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBa
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
 import { showFindInBeamStudio } from '@core/app/components/dialogs/FindInBeamStudio';
+import { canOpenFindNow } from '@core/app/components/dialogs/FindInBeamStudio/useFindShortcut';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showKeyboardShortcuts } from '@core/app/components/dialogs/KeyboardShortcuts';
@@ -178,6 +179,10 @@ export default {
   EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
   // asked for explicitly (menu entry or its opener key), never as a fallback
   FIND_IN_BEAM_STUDIO: (): void => showFindInBeamStudio(),
+  // the desktop accelerator (⌘K / Ctrl+K): never in the middle of typing or over another dialog
+  FIND_IN_BEAM_STUDIO_SHORTCUT: (): void => {
+    if (canOpenFindNow()) showFindInBeamStudio();
+  },
   FITS_TO_WINDOW: (): void => workareaManager.resetView(),
   FOLLOW_US: (): void => Dialog.showSocialMedia(),
   GENERATOR_BOX: (): void => openGenerator('box'),

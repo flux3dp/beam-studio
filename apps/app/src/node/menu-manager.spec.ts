@@ -244,6 +244,8 @@ describe('MenuManager help menu', () => {
     setPlatform('win32');
 
     expect(summarize(getHelpMenu(new MenuManager()))).toEqual([
+      'FIND_IN_BEAM_STUDIO',
+      '---',
       'ABOUT_BEAM_STUDIO',
       '---',
       'START_TUTORIAL',
@@ -276,7 +278,7 @@ describe('MenuManager help menu', () => {
     const items = getHelpMenu(new MenuManager());
     const ids = summarize(items);
 
-    expect(ids[0]).toBe('START_TUTORIAL');
+    expect(ids.slice(0, 3)).toEqual(['FIND_IN_BEAM_STUDIO', '---', 'START_TUTORIAL']);
     expect(ids).not.toContain('ABOUT_BEAM_STUDIO');
     expect(ids).not.toContain('SWITCH_VERSION');
     expect(ids.at(-1)).toBe('BEAM_STUDIO_API');
@@ -341,4 +343,123 @@ test('View contains both localized toolbar checkboxes and Edit exposes both size
       expect.objectContaining({ enabled: false, id: 'SAME_HEIGHT', label: en.compatibility_toolbar!.same_height }),
     ]),
   );
+});
+
+describe('MenuManager Find in Beam Studio', () => {
+  const originalPlatform = process.platform;
+  const setPlatform = (platform: string) => Object.defineProperty(process, 'platform', { value: platform });
+  const getHelpMenu = (manager: MenuManager): FakeMenuItem[] =>
+    (manager.appmenu as any).items.find((item: FakeMenuItem) => item.id === '_help').submenu.items;
+
+  afterEach(() => setPlatform(originalPlatform));
+
+  test('first in Help, with ⌘K / Ctrl+K, disabled until the editor enables it', () => {
+    setPlatform('darwin');
+
+    const [mac] = getHelpMenu(new MenuManager());
+
+    expect(mac).toMatchObject({ accelerator: 'Cmd+K', enabled: false, id: 'FIND_IN_BEAM_STUDIO', label: en.find_in_beam_studio.menu_item });
+
+    setPlatform('win32');
+    expect(getHelpMenu(new MenuManager())[0].accelerator).toBe('Ctrl+K');
+  });
+
+  test('no other menu item uses the K accelerator', () => {
+    for (const platform of ['darwin', 'win32']) {
+      setPlatform(platform);
+
+      const accelerators: string[] = [];
+      const collect = (items: FakeMenuItem[]) =>
+        items.forEach((item) => {
+          if (item.accelerator) accelerators.push(item.accelerator);
+
+          if (item.submenu?.items) collect(item.submenu.items);
+        });
+
+      collect((new MenuManager().appmenu as any).items);
+      expect(accelerators.filter((accelerator) => /\+K$/i.test(accelerator))).toEqual([
+        platform === 'darwin' ? 'Cmd+K' : 'Ctrl+K',
+      ]);
+    }
+  });
+
+  test('the accelerator asks the renderer to check focus first; a click opens it as asked', () => {
+    const manager = new MenuManager();
+    const onClick = jest.fn();
+    const [find] = getHelpMenu(manager);
+
+    manager.on('menu-click', onClick);
+
+    find.click(find, undefined, { triggeredByAccelerator: true });
+    expect(onClick).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'FIND_IN_BEAM_STUDIO_SHORTCUT' }), expect.anything());
+
+    find.click(find, undefined, { triggeredByAccelerator: false });
+    expect(onClick).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'FIND_IN_BEAM_STUDIO' }), expect.anything());
+  });
+
+  describe('snapshot and activation', () => {
+    const setup = () => {
+      const manager = new MenuManager();
+
+      manager.updateDevice('u1', makeDevice({ model: 'fbb2', name: 'Studio', serial: 'S1', uuid: 'u1' }));
+
+      const entries = manager.getFindSnapshot(7);
+      const machineInfo = entries.find((entry) => entry.id === 'MACHINE_INFO')!;
+      const item = getMachinesMenu(manager)[3].submenu.items.find((row: FakeMenuItem) => row.id === 'MACHINE_INFO');
+
+      item.click = jest.fn();
+
+      return { entries, item, machineInfo, manager };
+    };
+
+    test('lists the native entries with their machine, and never Find itself', () => {
+      const { entries, machineInfo } = setup();
+
+      expect(machineInfo).toMatchObject({
+        device: { model: 'fbb2', name: 'Studio', serial: 'S1', source: 'lan', uuid: 'u1' },
+        path: [en.topbar.menu.machines, 'Studio'],
+      });
+      expect(entries.some((entry) => entry.id === 'FIND_IN_BEAM_STUDIO')).toBe(false);
+      expect(entries.some((entry) => entry.id === 'DEV_TOOL')).toBe(false);
+    });
+
+    test('clicks the very item once, for the tab that asked', () => {
+      const { item, machineInfo, manager } = setup();
+
+      expect(manager.activateFindEntry(8, machineInfo.token)).toBe(false);
+      expect(item.click).not.toHaveBeenCalled();
+
+      const again = manager.getFindSnapshot(7).find((entry) => entry.id === 'MACHINE_INFO')!;
+
+      expect(manager.activateFindEntry(7, again.token)).toBe(true);
+      expect(item.click).toHaveBeenCalledTimes(1);
+      // one use per token
+      expect(manager.activateFindEntry(7, again.token)).toBe(false);
+      expect(item.click).toHaveBeenCalledTimes(1);
+    });
+
+    test('refuses a machine that left or was replaced by a same-name one', () => {
+      const { machineInfo, manager } = setup();
+
+      manager.removeDevice('u1', makeDevice({ uuid: 'u1' }));
+      manager.updateDevice('u2', makeDevice({ model: 'fbb2', name: 'Studio', serial: 'S2', uuid: 'u2' }));
+
+      expect(manager.activateFindEntry(7, machineInfo.token)).toBe(false);
+    });
+
+    test('refuses an entry that is disabled now, and tokens of an older snapshot', () => {
+      const { item, machineInfo, manager } = setup();
+
+      item.enabled = false;
+      expect(manager.activateFindEntry(7, machineInfo.token)).toBe(false);
+
+      item.enabled = true;
+
+      const older = manager.getFindSnapshot(7).find((entry) => entry.id === 'MACHINE_INFO')!;
+
+      manager.getFindSnapshot(7);
+      expect(manager.activateFindEntry(7, older.token)).toBe(false);
+      expect(item.click).not.toHaveBeenCalled();
+    });
+  });
 });

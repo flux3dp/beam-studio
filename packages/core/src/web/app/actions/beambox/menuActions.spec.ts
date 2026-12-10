@@ -124,6 +124,14 @@ jest.mock('@core/app/actions/message-caller', () => ({
 }));
 jest.mock('@core/app/components/dialogs/Flux101', () => ({}));
 
+const mockShowFind = jest.fn();
+const mockCanOpenFindNow = jest.fn();
+
+jest.mock('@core/app/components/dialogs/FindInBeamStudio', () => ({ showFindInBeamStudio: () => mockShowFind() }));
+jest.mock('@core/app/components/dialogs/FindInBeamStudio/useFindShortcut', () => ({
+  canOpenFindNow: () => mockCanOpenFindNow(),
+}));
+
 const mockShowKeyboardShortcuts = jest.fn();
 
 jest.mock('@core/app/components/dialogs/KeyboardShortcuts', () => ({
@@ -448,5 +456,26 @@ describe('Edit > Array and Smart Nest', () => {
 
     expect(mockShowArrayModal).not.toHaveBeenCalled();
     expect(mockShowSvgNestButtons).not.toHaveBeenCalled();
+  });
+});
+
+describe('Find in Beam Studio', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  test('the menu entry opens it as asked', () => {
+    menuActions.FIND_IN_BEAM_STUDIO();
+
+    expect(mockShowFind).toHaveBeenCalledTimes(1);
+    expect(mockCanOpenFindNow).not.toHaveBeenCalled();
+  });
+
+  test('the desktop accelerator opens it only when nothing is being typed or shown', () => {
+    mockCanOpenFindNow.mockReturnValue(false);
+    menuActions.FIND_IN_BEAM_STUDIO_SHORTCUT();
+    expect(mockShowFind).not.toHaveBeenCalled();
+
+    mockCanOpenFindNow.mockReturnValue(true);
+    menuActions.FIND_IN_BEAM_STUDIO_SHORTCUT();
+    expect(mockShowFind).toHaveBeenCalledTimes(1);
   });
 });

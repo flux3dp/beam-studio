@@ -488,6 +488,22 @@ const onMenuClick = (data: { id: string; machineName?: string; serial?: string; 
   }
 };
 
+/** Find in Beam Studio: only the focused tab may read the native menu or run one of its entries. */
+const isFocusedSender = (sender: Electron.WebContents): boolean => tabManager?.getFocusedView()?.webContents === sender;
+
+ipcMain.handle(MenuEvents.FindMenuSnapshot, (event) =>
+  menuManager && isFocusedSender(event.sender) ? menuManager.getFindSnapshot(event.sender.id) : null,
+);
+
+ipcMain.handle(MenuEvents.FindMenuActivate, (event, token: unknown) =>
+  Boolean(
+    menuManager &&
+      typeof token === 'string' &&
+      isFocusedSender(event.sender) &&
+      menuManager.activateFindEntry(event.sender.id, token),
+  ),
+);
+
 const init = () => {
   menuManager = new MenuManager();
   menuManager.on(MenuEvents.MenuClick, onMenuClick);
