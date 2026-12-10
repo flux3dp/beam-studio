@@ -30,16 +30,19 @@ describe('verify top bar behaviors under device disconnection', () => {
   if (!isRunningAtGithub) {
     // github does not support webgl
     it('path preview button is disabled', () => {
-      cy.getTopBar('[title="Path Preview"]').should('exist');
-      cy.getTopBar('[title="Path Preview"]').invoke('attr', 'class').should('contain', 'disabled');
-      cy.getTopBar('[title="Path Preview"]').should('have.css', 'pointer-events', 'none');
+      cy.getTopBar('[aria-label="Path Preview"]').should('exist');
+      cy.getTopBar('[aria-label="Path Preview"]').invoke('attr', 'class').should('contain', 'disabled');
+      cy.getTopBar('[aria-label="Path Preview"]').should('have.attr', 'aria-disabled', 'true');
     });
   }
 
   it('GO button is disabled', () => {
-    cy.getTopBar('[aria-label="Start Job"]').should('exist');
-    cy.getTopBar('[aria-label="Start Job"]').invoke('attr', 'class').should('contain', 'disabled');
-    cy.getTopBar('[aria-label="Start Job"]').should('have.css', 'pointer-events', 'none');
+    cy.getTopBar('[aria-label="Prepare Job File"]').should('exist');
+    cy.getTopBar('[aria-label="Prepare Job File"]').invoke('attr', 'class').should('contain', 'disabled');
+    // still focusable, so it can say why it is unavailable; clicking it does nothing
+    cy.getTopBar('[aria-label="Prepare Job File"]').should('have.attr', 'aria-disabled', 'true');
+    cy.getTopBar('[aria-label="Prepare Job File"]').focus();
+    cy.get('.ant-tooltip').should('contain.text', 'No machine found.');
   });
 
   it('toturial is unable to start', () => {

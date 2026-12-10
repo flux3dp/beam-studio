@@ -2723,6 +2723,7 @@ const lang: ILang = {
     camera: 'Telecamera',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Annulla',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: "Sei sicuro di voler eliminare questo file? Quest'azione non può essere annullata.",
     connecting: 'Connessione in corso, attendere...',
     delete_failed: "Couldn't delete the file from the machine.",
@@ -3478,6 +3479,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: "Impossibile trovare questa macchina. Clicca per sceglierne un'altra.",
     menu: {
@@ -3679,6 +3681,7 @@ const lang: ILang = {
       zoom_with_window: 'Adatta automaticamente alla finestra',
     },
     new_tab: 'New Tab',
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'Rinomina scheda',
     select_machine: 'Seleziona una macchina',
     select_machine_tooltip: 'Scegli la macchina con cui lavorare',

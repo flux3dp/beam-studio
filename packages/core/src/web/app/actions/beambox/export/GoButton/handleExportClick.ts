@@ -1,9 +1,11 @@
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
 import canvasEvents from '@core/app/actions/canvas/canvasEvents';
 import Dialog from '@core/app/actions/dialog-caller';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { getNextStepRequirement, handleNextStep } from '@core/app/components/tutorials/tutorialController';
 import TutorialConstants from '@core/app/constants/tutorial-constants';
+import { isMonitorChildModalOpen } from '@core/app/contexts/monitorChildModal';
 import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
 import checkDeviceStatus from '@core/helpers/check-device-status';
@@ -43,6 +45,22 @@ export const handleExportClick =
     // must not send another job, and must not run the cleanup below, which would close the first press's
     // spinner and re-arm the Promark button while the first job is still on its way
     if (isPreparingJob) return;
+
+    // F2 with the Dashboard open (a click cannot reach the button behind it) prepares nothing and leaves the
+    // camera preview running; when the Dashboard is the uppermost dialog a message says why. The Promark
+    // hardware button (byHandler) keeps its own path below.
+    if (!byHandler && Dialog.isIdExist('monitor')) {
+      if (!Dialog.hasAnyAlertOrProgress() && !isMonitorChildModalOpen()) {
+        MessageCaller.openMessage({
+          content: lang.monitor.close_dashboard_to_prepare_job,
+          duration: 4,
+          key: 'monitor.close_dashboard_to_prepare_job',
+          level: MessageLevel.INFO,
+        });
+      }
+
+      return;
+    }
 
     isPreparingJob = true;
 

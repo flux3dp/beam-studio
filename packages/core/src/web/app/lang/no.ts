@@ -2723,6 +2723,7 @@ const lang: ILang = {
     camera: 'Kamera',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Avbryt',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'Er du sikker på at du vil slette denne filen? Denne handlingen kan ikke angres.',
     connecting: 'Kobler til, vennligst vent...',
     delete_failed: "Couldn't delete the file from the machine.",
@@ -3478,6 +3479,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Finner ikke denne maskinen. Klikk for å velge en annen.',
     menu: {
@@ -3679,6 +3681,7 @@ const lang: ILang = {
       zoom_with_window: 'Auto tilpass til vindu',
     },
     new_tab: 'New Tab',
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'Gi nytt navn til fane',
     select_machine: 'Velg en maskin',
     select_machine_tooltip: 'Velg maskinen du vil arbeide med',

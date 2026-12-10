@@ -1,8 +1,10 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 
 import GoButton from './GoButton';
 
@@ -122,13 +124,40 @@ jest.mock('@core/helpers/device/background', () => ({
   setDevice: (...args) => mockSetDevice(...args),
 }));
 
+const mockShortcutsOn = jest.fn();
+
+jest.mock('@core/helpers/shortcuts', () => ({
+  __esModule: true,
+  default: { on: (...args) => mockShortcutsOn(...args) },
+}));
+
 const mockHandleExportClick = jest.fn();
 
 jest.mock('@core/app/actions/beambox/export/GoButton/handleExportClick', () => ({
   handleExportClick: (...args) => mockHandleExportClick(...args),
 }));
 
+const pressF2 = (): void => {
+  const [[keys, handler]] = mockShortcutsOn.mock.calls;
+
+  expect(keys).toEqual(['F2']);
+  act(() => handler());
+};
+
+const renderGoButton = (hasDiscoverdMachine: boolean) =>
+  render(
+    <CanvasContext value={{ selectedDevice: null } as any}>
+      <GoButton hasDiscoverdMachine={hasDiscoverdMachine} />
+    </CanvasContext>,
+  );
+
 describe('test GoButton', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockShortcutsOn.mockReturnValue(() => {});
+    useCanvasStore.setState({ mode: CanvasMode.Draw });
+  });
+
   test('should render correctly', () => {
     const mockExport = jest.fn();
     const mockDevice = { uuid: 'mock-device' };
@@ -146,11 +175,16 @@ describe('test GoButton', () => {
     expect(mockSetDevice).toHaveBeenCalledTimes(1);
     expect(mockSetDevice).toHaveBeenCalledWith(mockDevice);
 
-    // Without a discovered machine the button is disabled and ignores clicks
-    const button = getByRole('button', { name: 'Start Job' });
+    // Without a discovered machine the button is unavailable, says why, and ignores clicks and F2
+    const button = getByRole('button', { name: 'Prepare Job File' });
 
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toHaveAttribute('title');
+    expect(button).toHaveAccessibleDescription(
+      'No machine found. Check the connection or open Add or Set Up a Machine.',
+    );
     fireEvent.click(button);
+    pressF2();
     expect(mockExport).not.toHaveBeenCalled();
   });
 
@@ -159,16 +193,94 @@ describe('test GoButton', () => {
 
     mockHandleExportClick.mockReturnValue(mockExport);
 
-    const { getByRole } = render(
-      <CanvasContext value={{ selectedDevice: null } as any}>
-        <GoButton hasDiscoverdMachine />
-      </CanvasContext>,
-    );
-    const button = getByRole('button', { name: 'Start Job' });
+    const { getByRole } = renderGoButton(true);
+    const button = getByRole('button', { name: 'Prepare Job File' });
 
-    expect(button).toHaveAttribute('title', 'Start Job (F2)');
-    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('title', 'Prepare Job File (F2)');
+    // the visible label (shown from 1024 px by CSS) sits inside the button, without the shortcut
+    expect(button).toHaveTextContent(/^Prepare Job File$/);
+    expect(button).not.toHaveAttribute('aria-disabled');
+    expect(button).not.toHaveAttribute('aria-describedby');
     fireEvent.click(button);
     expect(mockExport).toHaveBeenCalledTimes(1);
+    expect(mockExport).toHaveBeenCalledWith();
+  });
+
+  test('F2 when a machine is discovered', () => {
+    const mockExport = jest.fn();
+
+    mockHandleExportClick.mockReturnValue(mockExport);
+    renderGoButton(true);
+    pressF2();
+    expect(mockExport).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    [CanvasMode.PathPreview, true, 'Exit Path Preview to prepare the job file.'],
+    [CanvasMode.CurveEngraving, true, 'Exit Curve Engraving Mode to prepare the job file.'],
+    [CanvasMode.AutoFocus, true, 'Exit Autofocus Mode to prepare the job file.'],
+    // the mode is the reason when there is also no machine
+    [CanvasMode.PathPreview, false, 'Exit Path Preview to prepare the job file.'],
+  ])('unavailable in mode %s (machine found: %s)', (mode, hasMachine, reason) => {
+    const mockExport = jest.fn();
+    const onTopBarClick = jest.fn();
+
+    mockHandleExportClick.mockReturnValue(mockExport);
+    useCanvasStore.setState({ mode });
+
+    const { getByRole } = render(
+      <div onClick={onTopBarClick}>
+        <CanvasContext value={{ selectedDevice: null } as any}>
+          <GoButton hasDiscoverdMachine={hasMachine} />
+        </CanvasContext>
+      </div>,
+    );
+    const button = getByRole('button', { name: 'Prepare Job File' });
+
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toHaveAccessibleDescription(reason);
+    fireEvent.click(button);
+    pressF2();
+    expect(mockExport).not.toHaveBeenCalled();
+    // the tap does not reach the top bar
+    expect(onTopBarClick).not.toHaveBeenCalled();
+  });
+
+  test('F2 follows the button when it becomes unavailable and available again', () => {
+    const mockExport = jest.fn();
+
+    mockHandleExportClick.mockReturnValue(mockExport);
+    renderGoButton(true);
+    act(() => useCanvasStore.setState({ mode: CanvasMode.PathPreview }));
+    pressF2();
+    expect(mockExport).not.toHaveBeenCalled();
+    act(() => useCanvasStore.setState({ mode: CanvasMode.Draw }));
+    pressF2();
+    expect(mockExport).toHaveBeenCalledTimes(1);
+  });
+
+  test('the tooltip shows the action and the reason when the unavailable button is tapped', async () => {
+    mockHandleExportClick.mockReturnValue(jest.fn());
+
+    const { findByRole, getByRole } = renderGoButton(false);
+
+    fireEvent.click(getByRole('button', { name: 'Prepare Job File' }));
+
+    const tooltip = await findByRole('tooltip');
+
+    expect(tooltip).toHaveTextContent(
+      'Prepare Job FileNo machine found. Check the connection or open Add or Set Up a Machine.',
+    );
+  });
+
+  test('the Promark button export is not gated by the top-bar state', () => {
+    const mockExport = jest.fn();
+
+    mockHandleExportClick.mockReturnValue(mockExport);
+    useCanvasStore.setState({ mode: CanvasMode.PathPreview });
+    renderGoButton(false);
+
+    // the hardware button gets the plain (unthrottled, ungated) export, as before
+    expect(mockSetExportFn).toHaveBeenCalledWith(mockExport);
   });
 });

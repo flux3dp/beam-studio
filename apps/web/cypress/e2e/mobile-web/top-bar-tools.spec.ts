@@ -42,7 +42,7 @@ describe('check the existence of the top bar tools on mobile', () => {
     // Document Settings is in the bottom tab bar on phones
     cy.getTopBar('[title="Document Settings"]').should('not.exist');
     cy.getTopBar('[aria-label="Framing"]').should('exist');
-    cy.getTopBar('[aria-label="Start Job"]').should('exist');
+    cy.getTopBar('[aria-label="Prepare Job File"]').should('exist');
   });
 
   it('file name', () => {

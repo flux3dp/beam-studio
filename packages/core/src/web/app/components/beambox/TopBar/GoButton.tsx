@@ -2,6 +2,7 @@ import React, { use, useEffect, useRef } from 'react';
 
 import classNames from 'classnames';
 import { funnel } from 'remeda';
+import { sprintf } from 'sprintf-js';
 
 import { handleExportClick } from '@core/app/actions/beambox/export/GoButton/handleExportClick';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -13,6 +14,7 @@ import promarkButtonHandler from '@core/helpers/device/promark/promark-button-ha
 import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
+import DisabledReasonTooltip from './DisabledReasonTooltip';
 import styles from './GoButton.module.scss';
 
 interface Props {
@@ -29,10 +31,6 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
   useEffect(() => shortcuts.on(['F2'], () => shortcutHandler.current()), []);
 
   useEffect(() => {
-    shortcutHandler.current = throttledHandleExportClick.call;
-  }, [throttledHandleExportClick]);
-
-  useEffect(() => {
     promarkButtonHandler.setExportFn(handleExportClick(lang));
   }, [lang]);
 
@@ -41,19 +39,54 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
     backgroundTasks.setDevice(selectedDevice);
   }, [selectedDevice]);
 
-  const isDisabled = !hasDiscoverdMachine || mode !== CanvasMode.Draw;
+  // Why the button is unavailable; the mode wins when there is also no machine
+  const modeNames: Record<Exclude<CanvasMode, CanvasMode.Draw>, string> = {
+    [CanvasMode.AutoFocus]: lang.beambox.banner.autofocus1,
+    [CanvasMode.CurveEngraving]: lang.beambox.banner.curve_engraving,
+    [CanvasMode.PathPreview]: lang.topbar.task_preview,
+  };
+  let disabledReason: null | string = null;
+
+  if (mode !== CanvasMode.Draw) {
+    disabledReason = sprintf(lang.topbar.job_disabled_in_mode, modeNames[mode]);
+  } else if (!hasDiscoverdMachine) {
+    disabledReason = sprintf(lang.topbar.no_machine_for_action, lang.topbar.menu.add_new_machine);
+  }
+
+  const isDisabled = disabledReason !== null;
+
+  useEffect(() => {
+    // F2 follows the button: nothing happens while it is unavailable
+    shortcutHandler.current = isDisabled ? () => {} : throttledHandleExportClick.call;
+  }, [isDisabled, throttledHandleExportClick]);
+
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>): void => {
+    if (isDisabled) {
+      // a tap only shows the reason (the tooltip); it does not reach the top bar either
+      event.stopPropagation();
+
+      return;
+    }
+
+    throttledHandleExportClick.call();
+  };
 
   return (
-    <button
-      aria-label={lang.tutorial.newInterface.start_work}
-      className={classNames(styles.button, { [styles.disabled]: isDisabled })}
-      disabled={isDisabled}
-      onClick={throttledHandleExportClick.call}
-      title={`${lang.tutorial.newInterface.start_work} (F2)`}
-      type="button"
-    >
-      <TopBarIcons.Go />
-    </button>
+    <DisabledReasonTooltip actionName={lang.tutorial.newInterface.start_work} reason={disabledReason}>
+      {(reasonProps) => (
+        <button
+          {...reasonProps}
+          aria-label={lang.tutorial.newInterface.start_work}
+          className={classNames(styles.button, { [styles.disabled]: isDisabled })}
+          onClick={handleClick}
+          title={isDisabled ? undefined : `${lang.tutorial.newInterface.start_work} (F2)`}
+          type="button"
+        >
+          <TopBarIcons.Go />
+          <span className={styles.label}>{lang.tutorial.newInterface.start_work}</span>
+        </button>
+      )}
+    </DisabledReasonTooltip>
   );
 };
 

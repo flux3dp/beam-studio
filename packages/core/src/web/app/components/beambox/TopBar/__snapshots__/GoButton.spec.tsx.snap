@@ -3,13 +3,24 @@
 exports[`test GoButton should render correctly 1`] = `
 <div>
   <button
-    aria-label="Start Job"
+    aria-describedby="_r_0_"
+    aria-disabled="true"
+    aria-label="Prepare Job File"
     class="button disabled"
-    disabled=""
-    title="Start Job (F2)"
     type="button"
   >
     <svgr-url />
+    <span
+      class="label"
+    >
+      Prepare Job File
+    </span>
   </button>
+  <span
+    class="visually-hidden"
+    id="_r_0_"
+  >
+    No machine found. Check the connection or open Add or Set Up a Machine.
+  </span>
 </div>
 `;

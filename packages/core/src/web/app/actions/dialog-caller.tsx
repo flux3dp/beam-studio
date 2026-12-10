@@ -83,6 +83,15 @@ const isIdExist = (id: string): boolean => {
   return response.isIdExist;
 };
 
+/** True while any alert or progress is open (they show above every dialog) */
+const hasAnyAlertOrProgress = (): boolean => {
+  const alertProgress = { result: false };
+
+  eventEmitterFactory.createEventEmitter('alert-progress').emit('CHECK_ANY_ALERT_PROGRESS', alertProgress);
+
+  return alertProgress.result;
+};
+
 /** True while any dialog, alert or progress is open */
 const hasAnyModal = (): boolean => {
   const dialog = { result: false };
@@ -213,6 +222,7 @@ export default {
 
       promptDialog({ ...args, onCancel, onYes });
     }),
+  hasAnyAlertOrProgress,
   hasAnyModal,
   isIdExist,
   popDialogById,

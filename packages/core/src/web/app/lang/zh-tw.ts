@@ -2724,6 +2724,7 @@ const lang: ILang = {
     camera: '相機',
     camera_image_unavailable: '無法取得機器的相機畫面。',
     cancel: '取消',
+    close_dashboard_to_prepare_job: '請先關閉儀表板，再準備新的工作檔。',
     confirmFileDelete: '您確定要刪除此檔案嗎？此操作無法復原。',
     connecting: '連線中，請稍候',
     delete_failed: '無法從機器刪除檔案。',
@@ -3479,6 +3480,7 @@ const lang: ILang = {
       polygon_draw: '從中心向外拖曳。拖曳時按 + 或 − 調整邊數，按住 Shift 固定角度。',
       polygon_draw_touch: '從中心向外拖曳，畫出多邊形。',
     },
+    job_disabled_in_mode: '請先離開%s，再準備工作檔。',
     machine_menu_tooltip: '目前機器：%s（開啟機器選單）',
     machine_offline_hint: '找不到這台機器，請點此重新選擇。',
     menu: {
@@ -3680,6 +3682,7 @@ const lang: ILang = {
       zoom_with_window: '檢視區大小改變時自動縮放',
     },
     new_tab: '新增分頁',
+    no_machine_for_action: '找不到機器。請檢查連線，或開啟「%s」。',
     rename_tab: '重新命名分頁',
     select_machine: '選擇機器',
     select_machine_tooltip: '選擇要使用的機器',
@@ -3767,7 +3770,7 @@ const lang: ILang = {
       preview_job: '「工作預覽」會顯示加工路徑和預估時間。',
       skip: '跳過介面導覽',
       skipped: '已跳過介面導覽。您可以從「%(help)s」>「%(tour)s」重新開始。',
-      start_work: '開始工作',
+      start_work: '準備工作檔',
     },
     newUser: {
       add_new_layer: '新增圖層',

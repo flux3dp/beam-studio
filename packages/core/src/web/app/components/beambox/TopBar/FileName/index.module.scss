@@ -42,6 +42,12 @@
     flex-shrink: 0;
   }
 
+  // 1024 px and wider the Prepare Job File button shows its label (GoButton.module.scss), up to about
+  // 160px more in the longest translation, so the name gives that much more way
+  @media screen and (min-width: 1024px) {
+    max-width: calc(100vw - 760px);
+  }
+
   // Web 601-799 px: the grid column already holds the name between the two button groups
   @media screen and (min-width: 601px) and (max-width: 799px) {
     @include mixins.is-web {

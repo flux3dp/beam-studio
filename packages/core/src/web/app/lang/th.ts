@@ -2723,6 +2723,7 @@ const lang: ILang = {
     camera: 'กล้อง',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'ยกเลิก',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'คุณแน่ใจหรือไม่ว่าต้องการลบไฟล์นี้? การกระทํานี้ไม่สามารถยกเลิกได้',
     connecting: 'กําลังเชื่อมต่อ...',
     delete_failed: "Couldn't delete the file from the machine.",
@@ -3478,6 +3479,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'ไม่พบเครื่องนี้ คลิกเพื่อเลือกเครื่องอื่น',
     menu: {
@@ -3679,6 +3681,7 @@ const lang: ILang = {
       zoom_with_window: 'ปรับพอดีกับขนาดหน้าต่างอัตโนมัติ',
     },
     new_tab: 'New Tab',
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'เปลี่ยนชื่อแท็บ',
     select_machine: 'เลือกเครื่อง',
     select_machine_tooltip: 'เลือกเครื่องที่จะใช้งาน',

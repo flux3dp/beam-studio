@@ -2723,6 +2723,7 @@ const lang: ILang = {
     camera: '카메라',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: '취소',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: '이 파일을 정말 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.',
     connecting: '연결 중입니다. 기다려주세요...',
     delete_failed: "Couldn't delete the file from the machine.",
@@ -3478,6 +3479,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: '이 기계를 찾을 수 없습니다. 클릭하여 다른 기계를 선택하세요.',
     menu: {
@@ -3679,6 +3681,7 @@ const lang: ILang = {
       zoom_with_window: '자동 창 크기 맞춤',
     },
     new_tab: 'New Tab',
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: '탭 이름 변경',
     select_machine: '기계를 선택하세요',
     select_machine_tooltip: '사용할 기계를 선택하세요',

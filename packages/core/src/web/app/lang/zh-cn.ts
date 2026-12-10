@@ -2723,6 +2723,7 @@ const lang: ILang = {
     camera: '相机',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: '取消',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: '确定要删除此文件吗？此操作无法撤消。',
     connecting: '连接中，请稍候',
     delete_failed: "Couldn't delete the file from the machine.",
@@ -3478,6 +3479,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: '找不到这台机器，请点击此处重新选择。',
     menu: {
@@ -3679,6 +3681,7 @@ const lang: ILang = {
       zoom_with_window: '自动适应窗口大小',
     },
     new_tab: 'New Tab',
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: '重命名标签页',
     select_machine: '选择机器',
     select_machine_tooltip: '选择要使用的机器',

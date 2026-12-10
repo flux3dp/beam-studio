@@ -2621,6 +2621,7 @@ export interface ILang {
     camera: string;
     camera_image_unavailable: string;
     cancel: string;
+    close_dashboard_to_prepare_job: string;
     confirmFileDelete: string;
     connecting: string;
     delete_failed: string;
@@ -3371,6 +3372,7 @@ export interface ILang {
       polygon_draw: string;
       polygon_draw_touch: string;
     };
+    job_disabled_in_mode: string;
     machine_menu_tooltip: string;
     machine_offline_hint: string;
     menu: {
@@ -3572,6 +3574,7 @@ export interface ILang {
       zoom_with_window: string;
     };
     new_tab: string;
+    no_machine_for_action: string;
     rename_tab: string;
     select_machine: string;
     select_machine_tooltip: string;

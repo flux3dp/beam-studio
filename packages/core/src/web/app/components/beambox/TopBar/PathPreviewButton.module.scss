@@ -4,6 +4,19 @@
   @include mixins.button-reset();
   @include mixins.button();
 
+  // Unavailable on web without a machine, but still focusable and hoverable, so it can say why
+  // (DisabledReasonTooltip). The glyph fades instead of the whole button, so the focus ring keeps its full
+  // strength; the highlight below stays at full strength, as before.
+  &.disabled {
+    pointer-events: auto;
+    cursor: not-allowed;
+    opacity: 1;
+
+    &:not(.highlighted) svg {
+      opacity: 0.2;
+    }
+  }
+
   &.highlighted {
     opacity: 1;
     background: #ffffff;

@@ -2723,6 +2723,7 @@ const lang: ILang = {
     camera: 'Κάμερα',
     camera_image_unavailable: "Couldn't get an image from the machine camera.",
     cancel: 'Ακύρωση',
+    close_dashboard_to_prepare_job: 'Close the Dashboard to prepare a new job file.',
     confirmFileDelete: 'Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το αρχείο; Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.',
     connecting: 'Σύνδεση, παρακαλώ περιμένετε...',
     delete_failed: "Couldn't delete the file from the machine.",
@@ -3478,6 +3479,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Δεν είναι δυνατή η εύρεση αυτής της μηχανής. Κάντε κλικ για να επιλέξετε άλλη.',
     menu: {
@@ -3679,6 +3681,7 @@ const lang: ILang = {
       zoom_with_window: 'Αυτόματη προσαρμογή στο μέγεθος παραθύρου',
     },
     new_tab: 'New Tab',
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'Μετονομασία καρτέλας',
     select_machine: 'Επιλέξτε μηχανή',
     select_machine_tooltip: 'Επιλέξτε τη μηχανή με την οποία θα εργαστείτε',
