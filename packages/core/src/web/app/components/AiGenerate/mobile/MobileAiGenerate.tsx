@@ -15,10 +15,12 @@ import ImageHistory from '../components/ImageHistory';
 import ImageResults from '../components/ImageResults';
 import InputFieldsSection from '../components/InputFieldsSection';
 import LoadingView from '../components/LoadingView';
+import ReferenceNotice from '../components/ReferenceNotice';
 import ResetFormButton from '../components/ResetFormButton';
 import StickyFooter from '../components/StickyFooter';
 import { useAiConfigQuery } from '../hooks/useAiConfigQuery';
 import { useAiGenerateEffects } from '../hooks/useAiGenerateEffects';
+import { usePendingReference } from '../hooks/usePendingReference';
 import { useAiGenerateStore } from '../useAiGenerateStore';
 import { getStyleConfig } from '../utils/categories';
 import { dismissGenerationReady } from '../utils/notifyGenerationReady';
@@ -111,6 +113,8 @@ const MobileAiGenerate = memo(() => {
   const { generateButtonRef, isGenerateDisabled, onGenerate, onSignIn, showFooter } = useAiGenerateEffects({
     scrollTarget: panelHandle,
   });
+  // mounted only while AI Create is open
+  const referenceConfirmHolder = usePendingReference(true);
   const style = getStyleConfig(styleId, aiStyles);
   const headerRef = useRef<HTMLDivElement>(null);
   const styleButtonRef = useRef<HTMLButtonElement>(null);
@@ -189,6 +193,7 @@ const MobileAiGenerate = memo(() => {
               <RightOutlined />
             </div>
           </Button>
+          <ReferenceNotice />
         </div>
 
         {/* Input Fields */}
@@ -282,6 +287,8 @@ const MobileAiGenerate = memo(() => {
           />
         )}
       </FloatingPanel>
+
+      {referenceConfirmHolder}
 
       {/* Popups */}
       <Popup

@@ -34,6 +34,10 @@ interface State {
   isLaserFriendly: boolean;
   // Form
   maxImages: number;
+  /** An image from the canvas waiting to be added as a reference once the style config is loaded */
+  pendingReference: File | null;
+  /** Why the last canvas image could not be added, shown under the style selector */
+  referenceNotice: null | string;
   scrollDirection: 'bottom' | 'top';
   // Scroll control - increment scrollTrigger to trigger a scroll
   scrollTrigger: number;
@@ -93,6 +97,8 @@ const INITIAL_STATE: State = {
   historyLoading: false,
   historyOffset: 0,
   isGenerateDisabled: false,
+  pendingReference: null,
+  referenceNotice: null,
   scrollDirection: 'top',
   scrollTrigger: 0,
   showHistory: false,

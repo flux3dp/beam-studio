@@ -3,6 +3,7 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Input } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
 import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
@@ -25,7 +26,17 @@ const createFileInput = (file: File): ImageInput => ({
   type: 'file',
 });
 
-const Thumbnail = ({ input, onRemove }: { input: ImageInput; onRemove: (id: string) => void }) => {
+const Thumbnail = ({
+  input,
+  onRemove,
+  position,
+}: {
+  input: ImageInput;
+  onRemove: (id: string) => void;
+  /** 1-based, for the accessible names */
+  position: number;
+}) => {
+  const t = useI18n().beambox.ai_generate.upload;
   const src = useMemo(() => (input.type === 'file' ? URL.createObjectURL(input.file) : input.url), [input]);
 
   useEffect(
@@ -37,8 +48,16 @@ const Thumbnail = ({ input, onRemove }: { input: ImageInput; onRemove: (id: stri
 
   return (
     <div className={styles.thumbnail}>
-      <img alt="Upload" className={styles['thumbnail-image']} src={src} />
+      {/* focusable from code only: an image added from the canvas takes focus */}
+      <img
+        alt={sprintf(t.reference_image, position)}
+        className={styles['thumbnail-image']}
+        data-reference-id={input.id}
+        src={src}
+        tabIndex={-1}
+      />
       <Button
+        aria-label={sprintf(t.remove_reference, position)}
         className={styles['remove-btn']}
         icon={<CloseOutlined />}
         onClick={(e) => {
@@ -201,8 +220,8 @@ const InputFieldWithUpload = memo(
 
         {imageInputs.length > 0 && (
           <div className={styles['thumbnail-grid']}>
-            {imageInputs.map((input) => (
-              <Thumbnail input={input} key={input.id} onRemove={onRemoveImage} />
+            {imageInputs.map((input, index) => (
+              <Thumbnail input={input} key={input.id} onRemove={onRemoveImage} position={index + 1} />
             ))}
             {canAddMore && (
               <button className={styles['add-placeholder']} onClick={() => fileInputRef.current?.click()} type="button">

@@ -14,6 +14,8 @@ import { ObjectPanelContext } from './contexts/ObjectPanelContext';
 import styles from './ObjectPanelItem.module.scss';
 
 interface Props {
+  /** Makes the item a keyboard-operable button with this name (when the visible label is shortened) */
+  ariaLabel?: string;
   autoClose?: boolean;
   content: React.JSX.Element;
   disabled?: boolean;
@@ -25,6 +27,7 @@ interface Props {
 }
 
 const ObjectPanelItem = ({
+  ariaLabel,
   autoClose = true,
   content,
   disabled,
@@ -41,21 +44,34 @@ const ObjectPanelItem = ({
     return null;
   }
 
+  const handleClick = async () => {
+    updateActiveKey(id);
+    await onClick?.();
+
+    if (autoClose) {
+      setTimeout(() => updateActiveKey(null), 300);
+    }
+  };
+
   return (
     <div
       className={classNames(styles['object-panel-item'], {
         [styles.active]: isActive || activeKey === id,
       })}
       id={id}
-      onClick={async () => {
-        updateActiveKey(id);
-        await onClick?.();
-
-        if (autoClose) {
-          setTimeout(() => updateActiveKey(null), 300);
-        }
-      }}
+      onClick={handleClick}
       ref={ref}
+      {...(ariaLabel && {
+        'aria-label': ariaLabel,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleClick();
+          }
+        },
+        role: 'button',
+        tabIndex: 0,
+      })}
     >
       <div className={styles.main}>{content}</div>
       {label && <div className={styles.label}>{label}</div>}

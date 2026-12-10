@@ -194,6 +194,13 @@ jest.mock('@core/app/svgedit/operations/autoFit', () => ({
   autoFit: mockAutoFit,
 }));
 
+const mockAddCanvasImageAsReference = jest.fn();
+
+jest.mock('@core/app/components/AiGenerate/utils/addCanvasImageAsReference', () => ({
+  addCanvasImageAsReference: (...args: any[]) => mockAddCanvasImageAsReference(...args),
+  USE_IN_AI_CREATE_ID: 'use-in-ai-create',
+}));
+
 const mockShowArrayModal = jest.fn();
 
 jest.mock('@core/app/components/dialogs/ArrayModal', () => ({
@@ -626,6 +633,38 @@ describe('should render correctly', () => {
     });
   });
 
+  describe('Use in AI Create', () => {
+    test('follows Generative Upscale for a single image and hands the image over', () => {
+      document.body.innerHTML = '<image id="svg_1" />';
+
+      const { container } = render(<ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />);
+      const button = container.querySelector('button#use-in-ai-create') as HTMLElement;
+
+      expect(button).toHaveTextContent(tActionPanel.use_in_ai_create);
+      expect(container.querySelector('button#upscale')?.parentElement?.nextElementSibling).toContainElement(button);
+      fireEvent.click(button);
+      expect(mockAddCanvasImageAsReference).toHaveBeenCalledWith(document.getElementById('svg_1'));
+    });
+
+    test('is not offered for a 3D projection, a group or a multi-selection', () => {
+      document.body.innerHTML =
+        '<image id="svg_1" data-stl-photo="1" /><g id="svg_2"><image /></g><g id="svg_3" data-tempgroup="true"><image /><image /></g>';
+
+      ['svg_1', 'svg_2', 'svg_3'].forEach((id) => {
+        const { container, unmount } = render(
+          <ActionsPanel
+            elem={document.getElementById(id) as unknown as SVGElement}
+            is3d={id === 'svg_1'}
+            typeOverride={id === 'svg_1' ? 'image' : undefined}
+          />,
+        );
+
+        expect(container.querySelector('#use-in-ai-create')).toBeNull();
+        unmount();
+      });
+    });
+  });
+
   test('keeps pixel-only photo actions available in 3D', () => {
     document.body.innerHTML = '<image id="svg_1" data-stl-photo="1" />';
 
@@ -817,6 +856,24 @@ describe('should render correctly in mobile', () => {
     const { container } = render(<ActionsPanel elem={null as unknown as SVGElement} />);
 
     expect(container).toMatchSnapshot();
+  });
+
+  test('Use in AI Create sits between upscale and Smart Nest, named in full, and works from the keyboard', () => {
+    document.body.innerHTML = '<image id="svg_1" />';
+
+    const { container, getByRole } = render(
+      <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+    );
+    const item = getByRole('button', { name: tActionPanel.use_in_ai_create });
+
+    expect(item.id).toBe('use-in-ai-create');
+    expect(item).toHaveTextContent(i18n.lang.beambox.ai_generate.header.title);
+    expect(item.previousElementSibling?.id).toBe('upscale');
+    expect(item.nextElementSibling?.id).toBe('smart-nest');
+    expect(container.querySelectorAll('[tabindex="0"]#use-in-ai-create')).toHaveLength(1);
+
+    fireEvent.keyDown(item, { key: 'Enter' });
+    expect(mockAddCanvasImageAsReference).toHaveBeenCalledWith(document.getElementById('svg_1'));
   });
 
   test('image', async () => {

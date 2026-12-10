@@ -14,9 +14,11 @@ import ImageHistory from './components/ImageHistory';
 import ImageResults from './components/ImageResults';
 import InputFieldsSection from './components/InputFieldsSection';
 import LoadingView from './components/LoadingView';
+import ReferenceNotice from './components/ReferenceNotice';
 import StickyFooter from './components/StickyFooter';
 import { useAiConfigQuery } from './hooks/useAiConfigQuery';
 import { useAiGenerateEffects } from './hooks/useAiGenerateEffects';
+import { usePendingReference } from './hooks/usePendingReference';
 import styles from './index.module.scss';
 import { useAiGenerateStore } from './useAiGenerateStore';
 import { getStyleConfig } from './utils/categories';
@@ -59,6 +61,7 @@ const AiGenerate = memo(() => {
   const { generateButtonRef, isGenerateDisabled, onGenerate, onSignIn, showFooter } = useAiGenerateEffects({
     scrollTarget: contentRef.current,
   });
+  const referenceConfirmHolder = usePendingReference(drawerMode === 'ai-generate');
   const style = getStyleConfig(styleId, aiStyles);
 
   useFocusScope(containerRef);
@@ -119,6 +122,7 @@ const AiGenerate = memo(() => {
               <RightOutlined />
             </div>
           </Button>
+          <ReferenceNotice />
         </div>
 
         <InputFieldsSection
@@ -167,6 +171,7 @@ const AiGenerate = memo(() => {
     <ConfigProvider theme={{ token: { borderRadius: 6, borderRadiusLG: 6 } }}>
       <div className={styles['ai-generate-container']} ref={containerRef}>
         <Header />
+        {referenceConfirmHolder}
         <div className={styles.content} ref={contentRef}>
           {renderContent()}
         </div>

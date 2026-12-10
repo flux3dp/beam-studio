@@ -8,6 +8,10 @@ import { match, P } from 'ts-pattern';
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import textPathEdit from '@core/app/actions/beambox/textPathEdit';
 import Dialog from '@core/app/actions/dialog-caller';
+import {
+  addCanvasImageAsReference,
+  USE_IN_AI_CREATE_ID,
+} from '@core/app/components/AiGenerate/utils/addCanvasImageAsReference';
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import {
   showCurvePanel,
@@ -19,6 +23,7 @@ import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
+import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -69,6 +74,8 @@ interface Props {
 }
 
 interface ButtonOpts {
+  /** Mobile only: accessible name when mobileLabel shortens the label */
+  ariaLabel?: string;
   autoClose?: boolean;
   /** Shown as a tooltip on desktop while the button is enabled; replaces the native title */
   description?: string;
@@ -116,6 +123,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       icon: React.JSX.Element,
       mobileIcon: React.JSX.Element,
       {
+        ariaLabel,
         autoClose,
         description,
         isDisabled,
@@ -130,6 +138,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
 
       return isMobile() ? (
         <ObjectPanelItem.Item
+          ariaLabel={ariaLabel}
           autoClose={autoClose}
           content={mobileIcon}
           disabled={disabled}
@@ -395,6 +404,14 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         <ActionPanelIcons.Upscale />,
         { description: aiSignInHint(lang.ai_upscale), isFullLine: true, mobileLabel: lang.ai_upscale_short },
       ),
+      useInAiCreate: renderButtons(
+        USE_IN_AI_CREATE_ID,
+        lang.use_in_ai_create,
+        () => addCanvasImageAsReference(elem),
+        <LeftPanelIcons.AiGenerate />,
+        <LeftPanelIcons.AiGenerate />,
+        { ariaLabel: lang.use_in_ai_create, isFullLine: true, mobileLabel: i18n.beambox.ai_generate.header.title },
+      ),
     };
 
     if (isMobile()) {
@@ -411,6 +428,8 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         'trace',
         'bg-removal',
         'upscale',
+        // an ordinary 2D bitmap only, not a 3D projection
+        ...(is3d ? [] : (['useInAiCreate'] as const)),
         'smartNest',
         'trapezoid',
       ];
@@ -437,7 +456,13 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         title: sectionTitle.conversions,
       },
       {
-        buttons: [content.stampMakerPanel, content['bg-removal'], content.upscale, content.trapezoid],
+        buttons: [
+          content.stampMakerPanel,
+          content['bg-removal'],
+          content.upscale,
+          ...(is3d ? [] : [content.useInAiCreate]),
+          content.trapezoid,
+        ],
         title: sectionTitle.optimizations,
       },
     ];

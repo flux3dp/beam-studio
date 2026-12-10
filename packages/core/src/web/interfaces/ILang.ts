@@ -170,8 +170,16 @@ export interface ILang {
         from_history: string;
         images: string;
         max_images_error: string;
+        no_reference_style: string;
+        read_failed: string;
+        reference_image: string;
+        reference_limit: string;
+        remove_reference: string;
         selected: string;
         supported_formats: string;
+        switch_and_add: string;
+        switch_style_description: string;
+        switch_style_title: string;
       };
       validation: {
         description_or_image_required: string;
@@ -929,6 +937,7 @@ export interface ILang {
           trace_mobile: string;
           ungrouping: string;
           uploading_font_to_machine: string;
+          use_in_ai_create: string;
           wait_for_parsing_font: string;
           weld_text: string;
         };
