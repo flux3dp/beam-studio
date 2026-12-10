@@ -45,6 +45,14 @@
         }
       }
     }
+
+    .done {
+      @include rightPanelMixins.text-button();
+      margin-top: 8px;
+      height: auto;
+      min-height: 24px;
+      white-space: normal;
+    }
   }
 
   @include mixins.is-mobile {

@@ -3,9 +3,11 @@ import React, { useEffect } from 'react';
 import { Button, ConfigProvider, Divider, Space } from 'antd';
 import classNames from 'classnames';
 
+import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import { TrashIcon } from '@core/app/icons/icons';
 import PathEditIcons from '@core/app/icons/path-edit-panel/PathEditIcons';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -33,8 +35,20 @@ const LINKTYPE_CORNER = 0;
 const LINKTYPE_SMOOTH = 1; // same direction, different dist
 const LINKTYPE_SYMMETRIC = 2; // same direction, same dist
 
+/** Hand keyboard focus back to the canvas, so canvas shortcuts work again without a click. */
+const focusCanvas = (): void => {
+  const focused = document.activeElement as HTMLElement | null;
+
+  document.getElementById('workarea')?.focus({ preventScroll: true });
+
+  // the workarea takes no focus of its own; at least leave the panel control that had it
+  if (document.activeElement === focused) focused?.blur();
+};
+
 const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.ReactNode => {
-  const lang = useI18n().beambox.right_panel.object_panel.path_edit_panel;
+  const i18n = useI18n();
+  const lang = i18n.beambox.right_panel.object_panel.path_edit_panel;
+  const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
   const forceUpdate = useForceUpdate();
   const onNodeTypeChange = (newType) => {
     svgedit.path.path.setSelectedNodeType(newType);
@@ -158,6 +172,19 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
             </Button>
           )}
         </Space>
+        {!isMobile && isPathEditing && (
+          <Button
+            block
+            className={classNames(styles.button, styles.done)}
+            onClick={() => {
+              // the same exit as Esc: ends in Select with the edited path still selected
+              clickSelect();
+              focusCanvas();
+            }}
+          >
+            <span className={styles.label}>{i18n.buttons.done}</span>
+          </Button>
+        )}
       </ConfigProvider>
     </div>
   );
