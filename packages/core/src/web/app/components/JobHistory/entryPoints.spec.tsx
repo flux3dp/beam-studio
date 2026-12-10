@@ -52,6 +52,25 @@ describe('job history entry points', () => {
       expect(mockOpenJobHistory).toHaveBeenCalledWith({ machine: benchB });
     });
 
+    test('closes when focus moves to something else, such as a dialog opened by a shortcut', async () => {
+      renderButton(benchB);
+
+      const trigger = screen.getByRole('button', { name: 'Job actions' });
+      const elsewhere = document.createElement('input');
+
+      document.body.appendChild(elsewhere);
+      fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+      // focus inside the menu keeps it open
+      fireEvent.focusIn(await screen.findByText('Job history'));
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.focusIn(elsewhere);
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      elsewhere.remove();
+    });
+
     test('without a selected machine, offers the list of all machines only', async () => {
       renderButton(null);
       fireEvent.click(screen.getByRole('button', { name: 'Job actions' }));

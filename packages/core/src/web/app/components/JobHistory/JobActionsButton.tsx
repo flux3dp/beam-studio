@@ -30,6 +30,22 @@ const JobActionsButton = ({ compact = false }: JobActionsButtonProps): null | Re
     if (isMobile) setOpen(false);
   }, [isMobile]);
 
+  // A dialog opened by a shortcut (Find in Beam Studio) takes the focus without a click, which the
+  // dropdown does not notice: close the menu once focus lands outside its button and its list.
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onFocusIn = ({ target }: FocusEvent) => {
+      if (!(target instanceof Element) || target.closest(`.${styles.button}, .${styles.menu}`)) return;
+
+      setOpen(false);
+    };
+
+    document.addEventListener('focusin', onFocusIn);
+
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, [open]);
+
   if (isMobile) return null;
 
   const items: MenuProps['items'] = [
