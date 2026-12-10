@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react';
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Icon, { CloseOutlined } from '@ant-design/icons';
 import { Button, Tooltip } from 'antd';
@@ -23,6 +23,41 @@ const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
   const nodeType = useSelectedElementStore((state) => state.nodeType);
   const tabRef = useRef<HTMLDivElement>(null);
   const tempElemRef = useRef<HTMLDivElement>(null);
+  const [isFloating, setIsFloating] = useState(panelApi.location.type === 'floating');
+  // Layers and Objects hold the laser parameters: no close button while docked, so a stray click cannot hide them
+  const isCorePanel = panelApi.id === 'panelLayerControls' || panelApi.id === 'panelObjectProperties';
+  const showCloseButton = !isCorePanel || isFloating;
+
+  useEffect(() => {
+    setIsFloating(panelApi.location.type === 'floating');
+
+    // fires on group location changes and when the panel moves to another group
+    const disposable = panelApi.onDidLocationChange((e) => {
+      setIsFloating(e.location.type === 'floating');
+    });
+
+    return () => disposable.dispose();
+  }, [panelApi]);
+
+  const handleClose = useCallback(
+    (e: React.MouseEvent) => {
+      // detail 0: activated from the keyboard, so put focus somewhere sensible after the tab is gone
+      const isKeyboard = e.detail === 0;
+      const groupElement = tabRef.current?.closest('.dv-groupview') ?? null;
+
+      removePanel(panelApi.id as TDynamicPanelKey);
+
+      if (!isKeyboard) return;
+
+      const survivingTab = groupElement?.isConnected
+        ? groupElement.querySelector<HTMLElement>('.dv-tab.dv-active-tab')
+        : null;
+
+      if (survivingTab) survivingTab.focus();
+      else document.getElementById('workarea')?.focus();
+    },
+    [panelApi],
+  );
 
   const [icon, title, tutorialKey] = useMemo(() => {
     const { menu: tMenu, tag_names: tTag } = lang.topbar;
@@ -99,16 +134,18 @@ const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
     >
       <Icon className={styles.icon} component={icon} />
       <span>{title}</span>
-      <Tooltip title={lang.topbar.menu.close_panel}>
-        <Button
-          aria-label={lang.topbar.menu.close_panel}
-          className={styles.action}
-          icon={<CloseOutlined />}
-          onClick={() => removePanel(panelApi.id as TDynamicPanelKey)}
-          size="small"
-          type="text"
-        />
-      </Tooltip>
+      {showCloseButton && (
+        <Tooltip title={lang.topbar.menu.close_panel}>
+          <Button
+            aria-label={lang.topbar.menu.close_panel}
+            className={styles.action}
+            icon={<CloseOutlined />}
+            onClick={handleClose}
+            size="small"
+            type="text"
+          />
+        </Tooltip>
+      )}
     </div>
   );
 };
