@@ -109,11 +109,11 @@ exports[`test LayerContextMenu should render correctly when multiselecting 1`] =
   </div>
   <div>
     <div
-      class="ant-dropdown ant-slide-up-appear ant-slide-up-appear-prepare ant-slide-up css-dev-only-do-not-override-hash ant-dropdown-placement-topLeft"
+      class="ant-dropdown ant-slide-up-appear ant-slide-up-appear-prepare ant-slide-up commands css-dev-only-do-not-override-hash ant-dropdown-placement-topLeft"
       style="--arrow-x: 0px; --arrow-y: 2px; left: 0px; top: -1000vh; box-sizing: border-box; bottom: 4px;"
     >
       <ul
-        class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical ant-dropdown-menu-light css-dev-only-do-not-override-hash"
+        class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical ant-dropdown-menu-light commands css-dev-only-do-not-override-hash"
         data-menu-list="true"
         role="menu"
         tabindex="0"
@@ -243,11 +243,11 @@ exports[`test LayerContextMenu should render correctly when selecting last 1`] =
   </div>
   <div>
     <div
-      class="ant-dropdown ant-slide-up-appear ant-slide-up-appear-prepare ant-slide-up css-dev-only-do-not-override-hash ant-dropdown-placement-topLeft"
+      class="ant-dropdown ant-slide-up-appear ant-slide-up-appear-prepare ant-slide-up commands css-dev-only-do-not-override-hash ant-dropdown-placement-topLeft"
       style="--arrow-x: 0px; --arrow-y: 2px; left: 0px; top: -1000vh; box-sizing: border-box; bottom: 4px;"
     >
       <ul
-        class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical ant-dropdown-menu-light css-dev-only-do-not-override-hash"
+        class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical ant-dropdown-menu-light commands css-dev-only-do-not-override-hash"
         data-menu-list="true"
         role="menu"
         tabindex="0"
@@ -378,11 +378,11 @@ exports[`test LayerContextMenu should render correctly when selecting printing l
   </div>
   <div>
     <div
-      class="ant-dropdown ant-slide-up-appear ant-slide-up-appear-prepare ant-slide-up css-dev-only-do-not-override-hash ant-dropdown-placement-topLeft"
+      class="ant-dropdown ant-slide-up-appear ant-slide-up-appear-prepare ant-slide-up commands css-dev-only-do-not-override-hash ant-dropdown-placement-topLeft"
       style="--arrow-x: 0px; --arrow-y: 2px; left: 0px; top: -1000vh; box-sizing: border-box; bottom: 4px;"
     >
       <ul
-        class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical ant-dropdown-menu-light css-dev-only-do-not-override-hash"
+        class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical ant-dropdown-menu-light commands css-dev-only-do-not-override-hash"
         data-menu-list="true"
         role="menu"
         tabindex="0"

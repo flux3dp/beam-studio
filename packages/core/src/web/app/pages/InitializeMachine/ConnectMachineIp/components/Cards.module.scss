@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+@use '@core/styles/mixins' as core;
 .card {
   margin-top: 16px;
   padding: 16px 20px;
@@ -70,8 +72,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid #0091ff;
-    outline-offset: 2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring;
   }
 }
 
@@ -85,8 +87,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid #0091ff;
-    outline-offset: 2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring;
   }
 }
 
@@ -132,8 +134,8 @@
   }
 
   &:focus-visible {
-    outline: 2px solid #0091ff;
-    outline-offset: 2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring;
   }
 }
 

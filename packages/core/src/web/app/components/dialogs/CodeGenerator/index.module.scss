@@ -1,10 +1,5 @@
 @use '@core/app/components/Generators/generator' as generator;
 @use '@core/styles/variables' as variables;
-@use './mixins' as mixins;
-
-.accent-segmented {
-  @include mixins.accent-segmented;
-}
 
 .variable-block {
   margin-top: 12px;

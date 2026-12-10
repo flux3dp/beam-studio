@@ -309,6 +309,7 @@ const Alert = ({
 
     (isLeft ? leftButtons : rightButtons).push(
       <Button
+        className={button.className}
         icon={icon}
         key={label}
         onClick={() => handleButtonClick(button, idx)}

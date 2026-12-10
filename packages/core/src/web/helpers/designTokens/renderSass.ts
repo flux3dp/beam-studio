@@ -1,4 +1,4 @@
-import { COMPAT_NAMES, compatColors, ROLE_NAMES } from './index';
+import { colorRoles, COMPAT_NAMES, compatColors, ROLE_NAMES } from './index';
 
 export const SASS_PARTIAL_PATH = 'packages/core/src/web/styles/_tokens.scss';
 
@@ -12,12 +12,23 @@ export const renderSassPartial = (): string =>
     '// then run UPDATE_DESIGN_TOKENS=1 npx jest -c packages/core/jest.config.ts --runInBand \\',
     '//   packages/core/src/web/helpers/designTokens/generated.spec.ts',
     "@use 'sass:list';",
+    "@use 'sass:map';",
     '',
     "// Compatibility literals: a consumer's exact present colour, shared by name until it moves to a role.",
     ...COMPAT_NAMES.flatMap((name) => [`// ${compatColors[name].use}`, `$${name}: ${compatColors[name].value};`]),
     '',
     '// Semantic roles (PRD §7.3). Their colours follow the appearance on <html>, so Sass only sees var(--bs-*).',
     `$roles: (${ROLE_NAMES.join(', ')});`,
+    '',
+    '// Default stylesheet when appearance switching is disabled. Only publish roles used by the caller.',
+    '$light-roles: (',
+    ...ROLE_NAMES.map((role) => `  ${role}: ${colorRoles[role].light},`),
+    ');',
+    '@mixin light-role-defaults($names...) {',
+    '  @each $name in $names {',
+    '    --bs-#{$name}: #{map.get($light-roles, $name)};',
+    '  }',
+    '}',
     '',
     '/// var(--bs-<name>) for a semantic role; an unknown name stops the build.',
     '@function role($name) {',

@@ -6,7 +6,7 @@ import { getCompatColor } from '@core/helpers/designTokens';
 // so nothing moves and dense rows do not overlap. UnitInput's underline draws the same edge on its container
 // (so it spans the unit text) and drops this shadow there to keep the total at 2 px.
 export const fieldFocusColor = getCompatColor('field-focus');
-export const fieldFocusShadow = `inset 0 -2px 0 ${fieldFocusColor}`;
+export const fieldFocusShadow = `inset 0 -2px 0 var(--focus-edge-color, ${fieldFocusColor})`;
 
 export const iconButtonTheme: ThemeConfig = {
   components: {
@@ -28,11 +28,11 @@ export const iconButtonTheme: ThemeConfig = {
 export const textButtonTheme: ThemeConfig = {
   components: {
     Button: {
-      // icon and text color
-      colorText: '#333333',
+      borderRadius: 6,
       colorTextDisabled: '#B9B9B9',
       // button size
-      controlHeight: 30,
+      controlHeight: 32,
+      defaultShadow: 'none',
       // icon size
       fontSize: 24,
       lineHeight: 1,
@@ -115,7 +115,7 @@ export const ConfigModalBlock: ThemeConfig = {
   components: {
     InputNumber: {
       activeBorderColor: '#cecece',
-      activeShadow: 'none',
+      activeShadow: fieldFocusShadow,
       controlWidth: 40,
       hoverBorderColor: '#cecece',
       paddingInlineSM: 0,
@@ -138,6 +138,12 @@ export const ColorRatioModalBlock: ThemeConfig = {
   ...ConfigModalBlock,
   components: {
     ...ConfigModalBlock.components,
+    Button: {
+      colorPrimary: '#494949',
+      colorPrimaryActive: '#242424',
+      colorPrimaryHover: '#575757',
+      primaryColor: '#ffffff',
+    },
     Slider: {
       ...ConfigModalBlock.components!.Slider,
       dotActiveBorderColor: '#494949',
@@ -154,5 +160,18 @@ export const ColorRatioModalBlock: ThemeConfig = {
     colorPrimaryBorder: '#cecece',
     colorPrimaryBorderHover: '#494949',
     lineWidth: 0,
+  },
+};
+
+export const compactDropdownTheme: ThemeConfig = {
+  components: {
+    Dropdown: {
+      colorError: getCompatColor('danger-action'),
+      colorTextLightSolid: '#ffffff',
+      controlHeight: 28,
+      controlPaddingHorizontal: 12,
+      fontSize: 13,
+      lineHeight: 20 / 13,
+    },
   },
 };

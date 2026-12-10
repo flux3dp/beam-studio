@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 @use '../mixins';
 
@@ -71,8 +72,8 @@
   }
   &:focus-visible {
     color: variables.$primary-gray;
-    outline: 2px solid #0074bf;
-    outline-offset: -2px;
+    --focus-edge-color: #{variables.$focus-edge-color};
+    @include core.keyboard-focus-ring(-2px);
   }
 }
 

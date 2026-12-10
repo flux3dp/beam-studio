@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import React, { useMemo, useRef, useState } from 'react';
 
 import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Button, ConfigProvider, Segmented, Switch } from 'antd';
+import { Button, Segmented, Switch } from 'antd';
 import type { Options } from 'jsbarcode';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
@@ -191,7 +191,6 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
   const tabSlot = (
     <Segmented<TabKey>
       block
-      className={styles['accent-segmented']}
       onChange={(value) => {
         // each tab starts from its own factory options, as when it was a fresh form
         setTabKey(value);
@@ -309,9 +308,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
       open
       title={tGenerators.code_generator}
     >
-      <ConfigProvider theme={{ components: { Segmented: { itemSelectedColor: '#1677ff' } } }}>
-        {renderContent()}
-      </ConfigProvider>
+      {renderContent()}
     </GeneratorDialog>
   );
 }

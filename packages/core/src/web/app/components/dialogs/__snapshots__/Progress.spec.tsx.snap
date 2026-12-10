@@ -42,7 +42,7 @@ exports[`test Progress should render correctly 1`] = `
                 class="ant-modal-body"
               >
                 <div
-                  class="message"
+                  class="message steppingMessage"
                 >
                   message
                 </div>

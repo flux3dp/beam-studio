@@ -29,6 +29,7 @@ const RightComponent = ({ api, panels }: IDockviewHeaderActionsProps) => {
       <Tooltip title={buttonLabel}>
         <Button
           aria-label={buttonLabel}
+          className={styles.button}
           icon={isFloating ? <Icons.Dock /> : <Icons.Undock />}
           onClick={(e) => {
             setMovedPanel(panels[0].api);

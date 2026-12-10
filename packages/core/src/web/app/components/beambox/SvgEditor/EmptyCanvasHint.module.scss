@@ -1,3 +1,4 @@
+@use '@core/styles/mixins' as core;
 @use '@core/styles/variables' as variables;
 
 // the ruler is 15 px plus its 1 px border
@@ -14,10 +15,7 @@ $pad-x: 8px;
   margin: ($gap - $pad-y) ($gap - $pad-x) 0;
   box-sizing: border-box;
   max-width: min(480px + $pad-x * 2, calc(100% - #{$gap * 2 - $pad-x * 2}));
-  padding: $pad-y $pad-x;
-  border-radius: 4px;
-  // the canvas background behind the text, so a document edge or grid line never crosses it
-  background-color: variables.$backgroundColor;
+  @include core.canvas-hint-surface;
   color: variables.$tertiary-gray;
   font-size: 13px;
   font-weight: 400;
@@ -32,9 +30,8 @@ $pad-x: 8px;
   @container guidance (min-width: 601px) {
     :global([data-inline-guidance]) & {
       min-width: 0;
-      max-width: 100%;
-      margin: 0;
-      padding: 0;
+      max-width: calc(100% + 16px);
+      margin: -4px -8px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;

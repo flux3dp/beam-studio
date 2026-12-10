@@ -18,35 +18,6 @@
     height: 32px;
     box-sizing: border-box;
     padding: 0 4px;
-    border: none;
-    box-shadow: inset 0 -1px #8c8c8c;
-
-    &:not(:focus-within):not(:has(input:disabled)):hover {
-      box-shadow: inset 0 -1px variables.$tertiary-gray;
-    }
-    &:focus-within {
-      box-shadow: inset 0 -2px variables.$focus-edge-color;
-    }
-    &:has(input:disabled) {
-      box-shadow: none;
-    }
-
-    @media (forced-colors: active) {
-      &::after {
-        content: '';
-        position: absolute;
-        inset: auto 0 0;
-        border-bottom: 1px solid CanvasText;
-      }
-
-      &:focus-within {
-        margin: 0;
-        border: none;
-        &::after {
-          border-bottom: 2px solid Highlight;
-        }
-      }
-    }
   }
 
   :global(.ant-input-number),

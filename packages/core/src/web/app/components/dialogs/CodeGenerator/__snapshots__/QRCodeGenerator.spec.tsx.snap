@@ -241,7 +241,7 @@ exports[`test QRCodeGenerator should behave correctly 1`] = `
             </div>
             <div
               aria-label="segmented control"
-              class="ant-segmented accent-segmented ant-segmented-block css-dev-only-do-not-override-hash"
+              class="ant-segmented ant-segmented-block css-dev-only-do-not-override-hash"
               role="radiogroup"
               tabindex="0"
             >

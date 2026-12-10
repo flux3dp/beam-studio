@@ -30,7 +30,7 @@
         flex-direction: column;
         gap: 2px;
         height: auto;
-        min-height: 30px;
+        min-height: 32px;
         white-space: normal;
 
         .node-type-label {
@@ -84,7 +84,7 @@
     .done {
       @include rightPanelMixins.text-button();
       height: auto;
-      min-height: 24px;
+      min-height: 32px;
       white-space: normal;
     }
   }

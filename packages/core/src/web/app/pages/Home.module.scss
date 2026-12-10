@@ -1,5 +1,4 @@
 @use '@core/styles/mixins' as mixins;
-@use '@core/styles/variables' as variables;
 
 .home {
   display: flex;
@@ -62,8 +61,7 @@
   transition: background-color 0.2s;
 
   &:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
-    outline-offset: 2px;
+    @include mixins.keyboard-focus-ring;
   }
 }
 

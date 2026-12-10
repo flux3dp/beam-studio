@@ -31,10 +31,10 @@ const Progress = ({ data, isTopmost = true }: ProgressProps): React.JSX.Element 
 
   const renderMessage = (): React.JSX.Element => {
     if (typeof message === 'string') {
-      return <div className="message" dangerouslySetInnerHTML={{ __html: message }} />;
+      return <div className={`message ${styles.steppingMessage}`} dangerouslySetInnerHTML={{ __html: message }} />;
     }
 
-    return <div className="message">{message}</div>;
+    return <div className={`message ${styles.steppingMessage}`}>{message}</div>;
   };
 
   return (
@@ -72,7 +72,11 @@ const Progress = ({ data, isTopmost = true }: ProgressProps): React.JSX.Element 
         strokeColor="#1677ff"
         trailColor="#f0f0f0"
       />
-      {data.showTips && <Tips />}
+      {data.showTips && (
+        <div className={styles.hints}>
+          <Tips />
+        </div>
+      )}
       <HideProgressBlock align="end" data={data} isTopmost={isTopmost} state={hideState} />
     </Modal>
   );

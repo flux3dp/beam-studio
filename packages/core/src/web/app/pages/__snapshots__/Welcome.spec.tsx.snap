@@ -22,6 +22,7 @@ exports[`test Welcome should render correctly 1`] = `
       </div>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-background-ghost white"
+        data-brand-theme="white"
         type="button"
       >
         <span
@@ -416,6 +417,7 @@ exports[`test Welcome should render correctly 2`] = `
       </div>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-background-ghost white"
+        data-brand-theme="white"
         type="button"
       >
         <span
@@ -803,6 +805,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
       <button
         aria-label="Open"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost touch-target white"
+        data-brand-theme="white"
         title="Open"
         type="button"
       >
@@ -1272,6 +1275,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
       <button
         aria-label="Open"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost touch-target white"
+        data-brand-theme="white"
         title="Open"
         type="button"
       >
@@ -1727,6 +1731,7 @@ exports[`test Welcome should render correctly in web 1`] = `
         aria-haspopup="dialog"
         aria-label="Preferences"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        data-brand-theme="white"
         id="welcome-preferences"
         type="button"
       >
@@ -1756,6 +1761,7 @@ exports[`test Welcome should render correctly in web 1`] = `
       </button>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-background-ghost white"
+        data-brand-theme="white"
         type="button"
       >
         <span
@@ -2149,6 +2155,7 @@ exports[`test Welcome should render correctly in web 2`] = `
         aria-haspopup="dialog"
         aria-label="Preferences"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        data-brand-theme="white"
         id="welcome-preferences"
         type="button"
       >
@@ -2178,6 +2185,7 @@ exports[`test Welcome should render correctly in web 2`] = `
       </button>
       <button
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-background-ghost white"
+        data-brand-theme="white"
         type="button"
       >
         <span

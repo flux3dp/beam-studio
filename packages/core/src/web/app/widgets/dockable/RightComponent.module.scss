@@ -4,3 +4,22 @@
   display: flex;
   align-items: center;
 }
+
+.container .button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+
+  :global(.ant-btn-icon) {
+    display: grid;
+    place-items: center;
+  }
+
+  svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+}

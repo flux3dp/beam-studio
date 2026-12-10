@@ -1,6 +1,7 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
-$active-color: #0958d9;
+$active-color: tokens.$object-active;
 .object-panel-item {
   min-width: 44px;
   width: max-content;
@@ -29,7 +30,7 @@ $active-color: #0958d9;
   &:focus-visible,
   :focus-visible {
     outline: 2px solid var(--focus-edge-color, #{variables.$focus-edge-color});
-    outline-offset: 1px;
+    outline-offset: -2px;
     @media (forced-colors: active) {
       outline-color: Highlight;
     }
@@ -154,7 +155,7 @@ div.divider {
       opacity: 0.7;
     }
     &.active {
-      background-color: $active-color;
+      background-color: #0958d9;
       color: white;
     }
     .label {
@@ -186,7 +187,7 @@ div.divider {
     min-height: 44px;
     padding: 8px 16px;
     &.active {
-      background-color: $active-color;
+      background-color: #0958d9;
       color: white;
       img {
         filter: invert(1) brightness(1.1);

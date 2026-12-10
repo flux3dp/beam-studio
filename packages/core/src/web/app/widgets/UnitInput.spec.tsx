@@ -69,6 +69,39 @@ describe('test UnitInput', () => {
     expect(mockOnChange).toHaveBeenCalledWith(50.8);
   });
 
+  test('fixed decimal places follow the displayed unit and external value without committing rounded text', () => {
+    const { getByRole, rerender } = render(<UnitInput displayFractionDigits={2} onChange={mockOnChange} value={24} />);
+    const input = getByRole('spinbutton');
+
+    expect(input).toHaveValue('24.00');
+    rerender(<UnitInput displayFractionDigits={4} isInch onChange={mockOnChange} value={24} />);
+    expect(input).toHaveValue('0.9449');
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(mockOnChange).not.toHaveBeenCalled();
+
+    rerender(<UnitInput displayFractionDigits={2} value={-180} />);
+    expect(input).toHaveValue('-180.00');
+    rerender(<UnitInput displayFractionDigits={2} value={null} />);
+    expect(input).toHaveValue('');
+  });
+
+  test('a fixed-precision mixed field preserves the expression being edited and commits it once', () => {
+    const { getByRole } = render(
+      <UnitInput allowExpression displayFractionDigits={2} displayMultiValue onChange={mockOnChange} value={4} />,
+    );
+    const input = getByRole('spinbutton');
+
+    expect(input).toHaveValue('-');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '-1.5+3' } });
+    expect(input).toHaveValue('-1.5+3');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.blur(input);
+    expect(mockOnChange).toHaveBeenCalledTimes(1);
+    expect(mockOnChange).toHaveBeenCalledWith(1.5);
+  });
+
   test('clip min', () => {
     const { container } = render(<UnitInput clipValue id="test" min={10} onChange={mockOnChange} value={0} />);
     const input = container.querySelector('input');

@@ -10,6 +10,8 @@
 }
 
 .top-bar {
+  --focus-edge-color: var(--bs-on-chrome);
+  --focus-ring-offset: -2px;
   --edge: 8px;
   --section-gap: 12px;
   --divider-gap: 8px;
@@ -120,6 +122,7 @@
 }
 
 .job {
+  --focus-edge-color: white;
   display: inline-flex;
   flex: none;
   gap: 0;
@@ -132,6 +135,7 @@
     --job-interactive-ink: white;
     --job-seam: #777;
     --job-focus-shadow: none;
+    --focus-edge-color: var(--bs-on-chrome);
   }
 }
 

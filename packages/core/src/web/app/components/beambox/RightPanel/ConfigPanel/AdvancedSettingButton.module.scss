@@ -4,7 +4,7 @@
 .panel {
   @include mixins.panel;
   button {
-    @include panelStyles.secondary-button;
+    @include panelStyles.focus-ring;
     min-height: 32px;
   }
 }

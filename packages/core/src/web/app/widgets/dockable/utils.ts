@@ -97,6 +97,25 @@ const getPanelPosition = (panel: DockviewPanelApi): FloatingGroupOptions => {
   return getGroupPosition(panel.group, panel.location.type === 'floating');
 };
 
+export const getPanelHintGeometry = (id: TDynamicPanelKey) => {
+  const group = api?.getPanel(id)?.group;
+
+  if (!group) return undefined;
+
+  const bounds = group.element.getBoundingClientRect();
+  const canvas = api?.getPanel('panelCanvas')?.group.element.getBoundingClientRect();
+  const canvasCenter = canvas ? (canvas.left + canvas.right) / 2 : window.innerWidth / 2;
+
+  return {
+    bounds,
+    canvas,
+    location: group.api.location.type,
+    toLeft: (bounds.left + bounds.right) / 2 >= canvasCenter,
+  };
+};
+
+export const onDockLayoutChange = (measure: () => void) => api?.onDidLayoutChange(measure);
+
 // ===== show & hide =====
 /**
  * If panel already exists, focus it.

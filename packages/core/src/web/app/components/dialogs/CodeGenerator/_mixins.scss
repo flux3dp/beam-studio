@@ -14,16 +14,6 @@
   margin-bottom: 16px;
 }
 
-@mixin accent-segmented {
-  :global(.ant-segmented-item-selected) {
-    box-shadow: 0 0 0 1px #1677ff;
-  }
-
-  :global(.ant-segmented-thumb) {
-    box-shadow: 0 0 0 1px #1677ff;
-  }
-}
-
 @mixin artwork {
   container-type: size;
   width: 100%;
