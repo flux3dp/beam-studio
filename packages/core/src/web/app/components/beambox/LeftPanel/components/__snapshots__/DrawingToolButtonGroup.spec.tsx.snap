@@ -7,6 +7,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
   >
     <button
       aria-label="Camera Preview"
+      aria-pressed="false"
       class="container"
       id="left-Preview"
       title="Camera Preview"
@@ -20,6 +21,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     </button>
     <button
       aria-label="Select (V)"
+      aria-pressed="true"
       class="container active"
       id="left-Cursor"
       title="Select (V)"
@@ -75,6 +77,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     </button>
     <button
       aria-label="Rectangle (M)"
+      aria-pressed="false"
       class="container"
       id="left-Rectangle"
       title="Rectangle (M)"
@@ -88,6 +91,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     </button>
     <button
       aria-label="Oval (C)"
+      aria-pressed="false"
       class="container"
       id="left-Ellipse"
       title="Oval (C)"
@@ -101,6 +105,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     </button>
     <button
       aria-label="Polygon"
+      aria-pressed="false"
       class="container"
       id="left-Polygon"
       title="Polygon"
@@ -114,6 +119,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     </button>
     <button
       aria-label="Line (\\)"
+      aria-pressed="false"
       class="container"
       id="left-Line"
       title="Line (\\)"
@@ -127,6 +133,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     </button>
     <button
       aria-label="Pen (P)"
+      aria-pressed="false"
       class="container"
       id="left-Pen"
       title="Pen (P)"
@@ -237,6 +244,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
   >
     <button
       aria-label="Camera Preview"
+      aria-pressed="false"
       class="container"
       id="left-Preview"
       title="Camera Preview"
@@ -250,6 +258,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     </button>
     <button
       aria-label="Select (V)"
+      aria-pressed="true"
       class="container active"
       id="left-Cursor"
       title="Select (V)"
@@ -305,6 +314,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     </button>
     <button
       aria-label="Rectangle (M)"
+      aria-pressed="false"
       class="container"
       id="left-Rectangle"
       title="Rectangle (M)"
@@ -318,6 +328,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     </button>
     <button
       aria-label="Oval (C)"
+      aria-pressed="false"
       class="container"
       id="left-Ellipse"
       title="Oval (C)"
@@ -331,6 +342,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     </button>
     <button
       aria-label="Polygon"
+      aria-pressed="false"
       class="container"
       id="left-Polygon"
       title="Polygon"
@@ -344,6 +356,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     </button>
     <button
       aria-label="Line (\\)"
+      aria-pressed="false"
       class="container"
       id="left-Line"
       title="Line (\\)"
@@ -357,6 +370,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     </button>
     <button
       aria-label="Pen (P)"
+      aria-pressed="false"
       class="container"
       id="left-Pen"
       title="Pen (P)"

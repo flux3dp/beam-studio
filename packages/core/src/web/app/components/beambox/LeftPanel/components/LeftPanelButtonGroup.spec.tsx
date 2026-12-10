@@ -71,6 +71,7 @@ describe('test LeftPanelButtonGroup', () => {
     const button = getByRole('button', { name: 'Text (T)' });
 
     expect(button).toHaveAttribute('id', 'left-Text');
+    expect(button).toHaveAttribute('aria-pressed', 'false');
 
     // A long press opens the options; the mouse click that follows the release is swallowed
     fireEvent.mouseDown(button, { button: 0 });
@@ -83,5 +84,13 @@ describe('test LeftPanelButtonGroup', () => {
     fireEvent.click(button, { detail: 0 });
     expect(onText).toHaveBeenCalledTimes(1);
     jest.useRealTimers();
+  });
+
+  it('should expose the active state as aria-pressed', () => {
+    const { getByRole } = render(
+      <LeftPanelButtonGroup active id="left-Text" options={makeOptions(jest.fn(), jest.fn())} />,
+    );
+
+    expect(getByRole('button', { name: 'Text' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
