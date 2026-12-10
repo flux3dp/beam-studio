@@ -1769,6 +1769,7 @@ export interface ILang {
     select_usb_device: string;
   };
   editor: {
+    adjusting_exposure: string;
     exposure: string;
     nozzle_refresh_area: string;
     opacity: string;
@@ -1970,6 +1971,7 @@ export interface ILang {
     register: string;
     remember_me: string;
     sign_in_later: string;
+    signing_in: string;
     signup_url: string;
     unlock_shape_library: string;
   };
@@ -2976,6 +2978,8 @@ export interface ILang {
     device_is_used: string;
     device_job_in_progress: string;
     device_job_in_progress_percent: string;
+    device_job_stop_no_response: string;
+    device_job_stopping: string;
     device_not_found: {
       caption: string;
       message: string;
@@ -3002,6 +3006,7 @@ export interface ILang {
     need_password: string;
     object_detection_failed: string;
     objects_detected: string;
+    opening_in_new_tab: string;
     preparing_job: string;
     preview: {
       adjust: string;

@@ -325,7 +325,10 @@ describe('importElementToCanvas', () => {
 
       await expect(importElementToCanvas('np/5678')).resolves.toBe(mockPathEl);
 
-      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'import-noun-project-svg' });
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({
+        id: 'import-noun-project-svg',
+        message: 'Loading image, please wait...',
+      });
       expect(mockGetNPIconByID).toHaveBeenCalledWith('5678');
       expect(mockFetch).toHaveBeenCalledWith('data:image/svg+xml;base64,1234');
       expect(mockImportSVG).toHaveBeenCalled();

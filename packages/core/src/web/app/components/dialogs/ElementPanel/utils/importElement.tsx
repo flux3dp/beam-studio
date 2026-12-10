@@ -18,6 +18,7 @@ import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getNPIconByID } from '@core/helpers/api/flux-id';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { collectPathItems } from '@core/helpers/generator/collectPathItems';
+import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -164,7 +165,7 @@ const importNPIcon = async (
   placement?: PlaceNewContentOptions,
   { authorize }: ImportElementOptions = {},
 ): Promise<null | SVGElement> => {
-  progressCaller.openNonstopProgress({ id: progressId });
+  progressCaller.openNonstopProgress({ id: progressId, message: i18n.lang.beambox.popup.loading_image });
 
   try {
     const base64 = await getNPIconByID(id);

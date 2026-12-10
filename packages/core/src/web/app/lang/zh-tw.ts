@@ -1765,6 +1765,7 @@ const lang: ILang = {
     select_usb_device: '選擇 USB 裝置',
   },
   editor: {
+    adjusting_exposure: '正在調整亮度…',
     exposure: '亮度',
     nozzle_refresh_area: '噴墨刷新區域',
     opacity: '相機預覽不透明度',
@@ -2002,6 +2003,7 @@ const lang: ILang = {
     register: '註冊 FLUX 帳號',
     remember_me: '記住我',
     sign_in_later: '稍後登入',
+    signing_in: '登入中…',
     signup_url: 'https://id.flux3dp.com/user/login#up',
     unlock_shape_library: '登入使用百萬圖形資源',
   },
@@ -3078,6 +3080,8 @@ const lang: ILang = {
     device_is_used: '機器正在使用中，要停止目前的工作嗎？',
     device_job_in_progress: '這台機器有工作正在進行。要停止這項工作嗎？停止後無法從中斷的地方繼續。',
     device_job_in_progress_percent: '這台機器有工作正在進行（已完成 %d%%）。要停止這項工作嗎？停止後無法從中斷的地方繼續。',
+    device_job_stop_no_response: '機器沒有回應停止指令。請在儀表板確認機器狀態後再試一次。',
+    device_job_stopping: '正在停止工作…',
     device_not_found: {
       caption: '找不到預設機器',
       message: '#812 請確認預設機器的 Wi-Fi 指示燈，或取消設定預設機器',
@@ -3104,6 +3108,7 @@ const lang: ILang = {
     need_password: '需要密碼與機器建立連線',
     object_detection_failed: '物件偵測失敗，本次預覽無法吸附至物件。',
     objects_detected: '物件偵測完成',
+    opening_in_new_tab: '正在新分頁開啟…',
     preparing_job: '正在準備工作…',
     preview: {
       adjust: '調整',

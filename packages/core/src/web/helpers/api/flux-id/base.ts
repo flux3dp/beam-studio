@@ -235,7 +235,7 @@ export const signInWithFBToken = async (fb_token: string): Promise<boolean> => {
   }
 
   OAUTH_TOKEN.add(fb_token);
-  progress.openNonstopProgress({ id: 'flux-id-login' });
+  progress.openNonstopProgress({ id: 'flux-id-login', message: i18n.lang.flux_id_login.signing_in });
 
   const response = (await axiosFluxId.post(
     '/user/signin',
@@ -280,7 +280,7 @@ export const signInWithGoogleCode = async (info: { [key: string]: string }): Pro
   }
 
   OAUTH_TOKEN.add(data.google_code);
-  progress.openNonstopProgress({ id: 'flux-id-login' });
+  progress.openNonstopProgress({ id: 'flux-id-login', message: i18n.lang.flux_id_login.signing_in });
 
   const response = (await axiosFluxId.post('/user/signin', data, {
     withCredentials: true,
@@ -395,7 +395,7 @@ export const externalLinkMemberDashboard = async (): Promise<void> => {
 };
 
 export const signIn = async (signInData: { email: string; expires_session?: boolean; password?: string }) => {
-  progress.openNonstopProgress({ id: 'flux-id-login' });
+  progress.openNonstopProgress({ id: 'flux-id-login', message: i18n.lang.flux_id_login.signing_in });
 
   const response = (await axiosFluxId.post('/user/signin', signInData, {
     withCredentials: true,

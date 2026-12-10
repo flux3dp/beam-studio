@@ -50,7 +50,8 @@ export default class RedLightCurveMeasurer extends BaseCurveMeasurer implements 
     const { lang } = i18n;
     const progressId = 'take-reference';
 
-    progressCaller.openNonstopProgress({ id: progressId });
+    // seen once the question above it is confirmed, while the machine takes the reference
+    progressCaller.openNonstopProgress({ id: progressId, message: lang.curve_engraving.starting_measurement });
 
     if (deviceMaster.currentControlMode !== 'red_laser_measure') {
       progressCaller.update(progressId, { message: lang.message.enteringRedLaserMeasureMode });

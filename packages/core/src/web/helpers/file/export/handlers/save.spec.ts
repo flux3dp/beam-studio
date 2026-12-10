@@ -174,6 +174,7 @@ describe('save handlers', () => {
       expect(mockOpenMessage).toHaveBeenCalledWith(
         expect.objectContaining({ content: 'Couldn’t download the file. Please try saving again.', level: 2 }),
       );
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'web-save', message: 'Saving...' });
       expect(mockPopById).toHaveBeenCalledWith('web-save');
     });
 

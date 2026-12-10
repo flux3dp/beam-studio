@@ -66,7 +66,7 @@ const ChArUco = ({
 
   const handleNext = useCallback(async () => {
     pauseLive();
-    progressCaller.openNonstopProgress({ id: 'detect-charuco' });
+    progressCaller.openNonstopProgress({ id: 'detect-charuco', message: tCali.calibrating });
 
     const res = await cameraCalibrationApi.detectChAruCo(img!.blob, 15, 10, { is_vertical: isVertical });
 

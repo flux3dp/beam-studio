@@ -186,6 +186,7 @@ describe('saveToCloud', () => {
     expect(mockSaveToCloudDialog.mock.invocationCallOrder[0]).toBeLessThan(
       mockOpenNonstopProgress.mock.invocationCallOrder[0],
     );
+    expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'upload-cloud-file', message: 'Saving...' });
     expect(mockPopById).toHaveBeenCalledWith('upload-cloud-file');
   });
 

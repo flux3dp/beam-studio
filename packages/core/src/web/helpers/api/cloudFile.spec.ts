@@ -256,7 +256,7 @@ describe('helpers/api/cloudFile', () => {
       expect(result.res).toBe(true);
       expect(result.data).toBe(blobData);
       expect(result.shouldCloseModal).toBe(true);
-      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'open-cloud-file' });
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'open-cloud-file', message: 'Loading...' });
       expect(mockPopById).toHaveBeenCalledWith('open-cloud-file');
     });
 
@@ -308,6 +308,7 @@ describe('helpers/api/cloudFile', () => {
       );
       expect(result.res).toBe(true);
       expect(result.data).toEqual({ new_file: 'uuid-2', status: 'ok' });
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'duplicate-cloud-file', message: 'Processing...' });
       expect(mockPopById).toHaveBeenCalledWith('duplicate-cloud-file');
     });
 
@@ -345,6 +346,7 @@ describe('helpers/api/cloudFile', () => {
       expect(defaultName).toBe('my-scene');
       expect(filters[0].extensions).toEqual(['beam']);
       expect(filters[0].name).toContain('*.beam');
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'download-cloud-file', message: 'Loading...' });
       expect(mockPopById).toHaveBeenCalledWith('download-cloud-file');
     });
 
@@ -404,6 +406,7 @@ describe('helpers/api/cloudFile', () => {
       );
       expect(mockSetFileName).toHaveBeenCalledWith('new-name');
       expect(result.res).toBe(true);
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'rename-cloud-file', message: 'Processing...' });
     });
 
     test('success does not rename current file when path differs', async () => {
@@ -441,6 +444,7 @@ describe('helpers/api/cloudFile', () => {
       });
       expect(mockSetCloudUUID).toHaveBeenCalledWith(null);
       expect(result.res).toBe(true);
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'delete-cloud-file', message: 'Processing...' });
       expect(mockPopById).toHaveBeenCalledWith('delete-cloud-file');
     });
 

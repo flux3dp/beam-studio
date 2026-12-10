@@ -94,6 +94,7 @@ describe('test ExposureSlider', () => {
     expect(mockOnChanged).not.toHaveBeenCalled();
     await act(() => fireEvent.click(getByText('Mock Change Complete')));
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(1);
+    expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'exposure-slider', message: 'Adjusting brightness…' });
     expect(mockSetExposure).toHaveBeenCalledTimes(1);
     expect(mockSetExposure).toHaveBeenCalledWith(87);
     expect(mockOnChanged).toHaveBeenCalledTimes(1);

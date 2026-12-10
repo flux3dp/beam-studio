@@ -335,7 +335,10 @@ describe('checkDeviceStatus', () => {
       expect(mockSelect).toHaveBeenCalledWith(device);
       expect(mockStop).toHaveBeenCalledTimes(1);
       expect(mockKick).not.toHaveBeenCalled();
-      expect(mockOpenNonstopProgress).toHaveBeenCalledWith(expect.objectContaining({ id: 'device-master-abort' }));
+      // says what it is waiting for; no onCancel and no dialog timeout: only the wait itself ends it
+      expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(1);
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'device-master-abort', message: 'Stopping the job…' });
+      expect(mockPopById).not.toHaveBeenCalled();
 
       await jest.advanceTimersByTimeAsync(3000);
 
@@ -343,6 +346,129 @@ describe('checkDeviceStatus', () => {
       // an aborted job is quit so that the machine goes back to idle
       expect(mockQuit).toHaveBeenCalledTimes(1);
       expect(mockPopById).toHaveBeenCalledWith('device-master-abort');
+      expect(mockPopUpError).not.toHaveBeenCalled();
+
+      // the poll has stopped
+      const reportCalls = mockGetReport.mock.calls.length;
+
+      await jest.advanceTimersByTimeAsync(10000);
+      expect(mockGetReport).toHaveBeenCalledTimes(reportCalls);
+    });
+
+    describe('when the machine does not go back to idle', () => {
+      const startAbort = async () => {
+        let result: boolean | undefined;
+        const promise = checkDeviceStatus(makeDevice(status.RUNNING));
+
+        promise.then((value) => {
+          result = value;
+        });
+        await flush();
+        getButtons()[0].onClick!();
+        await flush();
+
+        return { getResult: () => result, promise };
+      };
+
+      const expectGivenUp = async (promise: Promise<boolean | undefined>) => {
+        expect(await promise).toBe(false);
+        expect(mockPopById).toHaveBeenCalledWith('device-master-abort');
+        expect(mockPopUpError).toHaveBeenCalledTimes(1);
+        expect(mockPopUpError).toHaveBeenCalledWith({
+          message: "The machine didn't respond to the stop command. Check its status in the Dashboard and try again.",
+        });
+      };
+
+      it('keeps waiting for 30 s, then stops asking, resolves false and says what to do', async () => {
+        mockGetReport.mockResolvedValue({ st_id: status.ABORTING });
+
+        const { getResult, promise } = await startAbort();
+
+        await jest.advanceTimersByTimeAsync(29000);
+        expect(getResult()).toBeUndefined();
+        expect(mockPopById).not.toHaveBeenCalled();
+        expect(mockPopUpError).not.toHaveBeenCalled();
+
+        await jest.advanceTimersByTimeAsync(1000);
+        await expectGivenUp(promise);
+
+        const reportCalls = mockGetReport.mock.calls.length;
+
+        expect(reportCalls).toBeGreaterThan(20);
+        await jest.advanceTimersByTimeAsync(60000);
+        expect(mockGetReport).toHaveBeenCalledTimes(reportCalls);
+        expect(mockPopUpError).toHaveBeenCalledTimes(1);
+      });
+
+      it('gives up after 30 s when the abort command itself never answers', async () => {
+        mockStop.mockReturnValue(new Promise(() => {}));
+
+        const { getResult, promise } = await startAbort();
+
+        await jest.advanceTimersByTimeAsync(29999);
+        expect(getResult()).toBeUndefined();
+
+        await jest.advanceTimersByTimeAsync(1);
+        await expectGivenUp(promise);
+        expect(mockGetReport).not.toHaveBeenCalled();
+      });
+
+      it('gives up after 30 s when every report fails', async () => {
+        mockGetReport.mockRejectedValue(new Error('timeout'));
+
+        const { promise } = await startAbort();
+
+        await jest.advanceTimersByTimeAsync(30000);
+        await expectGivenUp(promise);
+      });
+
+      it('gives up when forced, too, instead of never answering', async () => {
+        mockGetReport.mockResolvedValue({ st_id: status.RUNNING });
+
+        const promise = checkDeviceStatus(makeDevice(status.RUNNING), false, true);
+
+        await jest.advanceTimersByTimeAsync(30000);
+        await expectGivenUp(promise);
+        expect(mockPopUp).not.toHaveBeenCalled();
+      });
+    });
+
+    it('still resolves true when the abort is not confirmed but the machine goes idle', async () => {
+      mockStop.mockRejectedValue(new Error('not confirmed'));
+      mockGetReport
+        .mockRejectedValueOnce(new Error('timeout'))
+        .mockResolvedValueOnce({ st_id: status.ABORTED })
+        .mockResolvedValue({ st_id: status.IDLE });
+
+      const promise = checkDeviceStatus(makeDevice(status.PAUSED));
+
+      await flush();
+      getButtons()[0].onClick!();
+      await jest.advanceTimersByTimeAsync(3000);
+
+      expect(await promise).toBe(true);
+      expect(mockQuit).toHaveBeenCalledTimes(1);
+      expect(mockPopUpError).not.toHaveBeenCalled();
+    });
+
+    it('does not ask again while a report is still on its way', async () => {
+      let answer: (report: { st_id: number }) => void = () => {};
+
+      mockGetReport.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+
+      const promise = checkDeviceStatus(makeDevice(status.RUNNING));
+
+      await flush();
+      getButtons()[0].onClick!();
+      await jest.advanceTimersByTimeAsync(5000);
+      expect(mockGetReport).toHaveBeenCalledTimes(1);
+
+      answer({ st_id: status.IDLE });
+      expect(await promise).toBe(true);
     });
 
     it('stops the job without asking when forced', async () => {

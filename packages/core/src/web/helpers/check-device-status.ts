@@ -62,6 +62,80 @@ const getJobPercentage = ({ st_prog: progress }: IDeviceInfo): null | number => 
   return percentage >= 1 ? percentage : null;
 };
 
+const ABORT_PROGRESS_ID = 'device-master-abort';
+/** How long the machine gets to go back to idle after an abort before the wait is given up */
+const ABORT_WAIT_MS = 30000;
+const ABORT_POLL_MS = 1000;
+
+/**
+ * Sends the abort, then asks the machine once a second until it reports IDLE, quitting the aborted
+ * job on the way (which is what takes the machine back to idle). Resolves false when that has not
+ * happened within ABORT_WAIT_MS, counted from the call; the poll is stopped either way, so the caller
+ * always gets an answer. It never looks at the progress dialog: hiding the dialog does not end the wait.
+ */
+const stopJobAndWaitForIdle = (): Promise<boolean> =>
+  new Promise<boolean>((resolve) => {
+    let poll: NodeJS.Timeout | undefined;
+    let deadline: NodeJS.Timeout | undefined;
+    let isChecking = false;
+    let isSettled = false;
+
+    const settle = (isIdle: boolean): void => {
+      if (isSettled) return;
+
+      isSettled = true;
+      clearInterval(poll);
+      clearTimeout(deadline);
+      resolve(isIdle);
+    };
+
+    const quitAbortedJob = async (): Promise<void> => {
+      try {
+        await DeviceMaster.quit();
+      } catch (error) {
+        console.error('Failed to quit the aborted job', error);
+      }
+    };
+
+    const checkReport = async (): Promise<void> => {
+      // a slow answer must not let the questions pile up in the control queue
+      if (isChecking) return;
+
+      isChecking = true;
+
+      try {
+        const report = await DeviceMaster.getReport();
+
+        if (isSettled) return;
+
+        if (report?.st_id === DeviceConstants.status.ABORTED) {
+          setTimeout(quitAbortedJob, 500);
+        } else if (report?.st_id === DeviceConstants.status.IDLE) {
+          settle(true);
+        }
+      } catch (error) {
+        // one failed report is not an answer: the next tick asks again and the deadline ends the wait
+        console.error('Failed to get the machine report after the abort', error);
+      } finally {
+        isChecking = false;
+      }
+    };
+
+    const start = async (): Promise<void> => {
+      try {
+        await DeviceMaster.stop();
+      } catch (error) {
+        // the machine may still be on its way to aborted: keep asking until the deadline
+        console.error('The abort was not confirmed', error);
+      }
+
+      if (!isSettled) poll = setInterval(checkReport, ABORT_POLL_MS);
+    };
+
+    deadline = setTimeout(() => settle(false), ABORT_WAIT_MS);
+    start();
+  });
+
 export default async function (device: IDeviceInfo, allowPause?: boolean, forceAbort?: boolean) {
   if (!device) return;
 
@@ -89,8 +163,6 @@ export default async function (device: IDeviceInfo, allowPause?: boolean, forceA
   // eslint-disable-next-line no-async-promise-executor
   return new Promise<boolean>(async (resolve) => {
     const onYes = async (type: 'abort' | 'kick') => {
-      let timer: NodeJS.Timeout;
-
       const res = await DeviceMaster.select(device);
 
       if (!res.success) {
@@ -105,26 +177,20 @@ export default async function (device: IDeviceInfo, allowPause?: boolean, forceA
           await new Promise((resolve) => setTimeout(resolve, 500));
           resolve(true);
           break;
-        case 'abort':
-          Progress.openNonstopProgress({
-            id: 'device-master-abort',
-            timeout: 30000,
-          });
-          await DeviceMaster.stop();
-          timer = setInterval(async () => {
-            const report = await DeviceMaster.getReport();
+        case 'abort': {
+          // no `timeout` on the dialog: that only closed it and left the wait running. The wait has its
+          // own deadline, and the dialog (shown or hidden by the user) stays until the wait is over
+          Progress.openNonstopProgress({ id: ABORT_PROGRESS_ID, message: i18n.lang.message.device_job_stopping });
 
-            if (report.st_id === DeviceConstants.status.ABORTED) {
-              setTimeout(function () {
-                DeviceMaster.quit();
-              }, 500);
-            } else if (report.st_id === DeviceConstants.status.IDLE) {
-              clearInterval(timer);
-              Progress.popById('device-master-abort');
-              resolve(true);
-            }
-          }, 1000);
+          const isIdle = await stopJobAndWaitForIdle();
+
+          Progress.popById(ABORT_PROGRESS_ID);
+
+          if (!isIdle) alertCaller.popUpError({ message: i18n.lang.message.device_job_stop_no_response });
+
+          resolve(isIdle);
           break;
+        }
       }
     };
 
