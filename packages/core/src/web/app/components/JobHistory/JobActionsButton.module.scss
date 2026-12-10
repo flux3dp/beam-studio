@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 @use '../beambox/TopBar/mixins';
 
@@ -38,14 +39,14 @@
     color: variables.$primary-gray;
     transition: background-color 0.15s;
 
-    // the same soft tints as the machine menu beside it
+    // the same pale blue wash as the main menu and the machine menu beside it
     @media (hover: hover) {
       &:hover {
-        background: rgba(0, 0, 0, 0.04);
+        background: variables.$light-blue;
       }
     }
     &:active {
-      background: rgba(0, 0, 0, 0.08);
+      background: tokens.$secondary-button-pressed-bg;
     }
     &:focus-visible {
       outline: 2px solid variables.$focus-edge-color;

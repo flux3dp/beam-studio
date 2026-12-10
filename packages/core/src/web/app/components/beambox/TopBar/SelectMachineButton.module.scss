@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 @use './mixins';
 
@@ -172,6 +173,19 @@
     line-height: 20px;
     @media (pointer: coarse) {
       min-height: 44px;
+    }
+  }
+  // the same pale blue wash as the main menu
+  :global(.ant-dropdown-menu) :global(.ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled)) {
+    transition: background-color 0.1s ease-out;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: variables.$light-blue;
+      }
+    }
+    &:active {
+      background-color: tokens.$secondary-button-pressed-bg;
     }
   }
 }
