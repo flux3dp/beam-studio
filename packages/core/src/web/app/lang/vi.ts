@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Xem trước đường dẫn',
     untitled: 'Chưa đặt tên',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio được tạo ra nhờ dự án nguồn mở <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> và các <a target="_blank" href="https://flux3dp.com/credits/">phần mềm nguồn mở</a> khác.',

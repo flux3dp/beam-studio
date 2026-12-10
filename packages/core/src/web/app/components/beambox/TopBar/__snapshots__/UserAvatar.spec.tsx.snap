@@ -3,6 +3,7 @@
 exports[`test UserAvatar no user 1`] = `
 <div>
   <button
+    aria-label="My Account"
     class="user-avatar"
     type="button"
   >
@@ -25,6 +26,7 @@ exports[`test UserAvatar no user 1`] = `
 exports[`test UserAvatar with subscription 1`] = `
 <div>
   <button
+    aria-label="My Account"
     class="user-avatar"
     type="button"
   >
@@ -51,6 +53,7 @@ exports[`test UserAvatar with subscription 1`] = `
 exports[`test UserAvatar with user avatar 1`] = `
 <div>
   <button
+    aria-label="My Account"
     class="user-avatar"
     type="button"
   >

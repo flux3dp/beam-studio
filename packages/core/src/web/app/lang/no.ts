@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Stiforhåndsvisning',
     untitled: 'Uten tittel',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio er muliggjort av <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> åpen kildekode-prosjektet og annen <a target="_blank" href="https://flux3dp.com/credits/">åpen kildekode-programvare</a>.',

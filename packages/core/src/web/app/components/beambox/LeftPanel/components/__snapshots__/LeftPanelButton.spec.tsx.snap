@@ -3,6 +3,7 @@
 exports[`test LeftPanelButton should render correctly 1`] = `
 <div>
   <button
+    aria-label="test"
     class="container"
     id="test"
     title="test"
@@ -22,6 +23,7 @@ exports[`test LeftPanelButton should render correctly 1`] = `
 exports[`test LeftPanelButton should render flux plus icon correctly 1`] = `
 <div>
   <button
+    aria-label="test"
     class="container"
     id="test"
     title="test"

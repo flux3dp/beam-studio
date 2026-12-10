@@ -226,6 +226,7 @@ const AutoFocusButton = (): ReactNode => {
 
   return (
     <button
+      aria-label={lang.title}
       className={classNames(styles.button, { [styles.disabled]: isDisabled })}
       disabled={isDisabled}
       onClick={handleClickButton}

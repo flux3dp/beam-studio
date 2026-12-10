@@ -11,6 +11,7 @@ const DocumentButton = (): React.JSX.Element => {
 
   return (
     <button
+      aria-label={lang.document_setting}
       className={styles.button}
       onClick={dialogCaller.showDocumentSettings}
       title={lang.document_setting}

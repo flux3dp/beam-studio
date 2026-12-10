@@ -45,6 +45,7 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
 
   return (
     <button
+      aria-label={lang.tutorial.newInterface.start_work}
       className={classNames(styles.button, { [styles.disabled]: isDisabled })}
       disabled={isDisabled}
       onClick={throttledHandleExportClick.call}

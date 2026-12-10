@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'ดูตัวอย่างเส้นทาง',
     untitled: 'ไม่มีชื่อ',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio เป็นไปได้ด้วยโครงการโอเพนซอร์ส <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> และ <a target="_blank" href="https://flux3dp.com/credits/">ซอฟต์แวร์โอเพนซอร์ส</a> อื่นๆ',

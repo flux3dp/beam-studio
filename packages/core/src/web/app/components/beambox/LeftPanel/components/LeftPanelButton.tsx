@@ -32,6 +32,7 @@ function LeftPanelButton({
 }: Props): React.JSX.Element {
   return (
     <button
+      aria-label={title}
       className={classNames(styles.container, { [styles.active]: active, [styles.disabled]: disabled }, className)}
       disabled={disabled}
       id={id}

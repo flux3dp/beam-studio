@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Προεπισκόπηση διαδρομής',
     untitled: 'Χωρίς τίτλο',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Το Beam Studio καθίσταται δυνατό από το ανοιχτού κώδικα έργο <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> και άλλο <a target="_blank" href="https://flux3dp.com/credits/">λογισμικό ανοιχτού κώδικα</a>.',

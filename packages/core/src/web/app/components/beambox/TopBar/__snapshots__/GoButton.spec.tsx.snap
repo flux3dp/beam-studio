@@ -3,6 +3,7 @@
 exports[`test GoButton should render correctly 1`] = `
 <div>
   <button
+    aria-label="Start Job"
     class="button disabled"
     disabled=""
     title="Start Job"

@@ -3,7 +3,9 @@
 exports[`test WelcomePageButton should render correctly 1`] = `
 <div>
   <button
+    aria-label="Welcome page"
     class="button"
+    title="Welcome page"
     type="button"
   >
     <span

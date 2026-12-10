@@ -3,6 +3,7 @@
 exports[`test PathPreviewButton has WebGL no devices connected in desktop version 1`] = `
 <div>
   <button
+    aria-label="Path Preview"
     class="button highlighted"
     title="Path Preview"
     type="button"
@@ -15,6 +16,7 @@ exports[`test PathPreviewButton has WebGL no devices connected in desktop versio
 exports[`test PathPreviewButton has WebGL no devices connected in web version 1`] = `
 <div>
   <button
+    aria-label="Path Preview"
     class="button disabled highlighted"
     disabled=""
     title="Path Preview"

@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Polun esikatselu',
     untitled: 'Nimeämätön',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio on mahdollinen <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> avoimen lähdekoodin projektin ja muiden <a target="_blank" href="https://flux3dp.com/credits/">avoimen lähdekoodin ohjelmistojen</a> ansiosta.',

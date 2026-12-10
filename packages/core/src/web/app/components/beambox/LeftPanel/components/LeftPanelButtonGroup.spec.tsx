@@ -68,7 +68,7 @@ describe('test LeftPanelButtonGroup', () => {
     const { getByRole } = render(
       <LeftPanelButtonGroup id="left-Text" options={makeOptions(onText, jest.fn())} shortcut="T" />,
     );
-    const button = getByRole('button');
+    const button = getByRole('button', { name: 'Text (T)' });
 
     expect(button).toHaveAttribute('id', 'left-Text');
 

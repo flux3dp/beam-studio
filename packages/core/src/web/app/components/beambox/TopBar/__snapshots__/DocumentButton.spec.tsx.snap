@@ -3,6 +3,7 @@
 exports[`test DocumentButton should render correctly 1`] = `
 <div>
   <button
+    aria-label="document_setting"
     class="button"
     title="document_setting"
     type="button"

@@ -3,6 +3,7 @@
 exports[`test SelectMachineButton mobile 1`] = `
 <div>
   <button
+    aria-label="Select a machine"
     class="button"
     type="button"
   >
@@ -14,6 +15,7 @@ exports[`test SelectMachineButton mobile 1`] = `
 exports[`test SelectMachineButton should render correctly 1`] = `
 <div>
   <button
+    aria-label="Select a machine"
     class="button"
     type="button"
   >
@@ -31,6 +33,7 @@ exports[`test SelectMachineButton should render correctly 1`] = `
 exports[`test SelectMachineButton when is preview mode 1`] = `
 <div>
   <button
+    aria-label="Select a machine"
     class="button"
     type="button"
   >
@@ -48,6 +51,7 @@ exports[`test SelectMachineButton when is preview mode 1`] = `
 exports[`test SelectMachineButton with device 1`] = `
 <div>
   <button
+    aria-label="device name"
     class="button"
     type="button"
   >

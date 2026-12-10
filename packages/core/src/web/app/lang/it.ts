@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Anteprima percorso',
     untitled: 'Senza titolo',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio è reso possibile dal progetto open source <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> e da altri <a target="_blank" href="https://flux3dp.com/credits/">software open source</a>.',

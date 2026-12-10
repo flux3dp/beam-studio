@@ -71,27 +71,28 @@ describe('test SelectMachineButton', () => {
   test('mobile', () => {
     useScreenStore.setState({ isMobile: true });
 
-    const { container } = render(
+    const { container, getByRole } = render(
       <CanvasContext value={{ selectedDevice: null } as any}>
         <SelectMachineButton />
       </CanvasContext>,
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('button[class*="button"]'));
+    // the text is hidden on mobile, so the button carries the name itself
+    fireEvent.click(getByRole('button', { name: 'Select a machine' }));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });
 
   test('with device', () => {
-    const { container } = render(
+    const { container, getByRole } = render(
       <CanvasContext value={{ selectedDevice: { model: 'fbm1', name: 'device name' } } as any}>
         <SelectMachineButton />
       </CanvasContext>,
     );
 
     expect(container).toMatchSnapshot();
-    fireEvent.click(container.querySelector('button[class*="button"]'));
+    fireEvent.click(getByRole('button', { name: 'device name' }));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
   });

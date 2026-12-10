@@ -30,6 +30,7 @@ const FrameButton = (): React.JSX.Element => {
 
   return (
     <button
+      aria-label={lang.topbar.frame_task}
       className={classNames(styles.button, { [styles.disabled]: isDisabled })}
       disabled={isDisabled}
       onClick={() => showFramingModal()}

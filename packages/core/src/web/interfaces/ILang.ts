@@ -3257,6 +3257,7 @@ export interface ILang {
     };
     task_preview: string;
     untitled: string;
+    welcome_page: string;
   };
   topmenu: {
     credit: string;

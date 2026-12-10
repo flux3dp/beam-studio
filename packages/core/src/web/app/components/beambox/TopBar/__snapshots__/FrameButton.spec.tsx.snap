@@ -3,6 +3,7 @@
 exports[`test FrameButton should render correctly 1`] = `
 <div>
   <button
+    aria-label="Framing"
     class="button"
     title="Framing"
     type="button"

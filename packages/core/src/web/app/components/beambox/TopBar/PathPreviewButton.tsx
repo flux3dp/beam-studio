@@ -44,6 +44,7 @@ function PathPreviewButton({ isDeviceConnected }: Props): ReactNode {
 
   return (
     <button
+      aria-label={lang.task_preview}
       className={className}
       disabled={isDisabled}
       onClick={changeToPathPreviewMode}

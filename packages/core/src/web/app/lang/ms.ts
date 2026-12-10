@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Pratonton Laluan',
     untitled: 'Tanpa Tajuk',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio dimungkinkan oleh projek sumber terbuka <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> dan <a target="_blank" href="https://flux3dp.com/credits/">perisian sumber terbuka</a> lain.',

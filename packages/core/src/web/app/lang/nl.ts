@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Padvoorbeeld',
     untitled: 'Naamloos',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio is mogelijk gemaakt door het <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> open source project en andere <a target="_blank" href="https://flux3dp.com/credits/">open source software</a>.',

@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Pratinjau Jalur',
     untitled: 'Tanpa Judul',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio dimungkinkan oleh proyek sumber terbuka <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> dan perangkat lunak sumber terbuka lainnya <a target="_blank" href="https://flux3dp.com/credits/">sumber terbuka</a>.',

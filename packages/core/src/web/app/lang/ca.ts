@@ -3364,6 +3364,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     },
     task_preview: 'Previsualització del camí',
     untitled: 'Sense títol',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio és possible gràcies al projecte de codi obert <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> i altre <a target="_blank" href="https://flux3dp.com/credits/">programari de codi obert</a>.',

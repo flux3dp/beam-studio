@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'Náhled cesty',
     untitled: 'Bez názvu',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio bylo vytvořeno díky open source projektu <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> a dalšímu <a target="_blank" href="https://flux3dp.com/credits/">open source softwaru</a>.',

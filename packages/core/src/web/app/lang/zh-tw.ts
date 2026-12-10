@@ -3365,6 +3365,7 @@ const lang: ILang = {
     },
     task_preview: '工作預覽',
     untitled: '未命名',
+    welcome_page: '首頁',
   },
   topmenu: {
     credit: 'Beam Studio 的開發仰賴 <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> 開放原始碼計畫與其他<a target="_blank" href="https://flux3dp.com/credits/">開放原始碼的軟體</a>的協助才得以完成。',

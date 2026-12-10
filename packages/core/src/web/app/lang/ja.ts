@@ -3364,6 +3364,7 @@ const lang: ILang = {
     },
     task_preview: 'パスプレビュー',
     untitled: '無題',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studioの開発は<a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a>オープンソースプロジェクトと他の<a target="_blank" href="https://flux3dp.com/credits/">オープンソースソフトウェア</a>の協力で完成されたものです。',

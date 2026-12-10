@@ -3365,6 +3365,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     },
     task_preview: 'Path Preview',
     untitled: 'Untitled',
+    welcome_page: 'Welcome page',
   },
   topmenu: {
     credit: 'Beam Studio is made possible by the <a target="_blank" href="https://github.com/flux3dp/beam-studio">Beam Studio</a> open source project and other <a target="_blank" href="https://flux3dp.com/credits/">open source software</a>.',
