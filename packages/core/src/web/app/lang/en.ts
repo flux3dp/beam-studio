@@ -1170,7 +1170,7 @@ const lang: ILang = {
       keyboard_shape_hint: 'M for Rectangle, C for Oval. Press Enter to add the shape.',
       shape_layer_unavailable: 'Select a visible, unlocked layer to add a shape.',
       unable_to_fetch_clipboard_img: 'Failed to fetch image from your clipboard',
-      unnsupported_file_type: 'The file type is not directly supported. Please convert the file into SVG or bitmap',
+      unnsupported_file_type: "Beam Studio can't open this type of file. It opens .beam files and imports SVG, PNG, JPG, DXF, AI and PDF. Convert the file to one of these and try again.",
       use_open_for_file: "This file can't be added to the current canvas. Use File > Open to open it.",
     },
     tag: {

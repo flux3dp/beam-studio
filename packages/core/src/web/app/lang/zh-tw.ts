@@ -1170,7 +1170,7 @@ const lang: ILang = {
       keyboard_shape_hint: '按 M 選擇矩形，按 C 選擇橢圓，再按 Enter 新增圖形。',
       shape_layer_unavailable: '請選取可見且未鎖定的圖層以新增圖形。',
       unable_to_fetch_clipboard_img: '無法讀取複製連結中的檔案',
-      unnsupported_file_type: 'Beam Studio 不直接支援此檔案格式。請先輸出成圖片檔或 SVG 格式',
+      unnsupported_file_type: 'Beam Studio 無法開啟這種檔案。可以開啟 .beam 檔，並匯入 SVG、PNG、JPG、DXF、AI 與 PDF，請先將檔案轉成其中一種格式再試一次。',
       use_open_for_file: '這個檔案無法加入目前的畫布。請從「檔案」>「開啟」開啟檔案。',
     },
     tag: {
@@ -4315,7 +4315,7 @@ const lang: ILang = {
       save_jpg: '匯出 JPG',
       save_pdf: '匯出 PDF',
       save_png: '匯出 PNG',
-      save_scene: '匯出場景',
+      save_scene: '儲存場景',
       save_svg: '匯出 SVG',
       scene_files: 'Beam Studio 場景',
       supported_files: '支援的檔案',
