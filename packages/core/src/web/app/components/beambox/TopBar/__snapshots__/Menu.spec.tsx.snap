@@ -595,6 +595,13 @@ exports[`should render correctly open the browser and reach the correct page 3`]
             role="menuitem"
             tabindex="-1"
           >
+            Troubleshoot Connection
+          </li>
+          <li
+            class="szh-menu__item"
+            role="menuitem"
+            tabindex="-1"
+          >
             Keyboard shortcuts
           </li>
           <li

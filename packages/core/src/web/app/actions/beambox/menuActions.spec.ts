@@ -79,6 +79,18 @@ jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
 
 const mockShowNetworkTestingPanel = jest.fn();
 
+const mockShowConnectionIssueGuide = jest.fn();
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  showConnectionIssueGuide: (...args: unknown[]) => mockShowConnectionIssueGuide(...args),
+}));
+
+const mockIsConnectionIssueGuideAvailable = jest.fn();
+
+jest.mock('@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel', () => ({
+  isConnectionIssueGuideAvailable: () => mockIsConnectionIssueGuideAvailable(),
+}));
+
 jest.mock('@core/app/actions/dialog-caller', () => ({
   showNetworkTestingPanel: (...args: unknown[]) => mockShowNetworkTestingPanel(...args),
 }));
@@ -366,5 +378,25 @@ describe('ASK_BEAMY', () => {
     expect(mockSetDrawerMode).toHaveBeenNthCalledWith(1, 'ai-chat');
     expect(mockSetDrawerMode).toHaveBeenNthCalledWith(2, 'ai-chat');
     expect(mockEmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('CONNECTION_ISSUE_GUIDE', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('opens the guide without naming a machine', () => {
+    mockIsConnectionIssueGuideAvailable.mockReturnValue(true);
+    menuActions.CONNECTION_ISSUE_GUIDE();
+
+    expect(mockShowConnectionIssueGuide).toHaveBeenCalledWith();
+  });
+
+  it('does nothing for a Promark', () => {
+    mockIsConnectionIssueGuideAvailable.mockReturnValue(false);
+    menuActions.CONNECTION_ISSUE_GUIDE();
+
+    expect(mockShowConnectionIssueGuide).not.toHaveBeenCalled();
   });
 });

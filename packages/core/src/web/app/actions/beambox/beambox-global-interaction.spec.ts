@@ -11,7 +11,18 @@ jest.mock('@core/implementations/menu', () => ({
 }));
 
 jest.mock('@core/app/actions/tabController', () => ({ onFocused: jest.fn() }));
-jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { subscribe: jest.fn() } }));
+
+const mockDocumentSubscribe = jest.fn();
+
+jest.mock('@core/app/stores/documentStore', () => ({
+  useDocumentStore: { subscribe: (...args: unknown[]) => mockDocumentSubscribe(...args) },
+}));
+
+const mockIsGuideAvailable = jest.fn((_model?: string) => true);
+
+jest.mock('@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel', () => ({
+  isConnectionIssueGuideAvailable: (model?: string) => mockIsGuideAvailable(model),
+}));
 
 const mockCanvasState = { mode: 1 };
 const mockCanvasSubscribe = jest.fn();
@@ -46,6 +57,7 @@ jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: (...args: unknown[]) =>
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
 
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import menu from '@core/implementations/menu';
 
 import beamboxGlobalInteraction from './beambox-global-interaction';
@@ -195,5 +207,47 @@ describe('Help > Ask Beamy', () => {
 
     expect(menu.attach).toHaveBeenLastCalledWith([]);
     expect(mockDisable).toHaveBeenCalledWith(['ASK_BEAMY']);
+  });
+});
+
+describe('Help > Troubleshoot Connection', () => {
+  // registered once by the module-level instance, before the mocks are cleared
+  const onWorkareaChange = (mockDocumentSubscribe.mock.calls as Array<[unknown, () => void]>).find(
+    ([selector]) =>
+      typeof selector === 'function' && (selector as (s: unknown) => unknown)({ workarea: 'fpm1' }) === 'fpm1',
+  )![1];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockGetSelectedElements.mockReturnValue([]);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockCanvasState.mode = CanvasMode.Draw;
+  });
+
+  it('is disabled for a Promark and enabled otherwise, whatever the page', () => {
+    mockIsAtPage.mockReturnValue(false);
+    mockIsGuideAvailable.mockReturnValue(false);
+    beamboxGlobalInteraction.attach();
+    expect(mockDisable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+
+    mockIsGuideAvailable.mockReturnValue(true);
+    beamboxGlobalInteraction.attach();
+    expect(mockEnable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+  });
+
+  it('follows the work area', () => {
+    mockIsGuideAvailable.mockReturnValue(false);
+    onWorkareaChange();
+
+    expect(mockDisable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+  });
+
+  it('follows the machine picked in the top bar', () => {
+    mockIsGuideAvailable.mockImplementation((model?: string) => model !== 'fpm1');
+    eventEmitterFactory.createEventEmitter('top-bar').emit('SET_SELECTED_DEVICE', { model: 'fpm1' });
+
+    expect(mockIsGuideAvailable).toHaveBeenCalledWith('fpm1');
+    expect(mockDisable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
   });
 });

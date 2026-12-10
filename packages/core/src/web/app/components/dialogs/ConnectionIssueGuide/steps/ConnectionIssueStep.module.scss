@@ -30,6 +30,11 @@
   font-weight: bold;
   color: #333333;
 
+  // Programmatic focus target of the result pages; it is not an interactive control
+  &:focus {
+    outline: none;
+  }
+
   &.green {
     color: variables.$status-normal;
   }

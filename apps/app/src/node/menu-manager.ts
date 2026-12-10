@@ -804,6 +804,7 @@ class MenuManager extends EventEmitter {
           id: 'HELP_CENTER',
           label: r.help_center,
         },
+        { click: callback, id: 'CONNECTION_ISSUE_GUIDE', label: i18n.lang.connection_issue_guide.alert_link },
         {
           click() {
             shell.openExternal(r.link.shortcuts);

@@ -1515,7 +1515,7 @@ const lang: ILang = {
       step2: "The IP usually looks like: 172.20.10.x or 192.168.x.x\n(This depends on your phone's hotspot)",
       step3: 'Write down this IP address for the next step.',
       title: "Find Your Machine's IP Address",
-      warning: 'If the IP starts with 169.254, the connection failed. Go back to Step 1 and retry.',
+      warning: 'If the IP address starts with 169.254, check that the machine is connected to your phone hotspot, then check its IP address again.',
     },
     success: {
       cause: 'The connection issue you experienced is most likely caused by your local network environment, not the machine itself.',

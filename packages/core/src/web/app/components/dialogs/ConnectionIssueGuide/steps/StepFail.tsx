@@ -15,7 +15,9 @@ const StepFail = (): React.JSX.Element => {
       <div className={styles.textColumn}>
         <div className={styles.scrollable}>
           <div className={styles.text}>
-            <div className={styles.title}>{lang.title}</div>
+            <div aria-level={1} className={styles.title} data-connection-issue-heading role="heading" tabIndex={-1}>
+              {lang.title}
+            </div>
             <div className={styles.content}>{lang.intro}</div>
             <div className={styles.subtitle}>{lang.contact_title}</div>
             <div className={styles.bullets}>

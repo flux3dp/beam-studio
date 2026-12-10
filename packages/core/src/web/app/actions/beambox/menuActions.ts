@@ -4,8 +4,10 @@ import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import Tutorials from '@core/app/actions/beambox/tutorials';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Dialog from '@core/app/actions/dialog-caller';
+import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
+import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
@@ -121,6 +123,10 @@ export default {
   BUG_REPORT: (): void => void OutputError.downloadErrorLog(),
   CHANGE_LOGS: (): void => Dialog.showChangLog(),
   CLEAR_SCENE: (): Promise<void> => FnWrapper.clearScene(),
+  // no model: the guide resolves the connected machine or the document's; Promark has no use for it
+  CONNECTION_ISSUE_GUIDE: (): void => {
+    if (isConnectionIssueGuideAvailable()) showConnectionIssueGuide();
+  },
   COPY: (): void => svgEditor.copySelected(),
   CUT: (): void => svgEditor.cutSelected(),
   DECOMPOSE_PATH: (): Promise<void> => (svgCanvas as any).decomposePath(),

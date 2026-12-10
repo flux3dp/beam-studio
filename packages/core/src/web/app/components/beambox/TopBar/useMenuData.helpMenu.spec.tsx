@@ -1,8 +1,9 @@
 import React from 'react';
 
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import i18n from '@core/helpers/i18n';
 
 jest.mock('@core/helpers/api/discover', () => ({
@@ -50,5 +51,20 @@ describe('useMenuData help menu', () => {
 
     expect(askBeamy.label).toBe(i18n.lang.beamy.ask_assistant);
     expect(askBeamy.url).toBeUndefined();
+  });
+
+  test('Troubleshoot Connection follows Help Center and is disabled by the menu item status', () => {
+    const ids = summarize(getHelpMenu().children!);
+
+    expect(ids.indexOf('CONNECTION_ISSUE_GUIDE')).toBe(ids.indexOf('HELP_CENTER') + 1);
+
+    const find = () => getHelpMenu().children!.find((node) => node.id === 'CONNECTION_ISSUE_GUIDE')!;
+
+    expect(find().label).toBe('Troubleshoot Connection');
+    expect(find().disabled).toBe(false);
+
+    act(() => useMenuItemStatusStore.getState().disable(['CONNECTION_ISSUE_GUIDE']));
+    expect(find().disabled).toBe(true);
+    act(() => useMenuItemStatusStore.getState().enable(['CONNECTION_ISSUE_GUIDE']));
   });
 });

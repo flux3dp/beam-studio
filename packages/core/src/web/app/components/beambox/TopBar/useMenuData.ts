@@ -753,6 +753,7 @@ const useMenuData = (email?: string): MenuNode[] => {
       { id: 'CHANGE_LOGS', label: menuCms.change_logs, type: 'item' },
       { id: 'ASK_BEAMY', label: lang.beamy.ask_assistant, type: 'item' },
       { id: 'HELP_CENTER', label: menuCms.help_center, type: 'item', url: menuCms.link.help_center },
+      { id: 'CONNECTION_ISSUE_GUIDE', label: lang.connection_issue_guide.alert_link, type: 'item' },
       { id: 'KEYBOARD_SHORTCUTS', label: menuCms.keyboard_shortcuts, type: 'item', url: menuCms.link.shortcuts },
       { id: 'CONTACT_US', label: menuCms.contact, type: 'item', url: menuCms.link.contact_us },
       {
