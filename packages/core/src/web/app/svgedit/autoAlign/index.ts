@@ -174,9 +174,12 @@ export class AutoAlignManager {
       svgcontent.appendChild(alignLine);
       svgcontent.appendChild(alignText);
 
+      // Guides never take the pointer: a press that landed on one made the removed guide the
+      // event target, and the pen tool then failed to add its point
       setAttributes(alignLine, {
         fill: 'none',
         id: `align_line_${by}_${index}`,
+        'pointer-events': 'none',
         stroke: needText ? stroke.nearest : stroke.normal,
         'stroke-width': isCanvas ? '2' : '1',
         'vector-effect': 'non-scaling-stroke',
@@ -186,6 +189,7 @@ export class AutoAlignManager {
         'font-family': 'Arial',
         'font-size': String(20 / Math.sqrt(workareaManager.zoomRatio)),
         id: `align_text_${by}_${index}`,
+        'pointer-events': 'none',
         stroke: stroke.nearest,
         'stroke-width': '1',
         'vector-effect': 'non-scaling-stroke',
