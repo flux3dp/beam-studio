@@ -276,7 +276,6 @@ class LayerPanel extends React.PureComponent<Props, State> {
     this.setState({
       draggingLayer: layerName,
     });
-    console.log('onLayerDragStart', layerName);
   };
 
   onLayerCenterDragEnter = (layerName?: string): void => {
