@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Kalibreringar',
       camera_calibration_data: 'Kamerakalibreringsdata',
       change_logs: 'Ändringsloggar',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Nya filer',
       close: 'Stäng fönster',
       close_panel: 'Stäng panel',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Servern är inte nåbar<br/>Kontrollera internetanslutningen',
     download: 'ONLINEUPPDATERING',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En uppdatering av maskinvarans programvara är tillgänglig',
       confirm: 'LADDA UPP',
       do_not_power_off: 'Stäng inte av maskinen under uppdateringen.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Du har den senaste versionen av maskinvarans programvara',
         still_update: 'UPPDATERA',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" är nu redo för uppdatering av maskinvarans programvara.',
       message_pattern_2: '%s maskinvara v%s finns nu tillgänglig - Du har v%s.',
       too_old_for_web: 'Din nuvarande version av maskinvarans programvara är v%s.\nOm du vill använda Beam Studios onlineversion, uppdatera maskinvarans programvara till den senaste versionen.',

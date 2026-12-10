@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Kalibrace',
       camera_calibration_data: 'Kalibrační data fotoaparátu',
       change_logs: 'Změnit záznamy',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Nový',
       close: 'Zavřít okno',
       close_panel: 'Zavřít panel',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server není dosažitelný<br/> Zkontrolujte prosím internetové připojení',
     download: 'ONLINE AKTUALIZACE',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
       do_not_power_off: 'Během aktualizace přístroj nevypínejte.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Máte nejaktuálnější firmware přístroje.',
         still_update: 'AKTUALIZACE',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" je nyní připraven k aktualizaci firmwaru.',
       message_pattern_2: '%s firmware v%s je nyní k dispozici - Máte v%s.',
       too_old_for_web: 'Současná verze firmwaru vašeho přístroje je v%s.\nPokud chcete použít online verzi Beam Studia, aktualizujte prosím firmware přístroje na nejaktuálnější verzi.',

@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Calibrages',
       camera_calibration_data: 'Données de calibration de la caméra',
       change_logs: 'Journal des modifications',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Nouveaux fichiers',
       close: 'Fermer la fenêtre',
       close_panel: 'Fermer le panneau',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Le serveur est inaccessible<br/>Veuillez vérifier la connexion Internet',
     download: 'MISE À JOUR EN LIGNE',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Une mise à jour du micrologiciel de la machine est disponible',
       confirm: 'TÉLÉCHARGER',
       do_not_power_off: "N'éteignez pas la machine pendant la mise à jour.",
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Vous avez le dernier micrologiciel de la machine',
         still_update: 'METTRE À JOUR',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" est maintenant prêt pour la mise à jour du micrologiciel.',
       message_pattern_2: 'Micrologiciel %s v%s est maintenant disponible - Vous avez v%s.',
       too_old_for_web: 'La version actuelle du micrologiciel de votre machine est la v%s.\nSi vous souhaitez utiliser la version en ligne de Beam Studio, veuillez mettre à jour le micrologiciel de la machine vers la dernière version.',

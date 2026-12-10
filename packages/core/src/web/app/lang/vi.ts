@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Hiệu Chuẩn',
       camera_calibration_data: 'Dữ Liệu Hiệu Chỉnh Camera',
       change_logs: 'Nhật ký thay đổi',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Tệp mới',
       close: 'Đóng cửa sổ',
       close_panel: 'Đóng bảng',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Không kết nối được máy chủ<br/>Vui lòng kiểm tra kết nối internet',
     download: 'CẬP NHẬT TRỰC TUYẾN',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
       do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Bạn đang sử dụng phiên bản phần mềm máy mới nhất',
         still_update: 'CẬP NHẬT',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" đã sẵn sàng để cập nhật phần mềm.',
       message_pattern_2: 'Phiên bản phần mềm máy %s v%s hiện có sẵn - Bạn đang dùng phiên bản %s.',
       too_old_for_web: 'Phiên bản firmware máy hiện tại của bạn là %s.\nNếu bạn muốn sử dụng phiên bản trực tuyến của Beam Studio, vui lòng cập nhật firmware máy lên phiên bản mới nhất.',

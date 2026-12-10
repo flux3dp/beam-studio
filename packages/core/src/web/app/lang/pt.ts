@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Calibrações',
       camera_calibration_data: 'Dados de calibração da câmera',
       change_logs: 'Registro de Alterações',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Novos arquivos',
       close: 'Fechar janela',
       close_panel: 'Fechar painel',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Servidor inacessível<br/>Verifique a conexão com a Internet',
     download: 'ATUALIZAÇÃO ONLINE',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Uma atualização de firmware para a máquina está disponível',
       confirm: 'ENVIAR',
       do_not_power_off: 'Não desligue a máquina durante a atualização.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Você tem o firmware mais recente da máquina',
         still_update: 'ATUALIZAR',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" está pronto para atualização de firmware.',
       message_pattern_2: '%s Firmware v%s está agora disponível - Você tem v%s.',
       too_old_for_web: 'A versão atual do firmware da sua máquina é v%s.\nSe desejar usar a versão online do Beam Studio, atualize o firmware da máquina para a versão mais recente.',

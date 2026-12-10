@@ -203,7 +203,7 @@ function buildDeviceMenu(
       ].filter(Boolean),
     },
     !isPromark && { type: 'separator' },
-    !isPromark && { click: handleClick, id: 'UPDATE_FIRMWARE', label: r.update_firmware },
+    !isPromark && { click: handleClick, id: 'UPDATE_FIRMWARE', label: r.check_firmware_updates },
     !isPromark && {
       id: 'DEVICE_ADVANCED',
       label: i18n.lang.initialize.connection_tags.advanced,

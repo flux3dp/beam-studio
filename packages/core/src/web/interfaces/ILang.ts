@@ -3169,6 +3169,7 @@ export interface ILang {
       calibration: string;
       camera_calibration_data: string;
       change_logs: string;
+      check_firmware_updates: string;
       clear_scene: string;
       close: string;
       close_panel: string;
@@ -3467,6 +3468,7 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;
@@ -3478,6 +3480,7 @@ export interface ILang {
         message: string;
         still_update: string;
       };
+      manual_board_warning: string;
       message_pattern_1: string;
       message_pattern_2: string;
       too_old_for_web: string;

@@ -265,7 +265,7 @@ const useMenuData = (email?: string): MenuNode[] => {
       ...(!isPromark
         ? [
             divider,
-            { device, id: 'UPDATE_FIRMWARE', label: menuCms.update_firmware, type: 'item' as const },
+            { device, id: 'UPDATE_FIRMWARE', label: menuCms.check_firmware_updates, type: 'item' as const },
             {
               children: advancedChildren,
               id: 'DEVICE_ADVANCED',

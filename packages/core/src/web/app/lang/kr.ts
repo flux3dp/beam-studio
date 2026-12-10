@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: '캘리브레이션',
       camera_calibration_data: '카메라 보정 데이터',
       change_logs: '변경 로그',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: '새 파일',
       close: '윈도우 닫기',
       close_panel: '패널 닫기',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요',
     download: '온라인 업데이트',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '기계에 펌웨어 업데이트가 가능합니다',
       confirm: '업로드',
       do_not_power_off: '업데이트 중에는 기계 전원을 끄지 마세요.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: '최신 기계 펌웨어를 사용 중입니다',
         still_update: '업데이트',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '%s이(가) 펌웨어 업데이트를 위해 준비되었습니다.',
       message_pattern_2: '%s 펌웨어 v%s이(가) 사용 가능합니다 - 현재 버전은 v%s입니다.',
       too_old_for_web: '현재 기계 펌웨어 버전은 v%s입니다. Beam Studio 온라인 버전을 사용하려면 기계 펌웨어를 최신 버전으로 업데이트해 주세요.',

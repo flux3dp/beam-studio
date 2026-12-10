@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Kalibroinnit',
       camera_calibration_data: 'Kameran Kalibrointitiedot',
       change_logs: 'Muutosloki',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Uudet tiedostot',
       close: 'Sulje ikkuna',
       close_panel: 'Sulje paneeli',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',
     download: 'VERKKO-PÄIVITYS',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
       do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Sinulla on uusin laitteen laiteohjelmisto',
         still_update: 'PÄIVITÄ',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" on nyt valmis laiteohjelmistopäivitykseen.',
       message_pattern_2: '%s laiteohjelmisto v%s on nyt saatavilla - Sinulla on v%s.',
       too_old_for_web: 'Nykyinen laitteen laiteohjelmistoversiosi on v%s.\nJos haluat käyttää Beam Studion verkkoversiota, päivitä laitteen laiteohjelmisto uusimpaan versioon.',

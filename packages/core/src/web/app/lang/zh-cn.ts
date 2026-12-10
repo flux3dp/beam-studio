@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: '校准',
       camera_calibration_data: '相机校准数据',
       change_logs: '更新日志',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: '新建文件',
       close: '关闭窗口',
       close_panel: '关闭面板',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 服务器无法连接<br/>请确认网络连接',
     download: '在线更新',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '有新的机器固件更新',
       confirm: '上传',
       do_not_power_off: '更新中请勿关闭机器电源。',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: '固件已经是最新版本',
         still_update: '文件更新',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" 有新的固件更新。',
       message_pattern_2: '%s 固件 v%s 可使用 - 你的版本为 v%s.',
       too_old_for_web: '你的固件版本为 v3.5.1。\n欲使用在线版的 Beam Studio 请更新至最新固件。',

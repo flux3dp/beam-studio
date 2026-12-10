@@ -82,6 +82,8 @@ describe('useMenuData machines menu', () => {
       'DEVICE_ADVANCED',
     ]);
 
+    expect(machine.children![6].label).toBe('Check for Firmware Updates');
+
     const advanced = machine.children![7];
 
     expect(advanced.label).toBe(i18n.lang.initialize.connection_tags.advanced);
@@ -105,6 +107,8 @@ describe('useMenuData machines menu', () => {
       'LOG_ROBOT',
       'LOG_LIGHTBURN',
     ]);
+    expect(advanced.children![3].label).toBe('Manually Update Mainboard Firmware…');
+    expect(advanced.children![4].label).toBe('Manually Update Printer Board Firmware…');
     // every action still targets this machine
     expect(advanced.children![3].device?.uuid).toBe('u1');
   });

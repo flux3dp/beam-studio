@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Penentukuran',
       camera_calibration_data: 'Data Penentukuran Kamera',
       change_logs: 'Log Perubahan',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Fail baru',
       close: 'Tutup Tetingkap',
       close_panel: 'Tutup panel',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Pelayan tidak boleh dicapai<br/>Sila semak sambungan internet',
     download: 'KEMASKINI DALAM TALIAN',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Kemaskini Perisian Peranti kepada mesin tersedia',
       confirm: 'MUAT NAIK',
       do_not_power_off: 'Jangan matikan mesin semasa kemas kini dijalankan.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Anda ada versi terkini perisian peranti Mesin',
         still_update: 'KEMASKINI',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" kini bersedia untuk kemaskini perisian peranti.',
       message_pattern_2: '%s Perisian Peranti v%s kini tersedia - Anda ada v%s.',
       too_old_for_web: 'Versi perisian peranti mesin semasa anda ialah v%s.\nJika anda mahu menggunakan versi atas talian Studio Beam, sila kemaskini perisian peranti mesin ke versi terkini.',

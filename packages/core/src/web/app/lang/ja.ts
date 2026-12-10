@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'キャリブレーション',
       camera_calibration_data: 'カメラキャリブレーションデータ',
       change_logs: '変更ログ',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: '新しいファイル',
       close: 'ウィンドウを閉じる',
       close_panel: 'パネルを閉じる',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',
     download: 'オンラインアップデート',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
       do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'あなたは最新のマシンファームウェアを使用しています',
         still_update: 'アップデート',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '「%s」は現在、ファームウェアアップデートの準備ができています。',
       message_pattern_2: '%sファームウェアv%sは現在ご利用いただけます - v%sがあります。',
       too_old_for_web: '現在のファームウェアバージョンはv%sです。\nオンライン版Beam Studioを使用されたい場合、最新バージョンに更新してください。',

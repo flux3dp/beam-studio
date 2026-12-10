@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Kalibreringer',
       camera_calibration_data: 'Kamera Kalibreringsdata',
       change_logs: 'Endringslogg',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Nye filer',
       close: 'Lukk vindu',
       close_panel: 'Lukk panel',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Serveren er utilgjengelig<br/>Sjekk internettforbindelsen',
     download: 'NETTOPPDATERING',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En fastvareoppdatering til maskinen er tilgjengelig',
       confirm: 'LAST OPP',
       do_not_power_off: 'Ikke slå av maskinen under oppdateringen.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Du har den nyeste maskinvarefastvaren',
         still_update: 'OPPDATER',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" er klar for fastvareoppdatering.',
       message_pattern_2: '%s fastvare v%s er nå tilgjengelig - Du har v%s.',
       too_old_for_web: 'Din nåværende maskinvarefastvare er v%s.\nHvis du vil bruke nettversjonen av Beam Studio, oppdater maskinvarefastvaren til siste versjon.',

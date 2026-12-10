@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Kalibrasi',
       camera_calibration_data: 'Data Kalibrasi Kamera',
       change_logs: 'Log Perubahan',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'File baru',
       close: 'Tutup Jendela',
       close_panel: 'Tutup panel',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server tidak dapat dijangkau<br/>Harap periksa koneksi internet',
     download: 'PEMBARUAN ONLINE',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Pembaruan Firmware untuk mesin tersedia',
       confirm: 'UNGGAH',
       do_not_power_off: 'Jangan matikan mesin selama pembaruan berlangsung.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Anda memiliki Firmware Mesin terbaru',
         still_update: 'PERBARUI',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: '"%s" siap untuk pembaruan firmware.',
       message_pattern_2: '%s Firmware v%s sekarang tersedia - Anda memiliki v%s.',
       too_old_for_web: 'Versi firmware mesin Anda saat ini adalah v%s.\nJika Anda ingin menggunakan versi online dari Beam Studio, harap perbarui firmware mesin ke versi terbaru.',

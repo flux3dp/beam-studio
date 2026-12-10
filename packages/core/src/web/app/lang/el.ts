@@ -3276,6 +3276,7 @@ const lang: ILang = {
       calibration: 'Βαθμονομήσεις',
       camera_calibration_data: 'Δεδομένα Βαθμονόμησης Κάμερας',
       change_logs: 'Καταγραφή αλλαγών',
+      check_firmware_updates: 'Check for Firmware Updates',
       clear_scene: 'Νέα αρχεία',
       close: 'Κλείσιμο παραθύρου',
       close_panel: 'Κλείσιμο πάνελ',
@@ -3574,6 +3575,7 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Ο διακομιστής δεν είναι προσβάσιμος<br/>Ελέγξτε τη σύνδεση στο διαδίκτυο',
     download: 'ΔΙΑΔΙΚΤΥΑΚΗ ΕΝΗΜΕΡΩΣΗ',
     firmware: {
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Μια ενημέρωση υλικολογισμικού για το μηχάνημα είναι διαθέσιμη',
       confirm: 'ΜΕΤΑΦΟΡΤΩΣΗ',
       do_not_power_off: 'Μην απενεργοποιείτε το μηχάνημα κατά τη διάρκεια της ενημέρωσης.',
@@ -3585,6 +3587,7 @@ const lang: ILang = {
         message: 'Έχετε την τελευταία έκδοση υλικολογισμικού μηχανήματος',
         still_update: 'ΕΝΗΜΕΡΩΣΗ',
       },
+      manual_board_warning: 'Continue only if FLUX Support asked you to update this board on “%s”. Choosing the wrong file can prevent the machine from starting.',
       message_pattern_1: 'Το "%s" είναι τώρα έτοιμο για ενημέρωση υλικολογισμικού.',
       message_pattern_2: '%s Υλικολογισμικό v%s είναι τώρα διαθέσιμο - Έχετε το v%s.',
       too_old_for_web: 'Η τρέχουσα έκδοση υλικολογισμικού της μηχανής σας είναι η v%s.\nΑν θέλετε να χρησιμοποιήσετε την online έκδοση του Beam Studio, αναβαθμίστε το υλικολογισμικό της μηχανής στην τελευταία έκδοση.',
