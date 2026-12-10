@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 import type { InputRef } from 'antd';
 import { Checkbox, Modal } from 'antd';
@@ -16,6 +16,9 @@ interface Props {
   caption: string;
   confirmValue?: string;
   defaultValue?: string;
+  /** Rows shown between the title and the message, under `listTitle` */
+  listItems?: string[];
+  listTitle?: string;
   message?: string;
   onCancel?: (value?: string) => void;
   onClose: () => void;
@@ -31,6 +34,8 @@ function Prompt({
   caption,
   confirmValue,
   defaultValue = '',
+  listItems,
+  listTitle,
   message,
   onCancel = () => {},
   onClose,
@@ -41,6 +46,8 @@ function Prompt({
   const t = useI18n().alert;
   const inputRef = React.useRef<InputRef>(null);
   const [checkboxChecked, setCheckboxChecked] = useState(false);
+  const listTitleId = useId();
+  const hasList = Boolean(listItems?.length);
 
   const messageContent = typeof message === 'string' ? message.split('\n').map((t) => <p key={t}>{t}</p>) : message;
   const handleOk = (): void => {
@@ -76,6 +83,7 @@ function Prompt({
       afterOpenChange={handleAfterOpenChange}
       cancelText={t.cancel}
       centered
+      className={hasList ? styles['with-list'] : undefined}
       okText={t.ok}
       onCancel={() => {
         const inputElem = inputRef.current;
@@ -87,6 +95,21 @@ function Prompt({
       open
       title={caption}
     >
+      {hasList && (
+        <>
+          <h3 className={styles['list-title']} id={listTitleId}>
+            {listTitle}
+          </h3>
+          {/* scrollable with the keyboard, so it can be focused */}
+          <ul aria-labelledby={listTitleId} className={styles.list} tabIndex={0}>
+            {listItems!.map((item, idx) => (
+              // names may repeat, so the index keeps the keys unique
+
+              <li key={idx}>{item}</li>
+            ))}
+          </ul>
+        </>
+      )}
       {messageContent}
       <InputKeyWrapper inputRef={inputRef}>
         <Input

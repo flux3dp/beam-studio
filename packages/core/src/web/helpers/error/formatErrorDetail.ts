@@ -19,3 +19,13 @@ export const withErrorDetail = (message: string, error: unknown): string => {
 
   return detail ? `${message}\n${detail}` : message;
 };
+
+/**
+ * An alert message that starts with an error code followed by backend or exception text, which is
+ * shown literally (HTML-escaped, trimmed). Without any text the message is the code alone.
+ */
+export const formatCodedMessage = (code: string, detail: unknown): string => {
+  const text = String(detail ?? '').trim();
+
+  return text ? `${code} ${escapeHtml(text)}` : code;
+};

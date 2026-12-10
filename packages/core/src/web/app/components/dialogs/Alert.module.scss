@@ -31,6 +31,8 @@ $icon-margin: 8px;
     word-break: normal;
     overflow-wrap: anywhere;
     white-space: break-spaces;
+    // backend diagnostics can be selected and copied
+    user-select: text;
 
     &.with-icon {
       width: calc(100% - #{$icon-size + $icon-margin});

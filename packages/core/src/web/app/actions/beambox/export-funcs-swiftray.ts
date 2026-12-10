@@ -17,6 +17,7 @@ import { PhotoTo3dCancelledError } from '@core/app/svgedit/stl/photoTo3d/runPhot
 import workareaManager from '@core/app/svgedit/workarea';
 import { getExportOpt } from '@core/helpers/api/svg-laser-parser';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
+import { formatCodedMessage } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import i18n from '@core/helpers/i18n';
 import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
@@ -111,7 +112,11 @@ const popupError = (message: string): void => {
   } else {
     Alert.popUp(
       withErrorReportConsent(
-        { id: 'get-taskcode-error', message: `#806 ${message}`, type: AlertConstants.SHOW_POPUP_ERROR },
+        {
+          id: 'get-taskcode-error',
+          message: formatCodedMessage('#806', message),
+          type: AlertConstants.SHOW_POPUP_ERROR,
+        },
         { device: null, errorCode: '#806', scene: () => ({ content: svgCanvas.getSvgString(), name: 'output.bvg' }) },
       ),
     );

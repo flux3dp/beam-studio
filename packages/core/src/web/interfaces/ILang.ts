@@ -522,6 +522,7 @@ export interface ILang {
       send_from_hint: string;
       send_playing_hint: string;
       send_whole_hint: string;
+      settings_ends_preview: string;
       size: string;
       speed_value: string;
       start_here: string;
@@ -686,7 +687,6 @@ export interface ILang {
         message: string;
         title: string;
       };
-      should_update_firmware_to_continue: string;
       speed_too_high_lower_the_quality: string;
       still_continue: string;
       successfully_uploaded: string;
@@ -3383,6 +3383,7 @@ export interface ILang {
   topbar: {
     alerts: {
       add_content_first: string;
+      check_work_area: string;
       close_door_before_framing: string;
       door_opened: string;
       fail_to_connect_with_camera: string;
@@ -3391,11 +3392,15 @@ export interface ILang {
       headtype_mismatch: string;
       headtype_none: string;
       headtype_unknown: string;
+      high_power_layer_value: string;
+      high_power_layers: string;
       install_correct_headtype: string;
       job_origin_unavailable: string;
       job_origin_warning: string;
       laser_frequency_unavailable: string;
       object_outside_moving_area: string;
+      objects_to_check: string;
+      outside_work_area_message: string;
       power_too_high: string;
       power_too_high_confirm: string;
       power_too_high_msg: string;

@@ -18,7 +18,7 @@ const DocumentButton = (): React.ReactNode => {
     <button
       aria-label={lang.document_setting}
       className={styles.button}
-      onClick={dialogCaller.showDocumentSettings}
+      onClick={() => dialogCaller.showDocumentSettings()}
       title={lang.document_setting}
       type="button"
     >

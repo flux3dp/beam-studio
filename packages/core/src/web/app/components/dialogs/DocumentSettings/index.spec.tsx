@@ -235,6 +235,20 @@ describe('test DocumentSettings', () => {
     useGlobalPreferenceStore.setState({ engrave_dpi: 'medium' });
   });
 
+  it('focuses the machine field on open only when asked to', async () => {
+    const { baseElement, unmount } = render(<DocumentSettings focusWorkarea unmount={mockUnmount} />);
+
+    await waitFor(() => expect(document.activeElement).toBe(baseElement.querySelector('input#workareaSelect')));
+    unmount();
+
+    const { baseElement: plain } = render(<DocumentSettings unmount={mockUnmount} />);
+
+    // the modal's own focus handling settles first
+    await waitFor(() => expect(plain.querySelector('.ant-modal')).toBeInTheDocument());
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).not.toBe(plain.querySelector('input#workareaSelect'));
+  });
+
   it('should render correctly for ador', async () => {
     const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
     const workareaToggle = baseElement.querySelector('input#workareaSelect');

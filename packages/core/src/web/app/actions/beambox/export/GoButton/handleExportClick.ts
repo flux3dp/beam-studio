@@ -15,6 +15,7 @@ import promarkButtonHandler from '@core/helpers/device/promark/promark-button-ha
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
 import type { ILang } from '@core/interfaces/ILang';
 
+import { checkExportBlockers } from './checkExportBlockers';
 import { checkModuleCalibration } from './checkModuleCalibration';
 import { exportTask } from './exportTask';
 import { handleExportAlerts } from './handleExportAlerts';
@@ -90,6 +91,8 @@ export const handleExportClick =
       if (!device) return;
 
       if (!(await checkBlockedSerial(device.serial))) return;
+
+      if (!(await checkExportBlockers(device, lang))) return;
 
       if (!(await handleExportAlerts(device, lang))) return;
 

@@ -2,7 +2,6 @@ import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
-import { executeFirmwareUpdate } from '@core/app/actions/beambox/menuDeviceActions';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Dialog from '@core/app/actions/dialog-caller';
 import { showPromarkSettings } from '@core/app/components/dialogs/promark/PromarkSettings';
@@ -11,31 +10,27 @@ import { showVectorSpeedConstraintSetting } from '@core/app/components/settings/
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import alertConstants from '@core/app/constants/alert-constants';
 import { getWarningSpeed } from '@core/app/constants/curveEngraving';
-import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { LaserType } from '@core/app/constants/promark-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getStorage } from '@core/app/stores/storageStore';
-import { PHOTO_3D_ATTR, STL_ATTR } from '@core/app/svgedit/stl/constants';
 import { getAutoFeeder } from '@core/helpers/addOn';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import alertConfig from '@core/helpers/api/alert-config';
-import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profiles';
 import promarkDataStore from '@core/helpers/device/promark/promark-data-store';
 import { hasCutLayerWithFill, showCutLayerFillAlert } from '@core/helpers/layer/check-cut-layer-fill';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { getLayerName } from '@core/helpers/layer/layer-helper';
-import { hasModuleLayer } from '@core/helpers/layer-module/layer-module-helper';
 import round from '@core/helpers/math/round';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
-import VersionChecker from '@core/helpers/version-checker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { ILang } from '@core/interfaces/ILang';
 
 import { checkInnerEngravingObjects, hasInnerEngravingObjectWarnings } from './checkInnerEngravingObjects';
+import { countObjectsOutsideWorkarea } from './checkObjectsOutsideWorkarea';
 
 export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Promise<boolean> => {
   const workarea = device.model;
@@ -46,36 +41,26 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
   const isAutoFeederTask = getAutoFeeder({ addOnInfo });
   const isCurveEngravingTask = curveEngravingModeController.hasArea() && addOnInfo.curveEngraving;
 
-  if (
-    isCurveEngravingTask &&
-    workarea === 'fbm2' &&
-    hasModuleLayer(
-      workareaObj.supportedModules!.filter(
-        (module) => ![LayerModule.LASER_UNIVERSAL, LayerModule.UV_PRINT].includes(module),
-      ),
-      { checkRepeat: true, checkVisible: true },
-    )
-  ) {
-    alertCaller.popUp({
-      message: lang.beambox.popup.no_curve_engraving_with_modules,
-    });
-
-    return false;
-  }
-
   if (!constant.highPowerModels.includes(workarea)) {
-    const isPowerTooHigh = layers.some((layer) => {
+    // in DOM order, which is the order of the Layers panel
+    const highPowerRows = layers.flatMap((layer) => {
       const strength = Number(layer.getAttribute('data-strength'));
       const diode = Number(layer.getAttribute('data-diode'));
 
-      return strength > 70 && diode !== 1;
+      if (!(strength > 70 && diode !== 1)) return [];
+
+      return [
+        sprintf(lang.topbar.alerts.high_power_layer_value, getLayerName(layer) || lang.topbar.untitled, `${strength}%`),
+      ];
     });
 
-    if (!alertConfig.read('skip-high-power-confirm') && isPowerTooHigh) {
+    if (!alertConfig.read('skip-high-power-confirm') && highPowerRows.length > 0) {
       const confirmed = await Dialog.showConfirmPromptDialog({
         alertConfigKey: 'skip-high-power-confirm',
         caption: lang.topbar.alerts.power_too_high,
         confirmValue: lang.topbar.alerts.power_too_high_confirm,
+        listItems: highPowerRows,
+        listTitle: lang.topbar.alerts.high_power_layers,
         message: lang.topbar.alerts.power_too_high_msg,
       });
 
@@ -85,82 +70,9 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
     }
   }
 
-  const vc = VersionChecker(device.version);
-  const isAdor = constant.adorModels.includes(device.model);
-
-  if (!vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM')) {
-    if (layers.some((layer) => layer.querySelector('image[data-pwm="1"]'))) {
-      const res = await new Promise((resolve) => {
-        alertCaller.popUp({
-          buttonType: alertConstants.CONFIRM_CANCEL,
-          message: lang.topbar.alerts.pwm_unavailable,
-          onCancel: () => resolve(false),
-          onClose: () => resolve(false),
-          onConfirm: () => resolve(true),
-          type: alertConstants.SHOW_POPUP_ERROR,
-        });
-      });
-
-      if (res) {
-        executeFirmwareUpdate(device);
-      }
-
-      return false;
-    }
-  }
-
-  // Unsupported models ignore data-laserFrequency entirely, so a value kept from another workarea must not block them
-  if (workareaObj.defaultLaserFrequency && !vc.meetRequirement('LASER_FREQUENCY')) {
-    const hasLaserFrequency = layers.some(
-      (layer) =>
-        getData(layer, 'module') === LayerModule.LASER_UNIVERSAL && (getData(layer, 'laserFrequency') ?? 0) > 0,
-    );
-
-    if (hasLaserFrequency) {
-      const res = await new Promise((resolve) => {
-        alertCaller.popUp({
-          buttonType: alertConstants.CONFIRM_CANCEL,
-          message: lang.topbar.alerts.laser_frequency_unavailable,
-          onCancel: () => resolve(false),
-          onClose: () => resolve(false),
-          onConfirm: () => resolve(true),
-          type: alertConstants.SHOW_POPUP_ERROR,
-        });
-      });
-
-      if (res) {
-        executeFirmwareUpdate(device);
-      }
-
-      return false;
-    }
-  }
-
-  let hasJobOrigin = false;
-  const { 'enable-job-origin': enableJobOrigin, rotary_mode: rotaryMode } = useDocumentStore.getState();
-
-  if (addOnInfo.jobOrigin && enableJobOrigin) {
-    if (!vc.meetRequirement(isAdor ? 'ADOR_JOB_ORIGIN' : 'JOB_ORIGIN')) {
-      const res = await new Promise((resolve) => {
-        alertCaller.popUp({
-          buttonType: alertConstants.CONFIRM_CANCEL,
-          message: lang.topbar.alerts.job_origin_unavailable,
-          onCancel: () => resolve(false),
-          onClose: () => resolve(false),
-          onConfirm: () => resolve(true),
-          type: alertConstants.SHOW_POPUP_ERROR,
-        });
-      });
-
-      if (res) {
-        executeFirmwareUpdate(device);
-      }
-
-      return false;
-    }
-
-    hasJobOrigin = true;
-  }
+  // the firmware supports it: checkExportBlockers stopped the Start otherwise
+  const { 'enable-job-origin': enableJobOrigin } = useDocumentStore.getState();
+  const hasJobOrigin = Boolean(addOnInfo.jobOrigin && enableJobOrigin);
 
   const globalPreference = useGlobalPreferenceStore.getState();
 
@@ -227,6 +139,29 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
 
       if (!confirmed) return false;
     }
+  } else {
+    // 2D: artwork that extends past the work area; shown on every such Start, no "don't show again"
+    const outsideCount = countObjectsOutsideWorkarea();
+
+    if (outsideCount > 0) {
+      const confirmed = await new Promise<boolean>((resolve) => {
+        alertCaller.popUp({
+          buttons: [
+            // focused, so Enter on opening cancels; Esc presses it too
+            { autoFocus: true, isDismiss: true, label: lang.alert.cancel, onClick: () => resolve(false) },
+            { label: lang.beambox.popup.still_continue, onClick: () => resolve(true) },
+          ],
+          caption: lang.topbar.alerts.check_work_area,
+          // buttons and message wrap on narrow screens; the message describes the dialog
+          footerLayout: 'stack-below-600',
+          id: 'objects-outside-work-area',
+          message: `${lang.topbar.alerts.outside_work_area_message}\n${sprintf(lang.topbar.alerts.objects_to_check, { count: outsideCount })}`,
+          messageIcon: 'warning',
+        });
+      });
+
+      if (!confirmed) return false;
+    }
   }
 
   // The machine cannot read its Z position, so the focus is entirely the user's to set and getting
@@ -252,29 +187,9 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
     });
   }
 
-  // inner engraving: an old swiftray silently ignores stlObjects and would engrave nothing, so check
-  // before the (potentially tens of MB) mesh payload is even built. checkVersion shows its own alert
-  if (
-    document.querySelector(`#svgcontent [${STL_ATTR.marker}]`) &&
-    !swiftrayClient.checkVersion('SWIFTRAY_SUPPORT_STL')
-  ) {
-    return false;
-  }
-
-  if (
-    document.querySelector(`#svgcontent [${PHOTO_3D_ATTR.marker}]`) &&
-    !swiftrayClient.checkVersion('SWIFTRAY_SUPPORT_POINT_CLOUD')
-  ) {
-    return false;
-  }
-
   if (hasCutLayerWithFill(layers)) await showCutLayerFillAlert();
 
   if (isPromark) {
-    if (rotaryMode && !swiftrayClient.checkVersion('PROMARK_ROTARY')) {
-      return false;
-    }
-
     const lensProfile = getDocumentLensProfile(device.serial);
 
     if (lensProfile.source === 'fallback' && !alertConfig.read('skip-lens-not-calibrated-warning')) {
