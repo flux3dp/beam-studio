@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'ขนาดก้าวการสั่น',
         },
         preset_setting: 'การตั้งค่าพารามิเตอร์ (%s)',
+        preset_setting_title: 'การตั้งค่าพารามิเตอร์',
         presets: 'ค่าที่ตั้งไว้',
         print_multipass: 'พิมพ์หลายชั้น',
         promark_speed_desc: 'พารามิเตอร์ความเร็วไม่สามารถใช้ได้กับภาพไล่เฉดสี',

@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Μέγεθος βήματος ταλάντωσης',
         },
         preset_setting: 'Προκαθορισμένες ρυθμίσεις (%s)',
+        preset_setting_title: 'Προκαθορισμένες ρυθμίσεις',
         presets: 'Προεπιλογή',
         print_multipass: 'Πολλαπλή διέλευση',
         promark_speed_desc: 'Οι παράμετροι ταχύτητας δεν ισχύουν για εικόνες διαβάθμισης.',

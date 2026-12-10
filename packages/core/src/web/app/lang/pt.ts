@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Tamanho do passo de oscilação',
         },
         preset_setting: 'Configurações de Parâmetros (%s)',
+        preset_setting_title: 'Configurações de Parâmetros',
         presets: 'Predefinição',
         print_multipass: 'Multi-passagem',
         promark_speed_desc: 'Os parâmetros de velocidade não se aplicam a imagens com gradientes.',

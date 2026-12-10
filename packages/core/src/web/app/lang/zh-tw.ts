@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: '擺動間距',
         },
         preset_setting: '參數調整（%s）',
+        preset_setting_title: '參數調整',
         presets: '預設',
         print_multipass: '多重列印',
         promark_speed_desc: '速度參數不適用於漸層圖片。',

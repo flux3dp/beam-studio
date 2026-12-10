@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Saiz langkah gegaran',
         },
         preset_setting: 'Tetapan Parameter (%s)',
+        preset_setting_title: 'Tetapan Parameter',
         presets: 'Praset',
         print_multipass: 'Multi-laluan',
         promark_speed_desc: 'Parameter kelajuan tidak terpakai pada imej kecerunan.',

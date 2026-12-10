@@ -754,6 +754,7 @@ export interface ILang {
           wobble_step: string;
         };
         preset_setting: string;
+        preset_setting_title: string;
         presets: string;
         print_multipass: string;
         promark_speed_desc: string;

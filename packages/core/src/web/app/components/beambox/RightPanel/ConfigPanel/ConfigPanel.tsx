@@ -538,7 +538,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           onCancel={onClose}
           onOk={onSave}
           open
-          title={lang.preset_setting.slice(0, -4)}
+          title={lang.preset_setting_title}
         >
           {modalMoveLayerDest && (
             <div className={styles['change-layer']}>

@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: '웨이블 단계 크기',
         },
         preset_setting: '파라미터 설정 (%s)',
+        preset_setting_title: '파라미터 설정',
         presets: '프리셋',
         print_multipass: '다중 인쇄',
         promark_speed_desc: '속도 매개변수는 그라데이션 이미지에 적용되지 않습니다.',

@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Wobble-stapgrootte',
         },
         preset_setting: 'Parameterinstellingen (%s)',
+        preset_setting_title: 'Parameterinstellingen',
         presets: 'Voorinstelling',
         print_multipass: 'Meervoudig',
         promark_speed_desc: 'Snelheidsparameters zijn niet van toepassing op afbeeldingen met verlopen.',

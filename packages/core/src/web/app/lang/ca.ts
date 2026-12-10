@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Mida de pas de wobble',
         },
         preset_setting: 'Configuració de paràmetres (%s)',
+        preset_setting_title: 'Configuració de paràmetres',
         presets: 'Preestablert',
         print_multipass: 'Multi-passada',
         promark_speed_desc: 'Els paràmetres de velocitat no són aplicables a imatges amb degradat.',

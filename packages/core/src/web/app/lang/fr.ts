@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Taille de pas de wobble',
         },
         preset_setting: 'Paramètres prédéfinis (%s)',
+        preset_setting_title: 'Paramètres prédéfinis',
         presets: 'Préréglages',
         print_multipass: 'Multi-passes',
         promark_speed_desc: "Les paramètres de vitesse ne s'appliquent pas aux images avec dégradés.",

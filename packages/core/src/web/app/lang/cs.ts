@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Velikost kroku vlnění',
         },
         preset_setting: 'Nastavení parametrů (%s)',
+        preset_setting_title: 'Nastavení parametrů',
         presets: 'Předvolba',
         print_multipass: 'Multi-pass',
         promark_speed_desc: 'Parametr rychlosti není použitelný pro přechodové obrázky.',

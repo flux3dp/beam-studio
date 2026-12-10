@@ -34,7 +34,7 @@ exports[`test MultipassBlock when type is not panel-item should render correctly
       </p>
       <p>
         unit: 
-        times
+        ×
       </p>
       <p>
         hasMultiValue: 

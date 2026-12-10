@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Wobble-Schrittgröße',
         },
         preset_setting: 'Parametereinstellung (%s)',
+        preset_setting_title: 'Parametereinstellung',
         presets: 'Voreinstellung',
         print_multipass: 'Mehrere Durchgänge',
         promark_speed_desc: 'Geschwindigkeitsparameter sind für Gradientenbilder nicht anwendbar.',

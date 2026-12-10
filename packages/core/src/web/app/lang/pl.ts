@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Rozmiar kroku wibracji',
         },
         preset_setting: 'Ustawienia parametrów (%s)',
+        preset_setting_title: 'Ustawienia parametrów',
         presets: 'Wstępnie ustawione',
         print_multipass: 'Wieloprzebiegowe',
         promark_speed_desc: 'Parametry prędkości nie mają zastosowania do obrazów z gradientem.',

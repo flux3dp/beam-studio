@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Ukuran langkah goyangan',
         },
         preset_setting: 'Pengaturan Parameter (%s)',
+        preset_setting_title: 'Pengaturan Parameter',
         presets: 'Preset',
         print_multipass: 'Multi-pass',
         promark_speed_desc: 'Parameter kecepatan tidak berlaku untuk gambar gradasi.',

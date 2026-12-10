@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Størrelse på wobble-trinn',
         },
         preset_setting: 'Parameterinnstillinger (%s)',
+        preset_setting_title: 'Parameterinnstillinger',
         presets: 'Forhåndsinnstilling',
         print_multipass: 'Flerpass',
         promark_speed_desc: 'Hastighetsparametere gjelder ikke for gradientbilder.',

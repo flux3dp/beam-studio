@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Kích thước bước rung',
         },
         preset_setting: 'Thiết lập thông số (%s)',
+        preset_setting_title: 'Thiết lập thông số',
         presets: 'Thiết lập',
         print_multipass: 'Đa lớp',
         promark_speed_desc: 'Các tham số tốc độ không áp dụng cho hình ảnh gradient.',

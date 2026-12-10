@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'ウォブルステップサイズ',
         },
         preset_setting: 'パラメータ設定 （%s）',
+        preset_setting_title: 'パラメータ設定',
         presets: 'プリセット',
         print_multipass: '複数の印刷',
         promark_speed_desc: '速度パラメーターはグラデーション画像には適用できません。',

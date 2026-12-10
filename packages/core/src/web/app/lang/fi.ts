@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: 'Wobble-askeleen koko',
         },
         preset_setting: 'Parametriasetukset (%s)',
+        preset_setting_title: 'Parametriasetukset',
         presets: 'Esiasetus',
         print_multipass: 'Monikerrospainatus',
         promark_speed_desc: 'Nopeusparametrit eivät koske liukuvärikuvia.',

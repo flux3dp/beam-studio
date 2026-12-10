@@ -752,6 +752,7 @@ const lang: ILang = {
           wobble_step: '摆动步距',
         },
         preset_setting: '参数调整（%s）',
+        preset_setting_title: '参数调整',
         presets: '预设',
         print_multipass: '多重打印',
         promark_speed_desc: '速度参数不适用于渐变图像。',
