@@ -4,7 +4,7 @@
 
 `Commit` 欄是修正該問題的 commit，開頭標「部分：」表示只處理了一部分。`Changelog` 欄是對應的更新說明：分類用 Added／Changed／Fixed，繁體中文與英文各一句，寫法比照 `apps/app/src/implementations/changelog.ts`；標「部分：」的項目只描述已經完成的部分。
 
-`備註` 欄記錄已評估、但沒有實作或只做到一部分就不再往下做的原因，開頭是判斷的類別：「設計師判斷不需更動」、「需先撰寫 PRD」、「待產品負責人決定」、「需後端、韌體或其他團隊配合」、「先前已修正」、「併入其他項目」、「已排入但未實作」。有 Commit 又有備註的項目，備註說的是剩下沒做的部分。
+`備註` 欄記錄已評估、但沒有實作或只做到一部分就不再往下做的原因，開頭是判斷的類別：「設計師判斷不需更動」、「需先撰寫 PRD」、「待產品負責人決定」、「需後端、韌體或其他團隊配合」、「先前已修正」、「併入其他項目」、「已排入但未實作」、「複查後不建議處理」（2026-12-11 複查時重新檢視，判斷不值得做，並寫明理由）。有 Commit 又有備註的項目，備註說的是剩下沒做的部分。
 
 ## 高嚴重度且高信心（P0／P1，信心 80 以上）
 
@@ -56,11 +56,11 @@
 | 25-1 | 換機型：無確認、無警告、不可復原 | P1 | 80 | M | [25](25-document-settings.md) | a69510aed | **Added**<br>新增 文件設定縮小工作範圍時，若有圖稿會超出範圍則先提示確認。<br>Added a confirmation in Document Settings when a smaller work area would leave artwork outside it, showing how many objects are affected. | |
 | 33-1 | 字級單位 px | P1 | 80 | M | [33](33-text-editing.md) | 5940166df, 9bed0a3f1 | **Changed**<br>變更 字級欄位改以 mm 或 inch 顯示，並說明實際字高會隨字型而異。<br>Changed the font size field to show millimetres or inches instead of pixels, with a hint that letter height depends on the font. | |
 | 40-4 | 元素全插在 (0,0) 並重疊 | P1 | 80 | M | [40](40-elements-library.md) | ad4257236 | **Fixed**<br>修正 從元素庫插入的物件總是疊在工作範圍左上角的問題。<br>Fixed elements inserted from the Elements library always landing stacked in the top-left corner of the work area. | |
-| 43-2 | 網頁版無自動儲存／復原 | P1 | 80 | M | [43](43-file-open-save-import-export.md) | 部分：47ba5a63a | **Added**<br>新增 偏好設定中的「開啟目前的自動儲存資料夾」按鈕。<br>Added an Open current Auto Save folder button in Preferences so auto-saved files are easy to find. | |
+| 43-2 | 網頁版無自動儲存／復原 | P1 | 80 | M | [43](43-file-open-save-import-export.md) | 部分：47ba5a63a, e400b1fb0, f7bda6d11, 4217336e4, 42a30b445, b8854c651 | **Added**<br>新增 偏好設定中的「開啟目前的自動儲存資料夾」按鈕。<br>Added an Open current Auto Save folder button in Preferences so auto-saved files are easy to find.<br>**Added**<br>新增 網頁版可選擇在此瀏覽器保留專案：重新整理或當機後可復原草稿，「最近的檔案」可再次開啟開啟過或儲存過的專案。<br>On the web you can choose to keep projects in this browser: recover a draft after a reload or crash, and reopen opened or saved projects from Recent Files. | 已排入但未實作：網頁版的草稿保留與復原已由 10-4 完成；其餘只剩桌面版當機後的復原提示，在這一輪實作中。 |
 | 50-3 | 清單缺機型／IP／韌體 | P1 | 80 | S | [50](50-device-selection-and-connection-status.md) | cb7e90b4f | **Added**<br>新增 機器清單每列顯示機型、IP 位址或 USB 與韌體版本。<br>Added the model, IP address or USB connection, and firmware version to each machine in the machine list. | |
 | 51-1 | 停止無確認 | P1 | 80 | S | [51](51-machine-dashboard.md) | 4bee4a6e2 | **Changed**<br>變更 停止已暫停的工作前會先確認，執行中的工作仍可一鍵停止。<br>Stopping a job that is already paused now asks for confirmation first; a running job still stops with one click. | |
 | 62-9 | 假的「取消」鈕（含韌體更新） | P1 | 80 | S | [62](62-alerts-errors-and-feedback.md) | f6894bd9c, 2e96a197f, aaa9a1f6b, 08a9a7349, 9cfec7ed0 | **Fixed**<br>修正 進度視窗的「取消」無法真正取消的問題，韌體更新時改提示勿關閉機器電源。<br>Fixed progress dialogs showing a Cancel button that did not cancel; firmware updates now warn not to turn off the machine.<br>**Fixed**<br>修正 按 Esc 會讓無法取消的進度視窗消失、韌體更新可重複送出的問題。<br>Fixed Esc hiding progress bars that cannot be cancelled, and a second firmware update starting while one was still running. | |
-| 62-1 | 首次啟動 5 連發對話框 | P1 | 80 | M | [62](62-alerts-errors-and-feedback.md) |  |  | 待產品負責人決定：合併開機對話框是新的引導子系統，移動資料分享同意則屬隱私決策。 |
+| 62-1 | 首次啟動 5 連發對話框 | P1 | 80 | M | [62](62-alerts-errors-and-feedback.md) | 部分：0563adf5e | **Changed**<br>變更 第一次進入編輯器時只保留錯誤回報詢問，也不顯示公告；教學、相機校正、手勢與 FLUX 101 提示不再自動跳出。<br>A first visit to the editor now asks only the existing error-reporting question and shows no announcements; the tutorial, camera calibration, gesture and FLUX 101 prompts no longer pop up. | 待產品負責人決定：錯誤回報同意仍在第一次進入編輯器時詢問，`docs/prd/machine-newcomer-checklist.md` 依建議保留在這裡，是否移到機器設定流程，產品負責人尚未確認。更新版本後再次開啟時，仍可能依序出現更新說明、桌面版一次性的路徑引擎詢問與公告。 |
 | 70-1 | 平板拿到滑鼠尺寸桌面版（0/74 控制項 ≥44px） | P1 | 80 | M（第一階段） | [70](70-mobile-and-responsive.md) | 部分：89e670874 | **Fixed**<br>修正 觸控平板上左側繪圖工具按鈕太小、不易點選的問題。<br>Fixed the left drawing-tool buttons being too small to tap reliably on touch tablets. | |
 
 ## 依報告列出
@@ -139,11 +139,11 @@
 | 06-6 | 桌面版可自動探索卻要手抄 IP | P1 | 80 | M–L | 9d510fd75, 6e2229204, 99d1a3822, 20acb7720 | **Added**<br>新增 輸入 IP 頁列出已在網路上找到的機器，點選即可開始測試。<br>Added a list of machines already found on your network to the IP page; picking one fills in its address and tests it.<br>**Added**<br>新增 桌面版首次設定時列出網路上找到的機器，點選即可直接測試連線。<br>Added a list of machines found on your network to the desktop app's first-run machine picker, so you can test one without typing its IP. | |
 | 06-2 | 步驟順序：語言、登入排在連機器之前 | P1 | 75 | M | 85696b941 | **Changed**<br>變更 首次啟動改以歡迎畫面開始，不必先登入即可設定機器。<br>First launch now opens on a welcome screen, and signing in is no longer required before setting up a machine. | |
 | 06-1 | 全程沒有進度指示 | P1 | 72 | S–M | ad9581eb0 | **Added**<br>新增 機器設定頁面頂端的進度步驟：選擇機器、連線、完成。<br>Added a progress indicator to the machine setup pages: Select Machine, Connect, Done. | |
-| 06-4 | 成功後落在歡迎頁＋連續彈窗；略過者沒有教學 | P1 | 72 | M | 部分：ad9581eb0 | **Changed**<br>變更 網頁版首次連上機器後直接進入畫布，不再先經過歡迎頁。<br>First-time web users who connect a machine now land on the canvas instead of the welcome page. | 待產品負責人決定：其餘的合併開機對話框涉及錯誤回報同意，且與 FLUX 101 PRD 規定的順序衝突。 |
+| 06-4 | 成功後落在歡迎頁＋連續彈窗；略過者沒有教學 | P1 | 72 | M | 部分：ad9581eb0, 0563adf5e | **Changed**<br>變更 網頁版首次連上機器後直接進入畫布，不再先經過歡迎頁。<br>First-time web users who connect a machine now land on the canvas instead of the welcome page.<br>**Changed**<br>變更 第一次進入編輯器時只保留錯誤回報詢問，也不顯示公告；教學、相機校正、手勢與 FLUX 101 提示不再自動跳出。<br>A first visit to the editor now asks only the existing error-reporting question and shows no announcements; the tutorial, camera calibration, gesture and FLUX 101 prompts no longer pop up. | 待產品負責人決定：其餘的錯誤回報同意仍在第一次進入編輯器時詢問，`docs/prd/machine-newcomer-checklist.md` 依建議保留，產品負責人尚未確認是否移到設定流程；首頁顯示已連線機器的狀態卡同 10-M3，未做。 |
 | 06-5 | 只用鍵盤走不完 | P2 | 70 | S–M | 0aee5d35b, f7aa9859f | **Fixed**<br>修正 無法只用鍵盤完成機器設定流程的問題。<br>Fixed machine setup not being completable with the keyboard alone. | |
 | 06-7 | 日後新增機器要離開編輯器並重新載入 | P2 | 62 | M–L | 563abfeb0, 43cb00d22, c71041f10, c440e3a46, 637a458cc, 1d1a8734c | **Changed**<br>變更 從編輯器的「機器 > 新增機器…」新增機器時，不會再離開目前的設計：在對話框中完成連線，按下「使用」後才切換機器。<br>Adding a machine from the editor no longer leaves your design: you connect it in a dialog, and the machine changes only when you choose Use.<br>**Fixed**<br>修正 網頁版在一個分頁切換機器時，其他已開啟的分頁也跟著換機器的問題。<br>On web, switching machine in one tab no longer moves other open tabs to that machine. | PRD：`docs/prd/in-editor-machine-setup.md`（rollout 1–2 已實作）。未做：Promark 仍交回整頁設定流程。對話框內不做相機檢查。未驗證：真機切換與授權提示、切換後的相機、兩個分頁各連不同機器。 |
 | 06-9 | 沒有漏斗事件 | P2 | 40 | M |  |  | |
-| 06-8 | 三套樣式、兩種稱謂 | P3 | 45 | S–M | 部分：173b8d1ea, ad9581eb0 | **Fixed**<br>修正 繁體中文介面稱呼使用者時「你」「您」混用的問題。<br>Fixed Traditional Chinese text mixing two forms of address for the user. | |
+| 06-8 | 三套樣式、兩種稱謂 | P3 | 45 | S–M | 173b8d1ea, ad9581eb0 | **Fixed**<br>修正 繁體中文介面稱呼使用者時「你」「您」混用的問題。<br>Fixed Traditional Chinese text mixing two forms of address for the user. | 首次設定各頁已共用同一個頁面框架（`SetupPageLayout`），按鈕與版面樣式在 98-21 至 98-30 的設計精修中統一。 |
 
 ### [10 歡迎使用首頁（Welcome Page）](10-welcome-page.md)
 
@@ -175,7 +175,7 @@
 | 11-5 | 最近檔案無空／載入狀態、檔案無聲消失 | P2 | 55 | M | 6ff967ec3, a6bcabdee, 69faebcd1 | **Changed**<br>變更 最近的檔案逐張載入、顯示所在資料夾，清單為空時顯示說明。<br>Recent Files now loads cards one by one, shows each file's folder, and explains what appears there when empty.<br>**Fixed**<br>修正 最近的檔案中找不到或無法讀取的檔案會直接消失的問題。<br>Fixed Recent Files silently hiding files that were moved or unreadable; they now show their state with a Remove from list button. | |
 | 11-6 | 開檔要雙擊且無提示 | P2 | 50 | S | c63acc487 | **Changed**<br>變更 首頁的最近檔案與雲端檔案改為單擊即開啟。<br>Recent and cloud files on the home page now open with a single click. | |
 | 11-7 | 日期格式寫死美式 | P3 | 55 | S | 部分：60fd5e500 | **Fixed**<br>修正 檔案日期固定使用美式格式，未依介面語言顯示的問題。<br>Fixed file dates always using the US format instead of the interface language's format. | 設計師判斷不需更動：其餘的相對日期只是加分項，日期已依介面語言顯示，不會混淆日月順序。 |
-| 11-9 | 雲端文案與額度標示 | P3 | 48 | S | 部分：359a03299, a6bcabdee | **Changed**<br>變更 雲端免費額度改為「已使用 3／5 個免費檔案」，額滿時提示並提供升級連結。<br>My Cloud now shows the free allowance as files used out of the limit, warns at the limit and offers an Upgrade link. | |
+| 11-9 | 雲端文案與額度標示 | P3 | 48 | S | 部分：359a03299, a6bcabdee | **Changed**<br>變更 雲端免費額度改為「已使用 3／5 個免費檔案」，額滿時提示並提供升級連結。<br>My Cloud now shows the free allowance as files used out of the limit, warns at the limit and offers an Upgrade link. | 複查後不建議處理：其餘只剩載入中改用骨架卡；目前載入時顯示文字提示，改成骨架卡的效益有限。 |
 | 11-8 | 「追蹤我們」的位置與定位 | P3 | 42 | S | 部分：b60965d4c, a6bcabdee | **Changed**<br>變更 首頁選單將 FLUX 101 與說明中心移到「追蹤我們」之前。<br>The home page menu now lists FLUX 101 and Help Center ahead of Follow Us. | |
 | 11-M3 | Design Market App 內預覽 | — | 40 | M–L |  |  | |
 
@@ -190,16 +190,16 @@
 | 12-4 | 機型靠猜、看不到也改不了 | P2 | 50 | M | 09c04dbe0 | **Added**<br>新增 Beamy 上方的適用機型說明列。<br>Added a line above Beamy showing which machine family its answers are for. | |
 | 12-6 | 三個求助入口沒有分工與導流 | P2 | 50 | M–L |  |  | 設計師判斷不需更動：「說明中心」已有文章搜尋與聯絡客服，在對話下方加一列會與聊天輸入框搶位置。 |
 | 12-5 | 露出第三方標誌 | P3 | 38 | S |  |  | |
-| 12-7 | 偶發輸入框異常 | P3 | 35 | S（驗證） |  |  | |
+| 12-7 | 偶發輸入框異常 | P3 | 35 | S（驗證） | 部分：b9b486e76 | 見 12-M1。 | 需後端、韌體或其他團隊配合：載入完成前已改顯示自己的載入畫面（12-M1）；其餘只剩請 QA 在一般瀏覽器與桌面版重複開啟，確認輸入框異常是否重現，不需修改程式。 |
 
 ### [20 編輯器整體版面與頂列（Top Bar）](20-editor-layout-and-topbar.md)
 
 | ID | 問題 | 嚴重度 | 信心 | 成本 | Commit | Changelog | 備註 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 20-3 | 開始工作沒有視覺權重與文字 | P1 | 74 | S–M | 636ff76e9, da56ca07d | **Changed**<br>變更 外框預覽與開始工作按鈕的提示，加註 F1 與 F2 快捷鍵。<br>The Framing and Start Job tooltips now show their F1 and F2 shortcuts.<br>**Changed**<br>變更 視窗夠寬時，「準備工作檔」按鈕改為顯示文字的藍色按鈕。<br>Changed the Prepare Job File button into a labelled blue button on windows 1024 px wide and wider. | |
-| 20-2 | 首次進入連續 3～5 個彈窗 | P1 | 76 | M | 部分：92193637d | **Changed**<br>變更 桌面版完成 Ador 或 Promark 設定後，首次開啟不再詢問是否校正相機。<br>Changed the desktop app to stop asking new users to calibrate the camera when machine setup has already taken care of it. | |
+| 20-2 | 首次進入連續 3～5 個彈窗 | P1 | 76 | M | 部分：92193637d, 0563adf5e | **Changed**<br>變更 桌面版完成 Ador 或 Promark 設定後，首次開啟不再詢問是否校正相機。<br>Changed the desktop app to stop asking new users to calibrate the camera when machine setup has already taken care of it.<br>**Changed**<br>變更 第一次進入編輯器時只保留錯誤回報詢問，也不顯示公告；教學、相機校正、手勢與 FLUX 101 提示不再自動跳出。<br>A first visit to the editor now asks only the existing error-reporting question and shows no announcements; the tutorial, camera calibration, gesture and FLUX 101 prompts no longer pop up. | 待產品負責人決定：其餘只剩錯誤回報同意的位置，仍在第一次進入編輯器時詢問；`docs/prd/machine-newcomer-checklist.md` 依建議保留，產品負責人尚未確認是否移到設定流程。 |
 | 20-1 | 空白畫布零引導 | P1 | 70 | M | a7f709ad1 | **Added**<br>新增 空白新畫布左上角的提示，說明如何拖入檔案、匯入圖片或加入元素。<br>Added a hint on a new blank canvas explaining how to drop a file, import an image or add a shape from Elements. | |
-| 20-6 | 復原／重做／刪除無停用態 | P2 | 80 | S | 部分：388279d6f, cd5524cc8 | **Fixed**<br>修正 頂列復原、重做與刪除按鈕在無法使用時仍顯示為可用的問題。<br>Fixed the top bar Undo, Redo and Delete buttons looking available when there is nothing to undo, redo or delete.<br>**Fixed**<br>修正 網頁版編輯選單的復原與重做在無步驟時仍可點選的問題。<br>Fixed Undo and Redo in the web Edit menu staying enabled when there was nothing to undo or redo. | |
+| 20-6 | 復原／重做／刪除無停用態 | P2 | 80 | S | 388279d6f, cd5524cc8 | **Fixed**<br>修正 頂列復原、重做與刪除按鈕在無法使用時仍顯示為可用的問題。<br>Fixed the top bar Undo, Redo and Delete buttons looking available when there is nothing to undo, redo or delete.<br>**Fixed**<br>修正 網頁版編輯選單的復原與重做在無步驟時仍可點選的問題。<br>Fixed Undo and Redo in the web Edit menu staying enabled when there was nothing to undo or redo. | 桌面版原生「編輯」選單的復原與重做維持可點選：它也負責把 ⌘Z 交給文字輸入框，停用後會攔下這個按鍵。 |
 | 20-5 | 首頁、選擇機器無 tooltip | P2 | 72 | S | 部分：bd408f88c | **Added**<br>新增 「選擇機器」按鈕的提示，顯示目前使用的機器。<br>Added a tooltip to the Select Machine button that names the current machine. | 設計師判斷不需更動：其餘的加大「首頁」與復原按鈕間距會破壞 320 px 手機版面，現有 12 px 已足夠。 |
 | 20-4 | 按鈕為 `<div>`，鍵盤不可達 | P2 | 86 | M | 6a0244e08, 0b2745bd0 | **Fixed**<br>修正 頂列與左側工具列按鈕無法用鍵盤操作的問題。<br>Fixed the top bar and left toolbar buttons not being reachable or usable with the keyboard.<br>**Fixed**<br>修正 文字工具的變體選單無法以鍵盤開啟與操作的問題。<br>Fixed the Text tool's variant menu not being reachable or usable from the keyboard. | |
 | 20-8 | 三種「預覽」命名混淆 | P2 | 58 | S |  |  | 設計師判斷不需更動：混淆是推測而非實際觀察，改名會牽動約 10 處文案、教學與客服文章。 |
@@ -218,7 +218,7 @@
 | 21-10 | 用詞不一致 | P3 | 68 | S | ffa86a698, 80cba5332, 2e0e35f8e | **Fixed**<br>修正 選單用詞「打開」與「新增檔案」，統一為「開啟」與「開新檔案」。<br>Fixed inconsistent Traditional Chinese menu wording for Open and New.<br>**Fixed**<br>修正 編輯選單「群組」與矩形工具提示用詞不一致的問題。<br>Fixed inconsistent Traditional Chinese wording for Group in the Edit menu and for the Rectangle tool tooltip. | |
 | 21-7 | 選單入口無標籤 | P2 | 63 | S | 20b25bc5a | **Fixed**<br>修正 平板與手機版選單按鈕及項目無法以鍵盤與報讀器操作的問題。<br>Fixed the tablet and phone menu drawer not being usable with a keyboard or a screen reader. | |
 | 21-4 | 網頁／桌面快捷鍵分歧 | P2 | 66 | S | 90c0bf49d | **Added**<br>新增 快捷鍵一覽中網頁版與桌面版按鍵不同時並列兩者。<br>Added both apps' keys to the shortcut reference where the web and desktop apps differ. | |
-| 21-6 | 範例檔 3～4 層 | P2 | 68 | M | 部分：a28fee0b0 | **Fixed**<br>修正 網頁版範例選單顯示其他機型範例檔的問題。<br>Fixed the web Examples menu listing example files meant for other machine models. | |
+| 21-6 | 範例檔 3～4 層 | P2 | 68 | M | 部分：a28fee0b0 | **Fixed**<br>修正 網頁版範例選單顯示其他機型範例檔的問題。<br>Fixed the web Examples menu listing example files meant for other machine models. | 待產品負責人決定：建議的範例縮圖對話框，實際上已由首頁與元素面板的「範本」分頁（40-M1）及首頁的「開啟範例」滿足；其餘是選單層數，「檔案」>「範例」是否改為開啟範本、材質測試是否移到「工具」，需產品負責人決定。 |
 | 21-9 | 單鍵快捷鍵非慣例、無 Ctrl+Y | P3 | 52 | S | 8f3820c2f | **Added**<br>新增 Windows 與 Linux 上以 Ctrl+Y 重做的快捷鍵。<br>Added Ctrl+Y as a Redo shortcut on Windows and Linux. | |
 
 ### [22 左側工具列與繪圖工具](22-left-toolbar-and-drawing-tools.md)
@@ -232,7 +232,7 @@
 | 22-1 | 無分組、無文字 | P2 | 64 | S／M | 6415d883d | **Changed**<br>變更 左側工具列以分隔線區隔繪圖工具，較易辨識。<br>Changed the left toolbar to set the drawing tools apart with thin divider lines. | |
 | 22-6 | 原生 title tooltip | P3 | 60 | S–M | b5ac77469 | **Changed**<br>變更 左側工具列提示改為即時顯示名稱與快捷鍵，鍵盤聚焦時也會出現。<br>Changed the left toolbar tips to show each tool's name and shortcut quickly, including on keyboard focus. | |
 | 22-9 | FLUX 101 徽章無說明 | P3 | 58 | S | 8818ae8f4 | **Fixed**<br>修正 FLUX 101 按鈕上的數字徽章沒有說明的問題。<br>Fixed the number badge on the FLUX 101 toolbar button not explaining that it counts the lessons left. | |
-| 22-7 | 文字方塊藏在長按 | P3 | 55 | S | 部分：ce5d1a205 | **Added**<br>新增 文字工具可用向下方向鍵開啟選單，提示也說明如何選擇文字方塊。<br>Added keyboard access to the Text tool chooser with Down Arrow, and a tip explaining how to pick Text Box. | |
+| 22-7 | 文字方塊藏在長按 | P3 | 55 | S | 部分：ce5d1a205 | **Added**<br>新增 文字工具可用向下方向鍵開啟選單，提示也說明如何選擇文字方塊。<br>Added keyboard access to the Text tool chooser with Down Arrow, and a tip explaining how to pick Text Box. | 待產品負責人決定：其餘的「再點一次使用中的文字工具就開啟選單」需產品負責人決定。 |
 | 22-8 | 連續繪製開關難找 | P3 | 48 | S–M |  |  | |
 
 ### [23 畫布互動](23-canvas-interaction.md)
@@ -256,7 +256,7 @@
 | 24-1 | 教學詢問取決於載入瞬間是否探索到機器 | P1 | 82 | S | 69ed78d4b | **Fixed**<br>修正 新使用者是否被詢問要看教學，取決於啟動時是否剛好找到機器的問題。<br>Fixed new users being offered the tutorial only if a machine happened to be found at startup. | |
 | 24-4 | 對話框缺上一步／跳過／完成 | P2 | 78 | S | dc9a4798b, d309967fb | **Changed**<br>變更 教學最後一步的按鈕改為「完成」。<br>Changed the button on the last tutorial step to read Done instead of Next.<br>**Added**<br>新增 介面導覽的跳過、上一步與下一步按鈕，並支援方向鍵與 Esc。<br>Added Skip tour, Back and Next buttons to the Interface Tour, with arrow-key and Esc support. | |
 | 24-3 | 介面介紹是 17 步名詞巡禮 | P1 | 68 | M | b7c805049 | **Changed**<br>變更 介面導覽改為四張說明卡，直接指向圖片、圖層、工作預覽與說明入口。<br>Changed the Interface Tour to four short cards that point at Image, Layers, Path Preview and where to get help. | |
-| 24-6 | 導覽結束接連續彈窗、無起手動作 | P2 | 66 | S–M |  |  | 待產品負責人決定：導覽後接著邀請 FLUX 101 是 FLUX 101 PRD 的規定，改變順序需產品負責人決定。 |
+| 24-6 | 導覽結束接連續彈窗、無起手動作 | P2 | 66 | S–M | 部分：0563adf5e | **Changed**<br>變更 第一次進入編輯器時只保留錯誤回報詢問，也不顯示公告；教學、相機校正、手勢與 FLUX 101 提示不再自動跳出。<br>A first visit to the editor now asks only the existing error-reporting question and shows no announcements; the tutorial, camera calibration, gesture and FLUX 101 prompts no longer pop up. | 複查後不建議處理：介面導覽已不在啟動時自動詢問，從「說明」開啟的導覽結束後也不會接著跳出其他視窗；其餘只剩最後一張卡沒有起手動作的按鈕，空白畫布已有 20-1 的提示說明如何拖入檔案、匯入圖片或加入元素。 |
 | 24-2 | 新手教學必須連真機並送出工作 | P1 | 72 | L | 部分：2bc05078a, a6061feb7 | **Fixed**<br>修正 新手教學中取消選擇機器時，沒有提示已跳過教學的問題。<br>Fixed the start tutorial ending silently when the machine picker is cancelled; it now says how to start it again.<br>**Changed**<br>變更 找不到機器的提示改為引導使用者跳過並開啟介面導覽。<br>Changed the No machine found message to explain how to explore the interface with the Interface Tour instead. | |
 | 24-5 | 位置寫死像素、露出隱形方塊 | P2 | 70 | M | 1940cfebe | **Fixed**<br>修正 介面導覽位置跑掉，且會在畫布外建立隱形方塊的問題。<br>Fixed the Interface Tour pointing at the wrong place and creating a hidden rectangle outside the canvas. | |
 | 24-7 | 入口分散、用詞不一 | P3 | 56 | S／M | 8e9b17e1f | **Changed**<br>變更 新手教學的畫矩形與選擇參數步驟說明，與工具列用詞一致。<br>Changed the Getting Started tutorial's rectangle and preset steps to match the toolbar names and describe what to choose. | |
@@ -269,7 +269,7 @@
 | 25-1 | 換機型：無確認、無警告、不可復原 | P1 | 80 | M | a69510aed | **Added**<br>新增 文件設定縮小工作範圍時，若有圖稿會超出範圍則先提示確認。<br>Added a confirmation in Document Settings when a smaller work area would leave artwork outside it, showing how many objects are affected. | |
 | 25-4 | 解析度靜默覆寫所有圖層 | P2 | 74 | S | a90eccb1e, e91236e57 | **Changed**<br>變更 文件設定的解析度欄位名稱改為「全部圖層的解析度」。<br>Changed the Document Settings resolution label to Resolution for all layers, since saving it applies to every layer.<br>**Added**<br>新增 文件設定統一圖層解析度前的確認，並可改回「混合」。<br>Added a confirmation before Document Settings replaces mixed layer resolutions with one value; Mixed stays selectable until you save. | |
 | 25-3 | 「機器」命名、無尺寸、無常駐顯示 | P2 | 72 | S–M | c3f1e53b9 | **Changed**<br>變更 文件設定的「機器」改為「機型」，並在各機型旁顯示工作範圍尺寸。<br>Document Settings now calls the field Machine model and shows each model's work area size next to its name. | |
-| 25-6 | 專有名詞無解釋 | P2 | 66 | S–M | 部分：5858b9487 | **Changed**<br>變更 文件設定的自動內縮說明改為點擊顯示，並新增目前位置的說明。<br>Document Settings now explains Auto Shrink in a popover with a Learn More link and explains the Current Position start option. | |
+| 25-6 | 專有名詞無解釋 | P2 | 66 | S–M | 部分：5858b9487 | **Changed**<br>變更 文件設定的自動內縮說明改為點擊顯示，並新增目前位置的說明。<br>Document Settings now explains Auto Shrink in a popover with a Learn More link and explains the Current Position start option. | 設計師判斷不需更動：其餘的旋轉軸、廣域雕刻與二極體雷射說明由設計師延後；「開蓋模式」（Open Bottom）的用語待產品負責人決定。 |
 | 25-5 | 區塊標題與層級不一致                 | P2  | 62  | S–M |        |           | 設計師判斷不需更動：設計師未見實際的瀏覽問題，重新分組或加標題只會增加掃視與捲動。 |
 | 25-7 | 工作原點九宮格無標籤 | P3 | 60 | S | 071b1c4bd | **Fixed**<br>修正 文件設定中工作原點九個選項沒有位置名稱的問題。<br>Fixed the nine job origin options in Document Settings having no position names for tooltips and screen readers. | |
 | 25-8 | 與新檔案預設值的關係不明 | P3 | 50 | S–M | 378ed3df1 | **Added**<br>新增 文件設定提示：儲存解析度時也會變更新圖層的預設解析度。<br>Added a note in Document Settings saying that saving a resolution also changes the default resolution for new layers. | |
@@ -281,7 +281,7 @@
 | 30-9 | 麵包屑不更新圖層（bug） | P2 | 90 | S | b359078f1 | **Fixed**<br>修正 物件移到其他圖層後，畫布上方的圖層名稱未更新的問題。<br>Fixed the layer name above the canvas not updating after the selected object was moved to another layer or its layer was renamed. | |
 | 30-3 | 刪除無確認／搬移反而確認 | P1 | 76 | S | 09ebb4a77 | **Changed**<br>變更 刪除圖層後顯示可復原的提示，搬移物件到其他圖層不再額外確認。<br>Changed layer deletion to show a message with an Undo button, and moving objects to another layer no longer asks for confirmation. | |
 | 30-4 | 圖示按鈕無 tooltip／aria | P2 | 85 | S | 918ee04cc, 262617019 | **Fixed**<br>修正 圖層面板與分頁上的圖示按鈕沒有提示文字與無障礙名稱的問題。<br>Fixed icon buttons in the layer panel and panel tabs having no tooltip or screen-reader label.<br>**Fixed**<br>修正 參考圖層的模組圖示沒有提示文字與無障礙名稱的問題。<br>Fixed the reference layer icon in the layer list having no tooltip or screen-reader name. | |
-| 30-1 | 圖層列無加工摘要、無順序說明 | P1 | 78 | M | 部分：215dfe7a5 | **Added**<br>新增 圖層清單上方的說明，提示圖層通常由上到下依序加工。<br>Added a caption above the layer list explaining that layers normally run from top to bottom. | |
+| 30-1 | 圖層列無加工摘要、無順序說明 | P1 | 78 | M | 部分：215dfe7a5 | **Added**<br>新增 圖層清單上方的說明，提示圖層通常由上到下依序加工。<br>Added a caption above the layer list explaining that layers normally run from top to bottom. | 需先撰寫 PRD：其餘的各圖層加工摘要需先撰寫 PRD。 |
 | 30-2 | 選物件跳分頁、物件分頁無圖層資訊 | P1 | 75 | M | ab6b3683e | **Added**<br>新增 物件面板上方的圖層欄位，可直接查看並切換所選物件的圖層。<br>Added a Layer row at the top of the object panel to see and change which layer the selected objects are on. | |
 | 30-7 | × 關掉圖層面板後空白 | P2 | 78 | S | 811eecb47 | **Changed**<br>變更 停靠中的圖層與物件分頁不再顯示關閉按鈕，避免誤關參數面板。<br>Changed the docked Layers and Objects tabs to have no close button, so the parameter panels cannot be closed by accident. | |
 | 30-6 | 重新命名流程 | P2 | 80 | S–M | 部分：b3e94452d | **Fixed**<br>修正 重新命名圖層時輸入框未取得焦點、名稱重複會關閉對話框的問題。<br>Fixed the rename layer dialog not focusing its input and closing when the new name was already taken. | 設計師判斷不需更動：其餘的列內直接編輯省不了多少，反而讓可拖曳、可多選的圖層列更複雜。 |
@@ -302,7 +302,7 @@
 | 31-6 | 速度滑桿線性刻度 | P2 | 78 | S–M |  |  | 設計師判斷不需更動：精確低速可在數字欄輸入，非線性刻度會讓每個機型熟悉的滑桿位置改變。 |
 | 31-7 | 向量限速警告不清楚 | P2 | 75 | S | 0e37916a8 | **Changed**<br>變更 向量限速警告改寫為說明上限，並新增「開啟偏好設定」按鈕。<br>The vector cutting speed warning now explains the cap and offers an Open Preferences button that goes straight to the setting. | |
 | 31-8 | 混合值滑桿誤導 | P2 | 72 | S–M | 944602569 | **Fixed**<br>修正 選取多個數值不同的圖層時，滑桿把手仍停在其中一個數值而造成誤解的問題。<br>Fixed sliders showing one layer's value when the selected layers have different values; the rail is now empty and the heading shows the layer count. | |
-| 31-5 | 輸入被靜默修正 | P2 | 70 | S–M | 部分：0cf04257f, 22086bfba | **Fixed**<br>修正 參數面板的數值輸入框沒有無障礙名稱的問題。<br>Fixed number inputs in the parameter panel having no accessible name for screen readers.<br>**Fixed**<br>修正 圖層參數輸入超出範圍時被默默改成上下限、拖曳滑桿時數字不即時更新的問題。<br>Fixed layer parameter fields silently changing an out-of-range number to the limit, and the number not following the slider while dragging. | |
+| 31-5 | 輸入被靜默修正 | P2 | 70 | S–M | 部分：0cf04257f, 22086bfba | **Fixed**<br>修正 參數面板的數值輸入框沒有無障礙名稱的問題。<br>Fixed number inputs in the parameter panel having no accessible name for screen readers.<br>**Fixed**<br>修正 圖層參數輸入超出範圍時被默默改成上下限、拖曳滑桿時數字不即時更新的問題。<br>Fixed layer parameter fields silently changing an out-of-range number to the limit, and the number not following the slider while dragging. | 設計師判斷不需更動：其餘的滑過時顯示步進按鈕經設計師否決。功率與速度的超出範圍提示見 62-10。手機版的數字鍵盤沒有 Enter 與離開欄位的時機，關閉時仍會直接改成上下限，沒有提示。 |
 | 31-4 | 預設下拉結構與命名 | P2 | 70 | M | 4a0d22db9, 30c7d6cf2, 753cdf138 | **Fixed**<br>修正 內建雕刻參數名稱誤用「刻印」、與其他地方用語不一致的問題。<br>Fixed the Chinese name of the built-in engraving presets not matching the term used elsewhere in the app.<br>**Changed**<br>變更 參數面板預設下拉選單的標題改為「預設」，並修正材質測試的「雕刻」用詞。<br>Changed the heading above the preset list to 'Preset' and named the list for screen readers.<br>**Changed**<br>變更 預設清單可搜尋，並依材質分組，自訂預設列在「我的預設」。<br>The preset list can be searched and is grouped by material, with custom presets under My presets. | 搜尋與分組隨 81-1 的材質選擇器完成。 |
 | 31-10 | 管理參數對話框 | P2 | 75 | M | 8e26047da, 7726a392e, a3345fe98, f4049457c | **Fixed**<br>修正 管理參數中的顯示／隱藏圖示沒有提示文字且無法用鍵盤操作的問題。<br>Fixed the show/hide icon in Manage Parameters having no tooltip and not working from the keyboard.<br>**Added**<br>新增 管理參數可將內建預設複製為自訂預設，並在放棄未儲存的變更前先確認。<br>Added Duplicate as custom for built-in presets in Manage Parameters, a taller preset list, and a confirmation before unsaved preset changes are discarded. | |
 | 31-12 | 執行次數 0 | P2 | 60 | S | 80a399f9a | **Added**<br>新增 執行次數設為 0 時，提示該圖層不會加工。<br>Added a note when Pass Count is 0, explaining that the layer will be skipped. | |
@@ -345,7 +345,7 @@
 | 34-5 | 「銳／鋭」混用與滑桿無說明 | P2 | 88 | S | 0326ad51d, ac9474baf, b35b19b30, 981c940fc | **Fixed**<br>修正 銳化相關文字混用「鋭」字的問題，「原圖比較」改為「按住看原圖」。<br>Fixed mixed spellings in Traditional Chinese sharpen labels, and the Compare button now says Hold to See Original.<br>**Changed**<br>變更 銳化對話框的滑桿會標示範圍與半徑單位，並附上操作說明。<br>The Sharpen dialog sliders now show their ranges and the radius unit, with a short hint on how to use them. | |
 | 34-1 | 向量化 vs 勾勒輪廓 | P1 | 82 | S（文案）／M–L（對話框） | 877f26dcf | **Changed**<br>變更 向量化與勾勒輪廓會說明結果與原圖的處理，向量化後自動選取新路徑。<br>Trace and Outline now explain what they produce and what happens to the original image, and Trace leaves the new path selected. | |
 | 34-2 | 漸層／臨界值無說明 | P1 | 74 | S–M | 91e086cf6, 30c833bae | **Added**<br>新增 圖片「漸層」與「臨界值」選項的說明圖示。<br>Added help icons that explain the Gradient and Threshold options for images. | |
-| 34-3 | AI 功能無標示、直接跳登入 | P2 | 78 | S–M | 部分：c2542a964 | **Changed**<br>變更 未登入時使用 AI 去背或生成式放大，登入視窗會說明是哪個 AI 工具需要帳號。<br>Changed the sign-in dialog to name the AI image tool that needs your FLUX account when opened from Background Removal or Generative Upscale. | |
+| 34-3 | AI 功能無標示、直接跳登入 | P2 | 78 | S–M | 部分：c2542a964 | **Changed**<br>變更 未登入時使用 AI 去背或生成式放大，登入視窗會說明是哪個 AI 工具需要帳號。<br>Changed the sign-in dialog to name the AI image tool that needs your FLUX account when opened from Background Removal or Generative Upscale. | 待產品負責人決定：其餘的 AI 標示、提示中的點數價格、登入前的說明與試用文案需產品負責人決定。 |
 | 34-4 | 裁剪四顆按鈕、無尺寸 | P2 | 75 | M | 3b0e7be05, 7213dd9b7 | **Changed**<br>變更 裁剪對話框改為統一版面，並顯示目前的裁剪尺寸。<br>The Crop dialog now uses one clear layout on all devices and shows the current crop size. | |
 | 34-8 | 編輯圖片返回即放棄 | P2 | 70 | S | 部分：4dad425c7 | **Changed**<br>變更 編輯圖片後按返回或 Esc 時，會先確認是否放棄修改。<br>Leaving Edit Image with unapplied edits now asks whether to discard them instead of dropping them silently. | 設計師判斷不需更動：其餘的改名「回到 Beam Studio」會打破六個全視窗面板的一致，放棄提示已保護編輯。 |
 | 34-6 | 曲線無軸無說明 | P2 | 75 | M | d16edfb96 | **Added**<br>新增 曲線對話框的操作說明與「重設」按鈕。<br>Added a short guide and a Reset button to the Curve dialog. | |
@@ -362,7 +362,7 @@
 | 40-1 | 不能用中文搜尋（短期：placeholder＋錯誤文案） | P1 | 85 | S／M | 部分：ac9474baf, d0d50426d, 1e2da8042 | **Fixed**<br>修正 元素搜尋輸入中文時只顯示「無效的字元」的問題，改為說明目前僅支援英文關鍵字。<br>Fixed Elements search rejecting non-English input as invalid characters; it now says only English keywords are supported.<br>**Added**<br>新增 元素庫搜尋框的提示文字，說明需輸入英文關鍵字。<br>Added a hint in the element library search box explaining that searches use English keywords.<br>**Added**<br>新增 元素庫可用介面語言的完整類別名稱搜尋內建圖示，例如「角落」。<br>Added searching the Elements library by a full category name in the interface language, such as Corner, to find built-in icons. | |
 | 40-4 | 元素全插在 (0,0) 並重疊 | P1 | 80 | M | ad4257236 | **Fixed**<br>修正 從元素庫插入的物件總是疊在工作範圍左上角的問題。<br>Fixed elements inserted from the Elements library always landing stacked in the top-left corner of the work area. | |
 | 40-5 | 插入即關閉抽屜 | P2 | 70 | S | c95a9979a | **Changed**<br>變更 寬螢幕上插入元素後元素庫保持開啟，可連續加入多個元素，並新增關閉按鈕。<br>Changed the Elements library to stay open after an insert on wide windows so several elements can be added in a row, with a new Close button. | |
-| 40-6 | 登入框無脈絡、社群按鈕未翻譯 | P2 | 62 | S–M | 部分：85696b941, 6887383f3 | **Fixed**<br>修正 登入視窗的 Facebook、Google 登入按鈕與「或」未翻譯的問題。<br>Fixed the Facebook and Google sign-in buttons and the or divider in the sign-in dialog not being translated.<br>**Changed**<br>變更 從元素庫登入橫幅開啟登入視窗時，會顯示登入可取得的免費圖示。<br>Changed the sign-in dialog opened from the Elements library banner to repeat that signing in unlocks over 10,000 free icons. | |
+| 40-6 | 登入框無脈絡、社群按鈕未翻譯 | P2 | 62 | S–M | 部分：85696b941, 6887383f3 | **Fixed**<br>修正 登入視窗的 Facebook、Google 登入按鈕與「或」未翻譯的問題。<br>Fixed the Facebook and Google sign-in buttons and the or divider in the sign-in dialog not being translated.<br>**Changed**<br>變更 從元素庫登入橫幅開啟登入視窗時，會顯示登入可取得的免費圖示。<br>Changed the sign-in dialog opened from the Elements library banner to repeat that signing in unlocks over 10,000 free icons. | 待產品負責人決定：其餘只剩元素庫的登入橫幅看過幾次後是否收起，需產品負責人決定。 |
 | 40-8 | 主分類藏在下拉 | P2 | 60 | S |  |  | 設計師判斷不需更動：下拉選單一次列出所有分類，改成標籤列在 400 px 抽屜裡，長譯名會被藏到橫向捲動。 |
 | 40-7 | 縮圖過小、無名稱、不可鍵盤操作 | P2 | 65 | S–M | e2185a2d9 | **Fixed**<br>修正 元素庫縮圖沒有名稱、無法用鍵盤選取與插入的問題。<br>Fixed Elements library thumbnails having no names and not being usable with the keyboard. | |
 | 40-M1 | 缺專案範本 | — | 60 | L | daa6f6d3e, 9c4e83f0d, 4d04e2832, 84b52cefc | **Added**<br>新增 歡迎頁的「範本」分頁：依機型瀏覽可直接開啟的專案，並標示哪些是機型範例。<br>Welcome page: new Templates tab to browse ready-to-open projects by machine model, with machine examples clearly labeled.<br>**Added**<br>新增 元素面板的「範本」分頁，專案一律在新分頁開啟，不影響目前的設計。<br>Elements panel: new Templates tab; projects always open in a new tab and leave your current design untouched. | PRD：`docs/prd/project-templates.md`。目前只有各機型的範例檔；自製範本（書籤、禮物吊牌等）需要圖稿授權與逐機型、逐材質的實測，尚未提供。 |
@@ -376,14 +376,14 @@
 | ID | 問題 | 嚴重度 | 信心 | 成本 | Commit | Changelog | 備註 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 41-1 | 成品全部丟在 (0,0)、不選取 | P1 | 82 | M | 89aa0a1a8, 3f2cb3ba2 | **Changed**<br>變更 從產生器匯入的物件現在會自動全部選取，可直接一起移動。<br>Objects imported from the QR code, puzzle, keychain and stamp generators are now selected after import, so they can be moved together.<br>**Changed**<br>變更 產生器匯入的成品會整組放在目前可見工作區的中央，而非原點。<br>Generator results are now placed together in the middle of the visible work area instead of at the canvas origin. | |
-| 41-4 | 入口不可見（無標籤圖示＋純文字清單＋無其他入口） | P1 | 75 | S–M | 部分：6ae3f60b3 | **Added**<br>新增 工具選單的「產生器」，並在產生器清單顯示各項說明。<br>Added a Generators submenu to the Tools menu and a one-line description for each generator in the Generators list. | |
+| 41-4 | 入口不可見（無標籤圖示＋純文字清單＋無其他入口） | P1 | 75 | S–M | 部分：6ae3f60b3 | **Added**<br>新增 工具選單的「產生器」，並在產生器清單顯示各項說明。<br>Added a Generators submenu to the Tools menu and a one-line description for each generator in the Generators list. | 設計師判斷不需更動：依設計師定稿（Z09-b），範圍限定為選單與說明；其餘的圖卡式抽屜、歡迎頁與空白畫布的入口、工具列文字標籤沒有做。 |
 | 41-2 | 切割圖層用預設參數、無提示 | P1 | 78 | M | b641264de | **Added**<br>新增 產生器匯入切割圖層後的提示，提醒確認預設的功率與速度。<br>Added a notice after generator imports that lists the cut layers using default settings and opens them for review. | |
 | 41-6 | Code Generator 命名與提示不一致 | P2 | 72 | S | ac9474baf, 8335f1073 | **Fixed**<br>修正 提示文字的產生器名稱與選單不一致的問題，中文名稱改為「QR Code／條碼產生器」。<br>Fixed a tip that sent users to a Barcode Generator; it now names the Code Generator as the menu does.<br>**Fixed**<br>修正 QR Code／條碼產生器在多種語言中名稱與提示不一致的問題。<br>Fixed the QR code and barcode generator having different names in the Generators panel and in the tips. | |
 | 41-5 | 確認按鈕四種說法（含「匯出」） | P2 | 60 | S | ac9474baf, a628b3e6f | **Fixed**<br>修正 材質測試產生器的按鈕寫成「匯出」的問題，改為與其他產生器相同的「匯入至畫布」。<br>Fixed the Material Test Generator button saying Export; it and the Code Generator button now say Import to Canvas.<br>**Changed**<br>變更 盒子產生器最後一步的按鈕文字為「匯入至畫布」。<br>Changed the box generator's final button to read Import to Canvas, matching the other generators. | |
 | 41-10 | QR／條碼無尺寸、無單位、容錯預設低 | P2 | 70 | S–M | 0b281a8b3, 9ef065cff | **Added**<br>新增 QR 碼邊長設定與條碼圖案尺寸顯示，並調整預設容錯率與條碼高度。<br>Added a side length for QR codes and an artwork size readout for barcodes, with 15% error correction and 30 mm bars by default. | |
-| 41-3 | 匯入後不可回頭編輯、不記參數 | P2 | 70 | S–M／L | 部分：53bc99f36 | **Added**<br>新增 產生器會記住上次匯入的設定，並提供「還原為預設值」按鈕。<br>Added remembered settings from the last import in the generators, plus a Reset to default button. | |
+| 41-3 | 匯入後不可回頭編輯、不記參數 | P2 | 70 | S–M／L | 部分：53bc99f36 | **Added**<br>新增 產生器會記住上次匯入的設定，並提供「還原為預設值」按鈕。<br>Added remembered settings from the last import in the generators, plus a Reset to default button. | 需先撰寫 PRD：其餘的重新編輯已匯入的產生器物件需先撰寫 PRD；重新載入後仍記得設定經設計師否決，材質測試也不記設定。 |
 | 41-7 | 材質測試直接改畫布、對話框遮預覽 | P2 | 68 | S／M–L | 00db4294c, ec7202e34 | **Changed**<br>變更 材質測試對話框改至右上角，可切換檢視畫布，取消時還原原本的畫面與選取。<br>The material test dialog now opens at the top right, can be reduced to view the canvas, and Cancel restores your earlier view and selection. | |
-| 41-8 | 材質測試行列標示與切割預設 | P2 | 55 | S | 部分：1c429d8d1, 2c1fa2367 | **Fixed**<br>修正 材質測試產生器的行列標題與實際排列方向相反的問題。<br>Fixed the material test generator's row and column headings naming the wrong direction of the grid. | |
+| 41-8 | 材質測試行列標示與切割預設 | P2 | 55 | S | 部分：1c429d8d1, 2c1fa2367 | **Fixed**<br>修正 材質測試產生器的行列標題與實際排列方向相反的問題。<br>Fixed the material test generator's row and column headings naming the wrong direction of the grid. | 需後端、韌體或其他團隊配合：其餘的切割模式較低速度範圍與 5×5 切割預設，需硬體團隊提供各機型的數值。 |
 | 41-9 | 關閉行為不一致 | P3 | 50 | S | c8bb8d4d8 | **Fixed**<br>修正 點擊盒子、條碼與材質測試產生器外側會直接關閉並遺失設定的問題。<br>Fixed the box, QR and barcode, and material test generators closing and losing settings when clicking outside the dialog. | |
 | 41-11 | 盒子默默改值、命名 | P3 | 48 | S |  |  | |
 | 41-12 | 拼圖／鑰匙圈／印章細節 | P3 | 45 | S |  |  | |
@@ -398,9 +398,9 @@
 | 42-3 | 未登入歷史顯示 403 原文；錯誤訊息寫死英文 | P2 | 85 | S | 93eceb271, aef345f3d | **Fixed**<br>修正 未登入時 AI 生成紀錄顯示錯誤代碼，且錯誤訊息未翻譯的問題。<br>Fixed AI Generate history showing a raw error code when signed out, and its error messages appearing only in English.<br>**Fixed**<br>修正 AI 創作匯入圖片失敗時顯示英文原始錯誤或毫無提示的問題。<br>Fixed AI Create showing a raw English error, or nothing at all, when importing a generated image failed. | |
 | 42-2 | 未登入流程：可按的生成鈕、無脈絡登入框、贈點未露出 | P1 | 82 | S–M | 4cbe9cdc5 | **Changed**<br>變更 未登入時 AI 創作的按鈕改為「登入後生成」，歷史紀錄也提供登入按鈕。<br>Changed AI Create to show a Sign in to generate button and a Sign In button in History while signed out. | |
 | 42-4 | 點數單位與餘額標示不清 | P2 | 66 | S | 8e61ee323, c5962c999 | **Changed**<br>變更 AI 創作底部標示所需 AI 點數與 AI 點數餘額，並註明購買頁會另開。<br>Changed the AI Create footer to label the AI credits required and your AI credit balance, and to say the purchase page opens outside the app. | |
-| 42-6 | 只有點陣圖、匯入後無下一步 | P2 | 60 | M | 部分：fe4327c35 | **Added**<br>新增 關閉 AI 創作時圖片生成完成，會顯示通知並可直接檢視結果。<br>Added a notice when an AI image finishes generating while AI Create is closed, with a View results action. | |
+| 42-6 | 只有點陣圖、匯入後無下一步 | P2 | 60 | M | 部分：fe4327c35 | **Added**<br>新增 關閉 AI 創作時圖片生成完成，會顯示通知並可直接檢視結果。<br>Added a notice when an AI image finishes generating while AI Create is closed, with a View results action. | 設計師判斷不需更動：其餘的分開匯入按鈕與匯入後的提示列經設計師取消；使用條款連結待產品負責人決定。 |
 | 42-5 | 兩種點數混淆、寫死英文、帳號框標題誤用 | P2 | 58 | S | b4ea59873, e91a23729 | **Fixed**<br>修正 點頭像時帳號視窗仍顯示「登入完成」且點數標籤未翻譯的問題。<br>Fixed the account dialog greeting you as just signed in every time, and its untranslated credit labels. | |
-| 42-7 | 表單用語、重設圖示、提示詞無範例 | P3 | 52 | S | 部分：405624c39 | **Changed**<br>變更 AI 創作的重設改為需確認的「重設表單」按鈕，「重新生成」改名為「套用這組設定」。<br>Changed AI Create's reset into a confirmed Reset form button and renamed Recreate in history to Reuse settings. | |
+| 42-7 | 表單用語、重設圖示、提示詞無範例 | P3 | 52 | S | 部分：405624c39 | **Changed**<br>變更 AI 創作的重設改為需確認的「重設表單」按鈕，「重新生成」改名為「套用這組設定」。<br>Changed AI Create's reset into a confirmed Reset form button and renamed Recreate in history to Reuse settings. | 待產品負責人決定：其餘的功能改名需產品負責人決定；提示詞範例屬 FLUX AI 伺服器的樣式設定，解析度提示沒有做。 |
 | 42-M1 | 無免費第一張圖／範例成品 | — | 55 | S～L |  |  | 待產品負責人決定：免登入送一張圖是定價與促銷決策且需伺服器匿名額度，範例成品需其他團隊提供。 |
 | 42-M2 | 無法從畫布物件發起 AI | — | 55 | M | 部分：f4e86cb78, d0ef6f9c3 | **Added**<br>新增 「在 AI 創作中使用」，可將選取的點陣圖加入 AI 創作作為參考圖片。<br>Added Use in AI Create, which adds the selected bitmap to AI Create as a reference image to review before generating. | |
 | 42-M3 | 生成中無法取消 | — | 45 | M |  |  | |
@@ -411,7 +411,7 @@
 | ID | 問題 | 嚴重度 | 信心 | 成本 | Commit | Changelog | 備註 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 43-5 | 拖進 `.js` 會被執行（安全）；拖放無落點提示 | P1 | 88 | S | 8d2f0555e, c3768b5de | **Fixed**<br>修正 開啟或拖入 .js 檔時會直接執行其中程式碼的問題，現視為不支援的檔案格式。<br>Fixed opened or dropped .js files being run as code; they are now rejected as an unsupported file type.<br>**Added**<br>新增 將檔案拖曳到畫布上時會顯示放置區域的外框與提示。<br>Added an outline and hint over the work area while a file is dragged onto it. | |
-| 43-2 | 網頁版無自動儲存／復原 | P1 | 80 | M | 部分：47ba5a63a | **Added**<br>新增 偏好設定中的「開啟目前的自動儲存資料夾」按鈕。<br>Added an Open current Auto Save folder button in Preferences so auto-saved files are easy to find. | |
+| 43-2 | 網頁版無自動儲存／復原 | P1 | 80 | M | 部分：47ba5a63a, e400b1fb0, f7bda6d11, 4217336e4, 42a30b445, b8854c651 | **Added**<br>新增 偏好設定中的「開啟目前的自動儲存資料夾」按鈕。<br>Added an Open current Auto Save folder button in Preferences so auto-saved files are easy to find.<br>**Added**<br>新增 網頁版可選擇在此瀏覽器保留專案：重新整理或當機後可復原草稿，「最近的檔案」可再次開啟開啟過或儲存過的專案。<br>On the web you can choose to keep projects in this browser: recover a draft after a reload or crash, and reopen opened or saved projects from Recent Files. | 已排入但未實作：網頁版的草稿保留與復原已由 10-4 完成；其餘只剩桌面版當機後的復原提示，在這一輪實作中。 |
 | 43-1 | 網頁版「儲存」＝下載「未命名」 | P1 | 72 | M | 2d7503fcf | **Changed**<br>變更 網頁版第一次儲存時會詢問檔名，之後以同一名稱下載並顯示為文件標題。<br>Changed web Save to ask for a file name the first time, then download under that name and show it as the document title. | |
 | 43-3 | 範例檔難找、載入後「未命名」 | P1 | 76 | S–M | f7cad13e5, 1e10ff502 | **Fixed**<br>修正 範例檔下載失敗時沒有任何提示，且開啟後被誤標為未儲存的問題。<br>Fixed example files failing to download without any message, and freshly opened examples being marked as having unsaved changes.<br>**Changed**<br>變更 開啟範例檔後會成為以範例名稱命名的新文件，不再覆蓋原本開啟的檔案。<br>Opening an example now starts a new document named after the example instead of keeping the previous file's name and location. | |
 | 43-6 | 未儲存提醒：無檔名、主按鈕在左 | P2 | 74 | S | 550229122, 580174085 | **Fixed**<br>修正 未儲存提醒中選擇儲存後取消存檔，原本的操作會卡住的問題。<br>Fixed the pending action getting stuck when you chose Save in the unsaved-changes prompt and then cancelled saving.<br>**Changed**<br>變更 未儲存提醒會顯示檔案名稱，並將「儲存」按鈕移至右側。<br>The unsaved-changes prompt now names the document and places Save on the right with Don't Save on the left. | |
@@ -444,8 +444,8 @@
 | 45-1 | 偏移預覽不更新、確認套用舊結果 | P0 | 97 | S | 75d16c911, 08db75c54 | **Fixed**<br>修正 偏移對話框切換方向或邊角後預覽未更新，確認時套用舊結果的問題。<br>Fixed the Offset dialog preview not updating after changing direction or corner, so Confirm applied the old result. | |
 | 45-7 | 物件面板英文小字標題、布林只有圖示 | P2 | 85 | S | 7f80202fa, 33a9a5097 | **Fixed**<br>修正 物件面板的區段標題未翻譯、只顯示英文的問題。<br>Fixed the object panel section headings showing in English regardless of the selected language.<br>**Fixed**<br>修正 物件工具列圖示無法以鍵盤得知名稱的問題。<br>Fixed object toolbar icons whose names could not be seen when reached with the keyboard. | |
 | 45-4 | 陣列預設重疊、間隔語意 | P2 | 80 | S–M | ac907dc40, 4feac34a6 | **Added**<br>新增 陣列顯示整體尺寸與超出工作範圍提示，並在複本過多時先確認。<br>Added the array's total size with an out-of-work-area warning, and a confirmation before creating very large arrays.<br>**Changed**<br>變更 建立大量陣列前的確認視窗，預設焦點改為「取消」。<br>The question before creating a large array now has Cancel focused by default. | |
-| 45-2 | 同功能多個名字、行列混用 | P1 | 78 | S | 部分：ac9474baf, 9f32184a5, d442d2cba | **Fixed**<br>修正 偏移、智慧排版與陣列欄列在不同位置名稱不一致的問題，例如統一為「輪廓偏移」。<br>Fixed Offset, Smart Nest and array rows and columns having different names in different places.<br>**Fixed**<br>修正 材質測試與曲面雕刻中行、列、欄用詞不一致的問題。<br>Fixed inconsistent row and column names in the material test and curve engraving tools, and renamed the array title and nesting Start button.<br>**Changed**<br>變更 智慧排版的離開按鈕改為「完成」。<br>Changed the button that leaves Smart Nest to Done. | |
-| 45-6 | 停用不說明原因 | P2 | 76 | S | 部分：f52473fd8 | **Fixed**<br>修正 旋轉軸設定在僅支援滾輪的機型上顯示無法使用欄位的問題。<br>Fixed Rotary Setup showing unusable fields on roller-only machines and not explaining why settings were disabled. | |
+| 45-2 | 同功能多個名字、行列混用 | P1 | 78 | S | 部分：ac9474baf, 9f32184a5, d442d2cba | **Fixed**<br>修正 偏移、智慧排版與陣列欄列在不同位置名稱不一致的問題，例如統一為「輪廓偏移」。<br>Fixed Offset, Smart Nest and array rows and columns having different names in different places.<br>**Fixed**<br>修正 材質測試與曲面雕刻中行、列、欄用詞不一致的問題。<br>Fixed inconsistent row and column names in the material test and curve engraving tools, and renamed the array title and nesting Start button.<br>**Changed**<br>變更 智慧排版的離開按鈕改為「完成」。<br>Changed the button that leaves Smart Nest to Done. | 待產品負責人決定：其餘只剩「智慧排版」是否改名為「自動排版」，需產品負責人決定。 |
+| 45-6 | 停用不說明原因 | P2 | 76 | S | 部分：f52473fd8 | **Fixed**<br>修正 旋轉軸設定在僅支援滾輪的機型上顯示無法使用欄位的問題。<br>Fixed Rotary Setup showing unusable fields on roller-only machines and not explaining why settings were disabled. | 需後端、韌體或其他團隊配合：其餘的「旋轉比例」說明需韌體確認其定義；停用的選單項目說明原因、Roller／Chuck 的翻譯沒有做。 |
 | 45-5 | 智慧排版無參數 | P2 | 74 | M | 部分：61458db41 | **Added**<br>新增 智慧排版設定面板，可設定間距與是否允許旋轉。<br>Added a Smart Nest setup panel with spacing and an option to allow rotation. | |
 | 45-3 | 工具入口分散 | P1 | 72 | M | c47dafefb | **Added**<br>新增 編輯選單的「陣列」與「智慧排版」，可依選取物件直接開啟。<br>Added Array and Smart Nest to the Edit menu, available whenever the selected objects support them. | |
 | 45-8 | 精準對位前置條件與 Step 4 自動選機器 | P2 | 70 | S／L | f660ed20b, 4286b44c7, 00139aea2, f1f3909fd | **Fixed**<br>修正 列印並切割的步驟進度未翻譯的問題。<br>Fixed the Print and Cut step counter always showing in English.<br>**Changed**<br>變更 列印並切割在按下預覽並對位時才選擇機器，並在匯出 PDF 前以其為主要按鈕。<br>Changed Print and Cut to choose the machine only when you press Preview and Align, and to highlight Export PDF until the PDF is exported. | |
@@ -505,18 +505,18 @@
 
 | ID | 問題 | 嚴重度 | 信心 | 成本 | Commit | Changelog | 備註 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 53-1 | 一鍵中止別人的工作 | P1 | 76 | S–M |  |  | 待產品負責人決定：機器執行工作時是否仍能中止，是 Work Manager PRD 的待決事項 D7，需產品負責人決定。 |
+| 53-1 | 一鍵中止別人的工作 | P1 | 76 | S–M |  |  | 待產品負責人決定：`docs/prd/work-manager.md` 把 D7 列在已決定的事項，忙碌機器的提示保留「中止並立即開始／加入佇列／取消」；`docs/prd/job-history-and-resend.md` 的待決事項 7（涉及 D7）則記錄依建議實作、產品負責人尚未確認。 |
 | 53-4 | 高功率打字確認與錯字 | P2 | 72 | S | 0326ad51d, 04a8c4d8f, 86bf45929 | **Fixed**<br>修正 「功率過高」警告中的錯字與英文文法錯誤。<br>Fixed a typo and grammar errors in the Power Too High warning.<br>**Changed**<br>變更 高功率確認視窗現在會列出功率超過 70% 的圖層與功率。<br>The high-power confirmation now lists each layer above 70% power with its power value. | |
 | 53-3 | 「開始工作」名實不符 | P2 | 66 | S | 7eff48c57 | **Changed**<br>變更 上方工具列的執行按鈕名稱為「準備工作檔」，與實際啟動雷射的「開始工作」區分。<br>Changed the top bar's play button name to Prepare Job File, so it is not confused with the Dashboard's Start Job. | 2026-12-11：產品負責人決定繁體中文與其他語言改回原本的「開始工作」，英文維持 Go（91-1）；上面的更新說明以 91-1 為準。 |
 | 53-5 | 停用／無反應沒有解釋 | P2 | 66 | S | d805d780f, a0ac056d5, dbeffa7ca | **Fixed**<br>修正 「準備工作檔」按鈕停用時沒有說明原因、按 F2 仍會觸發的問題。<br>Fixed the unavailable Prepare Job File button giving no reason, and F2 still reacting while it was unavailable. | |
 | 53-8 | 連線失敗仍開儀表板 | P2 | 55 | S | 0f74142a9 | **Fixed**<br>修正 連線機器失敗後仍會開啟儀表板的問題。<br>Fixed the Dashboard opening after Start failed to connect to the machine. | |
 | 53-2 | 警告逐一彈出、阻擋排最後 | P2 | 68 | M–L | 部分：d01c758f8 | **Changed**<br>變更 開始工作時會先檢查無法執行的問題，再顯示其他提醒。<br>Starting a job now reports problems that block it before showing any other warning. | |
-| 53-9 | 錯誤指引不可執行 | P3 | 62 | S | 部分：938cd9943, 2381343dc, a7cf58dcf | **Fixed**<br>修正 #814 等韌體更新訊息一律寫 Beambox 且選單路徑為英文的問題。<br>Fixed Chinese firmware-update messages such as #814 naming Beambox for every machine and showing the menu path in English.<br>**Changed**<br>變更 工作範圍不相容的錯誤訊息改寫，並可直接開啟文件設定。<br>The work area mismatch error now explains the problem and can open Document Settings directly. | |
+| 53-9 | 錯誤指引不可執行 | P3 | 62 | S | 部分：938cd9943, 2381343dc, a7cf58dcf | **Fixed**<br>修正 #814 等韌體更新訊息一律寫 Beambox 且選單路徑為英文的問題。<br>Fixed Chinese firmware-update messages such as #814 naming Beambox for every machine and showing the menu path in English.<br>**Changed**<br>變更 工作範圍不相容的錯誤訊息改寫，並可直接開啟文件設定。<br>The work area mismatch error now explains the problem and can open Document Settings directly. | 複查後不建議處理：#830 已在 62-6 改寫，錯誤細節只在有內容時另起一行，不需再收進可展開的技術細節；#804 已可直接開啟文件設定，在那裡縮小工作範圍時會先列出受影響的物件（25-1），一鍵切換反而會略過這個提醒。 |
 | 53-6 | 「正在上傳 fcode」 | P3 | 60 | S | 部分：ac9474baf, 2e5534909 | **Fixed**<br>修正 計算工作時進度顯示「正在上傳 fcode」的問題，改為「即將完成…」。<br>Fixed the progress message saying Uploading FCode before anything is uploaded; it now says Almost done.<br>**Fixed**<br>修正 計算失敗的錯誤訊息中，後端說明文字顯示不完整的問題。<br>Fixed calculation and Dashboard error messages hiding parts of the backend's explanation. | |
 | 53-7 | toast 蓋住檔名 | P3 | 58 | S |  |  | 設計師判斷不需更動：只有網頁版會重疊約 3 秒，移動共用訊息位置會影響全 App 約 32 處提示。 |
 | 53-10 | 送出前看不到時間 | P3 | 55 | M–L |  |  | 設計師判斷不需更動：送出前已可手動預估時間，44-2 會讓它常駐顯示，背景自動估算需完整轉檔。 |
 | 53-11 | 外框預覽未串入流程 | P3 | 50 | M |  |  | 設計師判斷不需更動：編輯器按 F1 即可外框預覽，在儀表板外框預覽於非 Promark 機型未經硬體驗證。 |
-| 53-12 | 沒有排隊 | P3 | 45 | L |  |  | |
+| 53-12 | 沒有排隊 | P3 | 45 | L | 部分：7821dd178, 2a3ea8756, 64a987a71 | 見 81-8(a)。 | 待產品負責人決定：短期建議的「完成後通知我」已由 81-8(a) 完成；其餘的佇列同 81-5。 |
 
 ### [54 畫布上的相機預覽](54-camera-preview.md)
 
@@ -547,7 +547,7 @@
 | 60-8 | 作用範圍未標示 | P2 | 58 | S／L | f24d1a5fb | **Added**<br>新增 機器與模組設定的適用範圍說明，標示新文件預設值與偏移量的儲存位置。<br>Added notes in Machines & Modules saying which settings are new-document defaults and where module offsets are saved. | |
 | 60-9 | 未套用變更靜默丟棄 | P3 | 55 | S | 06bc5f572 | **Changed**<br>變更 以 X 或 Esc 關閉偏好設定時，若有未套用的變更會先詢問是否放棄。<br>Changed Preferences to ask before discarding unapplied changes when closed with X or Esc, and to stay open if saving fails. | |
 | 60-12 | 語言排序與名稱 | P3 | 50 | S | d5a1d0d80 | **Changed**<br>變更 偏好設定的語言選單改依各語言原文名稱排序。<br>Changed the Preferences language list to sort languages alphabetically by their native names. | |
-| 60-11 | 無障礙名稱 | P3 | 45 | S |  |  | |
+| 60-11 | 無障礙名稱 | P3 | 45 | S | 部分：cd2ca4b99, e1416499c | **Fixed**<br>修正 偏好設定的開關與 IP 清單的新增、移除按鈕沒有無障礙名稱，螢幕報讀無法說明用途的問題。<br>Fixed switches and the add and remove IP buttons in Preferences having no accessible name for screen readers. | 未做：偏好設定側欄的項目沒有標示目前選取的語意（`SettingsSidebar.tsx`），自動儲存路徑的警告只放在圖示的 title（`SettingFormItem.tsx`）。 |
 
 ### [61 用詞與文案稽核（zh-TW／en）](61-terminology-and-copy-audit.md)
 
@@ -574,7 +574,7 @@
 | 62-6 | 20 則錯誤訊息改寫 | P1 | 76 | M | 部分：718a66e54, e24280865 | **Changed**<br>變更 機器忙碌與網路連線品質不佳的提示，改為說明原因與處理方式。<br>Changed the machine-busy and weak-network messages to explain what is happening and what to do.<br>**Changed**<br>變更 改寫無法開始工作、機器一般錯誤與背景服務連線錯誤訊息，說明原因與處理方式。<br>Changed the job start failure, generic machine error and background service messages to explain what failed and what to do. | |
 | 62-3 | 錯誤／警告／資訊無視覺區別 | P2 | 75 | S | 9409675e7, a8ffa54ac | **Fixed**<br>修正 警告視窗無法顯示自訂標題的問題。<br>Fixed warning dialogs ignoring their own title and always showing Warning.<br>**Changed**<br>變更 錯誤、警告與訊息對話框會自動顯示對應的紅、橘、藍色圖示。<br>Error, warning and notice alerts now show a red, orange or blue icon so their severity is visible at a glance. | |
 | 62-8 | 無進度等待無出口 | P1 | 72 | S／M | 部分：941486059, 99af080cd, df2618d99, 827100d6e | **Added**<br>新增 等待超過 10 秒時，進度視窗會提示處理時間比平常久。<br>Added a note in progress dialogs when a wait runs past 10 seconds, so it no longer looks frozen.<br>**Added**<br>新增 無法取消的等待視窗可在 30 秒後或按 Esc 時選擇「隱藏進度」。<br>Added a Hide Progress option to waits that cannot be cancelled, offered after 30 seconds or when Esc is pressed. | |
-| 62-1 | 首次啟動 5 連發對話框 | P1 | 80 | M |  |  | 待產品負責人決定：合併開機對話框是新的引導子系統，移動資料分享同意則屬隱私決策。 |
+| 62-1 | 首次啟動 5 連發對話框 | P1 | 80 | M | 部分：0563adf5e | **Changed**<br>變更 第一次進入編輯器時只保留錯誤回報詢問，也不顯示公告；教學、相機校正、手勢與 FLUX 101 提示不再自動跳出。<br>A first visit to the editor now asks only the existing error-reporting question and shows no announcements; the tutorial, camera calibration, gesture and FLUX 101 prompts no longer pop up. | 待產品負責人決定：錯誤回報同意仍在第一次進入編輯器時詢問，`docs/prd/machine-newcomer-checklist.md` 依建議保留在這裡，是否移到機器設定流程，產品負責人尚未確認。更新版本後再次開啟時，仍可能依序出現更新說明、桌面版一次性的路徑引擎詢問與公告。 |
 | 62-10 | 數值靜默修正 | P2 | 78 | S–M | 03b4dea6b | **Changed**<br>變更 圖層功率與速度輸入超出範圍時不再自動改為上下限，改為保留原值並提示允許範圍。<br>Changed layer Power and Speed to keep the previous value and show the allowed range when a typed number is out of range. | |
 | 62-4 | 主按鈕位置與文字 | P2 | 70 | M |  |  | 待產品負責人決定：全面對調按鈕順序並改用動詞，會與既有 PRD 記錄的產品決定衝突。 |
 | 62-11 | 連線問題引導入口與收尾 | P2 | 66 | M | 2381343dc, f5230123c, b83d56eca, 0cbe370ae, 274dc8f27 | **Added**<br>新增 IP 連線測試失敗時可直接「用手機熱點測試」，熱點測試失敗頁也新增「聯絡我們」按鈕。<br>Added Test with a Phone Hotspot to a failed IP connection test, and a Contact Us button when the hotspot test fails.<br>**Added**<br>新增 說明選單的「排解連線問題」，引導流程會顯示步驟進度並可隨時關閉。<br>Added Troubleshoot Connection to the Help menu; the guide now shows its step count and can be closed on any step. | |
@@ -604,7 +604,7 @@
 | 70-6 | 手機頂列點擊區過小；320px 復原／重做被蓋住 | P2 | 85 | S～M | 905623eef, 90604f0ce, 05827c4f1 | **Fixed**<br>修正 窄螢幕手機頂列的復原與重做按鈕被遮住的問題。<br>Fixed Undo and Redo being hidden behind other top bar buttons on narrow phones.<br>**Fixed**<br>修正 手機版頂部按鈕過小且在窄螢幕上互相重疊的問題。<br>Fixed the phone top bar buttons being too small and overlapping on narrow screens. | |
 | 70-1 | 平板拿到滑鼠尺寸桌面版（0/74 控制項 ≥44px） | P1 | 80 | M（第一階段） | 部分：89e670874 | **Fixed**<br>修正 觸控平板上左側繪圖工具按鈕太小、不易點選的問題。<br>Fixed the left drawing-tool buttons being too small to tap reliably on touch tablets. | |
 | 70-7 | 新插入物件被控制點蓋住、尺寸標籤被切 | P2 | 80 | S～M | 769e56542, d7ebe97b0 | **Fixed**<br>修正 行動版物件靠近畫布邊緣時，尺寸標籤被切掉的問題。<br>Fixed the size label of a selected object being cut off near the canvas edge on mobile.<br>**Fixed**<br>修正 手機上從元素庫插入的物件太小、被控制點遮住的問題。<br>Fixed elements inserted from the Elements library on phones being too small to see under their handles. | |
-| 70-4 | 手機首次進編輯器連跳 4 個對話框 | P1 | 78 | S～M | 部分：d00b46b79 | **Changed**<br>變更 首次在新的瀏覽器或裝置開啟編輯器時，不再自動顯示更新說明。<br>Changed the editor to no longer open the changelog on a first run in a new browser or device, only after an update. | 併入其他項目：其餘部分分屬 62-1 的首次啟動流程與 63-5 的網頁版更新紀錄翻譯。 |
+| 70-4 | 手機首次進編輯器連跳 4 個對話框 | P1 | 78 | S～M | 部分：d00b46b79, 0563adf5e | **Changed**<br>變更 首次在新的瀏覽器或裝置開啟編輯器時，不再自動顯示更新說明。<br>Changed the editor to no longer open the changelog on a first run in a new browser or device, only after an update.<br>**Changed**<br>變更 第一次進入編輯器時只保留錯誤回報詢問，也不顯示公告；教學、相機校正、手勢與 FLUX 101 提示不再自動跳出。<br>A first visit to the editor now asks only the existing error-reporting question and shows no announcements; the tutorial, camera calibration, gesture and FLUX 101 prompts no longer pop up. | 併入其他項目：手機第一次進入編輯器時只剩錯誤回報同意一個對話框；其餘的同意詢問位置屬 62-1，網頁版更新說明的內容與翻譯屬 63-5。 |
 | 70-3 | 手機橫向變成壓扁的桌面版 | P1 | 75 | S（提示）／M（版面） | 5681e2b1c | **Added**<br>新增 手機橫向使用網頁版時，提示如何找到更多工具或轉為直向。<br>Added a one-time hint on phones held sideways explaining where to find more tools or to turn the phone upright. | |
 | 70-5 | 分頁列 45% 工具藏在畫面外且無提示 | P2 | 70 | S | 27cfb3548 | **Changed**<br>變更 手機版底部工具列：復原與重做固定在最右側，並以漸層提示還有更多工具。<br>The phone toolbar now keeps Undo and Redo pinned at its right end and fades the edge where more tools are hidden. | |
 | 70-8 | 首次流程手機按鈕 30px 高、對比 3.04:1 | P2 | 70 | S | ad9581eb0, 85696b941, b83d56eca | **Fixed**<br>修正 手機上首次設定的導覽按鈕太小、主要按鈕對比不足的問題。<br>Fixed the setup navigation buttons on phones being too small and the main button having low contrast. | |
@@ -655,7 +655,7 @@
 | 81-12(a) | App 內快捷鍵一覽 | P2 | 62 | M |  |  | 併入其他項目：與 21-1 及 63-8 相同。 |
 | 81-1 | 材質選擇器 | P1 | 74 | M | 753cdf138, e7af5acac, aaaece570, 1419aad7a | **Added**<br>新增 圖層參數的「選擇材質」：依材質、厚度與加工方式挑選預設，套用前先檢視每個圖層將套用的功率、速度與執行次數。<br>Choose material: pick a layer preset by material, thickness and process, and review each layer's power, speed and pass count before applying.<br>**Changed**<br>變更 預設清單可搜尋，並依材質分組，自訂預設列在「我的預設」。復原時預設名稱也會一併還原。<br>The preset list can be searched and is grouped by material, with custom presets under My presets. Undo now also restores the preset name. | PRD：`docs/prd/material-picker.md`。材質目錄的每一筆都標為「提案」，需材質負責人簽核（`MaterialPicker/catalogue.ts`）；不含 Lazervida、Promark、Miro UV。未驗證：Ador 與 HEXA RF 的數值、切換工作範圍、匯入舊預設、手機與平板。 |
 | 81-3 | 首次作品導引 | P1 | 70 | M–L | 部分：c1b45b065, 11043af01, 56e7d6a1e, 3550defe6 | **Added**<br>新增 「首件作品指南」：機器入門清單可開啟，分四步說明安全須知、準備、擺放圖案與確認工作，可在連線機器前先閱讀。<br>The machine checklist can open a first project guide that walks through safety, preparation, placement and review in four steps, readable before a machine is connected. | 需後端、韌體或其他團隊配合：`docs/prd/first-project-guide.md` 的閱讀版已實作；實作版（帶著使用者真的做出第一件作品）的程式已寫好但關閉，需要各機型的起始圖稿、材料與對焦步驟、安全文案與實機試做簽核後才能開放。 |
-| 81-5 | 重送 → 歷史 → 佇列 | P1 | 76／62／45 | M → L | 部分：e9579585f, 221ecd731, 8957e88a5, d072edec5, 24fdad9c4 | 見 51-13。 | 需後端、韌體或其他團隊配合：重送與工作紀錄已實作（同 51-13）；佇列需韌體支援，未做。PRD：`docs/prd/job-history-and-resend.md`。 |
+| 81-5 | 重送 → 歷史 → 佇列 | P1 | 76／62／45 | M → L | 部分：e9579585f, 221ecd731, 8957e88a5, d072edec5, 24fdad9c4 | 見 51-13。 | 待產品負責人決定：重送與工作紀錄已實作（同 51-13）；佇列未做。由 App 保存、逐一手動放行的佇列不需韌體，PRD 排在向批量使用者確認需求之後；只有存在機器上的佇列需韌體支援。PRD：`docs/prd/job-history-and-resend.md`。 |
 | 81-2 | 自訂參數雲端同步 | P2 | 58 | M |  |  | 需後端、韌體或其他團隊配合：自訂參數目前只存在本機，需 FLUX ID 後端提供參數的端點或欄位。 |
 | 81-16(a) | Beamy 帶入錯誤上下文 | P2 | 58 | M |  |  | 需後端、韌體或其他團隊配合：Beamy 是外部 Dify 聊天機器人，需對方先宣告輸入變數，才能帶入機型與錯誤資訊。 |
 | 81-15(b) | 維護 Phase 2（依使用量） | P2 | 60 | M | 部分：bdc29bfd0, 2967827b1, 48fe02fab, 830476323, 3cff2d2bc, 24fdad9c4, 365cbdce8 | **Added**<br>新增 清潔項目改在每次工作完成後到期，維護檢查表會顯示此電腦觀測到的完成工作數、使用天數與運轉時間。<br>Cleaning tasks now come due after each completed job, and the Maintenance Checklist shows the jobs, operating days and running time observed on this computer.<br>**Added**<br>新增 工作完成後若有清潔項目到期，每台機器每天最多提醒一次，可在維護檢查表中關閉。<br>When a finished job makes cleaning due, the Dashboard reminds you once a day per machine; turn it off in the Maintenance Checklist. | 待產品負責人決定：`docs/prd/maintenance-checklist-phase-2.md` 已實作工作次數與運轉時間的統計和提醒；依運轉時數到期的項目（例如每 N 小時）機制已有，但時數需 FLUX 售後服務核定，目前沒有任何項目使用。未驗證：真機、教室多人共用情境。 |
@@ -991,7 +991,7 @@
 
 ### [96 設計精修：對話框、提示訊息與偏好設定](96-design-polish-dialogs-and-preferences.md)
 
-共 64 項：實作 59（完成 56、部分 3、未實作 0），提案 4，撤回 1。Commit：3806b07fc, 226403675, 4911ca76f, dd622120a。
+共 64 項：實作 59（完成 57、部分 2、未實作 0），提案 4，撤回 1。Commit：3806b07fc, 226403675, 4911ca76f, dd622120a。
 
 更新說明：
 
@@ -1062,7 +1062,7 @@
 | 96-55 | 社群說明行距太緊，連結太淡 | P1 | 字級 | 實作 | 完成 | 91-5：顏色改回精修前。 |
 | 96-56 | 簡短教學被固定的說明高度撐散 | P2 | 間距 | 實作 | 完成 |  |
 | 96-57 | 淺灰步驟字在灰底未達 AA | P1 | 色彩 | 實作 | 完成 | 91-5：顏色改回精修前。 |
-| 96-58 | 全頁說明繼承了低對比灰字 | P1 | 色彩 | 實作 | 部分完成 | Set guide body copy and numbered IP instructions to #333 at 14/22px, and the step counter to tertiary gray. The current guide has no separate image-caption elements to recolour.；Dropped by specification. The troubleshooting page already has the settled body and step-number styles and has no separate caption element. |
+| 96-58 | 全頁說明繼承了低對比灰字 | P1 | 色彩 | 實作 | 完成 | Set guide body copy and numbered IP instructions to #333 at 14/22px, and the step counter to tertiary gray. The current guide has no separate image-caption elements to recolour.；Dropped by specification. The troubleshooting page already has the settled body and step-number styles and has no separate caption element.；2026-12-11 複查：說明文字與步驟編號已符合規格，原本列為部分完成只因為頁面沒有獨立的圖說元素可改色，改列為完成。 |
 | 96-R1 | 齒輪與問號是兩套圖示語言 | P2 | 圖示 | 實作 | 完成 |  |
 | 96-R2 | Alert 訊息另寫了一份缺 Open Sans 的字型堆疊 | P2 | 字級 | 實作 | 完成 |  |
 | 96-R3 | 新數字欄與其他數字欄規格不一 | P1 | 一致性 | 實作 | 完成 |  |
@@ -1072,7 +1072,7 @@
 
 ### [97 設計精修：功能工具（元素、產生器、AI 創作、工作預覽等）](97-design-polish-feature-tools.md)
 
-共 61 項：實作 61（完成 59、部分 1、未實作 1），提案 0，撤回 0。Commit：117d8a724, fec7e0251, 194940dbe, 4911ca76f, dd622120a。
+共 61 項：實作 61（完成 61、部分 0、未實作 0），提案 0，撤回 0。Commit：117d8a724, fec7e0251, 194940dbe, 4911ca76f, dd622120a。
 
 更新說明：
 
@@ -1084,7 +1084,7 @@
 
 | ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 97-1 | 工具列圖形比按鈕中心低 1 px | P2 | 圖示 | 實作 | 部分完成 | Centered the Beamy artwork using viewBox="0 -0.625 32 32". global pass: packages/core/src/web/app/components/beambox/LeftPanel/components/LeftPanelButton.module.scss |
+| 97-1 | 工具列圖形比按鈕中心低 1 px | P2 | 圖示 | 實作 | 完成 | Centered the Beamy artwork using viewBox="0 -0.625 32 32". global pass: packages/core/src/web/app/components/beambox/LeftPanel/components/LeftPanelButton.module.scss；2026-12-11 複查：工具鈕已改為垂直置中，Beamy 圖稿已調整，改列為完成；2× 截圖的量測沒有做。 |
 | 97-2 | 抽屜把手的箭尖偏向接縫 | P2 | 對齊 | 實作 | 完成 |  |
 | 97-3 | 同類抽屜的標題列高差 8 px | P1 | 一致性 | 實作 | 完成 |  |
 | 97-4 | 分類選單到搜尋鈕多留了 4 px | P2 | 間距 | 實作 | 完成 |  |
@@ -1134,7 +1134,7 @@
 | 97-48 | 時間軸可拖曳區與未播放軌過細淡 | P1 | 尺寸 | 實作 | 完成 |  |
 | 97-49 | 開關和標籤離得比其他控制組遠 | P1 | 間距 | 實作 | 完成 |  |
 | 97-50 | 傳送與結束兩顆按鈕看似不同尺寸系統 | P1 | 尺寸 | 實作 | 完成 |  |
-| 97-51 | 登入表單的第三方按鈕右緣短 1 px | P2 | 對齊 | 實作 | 未實作 | global pass: packages/core/src/web/app/components/dialogs/FluxIdLogin.module.scss (shared third-party login buttons). |
+| 97-51 | 登入表單的第三方按鈕右緣短 1 px | P2 | 對齊 | 實作 | 完成 | global pass: packages/core/src/web/app/components/dialogs/FluxIdLogin.module.scss (shared third-party login buttons).；2026-12-11 複查：`FluxIdLogin.module.scss` 已是寬度 100%、最小高度 40px、圓角 6px、圖示位置 12px（4911ca76f），改列為完成；瀏覽器內 1px 的量測沒有做。 |
 | 97-52 | 精準對位提示把設定名稱從中間折斷 | P2 | 字級 | 實作 | 完成 |  |
 | 97-53 | 旋轉軸設定的標題與首列相隔過遠 | P2 | 間距 | 實作 | 完成 |  |
 | 97-R1 | 分頁作用中粗體改變字寬 | P2 | 狀態 | 實作 | 完成 |  |
@@ -1221,7 +1221,7 @@
 
 ### [99 設計精修：機器選擇、儀表板與機器相關視窗](99-design-polish-machine-and-dashboard.md)
 
-共 60 項：實作 56（完成 54、部分 0、未實作 2），提案 2，撤回 2。Commit：3403c4bcb, 40f2469ab, 4911ca76f, dd622120a。
+共 60 項：實作 56（完成 54、部分 2、未實作 0），提案 2，撤回 2。Commit：3403c4bcb, 40f2469ab, 4911ca76f, dd622120a。
 
 更新說明：
 
@@ -1282,13 +1282,13 @@
 | 99-44 | 巢狀選單的粗箭頭搶過命令文字 | P2 | 圖示 | 實作 | 完成 |  |
 | 99-45 | 主選單的鍵盤焦點只剩滑過底色 | P2 | 狀態 | 實作 | 完成 |  |
 | 99-46 | 機器資訊五筆數值的起點各不相同 | P2 | 對齊 | 實作 | 完成 |  |
-| 99-47 | 網路檢測的單一欄位下方保留整列空距 | P2 | 間距 | 實作 | 未實作 | global pass: packages/core/src/web/app/components/dialogs/NetworkTestingPanel.tsx |
+| 99-47 | 網路檢測的單一欄位下方保留整列空距 | P2 | 間距 | 實作 | 部分完成 | global pass: packages/core/src/web/app/components/dialogs/NetworkTestingPanel.tsx；2026-12-11 複查：最後一欄的底距已是 0（3806b07fc）；頁尾上方沒有另設 16px，沿用 Ant Design 預設的 12px，因此列為部分完成。 |
 | 99-48 | 韌體已是最新仍突出可略過的更新 | P1 | 層級 | 實作 | 完成 |  |
 | 99-49 | 維護清單的未執行狀態像停用項目 | P1 | 色彩 | 實作 | 完成 | 91-5：顏色改回精修前。 |
 | 99-50 | 維護分區標題的字級與字距過碎 | P2 | 字級 | 實作 | 完成 | 91-5：顏色改回精修前。 |
 | 99-51 | 檢查表從表頭到頁尾有四條起始線 | P2 | 對齊 | 實作 | 完成 |  |
 | 99-52 | 維護說明圖示對比不足，與標籤距離也不整齊 | P2 | 圖示 | 實作 | 完成 | 91-5：顏色改回精修前。 |
-| 99-53 | 找不到機器時，錯誤代碼看起來像停用文字 | P1 | 色彩 | 實作 | 未實作 | global pass: packages/core/src/web/app/components/dialogs/Alert.module.scss；Dropped by specification. Dialogs already shipped the error-code typography and spacing in the merged Alert. |
+| 99-53 | 找不到機器時，錯誤代碼看起來像停用文字 | P1 | 色彩 | 實作 | 部分完成 | global pass: packages/core/src/web/app/components/dialogs/Alert.module.scss；Dropped by specification. Dialogs already shipped the error-code typography and spacing in the merged Alert.；2026-12-11 複查：`.error-code` 已有等寬數字、14px 且可選取；顏色是 #7c7c7c，比規格的 #6b6b6b 淺一階，與 91-5 保持明亮輕盈的決定一致，因此列為部分完成。 |
 | 99-54 | 同一進度在機器列表多出小數零 | P2 | 字級 | 實作 | 完成 |  |
 | 99-R1 | 將兩個歷史入口固定在標頭 | P1 | 層級 | 實作 | 完成 | 91-5：顏色改回精修前。 |
 | 99-R2 | 將到期提醒與儲存錯誤移至工作內容頂端 | P1 | 層級 | 實作 | 完成 |  |
