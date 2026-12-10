@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -13,7 +13,79 @@ const Ruler = (): React.JSX.Element => {
   const rulersRef = useRef<HTMLDivElement>(null);
   const xContainerRef = useRef<HTMLDivElement>(null);
   const yContainerRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLCanvasElement>(null);
+  const unitRef = useRef<HTMLDivElement>(null);
+  const baselineRef = useRef<HTMLSpanElement>(null);
+  const xLabels = useRef<Array<{ label: string; x: number }>>([]);
   const isInch = useStorageStore((state) => state.isInch);
+
+  // The tick canvases scroll with the document. Paint horizontal text in viewport coordinates
+  // so neither the unit box nor the seam between two tick canvases can slice a label in half.
+  const paintXLabels = useCallback(() => {
+    const canvas = labelsRef.current;
+    const unit = unitRef.current;
+    const axis = xContainerRef.current?.parentElement;
+    const context = canvas?.getContext('2d');
+
+    if (!canvas || !context || !unit || !axis) return;
+
+    const width = axis.clientWidth - unit.getBoundingClientRect().width;
+    const ratio = Math.max(window.devicePixelRatio, 1);
+    const scroll = document.getElementById('workarea')?.scrollLeft ?? 0;
+
+    if (width <= 0) return;
+
+    canvas.style.width = `${width}px`;
+
+    if (canvas.width !== Math.round(width * ratio)) canvas.width = Math.round(width * ratio);
+
+    if (canvas.height !== Math.round(15 * ratio)) canvas.height = Math.round(15 * ratio);
+
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, 15);
+    context.font = '12px sans-serif';
+    context.fillStyle = '#333';
+    for (const tick of xLabels.current) {
+      const x = tick.x - scroll;
+
+      if (x >= width) break;
+
+      if (x >= 0 && x + context.measureText(tick.label).width <= width) context.fillText(tick.label, x, 10);
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    const unit = unitRef.current;
+    const probe = baselineRef.current;
+
+    if (!unit || !probe || !shouldShowRulers) return;
+
+    // The zero-height inline block sits exactly on the text's alphabetic baseline.
+    const align = () => {
+      if (!unit.offsetHeight) return;
+
+      const line = probe.parentElement!;
+      const ascent = probe.getBoundingClientRect().top - line.getBoundingClientRect().top;
+
+      line.style.top = `${10 - ascent}px`;
+      paintXLabels();
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(align);
+
+    align();
+    observer?.observe(unit);
+
+    if (rulersRef.current) observer?.observe(rulersRef.current);
+
+    const area = document.getElementById('workarea');
+
+    area?.addEventListener('scroll', paintXLabels, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      area?.removeEventListener('scroll', paintXLabels);
+    };
+  }, [isInch, paintXLabels, shouldShowRulers]);
 
   const updateRulers = useCallback(() => {
     const { canvasExpansion, height, width, zoomRatio } = workareaManager;
@@ -38,6 +110,7 @@ const Ruler = (): React.JSX.Element => {
       })() * (isInch ? 25.4 : 1);
     const zoomedStep = (step * zoomRatio) / 10;
 
+    xLabels.current = [];
     for (let i = 0; i < 2; i += 1) {
       // draw from 0 to max
       const isX = i === 0;
@@ -63,7 +136,7 @@ const Ruler = (): React.JSX.Element => {
       // Create Canvas
       const rulerCanvases = Array.from({ length: canvasCounts }).map((_, idx) => {
         const canvas = document.createElement('canvas');
-        const mainLength = idx < canvasCounts - 1 ? canvasLimit : totalLen % canvasLimit;
+        const mainLength = Math.min(canvasLimit, totalLen - idx * canvasLimit);
         const subLength = 15;
 
         canvas.style[mainDimension] = `${mainLength}px`;
@@ -123,8 +196,10 @@ const Ruler = (): React.JSX.Element => {
             label = `${label.slice(0, -3)}K`;
           }
 
+          label = label.replace(/^-/, '−');
+
           if (isX) {
-            ctx.fillText(label, canvasPos + 2, 10);
+            xLabels.current.push({ label, x: zoomedPos + 2 });
           } else {
             ctx.save();
             ctx.translate(10, canvasPos + 2);
@@ -161,7 +236,9 @@ const Ruler = (): React.JSX.Element => {
         (yContainerRef.current.parentNode as Element).scrollTop = workArea.scrollTop;
       }
     }
-  }, [isInch]);
+
+    paintXLabels();
+  }, [isInch, paintXLabels]);
 
   useEffect(() => {
     const handler = () => {
@@ -189,7 +266,13 @@ const Ruler = (): React.JSX.Element => {
       <div className={styles.y} id="ruler_y">
         <div className={styles.container} ref={yContainerRef} />
       </div>
-      <div className={styles.unit}>{isInch ? 'inch' : 'mm'}</div>
+      <canvas aria-hidden="true" className={styles.labels} ref={labelsRef} />
+      <div className={styles.unit} ref={unitRef}>
+        <span className={styles.unitLine}>
+          {isInch ? 'inch' : 'mm'}
+          <span aria-hidden="true" className={styles.baseline} ref={baselineRef} />
+        </span>
+      </div>
     </div>
   );
 };

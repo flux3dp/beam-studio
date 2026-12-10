@@ -300,28 +300,30 @@ const CanvasTabBar = (): React.ReactNode => {
         <div aria-hidden className={classNames(styles.fade, styles.right, { [styles.visible]: fades.right })} />
       </div>
       <div aria-hidden className={styles.sep} />
-      <button
-        className={styles['history-button']}
-        disabled={!canUndo}
-        onClick={() => handleHistory('undo')}
-        type="button"
-      >
-        <span className={styles['history-icon']}>
-          <TopBarIcons.Undo />
-        </span>
-        <span className={styles['history-title']}>{lang.topbar.menu.undo}</span>
-      </button>
-      <button
-        className={styles['history-button']}
-        disabled={!canRedo}
-        onClick={() => handleHistory('redo')}
-        type="button"
-      >
-        <span className={styles['history-icon']}>
-          <TopBarIcons.Redo />
-        </span>
-        <span className={styles['history-title']}>{lang.topbar.menu.redo}</span>
-      </button>
+      <div className={styles.history}>
+        <button
+          className={styles['history-button']}
+          disabled={!canUndo}
+          onClick={() => handleHistory('undo')}
+          type="button"
+        >
+          <span className={styles['history-icon']}>
+            <TopBarIcons.Undo />
+          </span>
+          <span className={styles['history-title']}>{lang.topbar.menu.undo}</span>
+        </button>
+        <button
+          className={styles['history-button']}
+          disabled={!canRedo}
+          onClick={() => handleHistory('redo')}
+          type="button"
+        >
+          <span className={styles['history-icon']}>
+            <TopBarIcons.Redo />
+          </span>
+          <span className={styles['history-title']}>{lang.topbar.menu.redo}</span>
+        </button>
+      </div>
     </div>
   );
 };

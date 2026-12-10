@@ -8,6 +8,7 @@ exports[`test svg-editor should render correctly in mac 1`] = `
     <div
       class="container"
       id="svg_editor"
+      style="--canvas-selection-color: #1677ff;"
     >
       <div>
         MockBanner
@@ -16,20 +17,38 @@ exports[`test svg-editor should render correctly in mac 1`] = `
         MockLandscapeHint
       </div>
       <div
+        class="guidance"
+      >
+        <div
+          class="strip"
+          data-inline-guidance="true"
+        >
+          <div>
+            MockElementTitle
+          </div>
+          <div
+            class="messages"
+          >
+            <div
+              id="canvas-drawing-hint"
+            >
+              MockDrawingHint
+            </div>
+            <div>
+              MockKeyboardShapeHint
+            </div>
+            <div>
+              MockEmptyCanvasHint
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
         class="workarea-container"
         id="workarea-container"
       >
         <div>
-          MockElementTitle
-        </div>
-        <div>
           MockSelectionStatus
-        </div>
-        <div>
-          MockKeyboardShapeHint
-        </div>
-        <div>
-          MockEmptyCanvasHint
         </div>
         <div>
           MockEditorBrowserCopies
@@ -42,6 +61,36 @@ exports[`test svg-editor should render correctly in mac 1`] = `
         </div>
         <div>
           MockFileDropOverlay
+        </div>
+        <div>
+          MockPreviewFloatingBar
+        </div>
+        <div
+          class="bottom-right"
+        >
+          <div
+            class="readouts"
+          >
+            <div
+              class="dpi-wrapper"
+              data-canvas-obstacle="true"
+            >
+              <div>
+                MockDpiInfo
+              </div>
+            </div>
+            <div
+              class="controls"
+              data-canvas-obstacle="true"
+            >
+              <div>
+                MockTimeEstimationButton
+              </div>
+              <div>
+                MockCanvasControl
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div>
@@ -60,30 +109,6 @@ exports[`test svg-editor should render correctly in mac 1`] = `
           tabindex="-1"
           type="text"
         />
-      </div>
-      <div>
-        MockPreviewFloatingBar
-      </div>
-      <div
-        class="dpi-wrapper"
-      >
-        <div>
-          MockDpiInfo
-        </div>
-      </div>
-      <div
-        class="bottom-right"
-      >
-        <div
-          class="controls"
-        >
-          <div>
-            MockTimeEstimationButton
-          </div>
-          <div>
-            MockCanvasControl
-          </div>
-        </div>
       </div>
       <div>
         <div>
@@ -116,6 +141,7 @@ exports[`test svg-editor should render correctly in win 1`] = `
     <div
       class="container"
       id="svg_editor"
+      style="--canvas-selection-color: #1677ff;"
     >
       <div>
         MockBanner
@@ -124,20 +150,38 @@ exports[`test svg-editor should render correctly in win 1`] = `
         MockLandscapeHint
       </div>
       <div
+        class="guidance"
+      >
+        <div
+          class="strip"
+          data-inline-guidance="true"
+        >
+          <div>
+            MockElementTitle
+          </div>
+          <div
+            class="messages"
+          >
+            <div
+              id="canvas-drawing-hint"
+            >
+              MockDrawingHint
+            </div>
+            <div>
+              MockKeyboardShapeHint
+            </div>
+            <div>
+              MockEmptyCanvasHint
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
         class="workarea-container"
         id="workarea-container"
       >
         <div>
-          MockElementTitle
-        </div>
-        <div>
           MockSelectionStatus
-        </div>
-        <div>
-          MockKeyboardShapeHint
-        </div>
-        <div>
-          MockEmptyCanvasHint
         </div>
         <div>
           MockEditorBrowserCopies
@@ -150,6 +194,36 @@ exports[`test svg-editor should render correctly in win 1`] = `
         </div>
         <div>
           MockFileDropOverlay
+        </div>
+        <div>
+          MockPreviewFloatingBar
+        </div>
+        <div
+          class="bottom-right"
+        >
+          <div
+            class="readouts"
+          >
+            <div
+              class="dpi-wrapper"
+              data-canvas-obstacle="true"
+            >
+              <div>
+                MockDpiInfo
+              </div>
+            </div>
+            <div
+              class="controls"
+              data-canvas-obstacle="true"
+            >
+              <div>
+                MockTimeEstimationButton
+              </div>
+              <div>
+                MockCanvasControl
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div>
@@ -168,30 +242,6 @@ exports[`test svg-editor should render correctly in win 1`] = `
           tabindex="-1"
           type="text"
         />
-      </div>
-      <div>
-        MockPreviewFloatingBar
-      </div>
-      <div
-        class="dpi-wrapper"
-      >
-        <div>
-          MockDpiInfo
-        </div>
-      </div>
-      <div
-        class="bottom-right"
-      >
-        <div
-          class="controls"
-        >
-          <div>
-            MockTimeEstimationButton
-          </div>
-          <div>
-            MockCanvasControl
-          </div>
-        </div>
       </div>
       <div>
         <div>

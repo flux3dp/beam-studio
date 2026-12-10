@@ -118,7 +118,7 @@ describe('test DrawingToolButtonGroup', () => {
       'aria-label',
       `FLUX 101 (${LESSONS.length - 3} of ${LESSONS.length} lessons left)`,
     );
-    expect(first.container.querySelector('#left-Flux101 .ant-badge-count')).toHaveTextContent(
+    expect(first.container.querySelector('#left-Flux101 [data-course-count]')).toHaveTextContent(
       String(LESSONS.length - 3),
     );
     first.unmount();
@@ -128,7 +128,7 @@ describe('test DrawingToolButtonGroup', () => {
     const { container } = render(<DrawingToolButtonGroup className="flux" />);
 
     expect(container.querySelector('#left-Flux101')).toHaveAttribute('aria-label', 'FLUX 101');
-    expect(container.querySelector('#left-Flux101 .ant-badge-count')).toBeNull();
+    expect(container.querySelector('#left-Flux101 [data-course-count]')).toBeNull();
   });
 
   test('mode tools expose their pressed state, action tools do not', () => {
@@ -177,8 +177,11 @@ describe('test DrawingToolButtonGroup', () => {
     expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('only the 2D drawing tools opt in to touch-tablet targets', () => {
+  test('the 2D rail opts in to touch-tablet targets', () => {
     const eligible = [
+      'Preview',
+      'Flux101',
+      'Beamy',
       'Cursor',
       'Photo',
       'Element',
@@ -193,9 +196,6 @@ describe('test DrawingToolButtonGroup', () => {
     const { container, unmount } = render(<DrawingToolButtonGroup className="flux" />);
 
     eligible.forEach((id) => expect(container.querySelector(`#left-${id}`)).toHaveClass('touchTarget'));
-    ['Preview', 'Flux101', 'Beamy'].forEach((id) =>
-      expect(container.querySelector(`#left-${id}`)).not.toHaveClass('touchTarget'),
-    );
     expect(container.querySelector('#left-Text')).toHaveAttribute('data-touch-target', 'true');
     expect(container.querySelector('.flux')).toHaveClass('touchRail');
     unmount();

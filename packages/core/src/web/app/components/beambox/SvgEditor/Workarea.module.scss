@@ -1,19 +1,33 @@
-@use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
-// mobile tab bar at the bottom of the editor
-$mobileTabBarHeight: 60px;
-
 .context-menu {
-  @include mixins.is-mobile {
-    :global(.ant-dropdown-menu) {
-      // keep "Move to layer" reachable above the bottom tabs
-      max-height: calc(100dvh - #{variables.$topBarHeightWebMobile} - #{$mobileTabBarHeight} - 16px);
-      overflow-y: auto;
+  :global(.ant-dropdown-menu),
+  :global(.ant-dropdown-menu-sub) {
+    max-height: calc(var(--canvas-menu-height, 100dvh) - 16px);
+    overflow-y: auto;
+  }
+
+  :global(.ant-dropdown-menu) {
+    :global(.ant-dropdown-menu-item .ant-dropdown-menu-title-content .ant-dropdown-menu-item-extra) {
+      color: variables.$tertiary-gray;
     }
 
-    :global(.ant-dropdown-menu-item) {
-      min-height: 40px;
+    :global(.ant-dropdown-menu-item.ant-dropdown-menu-item-disabled) {
+      &,
+      &:hover {
+        color: #bfbfbf;
+      }
+
+      :global(.ant-dropdown-menu-title-content .ant-dropdown-menu-item-extra) {
+        color: inherit;
+      }
+    }
+  }
+
+  @media (pointer: coarse), (max-width: 600px) {
+    :global(.ant-dropdown-menu-item),
+    :global(.ant-dropdown-menu-submenu-title) {
+      min-height: 44px;
       align-items: center;
     }
   }

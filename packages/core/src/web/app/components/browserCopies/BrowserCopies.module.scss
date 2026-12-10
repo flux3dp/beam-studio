@@ -192,7 +192,7 @@
 .editor {
   position: absolute;
   z-index: 2;
-  top: 8px;
+  top: max(24px, calc(var(--floating-guidance-height, 0px) + 8px));
   left: 50%;
   display: flex;
   flex-direction: column;
@@ -213,7 +213,6 @@
 
   // the file name strip sits over the canvas top on phones
   @media screen and (max-width: 600px) {
-    top: 24px;
     width: calc(100% - 16px);
   }
 }

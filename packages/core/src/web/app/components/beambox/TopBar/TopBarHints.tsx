@@ -12,6 +12,8 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './TopBarHints.module.scss';
 
+export const DRAWING_HINT_ID = 'canvas-drawing-hint';
+
 type HintKey = 'pen' | 'polygon_draw' | 'polygon_sides' | null;
 
 const isEditableRegularPolygon = (elem: Element | null): boolean => {
@@ -53,7 +55,15 @@ const TopBarHints = (): React.JSX.Element => {
   }, [hintKey, isTouch, t, lang.tips]);
 
   return (
-    <div aria-atomic="true" aria-live="polite" className={styles.container} role="status">
+    <div
+      aria-atomic="true"
+      aria-live="polite"
+      className={styles.container}
+      data-has-hint={content ? true : undefined}
+      data-single-line={hintKey === 'polygon_sides' || undefined}
+      id={DRAWING_HINT_ID}
+      role="status"
+    >
       {content}
     </div>
   );

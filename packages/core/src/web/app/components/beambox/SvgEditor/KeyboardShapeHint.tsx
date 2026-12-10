@@ -77,6 +77,7 @@ const KeyboardShapeHint = (): React.JSX.Element => {
     <div
       aria-hidden="true"
       className={classNames(styles.hint, { [styles.shown]: isShown })}
+      data-has-hint={isShown || undefined}
       id={KEYBOARD_SHAPE_HINT_ID}
     >
       {hint}

@@ -36,7 +36,6 @@ type BBox = { height: number; width: number; x: number; y: number };
 let svgFactory: any;
 const gripRadius = svgedit.browser.isTouch() ? 8 : 4;
 const btnRadius = 12;
-const btnMargin = 6; // for shadow
 const btnPadding = 1;
 const iconWidth = 2 * (btnRadius - btnPadding);
 const rectDist = 25;
@@ -58,6 +57,8 @@ export class Selector {
   public inUse!: boolean;
 
   public selectorGroup: SVGGElement;
+
+  private selectorUnderlay: SVGPathElement;
 
   private selectorRect: SVGPathElement;
 
@@ -109,7 +110,11 @@ export class Selector {
       },
       element: 'path',
     });
-    this.selectorGroup.appendChild(this.selectorRect);
+    this.selectorUnderlay = svgFactory.createSVGElement({
+      attr: { fill: 'none', opacity: '0.9', 'pointer-events': 'none', stroke: '#fff', 'stroke-width': '1' },
+      element: 'path',
+    });
+    this.selectorGroup.append(this.selectorUnderlay, this.selectorRect);
 
     this.reset(elem, bbox);
   }
@@ -136,7 +141,7 @@ export class Selector {
       grip.setAttribute('id', `selectorGrip_resize_${dir}`);
       grip.setAttribute('r', gripRadius.toString());
       grip.setAttribute('fill', '#fff');
-      grip.setAttribute('stroke', '#000');
+      grip.setAttribute('stroke', SELECTION_COLOR);
       grip.setAttribute('stroke-width', '2');
       grip.setAttribute('style', `cursor:${dir}-resize`);
       grip.setAttribute('pointer-events', 'all');
@@ -159,9 +164,9 @@ export class Selector {
     this.rotateGripTop = document.createElementNS(NS.SVG, 'circle') as unknown as SVGCircleElement;
     this.rotateGripTop.setAttribute('id', 'selectorGrip_rotate');
     this.rotateGripTop.setAttribute('r', gripRadius.toString());
-    this.rotateGripTop.setAttribute('fill', '#12B700');
-    this.rotateGripTop.setAttribute('stroke', SELECTION_COLOR);
-    this.rotateGripTop.setAttribute('stroke-width', '2');
+    this.rotateGripTop.setAttribute('fill', SELECTION_COLOR);
+    this.rotateGripTop.setAttribute('stroke', '#fff');
+    this.rotateGripTop.setAttribute('stroke-width', '1.5');
     this.rotateGripTop.setAttribute('style', `cursor:url(core-img/rotate.png) 12 12, auto;`);
     this.rotateGripTop.setAttribute('class', 'hidden-mobile');
     this.gripsGroup.appendChild(this.rotateGripTop);
@@ -170,25 +175,12 @@ export class Selector {
 
     this.rotateGripBottom = document.createElementNS(NS.SVG, 'g') as unknown as SVGGElement;
     this.rotateGripBottom.setAttribute('id', 'selectorGrip_rotate_bottom');
-    this.rotateGripBottom.innerHTML = `<g xmlns="http://www.w3.org/2000/svg" filter="url(#filter0_d_93_1829)">
-      <circle cx="${btnRadius + btnMargin}" cy="${btnRadius}" r="${btnRadius}" fill="white"/>
-      <image href="img/icon-rotate.svg" x="${btnPadding + btnMargin}" y="${btnPadding}"
-        width="${iconWidth}" height="${iconWidth}"/>
-      </g>
-      <defs xmlns="http://www.w3.org/2000/svg">
-      <filter id="filter0_d_93_1829" x="0" y="0" width="${2 * (btnRadius + btnMargin)}" height="30"
-        filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
-      <feColorMatrix in="SourceAlpha" type="matrix"
-        values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-      <feOffset dy="4"/>
-      <feGaussianBlur stdDeviation="2"/>
-      <feComposite in2="hardAlpha" operator="out"/>
-      <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
-      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_93_1829"/>
-      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_93_1829" result="shape"/>
-      </filter>
-      </defs>`;
+    this.rotateGripBottom.innerHTML = `
+      <circle cx="${btnRadius}" cy="${btnRadius}" r="${btnRadius}" fill="transparent"/>
+      <circle cx="${btnRadius}" cy="${btnRadius}" r="${btnRadius - 0.75}" fill="white"
+        stroke="${SELECTION_COLOR}" stroke-width="1.5" pointer-events="none"/>
+      <image href="img/icon-rotate.svg" x="${btnPadding}" y="${btnPadding}"
+        width="${iconWidth}" height="${iconWidth}"/>`;
     this.rotateGripBottom.setAttribute('class', 'hidden-desktop');
     this.gripsGroup.appendChild(this.rotateGripBottom);
 
@@ -346,6 +338,7 @@ export class Selector {
     const cy = y + height / 2;
     const dStr = `M${x},${y}L${x + width},${y}L${x + width},${y + height}L${x},${y + height}z`;
 
+    this.selectorUnderlay.setAttribute('d', dStr);
     this.selectorRect.setAttribute('d', dStr);
 
     if (getMouseMode() === 'preview_color') {
@@ -381,12 +374,12 @@ export class Selector {
     this.updateFitTextGripVisibility();
 
     if (isMobile()) {
-      const rotX = cx - btnRadius - btnMargin;
+      const rotX = cx - btnRadius;
       const rotY = y + height + 2 * gripRadius;
 
       this.rotateGripBottom.setAttribute(
         'transform',
-        `translate(${rotX} ${rotY}) rotate(${-angle} ${btnRadius + btnMargin} ${btnRadius})`,
+        `translate(${rotX} ${rotY}) rotate(${-angle} ${btnRadius} ${btnRadius})`,
       );
       this.updateDimensionInfo();
     } else {
@@ -454,7 +447,7 @@ export class Selector {
         getValue(elemDimension, 'ry', { allowUndefined: true, unit });
 
       if (Boolean(elemH) && Boolean(elemW)) {
-        newContent = `${+elemW.toFixed(1)}${displayUnit} x ${+elemH.toFixed(1)}${displayUnit}`;
+        newContent = `${+elemW.toFixed(1)}\u00A0${displayUnit} × ${+elemH.toFixed(1)}\u00A0${displayUnit}`;
       }
     }
 
@@ -471,8 +464,8 @@ export class Selector {
       let rectCy = y - rectDist;
       let rotate = 0;
       const textBBox = getBBox(this.dimensionInfo, { ignoreTransform: true });
-      const rectW = textBBox.width + 30;
-      const rectH = textBBox.height + 10;
+      const rectW = textBBox.width + 16;
+      const rectH = textBBox.height + 8;
 
       switch (step) {
         case 1:
@@ -718,7 +711,8 @@ export class SelectorManager {
       this.rubberBandBox = document.createElementNS(NS.SVG, 'rect') as unknown as SVGRectElement;
       this.rubberBandBox.setAttribute('id', 'selectorRubberBand');
       this.rubberBandBox.setAttribute('stroke', SELECTION_COLOR);
-      this.rubberBandBox.setAttribute('stroke-width', '0.5');
+      this.rubberBandBox.setAttribute('stroke-width', '1');
+      this.rubberBandBox.setAttribute('shape-rendering', 'crispEdges');
       this.rubberBandBox.setAttribute('fill', SELECTION_COLOR);
       this.rubberBandBox.setAttribute('fill-opacity', '0.15');
       this.rubberBandBox.setAttribute('display', 'none');

@@ -1,32 +1,52 @@
-@use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
 .container {
-  position: absolute;
-  z-index: 1;
-  top: calc(80px + var(--editor-toolbar-height, 0px));
-  margin-left: 82px;
   box-sizing: border-box;
-  padding-inline: 8px;
-  max-width: min(536px, calc(100% - 82px - 12px));
-  height: auto;
-  line-height: 20px;
+  align-self: start;
+  width: fit-content;
+  max-inline-size: min(72ch, calc(100% - 32px));
+  margin: var(--drawing-hint-top, 40px) 12px 0 20px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: variables.$backgroundColor;
   color: variables.$tertiary-gray;
-  font-weight: 400;
   font-size: 13px;
+  font-weight: 400;
+  line-height: 1.53846;
   letter-spacing: 0;
   text-wrap: balance;
-  text-shadow:
-    -1px 0 white,
-    0 1px white,
-    1px 0 white,
-    0 -1px white;
+  overflow-wrap: anywhere;
   pointer-events: none;
 
-  @include mixins.is-mobile {
-    top: variables.$topBarHeightWebMobile + 20px;
-    right: 12px;
-    margin-left: 12px;
-    max-width: none;
+  &:empty {
+    position: absolute;
+    width: 0;
+    height: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  @media (max-width: 600px) {
+    margin: var(--drawing-hint-top, 20px) 12px 0;
+    max-inline-size: min(72ch, calc(100% - 24px));
+  }
+
+  @container guidance (min-width: 601px) {
+    :global([data-inline-guidance]) & {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      max-inline-size: min(72ch, 100%);
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+
+      &[data-single-line] {
+        display: block;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
   }
 }

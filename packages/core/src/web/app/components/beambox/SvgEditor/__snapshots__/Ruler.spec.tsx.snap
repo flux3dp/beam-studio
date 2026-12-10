@@ -25,10 +25,22 @@ exports[`Ruler Component renders the Ruler component 1`] = `
         class="container"
       />
     </div>
+    <canvas
+      aria-hidden="true"
+      class="labels"
+    />
     <div
       class="unit"
     >
-      mm
+      <span
+        class="unitLine"
+      >
+        mm
+        <span
+          aria-hidden="true"
+          class="baseline"
+        />
+      </span>
     </div>
   </div>
 </div>

@@ -320,8 +320,8 @@ function LeftPanelButtonGroup({
           title={
             hint ? (
               <>
-                <div>{title}</div>
-                <div>{hint}</div>
+                <div className={styles.tooltipTitle}>{title}</div>
+                <div className={styles.tooltipHint}>{hint}</div>
               </>
             ) : (
               title
@@ -337,6 +337,7 @@ function LeftPanelButtonGroup({
             aria-pressed={active}
             className={classNames(buttonStyles.container, {
               [buttonStyles.active]: active,
+              [buttonStyles.open]: popoverOpen,
               [buttonStyles.touchTarget]: touchTarget,
             })}
             id={id}

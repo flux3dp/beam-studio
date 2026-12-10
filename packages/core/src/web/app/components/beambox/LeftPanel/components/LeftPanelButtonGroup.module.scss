@@ -16,8 +16,8 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
 
 .indicator {
   position: absolute;
-  bottom: -2px;
-  right: 8px;
+  bottom: 2px;
+  right: 2px;
   width: 0;
   height: 0;
   border-left: 6px solid transparent;
@@ -29,8 +29,8 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
 
 .popover {
   :global(.ant-popover-inner) {
-    padding: 6px 0;
-    background: #f8f8f8;
+    padding: 4px;
+    background: #fff;
   }
 }
 
@@ -38,20 +38,20 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0px 12px 0px 6px;
+  padding: 0 8px;
+  border-radius: 4px;
   cursor: pointer;
   color: #333333;
   font-size: 12px;
   user-select: none;
 
-  &:hover,
-  &:focus {
+  &:hover {
     background: #e8e8e8;
     color: #000000;
   }
 
   &:focus-visible {
-    outline: 2px solid variables.$primary-blue;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: -2px;
   }
 
@@ -74,6 +74,21 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
     align-items: center;
     justify-content: center;
   }
+}
+
+.tooltipTitle {
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.tooltipHint {
+  margin-top: 2px;
+  color: rgba(#fff, 0.75);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .visuallyHidden {

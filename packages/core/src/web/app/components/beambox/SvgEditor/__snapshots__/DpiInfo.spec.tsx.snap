@@ -5,11 +5,11 @@ exports[`test DpiInfo should render correctly 1`] = `
   <div
     class="container"
   >
-    <span>
-      Resolution
-      : 
-      125
-       DPI
+    Resolution:
+    <span
+      class="value"
+    >
+       125 DPI
     </span>
   </div>
 </div>
@@ -20,11 +20,11 @@ exports[`test DpiInfo should render correctly 2`] = `
   <div
     class="container"
   >
-    <span>
-      Resolution
-      : 
-      500
-       DPI
+    Resolution:
+    <span
+      class="value"
+    >
+       500 DPI
     </span>
   </div>
 </div>
@@ -33,13 +33,13 @@ exports[`test DpiInfo should render correctly 2`] = `
 exports[`test DpiInfo should render correctly in mobile 1`] = `
 <div>
   <div
-    class="container mobile"
+    class="container"
   >
-    <span>
-      Resolution
-      : 
-      2000
-       DPI
+    Resolution:
+    <span
+      class="value"
+    >
+       2000 DPI
     </span>
   </div>
 </div>

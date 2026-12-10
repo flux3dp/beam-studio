@@ -3694,6 +3694,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     updating_preview: 'Updating preview…',
   },
   resolution: {
+    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolution',
     values: {
       detailed: 'Ultra Fine',

@@ -1,97 +1,94 @@
 import type { RefObject } from 'react';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
-type Rect = Pick<DOMRect, 'bottom' | 'left' | 'right' | 'top'>;
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { getCanvasViewport } from '@core/app/svgedit/workarea';
 
-const GAP = 8;
+/** The readouts container has already excluded both outside margins. Its children size to max-content. */
+export const getDpiBottom = (
+  availableWidth: number,
+  dpi: Pick<DOMRect, 'height' | 'width'>,
+  groupWidth: number,
+  activeHeight: number,
+) => (dpi.width + 8 + groupWidth > availableWidth ? 0 : (activeHeight - dpi.height) / 2);
 
-/**
- * Room the bottom-right controls must leave for the DPI readout at the bottom left.
- * - reserve: px from the editor's left edge to 8px past the DPI text, kept free in the row layout
- * - lift: extra px under the Estimate time button in the stacked layout, so that when it is
- *   horizontally over the DPI text it sits 8px above the higher of the DPI text and the active pill
- */
-export const getDpiClearance = ({
-  active,
-  container,
-  dpi,
-  isColumn,
-  time,
-}: {
-  active?: null | Rect;
-  container: Rect;
-  dpi?: null | Rect;
-  isColumn: boolean;
-  time?: null | Rect;
-}): { lift: number; reserve: number } => {
-  if (!dpi) return { lift: 0, reserve: 0 };
+const scrollToReveal = (start: number, end: number, low: number, high: number) => {
+  if (high <= low) return 0;
 
-  const reserve = Math.ceil(dpi.right - container.left + GAP);
+  if (end - start > high - low) {
+    const center = (start + end) / 2;
 
-  if (!isColumn || !time || !active) return { lift: 0, reserve };
+    return center - Math.max(low, Math.min(center, high));
+  }
 
-  const overlaps = time.left < dpi.right + GAP && time.right > dpi.left - GAP;
-
-  return { lift: overlaps ? Math.max(0, Math.ceil(active.top - dpi.top)) : 0, reserve };
+  return Math.min(0, start - low) + Math.max(0, end - high);
 };
 
-/**
- * Keeps the CSS variables --dpi-reserve and --time-lift on the bottom-right element up to date
- */
 const useDpiClearance = (
-  bottomRightRef: RefObject<HTMLDivElement | null>,
+  readoutsRef: RefObject<HTMLDivElement | null>,
   controlsRef: RefObject<HTMLDivElement | null>,
-  dpiWrapperRef: RefObject<HTMLDivElement | null>,
+  dpiRef: RefObject<HTMLDivElement | null>,
   isRendered: boolean,
 ): void => {
-  useEffect(() => {
-    if (!isRendered) return undefined;
+  useLayoutEffect(() => {
+    const readouts = readoutsRef.current;
+    const group = controlsRef.current;
+    const dpi = dpiRef.current;
+    const container = document.getElementById('workarea-container');
+    const area = document.getElementById('workarea');
 
-    const bottomRight = bottomRightRef.current;
-    const controls = controlsRef.current;
-    const dpiWrapper = dpiWrapperRef.current;
+    if (!isRendered || !readouts || !group || !dpi || !container || !area || typeof ResizeObserver === 'undefined') {
+      return;
+    }
 
-    if (!bottomRight || !controls || typeof ResizeObserver === 'undefined') return undefined;
-
+    let previous: ReturnType<typeof getCanvasViewport> | undefined;
+    const activeRow = group.querySelector('[data-canvas-control-row]');
     const update = () => {
-      const dpi = dpiWrapper?.firstElementChild;
-      const { lift, reserve } = getDpiClearance({
-        active: controls.lastElementChild?.getBoundingClientRect(),
-        container: bottomRight.getBoundingClientRect(),
-        dpi: dpi?.getBoundingClientRect(),
-        isColumn: getComputedStyle(controls).flexDirection === 'column',
-        time: controls.firstElementChild?.getBoundingClientRect(),
-      });
+      if (!container.clientWidth) return;
 
-      bottomRight.style.setProperty('--dpi-reserve', `${reserve}px`);
-      bottomRight.style.setProperty('--time-lift', `${lift}px`);
+      const bottom = getDpiBottom(
+        readouts.clientWidth,
+        dpi.getBoundingClientRect(),
+        group.getBoundingClientRect().width,
+        activeRow?.getBoundingClientRect().height ?? 0,
+      );
+      const offset = `${bottom}px`;
+
+      if (dpi.style.getPropertyValue('--dpi-bottom') !== offset) dpi.style.setProperty('--dpi-bottom', offset);
+
+      const viewport = getCanvasViewport(container);
+      const selected = useSelectedElementStore.getState().selectedElement;
+
+      if (
+        selected &&
+        area.getAttribute('role') === 'main' &&
+        previous &&
+        previous.top === viewport.top &&
+        (viewport.right < previous.right || viewport.bottom < previous.bottom)
+      ) {
+        const rect = selected.getBoundingClientRect();
+
+        area.scrollLeft += scrollToReveal(rect.left, rect.right, viewport.left, viewport.right);
+        area.scrollTop += scrollToReveal(rect.top, rect.bottom, viewport.top, viewport.bottom);
+      }
+
+      previous = viewport;
     };
 
-    const resizeObserver = new ResizeObserver(update);
-    const observeDpi = () => {
-      if (dpiWrapper?.firstElementChild) resizeObserver.observe(dpiWrapper.firstElementChild);
-    };
+    const observer = new ResizeObserver(update);
 
-    resizeObserver.observe(bottomRight);
-    resizeObserver.observe(controls);
-    [...controls.children].forEach((child) => resizeObserver.observe(child));
-    observeDpi();
+    observer.observe(container);
+    observer.observe(readouts.parentElement!);
+    observer.observe(readouts);
+    observer.observe(group);
+    observer.observe(dpi);
 
-    // the DPI readout appears and disappears with the layer module
-    const mutationObserver = new MutationObserver(() => {
-      observeDpi();
-      update();
-    });
-
-    if (dpiWrapper) mutationObserver.observe(dpiWrapper, { childList: true });
+    if (activeRow) observer.observe(activeRow);
 
     update();
 
-    return () => {
-      resizeObserver.disconnect();
-      mutationObserver.disconnect();
-    };
-  }, [bottomRightRef, controlsRef, dpiWrapperRef, isRendered]);
+    return () => observer.disconnect();
+  }, [readoutsRef, controlsRef, dpiRef, isRendered]);
 };
 
 export default useDpiClearance;

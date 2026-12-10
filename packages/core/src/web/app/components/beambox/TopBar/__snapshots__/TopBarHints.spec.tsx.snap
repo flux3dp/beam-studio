@@ -6,6 +6,7 @@ exports[`test TopBarHints renders an empty live region by default 1`] = `
     aria-atomic="true"
     aria-live="polite"
     class="container"
+    id="canvas-drawing-hint"
     role="status"
   />
 </div>

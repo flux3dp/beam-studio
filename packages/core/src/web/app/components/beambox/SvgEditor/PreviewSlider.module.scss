@@ -1,11 +1,16 @@
 .slider {
   width: 120px;
+  min-width: 0;
+  flex: 0 1 120px;
 }
 
 .value {
   width: 32px;
   font-size: 14px;
-  font-weight: 700;
+  flex: none;
+  font-weight: 400;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 

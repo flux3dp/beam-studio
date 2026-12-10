@@ -158,7 +158,7 @@ const CanvasControl = (): ReactNode => {
   return (
     <div className={classNames(styles.surface, { [styles['with-caption']]: previewPhotoCaption })}>
       {previewPhotoCaption && <div className={styles.caption}>{previewPhotoCaption}</div>}
-      <div className={styles.container}>
+      <div className={styles.container} data-canvas-control-row>
         {hasOtherModes && (
           <>
             <Dropdown

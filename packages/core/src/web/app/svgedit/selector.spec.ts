@@ -48,8 +48,8 @@ describe('SelectorManager zoom updates', () => {
 });
 
 describe('Selector dimension label', () => {
-  // label background: text width 100 + 30
-  const rectW = 130;
+  // label background: text width 100 + 8px on each side
+  const rectW = 116;
   let workarea: HTMLDivElement;
   const identity = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 

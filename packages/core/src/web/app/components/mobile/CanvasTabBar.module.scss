@@ -8,6 +8,8 @@
   background: #ffffff;
   z-index: 998;
   bottom: 0;
+  flex: none;
+  padding-bottom: env(safe-area-inset-bottom);
 
   :global(.adm-tab-bar-item-icon) {
     display: flex;
@@ -82,6 +84,12 @@
   background: #ccc;
 }
 
+.history {
+  display: flex;
+  flex: none;
+  padding-inline-end: 4px;
+}
+
 // Undo / Redo: icon over label like the tab bar items, never scrolled away. Laid out from the top
 // with the items' own spacing (.adm-tab-bar-item: 4px top padding), so icons and labels share their lines
 .history-button {
@@ -98,10 +106,6 @@
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
-
-  &:last-child {
-    padding-right: 8px;
-  }
 
   &:disabled {
     opacity: 0.5;

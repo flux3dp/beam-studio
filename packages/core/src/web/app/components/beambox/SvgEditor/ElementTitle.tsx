@@ -17,23 +17,24 @@ function ElementTitle(): React.ReactNode {
   useLayerStore((state) => state.layers);
   useLayerStore((state) => state.selectedLayers);
 
-  let content = '';
+  if (nodeType === 'no_selection') return null;
 
-  if (nodeType !== 'no_selection') {
-    if (nodeType === 'multi_select' || nodeType === 'stl_multi') {
-      // the objects may sit on different layers, so no layer name
-      content = t.tag_names[nodeType];
-    } else {
-      const layer = getObjectLayer(selectedElement as SVGElement);
-      const layerName = layer ? layer.title : '';
+  const multiple = nodeType === 'multi_select' || nodeType === 'stl_multi';
+  const layer = multiple ? undefined : getObjectLayer(selectedElement as SVGElement)?.title;
 
-      content = `${layerName} > ${t.tag_names[nodeType]}`;
-    }
-  }
-
-  if (!content) return null;
-
-  return <div className={styles['element-title']}>{content}</div>;
+  return (
+    <div className={styles['element-title']} data-breadcrumb>
+      {!multiple && (
+        <>
+          <span className={styles.layer} title={layer}>
+            {layer}
+          </span>
+          <span className={styles.separator}>&gt;</span>
+        </>
+      )}
+      <span className={styles.type}>{t.tag_names[nodeType]}</span>
+    </div>
+  );
 }
 
 export default ElementTitle;

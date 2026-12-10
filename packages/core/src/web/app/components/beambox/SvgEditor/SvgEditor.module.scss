@@ -9,9 +9,9 @@
   flex-direction: column;
 
   .workarea-container {
-    flex: 1 1 auto;
+    flex: 1 1 0;
+    min-height: 0;
     position: relative;
-    height: 100%;
     overflow: hidden;
   }
 
@@ -71,62 +71,125 @@
   top: -9999px;
 }
 
-.dpi-wrapper {
-  // only a measuring handle: DpiInfo keeps its own absolute position in the editor
-  display: contents;
+.guidance {
+  container: guidance / inline-size;
+  position: relative;
+  flex: none;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.strip {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+
+  &:has([data-breadcrumb]) {
+    --drawing-hint-top: 7px;
+    --keyboard-hint-top: 16px;
+
+    @media (max-width: 600px) {
+      --drawing-hint-top: 4px;
+    }
+  }
+
+  .messages {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    &:has([data-has-hint] ~ [data-has-hint]) {
+      --keyboard-hint-top: 4px;
+    }
+  }
+
+  @container guidance (min-width: 601px) {
+    &[data-inline-guidance] {
+      position: relative;
+      box-sizing: border-box;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 12px;
+      min-height: 28px;
+      padding: 4px 12px;
+      background: variables.$backgroundColor;
+      box-shadow: inset 0 -1px variables.$panelBorderColor;
+
+      .messages {
+        flex: 1;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        column-gap: 12px;
+      }
+    }
+  }
 }
 
 .bottom-right {
   position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   z-index: 1;
-  // above the layer colour bar when it is shown
-  bottom: var(--layer-color-bar-height, 0px);
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  // the editor width decides between a row and a stack, independent of the window width
   container-type: inline-size;
   pointer-events: none;
+}
 
-  .controls {
-    margin: 0 20px 20px 0;
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    // Estimate time (first) sits to the left of the active control and never runs into the DPI readout
-    max-width: calc(100cqw - var(--dpi-reserve, 0px) - 20px);
+.readouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 8px;
+  margin: 0 20px 20px 31px;
 
-    > :first-child {
-      flex: 0 1 auto;
-    }
+  @media (max-width: 600px) {
+    margin-inline: 25px 10px;
+  }
+}
 
-    > :last-child {
-      flex: 0 0 auto;
-    }
+.controls {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  max-width: 100%;
+  margin-left: auto;
+  gap: 8px;
+
+  > :last-child {
+    flex: 0 1 auto;
+    min-width: min-content;
+    max-width: 100%;
   }
 
   > * {
-    pointer-events: all;
+    pointer-events: auto;
   }
 
   @container (max-width: 600px) {
-    .controls {
-      flex-direction: column;
-      align-items: flex-end;
-      max-width: calc(100cqw - 20px);
-
-      // stacked above the active control; lifted above the DPI readout when it would cover it
-      > :first-child {
-        margin-bottom: var(--time-lift, 0px);
-      }
-    }
+    flex-direction: column;
   }
+}
 
-  @media screen and (max-width: 600px) {
-    .controls {
-      margin: 0 10px 20px 0;
-    }
+.dpi-wrapper {
+  // Wrapping into a row above the controls happens during layout, including the very first Fit.
+  position: relative;
+  flex: none;
+  width: max-content;
+  max-width: 100%;
+  bottom: var(--dpi-bottom, 0px);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.workarea :global([id^='selectorGrip_resize_']) {
+  &[data-resizing],
+  &:hover:not(:global(#selectorParentGroup:has([data-resizing]) *)) {
+    fill: variables.$light-blue;
+    stroke-width: 3;
   }
 }

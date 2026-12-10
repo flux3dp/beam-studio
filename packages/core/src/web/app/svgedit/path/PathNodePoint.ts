@@ -1,3 +1,4 @@
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import type { NodeLinkType } from '@core/app/constants/link-type-constants';
 import { LINKTYPE_CORNER, LINKTYPE_SMOOTH } from '@core/app/constants/link-type-constants';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -100,7 +101,7 @@ export default class PathNodePoint implements IPathNodePoint {
         fill: '#ffffff',
         id,
         r: GRIP_SIZE,
-        stroke: '#0091ff',
+        stroke: SELECTION_COLOR,
         'stroke-width': 1,
         style: 'pointer-events:all',
       });
@@ -165,7 +166,7 @@ export default class PathNodePoint implements IPathNodePoint {
     if (!point) this.show();
 
     if (point) {
-      point.setAttribute('fill', isHighlighted ? '#0091ff' : '#ffffff');
+      point.setAttribute('fill', isHighlighted ? SELECTION_COLOR : '#ffffff');
     }
   }
 

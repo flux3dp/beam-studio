@@ -39,6 +39,7 @@ import rotaryAxis from '@core/app/actions/canvas/rotary-axis';
 import * as TutorialController from '@core/app/components/tutorials/tutorialController';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import TutorialConstants from '@core/app/constants/tutorial-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
@@ -538,6 +539,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   svgedit.path.init({
     getCurrentZoom: () => workareaManager.zoomRatio,
     getSVGRoot: () => svgroot,
+    selectionColor: SELECTION_COLOR,
   });
 
   const refAttrs = ['clip-path', 'fill', 'filter', 'marker-end', 'marker-mid', 'marker-start', 'mask', 'stroke'];
