@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'เปิด',
       rename: 'เปลี่ยนชื่อ',
     },
-    file_limit: 'ไฟล์ฟรี',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'กําลังโหลด...',
     no_file_subtitle: 'ไปที่เมนู > "ไฟล์" > "บันทึกไปยังคลาวด์"',

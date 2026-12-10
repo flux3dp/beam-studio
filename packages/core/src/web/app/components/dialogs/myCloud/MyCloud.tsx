@@ -9,10 +9,9 @@ import FluxIcons from '@core/app/icons/flux/FluxIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import { getCurrentUser } from '@core/helpers/api/flux-id';
-import isFluxPlusActive from '@core/helpers/is-flux-plus-active';
 import useI18n from '@core/helpers/useI18n';
-import browser from '@core/implementations/browser';
 
+import FreeFileQuota from './FreeFileQuota';
 import GridFile from './GridFile';
 import Head from './Head';
 import styles from './MyCloud.module.scss';
@@ -73,18 +72,7 @@ const MyCloudModal = (): React.JSX.Element => {
         {user.info?.subscription?.is_valid && <FluxIcons.FluxPlus />}
         {lang.title}
       </div>
-      {!user.info?.subscription?.is_valid && (
-        <div className={styles.limit}>
-          <div className={styles.tag}>
-            {lang.file_limit} {files ? files.length : '?'}/5
-          </div>
-          {isFluxPlusActive && (
-            <Button onClick={() => browser.open(LANG.flux_id_login.flux_plus.website_url)} size="small" type="link">
-              {lang.upgrade}
-            </Button>
-          )}
-        </div>
-      )}
+      {!user.info?.subscription?.is_valid && <FreeFileQuota used={files?.length} />}
     </Space>
   );
 

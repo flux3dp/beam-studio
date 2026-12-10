@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: '打开',
       rename: '重命名',
     },
-    file_limit: '免费文件',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: '正在加载...',
     no_file_subtitle: '转到菜单 > "档案" > "保存到云端"',

@@ -1,0 +1,20 @@
+.quota {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  font-size: 14px;
+
+  .tag {
+    padding: 5px 8px;
+    border: 1px solid #cecece;
+    border-radius: 6px;
+    line-height: 1;
+
+    // The allowance is used up: the next save to the cloud will be refused
+    &.full {
+      border-color: #faad14;
+      background-color: #fffbe6;
+      color: #874d00;
+    }
+  }
+}

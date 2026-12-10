@@ -28,15 +28,12 @@ exports[`test TabMyCloud should offer a retry instead of the empty state when th
        
       My Cloud
       <div
-        class="limit"
+        class="quota"
       >
         <div
           class="tag"
         >
-          Free file
-           
-          ?
-          /5
+          – of 5 free files used
         </div>
       </div>
     </div>
@@ -84,15 +81,12 @@ exports[`test TabMyCloud should render correctly 1`] = `
        
       My Cloud
       <div
-        class="limit"
+        class="quota"
       >
         <div
           class="tag"
         >
-          Free file
-           
-          2
-          /5
+          2 of 5 free files used
         </div>
       </div>
     </div>
@@ -142,15 +136,12 @@ exports[`test TabMyCloud should render correctly when loading 1`] = `
        
       My Cloud
       <div
-        class="limit"
+        class="quota"
       >
         <div
           class="tag"
         >
-          Free file
-           
-          ?
-          /5
+          – of 5 free files used
         </div>
       </div>
     </div>
@@ -195,15 +186,12 @@ exports[`test TabMyCloud should render correctly when no saved files 1`] = `
        
       My Cloud
       <div
-        class="limit"
+        class="quota"
       >
         <div
           class="tag"
         >
-          Free file
-           
-          0
-          /5
+          0 of 5 free files used
         </div>
       </div>
     </div>
@@ -214,7 +202,7 @@ exports[`test TabMyCloud should render correctly when no saved files 1`] = `
         class="grids"
       >
         <mock-grid-placeholder
-          hint="Go to Menu > "File" > "Save to Cloud""
+          hint="In the editor, choose File > Save to Cloud. Your files will show up here."
           placeholder="Save files to My Cloud to get started."
         />
       </div>

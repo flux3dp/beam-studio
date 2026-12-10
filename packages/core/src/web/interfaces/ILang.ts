@@ -2432,7 +2432,7 @@ export interface ILang {
       open: string;
       rename: string;
     };
-    file_limit: string;
+    free_files_used: string;
     load_failed: string;
     loading_file: string;
     no_file_subtitle: string;

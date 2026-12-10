@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Otevřít',
       rename: 'Přejmenovat',
     },
-    file_limit: 'Soubor zdarma',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Načítám...',
     no_file_subtitle: 'Klikněte na Menu > "Soubor" > "Uložit do cloudu"',

@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Åpne',
       rename: 'Gi nytt navn',
     },
-    file_limit: 'Gratis fil',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Laster inn...',
     no_file_subtitle: 'Gå til Meny > "Fil" > "Lagre til skyen"',

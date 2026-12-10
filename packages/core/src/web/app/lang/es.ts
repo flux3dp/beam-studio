@@ -2533,7 +2533,7 @@ const lang: ILang = {
       open: 'Abrir',
       rename: 'Renombrar',
     },
-    file_limit: 'Archivo gratuito',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Cargando...',
     no_file_subtitle: 'Vaya a Menú > "Archivo" > "Guardar en la nube"',

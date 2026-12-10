@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Otwórz',
       rename: 'Zmień nazwę',
     },
-    file_limit: 'Bezpłatny plik',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Ładowanie...',
     no_file_subtitle: 'Przejdź do Menu > "Plik" > "Zapisz w chmurze"',

@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Öppna',
       rename: 'Byt namn',
     },
-    file_limit: 'Gratis fil',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Laddar...',
     no_file_subtitle: 'Gå till Meny > "Arkiv" > "Spara till molnet"',

@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: '開く',
       rename: '名前の変更',
     },
-    file_limit: '無料ファイル',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: '読み込み中...',
     no_file_subtitle: 'メニュー > 「ファイル」 > 「クラウドに保存」 に移動します。',

@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Mở',
       rename: 'Đổi tên',
     },
-    file_limit: 'Tệp miễn phí',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Đang tải...',
     no_file_subtitle: 'Vào Menu > "Tệp" > "Lưu lên đám mây"',

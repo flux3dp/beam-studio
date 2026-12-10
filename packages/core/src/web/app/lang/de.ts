@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Öffnen',
       rename: 'Umbenennen',
     },
-    file_limit: 'Kostenlose Datei',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Lädt...',
     no_file_subtitle: 'Gehen Sie zum Menü > "Datei" > "In die Cloud speichern"',

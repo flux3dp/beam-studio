@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Apri',
       rename: 'Rinomina',
     },
-    file_limit: 'File gratuito',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Caricamento...',
     no_file_subtitle: 'Vai al Menu > "File" > "Salva sul cloud"',

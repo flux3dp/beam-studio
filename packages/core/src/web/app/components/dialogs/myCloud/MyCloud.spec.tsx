@@ -35,7 +35,7 @@ jest.mock('@core/helpers/useI18n', () => () => ({
     },
   },
   my_cloud: {
-    file_limit: 'Free file',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files.",
     loading_file: 'Loading...',
     no_file_subtitle: 'Go to Menu > "File" > "Save to Cloud"',

@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Ouvrir',
       rename: 'Renommer',
     },
-    file_limit: 'Fichier gratuit',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Chargement...',
     no_file_subtitle: 'Accédez au menu > "Fichier" > "Enregistrer dans le cloud"',

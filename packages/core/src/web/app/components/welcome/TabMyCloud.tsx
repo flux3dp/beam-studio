@@ -3,6 +3,7 @@ import React, { use, useMemo } from 'react';
 import { CloudOutlined } from '@ant-design/icons';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
+import FreeFileQuota from '@core/app/components/dialogs/myCloud/FreeFileQuota';
 import GridFile from '@core/app/components/dialogs/myCloud/GridFile';
 import GridPlaceholder from '@core/app/components/welcome/GridPlaceholder';
 import { MyCloudContext, MyCloudProvider } from '@core/app/contexts/MyCloudContext';
@@ -68,13 +69,7 @@ const MyCloudContent = ({ user }: Props) => {
     <div>
       <div className={styles.title}>
         <CloudOutlined /> {t.title}
-        {user && !user.info?.subscription?.is_valid && (
-          <div className={styles.limit}>
-            <div className={styles.tag}>
-              {t.file_limit} {files ? files.length : '?'}/5
-            </div>
-          </div>
-        )}
+        {user && !user.info?.subscription?.is_valid && <FreeFileQuota used={files?.length} />}
       </div>
       <div className={styles.content} onClick={() => setSelectedId(null)}>
         {content}

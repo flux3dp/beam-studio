@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Buka',
       rename: 'Namakan Semula',
     },
-    file_limit: 'Fail percuma',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Memuat...',
     no_file_subtitle: 'Pergi ke Menu > "Fail" > "Simpan ke Awan"',

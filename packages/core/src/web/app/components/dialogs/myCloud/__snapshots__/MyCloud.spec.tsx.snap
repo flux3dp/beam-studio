@@ -88,15 +88,12 @@ exports[`test MyCloud should rendered correctly 1`] = `
                       class="ant-space-item"
                     >
                       <div
-                        class="limit"
+                        class="quota"
                       >
                         <div
                           class="tag"
                         >
-                          Free file
-                           
-                          2
-                          /5
+                          2 of 5 free files used
                         </div>
                         <button
                           class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm"
@@ -195,15 +192,12 @@ exports[`test MyCloud should rendered correctly in mobile 1`] = `
             class="ant-space-item"
           >
             <div
-              class="limit"
+              class="quota"
             >
               <div
                 class="tag"
               >
-                Free file
-                 
-                2
-                /5
+                2 of 5 free files used
               </div>
               <button
                 class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm"

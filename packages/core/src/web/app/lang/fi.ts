@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Avaa',
       rename: 'Nimeä uudelleen',
     },
-    file_limit: 'Ilmainen tiedosto',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Ladataan...',
     no_file_subtitle: 'Siirry valikkoon > "Tiedosto" > "Tallenna pilvipalveluun"',

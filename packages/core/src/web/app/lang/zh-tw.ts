@@ -2535,10 +2535,10 @@ const lang: ILang = {
       open: '開啟',
       rename: '重新命名',
     },
-    file_limit: '免費檔案',
+    free_files_used: '已使用 %(used)s／%(total)s 個免費檔案',
     load_failed: '無法載入雲端檔案，請檢查網路連線後再試一次。',
     loading_file: '載入中…',
-    no_file_subtitle: '從選單的「檔案」>「儲存到雲端」開始',
+    no_file_subtitle: '在編輯器選單選擇「檔案」>「儲存到雲端」，檔案就會出現在這裡。',
     no_file_title: '儲存檔案到我的雲端開始使用。',
     not_login_title: '登入以將您的檔案儲存到雲端。',
     save_file: {

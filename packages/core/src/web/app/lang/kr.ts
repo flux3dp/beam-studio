@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: '열기',
       rename: '이름 바꾸기',
     },
-    file_limit: '무료 파일',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: '로딩 중...',
     no_file_subtitle: '메뉴 > "파일" > "클라우드에 저장"',

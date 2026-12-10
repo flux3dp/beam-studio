@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Openen',
       rename: 'Hernoemen',
     },
-    file_limit: 'Gratis bestand',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Bezig met laden...',
     no_file_subtitle: 'Ga naar Menu > "Bestand" > "Opslaan in cloud"',

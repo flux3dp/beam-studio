@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Abrir',
       rename: 'Renomear',
     },
-    file_limit: 'Arquivo gratuito',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Carregando...',
     no_file_subtitle: 'Vá para Menu > "Arquivo" > "Salvar na nuvem"',

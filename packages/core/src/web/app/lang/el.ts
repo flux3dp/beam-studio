@@ -2534,7 +2534,7 @@ const lang: ILang = {
       open: 'Άνοιγμα',
       rename: 'Μετονομασία',
     },
-    file_limit: 'δωρεάν αρχείο',
+    free_files_used: '%(used)s of %(total)s free files used',
     load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Φόρτωση...',
     no_file_subtitle: 'Μεταβείτε στο Μενού > "Αρχείο" > "Αποθήκευση στο Cloud"',
