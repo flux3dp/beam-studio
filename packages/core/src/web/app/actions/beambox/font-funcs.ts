@@ -37,7 +37,11 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getGlyphCharRanges, loadGoogleFont, loadWebFont, memoize, pickFontDisplayName } from './font-funcs.util';
-import { checkMissingGlyphs as checkMissingGlyphsWithLoader, getSubstitutePopMessage } from './missingGlyphs';
+import {
+  checkMissingGlyphs as checkMissingGlyphsWithLoader,
+  getLoadedFontObj,
+  getSubstitutePopMessage,
+} from './missingGlyphs';
 
 let svgCanvas: ISVGCanvas;
 let svgedit: any;
@@ -671,6 +675,20 @@ const substitutedFont = async (font: GeneralFont, textElement: Element) => {
  */
 export const checkMissingGlyphs = (font: GeneralFont, text: string): Promise<null | string[]> =>
   checkMissingGlyphsWithLoader(font, text, getFontObj);
+
+/**
+ * checkMissingGlyphs for a passive check (the text panel's note): never loads a font itself. It uses a face
+ * already parsed or being parsed, or on desktop a face read from this computer; anything else (a web or
+ * Google font not loaded yet) is inconclusive (null), so the check never downloads a font.
+ */
+export const checkMissingGlyphsOfLoadedFont = (font: GeneralFont, text: string): Promise<null | string[]> =>
+  checkMissingGlyphsWithLoader(font, text, (f) =>
+    getLoadedFontObj(f, {
+      getCached: (name) => fontObjCache.get(name),
+      getInFlight: (name) => fontLoadingPromises.get(name),
+      readLocalFont: getFontObj,
+    }),
+  );
 
 const showSubstitutedFamilyPopup = (newFont: string, missingChars: null | string[]) =>
   new Promise<SubstituteResultType>((resolve) => {

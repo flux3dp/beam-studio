@@ -55,6 +55,25 @@
     width: calc(100% - 80px);
   }
 
+  // characters the font cannot display, under the font picker (warning treatment of the power block)
+  .missing-chars {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: 12px;
+
+    .missing-chars-icon {
+      flex: none;
+      margin-top: 2px;
+      color: variables.$status-warning;
+    }
+
+    .missing-chars-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
   .vertical-text {
     margin-left: auto;
     margin-right: 4px;
