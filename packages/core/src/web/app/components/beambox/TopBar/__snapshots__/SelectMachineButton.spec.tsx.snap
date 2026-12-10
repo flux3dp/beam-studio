@@ -9,9 +9,13 @@ exports[`test SelectMachineButton mobile 1`] = `
     type="button"
   >
     <span
-      class="icon-wrap"
+      class="symbol"
     >
-      <svgr-url />
+      <span
+        class="icon-wrap"
+      >
+        <svgr-url />
+      </span>
     </span>
   </button>
 </div>
@@ -26,9 +30,13 @@ exports[`test SelectMachineButton should render correctly 1`] = `
     type="button"
   >
     <span
-      class="icon-wrap"
+      class="symbol"
     >
-      <svgr-url />
+      <span
+        class="icon-wrap"
+      >
+        <svgr-url />
+      </span>
     </span>
     <span
       class="text"
@@ -50,9 +58,13 @@ exports[`test SelectMachineButton when is preview mode 1`] = `
     type="button"
   >
     <span
-      class="icon-wrap"
+      class="symbol"
     >
-      <svgr-url />
+      <span
+        class="icon-wrap"
+      >
+        <svgr-url />
+      </span>
     </span>
     <span
       class="text"
@@ -74,9 +86,13 @@ exports[`test SelectMachineButton with device 1`] = `
     type="button"
   >
     <span
-      class="icon-wrap"
+      class="symbol"
     >
-      <svgr-url />
+      <span
+        class="icon-wrap"
+      >
+        <svgr-url />
+      </span>
     </span>
     <span
       class="text"

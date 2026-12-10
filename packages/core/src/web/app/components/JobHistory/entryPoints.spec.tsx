@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -40,8 +40,11 @@ describe('job history entry points', () => {
       const trigger = screen.getByRole('button', { name: 'Job actions' });
 
       expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
       fireEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
       fireEvent.click(await screen.findByText('Resend last job…'));
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
       expect(mockOpenResendLastJob).toHaveBeenCalledWith(benchB);
 
       fireEvent.click(trigger);
@@ -56,6 +59,17 @@ describe('job history entry points', () => {
       expect(screen.queryByText('Resend last job…')).not.toBeInTheDocument();
       fireEvent.click(await screen.findByText('Job history'));
       expect(mockOpenJobHistory).toHaveBeenCalledWith({ machine: undefined });
+    });
+
+    test('returning from the phone layout keeps the work menu closed', async () => {
+      renderButton(null);
+      fireEvent.click(screen.getByRole('button', { name: 'Job actions' }));
+      expect(await screen.findByRole('menu')).toBeInTheDocument();
+
+      act(() => useScreenStore.setState({ isMobile: true }));
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      act(() => useScreenStore.setState({ isMobile: false }));
+      expect(screen.getByRole('button', { name: 'Job actions' })).toHaveAttribute('aria-expanded', 'false');
     });
 
     test('phones use File → Work Manager… and the Dashboard instead', () => {

@@ -1,164 +1,161 @@
-.container {
+@use '@core/styles/variables' as variables;
+
+.container,
+.tabs {
   display: flex;
-  justify-content: flex-start;
   align-items: center;
-  height: 100%;
-  overflow-x: scroll;
+  min-width: 0;
+  height: variables.$topBarHeight;
+}
+
+.container {
+  width: max-content;
+  max-width: 100%;
   -webkit-app-region: no-drag;
 
-  &::-webkit-scrollbar {
-    display: none;
+  :focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
+  }
+}
+
+.tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  position: relative;
+  box-sizing: border-box;
+  flex: 0 1 200px;
+  width: 200px;
+  min-width: 96px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 8px;
+  background: variables.$editor-chrome-bg;
+  color: #c2c2c2;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: 0;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 1px;
+    height: 24px;
+    background: #525252;
   }
 
-  .tabs {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    height: 100%;
-    overflow: hidden;
-
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-
-  .tab {
-    width: 120px;
-    position: relative;
-    flex: 1;
-    display: inline-flex;
-    cursor: pointer;
-    align-items: center;
-    background-color: #333333;
-    color: #c2c2c2;
-    font-size: 14px;
-    line-height: 22px;
-    height: 100%;
-    padding-left: 8px;
-    overflow: hidden;
-
-    &::after {
-      content: '';
-      position: absolute;
-      right: 0;
-      width: 1px;
-      height: 24px;
-      background-color: #525252;
-    }
-
-    &.small {
-      // the Welcome tab is a native button: no native border or font
-      border: none;
-      font-family: inherit;
-      min-width: 51px;
-      max-width: 51px;
-      padding: 0;
-      justify-content: center;
-
-      > svg {
-        font-size: 30px;
-      }
-    }
-
-    &.focused {
-      color: #333333;
-      background-color: #f0f0f0;
-
-      .icon {
-        color: #333333;
-      }
-
-      &::after {
-        content: none;
-      }
-    }
-
-    .icon {
-      color: #c2c2c2;
-      font-size: 24px;
-
-      &.loading {
-        font-size: 14px;
-        margin-right: 4px;
-      }
-    }
-
-    .name {
-      width: calc(100% - 32px);
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-      padding-left: 5px;
-
-      .asterisk {
-        margin-left: 4px;
-      }
-    }
-
-    .close {
-      // native button reset
-      border: none;
-      background: none;
-      font-family: inherit;
-      line-height: inherit;
-      cursor: pointer;
-      padding: 0 12px;
-      font-size: 8px;
-      color: #525252;
-
-      &:hover {
-        color: #c2c2c2;
-      }
-    }
-  }
-
-  .add {
-    // native button reset
+  &.small {
+    border: 0;
+    flex: 0 0 52px;
+    min-width: 52px;
     padding: 0;
-    border: none;
-    background: none;
-    flex: 0 0;
-    display: flex;
-    align-items: center;
     justify-content: center;
-    cursor: pointer;
-    color: #c2c2c2;
-    font-size: 16px;
-    width: 30px;
-    min-width: 30px;
-    height: 30px;
-    text-align: center;
+    > svg {
+      font-size: 30px;
+    }
+  }
 
-    &:hover {
-      color: #ffffff;
+  &.focused {
+    background: variables.$backgroundColor;
+    color: variables.$editor-chrome-bg;
+    --close-hover: #{variables.$panelBorderColor};
+    --close-active: #d4d4d4;
+    --close-ink: #{variables.$editor-chrome-bg};
+    &::after {
+      content: none;
+    }
+    &:focus-visible,
+    .close:focus-visible {
+      outline-color: variables.$editor-chrome-bg;
     }
   }
 }
 
-// keyboard focus ring drawn inside the control (the strip scrolls and clips an outside ring): white on the dark
-// strip, dark on the light current tab
-.container :focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: -2px;
+.icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 4px;
+  font-size: 24px;
+  &.loading {
+    display: grid;
+    place-content: center;
+    font-size: 16px;
+  }
 }
 
-.container .tab.focused:focus-visible {
-  outline-color: #333333;
+.name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.inverse {
-  .tab {
-    &.focused:focus-visible {
-      outline-color: #ffffff;
-    }
+.asterisk {
+  flex: none;
+  margin-inline-start: 2px;
+}
 
-    &.focused {
-      color: #d9d9d9;
-      background-color: #484848;
+.close,
+.add {
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 
-      .icon {
-        color: #d9d9d9;
-      }
+  @media (hover: hover) {
+    &:hover {
+      background: var(--close-hover, #484848);
+      color: var(--close-ink, white);
     }
+  }
+  &:active {
+    background: var(--close-active, #525252);
+    color: var(--close-ink, white);
+  }
+}
+
+.close {
+  width: 24px;
+  margin-inline-start: auto;
+  font-size: 12px;
+}
+
+// The label and star stay together while the close key sits at the trailing edge.
+.tab .name:has(+ .close),
+.asterisk {
+  margin-inline-end: 4px;
+}
+
+.add {
+  width: 32px;
+  font-size: 16px;
+  color: #c2c2c2;
+}
+
+.inverse .tab.focused {
+  background: #484848;
+  color: #d9d9d9;
+  --close-hover: #484848;
+  --close-active: #525252;
+  --close-ink: white;
+  &:focus-visible,
+  .close:focus-visible {
+    outline-color: white;
   }
 }

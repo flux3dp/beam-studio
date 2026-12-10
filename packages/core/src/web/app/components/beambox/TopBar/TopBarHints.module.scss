@@ -5,14 +5,17 @@
   position: absolute;
   z-index: 1;
   top: calc(80px + var(--editor-toolbar-height, 0px));
-  margin-left: 70px;
-  max-width: min(520px, calc(100% - 70px - 12px));
+  margin-left: 82px;
+  box-sizing: border-box;
+  padding-inline: 8px;
+  max-width: min(536px, calc(100% - 82px - 12px));
   height: auto;
   line-height: 20px;
-  color: #333333;
-  font-weight: bold;
+  color: variables.$tertiary-gray;
+  font-weight: 400;
   font-size: 13px;
-  letter-spacing: 0.95px;
+  letter-spacing: 0;
+  text-wrap: balance;
   text-shadow:
     -1px 0 white,
     0 1px white,

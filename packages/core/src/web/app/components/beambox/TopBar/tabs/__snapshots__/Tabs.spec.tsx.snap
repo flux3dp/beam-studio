@@ -13,6 +13,7 @@ exports[`test Tabs should render correctly 1`] = `
       <button
         aria-label="Welcome page"
         class="tab small"
+        data-home-tab=""
         type="button"
       >
         <svgr-url />
@@ -21,12 +22,14 @@ exports[`test Tabs should render correctly 1`] = `
         aria-current="page"
         aria-describedby="rfd-hidden-text-_r_0_-hidden-text-_r_1_"
         class="tab focused"
+        data-active-tab-min="96"
         data-rfd-drag-handle-context-id="_r_0_"
         data-rfd-drag-handle-draggable-id="1"
         data-rfd-draggable-context-id="_r_0_"
         data-rfd-draggable-id="1"
         draggable="false"
         role="button"
+        style="min-width: 96px;"
         tabindex="0"
         title="Untitled"
       >
@@ -280,6 +283,7 @@ exports[`test Tabs should render correctly 1`] = `
     <button
       aria-label="New Tab"
       class="add"
+      data-add-tab=""
       title="New Tab"
       type="button"
     >
@@ -325,12 +329,14 @@ exports[`test Tabs tab controller events should be registered and unregistered c
         aria-current="page"
         aria-describedby="rfd-hidden-text-_r_g_-hidden-text-_r_h_"
         class="tab focused"
+        data-active-tab-min="96"
         data-rfd-drag-handle-context-id="_r_g_"
         data-rfd-drag-handle-draggable-id="1"
         data-rfd-draggable-context-id="_r_g_"
         data-rfd-draggable-id="1"
         draggable="false"
         role="button"
+        style="min-width: 96px;"
         tabindex="0"
         title="Untitled"
       >
@@ -418,6 +424,7 @@ exports[`test Tabs tab controller events should be registered and unregistered c
     <button
       aria-label="New Tab"
       class="add"
+      data-add-tab=""
       title="New Tab"
       type="button"
     >

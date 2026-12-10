@@ -1,4 +1,4 @@
-import React, { use } from 'react';
+import React, { use, useEffect, useState } from 'react';
 
 import { DownOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
@@ -11,15 +11,24 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './JobActionsButton.module.scss';
 import { openJobHistory, openResendLastJob } from './open';
 
+interface JobActionsButtonProps {
+  compact?: boolean;
+}
+
 /**
  * The ▾ beside Prepare Job File: the last job of the selected machine and its history. Reachable on a
  * blank canvas and without any machine (history is local); with no machine selected it offers the
  * list of all machines. Phones reach the same list from File → Work Manager… and the Dashboard.
  */
-const JobActionsButton = (): null | React.JSX.Element => {
+const JobActionsButton = ({ compact = false }: JobActionsButtonProps): null | React.JSX.Element => {
   const lang = useI18n();
+  const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
   const { selectedDevice } = use(CanvasContext);
+
+  useEffect(() => {
+    if (isMobile) setOpen(false);
+  }, [isMobile]);
 
   if (isMobile) return null;
 
@@ -34,8 +43,17 @@ const JobActionsButton = (): null | React.JSX.Element => {
   };
 
   return (
-    <Dropdown menu={{ items, onClick }} placement="bottomRight" trigger={['click']}>
+    <Dropdown
+      align={{ offset: [compact ? -4 : 0, 4] }}
+      menu={{ items, onClick }}
+      onOpenChange={setOpen}
+      open={open}
+      overlayClassName={styles.menu}
+      placement="bottomRight"
+      trigger={['click']}
+    >
       <button
+        aria-expanded={open}
         aria-haspopup="menu"
         aria-label={lang.job_history.actions_label}
         className={styles.button}

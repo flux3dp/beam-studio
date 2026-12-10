@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { CloseOutlined, LoadingOutlined, PlusOutlined } from '@ant-design/icons';
 import type { DropResult } from '@hello-pangea/dnd';
@@ -16,6 +16,7 @@ import useI18n from '@core/helpers/useI18n';
 import type Tab from '@core/interfaces/Tab';
 
 import TopBarController from '../contexts/TopBarController';
+import { activeTabMinimum, graphemes } from '../StandardToolbar/allocateToolbar';
 
 import styles from './Tabs.module.scss';
 
@@ -51,6 +52,64 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
       TopBarController.offTitleChange(handler);
     };
   }, [currentId]);
+
+  const strip = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const viewport = strip.current;
+    const active = viewport?.querySelector<HTMLElement>('[aria-current="page"]');
+
+    if (!viewport || !active) return;
+
+    const reveal = () => {
+      const bounds = viewport.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+
+      if (tab.left < bounds.left) viewport.scrollLeft += tab.left - bounds.left;
+      else if (tab.right > bounds.right) viewport.scrollLeft += tab.right - bounds.right;
+    };
+    let mounted = true;
+    const measure = () => {
+      if (!mounted) return;
+
+      const name = active.querySelector<HTMLElement>(`.${styles.name}`);
+
+      if (name) {
+        const letters = graphemes(name.textContent ?? '');
+        const probe = document.createElement('span');
+
+        probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content;white-space:nowrap';
+        probe.textContent = letters.slice(0, 4).join('') + (letters.length > 4 ? '…' : '');
+        active.append(probe);
+
+        const icon = active.querySelector(`.${styles.icon}`);
+        const star = active.querySelector(`.${styles.asterisk}`);
+        const minimum = activeTabMinimum(
+          probe.getBoundingClientRect().width,
+          icon?.getBoundingClientRect().width ?? 0,
+          star?.getBoundingClientRect().width ?? 0,
+        );
+
+        probe.remove();
+        active.style.minWidth = minimum + 'px';
+        active.dataset.activeTabMin = String(minimum);
+      }
+
+      reveal();
+    };
+
+    measure();
+
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+
+    observer?.observe(viewport);
+    void document.fonts?.ready.then(measure);
+
+    return () => {
+      mounted = false;
+      observer?.disconnect();
+    };
+  }, [currentId, currentTabInfo, tabs]);
 
   const handleDragEnd = ({ destination, source }: DropResult) => {
     if (!destination) return;
@@ -129,7 +188,10 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
             <div
               className={styles.tabs}
               {...droppableProvided.droppableProps}
-              ref={(node) => droppableProvided.innerRef(node)}
+              ref={(node) => {
+                droppableProvided.innerRef(node);
+                strip.current = node;
+              }}
             >
               {tabs.map((tab, idx) => {
                 const { hasUnsavedChanges, id, isWelcomeTab } = tab;
@@ -142,6 +204,7 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
                       aria-current={isCurrent ? 'page' : undefined}
                       aria-label={t.welcome_page}
                       className={classNames(styles.tab, styles.small, { [styles.focused]: currentId === id })}
+                      data-home-tab=""
                       key={id}
                       onClick={() => tabController.focusTab(id)}
                       type="button"
@@ -180,10 +243,8 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
                         title={title}
                       >
                         {renderIcon(tab)}
-                        <span className={styles.name}>
-                          {title}
-                          {hasUnsavedChanges && <span className={styles.asterisk}>*</span>}
-                        </span>
+                        <span className={styles.name}>{title}</span>
+                        {hasUnsavedChanges && <span className={styles.asterisk}>*</span>}
                         <button
                           aria-label={t.close_tab}
                           className={styles.close}
@@ -211,6 +272,7 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
         <button
           aria-label={t.new_tab}
           className={styles.add}
+          data-add-tab=""
           onClick={tabController.addNewTab}
           title={t.new_tab}
           type="button"

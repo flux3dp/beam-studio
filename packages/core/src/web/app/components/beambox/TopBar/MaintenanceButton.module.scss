@@ -1,8 +1,9 @@
+@use '@core/styles/variables' as variables;
 @use './_mixins.scss' as mixins;
 
 .button {
   @include mixins.button-reset();
-  @include mixins.button-container();
+  @include mixins.button();
 
   & {
     display: flex;
@@ -13,6 +14,8 @@
 
   .badge {
     display: inline-flex;
+    color: inherit;
+    font-size: inherit;
   }
 
   // Anchor the dot to the wrench inside its padded viewBox.
@@ -22,19 +25,13 @@
     width: 8px;
     min-width: 8px;
     height: 8px;
-    // Matches `.top-bar`'s background-color, a literal there too.
-    box-shadow: 0 0 0 1px #333333;
+    box-shadow: 0 0 0 1px variables.$editor-chrome-bg;
   }
 
-  // Apply the toolbar hover opacity to the SVG so the overdue dot stays bright.
   .icon {
-    @include mixins.button-opacity();
-
-    & {
-      width: 30px;
-      height: 30px;
-      color: #ffffff;
-    }
+    width: 30px;
+    height: 30px;
+    color: currentColor;
   }
 }
 

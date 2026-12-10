@@ -477,13 +477,13 @@ describe('should render correctly', () => {
     test('lists the six generators after Print and Cut, each sending its own action', () => {
       useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
 
-      const { getByText } = openTools();
+      const { getByRole, getByText } = openTools();
       const generatorsSubmenu = getByText('Generators').closest('li');
 
       expect(getByText('Print and Cut').closest('li').nextElementSibling).toBe(generatorsSubmenu);
       fireEvent.click(getByText('Generators'));
 
-      const labels = Array.from(generatorsSubmenu.querySelectorAll(':scope ul [role="menuitem"]')).map(
+      const labels = Array.from(getByRole('menu', { name: 'Generators' }).querySelectorAll('[role="menuitem"]')).map(
         (item) => item.textContent,
       );
 

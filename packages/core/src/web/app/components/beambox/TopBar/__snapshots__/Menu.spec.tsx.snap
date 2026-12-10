@@ -16,16 +16,24 @@ exports[`should render correctly already signed in 1`] = `
     title="Main menu"
     type="button"
   >
-    <img
-      alt=""
+    <svgr-url
+      aria-hidden=""
       class="icon"
-      src="img/logo-line.svg"
     />
-    <img
-      alt=""
+    <svg
+      aria-hidden="true"
       class="icon-arrow"
-      src="img/icon-arrow-d.svg"
-    />
+      viewBox="0 0 8 8"
+    >
+      <path
+        d="m.75 2.5 3.25 3 3.25-3"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      />
+    </svg>
   </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
@@ -33,9 +41,9 @@ exports[`should render correctly already signed in 1`] = `
   >
     <ul
       aria-label="Menu"
-      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom"
+      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom panel keyboard"
       role="menu"
-      style="margin: 0px; position: absolute; left: 0px; top: 0px;"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
       tabindex="-1"
     >
       <li
@@ -148,61 +156,6 @@ exports[`should render correctly already signed in 1`] = `
         >
           Account
         </div>
-        <ul
-          aria-label="Account"
-          class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-right"
-          role="menu"
-          style="margin: 0px; position: absolute; left: 0px; top: 0px;"
-          tabindex="-1"
-        >
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Sign Out (tester@flux3dp.com)
-          </li>
-          <li
-            aria-describedby="_r_l_"
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Design Market
-            </span>
-            <span
-              aria-hidden="true"
-              aria-label="export"
-              class="anticon anticon-export external"
-              role="img"
-            >
-              <svg
-                aria-hidden="true"
-                data-icon="export"
-                fill="currentColor"
-                fill-rule="evenodd"
-                focusable="false"
-                height="1em"
-                viewBox="64 64 896 896"
-                width="1em"
-              >
-                <path
-                  d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
-                />
-              </svg>
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Manage My Account
-          </li>
-        </ul>
       </li>
       <li
         class="szh-menu__submenu"
@@ -235,6 +188,61 @@ exports[`should render correctly already signed in 1`] = `
         </div>
       </li>
     </ul>
+    <ul
+      aria-label="Account"
+      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-right panel keyboard"
+      role="menu"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
+      tabindex="-1"
+    >
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Sign Out (tester@flux3dp.com)
+      </li>
+      <li
+        aria-describedby="_r_l_"
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Design Market
+        </span>
+        <span
+          aria-hidden="true"
+          aria-label="export"
+          class="anticon anticon-export external"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="export"
+            fill="currentColor"
+            fill-rule="evenodd"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
+            />
+          </svg>
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Manage My Account
+      </li>
+    </ul>
   </div>
 </div>
 `;
@@ -255,16 +263,24 @@ exports[`should render correctly open the browser and reach the correct page 1`]
     title="Main menu"
     type="button"
   >
-    <img
-      alt=""
+    <svgr-url
+      aria-hidden=""
       class="icon"
-      src="img/logo-line.svg"
     />
-    <img
-      alt=""
+    <svg
+      aria-hidden="true"
       class="icon-arrow"
-      src="img/icon-arrow-d.svg"
-    />
+      viewBox="0 0 8 8"
+    >
+      <path
+        d="m.75 2.5 3.25 3 3.25-3"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      />
+    </svg>
   </button>
 </div>
 `;
@@ -285,16 +301,24 @@ exports[`should render correctly open the browser and reach the correct page 2`]
     title="Main menu"
     type="button"
   >
-    <img
-      alt=""
+    <svgr-url
+      aria-hidden=""
       class="icon"
-      src="img/logo-line.svg"
     />
-    <img
-      alt=""
+    <svg
+      aria-hidden="true"
       class="icon-arrow"
-      src="img/icon-arrow-d.svg"
-    />
+      viewBox="0 0 8 8"
+    >
+      <path
+        d="m.75 2.5 3.25 3 3.25-3"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      />
+    </svg>
   </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
@@ -302,9 +326,9 @@ exports[`should render correctly open the browser and reach the correct page 2`]
   >
     <ul
       aria-label="Menu"
-      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom"
+      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom panel keyboard"
       role="menu"
-      style="margin: 0px; position: absolute; left: 0px; top: 0px;"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
       tabindex="-1"
     >
       <li
@@ -469,16 +493,24 @@ exports[`should render correctly open the browser and reach the correct page 3`]
     title="Main menu"
     type="button"
   >
-    <img
-      alt=""
+    <svgr-url
+      aria-hidden=""
       class="icon"
-      src="img/logo-line.svg"
     />
-    <img
-      alt=""
+    <svg
+      aria-hidden="true"
       class="icon-arrow"
-      src="img/icon-arrow-d.svg"
-    />
+      viewBox="0 0 8 8"
+    >
+      <path
+        d="m.75 2.5 3.25 3 3.25-3"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      />
+    </svg>
   </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
@@ -486,9 +518,9 @@ exports[`should render correctly open the browser and reach the correct page 3`]
   >
     <ul
       aria-label="Menu"
-      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom"
+      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom panel keyboard"
       role="menu"
-      style="margin: 0px; position: absolute; left: 0px; top: 0px;"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
       tabindex="-1"
     >
       <li
@@ -631,231 +663,231 @@ exports[`should render correctly open the browser and reach the correct page 3`]
         >
           Help
         </div>
-        <ul
-          aria-label="Help"
-          class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-right"
-          role="menu"
-          style="margin: 0px; position: absolute; left: 0px; top: 0px;"
+      </li>
+    </ul>
+    <ul
+      aria-label="Help"
+      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-right panel keyboard"
+      role="menu"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
+      tabindex="-1"
+    >
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        About Beam Studio
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        aria-disabled="true"
+        class="szh-menu__item szh-menu__item--disabled"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Getting Started Tutorial
+      </li>
+      <li
+        aria-disabled="true"
+        class="szh-menu__item szh-menu__item--disabled"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Interface Tour
+      </li>
+      <li
+        aria-disabled="true"
+        class="szh-menu__item szh-menu__item--disabled"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Machine checklist
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        FLUX 101
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Keyboard shortcuts
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Ask Beamy (AI assistant)
+      </li>
+      <li
+        aria-describedby="_r_1_"
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Help Center
+        </span>
+        <span
+          aria-hidden="true"
+          aria-label="export"
+          class="anticon anticon-export external"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="export"
+            fill="currentColor"
+            fill-rule="evenodd"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
+            />
+          </svg>
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Troubleshoot Connection
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Maintenance Checklist
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Bug Report
+      </li>
+      <li
+        aria-describedby="_r_1_"
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Contact Us
+        </span>
+        <span
+          aria-hidden="true"
+          aria-label="export"
+          class="anticon anticon-export external"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="export"
+            fill="currentColor"
+            fill-rule="evenodd"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
+            />
+          </svg>
+        </span>
+      </li>
+      <li
+        aria-describedby="_r_1_"
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Community Forum
+        </span>
+        <span
+          aria-hidden="true"
+          aria-label="export"
+          class="anticon anticon-export external"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="export"
+            fill="currentColor"
+            fill-rule="evenodd"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
+            />
+          </svg>
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Follow Us
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        What's New
+      </li>
+      <li
+        class="szh-menu__submenu"
+        role="none"
+        style="position: relative;"
+      >
+        <div
+          aria-expanded="false"
+          aria-haspopup="true"
+          class="szh-menu__item szh-menu__item--submenu"
+          role="menuitem"
           tabindex="-1"
         >
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            About Beam Studio
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            aria-disabled="true"
-            class="szh-menu__item szh-menu__item--disabled"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Getting Started Tutorial
-          </li>
-          <li
-            aria-disabled="true"
-            class="szh-menu__item szh-menu__item--disabled"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Interface Tour
-          </li>
-          <li
-            aria-disabled="true"
-            class="szh-menu__item szh-menu__item--disabled"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Machine checklist
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            FLUX 101
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Keyboard shortcuts
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Ask Beamy (AI assistant)
-          </li>
-          <li
-            aria-describedby="_r_1_"
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Help Center
-            </span>
-            <span
-              aria-hidden="true"
-              aria-label="export"
-              class="anticon anticon-export external"
-              role="img"
-            >
-              <svg
-                aria-hidden="true"
-                data-icon="export"
-                fill="currentColor"
-                fill-rule="evenodd"
-                focusable="false"
-                height="1em"
-                viewBox="64 64 896 896"
-                width="1em"
-              >
-                <path
-                  d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
-                />
-              </svg>
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Troubleshoot Connection
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Maintenance Checklist
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Bug Report
-          </li>
-          <li
-            aria-describedby="_r_1_"
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Contact Us
-            </span>
-            <span
-              aria-hidden="true"
-              aria-label="export"
-              class="anticon anticon-export external"
-              role="img"
-            >
-              <svg
-                aria-hidden="true"
-                data-icon="export"
-                fill="currentColor"
-                fill-rule="evenodd"
-                focusable="false"
-                height="1em"
-                viewBox="64 64 896 896"
-                width="1em"
-              >
-                <path
-                  d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
-                />
-              </svg>
-            </span>
-          </li>
-          <li
-            aria-describedby="_r_1_"
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Community Forum
-            </span>
-            <span
-              aria-hidden="true"
-              aria-label="export"
-              class="anticon anticon-export external"
-              role="img"
-            >
-              <svg
-                aria-hidden="true"
-                data-icon="export"
-                fill="currentColor"
-                fill-rule="evenodd"
-                focusable="false"
-                height="1em"
-                viewBox="64 64 896 896"
-                width="1em"
-              >
-                <path
-                  d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
-                />
-              </svg>
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Follow Us
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            What's New
-          </li>
-          <li
-            class="szh-menu__submenu"
-            role="none"
-            style="position: relative;"
-          >
-            <div
-              aria-expanded="false"
-              aria-haspopup="true"
-              class="szh-menu__item szh-menu__item--submenu"
-              role="menuitem"
-              tabindex="-1"
-            >
-              Plugin
-            </div>
-          </li>
-        </ul>
+          Plugin
+        </div>
       </li>
     </ul>
   </div>
@@ -878,16 +910,24 @@ exports[`should render correctly test checkbox menu item 1`] = `
     title="Main menu"
     type="button"
   >
-    <img
-      alt=""
+    <svgr-url
+      aria-hidden=""
       class="icon"
-      src="img/logo-line.svg"
     />
-    <img
-      alt=""
+    <svg
+      aria-hidden="true"
       class="icon-arrow"
-      src="img/icon-arrow-d.svg"
-    />
+      viewBox="0 0 8 8"
+    >
+      <path
+        d="m.75 2.5 3.25 3 3.25-3"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      />
+    </svg>
   </button>
 </div>
 `;
@@ -908,16 +948,24 @@ exports[`should render correctly test checkbox menu item 2`] = `
     title="Main menu"
     type="button"
   >
-    <img
-      alt=""
+    <svgr-url
+      aria-hidden=""
       class="icon"
-      src="img/logo-line.svg"
     />
-    <img
-      alt=""
+    <svg
+      aria-hidden="true"
       class="icon-arrow"
-      src="img/icon-arrow-d.svg"
-    />
+      viewBox="0 0 8 8"
+    >
+      <path
+        d="m.75 2.5 3.25 3 3.25-3"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      />
+    </svg>
   </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
@@ -925,9 +973,9 @@ exports[`should render correctly test checkbox menu item 2`] = `
   >
     <ul
       aria-label="Menu"
-      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom"
+      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-bottom panel keyboard"
       role="menu"
-      style="margin: 0px; position: absolute; left: 0px; top: 0px;"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
       tabindex="-1"
     >
       <li
@@ -994,148 +1042,6 @@ exports[`should render correctly test checkbox menu item 2`] = `
         >
           View
         </div>
-        <ul
-          aria-label="View"
-          class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-right"
-          role="menu"
-          style="margin: 0px; position: absolute; left: 0px; top: 0px;"
-          tabindex="-1"
-        >
-          <li
-            class="szh-menu__submenu"
-            role="none"
-            style="position: relative;"
-          >
-            <div
-              aria-expanded="false"
-              aria-haspopup="true"
-              class="szh-menu__item szh-menu__item--submenu"
-              role="menuitem"
-              tabindex="-1"
-            >
-              Toolbars
-            </div>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Zoom In
-            </span>
-            <span
-              class="hotkey"
-            >
-              ⌘+
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Zoom Out
-            </span>
-            <span
-              class="hotkey"
-            >
-              ⌘-
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Fit to Window
-            </span>
-            <span
-              class="hotkey"
-            >
-              ⌘0
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Zoom to Selection
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Auto-fit on Resize
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Show Grids
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Show Rulers
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Use Layer Color
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Auto Align
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Snap to Object Center
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Anti-Aliasing
-          </li>
-        </ul>
       </li>
       <li
         class="szh-menu__submenu"
@@ -1213,6 +1119,148 @@ exports[`should render correctly test checkbox menu item 2`] = `
         </div>
       </li>
     </ul>
+    <ul
+      aria-label="View"
+      class="szh-menu szh-menu--state-opening szh-menu--align-start szh-menu--dir-right panel keyboard"
+      role="menu"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
+      tabindex="-1"
+    >
+      <li
+        class="szh-menu__submenu"
+        role="none"
+        style="position: relative;"
+      >
+        <div
+          aria-expanded="false"
+          aria-haspopup="true"
+          class="szh-menu__item szh-menu__item--submenu"
+          role="menuitem"
+          tabindex="-1"
+        >
+          Toolbars
+        </div>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Zoom In
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘+
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Zoom Out
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘-
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Fit to Window
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘0
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Zoom to Selection
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Auto-fit on Resize
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Show Grids
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Show Rulers
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Use Layer Color
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Auto Align
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Snap to Object Center
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Anti-Aliasing
+      </li>
+    </ul>
   </div>
 </div>
 `;
@@ -1233,16 +1281,24 @@ exports[`should render correctly test checkbox menu item 3`] = `
     title="Main menu"
     type="button"
   >
-    <img
-      alt=""
+    <svgr-url
+      aria-hidden=""
       class="icon"
-      src="img/logo-line.svg"
     />
-    <img
-      alt=""
+    <svg
+      aria-hidden="true"
       class="icon-arrow"
-      src="img/icon-arrow-d.svg"
-    />
+      viewBox="0 0 8 8"
+    >
+      <path
+        d="m.75 2.5 3.25 3 3.25-3"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+      />
+    </svg>
   </button>
   <div
     class="szh-menu-container szh-menu-container--itemTransition"
@@ -1250,9 +1306,9 @@ exports[`should render correctly test checkbox menu item 3`] = `
   >
     <ul
       aria-label="Menu"
-      class="szh-menu szh-menu--state-closing szh-menu--align-start szh-menu--dir-bottom"
+      class="szh-menu szh-menu--state-closing szh-menu--align-start szh-menu--dir-bottom panel keyboard"
       role="menu"
-      style="margin: 0px; position: absolute; left: 0px; top: 0px;"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
       tabindex="-1"
     >
       <li
@@ -1319,148 +1375,6 @@ exports[`should render correctly test checkbox menu item 3`] = `
         >
           View
         </div>
-        <ul
-          aria-label="View"
-          class="szh-menu szh-menu--state-closing szh-menu--align-start szh-menu--dir-right"
-          role="menu"
-          style="margin: 0px; position: absolute; left: 0px; top: 0px;"
-          tabindex="-1"
-        >
-          <li
-            class="szh-menu__submenu"
-            role="none"
-            style="position: relative;"
-          >
-            <div
-              aria-expanded="false"
-              aria-haspopup="true"
-              class="szh-menu__item szh-menu__item--submenu"
-              role="menuitem"
-              tabindex="-1"
-            >
-              Toolbars
-            </div>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Zoom In
-            </span>
-            <span
-              class="hotkey"
-            >
-              ⌘+
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Zoom Out
-            </span>
-            <span
-              class="hotkey"
-            >
-              ⌘-
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            <span
-              class="action"
-            >
-              Fit to Window
-            </span>
-            <span
-              class="hotkey"
-            >
-              ⌘0
-            </span>
-          </li>
-          <li
-            class="szh-menu__item"
-            role="menuitem"
-            tabindex="-1"
-          >
-            Zoom to Selection
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Auto-fit on Resize
-          </li>
-          <li
-            class="szh-menu__divider"
-            role="separator"
-          />
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Show Grids
-          </li>
-          <li
-            aria-checked="true"
-            class="szh-menu__item szh-menu__item--type-checkbox szh-menu__item--checked"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Show Rulers
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Use Layer Color
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Auto Align
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Snap to Object Center
-          </li>
-          <li
-            aria-checked="false"
-            class="szh-menu__item szh-menu__item--type-checkbox"
-            role="menuitemcheckbox"
-            tabindex="-1"
-          >
-            Anti-Aliasing
-          </li>
-        </ul>
       </li>
       <li
         class="szh-menu__submenu"
@@ -1536,6 +1450,148 @@ exports[`should render correctly test checkbox menu item 3`] = `
         >
           Help
         </div>
+      </li>
+    </ul>
+    <ul
+      aria-label="View"
+      class="szh-menu szh-menu--state-closing szh-menu--align-start szh-menu--dir-right panel keyboard"
+      role="menu"
+      style="margin: 0px; position: absolute; left: 8px; top: 8px;"
+      tabindex="-1"
+    >
+      <li
+        class="szh-menu__submenu"
+        role="none"
+        style="position: relative;"
+      >
+        <div
+          aria-expanded="false"
+          aria-haspopup="true"
+          class="szh-menu__item szh-menu__item--submenu"
+          role="menuitem"
+          tabindex="-1"
+        >
+          Toolbars
+        </div>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Zoom In
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘+
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Zoom Out
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘-
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        <span
+          class="action"
+        >
+          Fit to Window
+        </span>
+        <span
+          class="hotkey"
+        >
+          ⌘0
+        </span>
+      </li>
+      <li
+        class="szh-menu__item"
+        role="menuitem"
+        tabindex="-1"
+      >
+        Zoom to Selection
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Auto-fit on Resize
+      </li>
+      <li
+        class="szh-menu__divider"
+        role="separator"
+      />
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Show Grids
+      </li>
+      <li
+        aria-checked="true"
+        class="szh-menu__item szh-menu__item--type-checkbox szh-menu__item--checked"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Show Rulers
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Use Layer Color
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Auto Align
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Snap to Object Center
+      </li>
+      <li
+        aria-checked="false"
+        class="szh-menu__item szh-menu__item--type-checkbox"
+        role="menuitemcheckbox"
+        tabindex="-1"
+      >
+        Anti-Aliasing
       </li>
     </ul>
   </div>

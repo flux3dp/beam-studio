@@ -4,6 +4,7 @@ import { ExportOutlined } from '@ant-design/icons';
 import { MenuButton, MenuDivider, MenuItem, SubMenu, Menu as TopBarMenu } from '@szhsin/react-menu';
 import '@szhsin/react-menu/dist/index.css';
 import '@szhsin/react-menu/dist/transitions/slide.css';
+import classNames from 'classnames';
 
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 import { menuItems } from '@core/app/constants/menuItems';
@@ -12,9 +13,11 @@ import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import Brand from './menu-brand.svg';
 import styles from './Menu.module.scss';
 import type { MenuNode } from './useMenuData';
 import useMenuData from './useMenuData';
+import { useMenuKeyboard } from './useMenuKeyboard';
 
 interface Props {
   email?: string;
@@ -22,6 +25,8 @@ interface Props {
 
 export default function Menu({ email }: Props): React.JSX.Element {
   const eventEmitter = useMemo(() => eventEmitterFactory.createEventEmitter('top-bar-menu'), []);
+  const { events, keyboard } = useMenuKeyboard();
+  const panel = classNames(styles.panel, { [styles.keyboard]: keyboard });
   const menuData = useMenuData(email);
   const menuCms = useI18n().topbar.menu;
   const externalDescriptionId = useId();
@@ -86,7 +91,7 @@ export default function Menu({ email }: Props): React.JSX.Element {
 
     if (node.type === 'submenu') {
       return (
-        <SubMenu disabled={node.disabled} key={key} label={getLabel(node)}>
+        <SubMenu disabled={node.disabled} key={key} label={getLabel(node)} menuClassName={panel} overflow="auto" portal>
           {node.children?.map((child, i) => renderNode(child, i))}
         </SubMenu>
       );
@@ -124,12 +129,31 @@ export default function Menu({ email }: Props): React.JSX.Element {
         {menuCms.opens_in_new_tab_or_window}
       </span>
       <TopBarMenu
+        boundingBoxPadding="8"
+        containerProps={events}
+        gap={8}
         menuButton={
-          <MenuButton aria-label={menuCms.main_menu} className={styles['menu-btn-container']} title={menuCms.main_menu}>
-            <img alt="" className={styles.icon} src="img/logo-line.svg" />
-            <img alt="" className={styles['icon-arrow']} src="img/icon-arrow-d.svg" />
+          <MenuButton
+            {...events}
+            aria-label={menuCms.main_menu}
+            className={styles['menu-btn-container']}
+            title={menuCms.main_menu}
+          >
+            <Brand aria-hidden className={styles.icon} />
+            <svg aria-hidden className={styles['icon-arrow']} viewBox="0 0 8 8">
+              <path
+                d="m.75 2.5 3.25 3 3.25-3"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.5"
+              />
+            </svg>
           </MenuButton>
         }
+        menuClassName={panel}
+        overflow="auto"
         transition
       >
         {menuData.map((node, index) => renderNode(node, index))}

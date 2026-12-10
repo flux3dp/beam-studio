@@ -132,7 +132,7 @@ describe('DrawerMenu accessibility', () => {
     const trigger = screen.getByRole('button', { name: 'Main menu' });
 
     expect(trigger).toBe(screen.getByTestId('drawer-menu-trigger'));
-    expect(trigger.querySelector('img')).toHaveAttribute('alt', '');
+    expect(trigger.querySelector('.trigger-logo')).toHaveAttribute('aria-hidden', 'true');
   });
 
   test('rows are buttons, disabled ones are disabled, and the close button is named', () => {
