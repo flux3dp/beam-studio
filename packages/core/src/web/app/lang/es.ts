@@ -981,6 +981,8 @@ const lang: ILang = {
       },
     },
     svg_editor: {
+      drop_first_file_only: 'Only the first file will be used',
+      drop_one_file: 'Drop one file here',
       unable_to_fetch_clipboard_img: 'No se ha podido recuperar la imagen del portapapeles',
       unnsupported_file_type: 'El tipo de archivo no es compatible directamente. Por favor, convierta el archivo a SVG o mapa de bits.',
     },

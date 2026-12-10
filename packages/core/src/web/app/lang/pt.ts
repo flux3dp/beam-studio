@@ -981,6 +981,8 @@ const lang: ILang = {
       },
     },
     svg_editor: {
+      drop_first_file_only: 'Only the first file will be used',
+      drop_one_file: 'Drop one file here',
       unable_to_fetch_clipboard_img: 'Falha ao obter imagem da sua área de transferência',
       unnsupported_file_type: 'O tipo de arquivo não é diretamente suportado. Por favor, converta o arquivo em SVG ou bitmap',
     },

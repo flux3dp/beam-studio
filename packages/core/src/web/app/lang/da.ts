@@ -981,6 +981,8 @@ const lang: ILang = {
       },
     },
     svg_editor: {
+      drop_first_file_only: 'Only the first file will be used',
+      drop_one_file: 'Drop one file here',
       unable_to_fetch_clipboard_img: 'Kunne ikke hente billede fra dit udklipsholder',
       unnsupported_file_type: 'Filtypen understøttes ikke direkte. Konvertér filen til SVG eller bitmap',
     },

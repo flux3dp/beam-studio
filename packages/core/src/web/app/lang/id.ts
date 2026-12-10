@@ -981,6 +981,8 @@ const lang: ILang = {
       },
     },
     svg_editor: {
+      drop_first_file_only: 'Only the first file will be used',
+      drop_one_file: 'Drop one file here',
       unable_to_fetch_clipboard_img: 'Gagal mengambil gambar dari clipboard Anda',
       unnsupported_file_type: 'Jenis file tidak didukung secara langsung. Silakan konversi file menjadi SVG atau bitmap',
     },

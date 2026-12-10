@@ -30,6 +30,7 @@ import Banner from './Banner';
 import CanvasControl from './CanvasControl';
 import DpiInfo from './DpiInfo';
 import ElementTitle from './ElementTitle';
+import FileDropOverlay from './FileDropOverlay';
 import PreviewFloatingBar from './PreviewFloatingBar';
 import Ruler from './Ruler';
 import styles from './SvgEditor.module.scss';
@@ -77,6 +78,7 @@ const SvgEditor = (): ReactNode => {
             })}
           />
           {innerEngraving && <InnerEngravingCanvas />}
+          <FileDropOverlay />
         </div>
         <div className={styles['invisible-tools']}>
           <div id="tool_import" style={{ display: 'none' }} />

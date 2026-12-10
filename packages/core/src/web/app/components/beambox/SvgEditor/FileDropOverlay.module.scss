@@ -1,0 +1,25 @@
+@use '@core/styles/variables' as variables;
+
+// Always present (it is the live region), drawn only while files are dragged over the work area
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+
+  // Same outline and tint as the AI Generate image drop zone
+  &.active {
+    background: rgba(variables.$primary-blue, 0.05);
+    border: 2px dashed variables.$primary-blue;
+  }
+}
+
+.label {
+  max-width: 80%;
+  padding: 8px 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

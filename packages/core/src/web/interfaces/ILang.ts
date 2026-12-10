@@ -983,6 +983,8 @@ export interface ILang {
       };
     };
     svg_editor: {
+      drop_first_file_only: string;
+      drop_one_file: string;
       unable_to_fetch_clipboard_img: string;
       unnsupported_file_type: string;
     };
