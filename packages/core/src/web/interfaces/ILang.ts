@@ -1010,8 +1010,14 @@ export interface ILang {
         sharp: string;
         shrink: string;
       };
+      array_confirm_copies: string;
+      array_copy_limit: string;
+      array_count_invalid: string;
       array_dimension: string;
       array_interval: string;
+      array_outside_workarea: string;
+      array_preview_limit: string;
+      array_total_size: string;
       cancel: string;
       columns: string;
       confirm: string;

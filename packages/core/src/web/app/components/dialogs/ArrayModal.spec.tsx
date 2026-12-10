@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 import { setStorage } from '@core/app/stores/storageStore';
 
@@ -43,13 +43,39 @@ jest.mock('@core/helpers/hooks/usePreviewModal', () => (options: any) => {
 
 jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => jest.fn());
 
-jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, title }: any) => (
-  <div>
-    <h1>{title}</h1>
-    {children}
-    {footer}
-  </div>
-));
+const mockDraggableModalProps = jest.fn();
+
+jest.mock('@core/app/widgets/DraggableModal', () => (props: any) => {
+  mockDraggableModalProps(props);
+
+  return (
+    <div>
+      <h1>{props.title}</h1>
+      {props.children}
+      {props.footer}
+    </div>
+  );
+});
+
+const mockPopUp = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: (...args: any[]) => mockPopUp(...args),
+}));
+
+const mockOpenSteppingProgress = jest.fn();
+const mockUpdateProgress = jest.fn();
+const mockPopById = jest.fn();
+
+jest.mock('@core/app/actions/progress-caller', () => ({
+  openSteppingProgress: (...args: any[]) => mockOpenSteppingProgress(...args),
+  popById: (...args: any[]) => mockPopById(...args),
+  update: (...args: any[]) => mockUpdateProgress(...args),
+}));
+
+jest.mock('@core/app/svgedit/workarea', () => ({
+  boundary: { maxX: 3000, maxY: 2100, minX: 0, minY: 0 },
+}));
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => false }));
 
@@ -77,6 +103,14 @@ import ArrayModal, { resetArraySessionConfig } from './ArrayModal';
 
 const getValue = (container: HTMLElement, key: string) =>
   (container.querySelector(`[data-testid="${key}"]`) as HTMLInputElement).value;
+
+const setValue = (container: HTMLElement, key: string, value: string) =>
+  fireEvent.change(container.querySelector(`[data-testid="${key}"]`), { target: { value } });
+
+const getConfirmButton = (getByText: (text: string) => HTMLElement) =>
+  getByText('Confirm').closest('button') as HTMLButtonElement;
+
+const getLatestGeneratePreview = () => mockPreviewOptions.mock.calls.at(-1)[0].generatePreview;
 
 describe('ArrayModal', () => {
   beforeEach(() => {
@@ -183,7 +217,162 @@ describe('ArrayModal', () => {
     expect(mockGenerateSelectedElementArray).toHaveBeenCalledWith(
       { dx: 1040, dy: 600 },
       { column: 3, row: 3 },
-      { addToHistory: false },
+      { addToHistory: false, onProgress: undefined },
+    );
+  });
+
+  describe('total size and limits', () => {
+    beforeEach(() => {
+      // a 66 x 20 mm selection at (10 mm, 10 mm)
+      mockGetBBoxFromElements.mockReturnValue({ height: 200, width: 660, x: 100, y: 100 });
+    });
+
+    test('shows the total size of the default array', () => {
+      const { getByTestId, queryByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getByTestId('array-status')).toHaveTextContent('Total size 202.00 × 64.00 mm');
+      expect(getByTestId('array-status')).toHaveAttribute('aria-live', 'polite');
+      expect(queryByText('Part of the array is outside the work area.')).not.toBeInTheDocument();
+    });
+
+    test('updates the total size with the counts and spacing', () => {
+      const { container, getByTestId } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '2');
+      setValue(container, 'dx', '100');
+
+      expect(getByTestId('array-status')).toHaveTextContent('Total size 166.00 × 64.00 mm');
+    });
+
+    test('warns when the array leaves the work area but keeps Confirm enabled', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '5');
+      setValue(container, 'dx', '80');
+
+      expect(getByText('Part of the array is outside the work area.')).toBeInTheDocument();
+      expect(getByText(/^Total size/)).toHaveClass('error');
+      expect(getConfirmButton(getByText)).not.toBeDisabled();
+    });
+
+    test('pauses the preview for an invalid count and disables Confirm', async () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'row', '');
+
+      expect(getByText('Enter a whole number of 1 or more.')).toBeInTheDocument();
+      expect(container.querySelector('#array-row-error')).toBeInTheDocument();
+      expect(getConfirmButton(getByText)).toBeDisabled();
+      expect(await getLatestGeneratePreview()()).toBeNull();
+      expect(mockGenerateSelectedElementArray).not.toHaveBeenCalled();
+    });
+
+    test('pauses the preview and asks before creating more than 500 new objects', async () => {
+      const cmd = { isEmpty: () => false };
+
+      mockCommitPreview.mockImplementation(() => getLatestGeneratePreview()());
+      mockGenerateSelectedElementArray.mockResolvedValue(cmd);
+
+      const onClose = jest.fn();
+      const { container, getByText } = render(<ArrayModal onClose={onClose} />);
+
+      setValue(container, 'column', '502');
+      setValue(container, 'row', '1');
+
+      expect(getByText('Preview is paused for large arrays.')).toBeInTheDocument();
+      expect(await getLatestGeneratePreview()()).toBeNull();
+      expect(mockGenerateSelectedElementArray).not.toHaveBeenCalled();
+
+      await act(async () => {
+        fireEvent.click(getByText('Confirm'));
+      });
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({ buttonType: 'CONFIRM_CANCEL', message: 'Create 501 copies? This may take a while.' }),
+      );
+      expect(mockCommitPreview).not.toHaveBeenCalled();
+
+      await act(async () => {
+        mockPopUp.mock.calls[0][0].onConfirm();
+      });
+      expect(mockOpenSteppingProgress).toHaveBeenCalledWith(expect.objectContaining({ id: 'array-progress' }));
+      expect(mockGenerateSelectedElementArray).toHaveBeenCalledWith(
+        { dx: 680, dy: 220 },
+        { column: 502, row: 1 },
+        { addToHistory: false, onProgress: expect.any(Function) },
+      );
+
+      mockGenerateSelectedElementArray.mock.calls[0][2].onProgress(250, 501);
+      expect(mockUpdateProgress).toHaveBeenCalledWith('array-progress', { percentage: 50 });
+      expect(mockAddCommandToHistory).toHaveBeenCalledWith(cmd);
+      expect(mockPopById).toHaveBeenCalledWith('array-progress');
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    test('creates nothing when the large-array question is cancelled', async () => {
+      const onClose = jest.fn();
+      const { container, getByText } = render(<ArrayModal onClose={onClose} />);
+
+      setValue(container, 'column', '502');
+      setValue(container, 'row', '1');
+
+      await act(async () => {
+        fireEvent.click(getByText('Confirm'));
+      });
+      await act(async () => {
+        mockPopUp.mock.calls[0][0].onCancel();
+      });
+
+      expect(mockCommitPreview).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(getConfirmButton(getByText)).not.toBeDisabled();
+    });
+
+    test('counts every selected object', () => {
+      mockGetSelectedElements.mockReturnValue([1, 2, 3].map(() => document.createElement('div')));
+
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      // 3 objects x (13 x 13 - 1) = 504 new objects
+      setValue(container, 'column', '13');
+      setValue(container, 'row', '13');
+
+      expect(getByText('Preview is paused for large arrays.')).toBeInTheDocument();
+    });
+
+    test('disables Confirm above 10,000 new objects and restores it below', () => {
+      const { container, getByText, queryByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '300');
+      setValue(container, 'row', '300');
+
+      expect(getByText('Reduce the array to 10,000 new objects or fewer.')).toBeInTheDocument();
+      expect(getConfirmButton(getByText)).toBeDisabled();
+
+      setValue(container, 'column', '3');
+      setValue(container, 'row', '3');
+
+      expect(queryByText('Reduce the array to 10,000 new objects or fewer.')).not.toBeInTheDocument();
+      expect(getConfirmButton(getByText)).not.toBeDisabled();
+    });
+
+    test('checks remembered values on reopen', () => {
+      const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '300');
+      setValue(container, 'row', '300');
+      unmount();
+
+      const { getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getConfirmButton(getByText)).toBeDisabled();
+    });
+  });
+
+  test('keeps the canvas visible behind a click-blocking backdrop', () => {
+    render(<ArrayModal onClose={jest.fn()} />);
+
+    expect(mockDraggableModalProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mask: true, maskClosable: false, styles: { mask: { background: 'transparent' } } }),
     );
   });
 });
