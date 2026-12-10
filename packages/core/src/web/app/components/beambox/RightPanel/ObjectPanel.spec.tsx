@@ -18,6 +18,14 @@ jest.mock(
 );
 
 jest.mock(
+  './ObjectLayerRow',
+  () =>
+    function DummyObjectLayerRow() {
+      return <div>This is dummy ObjectLayerRow</div>;
+    },
+);
+
+jest.mock(
   './ActionsPanelStl',
   () =>
     function DummyActionsPanelStl() {

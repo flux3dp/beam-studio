@@ -788,6 +788,9 @@ exports[`should render correctly one element is g element 1`] = `
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >
@@ -1010,6 +1013,9 @@ exports[`should render correctly one element not g element 1`] = `
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >
@@ -1232,6 +1238,9 @@ exports[`should render correctly two elements contains other types of elements 1
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >
@@ -1454,6 +1463,9 @@ exports[`should render correctly two elements contains rect, polygon or ellipse 
     class="container"
     id="object-panel"
   >
+    <div>
+      This is dummy ObjectLayerRow
+    </div>
     <div
       class="tools"
     >

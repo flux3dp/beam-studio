@@ -26,6 +26,7 @@ import ConfigPanel from './ConfigPanel/ConfigPanel';
 import DimensionPanel from './DimensionPanel/DimensionPanel';
 import DimensionPanelStl from './DimensionPanel/DimensionPanelStl';
 import DimensionPanelStlMulti from './DimensionPanel/DimensionPanelStlMulti';
+import ObjectLayerRow from './ObjectLayerRow';
 import styles from './ObjectPanel.module.scss';
 import ObjectPanelItem from './ObjectPanelItem';
 import OptionsPanel from './OptionsPanel';
@@ -361,6 +362,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
     </>
   ) : (
     <>
+      <ObjectLayerRow />
       {!isStl && renderToolBtns()}
       {renderDimensionPanel()}
       {renderOptionPanel()}
