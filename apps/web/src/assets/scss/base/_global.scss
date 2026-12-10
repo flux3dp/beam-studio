@@ -87,6 +87,17 @@ body .ant-message {
 }
 @include core.segmented-state;
 
+// The pale blue wash under a hovered secondary button (helpers/appearance/antdTheme.ts) is for neutral
+// buttons: a red outline button gets a red one.
+.ant-btn.ant-btn-dangerous.ant-btn-variant-outlined:not(:disabled, .ant-btn-disabled) {
+  &:hover {
+    background: #fff2f0;
+  }
+  &:active {
+    background: #ffe4e1;
+  }
+}
+
 .ant-btn.ant-btn-background-ghost[data-brand-theme='white']:enabled:active {
   color: #cecece;
   border-color: currentColor;
