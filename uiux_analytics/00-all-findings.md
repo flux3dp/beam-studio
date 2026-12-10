@@ -1,6 +1,6 @@
 # 所有問題一覽
 
-由各分項報告的「優先順序總表」彙整而成，共 405 條。最後一節「90 追加需求」另有 10 條，是產品負責人直接提出的需求，不在稽核報告裡。嚴重度、信心、成本的定義見 [00-executive-summary.md](00-executive-summary.md)。
+由各分項報告的「優先順序總表」彙整而成，共 405 條。「90 追加需求」另有 10 條、「91 追加需求」另有 4 條，是產品負責人直接提出的需求，不在稽核報告裡。最後的「92–99 設計精修」是 2026-12-11 的逐像素設計檢視，各區的項目數見該節。嚴重度、信心、成本的定義見 [00-executive-summary.md](00-executive-summary.md)。
 
 `Commit` 欄是修正該問題的 commit，開頭標「部分：」表示只處理了一部分。`Changelog` 欄是對應的更新說明：分類用 Added／Changed／Fixed，繁體中文與英文各一句，寫法比照 `apps/app/src/implementations/changelog.ts`；標「部分：」的項目只描述已經完成的部分。
 
@@ -52,7 +52,7 @@
 | 06-3 | 返回／跳過／重新整理／上一頁行為不一致（含兩個死路） | P1 | 80 | M | [06](06-first-run-flow-overall.md) | ad9581eb0, 85696b941, 03b310127 | **Fixed**<br>修正 機器設定各頁「返回」行為不一致且可能走進死路的問題。<br>Fixed Back behaving differently on each machine setup page, including dead ends; setup pages now share Back and Set Up Later. | |
 | 06-6 | 桌面版可自動探索卻要手抄 IP | P1 | 80 | M–L | [06](06-first-run-flow-overall.md) | 9d510fd75, 6e2229204, 99d1a3822, 20acb7720 | **Added**<br>新增 輸入 IP 頁列出已在網路上找到的機器，點選即可開始測試。<br>Added a list of machines already found on your network to the IP page; picking one fills in its address and tests it.<br>**Added**<br>新增 桌面版首次設定時列出網路上找到的機器，點選即可直接測試連線。<br>Added a list of machines found on your network to the desktop app's first-run machine picker, so you can test one without typing its IP. | |
 | 10-3 | 網頁版預設是不能點的雲端登入空狀態 | P1 | 80 | S | [10](10-welcome-page.md) | 371db6cf1, ac9474baf | **Fixed**<br>修正 未登入時「我的雲端」只叫人登入卻無法點擊的問題，現在說明好處並提供登入按鈕。<br>Fixed the signed-out My Cloud card asking you to sign in with no way to do so; it now explains why and has a Sign In or Sign Up button. | |
-| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L | [10](10-welcome-page.md) |  |  | 需先撰寫 PRD：網頁版最近檔案與草稿復原是新功能，需先決定儲存容量、清理方式與共用電腦的隱私。 PRD 草稿：`docs/prd/web-recent-files-and-draft-recovery.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L | [10](10-welcome-page.md) | e400b1fb0, f7bda6d11, 4217336e4, 42a30b445, b8854c651 | **Added**<br>新增 網頁版可選擇在此瀏覽器保留專案：重新整理或當機後可復原草稿，「最近的檔案」可再次開啟開啟或儲存過的專案。<br>On the web you can choose to keep projects in this browser: recover a draft after a reload or crash, and reopen opened or saved projects from Recent Files.<br>**Changed**<br>變更 網頁版「重設 Beam Studio」也會移除此瀏覽器保留的草稿與副本。<br>Resetting Beam Studio on the web also removes the drafts and copies kept in this browser. | PRD：`docs/prd/web-recent-files-and-draft-recovery.md`（rollout 1–2 已實作，僅網頁版）。預設不儲存，使用者選擇後才保留；上限每個專案 50 MiB、合計 100 MiB、最多 10 筆。瀏覽器驗證時發現並修正兩個問題：從首頁開啟檔案後畫布是空的（首頁上線時就有的問題，不是這一輪造成的）；復原草稿後復原／重做會出錯，連按兩次 Enter 會載入兩次。未做：各瀏覽器與版本、離線、平板的實測（rollout 3）。 |
 | 25-1 | 換機型：無確認、無警告、不可復原 | P1 | 80 | M | [25](25-document-settings.md) | a69510aed | **Added**<br>新增 文件設定縮小工作範圍時，若有圖稿會超出範圍則先提示確認。<br>Added a confirmation in Document Settings when a smaller work area would leave artwork outside it, showing how many objects are affected. | |
 | 33-1 | 字級單位 px | P1 | 80 | M | [33](33-text-editing.md) | 5940166df, 9bed0a3f1 | **Changed**<br>變更 字級欄位改以 mm 或 inch 顯示，並說明實際字高會隨字型而異。<br>Changed the font size field to show millimetres or inches instead of pixels, with a hint that letter height depends on the font. | |
 | 40-4 | 元素全插在 (0,0) 並重疊 | P1 | 80 | M | [40](40-elements-library.md) | ad4257236 | **Fixed**<br>修正 從元素庫插入的物件總是疊在工作範圍左上角的問題。<br>Fixed elements inserted from the Elements library always landing stacked in the top-left corner of the work area. | |
@@ -141,7 +141,7 @@
 | 06-1 | 全程沒有進度指示 | P1 | 72 | S–M | ad9581eb0 | **Added**<br>新增 機器設定頁面頂端的進度步驟：選擇機器、連線、完成。<br>Added a progress indicator to the machine setup pages: Select Machine, Connect, Done. | |
 | 06-4 | 成功後落在歡迎頁＋連續彈窗；略過者沒有教學 | P1 | 72 | M | 部分：ad9581eb0 | **Changed**<br>變更 網頁版首次連上機器後直接進入畫布，不再先經過歡迎頁。<br>First-time web users who connect a machine now land on the canvas instead of the welcome page. | 待產品負責人決定：其餘的合併開機對話框涉及錯誤回報同意，且與 FLUX 101 PRD 規定的順序衝突。 |
 | 06-5 | 只用鍵盤走不完 | P2 | 70 | S–M | 0aee5d35b, f7aa9859f | **Fixed**<br>修正 無法只用鍵盤完成機器設定流程的問題。<br>Fixed machine setup not being completable with the keyboard alone. | |
-| 06-7 | 日後新增機器要離開編輯器並重新載入 | P2 | 62 | M–L |  |  | 需先撰寫 PRD：在編輯器內新增機器而不重新載入，需改寫約 10 個設定頁並保留文件，需先以 PRD 定義。 PRD 草稿：`docs/prd/in-editor-machine-setup.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 06-7 | 日後新增機器要離開編輯器並重新載入 | P2 | 62 | M–L | 563abfeb0, 43cb00d22, c71041f10, c440e3a46, 637a458cc, 1d1a8734c | **Changed**<br>變更 從編輯器的「機器 > 新增機器…」新增機器時，不會再離開目前的設計：在對話框中完成連線，按下「使用」後才切換機器。<br>Adding a machine from the editor no longer leaves your design: you connect it in a dialog, and the machine changes only when you choose Use.<br>**Fixed**<br>修正 網頁版在一個分頁切換機器時，其他已開啟的分頁也跟著換機器的問題。<br>On web, switching machine in one tab no longer moves other open tabs to that machine. | PRD：`docs/prd/in-editor-machine-setup.md`（rollout 1–2 已實作）。未做：Promark 仍交回整頁設定流程。對話框內不做相機檢查。未驗證：真機切換與授權提示、切換後的相機、兩個分頁各連不同機器。 |
 | 06-9 | 沒有漏斗事件 | P2 | 40 | M |  |  | |
 | 06-8 | 三套樣式、兩種稱謂 | P3 | 45 | S–M | 部分：173b8d1ea, ad9581eb0 | **Fixed**<br>修正 繁體中文介面稱呼使用者時「你」「您」混用的問題。<br>Fixed Traditional Chinese text mixing two forms of address for the user. | |
 
@@ -152,7 +152,7 @@
 | 10-1 | 「開始創作」落在歡迎頁、新手無引導 | P1 | 82 | S／M | ad9581eb0, 371db6cf1 | **Added**<br>新增 首頁頂端「開始」區塊；網頁版首次設定完成後直接進入編輯器。<br>Added a Start section at the top of the home page; on the web, finishing first-time setup now opens the editor directly. | |
 | 10-3 | 網頁版預設是不能點的雲端登入空狀態 | P1 | 80 | S | 371db6cf1, ac9474baf | **Fixed**<br>修正 未登入時「我的雲端」只叫人登入卻無法點擊的問題，現在說明好處並提供登入按鈕。<br>Fixed the signed-out My Cloud card asking you to sign in with no way to do so; it now explains why and has a Sign In or Sign Up button. | |
 | 10-2 | 首屏導購 21% vs 創作 0.47% | P1 | 72 | M | 部分：371db6cf1, 1a55001b8 | **Changed**<br>變更 首頁只保留「新增專案」為黃色主按鈕，「選購 FLUX 商品」改為外連文字連結。<br>The home page now keeps yellow for New Project only; Shop FLUX Products is a plain external link and Sign In uses an outlined button. | 待產品負責人決定：其餘部分是首頁促銷橫幅占多少空間，屬商店與促銷的比重。 |
-| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L |  |  | 需先撰寫 PRD：網頁版最近檔案與草稿復原是新功能，需先決定儲存容量、清理方式與共用電腦的隱私。 PRD 草稿：`docs/prd/web-recent-files-and-draft-recovery.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 10-4 | 網頁版沒有最近檔案／復原 | P1 | 80 | L | e400b1fb0, f7bda6d11, 4217336e4, 42a30b445, b8854c651 | **Added**<br>新增 網頁版可選擇在此瀏覽器保留專案：重新整理或當機後可復原草稿，「最近的檔案」可再次開啟開啟或儲存過的專案。<br>On the web you can choose to keep projects in this browser: recover a draft after a reload or crash, and reopen opened or saved projects from Recent Files.<br>**Changed**<br>變更 網頁版「重設 Beam Studio」也會移除此瀏覽器保留的草稿與副本。<br>Resetting Beam Studio on the web also removes the drafts and copies kept in this browser. | PRD：`docs/prd/web-recent-files-and-draft-recovery.md`（rollout 1–2 已實作，僅網頁版）。預設不儲存，使用者選擇後才保留；上限每個專案 50 MiB、合計 100 MiB、最多 10 筆。瀏覽器驗證時發現並修正兩個問題：從首頁開啟檔案後畫布是空的（首頁上線時就有的問題，不是這一輪造成的）；復原草稿後復原／重做會出錯，連按兩次 Enter 會載入兩次。未做：各瀏覽器與版本、離線、平板的實測（rollout 3）。 |
 | 10-M1 | 從範例開始 | — | 68 | S–M | 96a851ae1 | **Added**<br>新增 首頁「開啟範例」卡片，可直接開啟適用於目前機型的雷射設計。<br>Added an Open an Example card on the home page that opens a ready-made laser design for your machine. | |
 | 10-7 | AI 點數訊息模糊、登入後看不到點數 | P2 | 58 | S | 769455db8 | **Added**<br>新增 登入後在首頁個人資訊區顯示 AI 點數餘額。<br>Added the AI credit balance to the profile box on the home page when signed in. | |
 | 10-5 | 輪播不能暫停、無指示、無障礙缺失 | P2 | 58 | S | 371db6cf1, f07facff6 | **Fixed**<br>修正 首頁橫幅輪播切換過快、無法暫停且無法用鍵盤或螢幕閱讀器操作的問題。<br>Fixed home page banners rotating too fast, not pausing, and not working with a keyboard or screen reader. | |
@@ -303,7 +303,7 @@
 | 31-7 | 向量限速警告不清楚 | P2 | 75 | S | 0e37916a8 | **Changed**<br>變更 向量限速警告改寫為說明上限，並新增「開啟偏好設定」按鈕。<br>The vector cutting speed warning now explains the cap and offers an Open Preferences button that goes straight to the setting. | |
 | 31-8 | 混合值滑桿誤導 | P2 | 72 | S–M | 944602569 | **Fixed**<br>修正 選取多個數值不同的圖層時，滑桿把手仍停在其中一個數值而造成誤解的問題。<br>Fixed sliders showing one layer's value when the selected layers have different values; the rail is now empty and the heading shows the layer count. | |
 | 31-5 | 輸入被靜默修正 | P2 | 70 | S–M | 部分：0cf04257f, 22086bfba | **Fixed**<br>修正 參數面板的數值輸入框沒有無障礙名稱的問題。<br>Fixed number inputs in the parameter panel having no accessible name for screen readers.<br>**Fixed**<br>修正 圖層參數輸入超出範圍時被默默改成上下限、拖曳滑桿時數字不即時更新的問題。<br>Fixed layer parameter fields silently changing an out-of-range number to the limit, and the number not following the slider while dragging. | |
-| 31-4 | 預設下拉結構與命名 | P2 | 70 | M | 部分：4a0d22db9, 30c7d6cf2 | **Fixed**<br>修正 內建雕刻參數名稱誤用「刻印」、與其他地方用語不一致的問題。<br>Fixed the Chinese name of the built-in engraving presets not matching the term used elsewhere in the app.<br>**Changed**<br>變更 參數面板預設下拉選單的標題改為「預設」，並修正材質測試的「雕刻」用詞。<br>Changed the heading above the preset list to 'Preset' and named the list for screen readers. | |
+| 31-4 | 預設下拉結構與命名 | P2 | 70 | M | 4a0d22db9, 30c7d6cf2, 753cdf138 | **Fixed**<br>修正 內建雕刻參數名稱誤用「刻印」、與其他地方用語不一致的問題。<br>Fixed the Chinese name of the built-in engraving presets not matching the term used elsewhere in the app.<br>**Changed**<br>變更 參數面板預設下拉選單的標題改為「預設」，並修正材質測試的「雕刻」用詞。<br>Changed the heading above the preset list to 'Preset' and named the list for screen readers.<br>**Changed**<br>變更 預設清單可搜尋，並依材質分組，自訂預設列在「我的預設」。<br>The preset list can be searched and is grouped by material, with custom presets under My presets. | 搜尋與分組隨 81-1 的材質選擇器完成。 |
 | 31-10 | 管理參數對話框 | P2 | 75 | M | 8e26047da, 7726a392e, a3345fe98, f4049457c | **Fixed**<br>修正 管理參數中的顯示／隱藏圖示沒有提示文字且無法用鍵盤操作的問題。<br>Fixed the show/hide icon in Manage Parameters having no tooltip and not working from the keyboard.<br>**Added**<br>新增 管理參數可將內建預設複製為自訂預設，並在放棄未儲存的變更前先確認。<br>Added Duplicate as custom for built-in presets in Manage Parameters, a taller preset list, and a confirmation before unsaved preset changes are discarded. | |
 | 31-12 | 執行次數 0 | P2 | 60 | S | 80a399f9a | **Added**<br>新增 執行次數設為 0 時，提示該圖層不會加工。<br>Added a note when Pass Count is 0, explaining that the layer will be skipped. | |
 | 31-13 | 機型差異無說明 | P2 | 60 | M | ba2851672 | **Changed**<br>變更 二極體雷射預設未啟用二極體時改為停用並說明原因，模組切換與合併確認會寫出目標。<br>Changed the diode preset to stay disabled with a reason until Diode Laser is on, and module and merge confirmations now name the destination. | |
@@ -365,10 +365,10 @@
 | 40-6 | 登入框無脈絡、社群按鈕未翻譯 | P2 | 62 | S–M | 部分：85696b941, 6887383f3 | **Fixed**<br>修正 登入視窗的 Facebook、Google 登入按鈕與「或」未翻譯的問題。<br>Fixed the Facebook and Google sign-in buttons and the or divider in the sign-in dialog not being translated.<br>**Changed**<br>變更 從元素庫登入橫幅開啟登入視窗時，會顯示登入可取得的免費圖示。<br>Changed the sign-in dialog opened from the Elements library banner to repeat that signing in unlocks over 10,000 free icons. | |
 | 40-8 | 主分類藏在下拉 | P2 | 60 | S |  |  | 設計師判斷不需更動：下拉選單一次列出所有分類，改成標籤列在 400 px 抽屜裡，長譯名會被藏到橫向捲動。 |
 | 40-7 | 縮圖過小、無名稱、不可鍵盤操作 | P2 | 65 | S–M | e2185a2d9 | **Fixed**<br>修正 元素庫縮圖沒有名稱、無法用鍵盤選取與插入的問題。<br>Fixed Elements library thumbnails having no names and not being usable with the keyboard. | |
-| 40-M1 | 缺專案範本 | — | 60 | L |  |  | 需先撰寫 PRD：可直接切割的專案範本是新內容類型與新分頁，需其他團隊製作內容，超過兩天。 PRD 草稿：`docs/prd/project-templates.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 40-M1 | 缺專案範本 | — | 60 | L | daa6f6d3e, 9c4e83f0d, 4d04e2832, 84b52cefc | **Added**<br>新增 歡迎頁的「範本」分頁：依機型瀏覽可直接開啟的專案，並標示哪些是機型範例。<br>Welcome page: new Templates tab to browse ready-to-open projects by machine model, with machine examples clearly labeled.<br>**Added**<br>新增 元素面板的「範本」分頁，專案一律在新分頁開啟，不影響目前的設計。<br>Elements panel: new Templates tab; projects always open in a new tab and leave your current design untouched. | PRD：`docs/prd/project-templates.md`。目前只有各機型的範例檔；自製範本（書籤、禮物吊牌等）需要圖稿授權與逐機型、逐材質的實測，尚未提供。 |
 | 40-9 | 子分類命名 | P3 | 50 | S | 38e1bd8c5 | **Changed**<br>變更 元素庫部分子分類名稱，例如「花圈」、「陸上動物」、「對話框」，更清楚表達內容。<br>Changed several Elements sub-category names, such as Wreaths, Land Animals and Speech Bubbles, to say what they contain. | |
 | 40-M3 | 無法選切割／雕刻 | — | 50 | S–M |  |  | 設計師判斷不需更動：插入後關閉物件面板的「填充」即可得到切割外框，懸停按鈕在觸控與鍵盤下無法使用。 |
-| 40-M2 | 無收藏／我的素材 | — | 55 | M–L |  |  | 需先撰寫 PRD：收藏與我的素材是需要儲存機制的新子系統，同步到帳號可能還需要後端。 PRD 草稿：`docs/prd/favorites-and-my-assets.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 40-M2 | 無收藏／我的素材 | — | 55 | M–L | 9d64e4c60, 8611bc4ec, b5386914d, 2501ba0c0, 6826a5cb3, 1d5268367, fe6e84dac | **Added**<br>新增 「元素」的「我的素材」：可在「圖示」選擇收藏，也能把選取的向量圖稿存成素材，以原尺寸再次插入。<br>Elements has a new My Assets tab: keep icons as favorites, and save selected vector artwork to insert again at its original size.<br>**Added**<br>新增 登入後也能收藏線上圖示；收藏只保留在此裝置，並依帳號分開。<br>When signed in you can favorite online icons too; favorites stay on this device and are kept per account. | PRD：`docs/prd/favorites-and-my-assets.md`。只存在本機（localStorage，瀏覽器上限約 5 MB），只支援向量圖稿，單一素材上限 1 MiB。瀏覽器驗證時發現從左側工具列開啟「元素」會清除選取，導致「儲存選取物件」無法使用，已修正並重測（fe6e84dac）。未驗證：線上圖示收藏（需登入）、桌面版安裝檔、平板。 |
 | 40-10 | 最近使用造成位移、Esc 不一致 | P3 | 45 | S |  |  | |
 
 ### [41 產生器（盒子／條碼／拼圖／鑰匙圈／印章／材質測試）](41-generators.md)
@@ -387,7 +387,7 @@
 | 41-9 | 關閉行為不一致 | P3 | 50 | S | c8bb8d4d8 | **Fixed**<br>修正 點擊盒子、條碼與材質測試產生器外側會直接關閉並遺失設定的問題。<br>Fixed the box, QR and barcode, and material test generators closing and losing settings when clicking outside the dialog. | |
 | 41-11 | 盒子默默改值、命名 | P3 | 48 | S |  |  | |
 | 41-12 | 拼圖／鑰匙圈／印章細節 | P3 | 45 | S |  |  | |
-| 41-M1 | 缺新手題材產生器 | — | 50 | L |  |  | 需先撰寫 PRD：每個新手題材產生器都是大型工作，需各自的 PRD，優先順序需社群或 Design Market 數據。 PRD 草稿：`docs/prd/beginner-generators.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 41-M1 | 缺新手題材產生器 | — | 50 | L | d3aea44f2, 3bee2ea91, 3a8ac9df0 | **Added**<br>新增 杯墊產生器：選擇圓形或圓角正方形與尺寸，即可匯入含葉子圖案與文字的雕刻與切割設計。<br>Added the Coaster Generator: choose a round or rounded-square size and import a ready engrave-and-cut design with a leaf and optional text.<br>**Added**<br>新增 名牌產生器：將名稱自動縮放至指定尺寸的名牌，可加上兩個安裝孔。<br>Added the Nameplate Generator: fit a name to a plate of the size you choose, with optional mounting holes. | PRD：`docs/prd/beginner-generators.md`。未驗證：儲存成 .beam 再開啟、工作預覽中的切割順序、手機與平板版面、實體樣品、中日韓字型的名牌。 |
 | 41-M2 | 匯入後缺下一步引導 | — | 45 | M |  |  | |
 
 ### [42 AI 創作（AI Generate）與點數／訂閱提示](42-ai-generate.md)
@@ -484,7 +484,7 @@
 | 51-9 | 進度與錯誤呈現 | P2 | 60 | M | d28dbfcd5 | **Changed**<br>變更 機器回報未知錯誤時，改為說明錯誤並提示聯絡 FLUX 客服提供錯誤代碼。<br>Unknown machine errors now explain that the error is unknown and ask you to contact FLUX Support with the code. | |
 | 51-8 | 從檔案開始跳過檢查 | P2 | 55 | S–M | 7c7843959, 3517e67ff | **Fixed**<br>修正 從機器檔案開始工作時，可能啟動到非預覽中檔案的問題。<br>Fixed Start Job in the Dashboard sometimes starting a different file from the machine file being previewed. | |
 | 51-10 | 尺寸固定、無障礙 | P3 | 50 | S–M | 964202f12 | **Fixed**<br>修正 機器檔案列表與路徑列無法以鍵盤操作的問題。<br>Fixed the machine file grid and its folder path not being usable with the keyboard. | |
-| 51-13 | 沒有工作紀錄 | P3 | 50 | M–L |  |  | 需先撰寫 PRD：本機工作紀錄是新的儲存子系統，已規劃於 Work Manager PRD 草案，應依其實作。 PRD 草稿：`docs/prd/job-history-and-resend.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 51-13 | 沒有工作紀錄 | P3 | 50 | M–L | e9579585f, 221ecd731, 8957e88a5, d072edec5, 24fdad9c4, 2fc489399, e8f6c35ae | **Added**<br>新增 工作紀錄：可在「檔案 > 工作管理員…」、儀表板或「開始工作」旁的選單查看送出過的工作與結果，並重送上一個工作，不必重新開啟設計檔。<br>Added job history: see past jobs and their results from File > Work Manager…, the Dashboard or the menu next to Go, and resend the last job without reopening the design.<br>**Added**<br>新增 偏好設定的「保留的已結束工作數」（預設 30，設為 0 即關閉工作紀錄）。<br>Added "Finished jobs to keep" to Preferences (default 30; 0 turns job history off).<br>**Fixed**<br>修正 用鍵盤開啟「開始工作」旁的選單後，方向鍵無法在項目間移動的問題。<br>Fixed the arrow keys not moving through the menu next to Go after opening it from the keyboard. | PRD：`docs/prd/job-history-and-resend.md`（rollout 1a、1b 已實作）。紀錄存在這台電腦或這個瀏覽器（IndexedDB）。重送的工作會計入維護用量。未做：佇列（需韌體支援）。未驗證：真機上的實際送出與結果追蹤。 |
 
 ### [52 機器選單與維護](52-machine-menu-and-maintenance.md)
 
@@ -492,13 +492,13 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 52-3 | 手動刷主板與一般更新並列無警示 | P1 | 70 | S–M | 0f15fd540 | **Changed**<br>變更 手動更新電路板韌體前會顯示目標機器與警示，且只接受 .bin 檔案。<br>Changed manual board firmware updates to name the target machine, show a warning, and accept only .bin files. | |
 | 52-1 | 選單結構過深、常用與危險混雜 | P1 | 78 | M | c76321960, 6db7fe801 | **Changed**<br>變更 機器選單：常用項目在前，日誌與手動更新電路板移至「進階」，並標示目前選取的機器。<br>Changed the Machines menu: common items come first, logs and manual board updates moved to Advanced, and the selected machine is marked. | |
-| 52-2 | 新手必做事項無可追蹤清單；四連彈窗 | P1 | 72 | M | 部分：29f2e254e | **Fixed**<br>修正 首次使用時的相機校正提示中，選單路徑少了「校正」一層的問題。<br>Fixed the first-run camera calibration prompt giving a menu path that skipped the Calibration submenu. | 需先撰寫 PRD：其餘的每台機器新手清單是需保存狀態的新功能，減少首次彈窗則與 62-1 是同一決定。 PRD 草稿：`docs/prd/machine-newcomer-checklist.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 52-2 | 新手必做事項無可追蹤清單；四連彈窗 | P1 | 72 | M | 29f2e254e, 9a0ee7923, 0563adf5e, ff10763ab, 2b12bb3d2, 3550defe6, 11e7077de, dfaec8127 | **Fixed**<br>修正 首次使用時的相機校正提示中，選單路徑少了「校正」一層的問題。<br>Fixed the first-run camera calibration prompt giving a menu path that skipped the Calibration submenu.<br>**Added**<br>新增 「機器入門清單」：可從機器選單與「說明」開啟，依機器列出校正相機、對焦並試雕、查看維護檢查表，可標為已完成或略過，進度保存在這台裝置。<br>Added a Machine checklist for each machine, from the machine menu and Help: calibrate the camera, focus and make a test engraving, review the maintenance checklist. Mark steps done or skip them; progress stays on this device.<br>**Changed**<br>變更 第一次進入編輯器時只保留錯誤回報詢問，不再自動跳出教學、相機校正、手勢與 FLUX 101 提示；Promark 設定頁可直接「開始創作」或選擇「校正相機」。<br>Entering the editor no longer pops up the tutorial, camera calibration, gesture or FLUX 101 prompts; a first visit asks only the existing error-reporting question. The Promark settings page offers Start Creating! and Calibrate Camera side by side.<br>**Fixed**<br>修正 在編輯器上開啟的對話框中，空白鍵無法按下按鈕或切換開關的問題。<br>Fixed Space not pressing buttons or toggling switches in dialogs opened over the editor. | PRD：`docs/prd/machine-newcomer-checklist.md`（rollout 1–2 與指南銜接已實作）。行為改變：首次進入編輯器不再自動提供教學、相機校正、手勢教學與 FLUX 101，改由清單引導。未驗證：完成一次真實的相機校正、同名機器、兩個分頁同步、Promark（僅桌面版）。 |
 | 52-5 | 維護檢查表空狀態與本機儲存 | P2 | 74 | S–L | 部分：b56ff98c8 | **Added**<br>新增 維護檢查表說明維護紀錄只儲存在本機。<br>Added a note in the maintenance checklist saying where its records are saved. | |
 | 52-4 | 日誌 9 個英文子項 | P2 | 75 | M | 5e458e4f3, 2e9bb2e4a | **Fixed**<br>修正 下載機器日誌時進度視窗顯示未翻譯英文的問題。<br>Fixed the progress window showing untranslated English while downloading a machine log.<br>**Changed**<br>變更 機器日誌選單的英文名稱為「Export Machine Logs」。<br>Changed the machine log submenu name to Export Machine Logs. | |
 | 52-7 | 網路檢測命名與 IP 帶入 | P3 | 68 | S | ae15ba330 | **Changed**<br>變更 網路檢測統一名稱，並自動帶入目前選取機器的 IP。<br>Changed Network Test to use one name everywhere and prefill the selected machine's IP. | |
 | 52-6 | 機器資訊型號代碼、不能複製 | P3 | 62 | S | 646f0e950 | **Added**<br>新增 機器資訊顯示產品名稱，並可一鍵複製機器資訊。<br>Added the product name and a Copy Info button to Machine Info. | |
 | 52-8 | 命名零碎不一致 | P3 | 58 | S | 0326ad51d, e17b5dcea | **Fixed**<br>修正 選單「校正相機（開蓋模式）」名稱用字錯誤與全形半形括號混用的問題。<br>Fixed the wrong word and mixed brackets in the Chinese name of Calibrate Camera (Open Bottom).<br>**Fixed**<br>修正 行動版校正項目標示為未翻譯英文「PC Only」的問題。<br>Fixed the untranslated PC Only mark on calibration items in the mobile menu, and renamed Machine Setup to Add or Set Up a Machine. | |
-| 52-9 | 沒有搜尋／指令面板 | P3 | 55 | M |  |  | 需先撰寫 PRD：指令面板需索引網頁與桌面兩套選單、機器項目與快捷鍵，是新子系統。 PRD 草稿：`docs/prd/command-palette.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 52-9 | 沒有搜尋／指令面板 | P3 | 55 | M | 3127f3f4f, 58699aaf0, 335836dc5, 92ba237c8, a9d2ded4a | **Added**<br>新增 「在 Beam Studio 中搜尋」：從選單或快捷鍵（網頁版 ⌘/ 或 Ctrl+/，桌面版 ⌘K 或 Ctrl+K）搜尋指令、機器功能、偏好設定與說明文章，並顯示所在選單位置。<br>Added Find in Beam Studio: search commands, machine actions, preferences and help articles from the menu or a shortcut (⌘/ or Ctrl+/ on web, ⌘K or Ctrl+K in the desktop app), with each result's menu location. | PRD：`docs/prd/command-palette.md`。網頁版的 ⌘K 維持開啟偏好設定。未驗證：各作業系統與鍵盤配置下的快捷鍵、輸入法、螢幕報讀、桌面版原生選單。 |
 | 52-10 | 改名／密碼／網路無入口 | P3 | 40 | M |  |  | |
 
 ### [53 開始工作流程](53-job-start-flow.md)
@@ -507,7 +507,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 53-1 | 一鍵中止別人的工作 | P1 | 76 | S–M |  |  | 待產品負責人決定：機器執行工作時是否仍能中止，是 Work Manager PRD 的待決事項 D7，需產品負責人決定。 |
 | 53-4 | 高功率打字確認與錯字 | P2 | 72 | S | 0326ad51d, 04a8c4d8f, 86bf45929 | **Fixed**<br>修正 「功率過高」警告中的錯字與英文文法錯誤。<br>Fixed a typo and grammar errors in the Power Too High warning.<br>**Changed**<br>變更 高功率確認視窗現在會列出功率超過 70% 的圖層與功率。<br>The high-power confirmation now lists each layer above 70% power with its power value. | |
-| 53-3 | 「開始工作」名實不符 | P2 | 66 | S | 7eff48c57 | **Changed**<br>變更 上方工具列的執行按鈕名稱為「準備工作檔」，與實際啟動雷射的「開始工作」區分。<br>Changed the top bar's play button name to Prepare Job File, so it is not confused with the Dashboard's Start Job. | |
+| 53-3 | 「開始工作」名實不符 | P2 | 66 | S | 7eff48c57 | **Changed**<br>變更 上方工具列的執行按鈕名稱為「準備工作檔」，與實際啟動雷射的「開始工作」區分。<br>Changed the top bar's play button name to Prepare Job File, so it is not confused with the Dashboard's Start Job. | 2026-12-11：產品負責人決定繁體中文與其他語言改回原本的「開始工作」，英文維持 Go（91-1）；上面的更新說明以 91-1 為準。 |
 | 53-5 | 停用／無反應沒有解釋 | P2 | 66 | S | d805d780f, a0ac056d5, dbeffa7ca | **Fixed**<br>修正 「準備工作檔」按鈕停用時沒有說明原因、按 F2 仍會觸發的問題。<br>Fixed the unavailable Prepare Job File button giving no reason, and F2 still reacting while it was unavailable. | |
 | 53-8 | 連線失敗仍開儀表板 | P2 | 55 | S | 0f74142a9 | **Fixed**<br>修正 連線機器失敗後仍會開啟儀表板的問題。<br>Fixed the Dashboard opening after Start failed to connect to the machine. | |
 | 53-2 | 警告逐一彈出、阻擋排最後 | P2 | 68 | M–L | 部分：d01c758f8 | **Changed**<br>變更 開始工作時會先檢查無法執行的問題，再顯示其他提醒。<br>Starting a job now reports problems that block it before showing any other warning. | |
@@ -620,7 +620,7 @@
 | 71-5 | 次要文字灰全部對比不及格 | P2 | 75 | S～M | 5e1cbb041 | **Fixed**<br>修正 多個對話框與面板中的灰色提示文字對比不足、不易閱讀的問題。<br>Fixed light grey hints, placeholders and small icons in several dialogs and panels being hard to read. | |
 | 71-1 | 主要按鈕 8 種長相、藍 14 種 | P1 | 72 | M | 部分：b1d6d15da | **Changed**<br>變更 統一歡迎頁與元素面板按鈕的樣式實作，外觀不變。<br>Changed the welcome page and Elements buttons to share one implementation, with no change in how they look. | |
 | 71-4 | 字級 37 種、最小 9px | P2 | 60 | M～L | 部分：d31a3856c | **Changed**<br>變更 手機物件面板的說明文字與進階功率設定的單位改為較大字級。<br>The phone object panel captions and the units in advanced power settings are now slightly larger. | |
-| 71-9 | 無深色模式（先做 token） | P2 | 55 | L |  |  | 需先撰寫 PRD：深色模式需先建立色彩 token，並依賴同屬負責人或 PRD 層級的 71-1 與 71-5。 PRD 草稿：`docs/prd/design-tokens-and-dark-mode.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 71-9 | 無深色模式（先做 token） | P2 | 55 | L | 部分：ce27df7cb, 5afb2ae70, 382a44b6d, 38b7b2a50, 14934bfaa, 0590fc5fe, c51c15947 | 內部變更：建立色彩 token 與新色彩的檢查，介面外觀不變，不需列入更新說明。 | 需先撰寫 PRD → 已實作第一步：`docs/prd/design-tokens-and-dark-mode.md` 的色彩 token（雙色盤清單、產生的 Sass 與 CSS 變數、新增未登記色碼就會失敗的測試）。深色外觀的切換機制已寫好，但只在開發用設定（localStorage `appearance-dev`）開啟時出現；各畫面的深色配色尚未製作，所以沒有對使用者開放。 |
 | 71-6 | 圖示多套混用 | P2 | 50 | M | 部分：7c1deba81 | **Changed**<br>調整 Beamy、FLUX 101、鋼筆、維護、畫布調整、參數設定、Wi‑Fi 與儀表板資料夾圖示，線條粗細與圓角和相鄰圖示一致。<br>Redrew the Beamy, FLUX 101, Pen, maintenance, canvas zoom, preset settings, Wi‑Fi and dashboard folder icons so their line weight and corners match the icons around them. | 設計師判斷不需更動：其餘的統一網格新圖示組屬設計師的素材製作，不是工程修改。 |
 | 71-10 | 舊版全域 SCSS 與分歧複本 | P2 | 45 | M～L |  |  | |
 | 71-8 | 字型堆疊中文字型無效 | P3 | 45 | S |  |  | |
@@ -653,12 +653,12 @@
 | 81-6(a) | 送出前固定顯示預估時間 | P2 | 66 | S–M |  |  | 先前已修正：送出前的儀表板預覽已固定顯示預估時間，按下「開始工作」才會執行。 |
 | 81-15(a)(c) | 首次安全確認與送出前安全檢查 | P2 | 60 | S |  |  | 待產品負責人決定：首次安全頁需放進 81-3 的 PRD，送出前安全檢查需產品負責人與安全團隊核准文案。 |
 | 81-12(a) | App 內快捷鍵一覽 | P2 | 62 | M |  |  | 併入其他項目：與 21-1 及 63-8 相同。 |
-| 81-1 | 材質選擇器 | P1 | 74 | M |  |  | 需先撰寫 PRD：兩步驟材質選擇器需新元件與有人負責的材質分類，搜尋與分組已留在 31-4。 PRD 草稿：`docs/prd/material-picker.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
-| 81-3 | 首次作品導引 | P1 | 70 | M–L |  |  | 需先撰寫 PRD：首次作品導引是新流程，步驟與內容需產品決定，各機型起始檔需其他團隊提供。 PRD 草稿：`docs/prd/first-project-guide.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
-| 81-5 | 重送 → 歷史 → 佇列 | P1 | 76／62／45 | M → L |  |  | 需先撰寫 PRD：紀錄與佇列依 Work Manager PRD，佇列需韌體支援，重送上一份工作也需先做產品決定。 PRD 草稿：`docs/prd/job-history-and-resend.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 81-1 | 材質選擇器 | P1 | 74 | M | 753cdf138, e7af5acac, aaaece570, 1419aad7a | **Added**<br>新增 圖層參數的「選擇材質」：依材質、厚度與加工方式挑選預設，套用前先檢視每個圖層將套用的功率、速度與執行次數。<br>Choose material: pick a layer preset by material, thickness and process, and review each layer's power, speed and pass count before applying.<br>**Changed**<br>變更 預設清單可搜尋，並依材質分組，自訂預設列在「我的預設」。復原時預設名稱也會一併還原。<br>The preset list can be searched and is grouped by material, with custom presets under My presets. Undo now also restores the preset name. | PRD：`docs/prd/material-picker.md`。材質目錄的每一筆都標為「提案」，需材質負責人簽核（`MaterialPicker/catalogue.ts`）；不含 Lazervida、Promark、Miro UV。未驗證：Ador 與 HEXA RF 的數值、切換工作範圍、匯入舊預設、手機與平板。 |
+| 81-3 | 首次作品導引 | P1 | 70 | M–L | 部分：c1b45b065, 11043af01, 56e7d6a1e, 3550defe6 | **Added**<br>新增 「首件作品指南」：機器入門清單可開啟，分四步說明安全須知、準備、擺放圖案與確認工作，可在連線機器前先閱讀。<br>The machine checklist can open a first project guide that walks through safety, preparation, placement and review in four steps, readable before a machine is connected. | 需後端、韌體或其他團隊配合：`docs/prd/first-project-guide.md` 的閱讀版已實作；實作版（帶著使用者真的做出第一件作品）的程式已寫好但關閉，需要各機型的起始圖稿、材料與對焦步驟、安全文案與實機試做簽核後才能開放。 |
+| 81-5 | 重送 → 歷史 → 佇列 | P1 | 76／62／45 | M → L | 部分：e9579585f, 221ecd731, 8957e88a5, d072edec5, 24fdad9c4 | 見 51-13。 | 需後端、韌體或其他團隊配合：重送與工作紀錄已實作（同 51-13）；佇列需韌體支援，未做。PRD：`docs/prd/job-history-and-resend.md`。 |
 | 81-2 | 自訂參數雲端同步 | P2 | 58 | M |  |  | 需後端、韌體或其他團隊配合：自訂參數目前只存在本機，需 FLUX ID 後端提供參數的端點或欄位。 |
 | 81-16(a) | Beamy 帶入錯誤上下文 | P2 | 58 | M |  |  | 需後端、韌體或其他團隊配合：Beamy 是外部 Dify 聊天機器人，需對方先宣告輸入變數，才能帶入機型與錯誤資訊。 |
-| 81-15(b) | 維護 Phase 2（依使用量） | P2 | 60 | M |  |  | 需先撰寫 PRD：依使用量的維護提醒已列為待辦，需先在維護清單 PRD 決定提醒時機。 PRD 草稿：`docs/prd/maintenance-checklist-phase-2.md`（2026-12-10，待產品負責人審閱，尚未實作）。 |
+| 81-15(b) | 維護 Phase 2（依使用量） | P2 | 60 | M | 部分：bdc29bfd0, 2967827b1, 48fe02fab, 830476323, 3cff2d2bc, 24fdad9c4, 365cbdce8 | **Added**<br>新增 清潔項目改在每次工作完成後到期，維護檢查表會顯示此電腦觀測到的完成工作數、使用天數與運轉時間。<br>Cleaning tasks now come due after each completed job, and the Maintenance Checklist shows the jobs, operating days and running time observed on this computer.<br>**Added**<br>新增 工作完成後若有清潔項目到期，每台機器每天最多提醒一次，可在維護檢查表中關閉。<br>When a finished job makes cleaning due, the Dashboard reminds you once a day per machine; turn it off in the Maintenance Checklist. | 待產品負責人決定：`docs/prd/maintenance-checklist-phase-2.md` 已實作工作次數與運轉時間的統計和提醒；依運轉時數到期的項目（例如每 N 小時）機制已有，但時數需 FLUX 售後服務核定，目前沒有任何項目使用。未驗證：真機、教室多人共用情境。 |
 | 81-4(b) | App 內 Design Market | P1 | 55 | L |  |  | 需後端、韌體或其他團隊配合：App 內 Design Market 需要 Design Market API 與授權流程，目前都不存在。 |
 | 81-14 | 行動端監看 | P2 | 50 | L |  |  | 待產品負責人決定：需先決定行動策略是 Beam Go 或 Beam Studio 行動網頁，遠端監看還需雲端中繼。 |
 | 81-8(b) | 遠端推播／Email | P1 | 52 | L |  |  | 需後端、韌體或其他團隊配合：手機推播或 Email 需雲端中繼，以及 FLUX ID 或 Beam Go 後端配合。 |
@@ -680,4 +680,614 @@
 | 90-7 | 畫布物件的選取框是純藍色（#0000FF），改用 Ant Design 的藍色 | P2 | — | S | eec73a5ae | **Changed**<br>變更 畫布上的選取框、框選範圍與旋轉控制點改用 Ant Design 的藍色（#1677FF）。<br>Changed the selection box, rubber band and rotate handle on the canvas to Ant Design blue (#1677FF). | 新藍色在白底的對比是 4.1:1（原本 8.6:1），在畫布灰底是 3.6:1。節點編輯的藍色與文字選取沒有改。 |
 | 90-8 | 陣列缺少環形陣列（比照 LightBurn 的 Circular Array） | P2 | — | M | ea72b4715, 8bdd27d63, 9c78baa16, 0f1ea3a66, 037b50d3a | **Added**<br>新增 陣列的「環形」模式：可設定數量、中心（可在畫布上指定）、起始與結束角度，以及是否旋轉複本。<br>Added a Circular mode to Array, with count, center (which can be picked on the canvas), start and end angle, and an option to rotate the copies. | 45-4 與 45-10 的延伸。PRD：`docs/prd/circular-array.md`。待決定：起始角度目前只和結束角度的差有作用（原物件就是起點）。外部圖片與匯入的 SVG 元件沒有實測。 |
 | 90-9 | 相容模式的頂部工具列，給從 LightBurn、Silhouette Studio 轉來的使用者 | P1 | — | L | dc2058d4a, 97e2361c1, ff2611b76, 037b50d3a, c648b71f5, 28e0344df | **Added**<br>新增 標準工具列（預設關閉，可在「檢視 › 工具列」或偏好設定開啟）：開啟、儲存、匯入、復原、重做、複製、剪下、貼上、刪除，以及群組、翻轉、對齊、同寬、同高、均分。<br>Added a Standard Toolbar, off by default (View › Toolbars, or Preferences): Open, Save, Import, Undo, Redo, Copy, Cut, Paste, Delete, and Group, Flip, Align, Make Same Width, Make Same Height, Distribute.<br>**Added**<br>新增「同寬」與「同高」命令，把選取的物件改成最寬或最高那一個的尺寸。<br>Added Make Same Width and Make Same Height, which resize the selected objects to the widest or tallest one.<br>**Changed**<br>變更 頂列的執行按鈕在寬視窗改為黃色，英文標示為「Go」，中文為「準備工作」。<br>Changed the run button in the top bar to yellow on wide windows, labelled Go. | 設計來自「LightBurn 與 Silhouette 轉換痛點」報告第 4 節。PRD：`docs/prd/compatibility-toolbar.md`。網頁版已在瀏覽器檢查；桌面版那一列只用開發用的切換檢查過，沒有在 Electron 視窗、Windows 或原生選單上驗證。待決定：旋轉過的物件，同寬／同高以物件本身的寬高為準。設計中沒有實作的：首次啟動詢問、按鈕文字標籤、快捷鍵方案、觸控版。執行按鈕的名稱與顏色改掉了 53 區先前的「準備工作檔」藍色按鈕。 |
-| 90-10 | 13 條標為「需先撰寫 PRD」的問題還沒有 PRD | P2 | — | L | ce9d9331a | — | 已寫 12 份 PRD 草稿（`docs/prd/`），都待產品負責人審閱，尚未實作。對應：06-7 in-editor-machine-setup、10-4 web-recent-files-and-draft-recovery、40-M1 project-templates、40-M2 favorites-and-my-assets、41-M1 beginner-generators、51-13 與 81-5 job-history-and-resend、52-2 machine-newcomer-checklist、52-9 command-palette、71-9 design-tokens-and-dark-mode、81-1 material-picker、81-3 first-project-guide、81-15(b) maintenance-checklist-phase-2。 |
+| 90-10 | 13 條標為「需先撰寫 PRD」的問題還沒有 PRD | P2 | — | L | ce9d9331a | — | 已寫 12 份 PRD 草稿（`docs/prd/`），都待產品負責人審閱，尚未實作。對應：06-7 in-editor-machine-setup、10-4 web-recent-files-and-draft-recovery、40-M1 project-templates、40-M2 favorites-and-my-assets、41-M1 beginner-generators、51-13 與 81-5 job-history-and-resend、52-2 machine-newcomer-checklist、52-9 command-palette、71-9 design-tokens-and-dark-mode、81-1 material-picker、81-3 first-project-guide、81-15(b) maintenance-checklist-phase-2。 2026-12-11：這 12 份 PRD 已交由工程師實作，結果見各自的列（06-7、10-4、40-M1、40-M2、41-M1、51-13、81-5、52-2、52-9、71-9、81-1、81-3、81-15(b)）。 |
+
+### 91 追加需求（2026-12-11）
+
+產品負責人在 2026-12-11 提出的需求，以及實作中發現的一個錯誤。和 90 一樣沒有信心分數。
+
+| ID | 問題 | 嚴重度 | 信心 | 成本 | Commit | Changelog | 備註 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 91-1 | 頂列執行按鈕的名稱改回「開始工作」 | P2 | — | S | 159e7cad5 | **Changed**<br>變更 頂列執行按鈕的名稱改回「開始工作」。<br>No change in English: the button keeps the label Go. | 英文維持 Go；其他 21 種語言都回到改名前的文字。取代 53-3 的命名。 |
+| 91-2 | 標準工具列的排列按鈕應緊接在編輯按鈕之後 | P2 | — | S | 403803cf5 | **Changed**<br>變更 標準工具列的群組、翻轉、對齊等排列按鈕改為緊接在編輯按鈕之後，不再靠右。<br>Changed the Standard Toolbar so the arrange buttons follow the edit buttons instead of sitting at the right edge. | 90-9 的後續，比照 LightBurn。排列按鈕只在桌面版顯示，網頁版看不到這項變更。 |
+| 91-3 | 畫布下方的圖層顏色列（比照 LightBurn、xTool、RDWorks） | P1 | — | L | ec06aeeb9, ff49d391a, 9f244ee8c, 17f87c1e9, f78d41338, 2fbcf96ac | **Added**<br>新增 畫布下方的圖層顏色列：點選顏色即可將選取的物件移到該顏色的圖層，沒有該顏色的圖層時會自動新增。可從「檢視 > 工具列」或偏好設定開啟或關閉。<br>Added a layer color bar under the canvas: click a color to move the selected objects to that color's layer, which is created if it does not exist. Turn it on or off from View > Toolbars or Preferences.<br>**Changed**<br>變更 新圖層的預設顏色改用 20 色的新色盤，飽和度較低，在白色工作區上更容易辨識；既有檔案的圖層顏色不變。<br>New layers use a 20-color default palette that is less saturated and easier to see on the white work area. Layer colors in existing files do not change. | PRD：`docs/prd/layer-color-bar.md`。預設開啟（PRD 的 7 個待決定事項都依建議實作，待產品負責人確認）。色盤參考 LightBurn 的色序並降低彩度，20 色在白底的對比都在 3:1 以上。手機（600 px 以下）、工作預覽、內雕模式不顯示。未做：工具圖層、匯入時對應到最近的顏色。未驗證：桌面版原生選單的勾選狀態、Cypress。 |
+| 91-4 | 開啟自動對齊時，鋼筆點在輔助線上會出錯、加不上節點 | P1 | — | S | ee5db1bdf | **Fixed**<br>修正 開啟自動對齊時，鋼筆工具點在對齊輔助線上無法新增節點的問題。<br>Fixed the pen tool failing to add a point when the click landed on an auto-align guide. | 實作 91-2 時發現。已在瀏覽器重測：在輔助線上連點六次都加上節點。 |
+
+## 92–99 設計精修（2026-12-11）
+
+產品負責人要求以最高標準逐像素檢視目前的介面。每一區由 Codex 以資深 UI 設計師角色審視並提出修正或重新設計，另一位設計師複審，定稿後由 Codex 以前端工程師角色實作；跨區共用的樣式在最後一輪統一處理（commit 4911ca76f）。這些項目沒有信心分數；「優先」是設計師的判斷。每一區的作法與驗收條件見各自的報告。
+
+圖層參數面板在實作後由產品負責人檢視，認為對比雖然足夠但外觀偏硬；因此由 Fable 重做該面板（94-20、94-21、94-23、94-24、94-46、94-48），並把共用樣式裡同一批灰色一併調淡（G-7、G-8、G-15：欄位邊線與底線 `#cccccc`、滑鼠移入 `#8c8c8c`、關閉的開關 `#bfbfbf`）。這三項靜止時的對比低於設計規格的 3:1，是刻意的取捨，下表標為「部分完成」；數值集中在 `packages/core/src/web/helpers/designTokens/manifest.ts`，可以一處改回。
+
+### 共用樣式
+
+更新說明：
+
+- **Changed**　鍵盤焦點外框在整個應用程式使用同一個藍色與 2 px 粗細，深色頂列上使用白色。<br>Keyboard focus rings use one blue and a 2 px width across the app, and white on the dark top bar.
+- **Changed**　按鈕、連結與分段選項的滑過、按下、選取與停用外觀在各面板與對話框一致。<br>Buttons, links and segmented options have the same hover, pressed, selected and disabled looks across panels and dialogs.
+- **Changed**　右鍵選單、圖層選單與下拉選單使用相同的列高、字級與邊距；刪除指令以紅色標示。子選單在選取指令或按 Esc 後會一起關閉。<br>Context menus, the layer menu and dropdown menus share one row height, text size and padding, and delete commands are shown in red. Submenus close together with their parent after choosing a command or pressing Esc.
+- **Changed**　輸入欄位、下拉選單與核取方塊使用同一種細邊線；底線式的數值欄在編輯時高度不變，單位緊接在數字之後。<br>Input fields, dropdowns and checkboxes share one fine border. Underlined number fields keep their height while editing, with the unit right after the number.
+- **Changed**　物件的尺寸、位置與角度在未編輯時顯示固定的小數位數（公釐與角度兩位、英吋四位）。<br>Size, position and angle of an object show a fixed number of decimals when not being edited (two for mm and degrees, four for inches).
+- **Changed**　提示訊息的錯誤、警告、成功與資訊圖示使用同一組狀態色；工具提示的底色、圓角與箭頭一致。<br>Error, warning, success and info icons in messages use one set of status colours, and tooltips share one background, corner radius and arrow.
+- **Changed**　顏色選擇器的色塊加大為 20 px；圖片編輯、印章與裁切視窗的透明底使用同一種棋盤格；畫布上暫時群組的外框與選取色一致。<br>Colour picker swatches are 20 px. Image editing, the stamp maker and cropping use the same transparency checkerboard, and the outline of a temporary group on the canvas matches the selection colour.
+
+### [92 設計精修：頂列、標準工具列與主選單](92-design-polish-topbar.md)
+
+共 49 項：實作 48（完成 48、部分 0、未實作 0），提案 1，撤回 0。Commit：989ecb170, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　檔名固定在視窗正中，名稱太長時才讓位並以省略號截斷；未儲存的星號緊接在檔名之後。<br>The file name stays centred in the window and is shortened with an ellipsis only when it runs out of room; the unsaved mark follows the name directly.
+- **Changed**　頂列「選擇機器」的圖示緊靠機器名稱，按鈕寬度隨名稱長短調整，不再固定留一段空白。<br>The machine icon in the top bar sits right next to the machine name, and the button is as wide as the name instead of a fixed width.
+- **Changed**　「開始工作」與旁邊的工作選單合成一顆分段按鈕；不能執行時保留按鈕輪廓。<br>Go and the job menu beside it are now one split button, which keeps its outline while it is unavailable.
+- **Changed**　頂列圖示對齊到同一條中線，機器與路徑預覽圖示重繪成與其他圖示一致的線條風格。<br>Top-bar icons are aligned on one centre line, and the machine and Path Preview icons are redrawn as line icons like the others.
+- **Changed**　頂列按鈕的滑過、按下、停用與鍵盤焦點外觀各自清楚可辨，離線機器的名稱與燈號也更容易看見。<br>Hover, pressed, disabled and keyboard-focus states of the top-bar buttons are now clearly different, and an offline machine's name and status dot are easier to see.
+- **Changed**　主選單每一列的高度與字級一致，較長的譯名會換行，選單過長時可以捲動。<br>Main-menu rows share one height and text size, long translated labels wrap, and a menu taller than the window scrolls.
+- **Changed**　標準工具列各組按鈕之間的間距加大、組內縮小，視窗變窄時依實際寬度收合。<br>The standard toolbar now has smaller gaps inside a group than between groups, and collapses according to the space actually left.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 92-1 | 檔名以視窗中心為錨，碰撞才平移 | P1 | 重新設計 | 實作 | 完成 |  |
+| 92-2 | 將機器名稱收回圖示旁 | P1 | 間距 | 實作 | 完成 |  |
+| 92-3 | 移除檔名額外字距 | P2 | 字級 | 實作 | 完成 |  |
+| 92-4 | 縮短省略號與未儲存星號的距離 | P1 | 間距 | 實作 | 完成 |  |
+| 92-5 | 統一機器與執行標籤的行盒 | P2 | 字級 | 實作 | 完成 |  |
+| 92-6 | 機器名稱按可用寬度讓位 | P1 | 尺寸 | 實作 | 完成 |  |
+| 92-7 | 統一深色列的按鈕外框 | P2 | 尺寸 | 實作 | 完成 |  |
+| 92-8 | 校正主選單標誌與箭頭的合成中心 | P1 | 圖示 | 實作 | 完成 |  |
+| 92-9 | 重繪工作預覽圖並校正圖心 | P1 | 圖示 | 實作 | 完成 |  |
+| 92-10 | 補足手機首頁圖示的墨跡尺寸 | P1 | 尺寸 | 實作 | 完成 |  |
+| 92-11 | 讓 Go 的圖槽與內距左右對稱 | P2 | 對齊 | 實作 | 完成 |  |
+| 92-12 | 讓游標停留的範圍等於按鈕範圍 | P1 | 狀態 | 實作 | 完成 |  |
+| 92-13 | 讓按下與滑過有不同回饋 | P1 | 狀態 | 實作 | 完成 |  |
+| 92-14 | 讓鍵盤焦點圈維持全亮 | P1 | 狀態 | 實作 | 完成 |  |
+| 92-15 | 提高深底停用工具的辨識度 | P1 | 色彩 | 實作 | 完成 |  |
+| 92-16 | 停用的開始工作保留按鈕輪廓 | P1 | 層級 | 實作 | 完成 |  |
+| 92-17 | 選單展開後保留觸發鍵的狀態 | P1 | 狀態 | 實作 | 完成 |  |
+| 92-18 | 讓停用原因有不透字的底色 | P1 | 色彩 | 實作 | 完成 |  |
+| 92-19 | 讓較長的停用說明向內展開 | P1 | 尺寸 | 實作 | 完成 |  |
+| 92-20 | 區分提示的動作名稱與原因 | P2 | 字級 | 實作 | 完成 |  |
+| 92-21 | 讓畫布上的工具提示共用襯底 | P1 | 一致性 | 實作 | 完成 |  |
+| 92-22 | 修正鋼筆提示的孤行與文字起點 | P1 | 字級 | 實作 | 完成 |  |
+| 92-23 | 主選單字列固定為同一個節距 | P1 | 尺寸 | 實作 | 完成 |  |
+| 92-24 | 主選單面板對齊觸發鍵 | P2 | 間距 | 實作 | 完成 |  |
+| 92-25 | 統一同級浮層的邊緣與圓角 | P2 | 一致性 | 實作 | 完成 |  |
+| 92-26 | 快捷鍵退一階且保持右端齊線 | P2 | 層級 | 實作 | 完成 |  |
+| 92-27 | 將核取符號放進獨立欄位 | P2 | 對齊 | 實作 | 完成 |  |
+| 92-28 | 用同一筆畫呈現子選單箭頭 | P2 | 圖示 | 實作 | 完成 |  |
+| 92-29 | 鍵盤所在列加內描邊 | P1 | 狀態 | 實作 | 完成 |  |
+| 92-30 | 改正主選單按下時的文字對比 | P1 | 色彩 | 實作 | 完成 |  |
+| 92-31 | 停用列與快捷鍵使用單一墨色 | P2 | 色彩 | 實作 | 完成 |  |
+| 92-32 | Web 工具組內間距比組間小 | P1 | 間距 | 實作 | 完成 |  |
+| 92-33 | 桌面工具列使用對稱邊距 | P2 | 間距 | 實作 | 完成 |  |
+| 92-34 | 資料夾圖示向左收回圖心 | P2 | 圖示 | 實作 | 完成 |  |
+| 92-35 | 排列下拉鍵給箭頭獨立的間距 | P2 | 間距 | 實作 | 完成 |  |
+| 92-36 | 對齊選單兩條分隔線共用端點 | P2 | 對齊 | 實作 | 完成 |  |
+| 92-37 | 儲存鍵的未儲存點避開焦點線 | P2 | 間距 | 實作 | 完成 |  |
+| 92-38 | 抽屜標題與清單對齊左界 | P2 | 對齊 | 實作 | 完成 |  |
+| 92-39 | 讓返回與關閉按鈕有相稱的觸控區 | P1 | 尺寸 | 實作 | 完成 |  |
+| 92-40 | 抽屜兩層的標題採同一層級 | P2 | 字級 | 實作 | 完成 |  |
+| 92-41 | 避免觸控後第一列殘留滑過底色 | P1 | 狀態 | 實作 | 完成 |  |
+| 92-42 | 集中深色編輯器外框的底色 | P2 | 一致性 | 實作 | 完成 |  |
+| 92-43 | 讓主選單的焦點順序與畫面相符 | P2 | 一致性 | 保留為提案 | — | 涉及 Tab 導覽順序，今晚不實作。 |
+| 92-R1 | 機器與工作預覽圖示改為線框家族 | P1 | 圖示 | 實作 | 完成 |  |
+| 92-R2 | 離線機器名稱與空心燈號對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 92-R3 | 漢堡線比同組標誌亮一階 | P2 | 色彩 | 實作 | 完成 |  |
+| 92-R4 | 跨過 1024 時品牌標誌尺寸改變 | P2 | 一致性 | 實作 | 完成 |  |
+| 92-R5 | 焦點藍 token 改為 #0074bf | P1 | 色彩 | 實作 | 完成 |  |
+| 92-R6 | 雲端文件圖示過大且色值不在色盤 | P2 | 尺寸 | 實作 | 完成 |  |
+
+### [93 設計精修：左側工具列與畫布](93-design-polish-left-toolbar-and-canvas.md)
+
+共 52 項：實作 50（完成 50、部分 0、未實作 0），提案 1，撤回 1。Commit：2b164d0ac, 4fb2ba0af, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　繪圖提示與選取物件的路徑移到畫布上方的獨立一列，不再蓋住工作範圍。<br>Drawing hints and the selected object's path now have their own row above the canvas instead of covering the work area.
+- **Changed**　畫布底部的解析度、計算時間與縮放控制有自己的空間，「符合視窗」會避開它們與圖層顏色列。<br>The resolution readout, time estimate and zoom control at the bottom of the canvas have their own space, and Fit to Window keeps clear of them and of the layer colour bar.
+- **Changed**　左側工具列的圖示置中，滑過、按下與選取各有不同外觀；觸控裝置上的工具按鈕加大。<br>Icons in the left toolbar are centred, hover, pressed and selected look different from one another, and tool buttons are larger on touch devices.
+- **Changed**　選取框、縮放與旋轉控制點、節點編輯使用同一個選取色；控制點不再像圖稿裡的黑色節點。<br>The selection box, resize and rotate handles and node editing use one selection colour, and handles no longer look like black nodes of the artwork.
+- **Changed**　尺規的單位不再壓到刻度；縮放的加減按鈕不再看起來像停用。<br>The ruler's unit no longer sits on the tick labels, and the zoom plus and minus buttons no longer look disabled.
+- **Fixed**　修正網頁版按 ⌘0／Ctrl+0 沒有「符合視窗」作用的問題。<br>Fixed ⌘0 / Ctrl+0 not fitting the canvas to the window in the web version.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 93-1 | 按鈕中心偏離欄軸半格 | P2 | 對齊 | 實作 | 完成 |  |
+| 93-2 | 圖示比按鈕高，觸控版反向偏移 | P1 | 對齊 | 實作 | 完成 |  |
+| 93-3 | 高視窗的工具節距沒有落在格線 | P2 | 間距 | 實作 | 完成 |  |
+| 93-4 | 觸控列首尾三鍵沿用滑鼠框 | P1 | 尺寸 | 實作 | 完成 |  |
+| 93-5 | AI 創作圖示在工具列過重 | P1 | 圖示 | 實作 | 完成 |  |
+| 93-6 | 產生器四格圖案比幾何工具大一圈 | P2 | 圖示 | 實作 | 完成 |  |
+| 93-7 | 筆尖應以實際著墨校正 | P2 | 圖示 | 實作 | 完成 |  |
+| 93-8 | 文字工具的三角落在按鈕外 | P1 | 對齊 | 實作 | 完成 |  |
+| 93-9 | 課程數字太靠欄邊並遮住書頁 | P1 | 間距 | 實作 | 完成 |  |
+| 93-10 | 課程徽章白字對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 93-11 | Beamy 開啟時的圖示低於形狀對比 | P1 | 色彩 | 實作 | 完成 |  |
+| 93-12 | 滑鼠按下沒有獨立回饋 | P1 | 狀態 | 實作 | 完成 |  |
+| 93-13 | 文字選擇器展開後缺少持續底色 | P1 | 狀態 | 實作 | 完成 |  |
+| 93-14 | 兩行文字提示沒有主次 | P2 | 層級 | 實作 | 完成 |  |
+| 93-15 | 文字浮層留白與反白未對齊 | P2 | 間距 | 實作 | 完成 |  |
+| 93-16 | 浮層兩個選項同時出現灰底 | P1 | 狀態 | 實作 | 完成 |  |
+| 93-17 | 尺規單位緊貼右欄並截斷刻度 | P1 | 間距 | 實作 | 完成 |  |
+| 93-18 | 尺規單位與數字基線不同 | P2 | 字級 | 實作 | 完成 |  |
+| 93-19 | 尺規轉角的兩條邊突然變淡 | P2 | 一致性 | 實作 | 完成 |  |
+| 93-20 | 主格線的重量接近物件輪廓 | P2 | 層級 | 實作 | 完成 |  |
+| 93-21 | 把提示與物件路徑放回文件外 | P1 | 重新設計 | 實作 | 完成 |  |
+| 93-22 | 物件路徑的字距與白描邊過重 | P1 | 字級 | 實作 | 完成 |  |
+| 93-23 | 鋼筆指引留下兩字尾行 | P1 | 字級 | 實作 | 完成 |  |
+| 93-24 | 底部資訊需要自己的版面空間 | P0 | 重新設計 | 實作 | 完成 |  |
+| 93-25 | 解析度讀值沉在控制列的底線 | P2 | 對齊 | 實作 | 完成 |  |
+| 93-26 | 縮放加減看似停用 | P1 | 色彩 | 實作 | 完成 |  |
+| 93-27 | 縮放的有效圖案不到時鐘的一半 | P1 | 圖示 | 實作 | 完成 |  |
+| 93-28 | 窄畫布的縮放列比計時鍵薄 | P1 | 尺寸 | 實作 | 完成 |  |
+| 93-29 | 負外距讓縮放鍵侵入內距 | P2 | 間距 | 實作 | 完成 |  |
+| 93-30 | 計時與倍率按鈕懸停時沒有可見變化 | P1 | 狀態 | 實作 | 完成 |  |
+| 93-31 | 計時焦點在白紙上消失 | P1 | 狀態 | 實作 | 完成 |  |
+| 93-32 | 倍率選單越過編輯區並遮住加號 | P1 | 對齊 | 實作 | 完成 |  |
+| 93-33 | 比例數字與百分號使用兩種排法 | P2 | 一致性 | 實作 | 完成 |  |
+| 93-34 | 空白文件的計時鍵仍顯示可用 | P2 | 狀態 | 保留為提案 | — | 是否改變可用條件屬產品決策。 |
+| 93-35 | 縮放控制點看似文件的黑色節點 | P1 | 色彩 | 實作 | 完成 |  |
+| 93-36 | 旋轉點的綠心帶入另一種狀態語意 | P1 | 色彩 | 實作 | 完成 |  |
+| 93-37 | 控制點懸停時缺乏位置回饋 | P2 | 狀態 | 實作 | 完成 |  |
+| 93-38 | 框選邊線實際比指定藍色淡 | P1 | 尺寸 | 實作 | 完成 |  |
+| 93-39 | 多選物件輪廓仍使用舊藍 | P1 | 一致性 | 實作 | 完成 |  |
+| 93-40 | 繪製與節點編輯沒有共用選取色 | P1 | 一致性 | 實作 | 完成 |  |
+| 93-41 | 手機旋轉鈕的陰影比物件邊線重 | P2 | 一致性 | 實作 | 完成 |  |
+| 93-42 | 尺寸標記的乘法與單位擠成一串 | P2 | 字級 | 實作 | 完成 |  |
+| 93-43 | 桌面右鍵選單列高只剩一行字 | P1 | 間距 | 實作 | 完成 |  |
+| 93-44 | 停用快捷鍵比停用指令還深 | P1 | 狀態 | 實作 | 完成 |  |
+| 93-45 | 關閉母選單後仍殘留圖層子選單 | P0 | 狀態 | 實作 | 完成 |  |
+| 93-46 | 手機工具列的漸層蓋過工具名稱 | P1 | 層級 | 撤回 | — | 24px 半遮的下一個項目提示可橫向捲動，採納複審退回。 |
+| 93-47 | 手機重做的圖文中心偏左 | P2 | 對齊 | 實作 | 完成 |  |
+| 93-R1 | 尺規負數使用連字號 | P2 | 字級 | 實作 | 完成 |  |
+| 93-R2 | DPI 讀值在中文用半形冒號 | P2 | 一致性 | 實作 | 完成 |  |
+| 93-R3 | 選取虛線在黑色描邊上斷成黑藍相間 | P2 | 色彩 | 實作 | 完成 |  |
+| 93-R4 | 文字浮層底色與其他選單不同 | P2 | 一致性 | 實作 | 完成 |  |
+| 93-R5 | 相機控制數值使用粗體 | P2 | 字級 | 實作 | 完成 |  |
+
+### [94 設計精修：圖層清單與雷射參數](94-design-polish-layers-and-parameters.md)
+
+共 52 項：實作 50（完成 46、部分 3、未實作 1），提案 1，撤回 1。Commit：c57de0838, 5ea0818f5, 7eee0a11b, d1020f6a0, 2b5a45ade, e7a755496, c64f71afb, ab3013986, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　新增圖層的按鈕移到圖層清單上方的固定位置，不再和最後一個圖層的選單擠在同一處。<br>The add-layer button has a fixed place above the layer list instead of sharing a spot with the last layer's menu.
+- **Fixed**　修正很長的圖層名稱把一列撐成好幾行的問題：名稱改為單行並以省略號截斷，參數標題最多兩行。<br>Fixed a long layer name stretching its row over several lines: the name stays on one line with an ellipsis, and the parameter heading takes two lines at most.
+- **Changed**　功率、速度、執行次數等參數的數值與單位靠右對齊，各欄位底線等長；參數名稱維持單行、不會在字中間斷開，名稱較長的語言改用略小的字級，說明圖示與數值留在同一列。<br>Values and units of Power, Speed, Pass Count and the other parameters end at the right edge on underlines of equal length. Parameter names stay on one line and are never cut inside a word, languages with long names use a slightly smaller label, and the help icon and the value stay on the same row.
+- **Changed**　功率與速度滑桿改為帶光澤的軌道與有陰影的圓形握把，握把在滑鼠移入或拖曳時不再變大；輸入欄位的底線為細線，滑鼠移入時加深、編輯時顯示藍色粗線。<br>The Power and Speed sliders have a glossy rail and a round handle with a soft shadow that no longer grows on hover or while dragged. Input fields sit on a fine line that darkens under the pointer and turns into a thicker blue line while editing.
+- **Changed**　圖層的選單列高加大；手機上圖層列與參數的觸控範圍加大。<br>Rows of the layer menu are taller, and on a phone layer rows and parameters have larger touch areas.
+- **Changed**　加泰隆尼亞文、希臘文、西班牙文、法文、義大利文、葡萄牙文的「執行次數」、荷蘭文的「吹氣」與數種語言的「AM 密度」等參數名稱改用較短的說法，可在面板寬度內完整顯示；並修正捷克文、波蘭文、芬蘭文「背隙」的用詞、挪威文「高速 Z 軸」誤用荷蘭文，以及波蘭文一處錯字。<br>Pass Count in Catalan, Greek, Spanish, French, Italian and Portuguese, Air Assist in Dutch, AM density in several languages and a few other parameter names use shorter wording that fits the panel. Also corrected the word for backlash in Czech, Polish and Finnish, the Norwegian High-Speed Z Axis label that was in Dutch, and a Polish typo.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 94-1 | 新增鈕與圖層操作共用同一位置 | P0 | 重新設計 | 實作 | 完成 |  |
+| 94-2 | 長圖層名稱把一列撐成三列高 | P0 | 尺寸 | 實作 | 完成 |  |
+| 94-3 | 清單右端多出一個像素 | P2 | 對齊 | 實作 | 完成 |  |
+| 94-4 | 模組圖形偏向名稱 | P1 | 圖示 | 實作 | 完成 |  |
+| 94-5 | 選取列把眼睛焦點框一起反白 | P1 | 狀態 | 實作 | 完成 |  |
+| 94-6 | 新增圖示沒有穩定的按壓底色 | P2 | 狀態 | 實作 | 完成 |  |
+| 94-7 | 分隔把手多算上下邊線 | P2 | 間距 | 實作 | 完成 |  |
+| 94-8 | 分頁內距跟著根字級縮成奇數 | P2 | 間距 | 實作 | 完成 |  |
+| 94-9 | 浮出與停靠箭頭重心不同 | P2 | 圖示 | 實作 | 完成 |  |
+| 94-10 | 浮出群組的初始高度遮住參數 | P0 | 尺寸 | 保留為提案 | — | 改動首次浮出尺寸屬產品預設，待負責人決定。 |
+| 94-11 | 同一選單的命令太緊密 | P1 | 尺寸 | 實作 | 完成 |  |
+| 94-12 | 刪除命令的紅字對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-13 | 色票浮層的色塊與上下間距失配 | P2 | 間距 | 實作 | 完成 |  |
+| 94-14 | 長名稱佔滿黏附標頭 | P1 | 層級 | 實作 | 完成 |  |
+| 94-15 | 標頭、預設、滑軌各有一條左線 | P1 | 對齊 | 實作 | 完成 |  |
+| 94-16 | 預設工具的按鈕比圖示還侷促 | P1 | 尺寸 | 實作 | 完成 |  |
+| 94-17 | 儲存與管理圖示視覺重量不一 | P2 | 圖示 | 實作 | 完成 |  |
+| 94-18 | 材質測試按鈕靜止時像註解 | P1 | 層級 | 撤回 | — | 目前已有外框的選擇材質按鈕，工具靜止透明即可區隔兩者。 |
+| 94-19 | 基本參數與進階標頭間距由兩處相加 | P2 | 間距 | 實作 | 完成 |  |
+| 94-20 | 德文說明鈕落單且數值基線下沉 | P0 | 重新設計 | 實作 | 完成 |  |
+| 94-21 | 數字和單位缺少固定欄線 | P1 | 對齊 | 實作 | 完成 |  |
+| 94-22 | 數字基線比標籤低半個像素 | P2 | 對齊 | 實作 | 完成 |  |
+| 94-23 | 底線太淡，難以辨識可輸入欄位 | P1 | 色彩 | 實作 | 部分完成 | 【2026-12-11 依產品負責人意見重做】底線改為 #cccccc 的細線（對 #f8f8f8 約 1.5:1，未達設計規格的 3:1），滑鼠移入 #8c8c8c，編輯時 2px #0074bf。理由：3:1 的灰線在這個面板顯得過硬。　原紀錄：Applied idle, hover, focus, and forced-color underlines to this area’s numeric fields. Shared callers await the global pass. global pass: packages/core/src/web/app/widgets/UnitInput.module.scss；【2026-12-11 依產品負責人意見重做】底線靜止時 #cccccc、滑鼠移入 #8c8c8c（設計規格為 #8c8c8c／#6b6b6b），編輯時 2px 焦點色不變。　原紀錄：Moved the editable underline to the UnitInput wrapper, spanning the suffix. It switches between 1px and 2px without changing box height; disabled and readonly inputs are excluded. Removed the duplicate layer-input underline. ConfigPanel retains its measured number and suffix slots. |
+| 94-24 | 滑桿把手的靜止外緣過淡 | P1 | 色彩 | 實作 | 部分完成 | 【2026-12-11 依產品負責人意見重做】握把改為立體圓鈕：白到淺灰的漸層、0.5px 外緣與柔和陰影，各狀態固定 18px 不放大；鍵盤焦點另畫 2px 外框。不採用 2px 灰環。　原紀錄：Set the gradient handle to a 2px gray ring with a white center, a darker hover/drag state, and a separate keyboard focus ring. |
+| 94-25 | 數值氣泡蓋住參數名稱與問號 | P0 | 狀態 | 實作 | 完成 |  |
+| 94-26 | 警示與數值修正通知間距不一致 | P1 | 間距 | 實作 | 完成 |  |
+| 94-27 | 偏好設定連結的藍字對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-28 | 區段標題與標籤混用點數與像素 | P2 | 字級 | 實作 | 完成 |  |
+| 94-29 | 進階開關的按鈕溢出所屬列 | P1 | 尺寸 | 實作 | 完成 |  |
+| 94-30 | 進階標頭留白落在可點範圍外 | P2 | 狀態 | 實作 | 完成 |  |
+| 94-31 | Ador 模組列上下留白比參數列多一倍 | P1 | 間距 | 實作 | 完成 |  |
+| 94-32 | 列印的色彩調整圖示看似停用 | P1 | 圖示 | 實作 | 完成 |  |
+| 94-33 | 列印滑桿的文字值比數字小且靠邊 | P2 | 字級 | 實作 | 完成 |  |
+| 94-34 | Promark 進階入口移入後藍字太淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-35 | Promark 填充標題與適用說明被拉開 | P1 | 層級 | 實作 | 完成 |  |
+| 94-36 | 可選的內建預設在反白後更難讀 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-37 | 預設來源標籤搶過預設名稱 | P1 | 層級 | 實作 | 完成 |  |
+| 94-38 | 管理清單外框和每列底線同時搶眼 | P2 | 層級 | 實作 | 完成 |  |
+| 94-39 | 管理視窗工具的點擊範圍大小不一 | P2 | 尺寸 | 實作 | 完成 |  |
+| 94-40 | 唯讀說明與數值對比過低 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-41 | 一般主要按鈕的小白字未達門檻 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-42 | 手機選取色使白字過淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-43 | 手機圖層列的觸控區小於可見列 | P1 | 尺寸 | 實作 | 完成 |  |
+| 94-44 | 手機底部參數名稱過小 | P1 | 字級 | 實作 | 完成 |  |
+| 94-45 | 手機預設選單的列距是桌面密度 | P1 | 尺寸 | 實作 | 完成 |  |
+| 94-46 | 雙層漸層讓滑軌比數值更醒目 | P2 | 層級 | 實作 | 未實作 | 【2026-12-11 依產品負責人意見重做】恢復原本的光澤覆層（軌道 6px、上亮下暗），這是原設計刻意做的立體感；警示刻線保留，改為 1px。　原紀錄：Removed the vertical overlay, retained the horizontal gradient stops, and drew a 2px marker at the warning percentage. |
+| 94-47 | 啟用的下拉箭頭近似停用圖示 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-48 | 關閉的開關輪廓融入面板 | P1 | 色彩 | 實作 | 部分完成 | 【2026-12-11 依產品負責人意見重做】關閉的開關改為 #bfbfbf（未達 3:1），滑過 #8c8c8c；開啟維持藍色。　原紀錄：Changed enabled, unchecked switches to gray with separate hover and pressed colors across the panel and parameter dialogs. |
+| 94-R1 | 列印滑桿需要清楚的填色段 | P1 | 色彩 | 實作 | 完成 |  |
+| 94-R2 | 預設欄名與參數標籤字重一致 | P2 | 一致性 | 實作 | 完成 |  |
+| 94-R3 | 管理視窗移除欄名後的半形冒號 | P2 | 一致性 | 實作 | 完成 |  |
+| 94-R4 | 讓目前預設與材質按鈕依內容換行 | P1 | 尺寸 | 實作 | 完成 |  |
+
+### [95 設計精修：物件面板與影像編輯視窗](95-design-polish-object-panel.md)
+
+共 55 項：實作 53（完成 51、部分 2、未實作 0），提案 2，撤回 0。Commit：a425edb7b, fec7e0251, 953f5a25b, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　重新設計物件面板的尺寸欄：數值與單位各有固定位置，不再互相擠壓；面板太窄時，比例鎖會移到翻轉按鈕旁邊。<br>Redesigned the size fields in the Object panel: numbers and units each keep their own place, and when the panel is narrow the ratio lock moves beside the flip buttons.
+- **Fixed**　修正裁切圖片時，大張圖片的預覽把視窗撐高、底部按鈕整排跑出畫面的問題；調整視窗大小時也會保留已選的裁切範圍。<br>Fixed the crop dialog growing taller than the window with a large picture, which pushed its buttons off screen; a chosen crop area is now kept when the window is resized.
+- **Changed**　物件面板的工具、選項與動作按鈕統一間距與高度；比例鎖的鎖定與解鎖狀態更容易分辨。德文等較長的按鈕文字不再貼到邊框，半寬放不下時按鈕自成一列，不會從字中間切開。<br>Tools, options and action buttons in the object panel share one spacing and height, and the locked and unlocked states of the ratio lock are easier to tell apart. Longer button labels such as German ones no longer touch the border; a button whose label does not fit half the panel takes a row of its own instead of being cut inside a word.
+- **Changed**　字型選單的樣張不再超出選項高度，展開時第一個字型完整顯示；滑桿未填滿的軌道、曲線與銳化對話框的小字提高對比。<br>Font previews fit their rows and the first font is fully visible when the list opens; slider tracks and the small text in the curve and sharpen dialogs have more contrast.
+- **Changed**　手機上的物件與圖層工具列在還能左右捲動時，邊緣會淡出提示；工具標籤與啟用狀態的對比提高。<br>On phones the object and layer tool strips fade at an edge while more tools can be scrolled into view, and tool labels and the active state have more contrast.
+- **Fixed**　修正德文介面的「物件」分頁仍顯示英文。<br>Fixed the Objects tab showing English in the German interface.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 95-1 | 空狀態讓「作。」單獨落行 | P2 | 字級 | 實作 | 完成 |  |
+| 95-2 | 圖層與下方區段共用左緣 | P2 | 對齊 | 實作 | 完成 |  |
+| 95-3 | 左右工具群的中心距不等 | P1 | 對齊 | 實作 | 完成 |  |
+| 95-4 | 讓圖示盒中心落在按鈕中心 | P2 | 圖示 | 實作 | 完成 |  |
+| 95-5 | 消除兩列之間累加的 1 px | P2 | 間距 | 實作 | 完成 |  |
+| 95-6 | 淺藍外框在白底辨識度不足 | P1 | 狀態 | 實作 | 完成 |  |
+| 95-7 | 提示氣泡遮住圖層和段標 | P2 | 層級 | 實作 | 完成 |  |
+| 95-8 | 德文分頁標題混入英文 | P2 | 一致性 | 實作 | 完成 |  |
+| 95-9 | 重排尺寸欄，留出數值和單位的獨立空間 | P1 | 重新設計 | 實作 | 完成 |  |
+| 95-10 | 數值與後綴相差一個像素 | P2 | 對齊 | 實作 | 完成 |  |
+| 95-11 | 同一欄的尾零隨更新途徑變化 | P1 | 字級 | 實作 | 完成 |  |
+| 95-12 | 底線難辨且滑過看不出正在指哪一欄 | P1 | 狀態 | 實作 | 部分完成 | Editable, read-only and disabled underline states are defined by the shared UnitInput stylesheet. global pass: packages/core/src/web/app/widgets/UnitInput.module.scss；【2026-12-11 依產品負責人意見重做】底線靜止時 #cccccc、滑鼠移入 #8c8c8c（設計規格為 #8c8c8c／#6b6b6b），編輯時 2px 焦點色不變。　原紀錄：Moved the editable underline to the UnitInput wrapper, spanning the suffix. It switches between 1px and 2px without changing box height; disabled and readonly inputs are excluded. Removed the duplicate layer-input underline. Forced-colors mode uses CanvasText and Highlight for the underline. |
+| 95-13 | 鎖定與解鎖只差鎖環缺口 | P1 | 狀態 | 實作 | 完成 |  |
+| 95-14 | 統一相鄰小型輸入欄的高度 | P2 | 尺寸 | 實作 | 完成 |  |
+| 95-15 | 選項標題與第一個控制項距離過大 | P2 | 間距 | 實作 | 完成 |  |
+| 95-16 | 移除圖示盒的負邊距 | P2 | 對齊 | 實作 | 完成 |  |
+| 95-17 | 共列的文字控制項中心不齊 | P1 | 對齊 | 實作 | 完成 |  |
+| 95-18 | 字型樣張超過選單面高度 | P1 | 字級 | 實作 | 完成 |  |
+| 95-19 | 展開時首筆只露出下半部 | P1 | 尺寸 | 實作 | 完成 |  |
+| 95-20 | 開啟的圖示只靠顏色表示 | P1 | 狀態 | 實作 | 完成 |  |
+| 95-21 | 關閉但可操作的軌道太像停用 | P1 | 狀態 | 實作 | 部分完成 | The off and hover colors for switches belong to the app-wide Ant Design theme. global pass: packages/core/src/web/app/router.tsx；【2026-12-11 依產品負責人意見重做】關閉的開關改為 #bfbfbf、滑過 #8c8c8c（設計規格為 #8c8c8c／#6b6b6b）；在 manifest.ts 的 switch-off、switch-off-hover。　原紀錄：Set the off/on switch tracks, handle and hover states at component scope. Replaced the layer panel and advanced modal's local switch colours. Added the stronger inner edge where the off switch sits on exposed gray. The feature controls inherit the shared switch states. |
+| 95-22 | 滑塊與尚未填滿的軌道對比過低 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-23 | 德文動作幾乎貼到按鈕邊框 | P1 | 間距 | 實作 | 完成 |  |
+| 95-24 | 密集工具鍵的底邊重影 | P2 | 層級 | 實作 | 完成 |  |
+| 95-25 | 取消行內基線造成的光學上浮 | P2 | 圖示 | 實作 | 完成 |  |
+| 95-26 | 修正兩枚共用圖示的右上偏心 | P1 | 圖示 | 實作 | 完成 |  |
+| 95-27 | 懸停將原本清楚的文字沖淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-28 | 兩個模式需要更清楚的選取指示 | P1 | 狀態 | 實作 | 完成 |  |
+| 95-29 | 相鄰數值欄的單位分隔線不同軸 | P2 | 對齊 | 實作 | 完成 |  |
+| 95-30 | 指定中心的文字按鈕太靠近下一組 | P2 | 間距 | 實作 | 完成 |  |
+| 95-31 | 正常讀數和越界警示同時整行變紅 | P1 | 層級 | 實作 | 完成 |  |
+| 95-32 | 白色小字配預設主藍未達文字對比 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-33 | 偏移距離前的分隔造成過大的斷點 | P2 | 間距 | 實作 | 完成 |  |
+| 95-34 | 毫米貼住輸入框右邊 | P1 | 對齊 | 實作 | 完成 |  |
+| 95-35 | 釐清暫存輸入與預覽所用數值 | P1 | 狀態 | 保留為提案 | — | 草稿即時驗證改變提交行為，須產品負責人決定。 對照 41-array-rect-empty-field-crop-1440-zh.png。 |
+| 95-36 | 預覽撐高視窗，底部按鈕整排出界 | P0 | 重新設計 | 實作 | 完成 |  |
+| 95-37 | 裁剪把手的邊界隨底圖改色 | P2 | 圖示 | 實作 | 完成 |  |
+| 95-38 | 曲線下方細字對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-39 | 同一暫時檢視使用不同按鈕輪廓 | P2 | 一致性 | 實作 | 完成 |  |
+| 95-40 | 淺色端點在亮部消失 | P1 | 圖示 | 實作 | 完成 |  |
+| 95-41 | 透明棋盤比原圖更搶眼 | P1 | 層級 | 實作 | 完成 |  |
+| 95-42 | 返回文字比小字最低對比更淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-43 | 細藍字對白底不夠清楚 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-44 | 比例鎖縮成 14 px 寬的細縫 | P1 | 尺寸 | 實作 | 完成 |  |
+| 95-45 | 手機工具標籤在淺底對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-46 | 點擊區可放寬，從項目間隙取回空間 | P2 | 間距 | 實作 | 完成 |  |
+| 95-47 | 工具帶延伸到螢幕外卻沒有邊緣提示 | P1 | 狀態 | 實作 | 完成 |  |
+| 95-48 | 兩項轉換都顯示「勾勒輪廓」 | P1 | 一致性 | 保留為提案 | — | 名稱會改變工具的對外意義，交產品及在地化負責人確認。 對照 85a-rect-375-zh.png。 |
+| 95-R1 | 動作圖示混用實心與線框 | P2 | 圖示 | 實作 | 完成 |  |
+| 95-R2 | 手機啟用色用焦點藍且小字對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 95-R3 | 面板常駐捲軸會吃掉 Windows 的內容寬 | P2 | 尺寸 | 實作 | 完成 |  |
+| 95-R4 | 選項數值欄寬與圖層參數欄不一致 | P2 | 一致性 | 實作 | 完成 |  |
+| 95-R5 | 數字靠左、單位釘右，與圖層參數列相反 | P1 | 一致性 | 實作 | 完成 |  |
+| 95-R6 | 說明鍵焦點環 1px 且用舊藍 | P2 | 狀態 | 實作 | 完成 |  |
+| 95-R7 | 圖片對話框尺寸只在開啟時算一次 | P1 | 尺寸 | 實作 | 完成 |  |
+
+### [96 設計精修：對話框、提示訊息與偏好設定](96-design-polish-dialogs-and-preferences.md)
+
+共 64 項：實作 59（完成 56、部分 3、未實作 0），提案 4，撤回 1。Commit：3806b07fc, 226403675, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　對話框的關閉圖示與標題對齊；手機上各對話框的左右邊界一致。<br>The close icon of a dialog lines up with its title, and dialogs on a phone share one side margin.
+- **Changed**　提示訊息的圖示、文字、勾選項與連結對齊在同一欄；三個按鈕並排放不下時改為直排，高度足夠點按。<br>In alerts the icon, message, checkbox and links line up in one column; three buttons that do not fit in a row stack, tall enough to tap.
+- **Fixed**　修正畫面上方的通知訊息蓋住檔名的問題：通知改從頂列下方出現。<br>Fixed toast messages covering the file name: they now appear below the top bar.
+- **Changed**　進度對話框的寬度固定，不再在等待較久時突然變寬；進行中的進度條使用單一藍色，不再漸變成代表成功的綠色。<br>Progress dialogs keep one width instead of widening after a long wait, and a running progress bar is plain blue rather than fading into the green that means success.
+- **Changed**　偏好設定的「一般」頁把相關設定放在同一張卡片，每一列高度一致、控制項靠右對齊；平板寬度下側欄變窄，表單不再被擠壓。<br>The General page of Preferences groups related settings in one card with equal row heights and right-aligned controls; at tablet widths the sidebar narrows so the form is not squeezed.
+- **Changed**　「關於 Beam Studio」重新排版：版本資訊與授權說明分開，手機上按鈕改為全寬直排。<br>About Beam Studio is laid out again: version details and the licence text are separate, and on a phone the buttons stack at full width.
+- **Changed**　手機上「文件設定」與「鍵盤快捷鍵」的頁尾按鈕加高到 40 px，和其他對話框一致。<br>On a phone the footer buttons of Document Settings and Keyboard Shortcuts are 40 px tall, like other dialogs.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 96-1 | 關閉圖示比標題高 4 px | P1 | 對齊 | 實作 | 完成 |  |
+| 96-2 | 主按鈕移入後白字對比降至 2.99 | P1 | 色彩 | 實作 | 完成 |  |
+| 96-3 | 淺藍焦點框在灰底上消失 | P1 | 狀態 | 實作 | 完成 |  |
+| 96-4 | 空白欄位與未勾選框的邊界太淡 | P1 | 色彩 | 實作 | 部分完成 | global pass: packages/core/src/web/app/router.tsx；【2026-12-11 依產品負責人意見重做】欄位、下拉選單與核取方塊的邊線改為 #cccccc（設計規格為 #8c8c8c），下拉箭頭維持 #8c8c8c；滑鼠移入與焦點狀態不變。集中在 designTokens/manifest.ts 的 control-border-raised，可一處改回。　原紀錄：Mapped outlined fields, select arrows and unchecked checkboxes to the raised functional border and the exposed gray surface to control-border. Removed ConfigPanel's arrow colour. Focus uses the visible control and status edges retain the severity colour. Both hosts now leave the border and background of Ant text inputs to their component theme. |
+| 96-5 | 關閉的開關看起來像停用 | P1 | 狀態 | 實作 | 部分完成 | global pass: packages/core/src/web/app/router.tsx；【2026-12-11 依產品負責人意見重做】關閉的開關改為 #bfbfbf、滑過 #8c8c8c（設計規格為 #8c8c8c／#6b6b6b）；在 manifest.ts 的 switch-off、switch-off-hover。　原紀錄：Set the off/on switch tracks, handle and hover states at component scope. Replaced the layer panel and advanced modal's local switch colours. Added the stronger inner edge where the off switch sits on exposed gray. Both hosts use the stronger functional border for switches directly on the app gray. |
+| 96-6 | 相鄰視窗的手機邊界來回跳動 | P1 | 一致性 | 實作 | 完成 |  |
+| 96-7 | 啟動同意圖佔了一整列空間 | P2 | 間距 | 實作 | 完成 |  |
+| 96-8 | 單字按鈕比其他確認鍵窄 | P2 | 尺寸 | 實作 | 完成 |  |
+| 96-9 | 選單左緣隨機型名稱移動 | P1 | 對齊 | 實作 | 完成 |  |
+| 96-10 | 欄位與線條落在小數座標 | P2 | 間距 | 實作 | 完成 |  |
+| 96-11 | 標題與前後群組等距 | P2 | 層級 | 實作 | 完成 |  |
+| 96-12 | 更新提示與欄名搶同一層級 | P2 | 字級 | 實作 | 完成 |  |
+| 96-13 | 摘要斜體讓中文與數字的軸線分離 | P2 | 字級 | 實作 | 完成 |  |
+| 96-14 | 藍色模式名稱對白底不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 96-15 | 齒輪與相鄰說明鈕點擊面積不一 | P1 | 尺寸 | 實作 | 完成 |  |
+| 96-16 | 同名開關呈現看似相反的值 | P1 | 一致性 | 保留為提案 | — | 複核同意，採用原規格。 |
+| 96-17 | 一般設定四列共用一張卡 | P1 | 重新設計 | 實作 | 完成 |  |
+| 96-18 | 導覽藍與選項的選中語意分歧 | P1 | 狀態 | 實作 | 完成 |  |
+| 96-19 | 側欄的列距逐行偏離 4 px 格線 | P2 | 間距 | 實作 | 完成 |  |
+| 96-20 | 分類標題底緣落在 .42 px | P2 | 字級 | 實作 | 完成 |  |
+| 96-21 | 內嵌卡片與浮動視窗都帶投影 | P2 | 層級 | 實作 | 完成 |  |
+| 96-22 | 同卡的單行列高從 40 到 57 px | P1 | 間距 | 實作 | 完成 |  |
+| 96-23 | 說明行把開關推離欄名 | P1 | 對齊 | 實作 | 完成 |  |
+| 96-24 | 同級標籤行高與欄值不同 | P2 | 字級 | 實作 | 完成 |  |
+| 96-25 | 同窗的 IP 欄比其他輸入欄高 8 px | P2 | 尺寸 | 實作 | 完成 |  |
+| 96-26 | 平板設定表單被固定側欄吃掉三分之一 | P1 | 尺寸 | 實作 | 完成 |  |
+| 96-27 | 偏好設定的按鈕間隔較其他視窗寬 | P2 | 間距 | 實作 | 完成 |  |
+| 96-28 | 放棄變更的問題句缺少標題層級 | P2 | 層級 | 實作 | 完成 |  |
+| 96-29 | 手機分類標籤比動作鍵更擁擠 | P2 | 尺寸 | 實作 | 完成 |  |
+| 96-30 | 圖示中心比訊息首行低 3 px | P1 | 對齊 | 實作 | 完成 |  |
+| 96-31 | 補充動作落在圖示欄下方 | P1 | 對齊 | 實作 | 完成 |  |
+| 96-32 | 外部連結的箭頭距離算了兩次 | P2 | 圖示 | 實作 | 完成 |  |
+| 96-33 | 三個決策按鈕高度只剩 24 px | P1 | 尺寸 | 實作 | 完成 |  |
+| 96-34 | 錯誤代碼的灰字比同欄提示更淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 96-35 | 路徑在檔名首字母後斷行 | P2 | 字級 | 撤回 | — | 任意 HTML／ReactNode 共用此處，既有斷行已防溢出，插字可能改變複製結果。 |
+| 96-36 | 警示與浮動訊息採同一組狀態色 | P1 | 色彩 | 實作 | 完成 |  |
+| 96-37 | 進度比例與條尾距離過大 | P2 | 對齊 | 實作 | 完成 |  |
+| 96-38 | 未完成的進度已漸變成成功綠 | P1 | 色彩 | 實作 | 完成 |  |
+| 96-39 | 單行小技巧下方多留一行空白 | P2 | 間距 | 實作 | 完成 |  |
+| 96-40 | 等待變久後卡片才突然變寬 | P1 | 尺寸 | 實作 | 完成 |  |
+| 96-41 | 隱藏的按鈕仍留下操作列邊距 | P2 | 間距 | 實作 | 完成 |  |
+| 96-42 | 第一則通知蓋住文件名稱 | P0 | 層級 | 實作 | 完成 |  |
+| 96-43 | 每則訊息之間留出過大的空帶 | P2 | 間距 | 實作 | 完成 |  |
+| 96-44 | 將版本識別與授權說明分行排版 | P1 | 重新設計 | 實作 | 完成 |  |
+| 96-45 | 登入供應商按鈕右緣短 1 px | P2 | 對齊 | 實作 | 完成 |  |
+| 96-46 | 登入說明及選項字體另成一套 | P2 | 字級 | 實作 | 完成 |  |
+| 96-47 | 勾選框沒有對齊輸入欄 | P2 | 對齊 | 實作 | 完成 |  |
+| 96-48 | 帳號登入沿用了購買按鈕的黃色 | P1 | 一致性 | 保留為提案 | — | 帳號與付費共用品牌殼，黑字對黃底 14.57:1；色彩角色由產品與品牌決定。 |
+| 96-49 | 插圖前後留白壓過方案說明 | P1 | 層級 | 實作 | 完成 |  |
+| 96-50 | 替代鍵位的小灰字未達文字對比 | P1 | 色彩 | 實作 | 完成 |  |
+| 96-51 | 編號與多行更新說明節奏不一 | P2 | 字級 | 實作 | 完成 |  |
+| 96-52 | 不再顯示與閱讀動作離得太遠 | P2 | 間距 | 實作 | 完成 |  |
+| 96-53 | 輸入框到操作列的距離加倍 | P2 | 間距 | 實作 | 完成 |  |
+| 96-54 | 零分狀態的星形幾乎融入白底 | P1 | 圖示 | 實作 | 完成 |  |
+| 96-55 | 社群說明行距太緊，連結太淡 | P1 | 字級 | 實作 | 完成 |  |
+| 96-56 | 簡短教學被固定的說明高度撐散 | P2 | 間距 | 實作 | 完成 |  |
+| 96-57 | 淺灰步驟字在灰底未達 AA | P1 | 色彩 | 實作 | 完成 |  |
+| 96-58 | 全頁說明繼承了低對比灰字 | P1 | 色彩 | 實作 | 部分完成 | Set guide body copy and numbered IP instructions to #333 at 14/22px, and the step counter to tertiary gray. The current guide has no separate image-caption elements to recolour.；Dropped by specification. The troubleshooting page already has the settled body and step-number styles and has no separate caption element. |
+| 96-R1 | 齒輪與問號是兩套圖示語言 | P2 | 圖示 | 實作 | 完成 |  |
+| 96-R2 | Alert 訊息另寫了一份缺 Open Sans 的字型堆疊 | P2 | 字級 | 實作 | 完成 |  |
+| 96-R3 | 新數字欄與其他數字欄規格不一 | P1 | 一致性 | 實作 | 完成 |  |
+| 96-R4 | 手機直排時破壞性動作排在最上方 | P2 | 層級 | 保留為提案 | — | 三鍵重新排序會改變觸及、Tab 與讀屏順序。 |
+| 96-R5 | 問句在 375 寬只剩「嗎？」掉到第二行 | P2 | 字級 | 實作 | 完成 |  |
+| 96-R6 | 手機標題「設定」與桌面「偏好設定」不同名 | P2 | 一致性 | 保留為提案 | — | 兩個標題引用不同語言鍵，統一名稱需產品核定。 |
+
+### [97 設計精修：功能工具（元素、產生器、AI 創作、工作預覽等）](97-design-polish-feature-tools.md)
+
+共 61 項：實作 61（完成 59、部分 1、未實作 1），提案 0，撤回 0。Commit：117d8a724, fec7e0251, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　盒子、條碼／QR Code、鑰匙圈、拼圖、印章與杯墊名牌六個產生器改用同一個版面：標題列、預覽區、固定寬度的設定欄與頁尾按鈕的位置一致；材質測試與 AI 生成沿用相同的間距與字級。<br>The box, barcode / QR code, key chain, puzzle, stamp and coaster / name-tag generators share one layout: the header, the preview, a settings column of fixed width and the footer buttons are in the same place in each. Material test and AI generation follow the same spacing and type sizes.
+- **Fixed**　修正幾個設定被截斷或擠出畫面的問題：平板上盒子產生器的單位與下拉箭頭、條碼表單的「文字」開關、手機拼圖的預覽模式按鈕、圖示選擇器的第三列，以及德文的切割／雕刻分段選項。<br>Fixed settings that were cut off or pushed out of view: units and dropdown arrows in the box generator on tablets, the Text switch in the code form, the preview-mode buttons of the puzzle generator on phones, the third row of the icon picker, and the Cut / Engrave choice in German.
+- **Changed**　盒子產生器的寬、高、深排成一組，尺寸與接合設定的間距一致；800 px 以下的視窗不再把預覽縮成很小一塊。<br>Width, height and depth in the box generator form one group with even spacing between size and joint settings, and the preview is no longer shrunk to a small block in windows under 800 px wide.
+- **Changed**　「元素」面板的縮圖、段落標題與登入列對齊同一個左緣，分類之間的留白縮小；登入提示不再和「開始工作」一樣用黃色。<br>Thumbnails, section titles and the sign-in row in Elements share one left edge with less space between categories, and the sign-in notice no longer uses the same yellow as Go.
+- **Changed**　路徑預覽的播放與停止按鈕、時間軸的可拖曳範圍加大；Beamy 對話的傳送與結束按鈕大小一致。<br>Play and stop in Path Preview and the draggable part of its timeline are larger, and Send and End in the Beamy chat are the same size.
+- **Changed**　產生器與功能工具中的輔助小字、範例文字與軸標題提高對比；輸入欄的焦點顏色改為較深的藍色。<br>Helper text, example text and axis titles in the generators and feature tools have more contrast, and the focus colour of input fields is a deeper blue.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 97-1 | 工具列圖形比按鈕中心低 1 px | P2 | 圖示 | 實作 | 部分完成 | Centered the Beamy artwork using viewBox="0 -0.625 32 32". global pass: packages/core/src/web/app/components/beambox/LeftPanel/components/LeftPanelButton.module.scss |
+| 97-2 | 抽屜把手的箭尖偏向接縫 | P2 | 對齊 | 實作 | 完成 |  |
+| 97-3 | 同類抽屜的標題列高差 8 px | P1 | 一致性 | 實作 | 完成 |  |
+| 97-4 | 分類選單到搜尋鈕多留了 4 px | P2 | 間距 | 實作 | 完成 |  |
+| 97-5 | 搜尋與關閉的墨跡略高且外觀權重不一 | P2 | 圖示 | 實作 | 完成 |  |
+| 97-6 | 縮圖、段標與登入列沒有共同左緣 | P1 | 對齊 | 實作 | 完成 |  |
+| 97-7 | 段標上下留白吃掉第二個分類的高度 | P1 | 間距 | 實作 | 完成 |  |
+| 97-8 | 登入橫幅與開始工作同時以黃色搶焦點 | P1 | 層級 | 實作 | 完成 |  |
+| 97-9 | 縮圖按下與滑入共用同一個邊框 | P2 | 狀態 | 實作 | 完成 |  |
+| 97-10 | 搜尋建議內的小字藍未達文字對比 | P1 | 色彩 | 實作 | 完成 |  |
+| 97-11 | 列名與說明在桌面讀成同一層 | P2 | 字級 | 實作 | 完成 |  |
+| 97-12 | 列的按下色退回白底 | P1 | 狀態 | 實作 | 完成 |  |
+| 97-13 | 統一預覽、設定與頁尾的配置 | P1 | 重新設計 | 實作 | 完成 |  |
+| 97-14 | 白字藍底的主要按鈕對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 97-15 | 平板設定欄的單位及下拉箭頭被切掉 | P0 | 尺寸 | 實作 | 完成 |  |
+| 97-16 | 尺寸與接合的間隔忽大忽小 | P1 | 間距 | 實作 | 完成 |  |
+| 97-17 | 工作範圍另外縮排且灰字過淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 97-18 | 3D 工具的說明圖示大小由外距決定 | P2 | 圖示 | 實作 | 完成 |  |
+| 97-19 | 條碼表單在「文字」開關中間截斷 | P0 | 尺寸 | 實作 | 完成 |  |
+| 97-20 | 縮放工具的按鈕扁且數字太小 | P1 | 尺寸 | 實作 | 完成 |  |
+| 97-21 | 手機拼圖的兩枚預覽模式只露頂邊 | P0 | 尺寸 | 實作 | 完成 |  |
+| 97-22 | 手機拼圖的造型帶沿用桌面縮圖尺寸 | P1 | 尺寸 | 實作 | 完成 |  |
+| 97-23 | 圖示選擇器只露出第三列的細邊 | P0 | 尺寸 | 實作 | 完成 |  |
+| 97-24 | 已選圖示的移除叉號只有 6 px 墨跡 | P1 | 圖示 | 實作 | 完成 |  |
+| 97-25 | 手機鑰匙圈內容右側多出一條空帶 | P1 | 對齊 | 實作 | 完成 |  |
+| 97-26 | 手機鑰匙圈的模式切換比作品還搶眼 | P1 | 層級 | 實作 | 完成 |  |
+| 97-27 | 三種預覽尺寸牌像三種不同物件 | P2 | 一致性 | 實作 | 完成 |  |
+| 97-28 | 尺寸字串的乘號與單位黏字不一致 | P2 | 字級 | 實作 | 完成 |  |
+| 97-29 | 拼圖滑桿列有兩層額外垂直留白 | P2 | 間距 | 實作 | 完成 |  |
+| 97-30 | 印章圖例預留固定 100 px 造成圖案下沉 | P1 | 對齊 | 實作 | 完成 |  |
+| 97-31 | 圖例的符號與文字縮得太小 | P2 | 字級 | 實作 | 完成 |  |
+| 97-32 | 字型設定在灰底內對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 97-33 | 德文切割與雕刻分段斷成上下兩截 | P0 | 尺寸 | 實作 | 完成 |  |
+| 97-34 | 雙軸參數欄寬不足且文字設定未對齊 | P1 | 對齊 | 實作 | 完成 |  |
+| 97-35 | 副標與軸標題的灰階低於文字門檻 | P1 | 色彩 | 實作 | 完成 |  |
+| 97-36 | 工作範圍的數字與單位拆行 | P2 | 字級 | 實作 | 完成 |  |
+| 97-37 | 樣式卡比下方必填表單更醒目 | P1 | 層級 | 實作 | 完成 |  |
+| 97-38 | 提示詞範例文字過淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 97-39 | 尺寸選取的小字跟著圖框染淺藍 | P1 | 色彩 | 實作 | 完成 |  |
+| 97-40 | 兩排尺寸選擇的欄距忽寬忽窄 | P2 | 間距 | 實作 | 完成 |  |
+| 97-41 | 解析度副標小於其他輔助數值 | P2 | 字級 | 實作 | 完成 |  |
+| 97-42 | 登入說明與生成按鈕左邊線相差 4 px | P2 | 對齊 | 實作 | 完成 |  |
+| 97-43 | 樣式選取卡雙重實線重於鍵盤焦點 | P2 | 狀態 | 實作 | 完成 |  |
+| 97-44 | 載入中的頂部留下無標籤藍條 | P1 | 狀態 | 實作 | 完成 |  |
+| 97-45 | 機型列與免責列像不同來源的框 | P2 | 一致性 | 實作 | 完成 |  |
+| 97-46 | 估時鈕在白色工作區看不見白焦點框 | P1 | 狀態 | 實作 | 完成 |  |
+| 97-47 | 播放與停止貼邊且沒有底板回饋 | P1 | 狀態 | 實作 | 完成 |  |
+| 97-48 | 時間軸可拖曳區與未播放軌過細淡 | P1 | 尺寸 | 實作 | 完成 |  |
+| 97-49 | 開關和標籤離得比其他控制組遠 | P1 | 間距 | 實作 | 完成 |  |
+| 97-50 | 傳送與結束兩顆按鈕看似不同尺寸系統 | P1 | 尺寸 | 實作 | 完成 |  |
+| 97-51 | 登入表單的第三方按鈕右緣短 1 px | P2 | 對齊 | 實作 | 未實作 | global pass: packages/core/src/web/app/components/dialogs/FluxIdLogin.module.scss (shared third-party login buttons). |
+| 97-52 | 精準對位提示把設定名稱從中間折斷 | P2 | 字級 | 實作 | 完成 |  |
+| 97-53 | 旋轉軸設定的標題與首列相隔過遠 | P2 | 間距 | 實作 | 完成 |  |
+| 97-R1 | 分頁作用中粗體改變字寬 | P2 | 狀態 | 實作 | 完成 |  |
+| 97-R2 | 新元件的輔助小字仍用 #7c7c7c | P1 | 色彩 | 實作 | 完成 |  |
+| 97-R3 | 取消獨自在頁尾起始側 | P1 | 一致性 | 實作 | 完成 |  |
+| 97-R4 | 可收合群組有三種外觀 | P1 | 一致性 | 實作 | 完成 |  |
+| 97-R5 | 選擇最愛與完成是 24px 小按鈕 | P2 | 尺寸 | 實作 | 完成 |  |
+| 97-R6 | 800px 以下預覽縮成 160px | P1 | 尺寸 | 實作 | 完成 |  |
+| 97-R7 | 3D 預覽框與其他預覽外觀不同 | P2 | 一致性 | 實作 | 完成 |  |
+| 97-R8 | 寬高深分三列佔高且不成組 | P1 | 重新設計 | 實作 | 完成 |  |
+
+### [98 設計精修：首頁與首次設定](98-design-polish-welcome-and-first-run.md)
+
+共 57 項：實作 54（完成 54、部分 0、未實作 0），提案 3，撤回 0。Commit：730c6d65e, 4136bc5d2, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　首頁的開始卡片在各種視窗寬度下排成整齊的列，同一列的卡片等寬等高；範例輪播的箭頭與頁點移到圖片下方，不再壓住標題。<br>The start cards on Welcome form even rows at every window width, with equal card sizes in a row; the carousel's arrows and page dots sit below the picture instead of over its title.
+- **Changed**　首次設定與「新增機器」對話框共用同一個版面：步驟指示、插圖、說明與頁尾按鈕的位置固定，換頁或切換測試狀態時按鈕不再移動。<br>First-run setup and the Add Machine dialog share one layout: the step indicator, illustration, instructions and footer buttons stay in place between pages and while the connection test changes state.
+- **Changed**　選擇機型的卡片依視窗寬度排成四欄並置中最後一列；連線方式的四個圖示重繪成相同的線條粗細。<br>Machine model cards are laid out in four columns with the last row centred, and the four connection-type icons are redrawn with one line weight.
+- **Changed**　連線教學改為有編號的步驟，換行後編號與文字不再混在一起；IP 輸入欄的範例與輸入文字大小一致。<br>Connection guides are numbered steps whose numbers stay apart from wrapped text, and the IP field uses one text size for its example and for what you type.
+- **Fixed**　修正手機與平板上的幾個破版：FLUX 101 課程播放器被目錄擠成縮圖、Promark 光源圖被壓成細條、參數表的欄名逐字直排、四階段進度文字被截斷。<br>Fixed several broken layouts on phones and tablets: the FLUX 101 player squeezed to a thumbnail by its contents list, the Promark laser-source picture squashed into a strip, parameter labels wrapping one character per line, and the four-stage progress labels cut off.
+- **Changed**　首頁導覽、登入連結、課程長度等文字的對比提高；「校正相機」不再和「離開」長得一樣。<br>Navigation, sign-in links, course lengths and similar text on Welcome have more contrast, and Calibrate Camera no longer looks the same as the exit button.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 98-1 | 手機頁首三個圖示鈕大小不一 | P1 | 尺寸 | 實作 | 完成 |  |
+| 98-2 | 深灰頁首的鍵盤外框對比不足 | P1 | 狀態 | 實作 | 完成 |  |
+| 98-3 | 導覽選取文字的藍色太淺 | P1 | 色彩 | 實作 | 完成 |  |
+| 98-4 | 選單與卡片的焦點線分成兩色 | P2 | 一致性 | 實作 | 完成 |  |
+| 98-5 | 書本與 Beamy 在圖示欄顯小 | P2 | 圖示 | 實作 | 完成 |  |
+| 98-6 | 未登入說明與導覽爭奪注意力 | P1 | 層級 | 實作 | 完成 |  |
+| 98-7 | 五張開始卡在中寬度失去節奏 | P1 | 重新設計 | 實作 | 完成 |  |
+| 98-8 | 同級標題的行高與區段距離不同 | P1 | 字級 | 實作 | 完成 |  |
+| 98-9 | 開始卡長說明拖低同列基線 | P2 | 間距 | 實作 | 完成 |  |
+| 98-10 | 可按的連接機器卡看似尚未開放 | P1 | 狀態 | 實作 | 完成 |  |
+| 98-11 | 開始卡按下時沿用懸停外觀 | P2 | 狀態 | 實作 | 完成 |  |
+| 98-12 | 輪播箭頭壓住圖稿標題 | P0 | 重新設計 | 實作 | 完成 |  |
+| 98-13 | 輪播目前頁只靠近似白色區分 | P1 | 色彩 | 實作 | 完成 |  |
+| 98-14 | 雲端空卡的可見左緣縮進格內 | P1 | 對齊 | 實作 | 完成 |  |
+| 98-15 | 指南縮圖卡的外形偏向表單元件 | P2 | 一致性 | 實作 | 完成 |  |
+| 98-16 | 指南卡懸停時文字變淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 98-17 | 社群圖片與同組連結隔得像兩個區段 | P2 | 間距 | 實作 | 完成 |  |
+| 98-18 | 平板課程播放器被目錄擠成縮圖 | P0 | 重新設計 | 實作 | 完成 |  |
+| 98-19 | 登入入帳連結對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 98-20 | 課程長度的灰字接近背景 | P1 | 字級 | 實作 | 完成 |  |
+| 98-21 | 首頁主要動作與後續頁尾的尺寸不同 | P2 | 一致性 | 實作 | 完成 |  |
+| 98-22 | 語言下拉在手機仍採桌面高度 | P2 | 尺寸 | 實作 | 完成 |  |
+| 98-23 | 登入服務鈕右緣比信箱欄少一像素 | P2 | 對齊 | 實作 | 完成 |  |
+| 98-24 | 手機四階段進度連中文都被截斷 | P1 | 尺寸 | 實作 | 完成 |  |
+| 98-25 | 頁尾返回箭頭低於按鈕中心 | P2 | 對齊 | 實作 | 完成 |  |
+| 98-26 | 測試狀態切換會搬動頁尾控制 | P1 | 重新設計 | 實作 | 完成 |  |
+| 98-27 | 頁尾長標籤被固定行高綁住 | P2 | 字級 | 實作 | 完成 |  |
+| 98-28 | 停用的下一步連文字一起褪色 | P2 | 狀態 | 實作 | 完成 |  |
+| 98-29 | 機型卡在寬桌面排成五加二 | P2 | 重新設計 | 實作 | 完成 |  |
+| 98-30 | 手機機型列看不到第七張的捲動提示 | P1 | 狀態 | 實作 | 完成 |  |
+| 98-31 | 連線方式四個圖示的視覺重量懸殊 | P1 | 圖示 | 實作 | 完成 |  |
+| 98-32 | 連線選項的標籤與說明占用過多手機行寬 | P2 | 尺寸 | 實作 | 完成 |  |
+| 98-33 | 機型插圖決定了教學欄的起點 | P1 | 重新設計 | 實作 | 完成 |  |
+| 98-34 | 面板 IP 提示線佔掉半個欄高 | P1 | 圖示 | 實作 | 完成 |  |
+| 98-35 | 教學換行後的編號與文字混在一起 | P1 | 對齊 | 實作 | 完成 |  |
+| 98-36 | 手機教學標題行距太緊 | P2 | 字級 | 實作 | 完成 |  |
+| 98-37 | IP 欄位從範例到輸入跳兩級字 | P1 | 字級 | 實作 | 完成 |  |
+| 98-38 | IP 錯誤說明離底線多出兩像素 | P2 | 間距 | 實作 | 完成 |  |
+| 98-39 | 測試旋轉圖示略高於文字中心 | P2 | 對齊 | 實作 | 完成 |  |
+| 98-40 | 德文測試結果把失敗原因切到遠端 | P1 | 層級 | 實作 | 完成 |  |
+| 98-41 | 光源圖在手機被壓成細長直條 | P0 | 重新設計 | 實作 | 完成 |  |
+| 98-42 | 光源與參數標題沿用另一套行盒 | P1 | 字級 | 實作 | 完成 |  |
+| 98-43 | 手機參數表的欄名逐字直排 | P0 | 重新設計 | 實作 | 完成 |  |
+| 98-44 | QC 參數說明低於一般文字對比 | P1 | 色彩 | 實作 | 完成 |  |
+| 98-45 | 桌面參數表在視窗底切到半個欄位 | P1 | 狀態 | 實作 | 完成 |  |
+| 98-46 | 相機校正的返回跳到右側 | P1 | 重新設計 | 實作 | 完成 |  |
+| 98-47 | 明確失敗時是否提早結束等待 | P1 | 狀態 | 保留為提案 | — | 新版以被測機器的位址測試，舊截圖不作網路失敗的結論。 |
+| 98-R1 | 八項桌面導覽超出短視窗高度 | P1 | 尺寸 | 實作 | 完成 |  |
+| 98-R2 | 保留副本通知與新增專案爭奪主層級 | P1 | 層級 | 實作 | 完成 |  |
+| 98-R3 | 範本卡沿用另一套字級與狀態 | P2 | 一致性 | 實作 | 完成 |  |
+| 98-R4 | 最近檔案的次要字與焦點色未達標 | P1 | 色彩 | 實作 | 完成 |  |
+| 98-R5 | 「校正相機」與退出鈕同外觀，看起來像略過 | P1 | 層級 | 實作 | 完成 |  |
+| 98-R6 | 對話框宿主的斷點仍以視窗寬度判斷 | P1 | 重新設計 | 實作 | 完成 |  |
+| 98-R7 | 以機器名稱組成的主鈕標籤沒有寬度上限 | P2 | 尺寸 | 實作 | 完成 |  |
+| 98-R8 | 280px 側欄在 768 寬吃掉 36% 主欄 | P2 | 尺寸 | 實作 | 完成 |  |
+| 98-R9 | 「開啟範例」與新的「範本」分頁是兩個起點 | P2 | 層級 | 保留為提案 | — | 兩入口各有現行行為，涉及產品決策。 |
+| 98-R10 | 活動橫幅把最近檔案推到首屏以下 | P2 | 層級 | 保留為提案 | — | 截圖顯示標題可能在首屏底部，選項或檔案內容才被推得更遠；不據此改動順序。 |
+
+### [99 設計精修：機器選擇、儀表板與機器相關視窗](99-design-polish-machine-and-dashboard.md)
+
+共 60 項：實作 56（完成 54、部分 0、未實作 2），提案 2，撤回 2。Commit：3403c4bcb, 40f2469ab, 4911ca76f, dd622120a。
+
+更新說明：
+
+- **Changed**　儀表板改為固定大小的視窗（桌面 720×568）：標頭、分頁與操作列固定，只有中間內容捲動。<br>The Dashboard is now a fixed-size window (720 by 568 on desktop): its header, tabs and action row stay put and only the content between them scrolls.
+- **Fixed**　修正工作完成後同時出現維護提醒與工作紀錄按鈕時，儀表板高過視窗、標頭與關閉按鈕跑出畫面的問題。<br>Fixed the Dashboard growing taller than the window after a job, with its header and close button off screen, when maintenance reminders and job history buttons appeared together.
+- **Changed**　「重送上一個工作」與「工作紀錄」移到儀表板標頭；到期提醒與儲存錯誤顯示在工作內容上方。<br>Resend last job and Job history moved to the Dashboard header; due reminders and save errors show above the job content.
+- **Changed**　儀表板的進度、時間與控制按鈕對齊在同一列，翻譯較長時整組換行而不是把百分比擠到按鈕旁；暫停時進度條停止動畫。<br>Progress, time and the control buttons on the Dashboard line up in one row and wrap as a group with long translations; the progress bar stops animating while a job is paused.
+- **Changed**　與機器失去連線時，儀表板顯示「重新連線中」並保留最後的進度百分比。<br>When the connection to the machine is lost, the Dashboard shows that it is reconnecting and keeps the last progress percentage.
+- **Changed**　儀表板檔案清單的格線對齊、未選取的檔名不再像停用文字；選擇機器清單的狀態欄位置固定，滑過與已選取的底色不同。<br>The Dashboard file list is aligned to its grid and unselected file names no longer look disabled; in the machine list the status column stays in place, and hover and selected rows have different backgrounds.
+- **Changed**　機器資訊改為兩欄對齊的清單；維護檢查表中尚未執行的項目不再像停用項目。<br>Machine information is an aligned two-column list, and items not yet done in the maintenance checklist no longer look disabled.
+
+| ID | 問題 | 優先 | 類型 | 決定 | 實作 | 備註 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 99-1 | 離線機名在深底上失去對比 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-2 | 狀態點跟著游標一起變亮 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-3 | 長機名拿走過多頂列空間 | P1 | 尺寸 | 實作 | 完成 |  |
+| 99-4 | 短機名與狀態點之間留白過多 | P2 | 間距 | 實作 | 完成 |  |
+| 99-5 | 快顯選單摘要與命令沒有共用左緣 | P2 | 對齊 | 實作 | 完成 |  |
+| 99-6 | 機器狀態欄隨名稱長度漂移 | P1 | 對齊 | 實作 | 完成 |  |
+| 99-7 | 狀態標籤是清單中最小的資訊 | P1 | 字級 | 實作 | 完成 |  |
+| 99-8 | 狀態色同時拿來畫小字與外框 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-9 | 長機名把連線圖示推到兩行之間 | P2 | 對齊 | 實作 | 完成 |  |
+| 99-10 | 滑過與選定機器使用相同底色 | P1 | 狀態 | 實作 | 完成 |  |
+| 99-11 | 機器列獨自覆寫產品字體堆疊 | P2 | 字級 | 實作 | 完成 |  |
+| 99-12 | 搜尋中的轉圈像停用圖示 | P2 | 一致性 | 實作 | 完成 |  |
+| 99-13 | 連線進度圖示比相機等待圖示大一倍 | P2 | 一致性 | 撤回 | — | 接受退回，阻擋式等待與內容槽內的相機等待各有適當尺寸。 |
+| 99-14 | 固定狀態、內容與操作列三個閱讀位置 | P1 | 重新設計 | 實作 | 完成 |  |
+| 99-15 | 德文操作列斷行，百分比貼到停止鍵 | P0 | 間距 | 實作 | 完成 |  |
+| 99-16 | 進度條高於按鈕中心四像素 | P1 | 對齊 | 實作 | 完成 |  |
+| 99-17 | 手機時間浮標遮住預覽圖 | P1 | 層級 | 實作 | 完成 |  |
+| 99-18 | 工作名稱在淺色圖稿上對比不足 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-19 | 暫停後進度仍使用工作中的動畫 | P1 | 狀態 | 實作 | 完成 |  |
+| 99-20 | 完成勾與滿格進度太淡 | P2 | 色彩 | 實作 | 完成 |  |
+| 99-21 | 停止工作使用關閉視窗的叉號 | P2 | 圖示 | 實作 | 完成 |  |
+| 99-22 | 主要按鈕白字在滑過時更難讀 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-23 | 危險操作紅字在白底不足 4.5 比 1 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-24 | 完成與中止後仍顯示完整剩餘時間 | P1 | 層級 | 保留為提案 | — | 終態時間的資料定義須由產品負責人核定。 |
+| 99-25 | 德文兩個分頁都叫 Datei | P1 | 一致性 | 實作 | 完成 |  |
+| 99-26 | 異常暫停在標頭裡看起來和一般暫停相同 | P1 | 狀態 | 保留為提案 | — | 增加原因和代碼說明涉及回報語意，送產品負責人決定。 |
+| 99-27 | 三欄檔案網格右側多出一條空白 | P1 | 對齊 | 實作 | 完成 |  |
+| 99-28 | 未選的檔名看起來像停用文字 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-29 | 同一個檔案的選取色被拆成兩塊 | P1 | 狀態 | 實作 | 完成 |  |
+| 99-30 | 沒有縮圖的檔案只剩白紙邊緣 | P1 | 圖示 | 實作 | 完成 |  |
+| 99-31 | 縮圖的白框與陰影比檔案內容醒目 | P2 | 層級 | 實作 | 完成 |  |
+| 99-32 | 路徑與內容的間距來自每張縮圖的外距 | P2 | 間距 | 實作 | 完成 |  |
+| 99-33 | 路徑祖先文字過淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-34 | 檔案工具按鈕的高度來自行盒 | P2 | 尺寸 | 實作 | 完成 |  |
+| 99-35 | 刪除圖示比傳輸圖示重 | P2 | 圖示 | 實作 | 完成 |  |
+| 99-36 | 圖示工具滑過只有筆畫換色 | P2 | 狀態 | 實作 | 完成 |  |
+| 99-37 | 手機的重試與工作控制仍只有桌面高度 | P1 | 尺寸 | 實作 | 完成 |  |
+| 99-38 | 空資料夾留下整片無標示的白底 | P1 | 狀態 | 實作 | 完成 |  |
+| 99-39 | 分頁圖示與文字採用另一套間距 | P2 | 間距 | 實作 | 完成 |  |
+| 99-40 | 已選分頁的藍字在白底略淡 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-41 | 計算百分比比色帶先抵達終點 | P1 | 狀態 | 撤回 | — | 接受退回，單幀落在約 0.3 秒過渡內，未證實進度回報與顯示有誤。 |
+| 99-42 | 輪播小提示與計算訊息爭奪視線 | P2 | 層級 | 實作 | 完成 |  |
+| 99-43 | 頂列快顯與主選單的同名命令密度不同 | P1 | 一致性 | 實作 | 完成 |  |
+| 99-44 | 巢狀選單的粗箭頭搶過命令文字 | P2 | 圖示 | 實作 | 完成 |  |
+| 99-45 | 主選單的鍵盤焦點只剩滑過底色 | P2 | 狀態 | 實作 | 完成 |  |
+| 99-46 | 機器資訊五筆數值的起點各不相同 | P2 | 對齊 | 實作 | 完成 |  |
+| 99-47 | 網路檢測的單一欄位下方保留整列空距 | P2 | 間距 | 實作 | 未實作 | global pass: packages/core/src/web/app/components/dialogs/NetworkTestingPanel.tsx |
+| 99-48 | 韌體已是最新仍突出可略過的更新 | P1 | 層級 | 實作 | 完成 |  |
+| 99-49 | 維護清單的未執行狀態像停用項目 | P1 | 色彩 | 實作 | 完成 |  |
+| 99-50 | 維護分區標題的字級與字距過碎 | P2 | 字級 | 實作 | 完成 |  |
+| 99-51 | 檢查表從表頭到頁尾有四條起始線 | P2 | 對齊 | 實作 | 完成 |  |
+| 99-52 | 維護說明圖示對比不足，與標籤距離也不整齊 | P2 | 圖示 | 實作 | 完成 |  |
+| 99-53 | 找不到機器時，錯誤代碼看起來像停用文字 | P1 | 色彩 | 實作 | 未實作 | global pass: packages/core/src/web/app/components/dialogs/Alert.module.scss；Dropped by specification. Dialogs already shipped the error-code typography and spacing in the merged Alert. |
+| 99-54 | 同一進度在機器列表多出小數零 | P2 | 字級 | 實作 | 完成 |  |
+| 99-R1 | 將兩個歷史入口固定在標頭 | P1 | 層級 | 實作 | 完成 |  |
+| 99-R2 | 將到期提醒與儲存錯誤移至工作內容頂端 | P1 | 層級 | 實作 | 完成 |  |
+| 99-R3 | 失聯時標示正在重新連線 | P1 | 狀態 | 實作 | 完成 |  |
+| 99-R4 | 統一工作預覽邊線 | P2 | 色彩 | 實作 | 完成 |  |
+| 99-R5 | 補齊工作紀錄入口的語系字典 | P0 | 一致性 | 實作 | 完成 |  |
+| 99-R6 | 拉開中止符號與停用停止鍵 | P1 | 對齊 | 實作 | 完成 |  |
