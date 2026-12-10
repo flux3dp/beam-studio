@@ -2692,6 +2692,9 @@ const lang: ILang = {
     second: '秒',
     start: '开始',
     stop: '停止',
+    stop_job: 'Stop job',
+    stop_paused_consequence: "If you stop now, you can't resume this job from where it paused.",
+    stop_unconfirmed: "Couldn't confirm that the job stopped. Check the machine.",
     SUBSYSTEM_ERROR: '#402 子系统没有回应。请联系 FLUX 客服。',
     task: {
       BEAMBOX: '激光雕刻',

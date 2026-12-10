@@ -2692,6 +2692,9 @@ const lang: ILang = {
     second: 's',
     start: 'Mula',
     stop: 'Henti',
+    stop_job: 'Stop job',
+    stop_paused_consequence: "If you stop now, you can't resume this job from where it paused.",
+    stop_unconfirmed: "Couldn't confirm that the job stopped. Check the machine.",
     SUBSYSTEM_ERROR: '#402 Ralat Kritikal: Tiada respon subsistem. Sila hubungi Sokongan FLUX.',
     task: {
       BEAMBOX: 'Ukiran Laser',

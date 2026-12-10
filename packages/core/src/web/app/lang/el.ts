@@ -2692,6 +2692,9 @@ const lang: ILang = {
     second: 'δ',
     start: 'Έναρξη',
     stop: 'Διακοπή',
+    stop_job: 'Stop job',
+    stop_paused_consequence: "If you stop now, you can't resume this job from where it paused.",
+    stop_unconfirmed: "Couldn't confirm that the job stopped. Check the machine.",
     SUBSYSTEM_ERROR: '#402 Κρίσιμο Σφάλμα: Καμία απόκριση υποσυστήματος. Παρακαλώ επικοινωνήστε με την υποστήριξη.',
     task: {
       BEAMBOX: 'Χάραξη με λέιζερ',

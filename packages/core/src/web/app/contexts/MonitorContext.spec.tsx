@@ -22,7 +22,16 @@ jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args: any[]) => mockPopUp(...args),
 }));
 
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: any[]) => mockOpenMessage(...args) },
+  MessageLevel: { ERROR: 2 },
+}));
+
 const mockDownloadFile = jest.fn();
+const mockStop = jest.fn();
 const mockDeleteFile = jest.fn();
 const mockFileInfo = jest.fn();
 
@@ -30,6 +39,7 @@ jest.mock('@core/helpers/device-master', () => ({
   deleteFile: (...args: any[]) => mockDeleteFile(...args),
   downloadFile: (...args: any[]) => mockDownloadFile(...args),
   fileInfo: (...args: any[]) => mockFileInfo(...args),
+  stop: (...args: any[]) => mockStop(...args),
 }));
 
 const mockWriteFileDialog = jest.fn();
@@ -156,6 +166,42 @@ describe('test MonitorContextProvider onSelectFile', () => {
 
     await expect(provider.onSelectFile('a.fc', undefined)).rejects.toThrow();
     expect(mockFileInfo).toHaveBeenCalledWith('SD', 'a.fc');
+    expect(provider.setState).not.toHaveBeenCalled();
+  });
+});
+
+describe('test MonitorContextProvider onStop', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('sends one abort and shows nothing when the machine confirms', async () => {
+    const provider = createProvider();
+
+    mockStop.mockResolvedValue({ status: 'ok' });
+
+    await provider.onStop();
+
+    expect(mockStop).toHaveBeenCalledTimes(1);
+    expect(mockStop).toHaveBeenCalledWith();
+    expect(mockOpenMessage).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  it('shows an error message and never a success when the abort is not confirmed', async () => {
+    const provider = createProvider();
+
+    mockStop.mockRejectedValue(new Error('timeout'));
+
+    await expect(provider.onStop()).resolves.toBeUndefined();
+
+    expect(mockStop).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).toHaveBeenCalledWith({
+      content: "Couldn't confirm that the job stopped. Check the machine.",
+      level: 2,
+    });
     expect(provider.setState).not.toHaveBeenCalled();
   });
 });

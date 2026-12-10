@@ -3,6 +3,7 @@ import * as React from 'react';
 import Alert from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import exportFuncs, { getConvertEngine } from '@core/app/actions/beambox/export-funcs';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
@@ -124,6 +125,8 @@ interface State {
     name?: string;
     type?: ItemType;
   };
+  /** The last status poll failed and the connection is being re-established; cleared by the next report. */
+  isConnectionLost: boolean;
   /** Files in the folder the File tab currently shows, for actions on the selected file. */
   listedFiles: string[];
   mode: Mode;
@@ -149,7 +152,8 @@ interface Context extends State {
   onPlay: (forceResend?: boolean) => Promise<null | number>;
   onSelectFile: (fileName: string, fileInfo: any) => Promise<void>;
   onSelectFolder: (folderName: string, absolute?: boolean) => void;
-  onStop: () => void;
+  /** Aborts the job; shows a message when the machine does not confirm it. */
+  onStop: () => Promise<void>;
   setListedFiles: (files: string[]) => void;
   setMonitorMode: (value: Mode) => void;
   setShouldUpdateFileList: (val: boolean) => void;
@@ -194,6 +198,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       downloadProgress: null,
       fileInfo: null,
       highlightedItem: {},
+      isConnectionLost: false,
       listedFiles: [],
       mode,
       previewTask,
@@ -388,6 +393,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         console.error('Monitor report error:', error);
         this.stopReport();
+        this.setState({ isConnectionLost: true });
 
         const res = await DeviceMaster.reconnect();
 
@@ -463,7 +469,10 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   async processReport(report: IReport): Promise<void> {
-    const { mode, report: currentReport } = this.state;
+    const { isConnectionLost, mode, report: currentReport } = this.state;
+
+    if (isConnectionLost) this.setState({ isConnectionLost: false });
+
     const keys = Object.keys(report) as Array<keyof IReport>;
 
     for (let i = 0; i < keys.length; i += 1) {
@@ -1091,8 +1100,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     DeviceMaster.pause();
   };
 
-  onStop = (): void => {
-    DeviceMaster.stop();
+  onStop = async (): Promise<void> => {
+    try {
+      await DeviceMaster.stop();
+    } catch (error) {
+      // never claim the job stopped: the displayed state keeps following the machine's report
+      console.error('Failed to stop the job', error);
+      MessageCaller.openMessage({ content: LANG.monitor.stop_unconfirmed, level: MessageLevel.ERROR });
+    }
   };
 
   render(): React.JSX.Element {

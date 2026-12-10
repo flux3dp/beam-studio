@@ -2645,7 +2645,7 @@ const lang: ILang = {
     file_preview_failed: '無法開啟檔案預覽，請重新選取檔案後再試一次。',
     fileExistContinue: '檔案已存在，是否要覆蓋？',
     folder_item_name: '%s，資料夾',
-    forceStop: '是否強制停止目前的工作？',
+    forceStop: '要停止這項已暫停的工作嗎？',
     go: '開始工作',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 氣流偵測異常',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 雷射吹氣輔助低於安全值\n本次工作包含吹氣輔助低於 50% 的圖層。吹氣輔助能吹散煙塵，並在切割過程中抑制火焰累積。較低的吹氣輔助值，會提高持續燃燒的風險，在易燃材料上尤其明顯。若您確認使用低設定值，請於工作全程留在機器旁，並將滅火器放在隨手可取之處。',
@@ -2693,6 +2693,9 @@ const lang: ILang = {
     second: '秒',
     start: '開始',
     stop: '停止',
+    stop_job: '停止工作',
+    stop_paused_consequence: '停止後，這項工作就無法從暫停處繼續。',
+    stop_unconfirmed: '無法確認工作是否已停止，請查看機器狀態。',
     SUBSYSTEM_ERROR: '#402 子系統沒有回應。請聯絡 FLUX 客服。',
     task: {
       BEAMBOX: '雷射工作',

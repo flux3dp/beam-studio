@@ -2692,6 +2692,9 @@ const lang: ILang = {
     second: 's',
     start: 'Iniciar',
     stop: 'Parar',
+    stop_job: 'Stop job',
+    stop_paused_consequence: "If you stop now, you can't resume this job from where it paused.",
+    stop_unconfirmed: "Couldn't confirm that the job stopped. Check the machine.",
     SUBSYSTEM_ERROR: 'Erro Crítico: Falha de resposta do subsistema. Entre em contato com o suporte.',
     task: {
       BEAMBOX: 'Gravação a laser',

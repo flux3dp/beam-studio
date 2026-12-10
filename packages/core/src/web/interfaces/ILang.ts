@@ -2590,6 +2590,9 @@ export interface ILang {
     second: string;
     start: string;
     stop: string;
+    stop_job: string;
+    stop_paused_consequence: string;
+    stop_unconfirmed: string;
     SUBSYSTEM_ERROR: string;
     task: {
       BEAMBOX: string;

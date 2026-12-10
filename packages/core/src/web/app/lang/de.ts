@@ -2692,6 +2692,9 @@ const lang: ILang = {
     second: 's',
     start: 'Start',
     stop: 'Halt',
+    stop_job: 'Stop job',
+    stop_paused_consequence: "If you stop now, you can't resume this job from where it paused.",
+    stop_unconfirmed: "Couldn't confirm that the job stopped. Check the machine.",
     SUBSYSTEM_ERROR: '#402 Kritischer Fehler: Subsystem keine Antwort. Bitte wenden Sie sich an den FLUX Support.',
     task: {
       BEAMBOX: 'Laser-Gravur',

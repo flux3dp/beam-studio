@@ -2692,6 +2692,9 @@ const lang: ILang = {
     second: '초',
     start: '시작',
     stop: '정지',
+    stop_job: 'Stop job',
+    stop_paused_consequence: "If you stop now, you can't resume this job from where it paused.",
+    stop_unconfirmed: "Couldn't confirm that the job stopped. Check the machine.",
     SUBSYSTEM_ERROR: '#402 치명적인 오류: 하위 시스템 응답 없음. FLUX 지원팀에 문의하세요.',
     task: {
       BEAMBOX: '레이저 조각',
