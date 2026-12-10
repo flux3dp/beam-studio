@@ -94,7 +94,7 @@ describe('test StepTune', () => {
     expect(mockOnClose).not.toHaveBeenCalled();
     mockGetCoordinates.mockReturnValue({ minX: 20, minY: 30 });
     await act(async () => {
-      fireEvent.click(getByText('Next'));
+      fireEvent.click(getByText('Trace Image'));
     });
     expect(mockTraceAndImportPath).toHaveBeenCalledTimes(1);
     expect(mockTraceAndImportPath).toHaveBeenLastCalledWith('mock-base64', {

@@ -23,7 +23,12 @@ const MODAL_PADDING_X = 48;
 const MODAL_PADDING_Y = 84;
 
 function StepTune({ cropData, imageUrl, onClose, onGoBack }: Props): React.JSX.Element {
-  const lang = useI18n().beambox.image_trace_panel;
+  const {
+    image_trace_panel: lang,
+    left_panel: {
+      label: { trace: tTrace },
+    },
+  } = useI18n().beambox;
   const [threshold, setThreshold] = useState(128);
   const [previewImgBase64, setPreviewImgBase64] = useState('');
 
@@ -86,7 +91,7 @@ function StepTune({ cropData, imageUrl, onClose, onGoBack }: Props): React.JSX.E
       <Button onClick={onClose}>{lang.cancel}</Button>
       <Button onClick={onGoBack}>{lang.back}</Button>
       <Button onClick={handleOk} type="primary">
-        {lang.next}
+        {tTrace}
       </Button>
     </>
   );

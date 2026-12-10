@@ -57,7 +57,7 @@ const SetupPageLayout = ({
   showExit,
   step,
 }: SetupPageLayoutProps): React.JSX.Element => {
-  const t = useI18n().initialize;
+  const { buttons: tButtons, initialize: t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -175,7 +175,7 @@ const SetupPageLayout = ({
             {onBack && (
               <button className={classNames(styles.btn, styles.back)} onClick={onBack} type="button">
                 <LeftOutlined aria-hidden className={styles.arrow} />
-                {t.back}
+                {tButtons.back}
               </button>
             )}
           </div>

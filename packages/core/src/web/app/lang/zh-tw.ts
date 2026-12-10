@@ -506,7 +506,7 @@ const lang: ILang = {
       facebook_group_invitation: {
         already_joined: '已加入用戶社群',
         join_now: '馬上加入',
-        later: '稍後加入',
+        later: '暫不加入',
         message: '即刻加入 FLUX 官方用戶社群，與廣大 FLUX 用戶分享使用心得、展示雷雕作品以及取得最新的產品資訊。',
         title: '加入 FLUX 官方用戶社群',
       },
@@ -550,7 +550,7 @@ const lang: ILang = {
       or_turn_off_borderless_mode: '或是關閉開蓋模式',
       path_engine_upgrade: {
         caption: '更快的工作產生體驗',
-        keep_current: '稍後再說',
+        keep_current: '沿用目前引擎',
         message: '我們升級了工作計算引擎，可加快工作產生速度並提升整體效能。\n是否立即啟用新的加速引擎？\n您也可以稍後在「%(preferences)s」>「%(editor)s」>「%(path_acceleration)s」中關閉，切換回原本引擎。',
       },
       pdf2svg: {
