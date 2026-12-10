@@ -23,7 +23,6 @@ import canvasEvents from '@core/app/actions/canvas/canvasEvents';
 import { clearResumeConfig } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import AlertConstants from '@core/app/constants/alert-constants';
 import { PanelType } from '@core/app/constants/right-panel-types';
-import TutorialConstants from '@core/app/constants/tutorial-constants';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import history from '@core/app/svgedit/history/history';
 import { addPolygonSides, decreasePolygonSides } from '@core/app/svgedit/polygon';
@@ -52,7 +51,7 @@ import textEdit from '@core/app/svgedit/text/textedit';
 import workareaManager from '@core/app/svgedit/workarea';
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
-import { getNextStepRequirement } from '@core/app/components/tutorials/tutorialController';
+import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import BeamFileHelper from '@core/helpers/beam-file-helper';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
@@ -233,15 +232,7 @@ const svgEditor = (window['svgEditor'] = (function () {
     // used to make the flyouts stay on the screen longer the very first time
     // var flyoutspeed = 1250; // Currently unused
 
-    var clickSelect = (editor.clickSelect = function (clearSelection: boolean = true) {
-      if ([TutorialConstants.DRAW_A_CIRCLE, TutorialConstants.DRAW_A_RECT].includes(getNextStepRequirement())) return;
-
-      setMouseMode('select');
-
-      if (clearSelection) {
-        selectionManager.clearSelection();
-      }
-    });
+    editor.clickSelect = clickSelect;
 
     // updates the context panel tools based on the selected element
     var updateContextPanel = function () {

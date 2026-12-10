@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React, { memo, use, useEffect, useState } from 'react';
+import React, { memo, use, useEffect, useRef, useState } from 'react';
 
 import classNames from 'classnames';
 import { match, P } from 'ts-pattern';
@@ -9,10 +9,11 @@ import { PanelType } from '@core/app/constants/right-panel-types';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import type { TDynamicPanelKey } from '@core/app/stores/dockableStore';
+import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
-import { focusPanel, showPanel } from '@core/app/widgets/dockable/utils';
+import { focusPanel, removePanel, showPanel } from '@core/app/widgets/dockable/utils';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 
@@ -32,6 +33,9 @@ const RightPanel = (): ReactNode => {
   const isMobile = useIsMobile();
   const [panelType, setPanelType] = useState(isMobile ? PanelType.None : PanelType.Layer);
   const isTabAutoSwitch = useGlobalPreferenceStore((state) => state['auto-switch-tab']);
+  // Whether the path edit panel on screen was opened by entering node editing. Only that one is
+  // closed again when the edit ends: a panel the user opened from the View menu is theirs to close.
+  const isPathEditPanelOpenedByEdit = useRef(false);
 
   useEffect(() => {
     rightPanelEventEmitter.on('SET_PANEL_TYPE', setPanelType);
@@ -100,10 +104,23 @@ const RightPanel = (): ReactNode => {
     const panelId = panelIdMap[panelType] ?? null;
 
     if (panelId) {
-      if (panelId === 'panelPathEdit') showPanel(panelId);
-      else focusPanel(panelId);
+      if (panelId === 'panelPathEdit') {
+        if (!useDockableStore.getState().panelPathEdit) isPathEditPanelOpenedByEdit.current = true;
+
+        showPanel(panelId);
+      } else {
+        focusPanel(panelId);
+      }
     }
   }, [panelType]);
+
+  // Tied to the edit itself rather than to panelType, which the L / O shortcuts change mid-edit
+  useEffect(() => {
+    if (isPathEditing || !isPathEditPanelOpenedByEdit.current) return;
+
+    isPathEditPanelOpenedByEdit.current = false;
+    removePanel('panelPathEdit');
+  }, [isPathEditing]);
 
   if (mode === CanvasMode.PathPreview) return null;
 
