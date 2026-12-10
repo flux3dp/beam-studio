@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { GlobalOutlined } from '@ant-design/icons';
+import { Select } from 'antd';
 
 import { supportedLangs } from '@core/app/lang';
 import { hashMap } from '@core/helpers/hashHelper';
@@ -11,7 +12,7 @@ import styles from './Home.module.scss';
 import SetupPageLayout from './InitializeMachine/Components/SetupPageLayout';
 import { exitSetup } from './InitializeMachine/utils/exitSetup';
 
-const languageOptions = Object.entries(supportedLangs);
+const languageOptions = Object.entries(supportedLangs).map(([value, label]) => ({ label, value }));
 
 /** First screen of first run: says what is about to happen, and lets the detected language be changed. */
 const Home = (): React.JSX.Element => {
@@ -35,22 +36,21 @@ const Home = (): React.JSX.Element => {
         <button className={styles.secondary} id="setup-explore" onClick={exitSetup} type="button">
           {t.welcome.explore_without_machine}
         </button>
-        <label className={styles.language}>
-          <GlobalOutlined aria-hidden />
-          <span className={styles['language-label']}>{t.welcome.language}</span>
-          <select
+        <div className={styles.language}>
+          <GlobalOutlined aria-hidden className={styles['language-icon']} />
+          <label className={styles['language-label']} htmlFor="select-lang">
+            {t.welcome.language}
+          </label>
+          <Select
             className={styles.select}
             id="select-lang"
-            onChange={(e) => i18n.setActiveLang(e.currentTarget.value)}
+            onChange={(value) => i18n.setActiveLang(value)}
+            options={languageOptions}
             value={i18n.getActiveLang()}
-          >
-            {languageOptions.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+            // The list is short: rendering all of it keeps type-to-find and screen readers working on every entry
+            virtual={false}
+          />
+        </div>
       </div>
     </SetupPageLayout>
   );

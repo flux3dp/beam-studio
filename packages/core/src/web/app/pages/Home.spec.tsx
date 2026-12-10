@@ -40,9 +40,11 @@ describe('test Home', () => {
   });
 
   test('should switch language', () => {
-    const { getByLabelText } = render(<Home />);
+    const { getByLabelText, getByText } = render(<Home />);
 
-    fireEvent.change(getByLabelText('Language'), { target: { value: 'zh-tw' } });
+    // The visible label names the field, and the whole list is rendered
+    fireEvent.mouseDown(getByLabelText('Language'));
+    fireEvent.click(getByText('繁體中文'));
     expect(i18n.setActiveLang).toHaveBeenCalledWith('zh-tw');
   });
 });

@@ -1,3 +1,8 @@
+const chooseLanguage = (name: string) => {
+  cy.get('#select-lang').closest('.ant-select').click();
+  cy.contains('.ant-select-item-option-content', name).click();
+};
+
 describe('landing', () => {
   before(() => {
     cy.visit('/');
@@ -6,10 +11,10 @@ describe('landing', () => {
   it('home page', () => {
     cy.get('#setup-welcome').should('exist');
     cy.get('#setup-welcome h1').should('have.text', 'Welcome to Beam Studio');
-    cy.get('select#select-lang').select('zh-tw');
+    chooseLanguage('繁體中文');
     cy.get('#setup-welcome h1').should('have.text', '歡迎使用 Beam Studio');
     cy.get('html').should('have.attr', 'lang', 'zh-Hant');
-    cy.get('select#select-lang').select('en');
+    chooseLanguage('English');
     // Setup starts with the machine; signing in is no longer a step in front of it
     cy.get('#setup-start').click();
     cy.url().should('contain', '#/initialize/connect/select-machine-model');

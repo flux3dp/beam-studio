@@ -90,23 +90,21 @@
   gap: 8px;
   margin-top: 40px;
   font-size: 14px;
+  // One line box for icon, label and field, so their centres line up
+  line-height: 32px;
   color: #595959;
   white-space: nowrap;
 
-  .select {
-    height: 36px;
-    min-width: 168px;
-    padding: 0 8px;
-    border: 1px solid #bfbfbf;
-    border-radius: 6px;
-    background-color: #ffffff;
-    font-size: 14px;
-    color: #1f1f1f;
-    cursor: pointer;
+  .language-icon {
+    font-size: 16px;
+  }
 
-    &:focus-visible {
-      outline: 2px solid #0091ff;
-      outline-offset: 1px;
-    }
+  .language-label {
+    cursor: pointer;
+  }
+
+  .select {
+    min-width: 168px;
+    text-align: start;
   }
 }
