@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { SelectProps } from 'antd';
 import { Button, ConfigProvider, Modal } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -340,7 +341,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       }),
     };
   }) as Array<{ description?: string; disabled?: boolean; key: string; label: string; value: string }>;
-  const renderPresetOption = ({ data, label }: { data: { description?: string }; label?: React.ReactNode }) =>
+  const renderPresetOption: SelectProps['optionRender'] = ({ data, label }) =>
     data.description ? (
       <div className={styles['preset-option']}>
         <span>{label}</span>
