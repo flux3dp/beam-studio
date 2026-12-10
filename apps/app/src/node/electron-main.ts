@@ -228,7 +228,7 @@ function createMainWindow() {
   const backgroundColor = getNativeBackgroundColor();
 
   mainWindow = new BaseWindow({
-    ...(backgroundColor && { backgroundColor }),
+    ...(backgroundColor ? { backgroundColor } : {}),
     frame: process.platform !== 'win32',
     height: 650,
     minHeight: 400,
