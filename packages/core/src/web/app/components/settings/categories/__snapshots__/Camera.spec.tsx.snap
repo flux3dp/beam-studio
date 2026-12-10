@@ -55,6 +55,7 @@ exports[`test Camera settings should render correctly 1`] = `
     label:
     Auto Full-Area Preview
     url:
+    description:Takes a photo of the whole work area each time you open and close the door of the selected beamo II, Beambox II or HEXA RF while it is idle. On beamo II, the laser head moves to take the photo.
     checked:
     false
     disabled:

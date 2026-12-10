@@ -40,6 +40,7 @@ function Camera(): React.JSX.Element {
       />
       <SettingSwitch
         checked={!!getPreference('auto-full-area-preview')}
+        description={lang.settings.auto_full_area_preview_description}
         id="set-auto-full-area-preview"
         label={lang.settings.auto_full_area_preview}
         onChange={(e) => setPreference('auto-full-area-preview', e)}

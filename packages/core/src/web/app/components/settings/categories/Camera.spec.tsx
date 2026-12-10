@@ -29,6 +29,16 @@ describe('test Camera settings', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('says when auto full-area preview acts on its own and on which model the head moves', () => {
+    const { container } = render(<Camera />);
+    const row = container.querySelector('#set-auto-full-area-preview')?.parentElement;
+
+    expect(row).toHaveTextContent(
+      'description:Takes a photo of the whole work area each time you open and close the door of the selected ' +
+        'beamo II, Beambox II or HEXA RF while it is idle. On beamo II, the laser head moves to take the photo.',
+    );
+  });
+
   test('change preview speed level', () => {
     const { container } = render(<Camera />);
 
