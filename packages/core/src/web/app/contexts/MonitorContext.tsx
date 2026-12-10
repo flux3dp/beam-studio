@@ -1030,7 +1030,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     try {
       if (!target || target.serial !== this.props.device.serial) throw new Error('No machine file opened to start');
 
-      const res = await DeviceMaster.goFromFile(target.path, target.fileName);
+      const res = (await DeviceMaster.goFromFile(target.path, target.fileName)) as undefined | { status?: string };
 
       if (String(res?.status ?? '').toLowerCase() === 'error') throw new Error(`Unable to start ${target.fileName}`);
 
