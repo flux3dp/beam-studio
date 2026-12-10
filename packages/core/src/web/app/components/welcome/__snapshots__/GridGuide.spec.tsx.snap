@@ -2,11 +2,12 @@
 
 exports[`test GridGuide should render correctly 1`] = `
 <div>
-  <div
+  <button
     class="grid"
+    type="button"
   >
     <img
-      alt="Beam Studio"
+      alt=""
       class="image"
       src="core-img/BeamStudio-logo.png"
     />
@@ -15,6 +16,6 @@ exports[`test GridGuide should render correctly 1`] = `
     >
       Beam Studio
     </div>
-  </div>
+  </button>
 </div>
 `;

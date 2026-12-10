@@ -3551,6 +3551,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     help_center: {
       guides: 'Guies',
       guides_subtitle: 'Veure guies completes per a tots els productes FLUX.',
+      search_placeholder: 'Search help articles, e.g. focus, connection',
       submit_request: 'Enviar una sol·licitud',
       subtitle: 'Guies, manuals i recursos de suport per a tot allò relacionat amb FLUX.',
       visit_help_center: "Visitar Centre d'ajuda",

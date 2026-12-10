@@ -12,6 +12,18 @@
   @include mixins.content;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.search {
+  flex: 1 1 280px;
+  max-width: 440px;
+}
+
 .buttons {
   display: flex;
   gap: 12px;

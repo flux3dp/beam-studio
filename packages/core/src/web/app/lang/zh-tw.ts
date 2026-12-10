@@ -3552,7 +3552,8 @@ const lang: ILang = {
     help_center: {
       guides: '指南',
       guides_subtitle: '查看所有 FLUX 產品的完整指南。',
-      submit_request: '提交請求',
+      search_placeholder: '搜尋說明文章，例如：對焦、連線',
+      submit_request: '聯絡客服',
       subtitle: '所有 FLUX 相關的指南、手冊與支援資源。',
       visit_help_center: '前往說明中心',
     },

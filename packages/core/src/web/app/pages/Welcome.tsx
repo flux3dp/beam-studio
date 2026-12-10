@@ -219,6 +219,8 @@ const Welcome = (): ReactNode => {
   };
 
   const isFullTab = useMemo(() => activeKey === 'beamy' || activeKey === 'flux-101', [activeKey]);
+  // Someone looking for help came with a problem: promotions stay out of the way there
+  const showsBanners = !isFullTab && activeKey !== 'help-center';
 
   return isLoading ? (
     <div />
@@ -306,9 +308,9 @@ const Welcome = (): ReactNode => {
         </div>
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
           {!isFullTab && <StartSection />}
-          {!isFullTab && !isMobile && <Banners banners={banners} />}
+          {showsBanners && !isMobile && <Banners banners={banners} />}
           <div className={styles[activeKey]}>{contents[activeKey]}</div>
-          {!isFullTab && isMobile && <Banners banners={banners} />}
+          {showsBanners && isMobile && <Banners banners={banners} />}
         </div>
       </div>
     </div>

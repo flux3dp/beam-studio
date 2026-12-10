@@ -3551,6 +3551,7 @@ const lang: ILang = {
     help_center: {
       guides: 'Hướng dẫn',
       guides_subtitle: 'Xem hướng dẫn toàn diện cho tất cả sản phẩm FLUX.',
+      search_placeholder: 'Search help articles, e.g. focus, connection',
       submit_request: 'Gửi yêu cầu',
       subtitle: 'Hướng dẫn, tài liệu và tài nguyên hỗ trợ cho mọi thứ liên quan đến FLUX.',
       visit_help_center: 'Truy cập Trung tâm trợ giúp',

@@ -3551,6 +3551,7 @@ const lang: ILang = {
     help_center: {
       guides: 'Veiledninger',
       guides_subtitle: 'Se omfattende veiledninger for alle FLUX-produkter.',
+      search_placeholder: 'Search help articles, e.g. focus, connection',
       submit_request: 'Send inn forespørsel',
       subtitle: 'Veiledninger, manualer og støtte­ressurser for alt som gjelder FLUX.',
       visit_help_center: 'Besøk Hjelpesenteret',

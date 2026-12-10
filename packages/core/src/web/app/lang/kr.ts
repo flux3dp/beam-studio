@@ -3551,6 +3551,7 @@ const lang: ILang = {
     help_center: {
       guides: '안내서',
       guides_subtitle: '모든 FLUX 제품 가이드를 확인하세요.',
+      search_placeholder: 'Search help articles, e.g. focus, connection',
       submit_request: '요청 제출',
       subtitle: 'FLUX 관련 모든 가이드, 매뉴얼, 지원 자료',
       visit_help_center: '도움말 센터 방문하기',

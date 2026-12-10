@@ -3444,6 +3444,7 @@ export interface ILang {
     help_center: {
       guides: string;
       guides_subtitle: string;
+      search_placeholder: string;
       submit_request: string;
       subtitle: string;
       visit_help_center: string;

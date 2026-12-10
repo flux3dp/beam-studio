@@ -15,10 +15,15 @@ interface Props {
 
 const GridGuide = ({ baseUrl, guide }: Props): React.JSX.Element => {
   return (
-    <div className={styles.grid} onClick={() => browser.open(`${baseUrl}/categories/${guide.category}`)}>
-      <img alt={guide.name} className={styles.image} src={guide.src} />
+    <button
+      className={styles.grid}
+      onClick={() => browser.open(`${baseUrl}/categories/${guide.category}`)}
+      type="button"
+    >
+      {/* The name is written out below, so the picture adds nothing for a screen reader */}
+      <img alt="" className={styles.image} src={guide.src} />
       <div className={styles.name}>{guide.name}</div>
-    </div>
+    </button>
   );
 };
 
