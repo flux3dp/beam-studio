@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Peruuta',
       columns: 'Sarakkeet',
       confirm: 'Vahvista',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Luo ruudukko',

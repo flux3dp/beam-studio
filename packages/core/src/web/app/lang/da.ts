@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Annuller',
       columns: 'Kolonner',
       confirm: 'Bekræft',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Opret gitterarray',

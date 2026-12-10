@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Avbryt',
       columns: 'Kolumner',
       confirm: 'Bekräfta',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Skapa rutnätsarray',

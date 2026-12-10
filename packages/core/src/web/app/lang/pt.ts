@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Cancelar',
       columns: 'Colunas',
       confirm: 'Confirmar',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Criar Matriz de Grade',

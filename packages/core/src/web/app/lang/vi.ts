@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Hủy',
       columns: 'Cột',
       confirm: 'Xác nhận',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Tạo mảng lưới',

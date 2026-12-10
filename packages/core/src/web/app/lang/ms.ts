@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Batal',
       columns: 'Lajur',
       confirm: 'Sahkan',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Cipta Susunan Grid',

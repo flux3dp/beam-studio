@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Anuluj',
       columns: 'Kolumny.',
       confirm: 'Potwierdź',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Utwórz powtórzenie - siatka',

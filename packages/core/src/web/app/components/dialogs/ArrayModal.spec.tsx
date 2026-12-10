@@ -108,7 +108,7 @@ const setValue = (container: HTMLElement, key: string, value: string) =>
   fireEvent.change(container.querySelector(`[data-testid="${key}"]`), { target: { value } });
 
 const getConfirmButton = (getByText: (text: string) => HTMLElement) =>
-  getByText('Confirm').closest('button') as HTMLButtonElement;
+  getByText('Create').closest('button') as HTMLButtonElement;
 
 const getLatestGeneratePreview = () => mockPreviewOptions.mock.calls.at(-1)[0].generatePreview;
 
@@ -284,7 +284,7 @@ describe('ArrayModal', () => {
       expect(mockGenerateSelectedElementArray).not.toHaveBeenCalled();
 
       await act(async () => {
-        fireEvent.click(getByText('Confirm'));
+        fireEvent.click(getByText('Create'));
       });
       expect(mockPopUp).toHaveBeenCalledWith(
         expect.objectContaining({ buttonType: 'CONFIRM_CANCEL', message: 'Create 501 copies? This may take a while.' }),
@@ -316,7 +316,7 @@ describe('ArrayModal', () => {
       setValue(container, 'row', '1');
 
       await act(async () => {
-        fireEvent.click(getByText('Confirm'));
+        fireEvent.click(getByText('Create'));
       });
       await act(async () => {
         mockPopUp.mock.calls[0][0].onCancel();
@@ -366,6 +366,25 @@ describe('ArrayModal', () => {
 
       expect(getConfirmButton(getByText)).toBeDisabled();
     });
+  });
+
+  test('commits with the Create button', async () => {
+    const cmd = { isEmpty: () => false };
+    const onClose = jest.fn();
+
+    mockCommitPreview.mockResolvedValue(cmd);
+
+    const { getByText } = render(<ArrayModal onClose={onClose} />);
+
+    expect(getByText('Create').closest('button')).toHaveClass('ant-btn-primary');
+    await act(async () => {
+      fireEvent.click(getByText('Create'));
+    });
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockCommitPreview).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).toHaveBeenCalledWith(cmd);
+    expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(true);
+    expect(onClose).toHaveBeenCalled();
   });
 
   test('keeps the canvas visible behind a click-blocking backdrop', () => {

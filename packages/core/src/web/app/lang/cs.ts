@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Storno',
       columns: 'Sloupce.',
       confirm: 'Potvrdit',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Vytvořit mřížkové pole',

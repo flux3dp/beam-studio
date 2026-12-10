@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: '취소',
       columns: '열',
       confirm: '확인',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: '격자형 배열 생성',

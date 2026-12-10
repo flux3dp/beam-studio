@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Batal',
       columns: 'Kolom',
       confirm: 'Konfirmasi',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Buat Pola Grid',

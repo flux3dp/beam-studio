@@ -1021,6 +1021,7 @@ export interface ILang {
       cancel: string;
       columns: string;
       confirm: string;
+      create: string;
       dx: string;
       dy: string;
       grid_array: string;

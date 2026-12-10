@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'キャンセル',
       columns: '列',
       confirm: '確認する',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'グリッド配列を作成',

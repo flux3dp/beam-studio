@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: '取消',
       columns: '欄數',
       confirm: '確認',
+      create: '建立',
       dx: '寬',
       dy: '高',
       grid_array: '建立陣列',

@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Stornieren',
       columns: 'Spalten',
       confirm: 'Bestätigen',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Grid Array erstellen',

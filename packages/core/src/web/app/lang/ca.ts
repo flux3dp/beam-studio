@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Cancel·lar',
       columns: 'Cols.',
       confirm: 'Confirmar',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Crear matriu de graella',

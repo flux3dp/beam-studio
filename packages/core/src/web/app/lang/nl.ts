@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Annuleren',
       columns: 'Kolommen',
       confirm: 'Bevestigen',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Rasterreeks aanmaken',

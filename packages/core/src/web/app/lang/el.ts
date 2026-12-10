@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Ακύρωση',
       columns: 'Στήλες',
       confirm: 'Επιβεβαίωση',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Δημιουργία Πλέγματος Πίνακα',

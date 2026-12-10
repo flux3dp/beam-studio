@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Avbryt',
       columns: 'Kolonner',
       confirm: 'Bekreft',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Lag rutenett',

@@ -1019,6 +1019,7 @@ const lang: ILang = {
       cancel: 'Annuler',
       columns: 'Cols.',
       confirm: 'Confirmer',
+      create: 'Create',
       dx: 'X',
       dy: 'Y',
       grid_array: 'Créer une grille',

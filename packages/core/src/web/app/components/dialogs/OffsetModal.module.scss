@@ -39,9 +39,17 @@
   @include mixins.footer;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  row-gap: 8px;
 
   .checkbox {
     margin-right: auto;
+  }
+
+  // the two buttons wrap together, below the Preview checkbox
+  .buttons {
+    display: flex;
+    margin-left: auto;
   }
 }

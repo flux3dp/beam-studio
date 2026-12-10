@@ -322,10 +322,12 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           >
             {tGlobal.preview}
           </Checkbox>
-          <Button onClick={onCancel}>{t.cancel}</Button>
-          <Button aria-describedby="array-status" disabled={!canConfirm} onClick={onConfirm} type="primary">
-            {t.confirm}
-          </Button>
+          <div className={styles.buttons}>
+            <Button onClick={onCancel}>{t.cancel}</Button>
+            <Button aria-describedby="array-status" disabled={!canConfirm} onClick={onConfirm} type="primary">
+              {t.create}
+            </Button>
+          </div>
         </div>
       }
       mask
