@@ -98,6 +98,9 @@ const lang: ILang = {
     accessibility: {
       canvas: 'Canvas',
       document_title: '%s - Beam Studio',
+      selected_in_layer: '%1$s selected in layer %2$s.',
+      selected_object: '%s selected.',
+      selected_objects: '%d objects selected.',
     },
     ai_generate: {
       dimensions: {

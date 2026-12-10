@@ -98,6 +98,9 @@ const lang: ILang = {
     accessibility: {
       canvas: '畫布',
       document_title: '%s - Beam Studio',
+      selected_in_layer: '已選取圖層「%2$s」中的%1$s。',
+      selected_object: '已選取%s。',
+      selected_objects: '已選取 %d 個物件。',
     },
     ai_generate: {
       dimensions: {

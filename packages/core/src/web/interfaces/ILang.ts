@@ -100,6 +100,9 @@ export interface ILang {
     accessibility: {
       canvas: string;
       document_title: string;
+      selected_in_layer: string;
+      selected_object: string;
+      selected_objects: string;
     };
     ai_generate: {
       dimensions: {

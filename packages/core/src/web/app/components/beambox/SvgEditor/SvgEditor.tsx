@@ -34,6 +34,7 @@ import EmptyCanvasHint from './EmptyCanvasHint';
 import FileDropOverlay from './FileDropOverlay';
 import PreviewFloatingBar from './PreviewFloatingBar';
 import Ruler from './Ruler';
+import SelectionStatus from './SelectionStatus';
 import styles from './SvgEditor.module.scss';
 import TimeEstimationButton from './TimeEstimationButton';
 import useDpiClearance from './useDpiClearance';
@@ -75,6 +76,7 @@ const SvgEditor = (): ReactNode => {
         <Banner />
         <div className={styles['workarea-container']} id="workarea-container">
           <ElementTitle />
+          <SelectionStatus />
           <EmptyCanvasHint />
           {!innerEngraving && <Ruler />}
           {/* svgcontent still holds the layers and the projection rects, so the SVG canvas stays

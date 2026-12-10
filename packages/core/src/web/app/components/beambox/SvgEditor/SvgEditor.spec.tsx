@@ -37,6 +37,7 @@ jest.mock('./EmptyCanvasHint', () => () => <div>MockEmptyCanvasHint</div>);
 jest.mock('./FileDropOverlay', () => () => <div>MockFileDropOverlay</div>);
 jest.mock('./PreviewFloatingBar', () => () => <div>MockPreviewFloatingBar</div>);
 jest.mock('./Ruler', () => () => <div>MockRuler</div>);
+jest.mock('./SelectionStatus', () => () => <div>MockSelectionStatus</div>);
 jest.mock('./Workarea', () => () => <div>MockWorkarea</div>);
 
 const mockInit = jest.fn();
