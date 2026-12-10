@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 
+import classNames from 'classnames';
+
 import { getSpeedOptions } from '@core/app/constants/config-options';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -49,7 +51,7 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
   });
 
   return (
-    <div className={styles.panel}>
+    <div className={classNames(styles.panel, styles['with-field'])}>
       <span className={styles.title}>{t.speed}</span>
       <ConfigValueDisplay
         ariaDescribedBy={rangeNotice.describedBy}

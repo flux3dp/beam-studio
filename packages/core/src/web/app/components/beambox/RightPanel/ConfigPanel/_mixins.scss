@@ -93,6 +93,43 @@
     }
   }
 
+  // a number parameter (title, ConfigValueDisplay, slider, notes): the title and its field share the
+  // first line at every panel width, the title takes what is left and wraps with its help button
+  // beside it, the field keeps its width; the slider and any note take the full width under them.
+  // Kept after .without-drag so a wrapped title keeps 20px lines there too
+  &.with-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+
+    > * {
+      flex: 0 0 100%;
+    }
+
+    // a block, so a long title wraps between words (hyphenated where the language allows) and its
+    // help and adjustment buttons flow after the last word
+    > .title {
+      display: block;
+      flex: 1 1 0;
+      min-width: 0;
+      line-height: 20px;
+      overflow-wrap: break-word;
+      hyphens: auto;
+
+      > * {
+        display: inline-flex;
+        vertical-align: middle;
+      }
+    }
+
+    // ConfigValueDisplay's field, value or mixed-value select, right after the title
+    > .title + * {
+      flex: none;
+      margin-left: auto;
+    }
+  }
+
   &.switch {
     height: 16px;
     line-height: 16px;

@@ -3,7 +3,7 @@
 exports[`test SpeedBlock should render correctly when has auto feeder vector speed warning 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
@@ -183,7 +183,7 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
 exports[`test SpeedBlock should render correctly when has curve engraving data 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
@@ -315,7 +315,7 @@ exports[`test SpeedBlock should render correctly when has curve engraving data 1
 exports[`test SpeedBlock should render correctly when has low speed warning 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
@@ -487,7 +487,7 @@ exports[`test SpeedBlock should render correctly when has low speed warning 1`] 
 exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
@@ -667,7 +667,7 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
 exports[`test SpeedBlock should render correctly when module is 4C 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
@@ -831,7 +831,7 @@ exports[`test SpeedBlock should render correctly when type is panel-item 1`] = `
 exports[`test SpeedBlock should render correctly when unit is inches 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
@@ -963,7 +963,7 @@ exports[`test SpeedBlock should render correctly when unit is inches 1`] = `
 exports[`test SpeedBlock should render correctly when unit is mm 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"

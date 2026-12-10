@@ -246,7 +246,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     [warningText ? warningId : undefined, rangeNotice.describedBy].filter(Boolean).join(' ') || undefined;
 
   const content = (
-    <div className={classNames(styles.panel, styles[type])}>
+    <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
       <span className={styles.title}>
         {t.speed}
         {/* Promark keeps its own note as the only help; printing and UV layers move a print head */}

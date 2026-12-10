@@ -87,7 +87,7 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
   });
 
   const content = (
-    <div className={classNames(styles.panel, styles[type])}>
+    <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
       <span className={styles.title}>
         {t.ink_saturation}
         {!fullcolor.hasMultiValue && type !== 'panel-item' && (

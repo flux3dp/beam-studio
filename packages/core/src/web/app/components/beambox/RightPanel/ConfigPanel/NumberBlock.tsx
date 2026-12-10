@@ -181,7 +181,12 @@ const NumberBlock = ({
   }
 
   const content = (
-    <div className={classNames(styles.panel, { [styles['without-drag']]: !hasSlider })}>
+    <div
+      className={classNames(styles.panel, {
+        [styles['with-field']]: !isPanelType,
+        [styles['without-drag']]: !hasSlider,
+      })}
+    >
       <span className={classNames(styles.title, { [styles.light]: lightTitle })}>
         {title}
         {tooltip && !isPanelType && <ParameterHelp description={tooltip} title={title} />}

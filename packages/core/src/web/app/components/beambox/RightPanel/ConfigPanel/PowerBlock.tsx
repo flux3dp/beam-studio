@@ -158,7 +158,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       .join(' ') || undefined;
 
   const content = (
-    <div className={classNames(styles.panel, styles[type])}>
+    <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
       <span className={styles.title}>
         {t.strength}
         {type !== 'panel-item' && <ParameterHelp description={helpText} title={t.strength} />}

@@ -71,7 +71,7 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
   });
 
   const content = (
-    <div className={classNames(styles.panel, styles[type])}>
+    <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
       <span className={styles.title}>{t.print_multipass}</span>
       <ConfigValueDisplay
         ariaDescribedBy={rangeNotice.describedBy}

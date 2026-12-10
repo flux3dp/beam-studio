@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 
+import classNames from 'classnames';
+
 import configOptions from '@core/app/constants/config-options';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import useI18n from '@core/helpers/useI18n';
@@ -34,7 +36,7 @@ const WhiteInkMultipass = ({ hasMultiValue, onChange, value }: Props): React.JSX
   });
 
   return (
-    <div className={styles.panel}>
+    <div className={classNames(styles.panel, styles['with-field'])}>
       <span className={styles.title}>{t.print_multipass}</span>
       <ConfigValueDisplay
         ariaDescribedBy={rangeNotice.describedBy}

@@ -1,5 +1,7 @@
 import React from 'react';
 
+import classNames from 'classnames';
+
 import useI18n from '@core/helpers/useI18n';
 
 import ConfigValueDisplay from './ConfigValueDisplay';
@@ -28,7 +30,7 @@ const WhiteInkRepeat = ({ hasMultiValue, onChange, value }: Props): React.JSX.El
   });
 
   return (
-    <div className={styles.panel}>
+    <div className={classNames(styles.panel, styles['with-field'])}>
       <span className={styles.title}>{t.repeat}</span>
       <ConfigValueDisplay
         ariaDescribedBy={rangeNotice.describedBy}

@@ -9,14 +9,18 @@
   padding: 0 4px;
   float: right;
 
+  // a definite 56px, not auto: with auto the field shrink-wraps to the <input>'s intrinsic width
+  // (about 20 characters, 141px) instead of 80px
   :global(.ant-input-number) {
     flex: 1 0 56px;
     min-width: 56px;
-    width: auto;
+    width: 56px;
   }
 
+  // the number ends next to its unit
   :global(.ant-input-number-input) {
     padding: 5px 0;
+    text-align: right;
   }
 
   .unit {

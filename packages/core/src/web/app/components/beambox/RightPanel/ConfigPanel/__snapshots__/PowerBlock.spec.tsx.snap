@@ -3,7 +3,7 @@
 exports[`test PowerBlock should render correctly 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
@@ -139,7 +139,7 @@ exports[`test PowerBlock should render correctly 1`] = `
 exports[`test PowerBlock should render correctly whe power is low 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"

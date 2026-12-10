@@ -3,7 +3,7 @@
 exports[`test NumberBlock should render correctly 1`] = `
 <div>
   <div
-    class="panel"
+    class="panel with-field"
   >
     <span
       class="title"

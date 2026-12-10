@@ -3,7 +3,7 @@
 exports[`test InkBlock should render correctly 1`] = `
 <div>
   <div
-    class="panel default"
+    class="panel default with-field"
   >
     <span
       class="title"
