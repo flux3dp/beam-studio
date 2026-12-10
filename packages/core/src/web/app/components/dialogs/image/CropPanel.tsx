@@ -157,8 +157,8 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
 
     const { height, width } = getCommitRect();
     const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
-    const elemW = Number.parseFloat(image.getAttribute('width'));
-    const elemH = Number.parseFloat(image.getAttribute('height'));
+    const elemW = Number.parseFloat(image.getAttribute('width') ?? '');
+    const elemH = Number.parseFloat(image.getAttribute('height') ?? '');
     const size =
       width > 0 && height > 0 && originalWidth > 0 && originalHeight > 0
         ? { height: (elemH * height) / originalHeight, width: (elemW * width) / originalWidth }
