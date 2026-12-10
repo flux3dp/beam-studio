@@ -147,7 +147,9 @@ const lang: ILang = {
       results: {
         download: '다운로드',
         import: '가져오기',
+        ready: 'AI generation complete.',
         title: '결과',
+        view_results: 'View results',
       },
       retry: '재시도',
       style: {

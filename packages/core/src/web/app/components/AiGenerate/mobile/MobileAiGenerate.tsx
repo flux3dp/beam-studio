@@ -21,6 +21,7 @@ import { useAiConfigQuery } from '../hooks/useAiConfigQuery';
 import { useAiGenerateEffects } from '../hooks/useAiGenerateEffects';
 import { useAiGenerateStore } from '../useAiGenerateStore';
 import { getStyleConfig } from '../utils/categories';
+import { dismissGenerationReady } from '../utils/notifyGenerationReady';
 
 import MobileStyleSelector from './components/MobileStyleSelector';
 import UniformSelector from './components/UniformSelector';
@@ -132,6 +133,11 @@ const MobileAiGenerate = memo(() => {
     headerRef.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, []);
   const closeSelector = () => setActiveSelector('none');
+
+  // Opening AI Create makes a "generation complete" message pointless
+  useEffect(() => {
+    dismissGenerationReady();
+  }, []);
 
   // After Reset form or Reuse settings, continue from the style selector
   useEffect(() => {

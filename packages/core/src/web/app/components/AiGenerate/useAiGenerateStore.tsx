@@ -16,6 +16,8 @@ interface State {
   dimensions: ImageDimensions;
   // UI & Status
   errorMessage: null | string;
+  /** Set by "View results" in the ready message: the results heading takes focus once it is shown */
+  focusResultsOnOpen: boolean;
   generatedImages: string[];
   generationStatus: GenerationStatus;
   generationUuid: null | string;
@@ -84,6 +86,7 @@ const FORM_DEFAULTS = {
 
 const INITIAL_STATE: State = {
   ...FORM_DEFAULTS,
+  focusResultsOnOpen: false,
   hasInitializedStyle: false,
   historyError: null,
   historyItems: [],

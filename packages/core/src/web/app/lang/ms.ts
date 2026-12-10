@@ -147,7 +147,9 @@ const lang: ILang = {
       results: {
         download: 'Muat Turun',
         import: 'Import',
+        ready: 'AI generation complete.',
         title: 'Keputusan',
+        view_results: 'View results',
       },
       retry: 'Cuba Lagi',
       style: {

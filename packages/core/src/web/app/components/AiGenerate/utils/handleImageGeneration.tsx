@@ -3,6 +3,7 @@ import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { createAiImageTask, pollTaskUntilComplete } from '@core/helpers/api/ai-image';
 import type { Style } from '@core/helpers/api/ai-image-config';
 import { getInfo } from '@core/helpers/api/flux-id';
@@ -14,6 +15,7 @@ import { useAiGenerateStore } from '../useAiGenerateStore';
 
 import { objectToSnakeCase } from './caseConversion';
 import { getInputFieldsForStyle } from './inputFields';
+import { notifyGenerationReady } from './notifyGenerationReady';
 
 export interface ImageGenerationParams {
   style: string;
@@ -142,6 +144,11 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
     await getInfo({ silent: true });
     setState({ generatedImages: result.imageUrls, generationStatus: 'success' });
     updateHistoryItem(uuid, { completed_at: dayjs().toISOString(), result_urls: result.imageUrls, state: 'success' });
+
+    // Closed AI Create while waiting: say the results are ready, with a way back to them
+    if (result.imageUrls.length > 0 && useCanvasStore.getState().drawerMode !== 'ai-generate') {
+      notifyGenerationReady(uuid);
+    }
   } else {
     const failMsg = result.error || i18n.lang.beambox.ai_generate.error.generation_failed;
 

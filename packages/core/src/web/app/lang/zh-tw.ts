@@ -147,7 +147,9 @@ const lang: ILang = {
       results: {
         download: '下載',
         import: '匯入',
+        ready: 'AI 圖片已生成。',
         title: '結果',
+        view_results: '檢視結果',
       },
       retry: '重試',
       style: {

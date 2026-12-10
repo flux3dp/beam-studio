@@ -147,7 +147,9 @@ const lang: ILang = {
       results: {
         download: 'Unduh',
         import: 'Impor',
+        ready: 'AI generation complete.',
         title: 'Hasil',
+        view_results: 'View results',
       },
       retry: 'Coba Lagi',
       style: {

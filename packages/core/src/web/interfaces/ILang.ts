@@ -149,7 +149,9 @@ export interface ILang {
       results: {
         download: string;
         import: string;
+        ready: string;
         title: string;
+        view_results: string;
       };
       retry: string;
       style: {

@@ -147,7 +147,9 @@ const lang: ILang = {
       results: {
         download: 'Tải xuống',
         import: 'Nhập',
+        ready: 'AI generation complete.',
         title: 'Kết quả',
+        view_results: 'View results',
       },
       retry: 'Thử lại',
       style: {

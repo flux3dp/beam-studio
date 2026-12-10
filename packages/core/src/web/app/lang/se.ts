@@ -147,7 +147,9 @@ const lang: ILang = {
       results: {
         download: 'Ladda ner',
         import: 'Importera',
+        ready: 'AI generation complete.',
         title: 'Resultat',
+        view_results: 'View results',
       },
       retry: 'Försök igen',
       style: {

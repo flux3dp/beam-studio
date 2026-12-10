@@ -147,7 +147,9 @@ const lang: ILang = {
       results: {
         download: 'Stáhnout',
         import: 'Importovat',
+        ready: 'AI generation complete.',
         title: 'Výsledky',
+        view_results: 'View results',
       },
       retry: 'Opakovat',
       style: {

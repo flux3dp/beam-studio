@@ -20,6 +20,7 @@ import { useAiGenerateEffects } from './hooks/useAiGenerateEffects';
 import styles from './index.module.scss';
 import { useAiGenerateStore } from './useAiGenerateStore';
 import { getStyleConfig } from './utils/categories';
+import { dismissGenerationReady } from './utils/notifyGenerationReady';
 import { showStyleSelectionPanel } from './utils/showStyleSelectionPanel';
 
 const AiGenerate = memo(() => {
@@ -61,6 +62,11 @@ const AiGenerate = memo(() => {
   const style = getStyleConfig(styleId, aiStyles);
 
   useFocusScope(containerRef);
+
+  // Opening AI Create makes a "generation complete" message pointless
+  useEffect(() => {
+    if (drawerMode === 'ai-generate') dismissGenerationReady();
+  }, [drawerMode]);
 
   // Escape key to close (desktop-specific)
   useEffect(() => {
