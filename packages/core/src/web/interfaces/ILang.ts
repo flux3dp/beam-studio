@@ -401,7 +401,6 @@ export interface ILang {
       connection_quality: string;
       device_not_on_list: string;
       empty_ip: string;
-      end: string;
       fail_to_start_network_test: string;
       hint_connect_camera_timeout: string;
       hint_connect_failed_when_sending_job: string;
@@ -3278,7 +3277,6 @@ export interface ILang {
       material_test: string;
       minimize: string;
       my_account: string;
-      network_testing: string;
       object: string;
       offset: string;
       open: string;
@@ -3373,7 +3371,6 @@ export interface ILang {
       log: {
         usblist: string;
       };
-      network_test: string;
     };
     file: {
       all_files: string;

@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Anslutningskvalitet',
       device_not_on_list: '#842 Maskinen hittades inte i listan men anslutningen verkar fungera',
       empty_ip: '#818 Ange målenhetens IP-adress först.',
-      end: 'Sluta',
       fail_to_start_network_test: '#817 Misslyckades starta nätverktest',
       hint_connect_camera_timeout: 'Tidsgränser vid kameraförhandsgranskning?',
       hint_connect_failed_when_sending_job: 'Problem att ansluta vid jobbsändning?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Materialtest',
       minimize: 'Minimera',
       my_account: 'Mitt konto',
-      network_testing: 'Testa nätverksinställningar',
       object: 'Objekt',
       offset: 'Förskjut',
       open: 'Öppna',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB-lista',
       },
-      network_test: 'Testa nätverk',
     },
     file: {
       all_files: 'Alla filer',

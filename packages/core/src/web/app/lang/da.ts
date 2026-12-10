@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Forbindelseskvalitet',
       device_not_on_list: '#842 Maskinen er ikke på listen, men forbindelseskvaliteten er >70 og den gennemsnitlige reaktionstid er <100 ms',
       empty_ip: '#818 Angiv venligst destinations-IP først.',
-      end: 'Stop',
       fail_to_start_network_test: '#817 Kan ikke starte netværkstest.',
       hint_connect_camera_timeout: 'Timeout opstår, når kameravisningen startes?',
       hint_connect_failed_when_sending_job: 'Mislykkedes med at oprette forbindelse ved afsendelse af et job?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Materialetest',
       minimize: 'Minimer',
       my_account: 'Min konto',
-      network_testing: 'Test netværksindstillinger',
       object: 'Objekt',
       offset: 'Forskyd',
       open: 'Åbn',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB Liste',
       },
-      network_test: 'Test Netværk',
     },
     file: {
       all_files: 'Alle filer',

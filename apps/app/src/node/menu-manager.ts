@@ -629,7 +629,12 @@ class MenuManager extends EventEmitter {
           id: 'ADD_NEW_MACHINE',
           label: r.add_new_machine || 'Add New Machine',
         },
-        { click: callback, enabled: false, id: 'NETWORK_TESTING', label: r.network_testing || 'Test Network' },
+        {
+          click: callback,
+          enabled: false,
+          id: 'NETWORK_TESTING',
+          label: i18n.lang.beambox.network_testing_panel.network_testing,
+        },
         { type: 'separator' },
       ],
     });

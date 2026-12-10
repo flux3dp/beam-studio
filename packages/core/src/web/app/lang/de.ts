@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Verbindungsqualität',
       device_not_on_list: '#842 Das Gerät ist nicht in der Liste aufgeführt, aber der Verbindungsqualität beträgt > 70 und die durchschnittliche Antwortzeit < 100ms',
       empty_ip: '#818 Bitte gebe zuerst die IP des Zielgeräts ein.',
-      end: 'Ende',
       fail_to_start_network_test: '#817 Starte den Netzwerktest nicht.',
       hint_connect_camera_timeout: 'Zeitüberschreitung beim Starten der Kameravorschau?',
       hint_connect_failed_when_sending_job: 'Verbindung beim Senden eines Auftrags fehlgeschlagen?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Materialtest',
       minimize: 'Minimieren',
       my_account: 'Mein Konto',
-      network_testing: 'Testen Sie die Netzwerkeinstellungen',
       object: 'Objekt',
       offset: 'Offset',
       open: 'Öffnen',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB-Liste',
       },
-      network_test: 'Netzwerk testen',
     },
     file: {
       all_files: 'Alle Dateien',

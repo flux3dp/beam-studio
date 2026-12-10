@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Tilkoblingskvalitet',
       device_not_on_list: '#842 Maskinen er ikke på listen, men god tilkoblingskvalitet',
       empty_ip: '#818 Vennligst skriv inn målenhetens IP-adresse først',
-      end: 'Slutt',
       fail_to_start_network_test: '#817 Kunne ikke starte nettverkstest.',
       hint_connect_camera_timeout: 'Tidsavbrudd ved kameraoppkobling?',
       hint_connect_failed_when_sending_job: 'Mislyktes å koble til ved jobbsending?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Materialtest',
       minimize: 'Minimer',
       my_account: 'Min konto',
-      network_testing: 'Test nettverksinnstillinger',
       object: 'Objekt',
       offset: 'Forskyv',
       open: 'Åpne',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB-liste',
       },
-      network_test: 'Test nettverk',
     },
     file: {
       all_files: 'Alle filer',

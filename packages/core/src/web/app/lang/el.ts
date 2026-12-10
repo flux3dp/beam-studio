@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Ποιότητα σύνδεσης',
       device_not_on_list: '#842 Το μηχάνημα δεν βρίσκεται στη λίστα, αλλά η ποιότητα σύνδεσης είναι >70 και ο μέσος χρόνος απόκρισης είναι <100ms',
       empty_ip: '#818 Παρακαλώ εισάγετε πρώτα τη διεύθυνση IP της συσκευής προορισμού.',
-      end: 'Τέλος',
       fail_to_start_network_test: '#817 Αποτυχία έναρξης δοκιμής δικτύου.',
       hint_connect_camera_timeout: 'Χρονικό όριο συμβαίνει κατά την εκκίνηση της προεπισκόπησης κάμερας;',
       hint_connect_failed_when_sending_job: 'Αποτυχία σύνδεσης κατά την αποστολή εργασίας;',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Δοκιμή Υλικού',
       minimize: 'Ελαχιστοποίηση',
       my_account: 'Ο λογαριασμός μου',
-      network_testing: 'Δοκιμή ρυθμίσεων δικτύου',
       object: 'Αντικείμενο',
       offset: 'Μετατόπιση',
       open: 'Άνοιγμα',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'Λίστα USB',
       },
-      network_test: 'Δοκιμή δικτύου',
     },
     file: {
       all_files: 'Όλα τα αρχεία',

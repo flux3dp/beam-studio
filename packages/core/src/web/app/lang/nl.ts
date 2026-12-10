@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Verbindingskwaliteit',
       device_not_on_list: '#842 Machine staat niet in lijst, maar verbinding boven 70% en reactietijd onder 100ms',
       empty_ip: '#818 Voer eerst het doelapparaat IP-adres in.',
-      end: 'Einde',
       fail_to_start_network_test: '#817 Kan netwerktest niet starten',
       hint_connect_camera_timeout: 'Time-out bij starten camera voorbeeld?',
       hint_connect_failed_when_sending_job: 'Mislukt om verbinding te maken bij versturen van taak?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Materiaaltest',
       minimize: 'Minimaliseren',
       my_account: 'Mijn account',
-      network_testing: 'Netwerkinstellingen testen',
       object: 'Object',
       offset: 'Verschuiven',
       open: 'Openen',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB-lijst',
       },
-      network_test: 'Netwerk testen',
     },
     file: {
       all_files: 'Alle bestanden',

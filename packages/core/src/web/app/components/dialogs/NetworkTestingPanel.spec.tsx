@@ -6,6 +6,7 @@ import NetworkTestingPanel from './NetworkTestingPanel';
 
 jest.mock('@core/helpers/i18n', () => ({
   lang: {
+    alert: { close: 'Close' },
     beambox: {
       network_testing_panel: {
         average_response: 'Average Response Time',
@@ -15,7 +16,6 @@ jest.mock('@core/helpers/i18n', () => ({
         connection_quality: 'Connection Quality',
         device_not_on_list: 'device_not_on_list',
         empty_ip: '#818 Please enter target device IP first.',
-        end: 'End',
         fail_to_start_network_test: '#817 Fail to start network testing.',
         hint_connect_camera_timeout: 'Timeout occurs when starting camera preview?',
         hint_connect_failed_when_sending_job: 'Failed to connect when sending a job?',
@@ -28,9 +28,9 @@ jest.mock('@core/helpers/i18n', () => ({
         link_device_often_on_list: 'https://support.flux3dp.com/hc/en-us/articles/360001841636',
         linux_permission_hint: 'linux_permission_hint',
         local_ip: 'Local IP address:',
-        network_testing: 'Network Testing',
+        network_testing: 'Network Test',
         network_unhealthy: '#841 Connection quality <70 or average response time >100ms',
-        start: 'Start',
+        start: 'Start Test',
         test_completed: 'Test Completed',
         test_fail: 'Test Failed',
         testing: 'Testing Network...',
@@ -81,12 +81,14 @@ mockRegister.mockReturnValue(mockUnregister);
 
 describe('test NetworkTestingPanel', () => {
   it('should render correctly', async () => {
-    const { baseElement, getByText, unmount } = render(
+    const { baseElement, getByLabelText, getByText, unmount } = render(
       <NetworkTestingPanel ip="192.168.68.163" onClose={mockOnClose} />,
     );
 
     expect(baseElement).toMatchSnapshot();
     expect(baseElement.querySelector('input')).toHaveValue('192.168.68.163');
+    expect(getByLabelText(/IP address/)).toBe(baseElement.querySelector('input'));
+    expect(getByText('Close')).toBeInTheDocument();
 
     mockNetworkTest.mockResolvedValue({ avgRRT: 30, quality: 70, successRate: 90 });
     fireEvent.keyDown(baseElement.querySelector('input'), { key: 'Enter' });
@@ -97,7 +99,7 @@ describe('test NetworkTestingPanel', () => {
 
     baseElement.querySelector('input').value = '192.168.68.3';
     await act(async () => {
-      fireEvent.click(getByText('Start'));
+      fireEvent.click(getByText('Start Test'));
     });
     expect(mockNetworkTest).toHaveBeenCalledTimes(2);
     expect(mockNetworkTest).toHaveBeenLastCalledWith('192.168.68.3', 30000, expect.any(Function));
@@ -116,7 +118,7 @@ describe('test NetworkTestingPanel', () => {
     onDevicesDiscovered([{ ipaddr: '192.168.68.163' }]);
     mockNetworkTest.mockResolvedValue({ avgRRT: 30, quality: 90, successRate: 90 });
     await act(async () => {
-      fireEvent.click(getByText('Start'));
+      fireEvent.click(getByText('Start Test'));
     });
     expect(mockPopUp).toHaveBeenLastCalledWith({
       caption: 'Test Completed',
@@ -139,7 +141,7 @@ describe('test NetworkTestingPanel', () => {
 
     mockNetworkTest.mockResolvedValue({ avgRRT: 30, quality: 50, successRate: 90 });
     await act(async () => {
-      fireEvent.click(getByText('Start'));
+      fireEvent.click(getByText('Start Test'));
     });
     expect(mockPopUp).toHaveBeenLastCalledWith({
       caption: 'Test Completed',

@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'คุณภาพการเชื่อมต่อ',
       device_not_on_list: '#842 เครื่องไม่อยู่ในรายการ แต่คุณภาพการเชื่อมต่อ >70 และเวลาตอบสนองเฉลี่ย <100 มิลลิวินาที',
       empty_ip: '#818 โปรดป้อนที่อยู่ IP อุปกรณ์เป้าหมายก่อน',
-      end: 'สิ้นสุด',
       fail_to_start_network_test: '#817 ล้มเหลวในการเริ่มต้นทดสอบเครือข่าย',
       hint_connect_camera_timeout: 'เกิดการหมดเวลาเมื่อเริ่มต้นดูตัวอย่างกล้อง?',
       hint_connect_failed_when_sending_job: 'ล้มเหลวในการเชื่อมต่อเมื่อส่งงาน?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'การทดสอบวัสดุ',
       minimize: 'ย่อหน้าต่าง',
       my_account: 'บัญชีของฉัน',
-      network_testing: 'ทดสอบการตั้งค่าเครือข่าย',
       object: 'วัตถุ',
       offset: 'ชดเชย',
       open: 'เปิด',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'รายการ USB',
       },
-      network_test: 'ทดสอบเครือข่าย',
     },
     file: {
       all_files: 'ทุกไฟล์',

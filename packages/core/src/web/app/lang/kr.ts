@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: '연결 품질',
       device_not_on_list: '#842 기계가 목록에 없지만 연결 품질은 >70이고 평균 응답 시간은 <100ms입니다.',
       empty_ip: '#818 대상 장치 IP 주소를 입력하세요.',
-      end: '종료',
       fail_to_start_network_test: '#817 네트워크 테스트 시작 실패.',
       hint_connect_camera_timeout: '카메라 미리 보기 시작 시 타임아웃이 발생하나요?',
       hint_connect_failed_when_sending_job: '작업을 보낼 때 연결할 수 없나요?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: '재료 테스트',
       minimize: '최소화',
       my_account: '내 계정',
-      network_testing: '네트워크 설정 테스트',
       object: '기체',
       offset: '오프셋',
       open: '열기',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB 목록',
       },
-      network_test: '네트워크 테스트',
     },
     file: {
       all_files: '모든 파일',

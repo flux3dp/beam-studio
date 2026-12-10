@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Qualità della connessione',
       device_not_on_list: "#842 La macchina non è nell'elenco, ma la qualità della connessione è >70 e il tempo medio di risposta è <100ms",
       empty_ip: "#818 Inserire prima l'indirizzo IP di destinazione.",
-      end: 'Termina',
       fail_to_start_network_test: '#817 Impossibile avviare il test di rete.',
       hint_connect_camera_timeout: "Timeout durante l'avvio dell'anteprima della fotocamera?",
       hint_connect_failed_when_sending_job: "Connessione non riuscita durante l'invio di un lavoro?",
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Test del Materiale',
       minimize: 'Riduci a icona',
       my_account: 'Il mio account',
-      network_testing: 'Test impostazioni rete',
       object: 'Oggetto',
       offset: 'Sposta',
       open: 'Apri',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'Elenco USB',
       },
-      network_test: 'Testa rete',
     },
     file: {
       all_files: 'Tutti i file',

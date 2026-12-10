@@ -609,7 +609,7 @@ const useMenuData = (email?: string): MenuNode[] => {
   const machinesMenu: MenuNode = {
     children: [
       { hotkey: 'add_new_machine', id: 'ADD_NEW_MACHINE', type: 'item' },
-      { id: 'NETWORK_TESTING', label: menuCms.network_testing, type: 'item' },
+      { id: 'NETWORK_TESTING', label: lang.beambox.network_testing_panel.network_testing, type: 'item' },
       ...(orderedDevices.length > 0 ? [divider] : []),
       ...orderedDevices.map((device) => buildDeviceSubmenu(device, device === selectedMenuDevice)),
     ],

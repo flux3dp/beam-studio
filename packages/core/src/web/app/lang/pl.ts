@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Jakość połączenia',
       device_not_on_list: '#842 Maszyny nie ma na liście, ale jakość połączenia jest >70, a średni czas odpowiedzi <100ms',
       empty_ip: '#818 Najpierw wprowadź adres IP urządzenia docelowego.',
-      end: 'Koniec',
       fail_to_start_network_test: '#817 Rozpoczęcie testowania sieci nie powiodło się.',
       hint_connect_camera_timeout: 'Przekroczono limit czasu podczas uruchamiania podglądu kamery?',
       hint_connect_failed_when_sending_job: 'Nie udało się połączyć podczas wysyłania zadania?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Test materiału',
       minimize: 'Zminimalizuj',
       my_account: 'Moje konto',
-      network_testing: 'Przetestuj ustawienia sieciowe',
       object: 'Obiekt',
       offset: 'Obiekt',
       open: 'Otwarty',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'Lista USB',
       },
-      network_test: 'Sprawdź połączenie sieciowe',
     },
     file: {
       all_files: 'Wszystkie pliki',

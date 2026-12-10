@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: '连接质量',
       device_not_on_list: '#842 列表上看不到机器，连接质量 > 70 且平均响应时间 < 100ms',
       empty_ip: '#818 请先输入目标 IP 地址',
-      end: '结束',
       fail_to_start_network_test: '#817 无法开始网络检测。',
       hint_connect_camera_timeout: '启动相机预览时超时？',
       hint_connect_failed_when_sending_job: '送出工作时出现无法连接？',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: '材质测试',
       minimize: '最小化',
       my_account: '我的帐号',
-      network_testing: '检测网络设置',
       object: '对象',
       offset: '轮廓偏移',
       open: '打开',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB 列表',
       },
-      network_test: '网络检测',
     },
     file: {
       all_files: '所有文件',

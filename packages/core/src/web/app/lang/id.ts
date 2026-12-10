@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Kualitas Koneksi',
       device_not_on_list: '#842 Mesin tidak ada di daftar, tetapi Kualitas koneksi >70 dan rata-rata waktu respon <100ms',
       empty_ip: '#818 Mohon masukkan alamat IP perangkat target terlebih dahulu.',
-      end: 'Selesai',
       fail_to_start_network_test: '#817 Gagal memulai pengujian jaringan.',
       hint_connect_camera_timeout: 'Timeout terjadi saat memulai pratinjau kamera?',
       hint_connect_failed_when_sending_job: 'Gagal terhubung saat mengirim pekerjaan?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Tes Material',
       minimize: 'Minimalkan',
       my_account: 'Akun Saya',
-      network_testing: 'Tes Pengaturan Jaringan',
       object: 'Objek',
       offset: 'Ofset',
       open: 'Buka',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'Daftar USB',
       },
-      network_test: 'Tes Jaringan',
     },
     file: {
       all_files: 'Semua File',

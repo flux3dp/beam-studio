@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Kvalita připojení',
       device_not_on_list: '#842 Přístroj není na seznamu, ale kvalita připojení je >70 a průměrná reakční doba je <100 ms.',
       empty_ip: '#818 Zadejte prosím nejdříve IP adresu cílového zařízení.',
-      end: 'Ukončit',
       fail_to_start_network_test: '#817 Nepodařilo se zahájit testování sítě.',
       hint_connect_camera_timeout: 'Při zahajování náhledu kamery vyprší časový limit?',
       hint_connect_failed_when_sending_job: 'Nedaří se vám při odeslání úlohy připojit?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Test materiálu',
       minimize: 'Minimalizovat',
       my_account: 'Můj účet',
-      network_testing: 'Testovat nastavení sítě',
       object: 'Objekt',
       offset: 'Ofset',
       open: 'Otevřít',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'Seznam USB',
       },
-      network_test: 'Otestovat síť',
     },
     file: {
       all_files: 'Všechny soubory',

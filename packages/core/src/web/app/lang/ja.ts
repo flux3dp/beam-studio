@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: '接続品質',
       device_not_on_list: '#842 マシンはリストに含まれていませんが、接続品質 > 70、平均応答時間 <100ms',
       empty_ip: '#818 最初にターゲットデバイスのIPを入力してください。',
-      end: '終了',
       fail_to_start_network_test: '#817 ネットワーク試験を開始できません。',
       hint_connect_camera_timeout: 'カメラのプレビューを開始するとタイムアウトが発生しますか？',
       hint_connect_failed_when_sending_job: 'タスクの送信時に接続に失敗しましたか？',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: '素材テスト',
       minimize: '最小化',
       my_account: 'マイアカウント',
-      network_testing: 'ネットワーク設定をテスト',
       object: 'オブジェクト',
       offset: 'オフセット',
       open: '開く',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USBリスト',
       },
-      network_test: 'ネットワークをテスト',
     },
     file: {
       all_files: 'すべてのファイル',

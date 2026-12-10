@@ -516,7 +516,7 @@ export default {
     );
 
     Alert.popUp({
-      buttonLabels: [lang.topmenu.device.network_test, lang.global.ok],
+      buttonLabels: [lang.beambox.network_testing_panel.network_testing, lang.global.ok],
       callbacks: [() => Dialog.showNetworkTestingPanel(device.ipaddr), () => {}],
       caption: device.name,
       id: 'machine-info',

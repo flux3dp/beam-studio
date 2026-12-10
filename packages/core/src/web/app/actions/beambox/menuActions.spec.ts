@@ -21,7 +21,18 @@ jest.mock('@core/app/actions/alert-caller', () => ({}));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
 jest.mock('@core/app/actions/beambox/tutorials', () => ({}));
 jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
-jest.mock('@core/app/actions/dialog-caller', () => ({}));
+
+const mockShowNetworkTestingPanel = jest.fn();
+
+jest.mock('@core/app/actions/dialog-caller', () => ({
+  showNetworkTestingPanel: (...args: unknown[]) => mockShowNetworkTestingPanel(...args),
+}));
+
+const mockGetSelectedDevice = jest.fn();
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => mockGetSelectedDevice(),
+}));
 jest.mock('@core/app/actions/message-caller', () => ({}));
 jest.mock('@core/app/components/dialogs/Flux101', () => ({}));
 jest.mock('@core/app/components/dialogs/image', () => ({}));
@@ -92,4 +103,27 @@ describe('export menu actions', () => {
     expect(mockExportAsImage).toHaveBeenNthCalledWith(1, 'png');
     expect(mockExportAsImage).toHaveBeenNthCalledWith(2, 'jpg');
   });
+});
+
+describe('NETWORK_TESTING', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('prefills the IP of the selected machine', () => {
+    mockGetSelectedDevice.mockReturnValue({ ipaddr: '192.168.1.5' });
+    menuActions.NETWORK_TESTING();
+
+    expect(mockShowNetworkTestingPanel).toHaveBeenCalledWith('192.168.1.5');
+  });
+
+  it.each([null, { ipaddr: '0.0.0.0' }, { ipaddr: '' }, { ipaddr: 'usb' }])(
+    'leaves the field empty for %p',
+    (device) => {
+      mockGetSelectedDevice.mockReturnValue(device);
+      menuActions.NETWORK_TESTING();
+
+      expect(mockShowNetworkTestingPanel).toHaveBeenCalledWith(undefined);
+    },
+  );
 });

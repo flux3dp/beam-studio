@@ -100,7 +100,7 @@ describe('MenuManager machines menu', () => {
 
     expect(getMachinesMenu(manager).map((item) => item.label ?? '---')).toEqual([
       en.topbar.menu.add_new_machine,
-      en.topbar.menu.network_testing,
+      en.beambox.network_testing_panel.network_testing,
       '---',
       'Alpha',
       'Mike',

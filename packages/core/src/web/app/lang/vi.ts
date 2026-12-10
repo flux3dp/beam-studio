@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Chất lượng kết nối',
       device_not_on_list: '#842 Máy không có trong danh sách, nhưng chất lượng kết nối >70 và thời gian phản hồi trung bình <100ms',
       empty_ip: '#818 Vui lòng nhập địa chỉ IP thiết bị đích trước',
-      end: 'Kết thúc',
       fail_to_start_network_test: '#817 Không thể bắt đầu kiểm tra mạng',
       hint_connect_camera_timeout: 'Có lỗi kết nối khi gửi công việc?',
       hint_connect_failed_when_sending_job: 'Không thể kết nối khi gửi công việc?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Kiểm Tra Vật Liệu',
       minimize: 'Thu nhỏ',
       my_account: 'Tài khoản của tôi',
-      network_testing: 'Kiểm tra cài đặt mạng',
       object: 'Đối tượng',
       offset: 'Dịch chuyển',
       open: 'Mở',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'Danh sách USB',
       },
-      network_test: 'Kiểm tra mạng',
     },
     file: {
       all_files: 'Tất cả Tập tin',

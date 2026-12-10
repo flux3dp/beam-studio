@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: '連線品質',
       device_not_on_list: '#842 列表上看不到機器，連線品質 > 70 且平均回覆時間 < 100ms',
       empty_ip: '#818 請先輸入目標 IP 位址',
-      end: '結束',
       fail_to_start_network_test: '#817 無法開始網路檢測。',
       hint_connect_camera_timeout: '啟動相機預覽時超時？',
       hint_connect_failed_when_sending_job: '送出工作時無法連線？',
@@ -414,7 +413,7 @@ const lang: ILang = {
       local_ip: '本機 IP 位址：',
       network_testing: '網路檢測',
       network_unhealthy: '#841 網路連線品質不佳。機器與電腦之間的訊號偏弱，可能造成傳輸中斷。請把機器移近路由器，或改用網路線。',
-      start: '檢測',
+      start: '開始檢測',
       test_completed: '檢測完成',
       test_fail: '檢測失敗',
       testing: '網路檢測中…',
@@ -3386,7 +3385,6 @@ const lang: ILang = {
       material_test: '材質測試',
       minimize: '最小化',
       my_account: '我的帳號',
-      network_testing: '檢測網路設定',
       object: '物件',
       offset: '輪廓偏移',
       open: '開啟',
@@ -3481,7 +3479,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB 清單',
       },
-      network_test: '網路檢測',
     },
     file: {
       all_files: '所有檔案',

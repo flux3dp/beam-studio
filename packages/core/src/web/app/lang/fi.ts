@@ -399,7 +399,6 @@ const lang: ILang = {
       connection_quality: 'Yhteyden laatu',
       device_not_on_list: '#842 Laite ei ole listalla, mutta yhteyden laatu on >70 ja keskimääräinen vasteaika on <100 ms',
       empty_ip: '#818 Anna kohdelaitteen IP-osoite.',
-      end: 'Lopeta',
       fail_to_start_network_test: '#817 Verkkotestauksen käynnistys epäonnistui.',
       hint_connect_camera_timeout: 'Aikakatkaisu esikatselun käynnistyksen yhteydessä?',
       hint_connect_failed_when_sending_job: 'Yhteyden muodostaminen epäonnistui työn lähetyksen yhteydessä?',
@@ -3385,7 +3384,6 @@ const lang: ILang = {
       material_test: 'Materiaalitesti',
       minimize: 'Pienennä',
       my_account: 'Oma tili',
-      network_testing: 'Testaa verkkoasetukset',
       object: 'Objekti',
       offset: 'Siirrä',
       open: 'Avaa',
@@ -3480,7 +3478,6 @@ const lang: ILang = {
       log: {
         usblist: 'USB-luettelo',
       },
-      network_test: 'Testaa verkko',
     },
     file: {
       all_files: 'Kaikki tiedostot',
