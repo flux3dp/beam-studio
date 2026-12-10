@@ -43,6 +43,7 @@ import {
 import VersionChecker from '@core/helpers/version-checker';
 import dialog from '@core/implementations/dialog';
 
+import { clampCameraCenter, getPreviewBed } from './cameraBounds';
 import formatPreviewDuration, { formatPreviewClock, splitPreviewDuration } from './formatPreviewDuration';
 import { parseFcode } from './parseFcode';
 import styles from './PathPreview.module.scss';
@@ -716,17 +717,40 @@ class PathPreview extends React.Component<Props, State> {
     showPerspective?: boolean;
     up?: number[];
   }) => {
-    const { camera } = this.state;
+    const { camera, height, width } = this.state;
 
     this.setState(
       {
-        camera: {
-          ...camera,
-          ...attrs,
-        },
+        camera: this.boundCamera({ ...camera, ...attrs } as State['camera'], width, height),
       },
       this.setCamera,
     );
+  };
+
+  /**
+   * Moves the camera (centre and eye together, zoom untouched) by the least amount that keeps
+   * part of the machine bed in the viewport. Every pan, zoom and resize passes through here.
+   */
+  boundCamera = (camera: State['camera'], width: number, height: number): State['camera'] => {
+    const { center, eye, fovy } = camera;
+    const distance = vec3.distance(eye as vec3, center as vec3);
+    const scale = height / (2 * distance * Math.tan(fovy / 2));
+    const [x, y] = clampCameraCenter({
+      bed: getPreviewBed(settings.machineWidth, settings.machineHeight, this.jobOrigin),
+      center: [center[0], center[1]],
+      scale,
+      viewport: { height, width },
+    });
+    const dx = x - center[0];
+    const dy = y - center[1];
+
+    if (dx === 0 && dy === 0) return camera;
+
+    return {
+      ...camera,
+      center: [x, y, center[2]],
+      eye: [eye[0] + dx, eye[1] + dy, eye[2]],
+    };
   };
 
   // fixed
@@ -992,11 +1016,14 @@ class PathPreview extends React.Component<Props, State> {
     const { offsetHeight, offsetWidth } = elem;
 
     if (width !== offsetWidth || height !== Math.max(dimensions.height, offsetHeight - TOOLS_PANEL_HEIGHT)) {
+      const newHeight = Math.max(dimensions.height, offsetHeight - TOOLS_PANEL_HEIGHT);
+
       this.setState(
-        {
-          height: Math.max(dimensions.height, offsetHeight - TOOLS_PANEL_HEIGHT),
+        ({ camera }) => ({
+          camera: this.boundCamera(camera, offsetWidth, newHeight),
+          height: newHeight,
           width: offsetWidth,
-        },
+        }),
         this.setCamera,
       );
     }
