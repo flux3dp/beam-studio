@@ -3,7 +3,6 @@ import React, { use, useEffect, useRef } from 'react';
 import classNames from 'classnames';
 import { funnel } from 'remeda';
 import { sprintf } from 'sprintf-js';
-import { match } from 'ts-pattern';
 
 import { handleExportClick } from '@core/app/actions/beambox/export/GoButton/handleExportClick';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -41,16 +40,19 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
   }, [selectedDevice]);
 
   // Why the button is unavailable; the mode wins when there is also no machine
-  const disabledReason = match(mode)
-    .with(CanvasMode.Draw, () =>
-      hasDiscoverdMachine ? null : sprintf(lang.topbar.no_machine_for_action, lang.topbar.menu.add_new_machine),
-    )
-    .with(CanvasMode.PathPreview, () => sprintf(lang.topbar.job_disabled_in_mode, lang.topbar.task_preview))
-    .with(CanvasMode.CurveEngraving, () =>
-      sprintf(lang.topbar.job_disabled_in_mode, lang.beambox.banner.curve_engraving),
-    )
-    .with(CanvasMode.AutoFocus, () => sprintf(lang.topbar.job_disabled_in_mode, lang.beambox.banner.autofocus1))
-    .exhaustive();
+  const modeNames: Record<Exclude<CanvasMode, CanvasMode.Draw>, string> = {
+    [CanvasMode.AutoFocus]: lang.beambox.banner.autofocus1,
+    [CanvasMode.CurveEngraving]: lang.beambox.banner.curve_engraving,
+    [CanvasMode.PathPreview]: lang.topbar.task_preview,
+  };
+  let disabledReason: null | string = null;
+
+  if (mode !== CanvasMode.Draw) {
+    disabledReason = sprintf(lang.topbar.job_disabled_in_mode, modeNames[mode]);
+  } else if (!hasDiscoverdMachine) {
+    disabledReason = sprintf(lang.topbar.no_machine_for_action, lang.topbar.menu.add_new_machine);
+  }
+
   const isDisabled = disabledReason !== null;
 
   useEffect(() => {
