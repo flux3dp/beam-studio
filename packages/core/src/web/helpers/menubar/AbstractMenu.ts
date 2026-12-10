@@ -3,6 +3,7 @@ import { sprintf } from 'sprintf-js';
 import menuActions from '@core/app/actions/beambox/menuActions';
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { isKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 import DeviceMaster from '@core/helpers/device-master';
 import {
@@ -50,6 +51,10 @@ export default abstract class AbstractMenu {
           },
         ) => {
           const actionId = menuItem.id;
+
+          // reading the shortcut reference runs nothing, native accelerators included
+          if (isKeyboardShortcutsOpen() && actionId !== 'KEYBOARD_SHORTCUTS') return;
+
           const commonActions: MenuActions = {
             ...menuActions,
             ...customMenuActionProvider.getCustomMenuActions(),

@@ -39,6 +39,11 @@ import { isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/sin
 import imageEdit from '@core/helpers/image-edit';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import {
+  ARRAY_SUPPORTED_IN_3D,
+  getActionsPanelType,
+  SMART_NEST_SUPPORTED_IN_3D,
+} from '@core/helpers/menubar/arrayNestAvailability';
+import {
   convertSvgToPath,
   convertTempGroupToPath,
   convertTextToPath,
@@ -195,7 +200,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
   const renderArrayButton = (opts: ButtonOpts = {}): React.JSX.Element =>
     renderButtons('array', lang.array, showArrayModal, <ActionPanelIcons.Array />, <ActionPanelIcons.ArrayMobile />, {
       autoClose: false,
-      supportedIn3D: true,
+      supportedIn3D: ARRAY_SUPPORTED_IN_3D,
       ...opts,
     });
 
@@ -233,7 +238,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       () => Dialog.showSvgNestButtons(),
       <ActionPanelIcons.SmartNest />,
       <ActionPanelIcons.SmartNest />,
-      { description: lang.smart_nest_desc, isFullLine: true, ...opts },
+      { description: lang.smart_nest_desc, isFullLine: true, supportedIn3D: SMART_NEST_SUPPORTED_IN_3D, ...opts },
     );
 
   const renderTabButton = (opts: ButtonOpts = {}): React.JSX.Element => {
@@ -826,19 +831,18 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
     ];
   };
 
-  const sections = match(typeOverride ?? elem?.tagName.toLowerCase())
-    .with(P.union('image', 'img'), renderImageActions)
+  // the same dispatch decides Edit > Array / Smart Nest (helpers/menubar/arrayNestAvailability.ts)
+  const sections = match(getActionsPanelType(elem, typeOverride))
+    .with('image', renderImageActions)
     .with('text', renderTextActions)
     .with('path', renderPathActions)
-    .with(P.union('rect', 'ellipse', 'polygon', 'line'), renderCommonSvgActions)
+    .with('shape', renderCommonSvgActions)
     .with('use', renderUseActions)
-    .with('g', () =>
-      match(elem)
-        .when((e) => e.getAttribute('data-tempgroup') === 'true', renderMultiSelectActions)
-        .when((e) => e.getAttribute('data-textpath-g'), renderTextOnPathActions)
-        .otherwise(renderGroupActions),
-    )
-    .otherwise(() => null);
+    .with('multi', renderMultiSelectActions)
+    .with('textpath', renderTextOnPathActions)
+    .with('group', renderGroupActions)
+    .with(null, () => null)
+    .exhaustive();
 
   // Watch for changes in the `fill` attribute for path, `data-shading` for image, and variable text and
   // single-line font for text (both disable welding)

@@ -10,6 +10,7 @@ import MobileAiGenerate from '@core/app/components/AiGenerate/mobile/MobileAiGen
 import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas';
 import PathPreview from '@core/app/components/beambox/PathPreview';
 import Chat from '@core/app/components/Chat';
+import MobileBeamy from '@core/app/components/Chat/MobileBeamy';
 import ElementPanel from '@core/app/components/dialogs/ElementPanel/ElementPanel';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { TimeEstimationButtonContextProvider } from '@core/app/contexts/TimeEstimationButtonContext';
@@ -138,9 +139,14 @@ const SvgEditor = (): ReactNode => {
               <Generators />
             </ToolBarDrawer>
           ))}
-        <ToolBarDrawer enableResizable={{ right: true }} mode="ai-chat">
-          <Chat />
-        </ToolBarDrawer>
+        {/* phones have no room for the resizable side drawer: Beamy takes the whole screen there */}
+        {isMobile ? (
+          drawerMode === 'ai-chat' && <MobileBeamy />
+        ) : (
+          <ToolBarDrawer enableResizable={{ right: true }} mode="ai-chat">
+            <Chat />
+          </ToolBarDrawer>
+        )}
         <ElementPanel />
       </div>
       {mode === CanvasMode.PathPreview && <PathPreview />}

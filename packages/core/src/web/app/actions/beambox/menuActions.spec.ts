@@ -79,9 +79,35 @@ jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
 
 const mockShowNetworkTestingPanel = jest.fn();
 
+const mockShowConnectionIssueGuide = jest.fn();
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  showConnectionIssueGuide: (...args: unknown[]) => mockShowConnectionIssueGuide(...args),
+}));
+
+const mockIsConnectionIssueGuideAvailable = jest.fn();
+
+jest.mock('@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel', () => ({
+  isConnectionIssueGuideAvailable: () => mockIsConnectionIssueGuideAvailable(),
+}));
+
+const mockShowSvgNestButtons = jest.fn();
+
 jest.mock('@core/app/actions/dialog-caller', () => ({
   showNetworkTestingPanel: (...args: unknown[]) => mockShowNetworkTestingPanel(...args),
+  showSvgNestButtons: () => mockShowSvgNestButtons(),
 }));
+
+const mockShowArrayModal = jest.fn();
+
+jest.mock('@core/app/components/dialogs/ArrayModal', () => ({ showArrayModal: () => mockShowArrayModal() }));
+
+const mockArrayNest = jest.fn();
+
+jest.mock('@core/helpers/menubar/arrayNestAvailability', () => ({
+  getSelectionArrayNestAvailability: () => mockArrayNest(),
+}));
+jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => false }));
 
 const mockGetSelectedDevice = jest.fn();
 
@@ -97,6 +123,12 @@ jest.mock('@core/app/actions/message-caller', () => ({
   MessageLevel: { SUCCESS: 'success' },
 }));
 jest.mock('@core/app/components/dialogs/Flux101', () => ({}));
+
+const mockShowKeyboardShortcuts = jest.fn();
+
+jest.mock('@core/app/components/dialogs/KeyboardShortcuts', () => ({
+  showKeyboardShortcuts: () => mockShowKeyboardShortcuts(),
+}));
 jest.mock('@core/app/components/dialogs/image', () => ({}));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
 jest.mock('@core/app/components/dialogs/OffsetModal', () => ({}));
@@ -119,8 +151,18 @@ jest.mock('@core/app/svgedit/workarea', () => ({}));
 jest.mock('@core/app/widgets/dockable/utils', () => ({}));
 jest.mock('@core/helpers/api/flux-id', () => ({}));
 jest.mock('@core/helpers/check-questionnaire', () => ({}));
-jest.mock('@core/helpers/eventEmitterFactory', () => ({}));
-jest.mock('@core/helpers/hashHelper', () => ({}));
+
+const mockEmit = jest.fn();
+const mockCreateEventEmitter = jest.fn((_id: string) => ({ emit: mockEmit }));
+
+jest.mock('@core/helpers/eventEmitterFactory', () => ({
+  createEventEmitter: (id: string) => mockCreateEventEmitter(id),
+}));
+
+const mockIsAtPage = jest.fn();
+
+jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: (...args: unknown[]) => mockIsAtPage(...args) }));
+
 jest.mock('@core/helpers/image-edit', () => ({}));
 jest.mock('@core/helpers/menubar/view', () => ({}));
 jest.mock('@core/helpers/output-error', () => ({}));
@@ -330,5 +372,81 @@ describe('START_TUTORIAL', () => {
 
     expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
     expect(mockOpenMessage).toHaveBeenCalledTimes(messages);
+  });
+});
+
+describe('ASK_BEAMY', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('switches the welcome page to its Beamy tab', () => {
+    mockIsAtPage.mockImplementation((page: string) => page === 'welcome');
+    menuActions.ASK_BEAMY();
+
+    expect(mockCreateEventEmitter).toHaveBeenCalledWith('welcome');
+    expect(mockEmit).toHaveBeenCalledWith('select-tab', 'beamy');
+    expect(mockSetDrawerMode).not.toHaveBeenCalled();
+  });
+
+  it('opens the Beamy drawer in the editor and leaves it open when asked again', () => {
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    menuActions.ASK_BEAMY();
+    menuActions.ASK_BEAMY();
+
+    expect(mockSetDrawerMode).toHaveBeenCalledTimes(2);
+    expect(mockSetDrawerMode).toHaveBeenNthCalledWith(1, 'ai-chat');
+    expect(mockSetDrawerMode).toHaveBeenNthCalledWith(2, 'ai-chat');
+    expect(mockEmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('CONNECTION_ISSUE_GUIDE', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('opens the guide without naming a machine', () => {
+    mockIsConnectionIssueGuideAvailable.mockReturnValue(true);
+    menuActions.CONNECTION_ISSUE_GUIDE();
+
+    expect(mockShowConnectionIssueGuide).toHaveBeenCalledWith();
+  });
+
+  it('does nothing for a Promark', () => {
+    mockIsConnectionIssueGuideAvailable.mockReturnValue(false);
+    menuActions.CONNECTION_ISSUE_GUIDE();
+
+    expect(mockShowConnectionIssueGuide).not.toHaveBeenCalled();
+  });
+});
+
+test('KEYBOARD_SHORTCUTS opens the in-app reference', () => {
+  menuActions.KEYBOARD_SHORTCUTS();
+
+  expect(mockShowKeyboardShortcuts).toHaveBeenCalledTimes(1);
+});
+
+describe('Edit > Array and Smart Nest', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('open the Array dialog and the Smart Nest setup when the selection allows them', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: true });
+    menuActions.ARRAY();
+    menuActions.SMART_NEST();
+
+    expect(mockShowArrayModal).toHaveBeenCalledTimes(1);
+    expect(mockShowSvgNestButtons).toHaveBeenCalledTimes(1);
+  });
+
+  it('do nothing when the selection changed meanwhile', () => {
+    mockArrayNest.mockReturnValue({ array: false, smartNest: false });
+    menuActions.ARRAY();
+    menuActions.SMART_NEST();
+
+    expect(mockShowArrayModal).not.toHaveBeenCalled();
+    expect(mockShowSvgNestButtons).not.toHaveBeenCalled();
   });
 });

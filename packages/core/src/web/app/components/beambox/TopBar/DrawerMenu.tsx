@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { CheckOutlined, CloseOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { CheckOutlined, CloseOutlined, ExportOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Drawer } from 'antd';
 
 import { MenuEvents } from '@core/app/constants/ipcEvents';
@@ -41,6 +41,7 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [navStack, setNavStack] = useState<NavEntry[]>([]);
   const pendingAction = useRef<null | { device?: IDeviceInfo; id: string }>(null);
+  const externalDescriptionId = useId();
 
   const { currentNodes, currentTitle, depth, lostMachineLevel } = useMemo(() => {
     let nodes = menuData;
@@ -187,6 +188,9 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
         }
         width={320}
       >
+        <span hidden id={externalDescriptionId}>
+          {menuCms.opens_in_new_tab_or_window}
+        </span>
         <ul className={styles['menu-list']}>
           {currentNodes.map((node, index) => {
             if (node.visible === false) return null;
@@ -198,10 +202,12 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
             const label = getNodeLabel(node);
             const isCheckbox = node.type === 'checkbox';
             const isSubmenu = node.type === 'submenu';
+            const isExternal = Boolean(node.url) && node.type === 'item';
 
             return (
               <li key={node.id ?? `item-${index}`}>
                 <button
+                  aria-describedby={isExternal ? externalDescriptionId : undefined}
                   aria-pressed={isCheckbox ? Boolean(node.checked) : undefined}
                   className={`${styles['menu-item']}${node.disabled ? ` ${styles.disabled}` : ''}`}
                   disabled={node.disabled}
@@ -217,6 +223,7 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
                     {label}
                   </span>
                   {isSubmenu && <RightOutlined aria-hidden className={styles['arrow-icon']} />}
+                  {isExternal && <ExportOutlined aria-hidden className={styles['external-icon']} />}
                 </button>
               </li>
             );

@@ -501,6 +501,19 @@ class MenuManager extends EventEmitter {
           id: 'UNGROUP',
           label: r.ungroup || 'Ungroup',
         },
+        // the object panel's Array and Smart Nest, enabled when it offers them
+        {
+          click: callback,
+          enabled: false,
+          id: 'ARRAY',
+          label: i18n.lang.beambox.right_panel.object_panel.actions_panel.array,
+        },
+        {
+          click: callback,
+          enabled: false,
+          id: 'SMART_NEST',
+          label: i18n.lang.beambox.right_panel.object_panel.actions_panel.smart_nest,
+        },
         { type: 'separator' },
         {
           enabled: false,
@@ -782,73 +795,45 @@ class MenuManager extends EventEmitter {
     return menuItems as MenuItemConstructorOptions[];
   }
 
+  /**
+   * Help, in groups split by separators: About (not on macOS, where it is in the app menu) ·
+   * Learning · Getting help · Contact and community · Software.
+   */
   private buildHelpMenu = (callback: (data: MenuData) => void) => {
-    const helpSubmenu = [];
+    const isMac = process.platform === 'darwin';
+    const openExternal = (url: string) => () => shell.openExternal(url);
+    const separator = { type: 'separator' as const };
+    const helpSubmenu: MenuItemConstructorOptions[] = [];
 
-    if (process.platform !== 'darwin') {
-      helpSubmenu.push({ click: callback, id: 'ABOUT_BEAM_STUDIO', label: r.about_beam_studio });
+    if (!isMac) {
+      helpSubmenu.push({ click: callback, id: 'ABOUT_BEAM_STUDIO', label: r.about_beam_studio }, separator);
     }
 
     helpSubmenu.push(
-      ...[
-        { click: callback, enabled: false, id: 'START_TUTORIAL', label: r.show_start_tutorial },
-        { click: callback, enabled: false, id: 'START_UI_INTRO', label: r.show_ui_intro },
-        { click: callback, id: 'START_101_COURSE', label: r.flux_101 },
-        { click: callback, id: 'MAINTENANCE_CHECKLIST', label: r.maintenance_checklist },
-        { click: callback, id: 'CHANGE_LOGS', label: r.change_logs },
-        {
-          click() {
-            shell.openExternal(r.link.help_center);
-          },
-          id: 'HELP_CENTER',
-          label: r.help_center,
-        },
-        {
-          click() {
-            shell.openExternal(r.link.shortcuts);
-          },
-          id: 'KEYBOARD_SHORTCUTS',
-          label: r.keyboard_shortcuts,
-        },
-        {
-          click() {
-            shell.openExternal(r.link.contact_us);
-          },
-          id: 'CONTACT_US',
-          label: r.contact,
-        },
-        {
-          id: 'PLUGIN',
-          label: r.plugin,
-          submenu: [
-            {
-              click() {
-                shell.openExternal(r.link.autocad);
-              },
-              id: 'PLUGIN_AUTOCAD',
-              label: 'AutoCAD',
-            },
-          ],
-        },
-        { type: 'separator' },
-        {
-          click() {
-            shell.openExternal(r.link.forum);
-          },
-          id: 'FORUM',
-          label: r.forum,
-        },
-        {
-          click: callback,
-          id: 'FOLLOW_US',
-          label: r.follow_us,
-        },
-        { type: 'separator' },
-      ],
+      // Learning
+      { click: callback, enabled: false, id: 'START_TUTORIAL', label: r.show_start_tutorial },
+      { click: callback, enabled: false, id: 'START_UI_INTRO', label: r.show_ui_intro },
+      { click: callback, id: 'START_101_COURSE', label: r.flux_101 },
+      { click: callback, id: 'KEYBOARD_SHORTCUTS', label: r.keyboard_shortcuts },
+      separator,
+      // Getting help
+      { click: callback, id: 'ASK_BEAMY', label: i18n.lang.beamy.ask_assistant },
+      { click: openExternal(r.link.help_center), id: 'HELP_CENTER', label: r.help_center },
+      { click: callback, id: 'CONNECTION_ISSUE_GUIDE', label: i18n.lang.connection_issue_guide.alert_link },
+      { click: callback, id: 'MAINTENANCE_CHECKLIST', label: r.maintenance_checklist },
+      separator,
+      // Contact and community
+      { click: callback, id: 'BUG_REPORT', label: r.bug_report || 'Bug Report' },
+      { click: openExternal(r.link.contact_us), id: 'CONTACT_US', label: r.contact },
+      { click: openExternal(r.link.forum), id: 'FORUM', label: r.forum },
+      { click: callback, id: 'FOLLOW_US', label: r.follow_us },
+      separator,
+      // Software
+      { click: callback, id: 'CHANGE_LOGS', label: r.change_logs },
+      { click: callback, id: 'UPDATE_BS', label: r.update },
     );
-    helpSubmenu.push({ click: callback, id: 'UPDATE_BS', label: r.update });
 
-    if (process.platform !== 'darwin') {
+    if (!isMac) {
       const currentChannel = app.getVersion().split('-')[1] || 'latest';
       const switchChannelLabel = currentChannel === 'latest' ? r.switch_to_beta : r.switch_to_latest;
 
@@ -856,29 +841,28 @@ class MenuManager extends EventEmitter {
     }
 
     helpSubmenu.push(
-      ...[
-        { type: 'separator' },
-        { click: callback, id: 'BUG_REPORT', label: r.bug_report || 'Bug Report' },
-        {
-          accelerator: process.platform === 'darwin' ? 'Cmd+Option+J' : 'Ctrl+Shift+J',
-          click: () => {
-            const view = getFocusedView();
+      {
+        id: 'PLUGIN',
+        label: r.plugin,
+        submenu: [{ click: openExternal(r.link.autocad), id: 'PLUGIN_AUTOCAD', label: 'AutoCAD' }],
+      },
+      {
+        accelerator: isMac ? 'Cmd+Option+J' : 'Ctrl+Shift+J',
+        click: () => {
+          const view = getFocusedView();
 
-            if (view) {
-              view.webContents.toggleDevTools();
-            }
-          },
-          id: 'DEV_TOOL',
-          label: r.dev_tool || 'Debug Tool',
+          if (view) {
+            view.webContents.toggleDevTools();
+          }
         },
-        {
-          click() {
-            shell.openExternal(r.link.beam_studio_api);
-          },
-          id: 'BEAM_STUDIO_API',
-          label: r.using_beam_studio_api || 'Using Beam Studio API',
-        },
-      ],
+        id: 'DEV_TOOL',
+        label: r.dev_tool || 'Debug Tool',
+      },
+      {
+        click: openExternal(r.link.beam_studio_api),
+        id: 'BEAM_STUDIO_API',
+        label: r.using_beam_studio_api || 'Using Beam Studio API',
+      },
     );
 
     return helpSubmenu;

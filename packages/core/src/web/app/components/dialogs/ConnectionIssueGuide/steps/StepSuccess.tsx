@@ -17,7 +17,15 @@ const StepSuccess = (): React.JSX.Element => {
       <div className={styles.textColumn}>
         <div className={styles.scrollable}>
           <div className={styles.text}>
-            <div className={classNames(styles.title, styles.green)}>{lang.title}</div>
+            <div
+              aria-level={1}
+              className={classNames(styles.title, styles.green)}
+              data-connection-issue-heading
+              role="heading"
+              tabIndex={-1}
+            >
+              {lang.title}
+            </div>
             <div className={styles.content}>{lang.intro}</div>
             <div className={styles.content}>{lang.cause}</div>
             <div className={styles.subtitle}>{lang.recommend_title}</div>

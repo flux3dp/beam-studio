@@ -245,3 +245,20 @@ describe('DrawerMenu machine list', () => {
     expect(mockEmit).not.toHaveBeenCalled();
   });
 });
+
+describe('DrawerMenu external links', () => {
+  test('rows that leave the app carry the mark and the description', () => {
+    openDrawer();
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+
+    const helpCenter = screen.getByRole('button', { name: 'Help Center' });
+
+    expect(helpCenter.querySelector('.anticon-export')).toBeInTheDocument();
+    expect(helpCenter).toHaveAccessibleDescription('Opens in a new tab or window');
+
+    const followUs = screen.getByRole('button', { name: 'Follow Us' });
+
+    expect(followUs.querySelector('.anticon-export')).not.toBeInTheDocument();
+    expect(followUs).not.toHaveAttribute('aria-describedby');
+  });
+});

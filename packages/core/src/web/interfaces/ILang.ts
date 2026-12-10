@@ -2226,6 +2226,28 @@ export interface ILang {
     extension_not_deteced_description: string;
     unsecure_url_help_center_link: string;
   };
+  keyboard_shortcuts: {
+    arrow_keys: string;
+    close_tab: string;
+    desktop_app: string;
+    end_path_preview: string;
+    fewer_sides: string;
+    key_command: string;
+    key_delete: string;
+    key_forward_delete: string;
+    key_option: string;
+    key_shift: string;
+    larger_step: string;
+    more_sides: string;
+    move_selection: string;
+    new_tab: string;
+    or: string;
+    pan_canvas: string;
+    return_to_select: string;
+    scroll_canvas: string;
+    space_drag: string;
+    web_app: string;
+  };
   keychain_generator: {
     decoration: string;
     element: string;
@@ -3538,6 +3560,7 @@ export interface ILang {
       object: string;
       offset: string;
       open: string;
+      opens_in_new_tab_or_window: string;
       paste: string;
       paste_in_place: string;
       path: string;

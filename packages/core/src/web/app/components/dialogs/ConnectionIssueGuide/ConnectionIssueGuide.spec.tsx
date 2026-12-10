@@ -50,9 +50,40 @@ describe('test ConnectionIssueGuide', () => {
     fireEvent.click(getByText('Back'));
     expect(getByText('first step')).toBeInTheDocument();
 
-    // Back on the first step leaves the guide
-    fireEvent.click(getByText('Back'));
+    // the first step's way back is leaving the guide, and it says so
+    fireEvent.click(getByText('Close'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('counts the steps at the top, focusing the counter on each step', () => {
+    const { getByText, queryByText } = render(<ConnectionIssueGuide model="fbb2" onClose={onClose} />);
+
+    expect(getByText('Step 1 / 2')).toHaveFocus();
+    expect(queryByText('Back')).not.toBeInTheDocument();
+
+    fireEvent.click(getByText('Next'));
+    expect(getByText('Step 2 / 2')).toHaveFocus();
+    expect(getByText('Back')).toBeInTheDocument();
+    expect(queryByText('Close')).not.toBeInTheDocument();
+  });
+
+  test('the close button at the top closes it on any step and on the result pages', () => {
+    const { getAllByRole, getByRole, getByText, queryByText } = render(
+      <ConnectionIssueGuide model="fbb2" onClose={onClose} />,
+    );
+
+    // the first control in the dialog, before the first step's footer Close
+    fireEvent.click(getAllByRole('button', { name: 'Close' })[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(getByText('Next'));
+    fireEvent.click(getByText('report failure'));
+    // a result page has no counter
+    expect(queryByText(/^Step \d/)).not.toBeInTheDocument();
+    expect(getByText("We Couldn't Complete the Test")).toHaveFocus();
+
+    fireEvent.click(getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   test('is a dialog that closes on Escape', () => {

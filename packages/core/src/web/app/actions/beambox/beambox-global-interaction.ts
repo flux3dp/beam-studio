@@ -1,7 +1,9 @@
 import tabController from '@core/app/actions/tabController';
+import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { isMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import selectionManager from '@core/app/svgedit/selection';
 import {
@@ -9,9 +11,12 @@ import {
   isInnerEngravingActive,
   resolveInnerEngravingActive,
 } from '@core/helpers/addOn/innerEngraving';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { isAtPage } from '@core/helpers/hashHelper';
 import { isUvDev } from '@core/helpers/is-dev';
+import { getSelectionArrayNestAvailability } from '@core/helpers/menubar/arrayNestAvailability';
 import menu from '@core/implementations/menu';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 class BeamboxGlobalInteraction {
   constructor() {
@@ -24,6 +29,30 @@ class BeamboxGlobalInteraction {
     useDocumentStore.subscribe(resolveInnerEngravingActive, (active) => {
       if (isAtPage('editor')) this.onInnerEngravingChange(active);
     });
+    // Help > Troubleshoot Connection follows the machine it would be about, on every page
+    useDocumentStore.subscribe(
+      (state) => state.workarea,
+      () => this.updateConnectionGuide(),
+    );
+    // sent before the machine is connected: judge by the machine just picked
+    eventEmitterFactory
+      .createEventEmitter('top-bar')
+      .on('SET_SELECTED_DEVICE', (device: IDeviceInfo | null) => this.updateConnectionGuide(device?.model));
+    useCanvasStore.subscribe(
+      (state) => state.mode,
+      (mode) => {
+        if (isAtPage('editor')) this.updateAskBeamy(mode);
+      },
+    );
+  }
+
+  /**
+   * Help > Ask Beamy opens the editor's Beamy drawer, which only the drawing mode shows. Not in
+   * MENU_ITEMS, so attach/detach leave it alone and it stays available on the welcome page.
+   */
+  updateAskBeamy(mode = useCanvasStore.getState().mode) {
+    if (mode === CanvasMode.Draw) menu.enable(['ASK_BEAMY']);
+    else menu.disable(['ASK_BEAMY']);
   }
 
   /**
@@ -47,9 +76,17 @@ class BeamboxGlobalInteraction {
     }
   }
 
+  /** Promark connects over USB, so the Wi-Fi / IP connection guide is not offered for it. */
+  updateConnectionGuide(model?: IDeviceInfo['model']) {
+    if (isConnectionIssueGuideAvailable(model)) menu.enable(['CONNECTION_ISSUE_GUIDE']);
+    else menu.disable(['CONNECTION_ISSUE_GUIDE']);
+  }
+
   attach = () => {
+    this.updateConnectionGuide();
+
     if (isAtPage('welcome')) {
-      menu.attach(['CLEAR_SCENE', 'OPEN', 'RECENT', 'SAMPLES']);
+      menu.attach(['CLEAR_SCENE', 'OPEN', 'RECENT', 'SAMPLES', 'ASK_BEAMY']);
     } else if (isAtPage('editor')) {
       // enable all
       menu.attach();
@@ -58,12 +95,14 @@ class BeamboxGlobalInteraction {
       this.onObjectBlur();
       this.onObjectFocus();
       this.onCanvasModeChange();
+      this.updateAskBeamy();
 
       // `menu.attach()` above has just enabled everything, so the mode has to be applied after it
       if (isInnerEngravingActive()) this.onInnerEngravingChange(true);
     } else {
       // disable all
       menu.attach([]);
+      menu.disable(['ASK_BEAMY']);
     }
   };
 
@@ -107,6 +146,21 @@ class BeamboxGlobalInteraction {
     if (canGroup) menu.enable(['GROUP']);
 
     if (canUngroupOrDisassemble) menu.enable(['UNGROUP']);
+
+    this.updateArrayNest();
+  }
+
+  /** Edit > Array / Smart Nest: enabled exactly when the object panel offers them, never in Path Preview. */
+  updateArrayNest(isPathPreviewMode = useCanvasStore.getState().mode === CanvasMode.PathPreview) {
+    const { array, smartNest } = isPathPreviewMode
+      ? { array: false, smartNest: false }
+      : getSelectionArrayNestAvailability(isMobile());
+
+    if (array) menu.enable(['ARRAY']);
+    else menu.disable(['ARRAY']);
+
+    if (smartNest) menu.enable(['SMART_NEST']);
+    else menu.disable(['SMART_NEST']);
   }
 
   onObjectBlur() {
@@ -120,6 +174,8 @@ class BeamboxGlobalInteraction {
       'PHOTO_EDIT',
       'SVG_EDIT',
       'ZOOM_TO_SELECTION',
+      'ARRAY',
+      'SMART_NEST',
     ]);
   }
 
@@ -138,8 +194,11 @@ class BeamboxGlobalInteraction {
       if (selectionManager.getSelectedElements()?.length && !isInnerEngravingActive()) {
         menu.enable(['ZOOM_TO_SELECTION']);
       }
+
+      // back from Path Preview: the selection's tools come back
+      if (selectionManager.getSelectedElements()?.length) this.updateArrayNest(false);
     } else {
-      menu.disable([...menuItems, 'ZOOM_TO_SELECTION']);
+      menu.disable([...menuItems, 'ZOOM_TO_SELECTION', 'ARRAY', 'SMART_NEST']);
     }
   }
 

@@ -1,0 +1,25 @@
+@use '@core/styles/variables' as variables;
+
+.header {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.counter {
+  font-size: 14px;
+  color: variables.$secondary-gray;
+
+  // Programmatic focus target on each step; it is not an interactive control
+  &:focus {
+    outline: none;
+  }
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}

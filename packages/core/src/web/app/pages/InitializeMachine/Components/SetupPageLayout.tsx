@@ -21,12 +21,16 @@ export interface SetupPageButtonConfig {
 }
 
 interface SetupPageLayoutProps {
+  /** Replaces "Back" and its arrow with this text, for a first page whose way back is leaving. */
+  backLabel?: string;
   buttons?: SetupPageButtonConfig[];
   children: ReactNode;
   /** Names the dialog for assistive technology. Only used with `isDialog`. */
   dialogLabel?: string;
   /** Adds the "Promark Settings" stage to the step indicator: Promark has pages of its own after connecting. */
   hasPromarkStep?: boolean;
+  /** A row across the top, under the title bar and above the content (e.g. a step counter and a close button). */
+  headerRow?: ReactNode;
   /** Covers the page beneath: gets dialog semantics, keeps Tab inside and returns focus when it closes. */
   isDialog?: boolean;
   /** Shows a "Back" control at the bottom left. It always sits there, so it is never mistaken for skip. */
@@ -47,10 +51,12 @@ const getFocusable = (container: HTMLElement): HTMLElement[] =>
   );
 
 const SetupPageLayout = ({
+  backLabel,
   buttons,
   children,
   dialogLabel,
   hasPromarkStep,
+  headerRow,
   isDialog,
   onBack,
   onClose,
@@ -156,6 +162,7 @@ const SetupPageLayout = ({
       aria-modal={isDialog || undefined}
       className={classNames(styles.container, {
         [styles.dialog]: isDialog,
+        [styles['has-header-row']]: headerRow,
         [styles['has-primary']]: hasPrimary,
         [styles['with-steps']]: step,
       })}
@@ -165,6 +172,7 @@ const SetupPageLayout = ({
       tabIndex={isDialog ? -1 : undefined}
     >
       <TopBarPlaceHolder />
+      {headerRow && <div className={styles['header-row']}>{headerRow}</div>}
       {step && <SetupSteps className={styles.steps} current={step} hasPromarkStep={hasPromarkStep} />}
       <div className={styles.content} ref={contentRef}>
         {children}
@@ -173,9 +181,13 @@ const SetupPageLayout = ({
         <div className={styles.footer}>
           <div className={styles.side}>
             {onBack && (
-              <button className={classNames(styles.btn, styles.back)} onClick={onBack} type="button">
-                <LeftOutlined aria-hidden className={styles.arrow} />
-                {tButtons.back}
+              <button className={classNames(styles.btn, { [styles.back]: !backLabel })} onClick={onBack} type="button">
+                {backLabel ?? (
+                  <>
+                    <LeftOutlined aria-hidden className={styles.arrow} />
+                    {tButtons.back}
+                  </>
+                )}
               </button>
             )}
           </div>

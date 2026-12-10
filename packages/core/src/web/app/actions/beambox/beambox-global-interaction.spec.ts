@@ -11,11 +11,28 @@ jest.mock('@core/implementations/menu', () => ({
 }));
 
 jest.mock('@core/app/actions/tabController', () => ({ onFocused: jest.fn() }));
-jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { subscribe: jest.fn() } }));
+
+const mockDocumentSubscribe = jest.fn();
+
+jest.mock('@core/app/stores/documentStore', () => ({
+  useDocumentStore: { subscribe: (...args: unknown[]) => mockDocumentSubscribe(...args) },
+}));
+
+const mockIsGuideAvailable = jest.fn((_model?: string) => true);
+
+jest.mock('@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel', () => ({
+  isConnectionIssueGuideAvailable: (model?: string) => mockIsGuideAvailable(model),
+}));
 
 const mockCanvasState = { mode: 1 };
+const mockCanvasSubscribe = jest.fn();
 
-jest.mock('@core/app/stores/canvas/canvasStore', () => ({ useCanvasStore: { getState: () => mockCanvasState } }));
+jest.mock('@core/app/stores/canvas/canvasStore', () => ({
+  useCanvasStore: {
+    getState: () => mockCanvasState,
+    subscribe: (...args: unknown[]) => mockCanvasSubscribe(...args),
+  },
+}));
 jest.mock('@core/app/stores/selectedElementStore', () => ({ useSelectedElementStore: { getState: () => ({}) } }));
 
 const mockGetSelectedElements = jest.fn();
@@ -30,6 +47,13 @@ jest.mock('@core/helpers/addOn/innerEngraving', () => ({
   resolveInnerEngravingActive: jest.fn(),
 }));
 
+const mockArrayNest = jest.fn(() => ({ array: false, smartNest: false }));
+
+jest.mock('@core/helpers/menubar/arrayNestAvailability', () => ({
+  getSelectionArrayNestAvailability: () => mockArrayNest(),
+}));
+jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => false }));
+
 const mockIsUvDev = jest.fn();
 
 jest.mock('@core/helpers/is-dev', () => ({ isUvDev: () => mockIsUvDev() }));
@@ -39,6 +63,9 @@ const mockIsAtPage = jest.fn();
 jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: (...args: unknown[]) => mockIsAtPage(...args) }));
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
+
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import menu from '@core/implementations/menu';
 
 import beamboxGlobalInteraction from './beambox-global-interaction';
 
@@ -132,5 +159,149 @@ describe('inner engraving and the generators menu', () => {
     beamboxGlobalInteraction.onInnerEngravingChange(false);
 
     expect(mockEnable).toHaveBeenCalledWith(expect.arrayContaining(['GENERATOR_MATERIAL_TEST']));
+  });
+});
+
+describe('Help > Ask Beamy', () => {
+  // registered once by the module-level instance, before the mocks are cleared
+  const [[selectMode, onModeChange]] = mockCanvasSubscribe.mock.calls as [
+    [(state: { mode: number }) => number, (mode: number) => void],
+  ];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockGetSelectedElements.mockReturnValue([]);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockCanvasState.mode = CanvasMode.Draw;
+  });
+
+  it('follows the canvas mode in the editor: off outside drawing, back on return', () => {
+    expect(selectMode({ mode: CanvasMode.PathPreview })).toBe(CanvasMode.PathPreview);
+
+    onModeChange(CanvasMode.PathPreview);
+    expect(mockDisable).toHaveBeenCalledWith(['ASK_BEAMY']);
+
+    onModeChange(CanvasMode.CurveEngraving);
+    expect(mockDisable).toHaveBeenLastCalledWith(['ASK_BEAMY']);
+
+    onModeChange(CanvasMode.Draw);
+    expect(mockEnable).toHaveBeenCalledWith(['ASK_BEAMY']);
+  });
+
+  it('leaves it alone outside the editor', () => {
+    mockIsAtPage.mockReturnValue(false);
+    onModeChange(CanvasMode.PathPreview);
+
+    expect(mockDisable).not.toHaveBeenCalled();
+  });
+
+  it('is applied when the editor is attached', () => {
+    mockCanvasState.mode = CanvasMode.PathPreview;
+    beamboxGlobalInteraction.attach();
+
+    expect(mockDisable).toHaveBeenCalledWith(['ASK_BEAMY']);
+  });
+
+  it('is offered on the welcome page and disabled on other pages', () => {
+    mockIsAtPage.mockImplementation((page: string) => page === 'welcome');
+    beamboxGlobalInteraction.attach();
+
+    expect(menu.attach).toHaveBeenCalledWith(expect.arrayContaining(['ASK_BEAMY']));
+
+    mockIsAtPage.mockReturnValue(false);
+    beamboxGlobalInteraction.attach();
+
+    expect(menu.attach).toHaveBeenLastCalledWith([]);
+    expect(mockDisable).toHaveBeenCalledWith(['ASK_BEAMY']);
+  });
+});
+
+describe('Help > Troubleshoot Connection', () => {
+  // registered once by the module-level instance, before the mocks are cleared
+  const onWorkareaChange = (mockDocumentSubscribe.mock.calls as Array<[unknown, () => void]>).find(
+    ([selector]) =>
+      typeof selector === 'function' && (selector as (s: unknown) => unknown)({ workarea: 'fpm1' }) === 'fpm1',
+  )![1];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockGetSelectedElements.mockReturnValue([]);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockCanvasState.mode = CanvasMode.Draw;
+  });
+
+  it('is disabled for a Promark and enabled otherwise, whatever the page', () => {
+    mockIsAtPage.mockReturnValue(false);
+    mockIsGuideAvailable.mockReturnValue(false);
+    beamboxGlobalInteraction.attach();
+    expect(mockDisable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+
+    mockIsGuideAvailable.mockReturnValue(true);
+    beamboxGlobalInteraction.attach();
+    expect(mockEnable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+  });
+
+  it('follows the work area', () => {
+    mockIsGuideAvailable.mockReturnValue(false);
+    onWorkareaChange();
+
+    expect(mockDisable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+  });
+
+  it('follows the machine picked in the top bar', () => {
+    mockIsGuideAvailable.mockImplementation((model?: string) => model !== 'fpm1');
+    eventEmitterFactory.createEventEmitter('top-bar').emit('SET_SELECTED_DEVICE', { model: 'fpm1' });
+
+    expect(mockIsGuideAvailable).toHaveBeenCalledWith('fpm1');
+    expect(mockDisable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+  });
+});
+
+describe('Edit > Array and Smart Nest', () => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockGetSelectedElements.mockReturnValue([]);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockCanvasState.mode = CanvasMode.Draw;
+  });
+
+  it('are disabled when the selection is cleared', () => {
+    beamboxGlobalInteraction.onObjectBlur();
+
+    expect(mockDisable).toHaveBeenCalledWith(expect.arrayContaining(['ARRAY', 'SMART_NEST']));
+  });
+
+  it('follow what the object panel offers for the selection', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: false });
+    beamboxGlobalInteraction.onObjectFocus([rect]);
+
+    expect(mockEnable).toHaveBeenCalledWith(['ARRAY']);
+    expect(mockDisable).toHaveBeenCalledWith(['SMART_NEST']);
+  });
+
+  it('are disabled in Path Preview and come back after it', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: true });
+    mockGetSelectedElements.mockReturnValue([rect]);
+
+    beamboxGlobalInteraction.onCanvasModeChange(true);
+    expect(mockDisable).toHaveBeenCalledWith(expect.arrayContaining(['ARRAY', 'SMART_NEST']));
+
+    beamboxGlobalInteraction.onCanvasModeChange(false);
+    expect(mockEnable).toHaveBeenCalledWith(['ARRAY']);
+    expect(mockEnable).toHaveBeenCalledWith(['SMART_NEST']);
+  });
+
+  it('a selection made in Path Preview does not enable them', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: true });
+    mockCanvasState.mode = CanvasMode.PathPreview;
+    beamboxGlobalInteraction.onObjectFocus([rect]);
+
+    expect(mockEnable).not.toHaveBeenCalledWith(['ARRAY']);
+    expect(mockDisable).toHaveBeenCalledWith(['ARRAY']);
   });
 });

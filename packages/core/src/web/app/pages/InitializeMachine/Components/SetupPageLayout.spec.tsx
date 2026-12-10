@@ -252,4 +252,21 @@ describe('test SetupPageLayout', () => {
 
     expect(getByRole('textbox')).toHaveFocus();
   });
+
+  test('a header row and a custom back label are opt-in', () => {
+    const onBack = jest.fn();
+    const { container, getByText, queryByText } = render(
+      <SetupPageLayout backLabel="Close" headerRow={<span>Step 1 / 6</span>} onBack={onBack}>
+        <h1>Title</h1>
+      </SetupPageLayout>,
+    );
+
+    expect(getByText('Step 1 / 6')).toBeInTheDocument();
+    expect(queryByText('Back')).not.toBeInTheDocument();
+    // no arrow next to a label that is not "Back"
+    expect(container.querySelector('.anticon-left')).not.toBeInTheDocument();
+
+    fireEvent.click(getByText('Close'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
 });

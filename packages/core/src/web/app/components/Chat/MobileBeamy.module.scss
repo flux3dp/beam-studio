@@ -1,0 +1,35 @@
+@use '@core/styles/mixins';
+
+.root {
+  :global(.ant-drawer-content-wrapper) {
+    @include mixins.viewport-size(100);
+  }
+
+  :global(.ant-drawer-header) {
+    padding: 0 4px 0 16px;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.close {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}

@@ -584,6 +584,9 @@ const useMenuData = (email?: string): MenuNode[] => {
       divider,
       { hotkey: 'group', id: 'GROUP', type: 'item' },
       { hotkey: 'ungroup', id: 'UNGROUP', type: 'item' },
+      // the object panel's Array and Smart Nest, enabled when it offers them (arrayNestAvailability.ts)
+      { id: 'ARRAY', label: lang.beambox.right_panel.object_panel.actions_panel.array, type: 'item' },
+      { id: 'SMART_NEST', label: lang.beambox.right_panel.object_panel.actions_panel.smart_nest, type: 'item' },
       divider,
       {
         children: [
@@ -738,9 +741,15 @@ const useMenuData = (email?: string): MenuNode[] => {
     visible: !isMobile,
   };
 
+  // the gesture intro is only of use where there is a touch screen to make gestures on
+  const hasTouchScreen = isWeb() && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+
   const helpMenu: MenuNode = {
     children: [
+      // About
       { id: 'ABOUT_BEAM_STUDIO', label: menuCms.about_beam_studio, type: 'item' },
+      divider,
+      // Learning
       ...(!isMobile
         ? [
             { id: 'START_TUTORIAL', label: menuCms.show_start_tutorial, type: 'item' as const },
@@ -748,22 +757,36 @@ const useMenuData = (email?: string): MenuNode[] => {
           ]
         : []),
       { id: 'START_101_COURSE', label: menuCms.flux_101, type: 'item' },
-      { id: 'START_GESTURE_INTRO', label: menuCms.show_gesture_tutorial, type: 'item' },
-      { id: 'MAINTENANCE_CHECKLIST', label: menuCms.maintenance_checklist, type: 'item' },
-      { id: 'CHANGE_LOGS', label: menuCms.change_logs, type: 'item' },
+      // phones keep the online article; elsewhere the in-app reference opens
+      {
+        id: 'KEYBOARD_SHORTCUTS',
+        label: menuCms.keyboard_shortcuts,
+        type: 'item',
+        url: isMobile ? menuCms.link.shortcuts : undefined,
+      },
+      ...(hasTouchScreen
+        ? [{ id: 'START_GESTURE_INTRO', label: menuCms.show_gesture_tutorial, type: 'item' as const }]
+        : []),
+      divider,
+      // Getting help
+      { id: 'ASK_BEAMY', label: lang.beamy.ask_assistant, type: 'item' },
       { id: 'HELP_CENTER', label: menuCms.help_center, type: 'item', url: menuCms.link.help_center },
-      { id: 'KEYBOARD_SHORTCUTS', label: menuCms.keyboard_shortcuts, type: 'item', url: menuCms.link.shortcuts },
+      { id: 'CONNECTION_ISSUE_GUIDE', label: lang.connection_issue_guide.alert_link, type: 'item' },
+      { id: 'MAINTENANCE_CHECKLIST', label: menuCms.maintenance_checklist, type: 'item' },
+      divider,
+      // Contact and community
+      { id: 'BUG_REPORT', label: menuCms.bug_report, type: 'item' },
       { id: 'CONTACT_US', label: menuCms.contact, type: 'item', url: menuCms.link.contact_us },
+      { id: 'FORUM', label: menuCms.forum, type: 'item', url: menuCms.link.forum },
+      { id: 'FOLLOW_US', label: menuCms.follow_us, type: 'item' },
+      divider,
+      // Software
+      { id: 'CHANGE_LOGS', label: menuCms.change_logs, type: 'item' },
       {
         children: [{ id: 'PLUGIN_AUTOCAD', label: 'AutoCAD', type: 'item', url: menuCms.link.autocad }],
         label: menuCms.plugin,
         type: 'submenu',
       },
-      divider,
-      { id: 'FORUM', label: menuCms.forum, type: 'item', url: menuCms.link.forum },
-      { id: 'FOLLOW_US', label: menuCms.follow_us, type: 'item' },
-      divider,
-      { id: 'BUG_REPORT', label: menuCms.bug_report, type: 'item' },
     ],
     label: menuCms.help,
     type: 'submenu',
