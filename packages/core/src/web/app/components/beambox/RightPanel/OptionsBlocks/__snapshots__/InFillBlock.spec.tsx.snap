@@ -160,58 +160,70 @@ exports[`should render correctly in mobile is not fillable 1`] = `<div />`;
 
 exports[`should render correctly is fillable 1`] = `
 <div>
-  <button
-    aria-label="Infill"
-    aria-pressed="false"
-    class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-    id="infill"
-    title="Infill"
-    type="button"
+  <span
+    class="tooltip-wrapper"
   >
-    <span
-      class="ant-btn-icon"
+    <button
+      aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
+      aria-label="Infill"
+      aria-pressed="false"
+      class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+      id="infill"
+      type="button"
     >
-      <svgr-url />
-    </span>
-  </button>
+      <span
+        class="ant-btn-icon"
+      >
+        <svgr-url />
+      </span>
+    </button>
+  </span>
 </div>
 `;
 
 exports[`should render correctly is fillable 2`] = `
 <div>
-  <button
-    aria-label="Infill"
-    aria-pressed="true"
-    class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only filled"
-    id="infill"
-    title="Infill"
-    type="button"
+  <span
+    class="tooltip-wrapper"
   >
-    <span
-      class="ant-btn-icon"
+    <button
+      aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
+      aria-label="Infill"
+      aria-pressed="true"
+      class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only filled"
+      id="infill"
+      type="button"
     >
-      <svgr-url />
-    </span>
-  </button>
+      <span
+        class="ant-btn-icon"
+      >
+        <svgr-url />
+      </span>
+    </button>
+  </span>
 </div>
 `;
 
 exports[`should render correctly is fillable 3`] = `
 <div>
-  <button
-    aria-label="Infill"
-    aria-pressed="false"
-    class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-    id="infill"
-    title="Infill"
-    type="button"
+  <span
+    class="tooltip-wrapper"
   >
-    <span
-      class="ant-btn-icon"
+    <button
+      aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
+      aria-label="Infill"
+      aria-pressed="false"
+      class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+      id="infill"
+      type="button"
     >
-      <svgr-url />
-    </span>
-  </button>
+      <span
+        class="ant-btn-icon"
+      >
+        <svgr-url />
+      </span>
+    </button>
+  </span>
 </div>
 `;
 
@@ -227,26 +239,32 @@ exports[`should render correctly with label 1`] = `
     >
       Infill
     </div>
-    <button
-      aria-checked="false"
-      class="ant-switch ant-switch-small css-dev-only-do-not-override-hash"
-      role="switch"
-      type="button"
+    <span
+      class="tooltip-wrapper"
     >
-      <div
-        class="ant-switch-handle"
-      />
-      <span
-        class="ant-switch-inner"
+      <button
+        aria-checked="false"
+        aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
+        aria-label="Infill"
+        class="ant-switch ant-switch-small css-dev-only-do-not-override-hash"
+        role="switch"
+        type="button"
       >
-        <span
-          class="ant-switch-inner-checked"
+        <div
+          class="ant-switch-handle"
         />
         <span
-          class="ant-switch-inner-unchecked"
-        />
-      </span>
-    </button>
+          class="ant-switch-inner"
+        >
+          <span
+            class="ant-switch-inner-checked"
+          />
+          <span
+            class="ant-switch-inner-unchecked"
+          />
+        </span>
+      </button>
+    </span>
   </div>
 </div>
 `;
@@ -261,26 +279,32 @@ exports[`should render correctly with label 2`] = `
     >
       Infill
     </div>
-    <button
-      aria-checked="true"
-      class="ant-switch ant-switch-small css-dev-only-do-not-override-hash ant-switch-checked"
-      role="switch"
-      type="button"
+    <span
+      class="tooltip-wrapper"
     >
-      <div
-        class="ant-switch-handle"
-      />
-      <span
-        class="ant-switch-inner"
+      <button
+        aria-checked="true"
+        aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
+        aria-label="Infill"
+        class="ant-switch ant-switch-small css-dev-only-do-not-override-hash ant-switch-checked"
+        role="switch"
+        type="button"
       >
-        <span
-          class="ant-switch-inner-checked"
+        <div
+          class="ant-switch-handle"
         />
         <span
-          class="ant-switch-inner-unchecked"
-        />
-      </span>
-    </button>
+          class="ant-switch-inner"
+        >
+          <span
+            class="ant-switch-inner-checked"
+          />
+          <span
+            class="ant-switch-inner-unchecked"
+          />
+        </span>
+      </button>
+    </span>
   </div>
 </div>
 `;
@@ -295,46 +319,56 @@ exports[`should render correctly with label 3`] = `
     >
       Infill
     </div>
-    <button
-      aria-checked="false"
-      class="ant-switch ant-switch-small css-dev-only-do-not-override-hash"
-      role="switch"
-      type="button"
+    <span
+      class="tooltip-wrapper"
     >
-      <div
-        class="ant-switch-handle"
-      />
-      <span
-        class="ant-switch-inner"
+      <button
+        aria-checked="false"
+        aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
+        aria-label="Infill"
+        class="ant-switch ant-switch-small css-dev-only-do-not-override-hash"
+        role="switch"
+        type="button"
       >
-        <span
-          class="ant-switch-inner-checked"
+        <div
+          class="ant-switch-handle"
         />
         <span
-          class="ant-switch-inner-unchecked"
-        />
-      </span>
-    </button>
+          class="ant-switch-inner"
+        >
+          <span
+            class="ant-switch-inner-checked"
+          />
+          <span
+            class="ant-switch-inner-unchecked"
+          />
+        </span>
+      </button>
+    </span>
   </div>
 </div>
 `;
 
 exports[`should render correctly with multiple elements (fillable) 1`] = `
 <div>
-  <button
-    aria-label="Infill"
-    aria-pressed="false"
-    class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
-    id="infill"
-    title="Infill"
-    type="button"
+  <span
+    class="tooltip-wrapper"
   >
-    <span
-      class="ant-btn-icon"
+    <button
+      aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
+      aria-label="Infill"
+      aria-pressed="false"
+      class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+      id="infill"
+      type="button"
     >
-      <svgr-url />
-    </span>
-  </button>
+      <span
+        class="ant-btn-icon"
+      >
+        <svgr-url />
+      </span>
+    </button>
+  </span>
 </div>
 `;
 

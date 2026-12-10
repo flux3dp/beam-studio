@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
-import { Button, ConfigProvider, Tooltip } from 'antd';
+import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { match, P } from 'ts-pattern';
 
@@ -30,6 +30,7 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { convertSvgToImage } from '@core/helpers/convertToImage';
 import { isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/singleLineFont';
 import imageEdit from '@core/helpers/image-edit';
+import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import {
   convertSvgToPath,
   convertTempGroupToPath,
@@ -47,7 +48,9 @@ import { VariableTextType } from '@core/interfaces/ObjectPanel';
 
 import styles from './ActionsPanel.module.scss';
 import ObjectPanelController from './contexts/ObjectPanelController';
+import HintTooltip from './HintTooltip';
 import ObjectPanelItem from './ObjectPanelItem';
+import notifyTextMovedToPathLayers from './utils/notifyTextMovedToPathLayers';
 
 let svgCanvas: ISVGCanvas;
 let svgEditor: ISVGEditor;
@@ -70,6 +73,8 @@ interface ButtonOpts {
   isDisabled?: boolean;
   isFullLine?: boolean;
   mobileLabel?: string;
+  /** Put the full command name above the description in the tooltip */
+  nameInTooltip?: boolean;
   supportedIn3D?: boolean;
   tooltipIfDisabled?: string;
 }
@@ -114,6 +119,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         isDisabled,
         isFullLine,
         mobileLabel,
+        nameInTooltip = false,
         supportedIn3D = false,
         tooltipIfDisabled,
       }: ButtonOpts = {},
@@ -131,21 +137,35 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           onClick={onClick}
         />
       ) : (
-        <Tooltip key={label} title={disabled ? tooltipIfDisabled : description}>
-          <div className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}>
-            <Button
-              block
-              className={styles.btn}
-              disabled={disabled}
-              icon={icon}
-              id={id}
-              onClick={onClick}
-              title={description ? undefined : label}
-            >
-              <span className={styles.label}>{label}</span>
-            </Button>
-          </div>
-        </Tooltip>
+        <HintTooltip
+          className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}
+          key={label}
+          title={
+            disabled ? (
+              tooltipIfDisabled
+            ) : description && nameInTooltip ? (
+              <>
+                <div>{label}</div>
+                <div>{description}</div>
+              </>
+            ) : (
+              description
+            )
+          }
+        >
+          <Button
+            aria-description={disabled ? undefined : description}
+            block
+            className={styles.btn}
+            disabled={disabled}
+            icon={icon}
+            id={id}
+            onClick={onClick}
+            title={description ? undefined : label}
+          >
+            <span className={styles.label}>{label}</span>
+          </Button>
+        </HintTooltip>
       );
     },
     [is3d],
@@ -309,6 +329,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => imageEdit.potrace(elem as SVGImageElement),
         <ActionPanelIcons.Outline />,
         <ActionPanelIcons.Outline />,
+        { description: lang.outline_desc, mobileLabel: lang.outline_mobile },
       ),
       replace_with: renderButtons(
         'replace_with',
@@ -341,7 +362,12 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => imageEdit.traceImage(elem as SVGImageElement),
         <ActionPanelIcons.Trace />,
         <ActionPanelIcons.Trace />,
-        { isDisabled: isShading, tooltipIfDisabled: lang.disabled_by_gradient },
+        {
+          description: lang.trace_desc,
+          isDisabled: isShading,
+          mobileLabel: lang.trace_mobile,
+          tooltipIfDisabled: lang.disabled_by_gradient,
+        },
       ),
       trapezoid: renderButtons(
         'trapezoid',
@@ -511,6 +537,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => svgCanvas.decomposePath(),
           <ActionPanelIcons.Decompose />,
           <ActionPanelIcons.DecomposeMobile />,
+          { description: lang.decompose_path_desc, nameInTooltip: true },
         ),
       ],
       title: sectionTitle.actions,
@@ -527,7 +554,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => svgCanvas.simplifyPath(),
           <ActionPanelIcons.Simplify />,
           <ActionPanelIcons.SimplifyMobile />,
-          { isFullLine: true },
+          { description: lang.simplify_desc, isFullLine: true, nameInTooltip: true },
         ),
         renderSmartNestButton(),
         renderAutoFitButton({ isFullLine: false }),
@@ -571,7 +598,13 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             () => disassembleUse(),
             <ActionPanelIcons.Disassemble />,
             <ActionPanelIcons.DisassembleMobile />,
-            { isDisabled: isVariableText, isFullLine: true, tooltipIfDisabled },
+            {
+              description: lang.disassemble_use_desc,
+              isDisabled: isVariableText,
+              isFullLine: true,
+              nameInTooltip: true,
+              tooltipIfDisabled,
+            },
           ),
         ],
         title: sectionTitle.actions,
@@ -630,7 +663,13 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => disassembleUse(),
           <ActionPanelIcons.Disassemble />,
           <ActionPanelIcons.DisassembleMobile />,
-          { isDisabled: isDisassembleDisabled, isFullLine: true, tooltipIfDisabled: lang.disabled_by_variable_text },
+          {
+            description: lang.disassemble_use_desc,
+            isDisabled: isDisassembleDisabled,
+            isFullLine: true,
+            nameInTooltip: true,
+            tooltipIfDisabled: lang.disabled_by_variable_text,
+          },
         ),
       );
     }
@@ -654,9 +693,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             const pairCount = Math.min(textElements.length, pathLikeElements.length);
             const batchCommand = new BatchCommand('Create Text on Path');
             const resultGroups: SVGElement[] = [];
+            // the text joins the path's layer: collect where it moved to tell the user once
+            const movedTo: string[] = [];
 
             for (let i = 0; i < pairCount; i++) {
               let path = pathLikeElements[i];
+              const textLayer = getObjectLayer(textElements[i] as SVGElement);
+              const pathLayer = getObjectLayer(path as SVGElement);
+
+              if (pathLayer && textLayer?.elem !== pathLayer.elem) movedTo.push(pathLayer.title);
 
               if (path.nodeName !== 'path') {
                 path = convertSvgToPath(path, { parentCmd: batchCommand }).path!;
@@ -674,6 +719,8 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             if (resultGroups.length > 0) {
               selectionManager.multiSelect(resultGroups);
             }
+
+            notifyTextMovedToPathLayers(movedTo);
           },
           <ActionPanelIcons.CreateTextpath />,
           <ActionPanelIcons.CreateTextpath />,
@@ -729,7 +776,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => svgCanvas.simplifyPath(),
           <ActionPanelIcons.Simplify />,
           <ActionPanelIcons.SimplifyMobile />,
-          { isFullLine: true },
+          { description: lang.simplify_desc, isFullLine: true, nameInTooltip: true },
         ),
       );
     }
@@ -790,7 +837,11 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           ?.filter((s) => s.buttons.length > 0)
           .map(({ buttons, title }, index) => (
             <div className={styles.section} key={title || index}>
-              {title && <div className={styles['section-title']}>{title}</div>}
+              {title && (
+                <div aria-level={2} className={styles['section-title']} role="heading">
+                  {title}
+                </div>
+              )}
               <div className={styles['btns-container']}>{buttons}</div>
             </div>
           ))}

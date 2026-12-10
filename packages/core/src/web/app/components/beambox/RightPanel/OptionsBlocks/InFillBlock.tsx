@@ -12,6 +12,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import HintTooltip from '../HintTooltip';
 import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './InFillBlock.module.scss';
@@ -91,20 +92,30 @@ const InFillBlock = ({ elems, id = 'infill', label }: Props): React.ReactNode =>
   ) : label ? (
     <div className={styles['option-block']} key="infill">
       <div className={styles.label}>{label}</div>
-      <Switch checked={isAnyFilled} onClick={onClick} size="small" />
+      <HintTooltip className={styles['tooltip-wrapper']} inline title={lang.fill_desc}>
+        <Switch
+          aria-description={lang.fill_desc}
+          aria-label={label}
+          checked={isAnyFilled}
+          onClick={onClick}
+          size="small"
+        />
+      </HintTooltip>
     </div>
   ) : (
     <ConfigProvider theme={iconButtonTheme}>
-      <Button
-        aria-label={lang.fill}
-        aria-pressed={isPartiallyFilled ? 'mixed' : isAllFilled}
-        className={classNames({ [styles.filled]: isAllFilled })}
-        icon={isPartiallyFilled ? <OptionPanelIcons.InfillPartial /> : <OptionPanelIcons.Infill />}
-        id={id}
-        onClick={onClick}
-        title={lang.fill}
-        type="text"
-      />
+      <HintTooltip className={styles['tooltip-wrapper']} inline title={lang.fill_desc}>
+        <Button
+          aria-description={lang.fill_desc}
+          aria-label={lang.fill}
+          aria-pressed={isPartiallyFilled ? 'mixed' : isAllFilled}
+          className={classNames({ [styles.filled]: isAllFilled })}
+          icon={isPartiallyFilled ? <OptionPanelIcons.InfillPartial /> : <OptionPanelIcons.Infill />}
+          id={id}
+          onClick={onClick}
+          type="text"
+        />
+      </HintTooltip>
     </ConfigProvider>
   );
 };

@@ -12,8 +12,10 @@ import { isAllSingleLineFont, isSingleLineFont } from '@core/helpers/fonts/singl
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import { isVariableTextSupported } from '@core/helpers/variableText';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import ColorPanel from './ColorPanel';
 import ObjectPanelItem from './ObjectPanelItem';
@@ -27,6 +29,12 @@ import ThreeDOptions from './OptionsBlocks/ThreeDOptions';
 import useThreeDSourceOptions from './OptionsBlocks/useThreeDSourceOptions';
 import VariableTextBlock from './OptionsBlocks/VariableTextBlock';
 import styles from './OptionsPanel.module.scss';
+
+let svgCanvas: ISVGCanvas;
+
+getSVGAsync((globalSVG) => {
+  svgCanvas = globalSVG.Canvas;
+});
 
 const objectPanelEventEmitter = eventEmitterFactory.createEventEmitter('object-panel');
 
@@ -100,11 +108,15 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
     const matchedElem = sourceElem ?? elem;
     const tagName = matchedElem.tagName.toLowerCase();
     const is3d = is3dProjection(elem);
+    // InFillBlock renders nothing for a line or an open path: leave it out so the Options heading
+    // does not show with nothing under it
+    const infillBlock = (key: string) =>
+      svgCanvas?.isElemFillable(elem) ? <InFillBlock elems={[elem]} key={key} /> : null;
     // a 3D object's projection fill means nothing: solid is a layer parameter in inner engraving
     const colorOrInfill = (key = 'infill') => {
       if (showColorPanel) return <ColorPanel elem={elem} key="color" />;
 
-      return is3d ? null : <InFillBlock elems={[elem]} key={key} />;
+      return is3d ? null : infillBlock(key);
     };
 
     const matchedOptions = match(tagName)
@@ -152,13 +164,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
           ];
         }
 
-        return [
-          showColorPanel ? (
-            <MultiColorOptions elem={elem} key="multi-color" />
-          ) : (
-            <InFillBlock elems={[elem]} key="infill" />
-          ),
-        ];
+        return [showColorPanel ? <MultiColorOptions elem={elem} key="multi-color" /> : infillBlock('infill')];
       })
       .with('use', () => [
         showColorPanel ? <MultiColorOptions elem={elem} key="multi-color" /> : null,
@@ -180,7 +186,9 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
     <>
       {contents.filter(Boolean).length ? (
         <div className={styles.panel}>
-          <div className={styles.title}>{sectionTitle.options}</div>
+          <div aria-level={2} className={styles.title} role="heading">
+            {sectionTitle.options}
+          </div>
           {contents}
         </div>
       ) : null}

@@ -37,7 +37,8 @@ interface Props {
  * of those apply to STL objects, while these two move the selection as a whole.
  */
 const ActionsPanelStl = ({ ids }: Props): React.JSX.Element => {
-  const { inner_engraving_settings: t } = useI18n();
+  const lang = useI18n();
+  const t = lang.inner_engraving_settings;
   const box = useEngravableBox();
   // no engravable area means the safety margin has eaten the whole workpiece: nothing to aim at
   const disabled = !box.isValid;
@@ -107,7 +108,9 @@ const ActionsPanelStl = ({ ids }: Props): React.JSX.Element => {
     <div className={styles.panel}>
       <ConfigProvider theme={textButtonTheme}>
         <div className={styles.section}>
-          <div className={styles['section-title']}>ACTIONS</div>
+          <div aria-level={2} className={styles['section-title']} role="heading">
+            {lang.beambox.right_panel.object_panel.section_title.actions}
+          </div>
           <div className={styles['btns-container']}>
             {actions.map(({ alwaysEnabled, icon, id: actionId, label, onClick }) => (
               <Tooltip key={actionId} title={disabled && !alwaysEnabled ? t.no_engravable_area : undefined}>

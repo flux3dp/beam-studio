@@ -468,6 +468,7 @@ export interface ILang {
       diameter: string;
       free: string;
       invert: string;
+      invert_blank_hint: string;
       original: string;
       phote_edit: string;
       processing: string;
@@ -886,6 +887,7 @@ export interface ILang {
           create_textpath_short: string;
           crop: string;
           decompose_path: string;
+          decompose_path_desc: string;
           detach_path: string;
           detach_path_short: string;
           disabled_by_gradient: string;
@@ -895,6 +897,7 @@ export interface ILang {
           disabled_by_single_line_font: string;
           disabled_by_variable_text: string;
           disassemble_use: string;
+          disassemble_use_desc: string;
           disassembling: string;
           edit_path: string;
           fetching_web_font: string;
@@ -903,16 +906,23 @@ export interface ILang {
           offset: string;
           offset_desc: string;
           outline: string;
+          outline_desc: string;
+          outline_mobile: string;
           replace_with: string;
           replace_with_short: string;
           sharpen: string;
           simplify: string;
+          simplify_desc: string;
           smart_nest: string;
           smart_nest_desc: string;
           tab_desc: string;
+          text_moved_to_path_layer_count: string;
+          text_moved_to_path_layers: string;
           to_image: string;
           to_path: string;
           trace: string;
+          trace_desc: string;
+          trace_mobile: string;
           ungrouping: string;
           uploading_font_to_machine: string;
           wait_for_parsing_font: string;
@@ -950,6 +960,7 @@ export interface ILang {
           current_time: string;
           depth_engraving: string;
           fill: string;
+          fill_desc: string;
           font_family: string;
           font_size: string;
           font_style: string;

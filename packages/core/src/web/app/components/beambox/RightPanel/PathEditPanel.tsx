@@ -113,7 +113,11 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
 
   return (
     <div className={styles['node-type-panel']}>
-      {!isMobile && <div className={styles.title}>{lang.node_type}</div>}
+      {!isMobile && (
+        <div aria-level={2} className={styles.title} role="heading">
+          {lang.node_type}
+        </div>
+      )}
       {isMobile && emptyHint}
       <ConfigProvider theme={textButtonTheme}>
         <ConfigProvider theme={{ token: { borderRadius: 4, controlHeight: isMobile ? 30 : 24 } }}>

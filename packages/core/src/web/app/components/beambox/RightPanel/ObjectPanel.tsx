@@ -26,6 +26,7 @@ import ConfigPanel from './ConfigPanel/ConfigPanel';
 import DimensionPanel from './DimensionPanel/DimensionPanel';
 import DimensionPanelStl from './DimensionPanel/DimensionPanelStl';
 import DimensionPanelStlMulti from './DimensionPanel/DimensionPanelStlMulti';
+import HintTooltip from './HintTooltip';
 import styles from './ObjectPanel.module.scss';
 import ObjectPanelItem from './ObjectPanelItem';
 import OptionsPanel from './OptionsPanel';
@@ -101,7 +102,9 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
     onClick: () => void,
     id: string,
   ): React.JSX.Element => (
-    <Button disabled={disabled} icon={icon} id={id} onClick={onClick} title={label} type="text" />
+    <HintTooltip className={styles['tool-btn']} inline title={label}>
+      <Button aria-label={label} disabled={disabled} icon={icon} id={id} onClick={onClick} type="text" />
+    </HintTooltip>
   );
 
   const renderCommonActionPanel = (): React.JSX.Element => (
