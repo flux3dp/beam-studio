@@ -29,8 +29,8 @@ describe('check the existence of the top bar tools on mobile', () => {
   it('common tools', () => {
     cy.get(`[class*="${topbarModulesPrefix}CommonTools-module__common-tools-container"]`).should('exist');
     cy.getTopBar('[title="Delete"]').should('not.exist');
-    cy.getTopBar('[title="Undo"]').should('exist');
-    cy.getTopBar('[title="Redo"]').should('exist');
+    cy.getTopBar('[title^="Undo ("]').should('exist');
+    cy.getTopBar('[title^="Redo ("]').should('exist');
   });
 
   it('buttons on right', () => {

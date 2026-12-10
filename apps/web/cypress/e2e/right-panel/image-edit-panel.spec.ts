@@ -70,8 +70,8 @@ const strokeStage = (from: [number, number], to: [number, number]) => {
   stage().trigger('mouseup', { button: 0, buttons: 0, clientX: to[0], clientY: to[1], force: true });
 };
 
-const undoBtn = () => cy.get('button[title="Undo"]').first();
-const redoBtn = () => cy.get('button[title="Redo"]').first();
+const undoBtn = () => cy.get('button[title^="Undo ("]').first();
+const redoBtn = () => cy.get('button[title^="Redo ("]').first();
 const okBtn = () => cy.contains('button.ant-btn', 'OK');
 const backBtn = () => cy.contains('button', 'Back to Beam Studio');
 

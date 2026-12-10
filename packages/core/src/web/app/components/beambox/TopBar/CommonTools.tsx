@@ -1,8 +1,14 @@
 import React from 'react';
 
+import classNames from 'classnames';
+
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
+import { menuItems } from '@core/app/constants/menuItems';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import historyUtils from '@core/app/svgedit/history/utils';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -19,9 +25,21 @@ interface Props {
   hide: boolean;
 }
 
+const withShortcut = (label: string, key: 'redo' | 'undo'): string => {
+  const representation = menuItems[key]?.representation;
+
+  return representation ? `${label} (${representation})` : label;
+};
+
 function CommonTools({ hide }: Props): React.ReactNode {
   const t = useI18n().topbar.menu;
   const isMobile = useIsMobile();
+  const canUndo = useHistoryStore((state) => state.canUndo);
+  const canRedo = useHistoryStore((state) => state.canRedo);
+  const hasSelection = useSelectedElementStore((state) => state.selectedElement !== null);
+  // in path edit, Delete removes the selected nodes rather than a selected element
+  const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
+  const canDelete = hasSelection || isPathEditing;
 
   if (hide) {
     return null;
@@ -30,21 +48,28 @@ function CommonTools({ hide }: Props): React.ReactNode {
   return (
     <div className={styles['common-tools-container']}>
       <button
-        className={styles.button}
+        className={classNames(styles.button, { [styles.disabled]: !canUndo })}
+        disabled={!canUndo}
         onClick={() => historyUtils.undo({ checkShortCutsScope: false })}
-        title={t.undo}
+        title={withShortcut(t.undo, 'undo')}
       >
         <TopBarIcons.Undo />
       </button>
       <button
-        className={styles.button}
+        className={classNames(styles.button, { [styles.disabled]: !canRedo })}
+        disabled={!canRedo}
         onClick={() => historyUtils.redo({ checkShortCutsScope: false })}
-        title={t.redo}
+        title={withShortcut(t.redo, 'redo')}
       >
         <TopBarIcons.Redo />
       </button>
       {!isMobile && (
-        <button className={styles.button} onClick={() => svgEditor.deleteSelected()} title={t.delete}>
+        <button
+          className={classNames(styles.button, { [styles.disabled]: !canDelete })}
+          disabled={!canDelete}
+          onClick={() => svgEditor.deleteSelected()}
+          title={t.delete}
+        >
           <TopBarIcons.Trash />
         </button>
       )}

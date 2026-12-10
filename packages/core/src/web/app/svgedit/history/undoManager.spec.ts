@@ -8,6 +8,7 @@ window.svgedit.transformlist = {
 window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
 
 import history from './history';
+import { useHistoryStore } from './historyStore';
 import { UndoManager } from './undoManager';
 
 describe('UndoManager.appendCommandToLast', () => {
@@ -66,5 +67,41 @@ describe('UndoManager.appendCommandToLast', () => {
 
     undoManager.appendCommandToLast(followUp(), 'Update photo to 3D', [other]);
     expect(undoManager.getUndoStackSize()).toBe(3);
+  });
+});
+
+describe('UndoManager history store', () => {
+  test('canUndo and canRedo follow the undo stack', () => {
+    const manager = new UndoManager();
+    const rect = document.createElement('div');
+    const addChange = () => {
+      const batch = new history.BatchCommand('Change width');
+
+      batch.addSubCommand(new history.ChangeElementCommand(rect, { width: '1' }));
+      manager.addCommandToHistory(batch);
+    };
+    const flags = () => {
+      const { canRedo, canUndo } = useHistoryStore.getState();
+
+      return { canRedo, canUndo };
+    };
+
+    expect(flags()).toEqual({ canRedo: false, canUndo: false });
+
+    addChange();
+    expect(flags()).toEqual({ canRedo: false, canUndo: true });
+
+    manager.undo();
+    expect(flags()).toEqual({ canRedo: true, canUndo: false });
+
+    manager.redo();
+    expect(flags()).toEqual({ canRedo: false, canUndo: true });
+
+    manager.undo();
+    addChange();
+    expect(flags()).toEqual({ canRedo: false, canUndo: true });
+
+    manager.resetUndoStack();
+    expect(flags()).toEqual({ canRedo: false, canUndo: false });
   });
 });
