@@ -60,7 +60,10 @@
     & {
       box-sizing: border-box;
       flex: none;
-      width: 92px;
+      // 92px fits the two short labels the design names (Go, 準備工作); a longer translation widens
+      // the button up to 168px and is cut with an ellipsis beyond that
+      min-width: 92px;
+      max-width: 168px;
       height: 30px;
       justify-content: center;
       gap: 4px;
