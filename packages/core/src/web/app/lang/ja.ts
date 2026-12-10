@@ -3570,6 +3570,11 @@ const lang: ILang = {
     unable_to_find_machine: 'チュートリアル用のマシンが見つかりません。接続設定ページに移動しますか？再試行するか、チュートリアルをスキップしますか？',
     welcome: 'ようこそ',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',
     download: 'オンラインアップデート',

@@ -3570,6 +3570,11 @@ const lang: ILang = {
     unable_to_find_machine: 'Tidak dapat menemukan mesin untuk Tutorial. Apakah Anda ingin pergi ke halaman pengaturan koneksi, mencoba lagi atau melewati tutorial?',
     welcome: 'SELAMAT DATANG',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 Server tidak dapat dijangkau<br/>Harap periksa koneksi internet',
     download: 'PEMBARUAN ONLINE',

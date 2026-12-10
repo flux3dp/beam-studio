@@ -3569,6 +3569,11 @@ const lang: ILang = {
     unable_to_find_machine: 'No se encuentra la máquina para el tutorial. ¿Desea ir a la página de configuración de conexión, volver a intentarlo u omitir el tutorial?',
     welcome: 'BIENVENIDO',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 No se ha podido acceder al servidor<br/>Compruebe la conexión a Internet.',
     download: 'ACTUALIZACIÓN EN LÍNEA',

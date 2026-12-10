@@ -3570,6 +3570,11 @@ const lang: ILang = {
     unable_to_find_machine: 'Opetusohjelman konetta ei löydy. Haluatko mennä yhteysasetussivulle, yrittää uudelleen tai ohittaa opetusohjelman?',
     welcome: 'TERVETULOA',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',
     download: 'VERKKO-PÄIVITYS',

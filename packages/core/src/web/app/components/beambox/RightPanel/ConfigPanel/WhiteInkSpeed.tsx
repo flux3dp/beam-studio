@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { getSpeedOptions } from '@core/app/constants/config-options';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
@@ -9,6 +9,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
 
 interface Props {
@@ -36,20 +37,33 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
     return { maxValue: workareaObj.maxSpeed, minValue: workareaObj.minSpeed };
   }, [workarea]);
 
+  const [preview, setPreview] = useState<null | number>(null);
+  const rangeNotice = useRangeNotice({
+    decimal,
+    field: t.speed,
+    hasMultiValue,
+    max: maxValue,
+    min: minValue,
+    unit: displayUnit,
+    value,
+  });
+
   return (
     <div className={styles.panel}>
       <span className={styles.title}>{t.speed}</span>
       <ConfigValueDisplay
+        ariaDescribedBy={rangeNotice.describedBy}
         ariaLabel={t.speed}
         decimal={decimal}
-        hasMultiValue={hasMultiValue}
+        hasMultiValue={preview === null && hasMultiValue}
         inputId="white-speed-input"
         max={maxValue}
         min={minValue}
         onChange={onChange}
         options={sliderOptions}
         unit={displayUnit}
-        value={value}
+        value={preview ?? value}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
         decimal={decimal}
@@ -58,11 +72,13 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
         max={maxValue}
         min={minValue}
         onChange={onChange}
+        onPreview={setPreview}
         options={sliderOptions}
         step={0.1}
         unit={displayUnit}
         value={value}
       />
+      {rangeNotice.notice}
     </div>
   );
 };

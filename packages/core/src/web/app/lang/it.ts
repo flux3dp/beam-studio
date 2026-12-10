@@ -3570,6 +3570,11 @@ const lang: ILang = {
     unable_to_find_machine: 'Impossibile trovare la macchina per il tutorial. Vuoi andare alla pagina delle impostazioni di connessione, riprovare o saltare il tutorial?',
     welcome: 'BENVENUTO',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 Server irraggiungibile<br/>Controlla la connessione a internet',
     download: 'AGGIORNAMENTO ONLINE',

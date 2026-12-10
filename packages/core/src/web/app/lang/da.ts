@@ -3570,6 +3570,11 @@ const lang: ILang = {
     unable_to_find_machine: 'Kunne ikke finde maskine til vejledning. Vil du gå til forbindelsesindstillings siden, prøve igen eller springe vejledningen over?',
     welcome: 'VELKOMMEN',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 Server er utilgængelig<br/>Tjek venligst internetforbindelsen',
     download: 'ONLINE OPDATERING',

@@ -4,35 +4,57 @@ import { fireEvent, render } from '@testing-library/react';
 
 import { ObjectPanelContext } from '../contexts/ObjectPanelContext';
 
-jest.mock('./ConfigSlider', () => ({ id, max, min, onChange, value }: any) => (
-  <input
-    className="mock-config-slider"
-    id={id}
-    max={max}
-    min={min}
-    onChange={(e) => onChange(Number(e.target.value))}
-    step={0.1}
-    type="range"
-    value={value}
-  />
+jest.mock('./ConfigSlider', () => ({ id, max, min, onChange, onPreview, value }: any) => (
+  <>
+    <input
+      className="mock-config-slider"
+      id={id}
+      max={max}
+      min={min}
+      onChange={(e) => onChange(Number(e.target.value))}
+      step={0.1}
+      type="range"
+      value={value}
+    />
+    <button onClick={() => onPreview?.(3)} type="button">
+      MockSliderDrag
+    </button>
+  </>
 ));
 
 jest.mock(
   './ConfigValueDisplay',
   () =>
     ({
+      ariaDescribedBy,
       decimal = 0,
       hasMultiValue = false,
       inputId,
       max,
       min,
       onChange,
+      onEdit,
+      onOutOfRange,
       options,
+      outOfRange,
       type = 'default',
       unit,
       value,
     }: any) => (
-      <div>
+      <div aria-describedby={ariaDescribedBy} data-testid="mock-value-display">
+        <p>outOfRange: {outOfRange}</p>
+        <button
+          onClick={() => {
+            onChange(max);
+            onOutOfRange({ kind: 'max', limit: max, raw: '12' });
+          }}
+          type="button"
+        >
+          MockTypeAboveMax
+        </button>
+        <button onClick={() => onEdit()} type="button">
+          MockTypeAgain
+        </button>
         MockConfigValueDisplay
         <p>inputId: {inputId}</p>
         <p>type: {type}</p>
@@ -197,6 +219,32 @@ describe('test MultipassBlock when type is not panel-item', () => {
     expect(batchCmd.onAfter).toBe(mockInitState);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenLastCalledWith(batchCmd);
+  });
+
+  test('a typed value above the maximum is set to it and explained under the field', () => {
+    const { getByTestId, getByText, queryByText } = render(<MultipassBlock />);
+
+    expect(getByText('outOfRange: clamp')).toBeInTheDocument();
+    fireEvent.click(getByText('MockTypeAboveMax'));
+    expect(mockChange).toHaveBeenLastCalledWith({ configName: 'CUSTOM_PRESET_CONSTANT', multipass: 10 });
+
+    const note = getByText('Set to the maximum, 10 ×.');
+
+    expect(note.closest('[aria-live="polite"]')).toBeInTheDocument();
+    expect(getByTestId('mock-value-display')).toHaveAttribute('aria-describedby', note.parentElement!.id);
+
+    fireEvent.click(getByText('MockTypeAgain'));
+    expect(queryByText('Set to the maximum, 10 ×.')).not.toBeInTheDocument();
+    expect(getByTestId('mock-value-display')).not.toHaveAttribute('aria-describedby');
+  });
+
+  test('the number follows the slider while it is dragged, without writing', () => {
+    const { getByText } = render(<MultipassBlock />);
+
+    fireEvent.click(getByText('MockSliderDrag'));
+    expect(getByText('value: 3')).toBeInTheDocument();
+    expect(mockChange).not.toHaveBeenCalled();
+    expect(mockWriteData).not.toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,4 @@
-import React, { memo, use, useMemo } from 'react';
+import React, { memo, use, useMemo, useState } from 'react';
 
 import { ExclamationCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Tooltip } from 'antd';
@@ -179,6 +179,8 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     return ((warningSpeed - minValue) / (maxValue - minValue)) * 100;
   }, [isPrinting, hasVector, vectorSpeedLimit, minValue, maxValue, hasCurveEngraving, workarea, maxAngle]);
 
+  const [preview, setPreview] = useState<null | number>(null);
+
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>
@@ -192,7 +194,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       <ConfigValueDisplay
         ariaLabel={t.speed}
         decimal={decimal}
-        hasMultiValue={hasMultiValue}
+        hasMultiValue={preview === null && hasMultiValue}
         inputId="speed-input"
         max={maxValue}
         min={minValue}
@@ -200,7 +202,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         options={sliderOptions}
         type={type}
         unit={displayUnit}
-        value={Math.min(Math.max(value, minValue), maxValue)}
+        value={Math.min(Math.max(preview ?? value, minValue), maxValue)}
       />
       <ConfigSlider
         decimal={decimal}
@@ -209,6 +211,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         max={maxValue}
         min={minValue}
         onChange={handleChange}
+        onPreview={setPreview}
         options={sliderOptions}
         step={0.1}
         unit={displayUnit}

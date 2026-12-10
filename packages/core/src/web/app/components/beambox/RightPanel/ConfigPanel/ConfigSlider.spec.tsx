@@ -74,4 +74,46 @@ describe('test ConfigSlider', () => {
 
     expect(container).toMatchSnapshot();
   });
+  test('reports the dragged value as a preview and commits once on release', () => {
+    const mockOnPreview = jest.fn();
+    const { getByText } = render(
+      <ConfigSlider
+        id="mock-id"
+        max={100}
+        min={0}
+        onChange={mockPropOnChange}
+        onPreview={mockOnPreview}
+        step={1}
+        value={10}
+      />,
+    );
+
+    mockOnPreview.mockClear();
+    fireEvent.click(getByText('onChange'));
+    expect(mockOnPreview).toHaveBeenLastCalledWith(MOCK_CHANGE_VALUE);
+    expect(mockPropOnChange).not.toHaveBeenCalled();
+    fireEvent.click(getByText('onChangeComplete'));
+    expect(mockOnPreview).toHaveBeenLastCalledWith(null);
+    expect(mockPropOnChange).toHaveBeenCalledTimes(1);
+    expect(mockPropOnChange).toHaveBeenLastCalledWith(MOCK_AFTER_CHANGE_VALUE);
+  });
+
+  test('option sliders do not preview', () => {
+    const mockOnPreview = jest.fn();
+    const { getByText } = render(
+      <ConfigSlider
+        id="mock-id"
+        onChange={mockPropOnChange}
+        onPreview={mockOnPreview}
+        options={[
+          { label: 'a', value: 1 },
+          { label: 'b', value: 2 },
+        ]}
+        value={1}
+      />,
+    );
+
+    fireEvent.click(getByText('onChange'));
+    expect(mockOnPreview).not.toHaveBeenCalled();
+  });
 });

@@ -3463,6 +3463,11 @@ export interface ILang {
     unable_to_find_machine: string;
     welcome: string;
   };
+  unit_input: {
+    adjusted_to_maximum: string;
+    adjusted_to_minimum: string;
+    invalid: string;
+  };
   update: {
     cannot_reach_internet: string;
     download: string;

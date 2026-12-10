@@ -3570,6 +3570,11 @@ const lang: ILang = {
     unable_to_find_machine: '无法找到可用于新手教学的机器，是否要进行连接设置、重试或是跳过教学？',
     welcome: '欢迎使用',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 服务器无法连接<br/>请确认网络连接',
     download: '在线更新',

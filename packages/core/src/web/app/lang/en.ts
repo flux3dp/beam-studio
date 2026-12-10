@@ -3571,6 +3571,11 @@ Machines > ‘Promark Name’ > Promark Settings`,
     unable_to_find_machine: 'Unable to find machine for Tutorial. Do you want to go to connection setting page, retry or skip tutorial?',
     welcome: 'Welcome',
   },
+  unit_input: {
+    adjusted_to_maximum: 'Set to the maximum, %(value)s.',
+    adjusted_to_minimum: 'Set to the minimum, %(value)s.',
+    invalid: '%(field)s unchanged. Enter a number.',
+  },
   update: {
     cannot_reach_internet: '#823 Server is unreachable<br/>Please check your internet connection.',
     download: 'Online Update',

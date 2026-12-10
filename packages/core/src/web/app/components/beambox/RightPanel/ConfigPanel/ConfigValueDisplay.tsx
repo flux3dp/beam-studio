@@ -1,5 +1,6 @@
 import React, { useCallback, useId, useMemo } from 'react';
 
+import type { UnitInputProps } from '@core/app/widgets/UnitInput';
 import UnitInput from '@core/app/widgets/UnitInput';
 import type ConfigOption from '@core/interfaces/ConfigOption';
 import type { OneOf } from '@core/interfaces/utils';
@@ -17,6 +18,11 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
   inputId?: string;
   isInch?: boolean;
   onChange: (value: number) => void;
+  /** called when the user types or pastes into the field */
+  onEdit?: () => void;
+  /** opt-in feedback for typed values outside [min, max], see UnitInput */
+  onOutOfRange?: UnitInputProps['onOutOfRange'];
+  outOfRange?: UnitInputProps['outOfRange'];
   step?: number;
   type?: 'default' | 'modal' | 'panel-item';
   unit?: string;
@@ -33,7 +39,10 @@ const ConfigValueDisplay = ({
   max,
   min,
   onChange,
+  onEdit,
+  onOutOfRange,
   options,
+  outOfRange,
   step = 1,
   type = 'default',
   unit,
@@ -67,6 +76,9 @@ const ConfigValueDisplay = ({
         max={max}
         min={min}
         onChange={handleChange}
+        onInput={onEdit}
+        onOutOfRange={onOutOfRange}
+        outOfRange={outOfRange}
         precision={decimal}
         step={step}
         suffix={unit && <span id={unitId}>{unit}</span>}
@@ -88,6 +100,9 @@ const ConfigValueDisplay = ({
       max={max}
       min={min}
       onChange={handleChange}
+      onEdit={onEdit}
+      onOutOfRange={onOutOfRange}
+      outOfRange={outOfRange}
       precision={decimal}
       step={step}
       unit={unit}

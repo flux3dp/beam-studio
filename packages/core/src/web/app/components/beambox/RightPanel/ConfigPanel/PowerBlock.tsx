@@ -135,6 +135,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       ? t.low_power_warning
       : null;
   const warningId = useId();
+  const [preview, setPreview] = useState<null | number>(null);
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
@@ -150,14 +151,14 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         ariaDescribedBy={warningText ? warningId : undefined}
         ariaLabel={t.strength}
         decimal={1}
-        hasMultiValue={power.hasMultiValue}
+        hasMultiValue={preview === null && power.hasMultiValue}
         inputId="power-input"
         max={max}
         min={min}
         onChange={handleChange}
         type={type}
         unit="%"
-        value={power.value}
+        value={preview ?? power.value}
       />
       <ConfigSlider
         ariaDescribedBy={warningText ? warningId : undefined}
@@ -168,6 +169,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         // down to the real minimum are typed into the input
         min={Math.ceil(min)}
         onChange={handleChange}
+        onPreview={setPreview}
         value={power.value}
       />
       <div aria-live="polite">

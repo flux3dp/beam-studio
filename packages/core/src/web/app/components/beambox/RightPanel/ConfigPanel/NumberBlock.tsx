@@ -1,4 +1,4 @@
-import React, { memo, use, useCallback, useEffect, useId, useMemo } from 'react';
+import React, { memo, use, useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import { ExclamationCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Tooltip } from 'antd';
@@ -29,6 +29,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import useRangeNotice from './useRangeNotice';
 
 interface Props {
   configKey: ConfigKey;
@@ -98,6 +99,17 @@ const NumberBlock = ({
     () => (isInch ? (precisionInch ?? precision) : precision),
     [isInch, precision, precisionInch],
   );
+  const [preview, setPreview] = useState<null | number>(null);
+  const rangeNotice = useRangeNotice({
+    decimal: displayPrecision,
+    field: title,
+    hasMultiValue,
+    isInch,
+    max,
+    min,
+    unit: displayUnit,
+    value,
+  });
 
   const handleChange = useCallback(
     (newVal: number) => {
@@ -177,10 +189,12 @@ const NumberBlock = ({
         )}
       </span>
       <ConfigValueDisplay
-        ariaDescribedBy={warning ? warningId : undefined}
+        ariaDescribedBy={
+          [rangeNotice.describedBy, warning ? warningId : undefined].filter(Boolean).join(' ') || undefined
+        }
         ariaLabel={title}
         decimal={displayPrecision}
-        hasMultiValue={hasMultiValue}
+        hasMultiValue={preview === null && hasMultiValue}
         inputId={id}
         isInch={isInch}
         max={max}
@@ -189,7 +203,8 @@ const NumberBlock = ({
         step={step * (isInch ? 1.27 : 1)}
         type={type}
         unit={displayUnit}
-        value={value}
+        value={preview ?? value}
+        {...rangeNotice.inputProps}
       />
       {hasSlider && (
         <ConfigSlider
@@ -197,10 +212,12 @@ const NumberBlock = ({
           max={max}
           min={min}
           onChange={handleChange}
+          onPreview={setPreview}
           step={(sliderStep ?? step) * (isInch ? 1.27 : 1)}
           value={value}
         />
       )}
+      {rangeNotice.notice}
       <div aria-live="polite">
         {warning && (
           <div className={styles.warning} id={warningId}>

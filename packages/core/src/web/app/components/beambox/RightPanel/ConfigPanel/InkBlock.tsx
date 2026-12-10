@@ -28,6 +28,7 @@ import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
 import styles from './InkBlock.module.scss';
+import useRangeNotice from './useRangeNotice';
 
 let svgCanvas: ISVGCanvas;
 
@@ -75,6 +76,15 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
   }, [layerModule.value]);
   const openModal = useCallback(() => setShowModal(true), []);
   const closeModal = useCallback(() => setShowModal(false), []);
+  const [preview, setPreview] = useState<null | number>(null);
+  const rangeNotice = useRangeNotice({
+    field: t.ink_saturation,
+    hasMultiValue: ink.hasMultiValue,
+    max: maxValue,
+    min: MIN_VALUE,
+    unit,
+    value: ink.value,
+  });
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
@@ -87,8 +97,9 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
         )}
       </span>
       <ConfigValueDisplay
+        ariaDescribedBy={rangeNotice.describedBy}
         ariaLabel={t.ink_saturation}
-        hasMultiValue={ink.hasMultiValue}
+        hasMultiValue={preview === null && ink.hasMultiValue}
         inputId="saturation-input"
         max={maxValue}
         min={MIN_VALUE}
@@ -96,17 +107,20 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
         options={sliderOptions}
         type={type}
         unit={unit}
-        value={ink.value}
+        value={preview ?? ink.value}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
         id="saturation"
         max={maxValue}
         min={MIN_VALUE}
         onChange={handleChange}
+        onPreview={setPreview}
         options={sliderOptions}
         step={1}
         value={ink.value}
       />
+      {rangeNotice.notice}
     </div>
   );
 

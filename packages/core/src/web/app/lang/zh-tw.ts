@@ -3571,6 +3571,11 @@ const lang: ILang = {
     unable_to_find_machine: '找不到可用於教學的機器。要前往連線設定、重試，還是跳過教學？',
     welcome: '歡迎使用',
   },
+  unit_input: {
+    adjusted_to_maximum: '已設為最大值 %(value)s。',
+    adjusted_to_minimum: '已設為最小值 %(value)s。',
+    invalid: '「%(field)s」未變更。請輸入數字。',
+  },
   update: {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',

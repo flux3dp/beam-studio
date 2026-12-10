@@ -17,6 +17,11 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
   id?: string;
   isGradient?: boolean;
   onChange: (value: number) => void;
+  /**
+   * The value under the handle while it is dragged, null once it is released; nothing is committed
+   * until release. Not called for option sliders.
+   */
+  onPreview?: (value: null | number) => void;
   step?: number;
   unit?: string;
   value: number;
@@ -34,6 +39,7 @@ const ConfigSlider = ({
   max,
   min,
   onChange,
+  onPreview,
   options,
   step = 1,
   unit,
@@ -82,16 +88,25 @@ const ConfigSlider = ({
 
   useEffect(() => setDisplayValue(getDisplayValueFromValue(value)), [value, getDisplayValueFromValue]);
 
+  // a value changed from outside (another selection, undo) ends any preview
+  useEffect(() => {
+    if (!optionValues) onPreview?.(null);
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, [value]);
+
   const handleChangeComplete = (val: number) => {
     if (optionValues) {
       onChange(optionValues[val]);
     } else {
+      onPreview?.(null);
       onChange(val);
     }
   };
 
   const handleChange = (val: number) => {
     setDisplayValue(val);
+
+    if (!optionValues) onPreview?.(val);
   };
   const maxValue = sliderOptions ? sliderOptions.length - 1 : max;
   const containerRef = useRef<HTMLDivElement>(null);
