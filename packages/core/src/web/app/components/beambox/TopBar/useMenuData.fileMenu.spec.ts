@@ -4,6 +4,11 @@ jest.mock('@core/helpers/api/discover', () => ({
   discoverManager: { register: () => () => {} },
 }));
 jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({ getModulesTranslations: () => ({}) }));
+// the real config loads every generator dialog
+jest.mock('@core/app/components/Generators/generators.config', () => ({
+  getGeneratorMenuId: (id: string) => `GENERATOR_${id.toUpperCase().replaceAll('-', '_')}`,
+  getGenerators: () => [],
+}));
 
 const mockUseIsMobile = jest.fn();
 
