@@ -401,6 +401,43 @@ describe('ElementPanelContext selectElement', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  test('a select of its own (My Assets) stands in for onElementSelect, with the same close and failure rules', async () => {
+    const OwnSelectProbe = ({ select }: { select: jest.Mock }) => {
+      const { selectElement } = use(ElementPanelContext);
+
+      return (
+        <button onClick={() => selectElement('asset/1', select)} type="button">
+          own select
+        </button>
+      );
+    };
+    const onElementSelect = jest.fn();
+    const onClose = jest.fn();
+    const failing = jest.fn().mockResolvedValue(false);
+    const succeeding = jest.fn().mockResolvedValue(true);
+    const { getByText, rerender } = render(
+      <ElementPanelProvider onClose={onClose} onElementSelect={onElementSelect} open>
+        <OwnSelectProbe select={failing} />
+      </ElementPanelProvider>,
+    );
+
+    await act(async () => fireEvent.click(getByText('own select')));
+
+    expect(failing).toHaveBeenCalledWith('asset/1');
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(
+      <ElementPanelProvider onClose={onClose} onElementSelect={onElementSelect} open>
+        <OwnSelectProbe select={succeeding} />
+      </ElementPanelProvider>,
+    );
+    await act(async () => fireEvent.click(getByText('own select')));
+
+    expect(succeeding).toHaveBeenCalledWith('asset/1');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onElementSelect).not.toHaveBeenCalled();
+  });
+
   test('ignores another activation while an insert is running', async () => {
     let finish: () => void = () => {};
     const onElementSelect = jest.fn(

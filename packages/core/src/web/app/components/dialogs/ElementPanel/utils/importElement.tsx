@@ -147,11 +147,23 @@ const importBuiltinIcon = async (key: string, placement?: PlaceNewContentOptions
   return importSvgPaths(iconString, false, placement);
 };
 
+export interface ImportElementOptions {
+  /**
+   * Asked once an online icon has arrived, right before it is placed: false drops it. My Assets
+   * passes its account check, so an icon requested for one account is never placed for another.
+   */
+  authorize?: () => boolean;
+}
+
 /**
  * Fetch NP icon by ID, decode base64, parse and import.
  * Shows progress indicator during fetch.
  */
-const importNPIcon = async (id: string, placement?: PlaceNewContentOptions): Promise<null | SVGElement> => {
+const importNPIcon = async (
+  id: string,
+  placement?: PlaceNewContentOptions,
+  { authorize }: ImportElementOptions = {},
+): Promise<null | SVGElement> => {
   progressCaller.openNonstopProgress({ id: progressId });
 
   try {
@@ -161,6 +173,8 @@ const importNPIcon = async (id: string, placement?: PlaceNewContentOptions): Pro
 
     const res = await fetch(base64);
     const svgString = await res.text();
+
+    if (authorize && !authorize()) return null;
 
     return await importSvgPaths(svgString, true, placement);
   } finally {
@@ -177,11 +191,12 @@ const importNPIcon = async (id: string, placement?: PlaceNewContentOptions): Pro
 export const importElementToCanvas = async (
   key: string,
   placement?: PlaceNewContentOptions,
+  options?: ImportElementOptions,
 ): Promise<null | SVGElement> => {
   if (key.startsWith('np/')) {
     const id = key.substring(3);
 
-    return importNPIcon(id, placement);
+    return importNPIcon(id, placement, options);
   }
 
   // Extract fileName from key (last segment after '/')

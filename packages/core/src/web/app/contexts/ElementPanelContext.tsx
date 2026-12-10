@@ -104,8 +104,9 @@ interface ElementPanelContextType {
   /**
    * Activates a tile: runs onElementSelect, then closes the panel if the host asks for it. Ignored
    * while an earlier activation is still running. Resolves to whether the select succeeded.
+   * `select` stands in for onElementSelect (My Assets inserts its own records this way).
    */
-  selectElement: (shapeKey: string) => Promise<boolean>;
+  selectElement: (shapeKey: string, select?: (shapeKey: string) => ElementSelectResult) => Promise<boolean>;
   setActiveMainType: React.Dispatch<React.SetStateAction<MainType>>;
   setActiveSubType: React.Dispatch<React.SetStateAction<SubType | undefined>>;
   setSearchKey: React.Dispatch<React.SetStateAction<string | undefined>>;
@@ -175,13 +176,13 @@ export const ElementPanelProvider = ({
   const selectingRef = useRef(false);
   const [addedCount, setAddedCount] = useState(0);
 
-  const selectElement = async (shapeKey: string): Promise<boolean> => {
+  const selectElement = async (shapeKey: string, select = onElementSelect): Promise<boolean> => {
     if (selectingRef.current) return false;
 
     selectingRef.current = true;
 
     try {
-      if ((await onElementSelect(shapeKey)) === false) return false;
+      if ((await select(shapeKey)) === false) return false;
     } catch (error) {
       console.error('Failed to select element', shapeKey, error);
 

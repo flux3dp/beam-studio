@@ -12,7 +12,11 @@ import { isInnerEngravingActive, useInnerEngravingActive } from '@core/helpers/a
 import useI18n from '@core/helpers/useI18n';
 
 import ElementPanelContent from './ElementPanelContent';
+import type { PlaceAsset } from './MyAssets/ElementLibraryContext';
+import ElementLibraryProvider from './MyAssets/ElementLibraryProvider';
+import MyAssets from './MyAssets/MyAssets';
 import type { ElementPanelSection } from './sections';
+import { MY_ASSETS_SECTION_KEY } from './sections';
 import { frameInsertedElement, importElementToCanvas } from './utils/importElement';
 
 /** The open Elements drawer over the canvas, if any */
@@ -53,15 +57,36 @@ const insertElement = async (key: string): Promise<void> => {
   if (elem && isMobile()) void frameInsertedElement(elem);
 };
 
+/**
+ * My Assets inserts with the same placement and phone framing. My Assets exists in 2D only, so
+ * an insert that placed nothing failed: the drawer then stays open and nothing is announced.
+ */
+const insertAsset = async (place: PlaceAsset): Promise<boolean> => {
+  const coveredBy = shouldCloseAfterInsert() ? null : getDrawerPanel();
+  const elem = await place({ coveredBy });
+
+  if (!elem) return false;
+
+  if (isMobile()) void frameInsertedElement(elem);
+
+  return true;
+};
+
 const ElementPanel = () => {
   const { drawerMode, setDrawerMode } = useCanvasStore(useShallow(pick(['drawerMode', 'setDrawerMode'])));
   const innerEngraving = useInnerEngravingActive();
-  const tTemplates = useI18n().project_templates;
-  // Templates are whole 2D projects: an inner engraving document has no use for them
+  const t = useI18n();
+  // Templates are whole 2D projects and My Assets holds 2D artwork: the 3D inner engraving view
+  // keeps the Icons interface alone
   const sections = useMemo<ElementPanelSection[] | undefined>(
     () =>
-      innerEngraving ? undefined : [{ content: <EditorTemplates />, key: 'templates', label: tTemplates.templates }],
-    [innerEngraving, tTemplates],
+      innerEngraving
+        ? undefined
+        : [
+            { content: <EditorTemplates />, key: 'templates', label: t.project_templates.templates },
+            { content: <MyAssets />, key: MY_ASSETS_SECTION_KEY, label: t.my_assets.title },
+          ],
+    [innerEngraving, t],
   );
   const onClose = useCallback(() => {
     setDrawerMode('none');
@@ -77,7 +102,13 @@ const ElementPanel = () => {
       onElementSelect={insertElement}
       open={drawerMode === 'element-panel'}
     >
-      <ElementPanelContent getDrawerContainer={getDockableDrawerContainer} sections={sections} />
+      {innerEngraving ? (
+        <ElementPanelContent getDrawerContainer={getDockableDrawerContainer} />
+      ) : (
+        <ElementLibraryProvider insertAsset={insertAsset}>
+          <ElementPanelContent getDrawerContainer={getDockableDrawerContainer} sections={sections} />
+        </ElementLibraryProvider>
+      )}
     </ElementPanelProvider>
   );
 };

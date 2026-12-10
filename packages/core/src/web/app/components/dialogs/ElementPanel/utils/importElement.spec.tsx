@@ -346,6 +346,30 @@ describe('importElementToCanvas', () => {
       expect(mockPopById).toHaveBeenCalledWith('import-noun-project-svg');
     });
 
+    it('places the icon when the account check still holds once it has arrived', async () => {
+      const mockGroup = Object.create(MockGroup.prototype);
+
+      mockGroup.children = [createMockPathItem()];
+      mockImportSVG.mockReturnValue(mockGroup);
+
+      const authorize = jest.fn(() => true);
+
+      await expect(importElementToCanvas('np/5678', undefined, { authorize })).resolves.toBe(mockPathEl);
+      expect(authorize).toHaveBeenCalledTimes(1);
+      expect(mockPathEl).toHaveAttribute('data-np', '1');
+    });
+
+    it('drops an icon that arrives after the account changed, placing nothing', async () => {
+      const authorize = jest.fn(() => false);
+
+      await expect(importElementToCanvas('np/5678', undefined, { authorize })).resolves.toBeNull();
+      expect(mockGetNPIconByID).toHaveBeenCalledWith('5678');
+      expect(mockImportSVG).not.toHaveBeenCalled();
+      expect(mockAddSvgElementFromJson).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('import-noun-project-svg');
+    });
+
     it('should close progress even on error', async () => {
       mockGetNPIconByID.mockRejectedValueOnce(new Error('Network error'));
 

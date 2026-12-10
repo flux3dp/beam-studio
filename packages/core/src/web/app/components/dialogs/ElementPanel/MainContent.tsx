@@ -23,6 +23,7 @@ import styles from './Content.module.scss';
 import BuiltinElement from './Element/BuiltinElement';
 import NPElement from './Element/NPElement';
 import GridContent from './GridContent';
+import ChooseFavoritesBar from './MyAssets/ChooseFavoritesBar';
 import { searchHintsId } from './SearchBar';
 import TileGrid from './TileGrid';
 
@@ -119,6 +120,8 @@ const MainContent = ({ types }: Props): ReactNode => {
   return (
     <div className={styles['shadow-container']}>
       <div className={styles['scroll-content']} onScroll={handleShadow} ref={scrollDivRef}>
+        {/* the canvas drawer only; renders nothing in the generators' picker */}
+        <ChooseFavoritesBar />
         {!hasLogin && (
           <ThemedButton block className={styles.login} onClick={openSignIn} theme="yellow" type="primary">
             {lang.sign_in}

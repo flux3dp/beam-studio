@@ -2,53 +2,27 @@ import type { ComponentType } from 'react';
 import React, { use, useEffect, useMemo } from 'react';
 
 import Icon from '@ant-design/icons';
-import { sprintf } from 'sprintf-js';
+import classNames from 'classnames';
 
-import { getBuiltinLocation } from '@core/app/constants/element-panel-constants';
 import { ElementPanelContext } from '@core/app/contexts/ElementPanelContext';
 import useForceUpdate from '@core/helpers/use-force-update';
 import useI18n from '@core/helpers/useI18n';
-import type { ILang } from '@core/interfaces/ILang';
 
+import { ElementLibraryContext } from '../MyAssets/ElementLibraryContext';
 import { useTile } from '../TileGrid';
 
 import styles from './Element.module.scss';
+import { getElementName } from './elementName';
+import FavoriteMark from './FavoriteMark';
 import importIcon from './importIcon';
 
 const icons: { [key: string]: ComponentType } = {};
 
-/** Names of the native basic shapes, which are drawn rather than numbered */
-const getShapeName = (fileName: string, t: ILang): string | undefined => {
-  const shapeNames = t.beambox.elements_panel.shape_names;
-
-  return {
-    'icon-circle': t.stamp_generator.categories.circle,
-    'icon-hexagon': shapeNames.hexagon,
-    'icon-octagon': shapeNames.octagon,
-    'icon-pentagon': shapeNames.pentagon,
-    'icon-square1': t.stamp_generator.categories.square,
-    'icon-square2': shapeNames.rounded_square,
-    'icon-triangle': shapeNames.triangle,
-  }[fileName];
-};
-
-/** Accessible name: the shape name, or the sub-category and number, e.g. "Corner 3" */
-const getElementName = (key: string, folder: string, fileName: string, t: ILang): string => {
-  const lang = t.beambox.elements_panel;
-  const shapeName = getShapeName(fileName, t);
-
-  if (shapeName) return shapeName;
-
-  const location = getBuiltinLocation(key);
-
-  if (location) return sprintf(lang.variant_name, lang[location.subType], location.index);
-
-  return (lang as unknown as Record<string, string>)[folder] ?? fileName;
-};
-
 const BuiltinElement = ({ mainType, path }: { mainType?: string; path: string }): null | React.JSX.Element => {
   const forceUpdate = useForceUpdate();
   const { addToHistory, selectElement } = use(ElementPanelContext);
+  // the canvas drawer only: while choosing favorites, the tile toggles instead of inserting
+  const library = use(ElementLibraryContext);
   const t = useI18n();
   const [key, folder, fileName] = useMemo(() => {
     if (mainType) {
@@ -84,13 +58,23 @@ const BuiltinElement = ({ mainType, path }: { mainType?: string; path: string })
 
   if (!IconComponent) return null;
 
+  const choosing = Boolean(library?.choosing);
+  const isFavorite = choosing && library!.favoriteKeys.has(key);
+
   return (
     <div className={styles.cell} data-ready="true" data-tile-key={key} role="gridcell">
       <button
         aria-label={getElementName(key, folder, fileName, t)}
-        className={styles.icon}
+        aria-pressed={choosing ? isFavorite : undefined}
+        className={classNames(styles.icon, { [styles.choosing]: choosing })}
         id={key}
         onClick={async () => {
+          if (choosing) {
+            library!.toggleFavorite({ key, kind: 'builtin' });
+
+            return;
+          }
+
           addToHistory({ path: { fileName, folder }, type: 'builtin' });
           await selectElement(key);
         }}
@@ -99,6 +83,7 @@ const BuiltinElement = ({ mainType, path }: { mainType?: string; path: string })
         type="button"
       >
         <Icon aria-hidden component={IconComponent} />
+        {choosing && <FavoriteMark checked={isFavorite} />}
       </button>
     </div>
   );

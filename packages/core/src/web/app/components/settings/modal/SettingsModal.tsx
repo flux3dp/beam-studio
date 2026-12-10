@@ -17,6 +17,7 @@ import { eraseForReset } from '@core/helpers/browserCopies/service';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
 import { destroyJobHistory } from '@core/helpers/job-history/repository';
+import { clearLibraryStorage } from '@core/helpers/myAssets/libraryStorage';
 import storage from '@core/implementations/storage';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 import type { ILang } from '@core/interfaces/ILang';
@@ -110,12 +111,15 @@ const SettingsModal = ({
 
   const handleReset = async (): Promise<void> => {
     // The message opens with its question on a line of its own: that line is the alert's title
-    // the web also keeps drafts and recent copies in the browser; the reset removes them too
-    const [question, ...consequences] = [
-      ...lang.settings.confirm_reset.split('\n'),
+    const [question, ...resetConsequences] = lang.settings.confirm_reset.split('\n');
+    // Elements > My Assets lives in the same profile storage and goes with it; the web also keeps
+    // drafts and recent copies in the browser, and the reset removes them too
+    const consequences = [
+      ...resetConsequences,
+      lang.my_assets.reset_consequence,
       ...(isWeb() ? [lang.browser_copies.reset_notice] : []),
     ];
-    const hasTitle = consequences.length > 0;
+    const hasTitle = resetConsequences.length > 0;
 
     // The app's own alert, not window.confirm: that one looked like a message from the browser, and
     // Enter confirmed it. Here the button names what it does and Cancel is the default.
@@ -127,6 +131,14 @@ const SettingsModal = ({
         if (isWeb() && !(await eraseBrowserCopiesWithRetry())) return;
 
         storage.clearAllExceptIP();
+
+        try {
+          clearLibraryStorage();
+        } catch (error) {
+          // localStorage.clear() below takes it in any case
+          console.error('Failed to clear the My Assets library:', error);
+        }
+
         localStorage.clear();
         // local job history goes with the profile (saved design files are never touched)
         await destroyJobHistory().catch((error) => console.error('Failed to clear job history', error));
@@ -137,7 +149,7 @@ const SettingsModal = ({
       },
       caption: hasTitle ? question : undefined,
       id: 'confirm-reset',
-      message: hasTitle ? consequences.join('\n') : question,
+      message: hasTitle ? consequences.join('\n') : [question, ...consequences].join('\n'),
       messageIcon: 'warning',
       primaryButtonIndex: 1,
     });

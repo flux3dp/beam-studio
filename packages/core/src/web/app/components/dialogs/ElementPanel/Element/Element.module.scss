@@ -55,6 +55,34 @@
     outline-offset: 2px;
   }
 
+  // choose favorites: a toggle with its star in the corner; kept tiles also get a frame
+  &.choosing {
+    position: relative;
+
+    &[aria-pressed='true'] {
+      border-color: variables.$primary-blue;
+    }
+  }
+
+  .favorite-mark {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 0 0 1px variables.$panelBorderColor;
+    color: variables.$secondary-gray;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
+
+    &.checked {
+      color: variables.$primary-blue;
+    }
+  }
+
   @media screen and (max-width: 600px) {
     width: 44px;
     height: 44px;

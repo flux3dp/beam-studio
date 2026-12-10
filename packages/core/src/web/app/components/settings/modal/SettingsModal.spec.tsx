@@ -51,6 +51,7 @@ const mockLang = {
     retry: 'Retry',
   },
   image_edit_panel: { discard: 'Discard', keep_editing: 'Keep editing' },
+  my_assets: { reset_consequence: 'Reset also removes the library.' },
   settings: {
     apply_failed: 'Couldn’t save all settings.',
     cancel: 'Cancel',
@@ -156,13 +157,15 @@ describe('test SettingsModal reset', () => {
 
     // the question is the title, what is lost is the body, and the button says what it does
     expect(alert.caption).toBe('Reset Beam Studio?');
-    expect(alert.message).toBe('This clears everything.\nThis cannot be undone.');
+    // the Elements > My Assets library goes with it, and the alert says so
+    expect(alert.message).toBe('This clears everything.\nThis cannot be undone.\nReset also removes the library.');
     expect(alert.buttonLabels).toEqual(['Reset Beam Studio']);
     expect(alert.buttonType).toBe('CUSTOM_CANCEL');
     // Cancel, the second button, is the default one
     expect(alert.primaryButtonIndex).toBe(1);
 
     // nothing is touched until the reset button of the alert is pressed
+    localStorage.setItem('beam-studio-library/favorites', '[]');
     expect(mockClearAllExceptIP).not.toHaveBeenCalled();
     expect(clearSpy).not.toHaveBeenCalled();
     expect(mockOnClose).not.toHaveBeenCalled();
@@ -176,6 +179,7 @@ describe('test SettingsModal reset', () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
     // local job history goes with the profile
     expect(mockDestroyJobHistory).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('beam-studio-library/favorites')).toBeNull();
     expect(mockApplyDefaultConfig).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
@@ -200,7 +204,7 @@ describe('test SettingsModal reset on the web', () => {
     const alert = mockPopUp.mock.calls[0][0];
 
     expect(alert.message).toBe(
-      'This clears everything.\nThis cannot be undone.\nReset will also remove drafts and recent copies kept in this browser.',
+      'This clears everything.\nThis cannot be undone.\nReset also removes the library.\nReset will also remove drafts and recent copies kept in this browser.',
     );
 
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
