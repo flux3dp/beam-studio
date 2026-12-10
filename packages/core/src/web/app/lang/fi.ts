@@ -1284,6 +1284,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Arvioi aika',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Valotus',
     inner_engraving_object_control: 'Sisäkaiverrusobjektien hallinta',
     inner_engraving_view_control: 'Sisäkaiverrusnäkymän hallinta',

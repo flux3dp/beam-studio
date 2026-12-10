@@ -1,25 +1,54 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`TimeEstimationButton should render calculate text when no estimatedTime 1`] = `
+exports[`TimeEstimationButton should render a native button named Estimate time when idle 1`] = `
 <div>
-  <div
-    class="timeDisplay"
-    role="button"
-    tabindex="0"
+  <button
+    aria-busy="false"
+    class="button"
+    type="button"
   >
-    Estimate time
-  </div>
+    <span
+      aria-hidden="true"
+      class="icon"
+    >
+      <svgr-url />
+    </span>
+    <span
+      class="label"
+    >
+      Estimate time
+    </span>
+  </button>
+  <span
+    aria-live="polite"
+    class="visually-hidden"
+  />
 </div>
 `;
 
 exports[`TimeEstimationButton should render correctly with estimatedTime 1`] = `
 <div>
-  <div
-    class="timeDisplay"
-    role="button"
-    tabindex="0"
+  <button
+    aria-busy="false"
+    aria-label="About 60s, Estimate time"
+    class="button"
+    type="button"
   >
-    60s
-  </div>
+    <span
+      aria-hidden="true"
+      class="icon"
+    >
+      <svgr-url />
+    </span>
+    <span
+      class="label"
+    >
+      About 60s
+    </span>
+  </button>
+  <span
+    aria-live="polite"
+    class="visually-hidden"
+  />
 </div>
 `;

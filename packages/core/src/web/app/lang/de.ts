@@ -1284,6 +1284,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Zeit berechnen',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Belichtung',
     inner_engraving_object_control: 'Innengravur-Objektsteuerung',
     inner_engraving_view_control: 'Innengravur-Ansichtssteuerung',

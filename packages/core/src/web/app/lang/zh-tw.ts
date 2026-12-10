@@ -1283,7 +1283,10 @@ const lang: ILang = {
   },
   canvas_control: {
     calculate: '計算時間',
-    canvas_zoom: '畫布調整',
+    canvas_zoom: '縮放',
+    choose_control: '選擇畫布控制項',
+    estimate_failed: '無法計算預估時間。',
+    estimated_duration: '約 %s',
     exposure: '曝光值',
     inner_engraving_object_control: '內雕物件控制方式',
     inner_engraving_view_control: '內雕視角控制',

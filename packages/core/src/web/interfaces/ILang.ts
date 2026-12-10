@@ -1288,6 +1288,9 @@ export interface ILang {
   canvas_control: {
     calculate: string;
     canvas_zoom: string;
+    choose_control: string;
+    estimate_failed: string;
+    estimated_duration: string;
     exposure: string;
     inner_engraving_object_control: string;
     inner_engraving_view_control: string;

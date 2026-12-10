@@ -18,12 +18,12 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './CanvasControl.module.scss';
 import OpacitySlider from './OpacitySlider';
 import PreviewSlider from './PreviewSlider';
-import TimeEstimationButton from './TimeEstimationButton';
 
-type CanvasControlMode = 'exposure' | 'innerEngravingObject' | 'innerEngravingView' | 'opacity' | 'time' | 'zoom';
+type CanvasControlMode = 'exposure' | 'innerEngravingObject' | 'innerEngravingView' | 'opacity' | 'zoom';
 
 const CanvasControl = (): ReactNode => {
   const [activeMode, setActiveMode] = useState<CanvasControlMode>('zoom');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isInnerEngraving = useInnerEngravingActive();
   const isPreviewMode = useCameraPreviewStore((state) => state.isPreviewMode);
   const isClean = useCameraPreviewStore((state) => state.isClean);
@@ -80,21 +80,24 @@ const CanvasControl = (): ReactNode => {
       });
     }
 
-    items.push({
-      icon: <WorkareaIcons.Time />,
-      key: 'time',
-      label: lang.calculate,
-    });
-
     return items;
   }, [isClean, isInnerEngraving, isPreviewMode, lang]);
+
+  // the picker only appears when there is something besides Zoom to switch to
+  const hasOtherModes = menuItems.length > 1;
+  const activeItem = menuItems.find((item) => item?.key === activeMode) as undefined | { label: string };
+
+  useEffect(() => {
+    const availableModes = menuItems.map((item) => item?.key);
+
+    // fall back to zoom when the active mode is no longer available
+    setActiveMode((prev) => (availableModes.includes(prev) ? prev : 'zoom'));
+  }, [menuItems]);
 
   const renderContent = () => {
     if (activeMode === 'exposure') return <PreviewSlider />;
 
     if (activeMode === 'opacity') return <OpacitySlider />;
-
-    if (activeMode === 'time') return <TimeEstimationButton />;
 
     if (activeMode === 'innerEngravingObject') return <ObjectControls />;
 
@@ -134,8 +137,6 @@ const CanvasControl = (): ReactNode => {
 
     if (activeMode === 'opacity') return <WorkareaIcons.Opacity className={styles.icon} />;
 
-    if (activeMode === 'time') return <WorkareaIcons.Time className={styles.icon} />;
-
     if (activeMode === 'innerEngravingObject') return <AimOutlined className={styles.icon} />;
 
     if (activeMode === 'innerEngravingView') return <EyeOutlined className={styles.icon} />;
@@ -146,21 +147,32 @@ const CanvasControl = (): ReactNode => {
   return (
     <div>
       <div className={styles.container}>
-        <Dropdown
-          menu={{
-            items: menuItems,
-            onClick: ({ key }) => setActiveMode(key as CanvasControlMode),
-            selectedKeys: [activeMode],
-          }}
-          placement="top"
-          trigger={['click']}
-        >
-          <div className={styles.triggerArea}>
-            {renderModeIcon()}
-            <DownOutlined style={{ fontSize: '10px' }} />
-          </div>
-        </Dropdown>
-        <div className={styles.divider} />
+        {hasOtherModes && (
+          <>
+            <Dropdown
+              menu={{
+                items: menuItems,
+                onClick: ({ key }) => setActiveMode(key as CanvasControlMode),
+                selectedKeys: [activeMode],
+              }}
+              onOpenChange={setIsMenuOpen}
+              placement="top"
+              trigger={['click']}
+            >
+              <button
+                aria-expanded={isMenuOpen}
+                aria-haspopup="menu"
+                aria-label={activeItem ? `${lang.choose_control}, ${activeItem.label}` : lang.choose_control}
+                className={styles.triggerArea}
+                type="button"
+              >
+                {renderModeIcon()}
+                <DownOutlined style={{ fontSize: '10px' }} />
+              </button>
+            </Dropdown>
+            <div className={styles.divider} />
+          </>
+        )}
         {renderContent()}
       </div>
     </div>

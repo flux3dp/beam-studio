@@ -1284,6 +1284,9 @@ const lang: ILang = {
   canvas_control: {
     calculate: 'Estimate time',
     canvas_zoom: 'Zoom',
+    choose_control: 'Choose canvas control',
+    estimate_failed: 'Unable to estimate the time.',
+    estimated_duration: 'About %s',
     exposure: 'Exposure',
     inner_engraving_object_control: 'Inner Engraving Object Controls',
     inner_engraving_view_control: 'Inner Engraving View Controls',
