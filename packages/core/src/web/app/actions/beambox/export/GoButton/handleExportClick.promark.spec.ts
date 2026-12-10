@@ -61,6 +61,7 @@ jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({
 
 jest.mock('@core/helpers/layer/checkContent', () => ({ isCanvasEmpty: () => false }));
 
+jest.mock('./checkExportBlockers', () => ({ checkExportBlockers: async () => true }));
 jest.mock('./checkModuleCalibration', () => ({ checkModuleCalibration: jest.fn() }));
 
 const mockExportTask = jest.fn();

@@ -43,6 +43,7 @@ jest.mock('@core/helpers/layer/checkContent', () => ({ isCanvasEmpty: () => fals
 
 const mockCheckModuleCalibration = jest.fn();
 
+jest.mock('./checkExportBlockers', () => ({ checkExportBlockers: async () => true }));
 jest.mock('./checkModuleCalibration', () => ({
   checkModuleCalibration: (...args: any[]) => mockCheckModuleCalibration(...args),
 }));
