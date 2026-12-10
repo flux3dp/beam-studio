@@ -2471,10 +2471,12 @@ export interface ILang {
       enter_manually: string;
       getting_focal_distance: string;
       job_in_progress: string;
+      motion_notice: string;
       moving_to_preview_position: string;
       open_dashboard: string;
       please_enter_height: string;
       please_focus_before_preview: string;
+      start_preview: string;
       stop_after_photo: string;
       stopping_after_photo: string;
       succeeded: string;

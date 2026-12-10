@@ -27,6 +27,8 @@ export interface Storage {
   auto_connect: boolean;
   'beambox-preference': BeamboxPreference;
   'black-list': string;
+  /** device uuid -> true once the user accepted the 'laser head will move' notice before Camera Preview */
+  'camera-preview-motion-acknowledged'?: Record<string, true>;
   /** @deprecated Customized laser configurations for version <= 2.3.9 */
   customizedLaserConfigs: any;
   'default-font': IDefaultFont;

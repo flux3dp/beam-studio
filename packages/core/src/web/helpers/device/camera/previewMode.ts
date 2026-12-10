@@ -1,9 +1,12 @@
+import { sprintf } from 'sprintf-js';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-background-drawer';
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import { getWideAngleCameraData } from '@core/app/actions/camera/preview-helper/getWideAngleCameraData';
 import handlePreviewSetupError from '@core/app/actions/camera/preview-helper/handlePreviewSetupError';
+import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import tutorialController from '@core/app/components/tutorials/tutorialController';
 import { PreviewMode } from '@core/app/constants/cameraConstants';
 import DeviceConstants from '@core/app/constants/device-constants';
@@ -17,6 +20,7 @@ import getDevice from '@core/helpers/device/get-device';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 import versionChecker from '@core/helpers/version-checker';
+import storage from '@core/implementations/storage';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import openDashboard from './openDashboard';
@@ -82,6 +86,43 @@ export const blockPreviewIfJobActive = async (device: IDeviceInfo): Promise<bool
   return true;
 };
 
+const MOTION_ACKNOWLEDGED_KEY = 'camera-preview-motion-acknowledged';
+/** the motion notice is open: further camera clicks do nothing until it is answered */
+let isMotionNoticeOpen = false;
+
+/**
+ * Before the first Camera Preview that moves the laser head right away on a machine, say so once.
+ * Start records the machine (never asked again); Cancel / Esc records nothing.
+ * @returns true to go on with the preview, false when cancelled or the selected machine changed meanwhile
+ */
+const confirmPreviewMotion = async (device: IDeviceInfo): Promise<boolean> => {
+  isMotionNoticeOpen = true;
+
+  try {
+    const { lang } = i18n;
+    const shouldStart = await new Promise<boolean>((resolve) => {
+      alertCaller.popUp({
+        buttons: [
+          { autoFocus: true, isDismiss: true, label: lang.alert.cancel, onClick: () => resolve(false) },
+          { label: lang.message.preview.start_preview, onClick: () => resolve(true), type: 'primary' },
+        ],
+        caption: lang.beambox.left_panel.label.preview,
+        id: 'camera-preview-motion-notice',
+        message: sprintf(lang.message.preview.motion_notice, device.name),
+        onClose: () => resolve(false),
+      });
+    });
+
+    if (!shouldStart || TopBarController.getSelectedDevice()?.uuid !== device.uuid) return false;
+
+    storage.set(MOTION_ACKNOWLEDGED_KEY, { ...storage.get(MOTION_ACKNOWLEDGED_KEY), [device.uuid]: true });
+
+    return true;
+  } finally {
+    isMotionNoticeOpen = false;
+  }
+};
+
 /** end a blocked preview request: back to the select tool with no pending mode or canvas gesture */
 const cancelPreviewRequest = () => {
   setCameraPreviewState({ pendingPreviewMode: undefined });
@@ -122,6 +163,8 @@ export const getSupportedPreviewModes = (
 };
 
 export const handlePreviewClick = async ({ showModal = false }: { showModal?: boolean } = {}): Promise<boolean> => {
+  if (isMotionNoticeOpen) return false;
+
   if (tutorialController.getNextStepRequirement() === tutorialConstants.TO_PREVIEW_MODE) {
     tutorialController.handleNextStep();
   }
@@ -160,6 +203,18 @@ export const handlePreviewClick = async ({ showModal = false }: { showModal?: bo
   });
 
   if (device.model === 'ado1' || device.model === 'fbm2' || (hasWideAngleCamera && canPreview)) {
+    // the head moves as soon as the setup starts: say so once per machine
+    if (!storage.get(MOTION_ACKNOWLEDGED_KEY)?.[device.uuid]) {
+      if (!(await confirmPreviewMotion(device))) return false;
+
+      // the job may have started while the notice was open
+      if (await blockPreviewIfJobActive(device)) {
+        cancelPreviewRequest();
+
+        return false;
+      }
+    }
+
     setupPreviewMode();
 
     return false;
