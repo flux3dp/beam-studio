@@ -44,3 +44,6 @@ Thumbs.db
 # Obsidian (per-user editor state; keep app/appearance/core-plugins tracked)
 **/.obsidian/workspace.json
 **/.obsidian/graph.json
+
+# UI/UX audit process screenshots: kept locally, not published
+uiux_analytics/screenshots/
