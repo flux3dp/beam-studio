@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'จำนวน',
         credit_required: 'เครดิตที่ต้องการ',
         editor: 'ตัวแก้ไข',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'เครดิตไม่เพียงพอ',
         insufficient_credit_msg: 'ฟีเจอร์นี้ต้องการ %s เครดิต AI แต่คุณมีเครดิต AI เหลือเพียง %s\nกรุณาซื้อเครดิตเพิ่มเติมและลองอีกครั้ง',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'โปรดเข้าสู่ระบบใหม่เพื่อใช้ฟังก์ชันนี้',
       },
       auto_feeder_origin: 'ใช้การแสดงตัวอย่างกรอบเพื่อตรวจสอบเส้นทางและพื้นที่ของหัวเลเซอร์ จากนั้นปรับตำแหน่งวัสดุหรือจุดเริ่มต้นของการแกะสลักตามผลลัพธ์เพื่อหลีกเลี่ยงการชนกันระหว่างกระบวนการแกะสลัก',

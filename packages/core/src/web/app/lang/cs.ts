@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Došlo k neznámé chybě.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Počet',
         credit_required: 'Požadované kredity',
         editor: 'Editor',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Nedostatek kreditů',
         insufficient_credit_msg: 'Tato funkce vyžaduje %s AI kreditů, ale máte pouze %s AI kreditů.\nProsím zakupte další kredity a zkuste to znovu.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'K použití této funkce se prosím znovu přihlaste.',
       },
       auto_feeder_origin: 'Použijte náhled rámování k ověření dráhy a oblasti laserové hlavy, poté upravte umístění materiálu nebo počáteční pozici gravírování podle výsledků, abyste předešli kolizím během procesu gravírování.',

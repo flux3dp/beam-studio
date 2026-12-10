@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Παρουσιάστηκε άγνωστο σφάλμα.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Αριθμός',
         credit_required: 'Απαιτούμενα πιστωτικά μόρια',
         editor: 'Επεξεργαστής',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Ανεπαρκής πίστωση',
         insufficient_credit_msg: 'Αυτή η λειτουργία απαιτεί %s πιστώσεις AI, αλλά έχετε μόνο %s πιστώσεις AI.\nΠαρακαλώ αγοράστε περισσότερες πιστώσεις και δοκιμάστε ξανά.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Παρακαλούμε συνδεθείτε ξανά για να χρησιμοποιήσετε αυτήν τη λειτουργία.',
       },
       auto_feeder_origin: 'Χρησιμοποιήστε την προεπισκόπηση πλαισίου για να ελέγξετε τη διαδρομή και την περιοχή της κεφαλής λέιζερ και στη συνέχεια προσαρμόστε τη θέση του υλικού ή τη θέση εκκίνησης της χάραξης βάσει των αποτελεσμάτων για να αποφύγετε συγκρούσεις κατά τη διαδικασία χάραξης.',

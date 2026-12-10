@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import type { Ref } from 'react';
 
-import { Button } from 'antd';
+import { ExportOutlined } from '@ant-design/icons';
+import { Button, Tooltip } from 'antd';
 
 import FluxIcons from '@core/app/icons/flux/FluxIcons';
+import { getInfo } from '@core/helpers/api/flux-id';
+import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 import type { IUser } from '@core/interfaces/IUser';
@@ -37,6 +40,24 @@ const StickyFooter = ({
 }: Props) => {
   const lang = useI18n();
   const t = lang.beambox.ai_generate;
+  const descriptionId = useId();
+  const credit: number | undefined = user?.info?.credit ?? undefined;
+  // Signed in, but the account info has not arrived yet (sign-in publishes the email first)
+  const isBalancePending = Boolean(user) && credit === undefined;
+  const [isBalanceUnavailable, setIsBalanceUnavailable] = useState(false);
+
+  const refreshBalance = useCallback(async () => {
+    setIsBalanceUnavailable(false);
+
+    const res = await getInfo({ silent: true });
+
+    if (!res || res.status === 'error') setIsBalanceUnavailable(true);
+  }, []);
+
+  useEffect(() => {
+    if (isBalancePending) refreshBalance();
+    else setIsBalanceUnavailable(false);
+  }, [isBalancePending, refreshBalance]);
 
   if (!user) {
     return (
@@ -58,12 +79,16 @@ const StickyFooter = ({
     );
   }
 
+  const purchasePage = isWeb()
+    ? lang.beambox.popup.ai_credit.purchase_page_tab
+    : lang.beambox.popup.ai_credit.purchase_page_browser;
+
   return (
     <div className={className || styles['button-section']} ref={ref}>
       <Button
         block
         className={styles['generate-button']}
-        disabled={isDisabled}
+        disabled={isDisabled || isBalancePending}
         onClick={onGenerate}
         ref={generateButtonRef}
         size="large"
@@ -73,12 +98,39 @@ const StickyFooter = ({
       </Button>
       <div className={styles['credits-info']}>
         <span className={styles['credits-required']}>
-          {t.form.credit_required} {(AI_COST_PER_IMAGE * maxImages).toFixed(2)}
+          {t.form.credit_required} <span className={styles.number}>{(AI_COST_PER_IMAGE * maxImages).toFixed(2)}</span>
         </span>
-        <div className={styles['credits-balance']} onClick={() => browser.open(buyLink)}>
-          <FluxIcons.FluxCredit />
-          <span className={styles['ai-credit']}>{user?.info?.credit || 0}</span>
-        </div>
+        {isBalanceUnavailable ? (
+          <span className={styles['balance-unavailable']}>
+            <span role="status">{t.form.balance_unavailable}</span>
+            <Button onClick={refreshBalance} size="small">
+              {t.retry}
+            </Button>
+          </span>
+        ) : (
+          <>
+            <Tooltip title={purchasePage} trigger={['hover', 'focus']}>
+              <a
+                aria-busy={isBalancePending}
+                aria-describedby={descriptionId}
+                className={styles['credits-balance']}
+                href={buyLink}
+                onClick={(e) => {
+                  e.preventDefault();
+                  browser.open(buyLink);
+                }}
+              >
+                <FluxIcons.FluxCredit aria-hidden className={styles['credit-icon']} />
+                <span className={styles['balance-label']}>{lang.beambox.ai_upscale_panel.credit_balance}</span>
+                <span className={styles['ai-credit']}>{isBalancePending ? '–' : String(credit)}</span>
+                <ExportOutlined aria-hidden className={styles['external-icon']} />
+              </a>
+            </Tooltip>
+            <span hidden id={descriptionId}>
+              {purchasePage}
+            </span>
+          </>
+        )}
       </div>
     </div>
   );

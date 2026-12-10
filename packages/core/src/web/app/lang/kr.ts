@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: '알 수 없는 오류가 발생했습니다.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: '수량',
         credit_required: '필요한 크레딧',
         editor: '에디터',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: '크레딧 부족',
         insufficient_credit_msg: '이 기능에는 %s AI 크레딧이 필요하지만 %s AI 크레딧만 남아 있습니다.\n크레딧을 추가 구매한 후 다시 시도해 주세요.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: '이 기능을 사용하려면 다시 로그인하세요.',
       },
       auto_feeder_origin: '프레이밍 미리보기를 사용하여 레이저 헤드의 경로와 영역을 확인한 후, 결과를 기반으로 재료 배치 또는 조각 시작 위치를 조정하여 조각 과정에서 충돌이 발생하지 않도록 하세요.',

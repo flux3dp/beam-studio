@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Er is een onbekende fout opgetreden.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Aantal',
         credit_required: 'Benodigde credits',
         editor: 'Bewerken',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Onvoldoende tegoed',
         insufficient_credit_msg: 'Deze functie vereist %s AI-credits, maar je hebt nog maar %s AI-credits over.\nKoop alsjeblieft meer credits en probeer het opnieuw.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Log opnieuw in om deze functie te gebruiken.',
       },
       auto_feeder_origin: 'Gebruik de kaderweergave om het pad en gebied van de laserkop te controleren. Pas vervolgens de materiaalplaatsing of de startpositie van de gravure aan op basis van de resultaten om botsingen tijdens het graveerproces te voorkomen.',

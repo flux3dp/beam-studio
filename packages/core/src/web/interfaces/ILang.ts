@@ -106,6 +106,7 @@ export interface ILang {
         unknown: string;
       };
       form: {
+        balance_unavailable: string;
         count: string;
         credit_required: string;
         editor: string;
@@ -479,6 +480,8 @@ export interface ILang {
         buy_link: string;
         insufficient_credit: string;
         insufficient_credit_msg: string;
+        purchase_page_browser: string;
+        purchase_page_tab: string;
         relogin_to_use: string;
       };
       auto_feeder_origin: string;

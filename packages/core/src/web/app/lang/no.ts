@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Det oppstod en ukjent feil.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Antall',
         credit_required: 'Kreditter påkrevd',
         editor: 'Redaktør',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Utilstrekkelig kreditt',
         insufficient_credit_msg: 'Denne funksjonen krever %s AI-kreditter, men du har bare %s AI-kreditter igjen.\nVennligst kjøp flere kreditter og prøv igjen.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Logg inn på nytt for å bruke denne funksjonen',
       },
       auto_feeder_origin: 'Bruk rammeprevisningen for å kontrollere laserhodets bane og område, og juster deretter materialets plassering eller startposisjon for gravering basert på resultatene for å unngå kollisjoner under graveringsprosessen.',

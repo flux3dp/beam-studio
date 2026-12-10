@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Ralat yang tidak diketahui telah berlaku.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Bilangan',
         credit_required: 'Kredit diperlukan',
         editor: 'Penyunting',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-us/credit',
         insufficient_credit: 'Kredit Tidak Mencukupi',
         insufficient_credit_msg: 'Ciri ini memerlukan %s Kredit AI, tetapi anda hanya mempunyai %s Kredit AI yang tinggal.\nSila beli lebih banyak kredit dan cuba lagi.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Sila log masuk semula untuk guna fungsi ini.',
       },
       auto_feeder_origin: 'Gunakan pratonton pembingkaian untuk menyemak laluan dan kawasan kepala laser, kemudian laraskan kedudukan bahan atau kedudukan mula ukiran berdasarkan hasil bagi mengelakkan perlanggaran semasa proses ukiran.',

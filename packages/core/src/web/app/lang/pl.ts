@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Wystąpił nieznany błąd.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Ilość',
         credit_required: 'Wymagane kredyty',
         editor: 'Edytor',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Niewystarczający kredyt',
         insufficient_credit_msg: 'Ta funkcja wymaga %s kredytów AI, ale masz tylko %s kredytów AI.\nProszę zakupić więcej kredytów i spróbować ponownie.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Aby skorzystać z tej funkcji, zaloguj się ponownie.',
       },
       auto_feeder_origin: 'Użyj podglądu kadrowania, aby sprawdzić ścieżkę i obszar głowicy laserowej, a następnie dostosuj położenie materiału lub pozycję początkową grawerowania na podstawie wyników, aby uniknąć kolizji podczas procesu grawerowania.',

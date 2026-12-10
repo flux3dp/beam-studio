@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: '不明なエラーが発生しました。',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: '枚数',
         credit_required: '必要クレジット',
         editor: 'エディター',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'クレジット不足',
         insufficient_credit_msg: 'この機能には %s AI クレジットが必要ですが、残りは %s AI クレジットのみです。\nクレジットを購入してから再度お試しください。',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'この機能を使用するには再度ログインしてください。',
       },
       auto_feeder_origin: 'フレーミングプレビューを使用してレーザーヘッドの軌道と範囲を確認し、結果に基づいて材料の配置や彫刻の開始位置を調整して、彫刻プロセス中の衝突を回避してください。',

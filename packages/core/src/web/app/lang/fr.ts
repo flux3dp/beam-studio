@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: "Une erreur inconnue s'est produite.",
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Nombre',
         credit_required: 'Crédits requis',
         editor: 'Éditeur',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-us/credit',
         insufficient_credit: 'Crédits insuffisants',
         insufficient_credit_msg: 'Cette fonctionnalité nécessite %s crédits IA, mais il ne vous reste que %s crédits IA.\nVeuillez acheter plus de crédits et réessayer.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Veuillez vous reconnecter pour utiliser cette fonction.',
       },
       auto_feeder_origin: 'Utilisez l’aperçu du cadrage pour vérifier la trajectoire et la zone de la tête laser, puis ajustez le placement du matériau ou la position de départ de la gravure en fonction des résultats afin d’éviter les collisions lors du processus de gravure.',

@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Tapahtui tuntematon virhe.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Määrä',
         credit_required: 'Tarvittavat krediitit',
         editor: 'Editori',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Riittämätön saldo',
         insufficient_credit_msg: 'Tämä toiminto vaatii %s AI-krediittiä, mutta sinulla on vain %s AI-krediittiä jäljellä.\nOsta lisää krediittejä ja yritä uudelleen.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Kirjaudu sisään uudelleen käyttääksesi tätä toimintoa',
       },
       auto_feeder_origin: 'Käytä kehystysesikatselua tarkistaaksesi laserpään reitin ja alueen, ja säädä sitten materiaalin sijoittelua tai kaiverruksen aloituspaikkaa tulosten perusteella törmäysten välttämiseksi kaiverrusprosessin aikana.',

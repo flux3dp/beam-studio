@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Đã xảy ra lỗi không xác định.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Số lượng',
         credit_required: 'Tín dụng cần thiết',
         editor: 'Trình biên tập',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Tín dụng không đủ',
         insufficient_credit_msg: 'Tính năng này yêu cầu %s Tín dụng AI, nhưng bạn chỉ còn %s Tín dụng AI.\nVui lòng mua thêm tín dụng và thử lại.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Vui lòng đăng nhập lại để sử dụng chức năng này.',
       },
       auto_feeder_origin: 'Sử dụng chế độ xem trước khung để kiểm tra đường đi và khu vực của đầu laser, sau đó điều chỉnh vị trí vật liệu hoặc vị trí bắt đầu khắc theo kết quả để tránh va chạm trong quá trình khắc.',

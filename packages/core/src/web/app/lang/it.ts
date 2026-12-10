@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Si è verificato un errore sconosciuto.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Quantità',
         credit_required: 'Crediti richiesti',
         editor: 'Modifica',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Crediti insufficienti',
         insufficient_credit_msg: 'Questa funzione richiede %s crediti AI, ma hai solo %s crediti AI rimanenti.\nAcquista altri crediti e riprova.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: "Effettua nuovamente l'accesso per utilizzare questa funzione",
       },
       auto_feeder_origin: 'Utilizza l’anteprima della cornice per verificare il percorso e l’area della testa laser, quindi regola la posizione del materiale o la posizione di inizio incisione in base ai risultati per evitare collisioni durante il processo di incisione.',

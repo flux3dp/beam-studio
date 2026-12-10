@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Der opstod en ukendt fejl.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Antal',
         credit_required: 'Krævede kreditter',
         editor: 'Redaktør',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Utilstrækkelig kredit',
         insufficient_credit_msg: 'Denne funktion kræver %s AI-kreditter, men du har kun %s AI-kreditter tilbage.\nKøb venligst flere kreditter og prøv igen.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Log venligst ind igen for at bruge denne funktion',
       },
       auto_feeder_origin: 'Brug indramningsforhåndsvisningen til at kontrollere laserhovedets bane og område, og justér derefter materialets placering eller graveringens startposition baseret på resultaterne for at undgå kollisioner under graveringsprocessen.',

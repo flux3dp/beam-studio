@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: '发生未知错误',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: '数量',
         credit_required: '所需点数',
         editor: '编辑器',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: '点数不足',
         insufficient_credit_msg: '此功能需要 %s 个 AI 点数，但您目前仅剩 %s 个。\n请购买更多点数后再试一次。',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: '请重新登录以使用此功能。',
       },
       auto_feeder_origin: '请使用框架预览检查激光头的路径和区域，然后根据结果调整材料放置或雕刻起始位置，以避免雕刻过程中发生碰撞。',

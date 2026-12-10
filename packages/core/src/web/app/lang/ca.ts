@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: "S'ha produït un error desconegut.",
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Recompte',
         credit_required: 'Crèdit necessari',
         editor: 'Editor',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Crèdit insuficient',
         insufficient_credit_msg: 'Aquesta funció requereix %s Crèdits IA, però només et queden %s Crèdits IA. \nSi us plau, compra més crèdits i torna-ho a provar.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Si us plau, torna a iniciar sessió per utilitzar aquesta funció.',
       },
       auto_feeder_origin: "Si us plau, utilitza la vista prèvia d'emmarcat per comprovar el camí i l'àrea del capçal làser, després ajusta la col·locació del material o la posició d'inici de gravat segons els resultats per evitar col·lisions durant el procés de gravat.",

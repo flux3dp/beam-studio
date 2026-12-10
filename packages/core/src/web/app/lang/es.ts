@@ -104,6 +104,7 @@ const lang: ILang = {
         unknown: 'Se ha producido un error desconocido.',
       },
       form: {
+        balance_unavailable: "Couldn't load your AI credit balance.",
         count: 'Cantidad',
         credit_required: 'Créditos requeridos',
         editor: 'Editor',
@@ -477,6 +478,8 @@ const lang: ILang = {
         buy_link: 'https://member.flux3dp.com/en-US/credit',
         insufficient_credit: 'Se quedó sin créditos',
         insufficient_credit_msg: 'No puede usar el %s. Vaya al centro de miembros y compre créditos de IA.',
+        purchase_page_browser: 'Credit purchase page (opens in browser)',
+        purchase_page_tab: 'Credit purchase page (opens in a new tab)',
         relogin_to_use: 'Por favor, vuelva a iniciar sesión para usar esta función.',
       },
       auto_feeder_origin: 'Utilice la vista previa de encuadre para comprobar la trayectoria y el área del cabezal láser y, a continuación ajuste la colocación del material o la posición de inicio del grabado en función de los resultados, para evitar colisiones durante el proceso de grabado.',
