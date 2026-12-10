@@ -30,6 +30,7 @@ import Banner from './Banner';
 import CanvasControl from './CanvasControl';
 import DpiInfo from './DpiInfo';
 import ElementTitle from './ElementTitle';
+import EmptyCanvasHint from './EmptyCanvasHint';
 import FileDropOverlay from './FileDropOverlay';
 import PreviewFloatingBar from './PreviewFloatingBar';
 import Ruler from './Ruler';
@@ -67,6 +68,7 @@ const SvgEditor = (): ReactNode => {
         <Banner />
         <div className={styles['workarea-container']} id="workarea-container">
           <ElementTitle />
+          <EmptyCanvasHint />
           {!innerEngraving && <Ruler />}
           {/* svgcontent still holds the layers and the projection rects, so the SVG canvas stays
               mounted underneath the 3D canvas rather than being unmounted */}

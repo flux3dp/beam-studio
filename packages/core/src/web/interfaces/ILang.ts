@@ -330,6 +330,9 @@ export interface ILang {
       Xmas: string;
       zodiac: string;
     };
+    empty_canvas: {
+      hint: string;
+    };
     image_trace_panel: {
       back: string;
       brightness: string;

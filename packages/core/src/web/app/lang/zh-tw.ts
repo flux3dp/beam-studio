@@ -328,6 +328,9 @@ const lang: ILang = {
       Xmas: '聖誕節',
       zodiac: '星座',
     },
+    empty_canvas: {
+      hint: '將檔案拖到這裡、用「%(image)s」（I）匯入檔案，或從「%(elements)s」（E）加入圖形。',
+    },
     image_trace_panel: {
       back: '上一步',
       brightness: '曝光',

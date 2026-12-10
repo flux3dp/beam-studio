@@ -328,6 +328,9 @@ const lang: ILang = {
       Xmas: 'Nadal',
       zodiac: 'Zodíac',
     },
+    empty_canvas: {
+      hint: 'Drop a file here, import with %(image)s (I), or add a shape from %(elements)s (E).',
+    },
     image_trace_panel: {
       back: 'Enrere',
       brightness: 'Brillantor',

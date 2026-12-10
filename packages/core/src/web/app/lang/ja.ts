@@ -328,6 +328,9 @@ const lang: ILang = {
       Xmas: 'クリスマス',
       zodiac: '星座',
     },
+    empty_canvas: {
+      hint: 'Drop a file here, import with %(image)s (I), or add a shape from %(elements)s (E).',
+    },
     image_trace_panel: {
       back: '戻る',
       brightness: '輝度',

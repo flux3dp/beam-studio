@@ -1,4 +1,5 @@
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
+import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import autoSaveHelper from '@core/helpers/auto-save-helper';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -28,6 +29,10 @@ class CurrentFileManager {
 
   setHasUnsavedChanges = (val: boolean, shouldClearTimeEst = true) => {
     this.hasUnsavedChanges = val;
+
+    // a changed document is no longer an untouched blank one (clearing the flag never restores it)
+    if (val) retireFreshDocument();
+
     TopBarController.setHasUnsavedChange(val);
 
     if (shouldClearTimeEst) {
@@ -55,6 +60,8 @@ class CurrentFileManager {
     const name = extractFromPath ? this.extractFileName(fileName) : fileName;
 
     this.name = name;
+    // a named document (opened, saved, renamed) is no longer a fresh blank one
+    retireFreshDocument();
 
     if (clearPath && !this.isCloudFile) this.path = null;
 
@@ -68,6 +75,7 @@ class CurrentFileManager {
     this.path = filepath;
     this.isCloudFile = false;
     this.hasConfirmedLocalName = false;
+    retireFreshDocument();
     this.updateTitle();
   };
 
@@ -76,6 +84,7 @@ class CurrentFileManager {
     this.path = file.uuid;
     this.isCloudFile = true;
     this.hasConfirmedLocalName = false;
+    retireFreshDocument();
     this.updateTitle();
   };
 
