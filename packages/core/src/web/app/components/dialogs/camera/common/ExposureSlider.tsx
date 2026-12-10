@@ -71,7 +71,10 @@ const ExposureSlider = ({
               onChange={(value: number) => setExposureSetting({ ...exposureSetting, value })}
               onChangeComplete={async (value: number) => {
                 try {
-                  progressCaller.openNonstopProgress({ id: 'exposure-slider' });
+                  progressCaller.openNonstopProgress({
+                    id: 'exposure-slider',
+                    message: lang.editor.adjusting_exposure,
+                  });
                   setExposureSetting({ ...exposureSetting, value });
                   await setExposure(value);
 

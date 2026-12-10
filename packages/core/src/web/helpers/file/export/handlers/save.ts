@@ -51,7 +51,7 @@ const downloadSceneCopy = async (stem: string): Promise<Blob | null> => {
 
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
-  await Progress.openNonstopProgress({ id: WEB_SAVE_ID });
+  await Progress.openNonstopProgress({ id: WEB_SAVE_ID, message: lang.global.saving });
 
   try {
     blob = await getBeamBlob();

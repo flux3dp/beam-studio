@@ -104,6 +104,7 @@ describe('RedLightCurveMeasurer.showTakeReferenceDialog', () => {
 
     expect(res).toBe(12.5);
     expect(mockPopUpError).not.toHaveBeenCalled();
+    expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'take-reference', message: t.starting_measurement });
     expect(mockPopById).toHaveBeenCalledWith('take-reference');
   });
 

@@ -115,7 +115,7 @@ interface OperationResult<T = null> extends CheckResponseResult {
 export const openFile = async (file: IFile): Promise<OperationResult<Blob>> => {
   const id = 'open-cloud-file';
 
-  await progressCaller.openNonstopProgress({ id });
+  await progressCaller.openNonstopProgress({ id, message: i18n.lang.my_cloud.loading_file });
   try {
     const resp = await axiosFluxId.get(`/api/beam-studio/cloud/file/${file.uuid}`, {
       responseType: 'blob',
@@ -149,7 +149,7 @@ export const openFileInAnotherTab = async (file: IFile): Promise<OperationResult
 export const duplicateFile = async (uuid: string): Promise<OperationResult<{ new_file: string }>> => {
   const id = 'duplicate-cloud-file';
 
-  await progressCaller.openNonstopProgress({ id });
+  await progressCaller.openNonstopProgress({ id, message: i18n.lang.general.processing });
   try {
     const resp = await axiosFluxId.put(
       `/api/beam-studio/cloud/file/operation/${uuid}`,
@@ -172,7 +172,7 @@ export const duplicateFile = async (uuid: string): Promise<OperationResult<{ new
 export const downloadFile = async (file: IFile): Promise<void> => {
   const id = 'download-cloud-file';
 
-  await progressCaller.openNonstopProgress({ id });
+  await progressCaller.openNonstopProgress({ id, message: i18n.lang.my_cloud.loading_file });
 
   const langFile = i18n.lang.topmenu.file;
 
@@ -218,7 +218,7 @@ export const renameFile = async (uuid: string, newName: string): Promise<Operati
   const id = 'rename-cloud-file';
 
   if (newName) {
-    await progressCaller.openNonstopProgress({ id });
+    await progressCaller.openNonstopProgress({ id, message: i18n.lang.general.processing });
     try {
       const resp = await axiosFluxId.put(
         `/api/beam-studio/cloud/file/operation/${uuid}`,
@@ -250,7 +250,7 @@ export const renameFile = async (uuid: string, newName: string): Promise<Operati
 export const deleteFile = async (uuid: string): Promise<OperationResult> => {
   const id = 'delete-cloud-file';
 
-  await progressCaller.openNonstopProgress({ id });
+  await progressCaller.openNonstopProgress({ id, message: i18n.lang.general.processing });
   try {
     const resp = await axiosFluxId.delete(`/api/beam-studio/cloud/file/${uuid}`, {
       headers: getDefaultHeader(),

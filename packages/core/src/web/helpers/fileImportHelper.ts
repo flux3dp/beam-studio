@@ -69,7 +69,7 @@ export const setFileInAnotherTab = async (importingFile: FileData): Promise<void
   } else {
     if (!checkTabCount()) return;
 
-    progressCaller.openNonstopProgress({ id });
+    progressCaller.openNonstopProgress({ id, message: i18n.lang.message.opening_in_new_tab });
 
     let data = importingFile;
 

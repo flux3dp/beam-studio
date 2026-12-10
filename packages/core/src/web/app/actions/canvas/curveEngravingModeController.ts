@@ -122,7 +122,8 @@ class CurveEngravingModeController {
       this.measurer = new RawModeCurveMeasurer(device);
     }
 
-    progressCaller.openNonstopProgress({ id: 'init-measurer' });
+    // selecting the machine and checking its status come first; setup() replaces the text from there
+    progressCaller.openNonstopProgress({ id: 'init-measurer', message: i18n.lang.message.connecting });
     try {
       const setupRes = await this.measurer.setup((text) => progressCaller.update('init-measurer', { message: text }));
 

@@ -47,7 +47,7 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
 
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
-  await Progress.openNonstopProgress({ id });
+  await Progress.openNonstopProgress({ id, message: lang.global.saving });
 
   try {
     const blob = pipe(

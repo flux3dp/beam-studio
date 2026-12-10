@@ -161,7 +161,10 @@ describe('test fileImportHelper', () => {
 
     test('in desktop', () => {
       setFileInAnotherTab(mockFiles.cloud);
-      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'import-file-in-another-tab' });
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({
+        id: 'import-file-in-another-tab',
+        message: 'Opening in a new tab…',
+      });
       expect(mockGetPathForFile).not.toHaveBeenCalled();
       expect(mockGetAllTabs).toHaveBeenCalledTimes(2);
       expect(mockOnBlurred).toHaveBeenCalled();
@@ -178,7 +181,10 @@ describe('test fileImportHelper', () => {
     test('in desktop and type is normal', () => {
       mockGetPathForFile.mockReturnValue('/path/to/file');
       setFileInAnotherTab(mockFiles.normal);
-      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({ id: 'import-file-in-another-tab' });
+      expect(mockOpenNonstopProgress).toHaveBeenCalledWith({
+        id: 'import-file-in-another-tab',
+        message: 'Opening in a new tab…',
+      });
       expect(mockGetPathForFile).toHaveBeenCalled();
       expect(mockGetAllTabs).toHaveBeenCalledTimes(2);
       expect(mockOnBlurred).toHaveBeenCalled();
