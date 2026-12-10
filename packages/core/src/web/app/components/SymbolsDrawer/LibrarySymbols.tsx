@@ -47,14 +47,10 @@ const LibrarySymbols = (): React.JSX.Element => {
     return symbolLibrary.subscribe(() => void load());
   }, [load]);
 
-  // inserting and editing go on outside the drawer, so it closes; a cancelled insert keeps it open
+  // inserting goes on on the canvas, so the drawer closes (a cancelled insert keeps it open); editing
+  // goes on in another tab or page, and the drawer stays to show the result on the way back
   const insert = async (id: string) => {
     if (await insertLibrarySymbol(id)) setDrawerMode('none');
-  };
-
-  const edit = (id: string) => {
-    setDrawerMode('none');
-    void openLibrarySymbolEditor(id);
   };
 
   const rename = async ({ id, name }: SymbolGridItem) => {
@@ -68,7 +64,7 @@ const LibrarySymbols = (): React.JSX.Element => {
 
   const getMenu = (item: SymbolGridItem) => [
     { key: 'insert', label: t.insert, onClick: () => insert(item.id) },
-    { key: 'edit', label: t.edit, onClick: () => edit(item.id) },
+    { key: 'edit', label: t.edit, onClick: () => openLibrarySymbolEditor(item.id) },
     { key: 'rename', label: t.rename, onClick: () => rename(item) },
     { key: 'export', label: t.export, onClick: () => exportSelected(selected.has(item.id) ? undefined : item.id) },
     { danger: true, key: 'delete', label: t.delete, onClick: () => deleteLibrarySymbol(item.id, item.name) },
