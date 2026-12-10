@@ -8,7 +8,7 @@ import type { IIcon } from '@core/interfaces/INounProject';
 import styles from './Element.module.scss';
 
 const NPElement = ({ icon }: { icon: IIcon }) => {
-  const { addToHistory, onClose, onElementSelect } = use(ElementPanelContext);
+  const { addToHistory, selectElement } = use(ElementPanelContext);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(icon.hidden);
 
@@ -22,8 +22,7 @@ const NPElement = ({ icon }: { icon: IIcon }) => {
         if (!isLoading) {
           addToHistory({ npIcon: icon, type: 'np' });
 
-          await onElementSelect(`np/${icon.id}`);
-          onClose();
+          await selectElement(`np/${icon.id}`);
         }
       }}
     >

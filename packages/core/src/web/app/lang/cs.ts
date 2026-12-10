@@ -284,6 +284,7 @@ const lang: ILang = {
       workarea: 'Pracovní oblast',
     },
     elements_panel: {
+      added_to_canvas: 'Element added to canvas.',
       animals: 'Zvíře',
       arrow: 'Šíp',
       avatar: 'Avatar',

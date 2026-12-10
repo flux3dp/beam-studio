@@ -10,6 +10,7 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { importPathAsStl, importSvgElementAsStl } from '@core/app/svgedit/operations/import/importStl/importPath';
 import { fixEnd } from '@core/app/svgedit/operations/pathActions';
+import type { PlaceNewContentOptions } from '@core/app/svgedit/operations/placeNewContent';
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -34,11 +35,11 @@ const progressId = 'import-noun-project-svg';
 /**
  * Moves a new element into view and records the insert and the move as one undo step.
  */
-const addPlacedToHistory = (elem: SVGGraphicsElement): void => {
+const addPlacedToHistory = (elem: SVGGraphicsElement, placement?: PlaceNewContentOptions): void => {
   const batchCmd = new history.BatchCommand('Insert Element');
 
   batchCmd.addSubCommand(new history.InsertElementCommand(elem));
-  placeNewContent([elem], batchCmd);
+  placeNewContent([elem], batchCmd, placement);
   undoManager.addCommandToHistory(batchCmd);
 };
 
@@ -46,7 +47,11 @@ const addPlacedToHistory = (elem: SVGGraphicsElement): void => {
  * Parse SVG string with paper.js, unite all paths into one, create element via addSvgElementFromJson.
  * Scale to fit 500x500 scene units (matching builtInElements convention).
  */
-const importSvgPaths = async (svgString: string, isFromNounProject = false): Promise<null | SVGElement> => {
+const importSvgPaths = async (
+  svgString: string,
+  isFromNounProject = false,
+  placement?: PlaceNewContentOptions,
+): Promise<null | SVGElement> => {
   const canvas = document.createElement('canvas');
   const project = new paper.Project(canvas);
 
@@ -100,7 +105,7 @@ const importSvgPaths = async (svgString: string, isFromNounProject = false): Pro
     pathEl.setAttribute('d', svgCanvas.pathActions.convertPath(pathEl, false));
     fixEnd(pathEl);
     updateElementColor(pathEl);
-    addPlacedToHistory(pathEl);
+    addPlacedToHistory(pathEl, placement);
     selectionManager.selectOnly([pathEl]);
 
     return pathEl;
@@ -112,14 +117,17 @@ const importSvgPaths = async (svgString: string, isFromNounProject = false): Pro
 /**
  * Import a builtInElements jsonMap shape directly via addSvgElementFromJson.
  */
-const importJsonElement = (jsonMap: { attr: Record<string, any>; element: string }): SVGElement => {
+const importJsonElement = (
+  jsonMap: { attr: Record<string, any>; element: string },
+  placement?: PlaceNewContentOptions,
+): SVGElement => {
   const newElement = svgCanvas.addSvgElementFromJson({
     ...jsonMap,
     attr: { ...jsonMap.attr, id: svgCanvas.getNextId() },
   });
 
   updateElementColor(newElement);
-  addPlacedToHistory(newElement as SVGGraphicsElement);
+  addPlacedToHistory(newElement as SVGGraphicsElement, placement);
   selectionManager.selectOnly([newElement]);
 
   return newElement;
@@ -129,21 +137,21 @@ const importJsonElement = (jsonMap: { attr: Record<string, any>; element: string
  * Load builtin SVG icon by key (e.g. "basic/icon-arrow1"), parse and import.
  * Uses dynamic import → renderToStaticMarkup → paper.js parse.
  */
-const importBuiltinIcon = async (key: string): Promise<null | SVGElement> => {
+const importBuiltinIcon = async (key: string, placement?: PlaceNewContentOptions): Promise<null | SVGElement> => {
   const IconComponent: ComponentType = await importIcon(key);
   const iconString = ReactDomServer.renderToStaticMarkup(<IconComponent />).replace(
     /fill= ?"#(fff(fff)?|FFF(FFF))"/g,
     'fill="none"',
   );
 
-  return importSvgPaths(iconString);
+  return importSvgPaths(iconString, false, placement);
 };
 
 /**
  * Fetch NP icon by ID, decode base64, parse and import.
  * Shows progress indicator during fetch.
  */
-const importNPIcon = async (id: string): Promise<null | SVGElement> => {
+const importNPIcon = async (id: string, placement?: PlaceNewContentOptions): Promise<null | SVGElement> => {
   progressCaller.openNonstopProgress({ id: progressId });
 
   try {
@@ -154,7 +162,7 @@ const importNPIcon = async (id: string): Promise<null | SVGElement> => {
     const res = await fetch(base64);
     const svgString = await res.text();
 
-    return await importSvgPaths(svgString, true);
+    return await importSvgPaths(svgString, true, placement);
   } finally {
     progressCaller.popById(progressId);
   }
@@ -166,11 +174,14 @@ const importNPIcon = async (id: string): Promise<null | SVGElement> => {
  * - key with builtInElements[fileName] → importJsonElement
  * - otherwise → importBuiltinIcon
  */
-export const importElementToCanvas = async (key: string): Promise<null | SVGElement> => {
+export const importElementToCanvas = async (
+  key: string,
+  placement?: PlaceNewContentOptions,
+): Promise<null | SVGElement> => {
   if (key.startsWith('np/')) {
     const id = key.substring(3);
 
-    return importNPIcon(id);
+    return importNPIcon(id, placement);
   }
 
   // Extract fileName from key (last segment after '/')
@@ -187,10 +198,10 @@ export const importElementToCanvas = async (key: string): Promise<null | SVGElem
       return null;
     }
 
-    return importJsonElement(builtInElements[fileName]);
+    return importJsonElement(builtInElements[fileName], placement);
   }
 
-  return importBuiltinIcon(key);
+  return importBuiltinIcon(key, placement);
 };
 
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));

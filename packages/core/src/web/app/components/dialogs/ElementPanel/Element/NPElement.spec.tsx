@@ -3,14 +3,12 @@ import React, { act } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockAddToHistory = jest.fn();
-const mockOnClose = jest.fn();
-const mockOnElementSelect = jest.fn();
+const mockSelectElement = jest.fn();
 
 jest.mock('@core/app/contexts/ElementPanelContext', () => ({
   ElementPanelContext: React.createContext({
     addToHistory: mockAddToHistory,
-    onClose: mockOnClose,
-    onElementSelect: mockOnElementSelect,
+    selectElement: mockSelectElement,
   }),
 }));
 
@@ -46,8 +44,7 @@ describe('test NPElement', () => {
         npIcon: { id: '1234', thumbnail_url: 'img_thumbnail_url' },
         type: 'np',
       });
-      expect(mockOnElementSelect).toHaveBeenCalledWith('np/1234');
-      expect(mockOnClose).toHaveBeenCalled();
+      expect(mockSelectElement).toHaveBeenCalledWith('np/1234');
     });
   });
 

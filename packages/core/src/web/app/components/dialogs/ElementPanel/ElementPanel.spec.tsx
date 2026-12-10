@@ -22,7 +22,9 @@ jest.mock('@core/app/contexts/ElementPanelContext', () => ({
 
 jest.mock('./ElementPanelContent', () => () => null);
 
-jest.mock('@core/app/widgets/dockable/utils', () => ({ getDrawerContainer: jest.fn() }));
+jest.mock('@core/app/widgets/dockable/utils', () => ({
+  getDrawerContainer: () => document.getElementById('drawer-container'),
+}));
 
 const mockSetDrawerMode = jest.fn();
 
@@ -32,8 +34,16 @@ jest.mock('@core/app/stores/canvas/canvasStore', () => ({
 }));
 
 let mockIsMobile = false;
+let mockIsTablet = false;
 
-jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => mockIsMobile }));
+jest.mock('@core/app/stores/screenStore', () => ({
+  isMobile: () => mockIsMobile,
+  isTabletOrMobile: () => mockIsMobile || mockIsTablet,
+}));
+
+let mockInnerEngraving = false;
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => mockInnerEngraving }));
 
 import ElementPanel from './ElementPanel';
 
@@ -43,6 +53,9 @@ describe('ElementPanel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsMobile = false;
+    mockIsTablet = false;
+    mockInnerEngraving = false;
+    document.body.innerHTML = '';
     mockImportElementToCanvas.mockResolvedValue(elem);
     render(<ElementPanel />);
   });
@@ -52,7 +65,7 @@ describe('ElementPanel', () => {
 
     await mockProviderProps.onElementSelect('basic/icon-circle');
 
-    expect(mockImportElementToCanvas).toHaveBeenCalledWith('basic/icon-circle');
+    expect(mockImportElementToCanvas).toHaveBeenCalledWith('basic/icon-circle', { coveredBy: null });
     expect(mockFrameInsertedElement).toHaveBeenCalledTimes(1);
     expect(mockFrameInsertedElement).toHaveBeenCalledWith(elem);
   });
@@ -70,5 +83,52 @@ describe('ElementPanel', () => {
     await mockProviderProps.onElementSelect('np/1');
 
     expect(mockFrameInsertedElement).not.toHaveBeenCalled();
+  });
+
+  describe('after an insert', () => {
+    const drawerAt = (right: number) => {
+      document.body.innerHTML =
+        '<div id="workarea"></div><div id="drawer-container"><div class="ant-drawer-content-wrapper"></div></div>';
+      document.getElementById('workarea')!.getBoundingClientRect = () =>
+        ({ left: 0, right: 1200, width: 1200 }) as DOMRect;
+      document.querySelector('.ant-drawer-content-wrapper')!.getBoundingClientRect = () =>
+        ({ left: 0, right }) as DOMRect;
+
+      return document.querySelector('.ant-drawer-content-wrapper')!;
+    };
+
+    test('on a wide window the library stays open and the element goes beside it', async () => {
+      const drawer = drawerAt(400);
+
+      expect(mockProviderProps.closeOnSelect()).toBe(false);
+
+      await mockProviderProps.onElementSelect('basic/icon-circle');
+
+      expect(mockImportElementToCanvas).toHaveBeenCalledWith('basic/icon-circle', { coveredBy: drawer });
+    });
+
+    test.each([
+      ['a tablet', () => (mockIsTablet = true)],
+      ['a phone', () => (mockIsMobile = true)],
+      ['the 3D view', () => (mockInnerEngraving = true)],
+      ['a drawer covering the canvas', () => drawerAt(1200)],
+    ])('on %s the library closes and nothing is left out of the placement', async (_, setUp) => {
+      setUp();
+
+      expect(mockProviderProps.closeOnSelect()).toBe(true);
+
+      await mockProviderProps.onElementSelect('basic/icon-circle');
+
+      expect(mockImportElementToCanvas).toHaveBeenCalledWith('basic/icon-circle', { coveredBy: null });
+    });
+
+    test('closing returns focus to the toolbar button on desktop', () => {
+      document.body.innerHTML = '<button id="left-Element" type="button"></button>';
+
+      mockProviderProps.onClose();
+
+      expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
+      expect(document.getElementById('left-Element')).toHaveFocus();
+    });
   });
 });

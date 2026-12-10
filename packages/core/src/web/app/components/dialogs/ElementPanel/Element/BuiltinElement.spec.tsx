@@ -3,14 +3,12 @@ import React, { act, useCallback, useState } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockAddToHistory = jest.fn();
-const mockOnClose = jest.fn();
-const mockOnElementSelect = jest.fn();
+const mockSelectElement = jest.fn();
 
 jest.mock('@core/app/contexts/ElementPanelContext', () => ({
   ElementPanelContext: React.createContext({
     addToHistory: mockAddToHistory,
-    onClose: mockOnClose,
-    onElementSelect: mockOnElementSelect,
+    selectElement: mockSelectElement,
   }),
 }));
 
@@ -50,7 +48,7 @@ describe('test BuiltinElement', () => {
     await waitFor(() => expect(mockForceUpdate).toHaveBeenCalled());
     expect(container).not.toBeEmptyDOMElement();
     expect(container).toMatchSnapshot();
-    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(mockSelectElement).not.toHaveBeenCalled();
   });
 
   it('should render correctly when mainType missing', async () => {
@@ -60,7 +58,7 @@ describe('test BuiltinElement', () => {
     await waitFor(() => expect(mockForceUpdate).toHaveBeenCalled());
     expect(container).not.toBeEmptyDOMElement();
     expect(container).toMatchSnapshot();
-    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(mockSelectElement).not.toHaveBeenCalled();
   });
 
   it('should render null when icon not found', async () => {
@@ -76,10 +74,10 @@ describe('test BuiltinElement', () => {
       );
     });
     expect(container).toBeEmptyDOMElement();
-    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(mockSelectElement).not.toHaveBeenCalled();
   });
 
-  it('should call onElementSelect and onClose on click', async () => {
+  it('should select the element on click', async () => {
     const { container } = render(<BuiltinElement mainType="basic" path="mock-icon" />);
 
     await waitFor(() => expect(mockForceUpdate).toHaveBeenCalled());
@@ -91,8 +89,7 @@ describe('test BuiltinElement', () => {
       path: { fileName: 'mock-icon', folder: 'basic' },
       type: 'builtin',
     });
-    expect(mockOnElementSelect).toHaveBeenCalledTimes(1);
-    expect(mockOnElementSelect).toHaveBeenCalledWith('basic/mock-icon');
-    expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(mockSelectElement).toHaveBeenCalledTimes(1);
+    expect(mockSelectElement).toHaveBeenCalledWith('basic/mock-icon');
   });
 });

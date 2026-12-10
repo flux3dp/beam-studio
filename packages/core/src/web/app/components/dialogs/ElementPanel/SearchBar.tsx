@@ -47,6 +47,8 @@ const SearchBar = (): ReactNode => {
         placeholder={lang.search_placeholder}
         ref={inputRef}
         size="small"
+        // collapsed outside search: reached through the search button instead
+        tabIndex={contentType === ContentType.Search ? undefined : -1}
         type="search"
         value={searchKey}
       />

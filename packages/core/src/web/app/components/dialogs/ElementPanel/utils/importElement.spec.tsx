@@ -179,12 +179,20 @@ describe('importElementToCanvas', () => {
 
       expect(mockInsertElementCommand).toHaveBeenCalledWith(mockPathEl);
       expect(mockPlaceNewContent).toHaveBeenCalledTimes(1);
-      expect(mockPlaceNewContent).toHaveBeenCalledWith([mockPathEl], batch);
+      expect(mockPlaceNewContent).toHaveBeenCalledWith([mockPathEl], batch, undefined);
       expect(mockAddSubCommand).toHaveBeenCalledTimes(1);
       expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
         mockAddCommandToHistory.mock.invocationCallOrder[0],
       );
       expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(mockSelectOnly.mock.invocationCallOrder[0]);
+    });
+
+    it('places the new shape beside a panel that stays open', async () => {
+      const drawer = document.createElement('div');
+
+      await importElementToCanvas('basic/icon-circle', { coveredBy: drawer });
+
+      expect(mockPlaceNewContent).toHaveBeenCalledWith([mockPathEl], expect.anything(), { coveredBy: drawer });
     });
 
     it('keeps the editable source when importing a predefined element in 3D', async () => {
@@ -237,7 +245,11 @@ describe('importElementToCanvas', () => {
       expect(mockUpdateElementColor).toHaveBeenCalledTimes(1);
       expect(mockSelectOnly).toHaveBeenCalledTimes(1);
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
-      expect(mockPlaceNewContent).toHaveBeenCalledWith([mockPathEl], mockAddCommandToHistory.mock.calls[0][0]);
+      expect(mockPlaceNewContent).toHaveBeenCalledWith(
+        [mockPathEl],
+        mockAddCommandToHistory.mock.calls[0][0],
+        undefined,
+      );
       expect(mockProjectRemove).toHaveBeenCalled();
     });
 

@@ -334,3 +334,88 @@ describe('ElementPanelContext search by category name', () => {
     expect(getByTestId('np-count')).toHaveTextContent('0');
   });
 });
+
+describe('ElementPanelContext selectElement', () => {
+  const SelectProbe = () => {
+    const { addedCount, selectElement } = use(ElementPanelContext);
+
+    return (
+      <>
+        <button onClick={() => selectElement('basic/icon-circle')} type="button">
+          select
+        </button>
+        <div data-testid="added">{addedCount}</div>
+      </>
+    );
+  };
+
+  const renderSelect = (props: { closeOnSelect?: (() => boolean) | boolean; onElementSelect: jest.Mock }) => {
+    const onClose = jest.fn();
+    const result = render(
+      <ElementPanelProvider onClose={onClose} open {...props}>
+        <SelectProbe />
+      </ElementPanelProvider>,
+    );
+
+    return { ...result, onClose };
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+  });
+
+  test('closes after a successful select by default, as the generator pickers expect', async () => {
+    const onElementSelect = jest.fn();
+    const { getByText, onClose } = renderSelect({ onElementSelect });
+
+    await act(async () => fireEvent.click(getByText('select')));
+
+    expect(onElementSelect).toHaveBeenCalledWith('basic/icon-circle');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('stays open when the host says so, and counts the insert for the announcement', async () => {
+    const closeOnSelect = jest.fn(() => false);
+    const { getByTestId, getByText, onClose } = renderSelect({
+      closeOnSelect,
+      onElementSelect: jest.fn().mockResolvedValue(undefined),
+    });
+
+    await act(async () => fireEvent.click(getByText('select')));
+
+    expect(closeOnSelect).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(getByTestId('added')).toHaveTextContent('1');
+  });
+
+  test('stays open when the select fails', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { getByText, onClose } = renderSelect({
+      onElementSelect: jest.fn().mockRejectedValue(new Error('network')),
+    });
+
+    await act(async () => fireEvent.click(getByText('select')));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('ignores another activation while an insert is running', async () => {
+    let finish: () => void = () => {};
+    const onElementSelect = jest.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { getByText, onClose } = renderSelect({ onElementSelect });
+
+    fireEvent.click(getByText('select'));
+    fireEvent.click(getByText('select'));
+    await act(async () => finish());
+
+    expect(onElementSelect).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

@@ -13,7 +13,7 @@ const icons: { [key: string]: ComponentType } = {};
 
 const BuiltinElement = ({ mainType, path }: { mainType?: string; path: string }): React.JSX.Element => {
   const forceUpdate = useForceUpdate();
-  const { addToHistory, onClose, onElementSelect } = use(ElementPanelContext);
+  const { addToHistory, selectElement } = use(ElementPanelContext);
   const [key, folder, fileName] = useMemo(() => {
     if (mainType) {
       return [`${mainType}/${path}`, mainType, path];
@@ -53,8 +53,7 @@ const BuiltinElement = ({ mainType, path }: { mainType?: string; path: string })
         id={key}
         onClick={async () => {
           addToHistory({ path: { fileName, folder }, type: 'builtin' });
-          await onElementSelect(key);
-          onClose();
+          await selectElement(key);
         }}
       />
     )

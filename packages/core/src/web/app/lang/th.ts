@@ -284,6 +284,7 @@ const lang: ILang = {
       workarea: 'พื้นที่ทํางาน',
     },
     elements_panel: {
+      added_to_canvas: 'Element added to canvas.',
       animals: 'สัตว์',
       arrow: 'ลูกศร',
       avatar: 'อวตาร',

@@ -286,6 +286,7 @@ export interface ILang {
       workarea: string;
     };
     elements_panel: {
+      added_to_canvas: string;
       animals: string;
       arrow: string;
       avatar: string;

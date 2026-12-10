@@ -87,6 +87,8 @@ interface ICache {
 interface ElementPanelContextType {
   activeMainType: MainType;
   activeSubType: SubType | undefined;
+  /** Increments with every insert that keeps the panel open, for the polite announcement */
+  addedCount: number;
   addToHistory: (history: History) => void;
   allTypes: MainType[];
   cacheRef: React.MutableRefObject<ICache>;
@@ -96,9 +98,14 @@ interface ElementPanelContextType {
   hasLogin: boolean;
   historyIcons: History[];
   onClose: () => void;
-  onElementSelect: (shapeKey: string) => Promise<void> | void;
+  onElementSelect: (shapeKey: string) => ElementSelectResult;
   open: boolean;
   searchKey: string | undefined;
+  /**
+   * Activates a tile: runs onElementSelect, then closes the panel if the host asks for it. Ignored
+   * while an earlier activation is still running. Resolves to whether the select succeeded.
+   */
+  selectElement: (shapeKey: string) => Promise<boolean>;
   setActiveMainType: React.Dispatch<React.SetStateAction<MainType>>;
   setActiveSubType: React.Dispatch<React.SetStateAction<SubType | undefined>>;
   setSearchKey: React.Dispatch<React.SetStateAction<string | undefined>>;
@@ -108,6 +115,7 @@ interface ElementPanelContextType {
 export const ElementPanelContext = createContext<ElementPanelContextType>({
   activeMainType: MainTypes[0],
   activeSubType: undefined,
+  addedCount: 0,
   addToHistory: () => {},
   allTypes: MainTypes,
   cacheRef: { current: { [ContentType.MainType]: {}, [ContentType.Search]: {}, [ContentType.SubType]: {} } },
@@ -120,16 +128,25 @@ export const ElementPanelContext = createContext<ElementPanelContextType>({
   onElementSelect: () => {},
   open: false,
   searchKey: undefined,
+  selectElement: async () => false,
   setActiveMainType: () => {},
   setActiveSubType: () => {},
   setSearchKey: () => {},
   updateSearchContents: () => {},
 });
 
+/** A select fails when it throws or resolves to false */
+type ElementSelectResult = boolean | Promise<boolean | void> | void;
+
 interface ElementPanelProviderProps {
   children: React.ReactNode;
+  /**
+   * Whether a successful select closes the panel (default true). A function is asked after each
+   * select, so the host can decide by the current window size.
+   */
+  closeOnSelect?: (() => boolean) | boolean;
   onClose: () => void;
-  onElementSelect: (shapeKey: string) => Promise<void> | void;
+  onElementSelect: (shapeKey: string) => ElementSelectResult;
   open: boolean;
 }
 
@@ -140,6 +157,7 @@ export const englishKeywordRegex = /^[A-Za-z0-9, ]*$/;
 
 export const ElementPanelProvider = ({
   children,
+  closeOnSelect = true,
   onClose,
   onElementSelect,
   open,
@@ -154,6 +172,29 @@ export const ElementPanelProvider = ({
   const searchRef = useRef({ term: '', timer: null as NodeJS.Timeout | null });
   const contentRef = useRef(0);
   const allTypes = useMemo(() => (hasLogin ? [...MainTypes, ...NPTypes] : MainTypes), [hasLogin]);
+  const selectingRef = useRef(false);
+  const [addedCount, setAddedCount] = useState(0);
+
+  const selectElement = async (shapeKey: string): Promise<boolean> => {
+    if (selectingRef.current) return false;
+
+    selectingRef.current = true;
+
+    try {
+      if ((await onElementSelect(shapeKey)) === false) return false;
+    } catch (error) {
+      console.error('Failed to select element', shapeKey, error);
+
+      return false;
+    } finally {
+      selectingRef.current = false;
+    }
+
+    if (typeof closeOnSelect === 'function' ? closeOnSelect() : closeOnSelect) onClose();
+    else setAddedCount((count) => count + 1);
+
+    return true;
+  };
 
   useEffect(() => {
     const fluxIDEventEmitter = eventEmitterFactory.createEventEmitter('flux-id');
@@ -413,6 +454,7 @@ export const ElementPanelProvider = ({
       value={{
         activeMainType,
         activeSubType,
+        addedCount,
         addToHistory,
         allTypes,
         cacheRef,
@@ -425,6 +467,7 @@ export const ElementPanelProvider = ({
         onElementSelect,
         open,
         searchKey,
+        selectElement,
         setActiveMainType,
         setActiveSubType,
         setSearchKey,
