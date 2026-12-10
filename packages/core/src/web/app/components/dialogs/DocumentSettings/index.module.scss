@@ -180,3 +180,26 @@
     white-space: nowrap;
   }
 }
+
+// the machine model select shows the size next to the name; it wraps to a second line when tight
+.model-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.model-select {
+  :global(.ant-select-selector) {
+    height: auto !important;
+  }
+
+  :global(.ant-select-selection-item) {
+    white-space: normal;
+  }
+}
+
+.model-select-popup {
+  :global(.ant-select-item-option-content) {
+    white-space: normal;
+  }
+}

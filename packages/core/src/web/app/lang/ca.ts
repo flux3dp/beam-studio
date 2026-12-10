@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Font làser',
       machine: 'Màquina',
       manual: 'Manual',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: "Vols convertir les capes d'impressió en capes làser?",
       },

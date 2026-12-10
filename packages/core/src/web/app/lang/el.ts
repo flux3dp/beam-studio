@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Πηγή λέιζερ',
       machine: 'Μηχανή',
       manual: 'Χειροκίνητο',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Θέλετε να μετατρέψετε τα επίπεδα εκτύπωσης σε επίπεδα λέιζερ;',
       },

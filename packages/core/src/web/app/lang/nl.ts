@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Laserbron',
       machine: 'Machine',
       manual: 'Handmatig',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Wilt u de printlagen converteren naar laslagen?',
       },

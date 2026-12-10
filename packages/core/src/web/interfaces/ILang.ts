@@ -253,6 +253,7 @@ export interface ILang {
       laser_source: string;
       machine: string;
       manual: string;
+      model_dimensions: string;
       notification: {
         changeFromPrintingWorkareaTitle: string;
       };

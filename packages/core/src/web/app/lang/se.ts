@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Laserkälla',
       machine: 'Maskin',
       manual: 'Manuell',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Vill du konvertera utskriftslagren till laserskikt?',
       },

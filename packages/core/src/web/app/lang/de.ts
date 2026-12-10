@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Laserquelle',
       machine: 'Maschine',
       manual: 'Manuell',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Möchten Sie die Druckschichten in Laserschichten umwandeln?',
       },

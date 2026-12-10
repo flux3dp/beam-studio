@@ -249,8 +249,9 @@ const lang: ILang = {
       inner_engraving: 'FLUX Crystal Inner Carving',
       job_origin: 'Job Origin',
       laser_source: 'Laser Source',
-      machine: 'Machine',
+      machine: 'Machine model',
       manual: 'Manual',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Do you want to convert the Printing Layers into Laser Layers?',
       },

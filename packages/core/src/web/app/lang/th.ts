@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'แหล่งกำเนิดเลเซอร์',
       machine: 'เครื่อง',
       manual: 'ด้วยตนเอง',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'คุณต้องการแปลงชั้นการพิมพ์เป็นชั้นเลเซอร์หรือไม่?',
       },

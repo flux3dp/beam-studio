@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { QuestionCircleOutlined, SettingFilled, WarningOutlined } from '@ant-design/icons';
 import { Checkbox, ConfigProvider, Segmented, Switch, Tooltip } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 import { useShallow } from 'zustand/shallow';
 
@@ -26,7 +27,7 @@ import {
 import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import { defaultEngraveDpiOptions, dpiValueMap } from '@core/app/constants/resolutions';
 import type { AnnotatedWorkareaModel, ModelAnnotation } from '@core/app/constants/workarea-constants';
-import { getWorkarea, workareaOptions } from '@core/app/constants/workarea-constants';
+import { getWorkarea, workareaConstants, workareaOptions } from '@core/app/constants/workarea-constants';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
@@ -138,6 +139,34 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   const [watt, setWatt] = useState(useCanvasStore.getState().watt);
   const isInch = useStorageStore((state) => state.isInch);
   const prefDpi = useGlobalPreferenceStore((state) => state.engrave_dpi);
+  // the nominal size of every fixed-size model, shown next to its name; Promark sizes are chosen separately
+  const modelOptions = useMemo(
+    () =>
+      workareaOptions.map((option) => {
+        const { workarea: model } = decodeWorkareaAnnotation(option.value);
+        const constants = workareaConstants[model];
+
+        if (!constants || constants.dimensionCustomizable) return option;
+
+        const toDisplay = (value: number) => (isInch ? units.convertUnit(value, 'inch', 'mm', 2) : value);
+        const dimensions = sprintf(tDocument.model_dimensions, {
+          height: toDisplay(constants.height),
+          unit: isInch ? 'in' : 'mm',
+          width: toDisplay(constants.width),
+        });
+
+        return {
+          ...option,
+          label: (
+            <span className={styles['model-label']}>
+              <span>{option.label}</span> <span>{dimensions}</span>
+            </span>
+          ),
+          title: `${option.label} ${dimensions}`,
+        };
+      }),
+    [isInch, tDocument.model_dimensions],
+  );
   const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(() => {
     const defaultDpi = defaultEngraveDpiOptions[0];
     const getDpiFromGroups = (groups: Element[]) => {
@@ -596,10 +625,11 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
                 {tDocument.machine}
               </label>
               <Select
-                className={styles.control}
+                className={classNames(styles.control, styles['model-select'])}
                 id="workareaSelect"
                 onChange={onWorkareaChange}
-                options={workareaOptions}
+                options={modelOptions}
+                popupClassName={styles['model-select-popup']}
                 value={encodeWorkareaAnnotation(workarea, workareaAnnotation)}
                 variant="outlined"
               />

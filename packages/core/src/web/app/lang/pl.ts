@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Źródło lasera',
       machine: 'Maszyna',
       manual: 'Ręczny',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Czy chcesz przekonwertować warstwy druku na warstwy lasera?',
       },

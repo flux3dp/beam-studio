@@ -213,7 +213,7 @@ describe('test DocumentSettings', () => {
     const workareaToggle = baseElement.querySelector('input#workareaSelect');
 
     fireEvent.mouseDown(workareaToggle);
-    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Ador"]'));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Ador 430 × 300 mm"]'));
     expect(baseElement).toMatchSnapshot();
     fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
     expect(baseElement).toMatchSnapshot();
@@ -227,7 +227,7 @@ describe('test DocumentSettings', () => {
     expect(baseElement).toMatchSnapshot();
 
     act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
-    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo"]'));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo 300 × 210 mm"]'));
     fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
     fireEvent.click(baseElement.querySelector('button#openBottomMaster'));
     fireEvent.click(baseElement.querySelector('button#autofocus-module'));
@@ -352,6 +352,37 @@ describe('test DocumentSettings', () => {
     });
   });
 
+  describe('machine model select', () => {
+    afterEach(() => {
+      mockStorageState.isInch = false;
+    });
+
+    it('labels the field Machine model and shows each fixed model size', () => {
+      const { baseElement, getByLabelText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      expect(getByLabelText('Machine model')).toHaveAttribute('id', 'workareaSelect');
+      expect(baseElement.querySelector('.ant-select-selection-item').textContent).toBe('beamo 300 × 210 mm');
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+
+      const beamo2 = baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"]');
+
+      expect(beamo2.textContent).toBe('beamo II 360 × 240 mm');
+      expect(baseElement.querySelector('.rc-virtual-list [title="Ador 430 × 300 mm"]')).toBeInTheDocument();
+      expect(baseElement.querySelector('.rc-virtual-list [title="Promark"]').textContent).toBe('Promark');
+    });
+
+    it('shows sizes in inches when the unit is inch', () => {
+      mockStorageState.isInch = true;
+
+      const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+      expect(baseElement.querySelector('.rc-virtual-list [title="beamo II 14.17 × 9.45 in"]').textContent).toBe(
+        'beamo II 14.17 × 9.45 in',
+      );
+    });
+  });
+
   it('labels the resolution select as applying to all layers', () => {
     const { getByLabelText } = render(<DocumentSettings unmount={mockUnmount} />);
 
@@ -374,7 +405,7 @@ describe('test DocumentSettings', () => {
       const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 
       fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect'));
-      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Ador"]'));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Ador 430 × 300 mm"]'));
       fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
       expect(getByText('倍率: 1')).toBeInTheDocument();
       expect(baseElement.textContent).not.toContain('Scale:');
@@ -386,7 +417,7 @@ describe('test DocumentSettings', () => {
       const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 
       act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
-      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo"]'));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo 300 × 210 mm"]'));
       fireEvent.click(baseElement.querySelector('button#openBottomMaster'));
       fireEvent.click(baseElement.querySelector('button#passthroughMaster'));
       expect(getByText('Y: 320 mm, 倍率: 1')).toBeInTheDocument();
@@ -465,7 +496,7 @@ describe('test DocumentSettings', () => {
     const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 
     act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
-    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo II"]'));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"]'));
 
     const checkbox4c = baseElement.querySelector('#print_4c_module');
     const checkbox1064 = baseElement.querySelector('#laser_1064_module');
@@ -505,7 +536,7 @@ describe('test DocumentSettings', () => {
     const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 
     act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
-    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Beambox II"]'));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Beambox II 600 × 375 mm"]'));
 
     // Enable passthrough/auto feeder switch first
     fireEvent.click(baseElement.querySelector('button#passthroughMaster'));

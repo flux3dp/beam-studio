@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Laserlähde',
       machine: 'Kone',
       manual: 'Manuaalinen',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Haluatko muuntaa tulostuskerrokset laserkerroksiksi?',
       },

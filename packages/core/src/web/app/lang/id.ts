@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Sumber Laser',
       machine: 'Mesin',
       manual: 'Manual',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Apakah Anda ingin mengubah Lapisan Cetak menjadi Lapisan Laser?',
       },

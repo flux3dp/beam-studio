@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'レーザー源',
       machine: '機械',
       manual: 'マニュアル',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '印刷レイヤーをレーザーレイヤーに変換しますか？',
       },

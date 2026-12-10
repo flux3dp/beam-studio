@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: '激光源',
       machine: '机器',
       manual: '手动',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '您要将打印图层转换至激光图层吗？',
       },

@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: '레이저 소스',
       machine: '기계',
       manual: '수동',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '인쇄 레이어를 레이저 레이어로 변환하시겠습니까?',
       },

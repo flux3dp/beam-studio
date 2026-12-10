@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Fuente del láser',
       machine: 'Máquina',
       manual: 'Manual',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '¿Desea convertir las capas de impresión en capas láser?',
       },

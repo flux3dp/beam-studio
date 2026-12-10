@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Fonte de laser',
       machine: 'Máquina',
       manual: 'Manual',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Deseja converter as Camadas de Impressão em Camadas de Laser?',
       },

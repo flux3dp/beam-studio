@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Sorgente laser',
       machine: 'Macchina',
       manual: 'Manuale',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Vuoi convertire gli strati di stampa nelle aree di taglio laser?',
       },

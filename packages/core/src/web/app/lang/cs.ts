@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Laserový zdroj',
       machine: 'Stroj',
       manual: 'Manuální',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Chcete převést Tiskové vrstvy na Laserové vrstvy?',
       },

@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Source laser',
       machine: 'Machine',
       manual: 'Manuel',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: "Voulez-vous convertir les calques d'impression en calques laser?",
       },

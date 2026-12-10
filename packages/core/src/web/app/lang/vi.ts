@@ -251,6 +251,7 @@ const lang: ILang = {
       laser_source: 'Nguồn laser',
       machine: 'Máy',
       manual: 'Thủ công',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Bạn có muốn chuyển các lớp in sang lớp laser không?',
       },

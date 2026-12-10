@@ -249,8 +249,9 @@ const lang: ILang = {
       inner_engraving: 'FLUX 水晶內雕',
       job_origin: '工作原點',
       laser_source: '雷射光源',
-      machine: '機器',
+      machine: '機型',
       manual: '手動',
+      model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '您要將列印圖層轉換至雷射圖層嗎？',
       },
