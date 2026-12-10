@@ -91,9 +91,23 @@ jest.mock('@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIs
   isConnectionIssueGuideAvailable: () => mockIsConnectionIssueGuideAvailable(),
 }));
 
+const mockShowSvgNestButtons = jest.fn();
+
 jest.mock('@core/app/actions/dialog-caller', () => ({
   showNetworkTestingPanel: (...args: unknown[]) => mockShowNetworkTestingPanel(...args),
+  showSvgNestButtons: () => mockShowSvgNestButtons(),
 }));
+
+const mockShowArrayModal = jest.fn();
+
+jest.mock('@core/app/components/dialogs/ArrayModal', () => ({ showArrayModal: () => mockShowArrayModal() }));
+
+const mockArrayNest = jest.fn();
+
+jest.mock('@core/helpers/menubar/arrayNestAvailability', () => ({
+  getSelectionArrayNestAvailability: () => mockArrayNest(),
+}));
+jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => false }));
 
 const mockGetSelectedDevice = jest.fn();
 
@@ -411,4 +425,28 @@ test('KEYBOARD_SHORTCUTS opens the in-app reference', () => {
   menuActions.KEYBOARD_SHORTCUTS();
 
   expect(mockShowKeyboardShortcuts).toHaveBeenCalledTimes(1);
+});
+
+describe('Edit > Array and Smart Nest', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('open the Array dialog and the Smart Nest setup when the selection allows them', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: true });
+    menuActions.ARRAY();
+    menuActions.SMART_NEST();
+
+    expect(mockShowArrayModal).toHaveBeenCalledTimes(1);
+    expect(mockShowSvgNestButtons).toHaveBeenCalledTimes(1);
+  });
+
+  it('do nothing when the selection changed meanwhile', () => {
+    mockArrayNest.mockReturnValue({ array: false, smartNest: false });
+    menuActions.ARRAY();
+    menuActions.SMART_NEST();
+
+    expect(mockShowArrayModal).not.toHaveBeenCalled();
+    expect(mockShowSvgNestButtons).not.toHaveBeenCalled();
+  });
 });

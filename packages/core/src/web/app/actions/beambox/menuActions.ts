@@ -7,6 +7,7 @@ import Dialog from '@core/app/actions/dialog-caller';
 import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
+import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
@@ -22,6 +23,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { isMobile } from '@core/app/stores/screenStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import historyUtils from '@core/app/svgedit/history/utils';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
@@ -51,6 +53,7 @@ import i18n from '@core/helpers/i18n';
 import imageEdit from '@core/helpers/image-edit';
 import { isUvDev } from '@core/helpers/is-dev';
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
+import { getSelectionArrayNestAvailability } from '@core/helpers/menubar/arrayNestAvailability';
 import viewMenu from '@core/helpers/menubar/view';
 import OutputError from '@core/helpers/output-error';
 import { isFocusingOnInputs } from '@core/helpers/shortcuts';
@@ -114,6 +117,10 @@ export default {
     }
   },
   ANTI_ALIASING: (): boolean => viewMenu.toggleAntiAliasing(),
+  // the object panel's Array and Smart Nest; the selection may have changed since the menu was enabled
+  ARRAY: (): void => {
+    if (getSelectionArrayNestAvailability(isMobile()).array) showArrayModal();
+  },
   ASK_BEAMY: (): void => {
     // the Welcome page has Beamy as a tab; in the editor it is the drawer the toolbar button toggles,
     // set here rather than toggled, so asking again leaves it open
@@ -243,6 +250,10 @@ export default {
   SHOW_RULERS: (): boolean => viewMenu.toggleRulers(),
   SIGN_IN: (): void => Dialog.showLoginDialog(),
   SIGN_OUT: (): Promise<boolean> => signOut(),
+  SMART_NEST: (): void => {
+    // opens the setup only, as the panel button does
+    if (getSelectionArrayNestAvailability(isMobile()).smartNest) Dialog.showSvgNestButtons();
+  },
   SNAP_TO_OBJECT_CENTER: (): boolean => viewMenu.toggleSnapToObjectCenter(),
   START_101_COURSE: (): void => {
     // the Welcome page embeds the course as a tab; opening the window there would mount a second player

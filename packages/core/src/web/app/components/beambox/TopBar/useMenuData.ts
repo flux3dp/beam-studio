@@ -584,6 +584,9 @@ const useMenuData = (email?: string): MenuNode[] => {
       divider,
       { hotkey: 'group', id: 'GROUP', type: 'item' },
       { hotkey: 'ungroup', id: 'UNGROUP', type: 'item' },
+      // the object panel's Array and Smart Nest, enabled when it offers them (arrayNestAvailability.ts)
+      { id: 'ARRAY', label: lang.beambox.right_panel.object_panel.actions_panel.array, type: 'item' },
+      { id: 'SMART_NEST', label: lang.beambox.right_panel.object_panel.actions_panel.smart_nest, type: 'item' },
       divider,
       {
         children: [

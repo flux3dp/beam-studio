@@ -3,6 +3,7 @@ import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/Co
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { isMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import selectionManager from '@core/app/svgedit/selection';
 import {
@@ -13,6 +14,7 @@ import {
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { isAtPage } from '@core/helpers/hashHelper';
 import { isUvDev } from '@core/helpers/is-dev';
+import { getSelectionArrayNestAvailability } from '@core/helpers/menubar/arrayNestAvailability';
 import menu from '@core/implementations/menu';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -144,6 +146,21 @@ class BeamboxGlobalInteraction {
     if (canGroup) menu.enable(['GROUP']);
 
     if (canUngroupOrDisassemble) menu.enable(['UNGROUP']);
+
+    this.updateArrayNest();
+  }
+
+  /** Edit > Array / Smart Nest: enabled exactly when the object panel offers them, never in Path Preview. */
+  updateArrayNest(isPathPreviewMode = useCanvasStore.getState().mode === CanvasMode.PathPreview) {
+    const { array, smartNest } = isPathPreviewMode
+      ? { array: false, smartNest: false }
+      : getSelectionArrayNestAvailability(isMobile());
+
+    if (array) menu.enable(['ARRAY']);
+    else menu.disable(['ARRAY']);
+
+    if (smartNest) menu.enable(['SMART_NEST']);
+    else menu.disable(['SMART_NEST']);
   }
 
   onObjectBlur() {
@@ -157,6 +174,8 @@ class BeamboxGlobalInteraction {
       'PHOTO_EDIT',
       'SVG_EDIT',
       'ZOOM_TO_SELECTION',
+      'ARRAY',
+      'SMART_NEST',
     ]);
   }
 
@@ -175,8 +194,11 @@ class BeamboxGlobalInteraction {
       if (selectionManager.getSelectedElements()?.length && !isInnerEngravingActive()) {
         menu.enable(['ZOOM_TO_SELECTION']);
       }
+
+      // back from Path Preview: the selection's tools come back
+      if (selectionManager.getSelectedElements()?.length) this.updateArrayNest(false);
     } else {
-      menu.disable([...menuItems, 'ZOOM_TO_SELECTION']);
+      menu.disable([...menuItems, 'ZOOM_TO_SELECTION', 'ARRAY', 'SMART_NEST']);
     }
   }
 

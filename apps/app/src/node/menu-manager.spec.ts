@@ -290,3 +290,19 @@ describe('MenuManager help menu', () => {
     );
   });
 });
+
+describe('MenuManager edit menu', () => {
+  test('Array and Smart Nest follow Ungroup, disabled until a selection allows them', () => {
+    const edit = (new MenuManager().appmenu as any).items.find((item: FakeMenuItem) => item.id === '_edit').submenu
+      .items as FakeMenuItem[];
+    const ids = summarize(edit);
+    const ungroup = ids.indexOf('UNGROUP');
+
+    expect(ids.slice(ungroup, ungroup + 5)).toEqual(['UNGROUP', 'ARRAY', 'SMART_NEST', '---', 'PATH']);
+
+    const t = en.beambox.right_panel.object_panel.actions_panel;
+
+    expect(edit[ungroup + 1]).toMatchObject({ enabled: false, label: t.array });
+    expect(edit[ungroup + 2]).toMatchObject({ enabled: false, label: t.smart_nest });
+  });
+});

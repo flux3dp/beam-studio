@@ -501,6 +501,19 @@ class MenuManager extends EventEmitter {
           id: 'UNGROUP',
           label: r.ungroup || 'Ungroup',
         },
+        // the object panel's Array and Smart Nest, enabled when it offers them
+        {
+          click: callback,
+          enabled: false,
+          id: 'ARRAY',
+          label: i18n.lang.beambox.right_panel.object_panel.actions_panel.array,
+        },
+        {
+          click: callback,
+          enabled: false,
+          id: 'SMART_NEST',
+          label: i18n.lang.beambox.right_panel.object_panel.actions_panel.smart_nest,
+        },
         { type: 'separator' },
         {
           enabled: false,

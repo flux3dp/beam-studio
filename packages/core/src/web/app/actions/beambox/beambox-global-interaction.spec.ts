@@ -47,6 +47,13 @@ jest.mock('@core/helpers/addOn/innerEngraving', () => ({
   resolveInnerEngravingActive: jest.fn(),
 }));
 
+const mockArrayNest = jest.fn(() => ({ array: false, smartNest: false }));
+
+jest.mock('@core/helpers/menubar/arrayNestAvailability', () => ({
+  getSelectionArrayNestAvailability: () => mockArrayNest(),
+}));
+jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => false }));
+
 const mockIsUvDev = jest.fn();
 
 jest.mock('@core/helpers/is-dev', () => ({ isUvDev: () => mockIsUvDev() }));
@@ -249,5 +256,52 @@ describe('Help > Troubleshoot Connection', () => {
 
     expect(mockIsGuideAvailable).toHaveBeenCalledWith('fpm1');
     expect(mockDisable).toHaveBeenCalledWith(['CONNECTION_ISSUE_GUIDE']);
+  });
+});
+
+describe('Edit > Array and Smart Nest', () => {
+  const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockGetSelectedElements.mockReturnValue([]);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockCanvasState.mode = CanvasMode.Draw;
+  });
+
+  it('are disabled when the selection is cleared', () => {
+    beamboxGlobalInteraction.onObjectBlur();
+
+    expect(mockDisable).toHaveBeenCalledWith(expect.arrayContaining(['ARRAY', 'SMART_NEST']));
+  });
+
+  it('follow what the object panel offers for the selection', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: false });
+    beamboxGlobalInteraction.onObjectFocus([rect]);
+
+    expect(mockEnable).toHaveBeenCalledWith(['ARRAY']);
+    expect(mockDisable).toHaveBeenCalledWith(['SMART_NEST']);
+  });
+
+  it('are disabled in Path Preview and come back after it', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: true });
+    mockGetSelectedElements.mockReturnValue([rect]);
+
+    beamboxGlobalInteraction.onCanvasModeChange(true);
+    expect(mockDisable).toHaveBeenCalledWith(expect.arrayContaining(['ARRAY', 'SMART_NEST']));
+
+    beamboxGlobalInteraction.onCanvasModeChange(false);
+    expect(mockEnable).toHaveBeenCalledWith(['ARRAY']);
+    expect(mockEnable).toHaveBeenCalledWith(['SMART_NEST']);
+  });
+
+  it('a selection made in Path Preview does not enable them', () => {
+    mockArrayNest.mockReturnValue({ array: true, smartNest: true });
+    mockCanvasState.mode = CanvasMode.PathPreview;
+    beamboxGlobalInteraction.onObjectFocus([rect]);
+
+    expect(mockEnable).not.toHaveBeenCalledWith(['ARRAY']);
+    expect(mockDisable).toHaveBeenCalledWith(['ARRAY']);
   });
 });
