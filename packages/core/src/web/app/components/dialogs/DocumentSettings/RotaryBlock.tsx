@@ -112,8 +112,8 @@ const RotaryBlock = memo(
                     className={classNames(styles.desc, rotaryType === RotaryType.Chuck ? styles.right : styles.left)}
                   >
                     {rotaryType === RotaryType.Chuck
-                      ? `Φ: ${lengthDisplay(chunkDiameter)}, Scale: ${rotaryScale}`
-                      : `Scale: ${rotaryScale}`}
+                      ? `Φ: ${lengthDisplay(chunkDiameter)}, ${tDocument.scale}: ${rotaryScale}`
+                      : `${tDocument.scale}: ${rotaryScale}`}
                     {renderRotarySettingsIcon()}
                   </div>
                 </div>

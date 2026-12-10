@@ -249,6 +249,7 @@ export interface ILang {
       pass_through: string;
       pass_through_height_desc: string;
       prespray_times: string;
+      resolution_all_layers: string;
       rotary_mode: string;
       scale: string;
       skip_prespray: string;
@@ -735,6 +736,7 @@ export interface ILang {
           sure_to_import_presets: string;
           sure_to_reset: string;
           title: string;
+          toggle_visibility: string;
           wobble_diameter: string;
           wobble_step: string;
         };
@@ -799,6 +801,7 @@ export interface ILang {
           dupe: string;
           fullColor: string;
           layer: string;
+          layer_color: string;
           layers: string;
           lock: string;
           merge_all: string;
@@ -812,6 +815,7 @@ export interface ILang {
           splitFullColor: string;
           switchToFullColor: string;
           switchToSingleColor: string;
+          toggle_visibility: string;
           unlock: string;
         };
         move_elems_to: string;
@@ -3093,6 +3097,7 @@ export interface ILang {
       change_logs: string;
       clear_scene: string;
       close: string;
+      close_panel: string;
       commands: string;
       contact: string;
       copy: string;
@@ -3103,6 +3108,7 @@ export interface ILang {
       design_market: string;
       dev_tool: string;
       disassemble_use: string;
+      dock_panel: string;
       document_setting: string;
       document_setting_short: string;
       download_log: string;
@@ -3121,6 +3127,7 @@ export interface ILang {
       export_UV_print: string;
       file: string;
       fit_to_window: string;
+      float_panel: string;
       flux_101: string;
       follow_us: string;
       forum: string;

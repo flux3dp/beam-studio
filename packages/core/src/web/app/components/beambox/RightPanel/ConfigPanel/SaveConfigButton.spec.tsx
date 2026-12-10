@@ -100,4 +100,22 @@ describe('test SaveConfigButton', () => {
     expect(mockRename).toHaveBeenCalledTimes(1);
     expect(mockRename).toHaveBeenLastCalledWith('new_config_name');
   });
+
+  test('button has an accessible name and reflects the disabled state', () => {
+    const { getByRole, unmount } = render(<SaveConfigButton />);
+    const btn = getByRole('button', { name: 'Add current parameters' });
+
+    expect(btn).toHaveAttribute('title', 'Add current parameters');
+    expect(btn).toHaveAttribute('aria-disabled', 'false');
+    unmount();
+
+    useLayerStore.setState({ selectedLayers: ['layer1', 'layer2'] });
+
+    const { getByRole: getByRole2 } = render(<SaveConfigButton />);
+    const disabledBtn = getByRole2('button', { name: 'Add current parameters' });
+
+    expect(disabledBtn).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(disabledBtn);
+    expect(mockPromptDialog).not.toHaveBeenCalled();
+  });
 });

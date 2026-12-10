@@ -25,6 +25,7 @@ exports[`test Tab layers tab 1`] = `
       Layers (L)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -82,6 +83,7 @@ exports[`test Tab objects tab dxf object 1`] = `
       DXF Object (O)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -139,6 +141,7 @@ exports[`test Tab objects tab multiple objects 1`] = `
       Multiple Objects (O)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -196,6 +199,7 @@ exports[`test Tab objects tab no selected element 1`] = `
       No Selection (O)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -253,6 +257,7 @@ exports[`test Tab objects tab other types 1`] = `
       Imported Object (O)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -310,6 +315,7 @@ exports[`test Tab objects tab simple type object 1`] = `
       Oval (O)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -367,6 +373,7 @@ exports[`test Tab objects tab svg object 1`] = `
       SVG Object (O)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -424,6 +431,7 @@ exports[`test Tab objects tab textpath object 1`] = `
       Text on Path (O)
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >
@@ -481,6 +489,7 @@ exports[`test Tab path edit tab 1`] = `
       Path Edit
     </span>
     <button
+      aria-label="Close panel"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-sm ant-btn-icon-only action"
       type="button"
     >

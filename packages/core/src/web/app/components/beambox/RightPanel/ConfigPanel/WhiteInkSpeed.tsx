@@ -40,6 +40,7 @@ const WhiteInkSpeed = ({ hasMultiValue, onChange, value }: Props): React.JSX.Ele
     <div className={styles.panel}>
       <span className={styles.title}>{t.speed}</span>
       <ConfigValueDisplay
+        ariaLabel={t.speed}
         decimal={decimal}
         hasMultiValue={hasMultiValue}
         inputId="white-speed-input"

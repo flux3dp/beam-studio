@@ -18,7 +18,10 @@ export interface IPrompt {
   defaultValue?: string;
   message?: string;
   onCancel?: () => void;
-  onYes?: (value?: string) => void;
+  /** Return `false` to keep the prompt open */
+  onYes?: (value?: string) => boolean | void;
+  /** Select the default value once the prompt has opened */
+  selectOnOpen?: boolean;
 }
 
 export type InputType = 'file' | 'number' | 'password' | 'text';

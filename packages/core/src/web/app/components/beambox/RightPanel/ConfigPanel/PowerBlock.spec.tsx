@@ -30,6 +30,7 @@ jest.mock(
   './ConfigValueDisplay',
   () =>
     ({
+      ariaLabel,
       decimal = 0,
       hasMultiValue = false,
       inputId,
@@ -43,6 +44,7 @@ jest.mock(
     }: any) => (
       <div>
         MockConfigValueDisplay
+        <p>ariaLabel: {ariaLabel}</p>
         <p>inputId: {inputId}</p>
         <p>type: {type}</p>
         <p>max: {max}</p>
@@ -163,9 +165,10 @@ describe('test PowerBlock', () => {
   });
 
   it('should render correctly', () => {
-    const { container, unmount } = render(<PowerBlock />);
+    const { container, getByText, unmount } = render(<PowerBlock />);
 
     expect(container).toMatchSnapshot();
+    expect(getByText('ariaLabel: Power')).toBeInTheDocument();
     expect(mockEventsOn).toHaveBeenCalledTimes(1);
     expect(mockEventsOn).toHaveBeenLastCalledWith('pwm-changed', expect.any(Function));
     unmount();

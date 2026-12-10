@@ -27,6 +27,7 @@ const WhiteInkSaturation = ({ hasMultiValue, onChange, value }: Props): React.JS
     <div className={styles.panel}>
       <span className={styles.title}>{t.ink_saturation}</span>
       <ConfigValueDisplay
+        ariaLabel={t.ink_saturation}
         hasMultiValue={hasMultiValue}
         inputId="white-ink-input"
         max={MAX_VALUE}

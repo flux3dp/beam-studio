@@ -350,4 +350,51 @@ describe('test LayerList', () => {
     expect(mockUnLockLayers).toHaveBeenCalledTimes(1);
     expect(mockUnLockLayers).toHaveBeenLastCalledWith('layer2');
   });
+
+  test('icon controls have accessible names', () => {
+    mockGetSupportedModules.mockReturnValue([1, 5]);
+
+    const mockLayer1 = { getAttribute: jest.fn().mockReturnValue('true') };
+    const mockLayer2 = { getAttribute: jest.fn().mockReturnValue('false') };
+    const mockLayerObject1 = { getGroup: () => mockLayer1, getName: () => 'layer1', isVisible: () => true };
+    const mockLayerObject2 = { getGroup: () => mockLayer2, getName: () => 'layer2', isVisible: () => true };
+
+    mockGetData.mockImplementation((layer, key) => {
+      if (key === 'fullcolor') return layer === mockLayer2;
+
+      return undefined;
+    });
+    useLayerStore.setState({
+      layers: [mockLayerObject1, mockLayerObject2] as unknown as Layer[],
+      selectedLayers: [],
+    });
+
+    const { getAllByLabelText, getAllByRole, getByLabelText } = render(
+      <LayerList
+        draggingDestIndex={null}
+        highlightLayer={mockHighlightLayer}
+        onLayerCenterDragEnter={mockOnLayerCenterDragEnter}
+        onLayerClick={mockOnLayerClick}
+        onLayerColorChange={mockOnLayerColorChange}
+        onLayerDoubleClick={mockOnLayerDoubleClick}
+        onLayerDragEnd={mockOnLayerDragEnd}
+        onLayerDragStart={mockOnLayerDragStart}
+        onLayerTouchEnd={mockOnLayerTouchEnd}
+        onLayerTouchMove={mockOnLayerTouchMove}
+        onLayerTouchStart={mockOnLayerTouchStart}
+        onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        setLayerVisibility={mockSetLayerVisibility}
+        unLockLayers={mockUnLockLayers}
+      />,
+    );
+
+    expect(getAllByRole('button', { name: 'Show/Hide layer' })).toHaveLength(2);
+    expect(getAllByRole('button', { name: 'Unlock' })).toHaveLength(2);
+    expect(getByLabelText('Layer color')).toBeInTheDocument();
+    expect(getByLabelText('Full color')).toBeInTheDocument();
+    expect(getAllByLabelText('Laser')).toHaveLength(2);
+
+    fireEvent.click(getAllByRole('button', { name: 'Unlock' })[1]);
+    expect(mockUnLockLayers).toHaveBeenLastCalledWith('layer1');
+  });
 });

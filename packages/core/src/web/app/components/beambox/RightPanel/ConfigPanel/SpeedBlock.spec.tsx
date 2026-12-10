@@ -32,6 +32,7 @@ jest.mock(
   './ConfigValueDisplay',
   () =>
     ({
+      ariaLabel,
       decimal = 0,
       hasMultiValue = false,
       inputId,
@@ -45,6 +46,7 @@ jest.mock(
     }: any) => (
       <div>
         MockConfigValueDisplay
+        <p>ariaLabel: {ariaLabel}</p>
         <p>inputId: {inputId}</p>
         <p>type: {type}</p>
         <p>max: {max}</p>
@@ -175,9 +177,10 @@ describe('test SpeedBlock', () => {
   });
 
   it('should render correctly when unit is mm', () => {
-    const { container } = render(<SpeedBlock />);
+    const { container, getByText } = render(<SpeedBlock />);
 
     expect(container).toMatchSnapshot();
+    expect(getByText('ariaLabel: Speed')).toBeInTheDocument();
   });
 
   it('should render correctly when unit is inches', () => {

@@ -13,6 +13,10 @@ exports[`test PowerBlock should render correctly 1`] = `
     <div>
       MockConfigValueDisplay
       <p>
+        ariaLabel: 
+        Power
+      </p>
+      <p>
         inputId: 
         power-input
       </p>
@@ -77,6 +81,10 @@ exports[`test PowerBlock should render correctly whe power is low 1`] = `
     </span>
     <div>
       MockConfigValueDisplay
+      <p>
+        ariaLabel: 
+        Power
+      </p>
       <p>
         inputId: 
         power-input

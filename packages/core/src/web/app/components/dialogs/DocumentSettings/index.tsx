@@ -515,7 +515,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
             <div className={classNames(styles.sub)}>
               <div className={classNames(styles.desc, autoFeeder ? styles.left : styles.right)}>
                 {autoFeeder
-                  ? `Y: ${lengthDisplay(Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight))}, Scale: ${autoFeederScale}`
+                  ? `Y: ${lengthDisplay(Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight))}, ${tDocument.scale}: ${autoFeederScale}`
                   : `Y: ${lengthDisplay(Math.max(passThroughHeight ?? minHeight, minHeight))}`}
                 <SettingFilled
                   className={styles.icon}
@@ -656,7 +656,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
             )}
             <div className={styles.row}>
               <label className={styles.title} htmlFor="dpi-select">
-                {tResolution.title}
+                {tDocument.resolution_all_layers}
               </label>
               <Select
                 className={styles.control}

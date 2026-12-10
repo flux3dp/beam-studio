@@ -55,6 +55,13 @@ describe('test Tab', () => {
     expect(mockRemovePanel).toHaveBeenCalledTimes(1);
   });
 
+  test('close button has an accessible name', () => {
+    const { getByRole } = render(<Tab api={mockApi} {...dummyProps} />);
+
+    fireEvent.click(getByRole('button', { name: 'Close panel' }));
+    expect(mockRemovePanel).toHaveBeenCalledTimes(1);
+  });
+
   test('layers tab', () => {
     const { container } = render(<Tab api={mockApi} {...dummyProps} />);
 

@@ -19,8 +19,11 @@ interface Props {
   message?: string;
   onCancel?: (value?: string) => void;
   onClose: () => void;
-  onYes: (value?: string) => void;
+  /** Return `false` to keep the prompt open (e.g. when the value is rejected) */
+  onYes: (value?: string) => boolean | void;
   placeholder?: string;
+  /** Select the default value once the dialog has opened */
+  selectOnOpen?: boolean;
 }
 
 function Prompt({
@@ -33,6 +36,7 @@ function Prompt({
   onClose,
   onYes,
   placeholder,
+  selectOnOpen = false,
 }: Props): React.JSX.Element {
   const t = useI18n().alert;
   const inputRef = React.useRef<InputRef>(null);
@@ -43,7 +47,9 @@ function Prompt({
     const inputElem = inputRef.current;
     const value = inputElem?.input?.value;
 
-    onYes(value);
+    const result = onYes(value);
+
+    if (result === false) return;
 
     if (!confirmValue || value?.toLowerCase() === confirmValue?.toLowerCase()) {
       if (alertConfigKey && checkboxChecked) {
@@ -60,8 +66,14 @@ function Prompt({
     }
   };
 
+  const handleAfterOpenChange = (open: boolean): void => {
+    // autoFocus alone is lost when the modal moves focus to itself after its open animation
+    if (open) inputRef.current?.focus(selectOnOpen ? { cursor: 'all' } : undefined);
+  };
+
   return (
     <Modal
+      afterOpenChange={handleAfterOpenChange}
       cancelText={t.cancel}
       centered
       okText={t.ok2}
