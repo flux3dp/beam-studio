@@ -69,16 +69,29 @@ const MonitorCamera = ({ device }: MonitorCameraProps): React.JSX.Element => {
   useEffect(() => {
     const cameraImage = document.getElementById('camera-image');
     let subscription: Subscription | undefined;
+    let cancelled = false;
 
     const startCamera = async () => {
-      const cameraStream = await DeviceMaster.streamCamera();
+      try {
+        const cameraStream = await DeviceMaster.streamCamera();
 
-      subscription = cameraStream.subscribe(processImage);
+        if (cancelled) {
+          // unmounted while connecting: the cleanup below may have run before the camera existed
+          DeviceMaster.disconnectCamera();
+
+          return;
+        }
+
+        subscription = cameraStream.subscribe(processImage);
+      } catch (error) {
+        console.error('Failed to start the camera stream', error);
+      }
     };
 
     startCamera();
 
     return () => {
+      cancelled = true;
       subscription?.unsubscribe();
       DeviceMaster.disconnectCamera();
 

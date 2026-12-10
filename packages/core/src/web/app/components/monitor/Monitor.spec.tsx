@@ -129,4 +129,23 @@ describe('test Monitor', () => {
     expect(mockSetMonitorMode).toHaveBeenCalledTimes(2);
     expect(mockSetMonitorMode).toHaveBeenLastCalledWith(Mode.FILE);
   });
+
+  test('should mount the camera only while the camera tab is active', () => {
+    const { queryByText, rerender } = render(
+      <MonitorContext value={{ ...mockContext, mode: Mode.CAMERA } as any}>
+        <Monitor device={{ name: 'device' } as any} />
+      </MonitorContext>,
+    );
+
+    expect(queryByText('Dummy MonitorCamera device')).toBeInTheDocument();
+
+    rerender(
+      <MonitorContext value={{ ...mockContext, mode: Mode.FILE } as any}>
+        <Monitor device={{ name: 'device' } as any} />
+      </MonitorContext>,
+    );
+
+    expect(queryByText('Dummy MonitorCamera device')).not.toBeInTheDocument();
+    expect(queryByText('Dummy MonitorFilelist SD/test')).toBeInTheDocument();
+  });
 });

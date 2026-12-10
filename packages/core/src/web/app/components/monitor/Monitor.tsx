@@ -65,7 +65,8 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
     localeHelper.isNorthAmerica || isPromark
       ? null
       : {
-          children: <MonitorCamera device={device} />,
+          // render only while active: antd keeps visited panes mounted, which would keep the camera streaming
+          children: monitorMode === Mode.CAMERA ? <MonitorCamera device={device} /> : null,
           key: Mode.CAMERA,
           label: (
             <div>
@@ -74,7 +75,7 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
             </div>
           ),
         },
-  ].filter(Boolean) as Array<{ children: React.JSX.Element; key: Mode; label: React.JSX.Element }>;
+  ].filter(Boolean) as Array<{ children: null | React.JSX.Element; key: Mode; label: React.JSX.Element }>;
 
   useEffect(() => {
     if (uploadProgress) {
