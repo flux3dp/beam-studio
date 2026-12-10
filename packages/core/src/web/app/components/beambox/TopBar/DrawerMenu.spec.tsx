@@ -15,6 +15,23 @@ jest.mock('@core/app/stores/documentStore', () => {
   return { useDocumentStore: create(() => ({ workarea: 'fbb2' })) };
 });
 
+// the real config loads every generator dialog
+jest.mock('@core/app/components/Generators/generators.config', () => {
+  const all = [
+    ['box', 'box_generator'],
+    ['code', 'code_generator'],
+    ['puzzle', 'puzzle_generator'],
+    ['keychain', 'keychain_generator'],
+    ['stamp', 'stamp_generator'],
+    ['material-test', 'material_test_generator'],
+  ].map(([id, titleKey]) => ({ id, titleKey }));
+
+  return {
+    getGeneratorMenuId: (id: string) => `GENERATOR_${id.toUpperCase().replaceAll('-', '_')}`,
+    getGenerators: ({ isInnerEngraving }: { isInnerEngraving?: boolean }) => (isInnerEngraving ? all.slice(-1) : all),
+  };
+});
+
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => true }));
 jest.mock('@core/helpers/api/discover', () => ({ discoverManager: { register: () => jest.fn() } }));
 jest.mock('@core/helpers/is-web', () => () => true);

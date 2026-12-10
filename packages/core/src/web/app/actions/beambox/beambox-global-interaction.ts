@@ -10,6 +10,7 @@ import {
   resolveInnerEngravingActive,
 } from '@core/helpers/addOn/innerEngraving';
 import { isAtPage } from '@core/helpers/hashHelper';
+import { isUvDev } from '@core/helpers/is-dev';
 import menu from '@core/implementations/menu';
 
 class BeamboxGlobalInteraction {
@@ -31,8 +32,11 @@ class BeamboxGlobalInteraction {
   onInnerEngravingChange(active = isInnerEngravingActive()) {
     if (active) {
       menu.disable(INNER_ENGRAVING_DISABLED_MENU_ITEMS);
+
+      // the 3D material test generator is only offered with uvDev, as in the toolbar
+      if (!isUvDev()) menu.disable(['GENERATOR_MATERIAL_TEST']);
     } else {
-      menu.enable(INNER_ENGRAVING_DISABLED_MENU_ITEMS);
+      menu.enable([...INNER_ENGRAVING_DISABLED_MENU_ITEMS, 'GENERATOR_MATERIAL_TEST']);
       // curve engraving (rotary, pass-through, auto-feeder), rotary setup (curve engraving) and
       // decompose path (selection) have conditions of their own, which the blanket enable above
       // would trample

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
+import { getGeneratorMenuId, getGenerators } from '@core/app/components/Generators/generators.config';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { MenuItemKey } from '@core/app/constants/menuItems';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
@@ -10,8 +11,10 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
+import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { discoverManager } from '@core/helpers/api/discover';
 import { checkBM24C } from '@core/helpers/checkFeature';
+import { isUvDev } from '@core/helpers/is-dev';
 import isWeb from '@core/helpers/is-web';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import { getExampleLabel } from '@core/helpers/menubar/exampleLabels';
@@ -89,6 +92,8 @@ const useMenuData = (email?: string): MenuNode[] => {
 
     return hiddenIds;
   }, [workarea]);
+
+  const isInnerEngraving = useInnerEngravingActive();
 
   const isPanelLayerControlsShown = useDockableStore((state) => state.panelLayerControls);
   const isPanelObjectControlsShown = useDockableStore((state) => state.panelObjectProperties);
@@ -642,10 +647,30 @@ const useMenuData = (email?: string): MenuNode[] => {
     type: 'submenu',
   };
 
+  // the 3D material test is still in development, the toolbar only offers it with uvDev
+  const generators =
+    isInnerEngraving && !isUvDev() ? [] : getGenerators({ isInnerEngraving, isMobile: false, workarea });
+
   const toolsMenu: MenuNode = {
     children: [
       { id: 'START_CURVE_ENGRAVING_MODE', label: tCurveEngraving.title, type: 'item' },
       { id: 'PRINT_AND_CUT', label: lang.print_and_cut.title, type: 'item' },
+      ...(generators.length > 0
+        ? [
+            {
+              children: generators.map(({ id, titleKey }) => ({
+                id: getGeneratorMenuId(id),
+                label: lang.generators[titleKey],
+                type: 'item' as const,
+              })),
+              id: 'GENERATORS',
+              label: lang.generators.title,
+              type: 'submenu' as const,
+              // the phone layout keeps its own Generators sheet
+              visible: !isMobile,
+            },
+          ]
+        : []),
     ],
     label: menuCms.tools.title,
     type: 'submenu',

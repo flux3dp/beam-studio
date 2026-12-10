@@ -90,9 +90,20 @@ $text-secondary: #666666;
   }
 }
 
-.label {
+.text {
   flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label,
+.description {
+  overflow-wrap: anywhere;
+}
+
+.description {
+  font-size: 13px;
+  color: $text-secondary;
 }

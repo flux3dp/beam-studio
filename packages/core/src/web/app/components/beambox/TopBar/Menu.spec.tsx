@@ -60,6 +60,37 @@ jest.mock('@core/app/stores/documentStore', () => {
   return { useDocumentStore: create(() => ({ workarea: 'fbb1b' })) };
 });
 
+// the real config loads every generator dialog
+jest.mock('@core/app/components/Generators/generators.config', () => {
+  const all = [
+    ['box', 'box_generator'],
+    ['code', 'code_generator'],
+    ['puzzle', 'puzzle_generator'],
+    ['keychain', 'keychain_generator'],
+    ['stamp', 'stamp_generator'],
+    ['material-test', 'material_test_generator'],
+  ].map(([id, titleKey]) => ({ id, titleKey }));
+
+  return {
+    getGeneratorMenuId: (id: string) => `GENERATOR_${id.toUpperCase().replaceAll('-', '_')}`,
+    getGenerators: ({ isInnerEngraving }: { isInnerEngraving?: boolean }) => (isInnerEngraving ? all.slice(-1) : all),
+  };
+});
+
+const mockIsInnerEngraving = jest.fn(() => false);
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  useInnerEngravingActive: () => mockIsInnerEngraving(),
+}));
+
+const mockIsUvDev = jest.fn(() => false);
+
+jest.mock('@core/helpers/is-dev', () => ({
+  __esModule: true,
+  ...jest.requireActual('@core/helpers/is-dev'),
+  isUvDev: () => mockIsUvDev(),
+}));
+
 jest.mock('@core/app/stores/screenStore', () => ({
   useIsMobile: () => false,
 }));
@@ -396,6 +427,78 @@ describe('should render correctly', () => {
 
       expect(getByText('Example Files')).toBeInTheDocument();
       expect(queryByText('Material Test')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Tools > Generators', () => {
+    const openTools = () => {
+      const result = render(<Menu />);
+
+      fireEvent.click(result.container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(result.getByText('Tools'));
+
+      return result;
+    };
+
+    afterEach(() => {
+      mockIsInnerEngraving.mockReturnValue(false);
+      mockIsUvDev.mockReturnValue(false);
+    });
+
+    test('lists the six generators after Print and Cut, each sending its own action', () => {
+      useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+
+      const { getByText } = openTools();
+      const generatorsSubmenu = getByText('Generators').closest('li');
+
+      expect(getByText('Print and Cut').closest('li').nextElementSibling).toBe(generatorsSubmenu);
+      fireEvent.click(getByText('Generators'));
+
+      const labels = Array.from(generatorsSubmenu.querySelectorAll(':scope ul [role="menuitem"]')).map(
+        (item) => item.textContent,
+      );
+
+      expect(labels).toEqual([
+        'Box Generator',
+        'QR & Barcode Generator',
+        'Puzzle Generator',
+        'Keychain Generator',
+        'Stamp Generator',
+        'Material Test Generator',
+      ]);
+
+      fireEvent.click(getByText('Material Test Generator'));
+      expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'GENERATOR_MATERIAL_TEST' });
+    });
+
+    test('the items are disabled outside the editor', () => {
+      useMenuItemStatusStore.getState().disable(['GENERATOR_BOX']);
+
+      const { getByText } = openTools();
+
+      fireEvent.click(getByText('Generators'));
+      expect(getByText('Box Generator').closest('[role="menuitem"]')).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(getByText('Box Generator'));
+      expect(emit).not.toHaveBeenCalled();
+      useMenuItemStatusStore.getState().enable(['GENERATOR_BOX']);
+    });
+
+    test('inner engraving offers only the material test, and only with uvDev', () => {
+      mockIsInnerEngraving.mockReturnValue(true);
+      mockIsUvDev.mockReturnValue(true);
+
+      const first = openTools();
+
+      fireEvent.click(first.getByText('Generators'));
+      expect(first.getByText('Material Test Generator')).toBeInTheDocument();
+      expect(first.queryByText('Box Generator')).not.toBeInTheDocument();
+      first.unmount();
+
+      mockIsUvDev.mockReturnValue(false);
+
+      const second = openTools();
+
+      expect(second.queryByText('Generators')).not.toBeInTheDocument();
     });
   });
 

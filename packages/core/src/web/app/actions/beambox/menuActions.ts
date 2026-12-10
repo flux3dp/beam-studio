@@ -11,9 +11,12 @@ import { showMaintenanceChecklist } from '@core/app/components/dialogs/Maintenan
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showPrintAndCut } from '@core/app/components/dialogs/PrintAndCut';
 import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
+import { getGenerators } from '@core/app/components/Generators/generators.config';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import historyUtils from '@core/app/svgedit/history/utils';
@@ -24,6 +27,7 @@ import textEdit from '@core/app/svgedit/text/textedit';
 import workareaManager from '@core/app/svgedit/workarea';
 import zoomToSelection from '@core/app/svgedit/zoomToSelection';
 import { loadLayout, togglePanel } from '@core/app/widgets/dockable/utils';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { externalLinkMemberDashboard, signOut } from '@core/helpers/api/flux-id';
 import checkQuestionnaire from '@core/helpers/check-questionnaire';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -40,6 +44,7 @@ import {
 import { hashMap, isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import imageEdit from '@core/helpers/image-edit';
+import { isUvDev } from '@core/helpers/is-dev';
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
 import viewMenu from '@core/helpers/menubar/view';
 import OutputError from '@core/helpers/output-error';
@@ -73,6 +78,27 @@ const selectAll = (): void => {
   } else {
     svgCanvas.selectAll();
   }
+};
+
+/**
+ * Tools > Generators: open one generator's dialog the way the Generators drawer does, closing the
+ * drawer first so that only the dialog is left. Inner engraving only has the 3D material test.
+ */
+const openGenerator = (generatorId: string): void => {
+  const isInnerEngraving = isInnerEngravingActive();
+
+  if (isInnerEngraving && !isUvDev()) return;
+
+  const generator = getGenerators({
+    isInnerEngraving,
+    isMobile: false,
+    workarea: useDocumentStore.getState().workarea,
+  }).find(({ id }) => id === generatorId);
+
+  if (!generator) return;
+
+  useCanvasStore.getState().setDrawerMode('none');
+  generator.onClick();
 };
 
 export default {
@@ -122,6 +148,12 @@ export default {
   EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
   FITS_TO_WINDOW: (): void => workareaManager.resetView(),
   FOLLOW_US: (): void => Dialog.showSocialMedia(),
+  GENERATOR_BOX: (): void => openGenerator('box'),
+  GENERATOR_CODE: (): void => openGenerator('code'),
+  GENERATOR_KEYCHAIN: (): void => openGenerator('keychain'),
+  GENERATOR_MATERIAL_TEST: (): void => openGenerator('material-test'),
+  GENERATOR_PUZZLE: (): void => openGenerator('puzzle'),
+  GENERATOR_STAMP: (): void => openGenerator('stamp'),
   GROUP: () => svgCanvas.groupSelectedElements(),
   IMAGE_CROP: (): void => Dialog.showCropPanel(),
   IMAGE_CURVE: (): void => showCurvePanel(),

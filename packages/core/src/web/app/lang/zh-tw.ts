@@ -1681,6 +1681,14 @@ const lang: ILang = {
   generators: {
     box_generator: '盒子產生器',
     code_generator: 'QR Code／條碼產生器',
+    descriptions: {
+      box: '設定盒子的尺寸與接合方式。',
+      code: '將文字或數字轉成 QR Code 或條碼。',
+      keychain: '選擇鑰匙圈造型，加入自己的文字。',
+      material_test: '用測試表比較不同參數的效果。',
+      puzzle: '選擇拼圖形狀並設定片數。',
+      stamp: '選擇印章範本，調整文字與邊框。',
+    },
     general: {
       design_preview: '設計預覽',
       exploded_view: '分解檢視',

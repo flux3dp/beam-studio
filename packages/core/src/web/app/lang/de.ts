@@ -1681,6 +1681,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Box-Generator',
     code_generator: 'QR- & Barcode-Generator',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Designvorschau',
       exploded_view: 'Explosionsansicht',

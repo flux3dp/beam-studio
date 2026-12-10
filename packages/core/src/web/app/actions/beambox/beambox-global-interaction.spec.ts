@@ -30,6 +30,10 @@ jest.mock('@core/helpers/addOn/innerEngraving', () => ({
   resolveInnerEngravingActive: jest.fn(),
 }));
 
+const mockIsUvDev = jest.fn();
+
+jest.mock('@core/helpers/is-dev', () => ({ isUvDev: () => mockIsUvDev() }));
+
 const mockIsAtPage = jest.fn();
 
 jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: (...args: unknown[]) => mockIsAtPage(...args) }));
@@ -100,5 +104,33 @@ describe('Zoom to Selection', () => {
 
     beamboxGlobalInteraction.onCanvasModeChange(false);
     expect(mockEnable).toHaveBeenCalledWith(['ZOOM_TO_SELECTION']);
+  });
+});
+
+describe('inner engraving and the generators menu', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockGetSelectedElements.mockReturnValue([]);
+  });
+
+  it('disables the material test generator without uvDev', () => {
+    mockIsUvDev.mockReturnValue(false);
+    beamboxGlobalInteraction.onInnerEngravingChange(true);
+
+    expect(mockDisable).toHaveBeenCalledWith(['GENERATOR_MATERIAL_TEST']);
+  });
+
+  it('keeps the 3D material test generator with uvDev', () => {
+    mockIsUvDev.mockReturnValue(true);
+    beamboxGlobalInteraction.onInnerEngravingChange(true);
+
+    expect(mockDisable).not.toHaveBeenCalledWith(['GENERATOR_MATERIAL_TEST']);
+  });
+
+  it('enables it again when leaving inner engraving', () => {
+    beamboxGlobalInteraction.onInnerEngravingChange(false);
+
+    expect(mockEnable).toHaveBeenCalledWith(expect.arrayContaining(['GENERATOR_MATERIAL_TEST']));
   });
 });

@@ -1649,6 +1649,14 @@ export interface ILang {
   generators: {
     box_generator: string;
     code_generator: string;
+    descriptions: {
+      box: string;
+      code: string;
+      keychain: string;
+      material_test: string;
+      puzzle: string;
+      stamp: string;
+    };
     general: {
       design_preview: string;
       exploded_view: string;

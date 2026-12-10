@@ -724,6 +724,30 @@ class MenuManager extends EventEmitter {
           id: 'PRINT_AND_CUT',
           label: i18n.lang.print_and_cut.title,
         },
+        {
+          // the leaves follow the active tab: enabled by menu.attach() in the editor; in inner engraving
+          // only the (3D) material test stays, see INNER_ENGRAVING_DISABLED_MENU_ITEMS
+          id: 'GENERATORS',
+          label: i18n.lang.generators.title,
+          submenu: [
+            { click: callback, enabled: false, id: 'GENERATOR_BOX', label: i18n.lang.generators.box_generator },
+            { click: callback, enabled: false, id: 'GENERATOR_CODE', label: i18n.lang.generators.code_generator },
+            { click: callback, enabled: false, id: 'GENERATOR_PUZZLE', label: i18n.lang.generators.puzzle_generator },
+            {
+              click: callback,
+              enabled: false,
+              id: 'GENERATOR_KEYCHAIN',
+              label: i18n.lang.generators.keychain_generator,
+            },
+            { click: callback, enabled: false, id: 'GENERATOR_STAMP', label: i18n.lang.generators.stamp_generator },
+            {
+              click: callback,
+              enabled: false,
+              id: 'GENERATOR_MATERIAL_TEST',
+              label: i18n.lang.generators.material_test_generator,
+            },
+          ],
+        },
       ],
     });
 

@@ -40,6 +40,29 @@ jest.mock('@core/app/svgedit/text/textedit', () => ({
   setTextContent: (...args: unknown[]) => mockSetTextContent(...args),
 }));
 
+const mockGetGenerators = jest.fn();
+
+jest.mock('@core/app/components/Generators/generators.config', () => ({
+  getGenerators: (...args: unknown[]) => mockGetGenerators(...args),
+}));
+
+const mockSetDrawerMode = jest.fn();
+
+jest.mock('@core/app/stores/canvas/canvasStore', () => ({
+  useCanvasStore: { getState: () => ({ setDrawerMode: mockSetDrawerMode }) },
+}));
+jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { getState: () => ({ workarea: 'fbm2' }) } }));
+
+const mockIsInnerEngravingActive = jest.fn();
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  isInnerEngravingActive: () => mockIsInnerEngravingActive(),
+}));
+
+const mockIsUvDev = jest.fn();
+
+jest.mock('@core/helpers/is-dev', () => ({ isUvDev: () => mockIsUvDev() }));
+
 const mockZoomToSelection = jest.fn();
 
 jest.mock('@core/app/svgedit/zoomToSelection', () => () => mockZoomToSelection());
@@ -164,4 +187,60 @@ test('ZOOM_TO_SELECTION zooms to the selection', () => {
   menuActions.ZOOM_TO_SELECTION();
 
   expect(mockZoomToSelection).toHaveBeenCalledTimes(1);
+});
+
+describe('Tools > Generators', () => {
+  const launchers = Object.fromEntries(
+    ['box', 'code', 'puzzle', 'keychain', 'stamp', 'material-test'].map((id) => [id, jest.fn()]),
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockIsUvDev.mockReturnValue(false);
+    mockGetGenerators.mockImplementation(({ isInnerEngraving }) =>
+      Object.entries(launchers)
+        .filter(([id]) => !isInnerEngraving || id === 'material-test')
+        .map(([id, onClick]) => ({ id, onClick })),
+    );
+  });
+
+  it.each([
+    ['GENERATOR_BOX', 'box'],
+    ['GENERATOR_CODE', 'code'],
+    ['GENERATOR_PUZZLE', 'puzzle'],
+    ['GENERATOR_KEYCHAIN', 'keychain'],
+    ['GENERATOR_STAMP', 'stamp'],
+    ['GENERATOR_MATERIAL_TEST', 'material-test'],
+  ] as const)('%s closes the drawer and opens its generator once', (menuId, generatorId) => {
+    menuActions[menuId]();
+
+    expect(mockGetGenerators).toHaveBeenCalledWith({ isInnerEngraving: false, isMobile: false, workarea: 'fbm2' });
+    expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
+    expect(launchers[generatorId]).toHaveBeenCalledTimes(1);
+    Object.entries(launchers)
+      .filter(([id]) => id !== generatorId)
+      .forEach(([, launcher]) => expect(launcher).not.toHaveBeenCalled());
+  });
+
+  it('opens the 3D material test in inner engraving with uvDev, and nothing else', () => {
+    mockIsInnerEngravingActive.mockReturnValue(true);
+    mockIsUvDev.mockReturnValue(true);
+
+    menuActions.GENERATOR_BOX();
+    expect(launchers.box).not.toHaveBeenCalled();
+
+    menuActions.GENERATOR_MATERIAL_TEST();
+    expect(mockGetGenerators).toHaveBeenLastCalledWith(expect.objectContaining({ isInnerEngraving: true }));
+    expect(launchers['material-test']).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens nothing in inner engraving without uvDev', () => {
+    mockIsInnerEngravingActive.mockReturnValue(true);
+
+    menuActions.GENERATOR_MATERIAL_TEST();
+
+    expect(launchers['material-test']).not.toHaveBeenCalled();
+    expect(mockSetDrawerMode).not.toHaveBeenCalled();
+  });
 });

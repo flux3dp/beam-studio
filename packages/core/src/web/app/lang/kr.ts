@@ -1681,6 +1681,14 @@ const lang: ILang = {
   generators: {
     box_generator: '박스 생성기',
     code_generator: 'QR 코드·바코드 생성기',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: '디자인 미리보기',
       exploded_view: '분해 보기',
