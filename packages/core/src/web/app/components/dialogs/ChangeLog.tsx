@@ -30,21 +30,27 @@ function ChangeLog({ onClose }: Props): ReactNode {
     const isTw = getActiveLang()?.startsWith('zh');
     const CHANGES = isTw ? changelog.CHANGES_TW : changelog.CHANGES_EN;
     const logLang = isTw ? 'zh-Hant' : 'en';
+    // the web shares the desktop app's list and leaves out what only concerns the desktop app
+    const web = isWeb();
     const logs = [];
 
     for (const key of Object.keys(CHANGES) as Array<keyof IChangeLogContent>) {
-      if (CHANGES[key].length > 0) {
+      const entries = CHANGES[key]
+        .filter((entry) => !(web && typeof entry === 'object' && entry.desktopOnly))
+        .map((entry) => (typeof entry === 'string' ? entry : entry.text));
+
+      if (entries.length > 0) {
         logs.push(<strong key={key}>{t[key]}</strong>);
-        for (let i = 0; i < CHANGES[key].length; i += 1) {
+        entries.forEach((entry, i) => {
           logs.push(
             <div className={styles.item} key={`${key}-${i}`}>
               <span className={styles.index}>{`${i + 1}.`}</span>
               <span className={styles.log} lang={logLang}>
-                {CHANGES[key][i]}
+                {entry}
               </span>
             </div>,
           );
-        }
+        });
       }
     }
 

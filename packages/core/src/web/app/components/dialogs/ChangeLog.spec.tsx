@@ -28,7 +28,11 @@ jest.mock('@core/implementations/changelog', () => ({
       'Added "Rate for Beam Studio" function.',
     ],
     changed: ['changed: 1', 'changed: 2'],
-    fixed: ['Increase the speed of import the SVG file.', 'Increase the speed of the "Disassemble" function.'],
+    fixed: [
+      'Increase the speed of import the SVG file.',
+      'Increase the speed of the "Disassemble" function.',
+      { desktopOnly: true, text: 'Fixed the installer on Windows.' },
+    ],
   },
   CHANGES_TW: {
     added: ['提升「銳化」功能，高品質照片雕刻，讓照片更細緻與立體感。', '新增 為 Beam Studio 評分功能。'],
@@ -36,7 +40,7 @@ jest.mock('@core/implementations/changelog', () => ({
       '移除偏好設定內「文字路徑計算優化」設定，並且預設開啟。',
       '更改物件群組後圖層歸屬邏輯。\n- 當選取物件圖層一致時，群組後的新物件會在原圖層。\n- 當選取物件圖層不一致時，群組後的新物件會建立在選取物件中的最上層。',
     ],
-    fixed: ['提升匯入 SVG 檔案的速度。', '提升「解散圖檔」的速度。'],
+    fixed: ['提升匯入 SVG 檔案的速度。', '提升「解散圖檔」的速度。', { desktopOnly: true, text: '修正 Windows 安裝程式。' }],
   },
 }));
 
@@ -110,6 +114,36 @@ describe('test ChangeLog', () => {
       const { getByText } = render(<ChangeLog onClose={jest.fn()} />);
 
       expect(getByText('Increase the speed of import the SVG file.')).toHaveAttribute('lang', 'en');
+    });
+  });
+
+  // 63-5: the web shows the desktop app's list without the entries that only concern the desktop app
+  describe('desktop-only entries', () => {
+    afterEach(() => {
+      window.FLUX.version = '1.2.3';
+    });
+
+    it('are shown, numbered with the rest, on desktop', () => {
+      const { getByText } = render(<ChangeLog onClose={jest.fn()} />);
+
+      expect(getByText('Fixed the installer on Windows.').previousSibling).toHaveTextContent('3.');
+    });
+
+    it('are left out on the web, in both languages', () => {
+      window.FLUX.version = 'web';
+
+      const { getByText, queryByText, unmount } = render(<ChangeLog onClose={jest.fn()} />);
+
+      expect(getByText('Increase the speed of import the SVG file.')).toBeInTheDocument();
+      expect(queryByText('Fixed the installer on Windows.')).not.toBeInTheDocument();
+      unmount();
+
+      mockGetActiveLang.mockReturnValue('zh-tw');
+
+      const zh = render(<ChangeLog onClose={jest.fn()} />);
+
+      expect(zh.getByText('提升匯入 SVG 檔案的速度。')).toBeInTheDocument();
+      expect(zh.queryByText('修正 Windows 安裝程式。')).not.toBeInTheDocument();
     });
   });
 });

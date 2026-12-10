@@ -185,6 +185,21 @@ exports[`test ChangeLog should render correctly 1`] = `
                         Increase the speed of the "Disassemble" function.
                       </span>
                     </div>
+                    <div
+                      class="item"
+                    >
+                      <span
+                        class="index"
+                      >
+                        3.
+                      </span>
+                      <span
+                        class="log"
+                        lang="en"
+                      >
+                        Fixed the installer on Windows.
+                      </span>
+                    </div>
                   </div>
                 </div>
                 <div
