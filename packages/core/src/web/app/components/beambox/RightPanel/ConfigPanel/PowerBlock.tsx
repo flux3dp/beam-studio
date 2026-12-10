@@ -1,4 +1,4 @@
-import React, { memo, use, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, use, useCallback, useEffect, useId, useMemo, useState } from 'react';
 
 import { ExclamationCircleOutlined } from '@ant-design/icons';
 import { Button, Popover } from 'antd-mobile';
@@ -33,6 +33,7 @@ import AdvancedPowerPanel from './AdvancedPowerPanel';
 import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import { useHighPowerWarning } from './highPowerWarning';
 import initState from './initState';
 import { clearMinPower } from './sideEffects';
 import usePromarkLimit, { useIsPromarkUV } from './usePromarkLimit';
@@ -43,7 +44,7 @@ const MIN_VALUE = 0;
 function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element {
   const lang = useI18n();
   const t = lang.beambox.right_panel.laser_panel;
-  const { change, frequency, power: layerPower, update } = useConfigPanelStore();
+  const { change, diode, frequency, module, power: layerPower, update } = useConfigPanelStore();
   const isPromarkUV = useIsPromarkUV();
   const { power: promarkPowerLimit } = usePromarkLimit();
   const { max, min } = (isPromarkUV && promarkPowerLimit) || { max: MAX_VALUE, min: MIN_VALUE };
@@ -120,6 +121,20 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   };
   const workarea = useWorkarea();
   const workareaObj = useMemo(() => getWorkarea(workarea), [workarea]);
+  const highPowerWarning = useHighPowerWarning(type, {
+    diode: diode?.value,
+    module: module?.value,
+    power: power.value,
+  });
+  const showLowPowerWarning = power.value < (workareaObj.minPower ?? -1);
+  const warningText = highPowerWarning
+    ? highPowerWarning === 'module'
+      ? t.high_power_module_warning
+      : t.high_power_warning
+    : showLowPowerWarning
+      ? t.low_power_warning
+      : null;
+  const warningId = useId();
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
@@ -132,6 +147,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
+        ariaDescribedBy={warningText ? warningId : undefined}
         ariaLabel={t.strength}
         decimal={1}
         hasMultiValue={power.hasMultiValue}
@@ -144,6 +160,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         value={power.value}
       />
       <ConfigSlider
+        ariaDescribedBy={warningText ? warningId : undefined}
         id="power_value"
         isGradient
         max={max}
@@ -153,14 +170,16 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         onChange={handleChange}
         value={power.value}
       />
-      {power.value < (workareaObj.minPower ?? -1) && (
-        <div className={styles.warning}>
-          <div className={styles['warning-icon']}>
-            <ExclamationCircleOutlined />
+      <div aria-live="polite">
+        {warningText && (
+          <div className={styles.warning} id={warningId}>
+            <div aria-hidden className={styles['warning-icon']}>
+              <ExclamationCircleOutlined />
+            </div>
+            <div className={styles['warning-text']}>{warningText}</div>
           </div>
-          <div className={styles['warning-text']}>{t.low_power_warning}</div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 

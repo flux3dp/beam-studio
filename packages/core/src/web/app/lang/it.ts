@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'Semitono',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Altezza oggetto',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: 'Incisione dettagliata',
         high_quality_desc: "Si applica solo alle incisioni vettoriali riempite e agli oggetti immagine. L'attivazione ridurrà l'accelerazione dell'incisione per risultati più fini.",
         ink_saturation: 'Saturazione',

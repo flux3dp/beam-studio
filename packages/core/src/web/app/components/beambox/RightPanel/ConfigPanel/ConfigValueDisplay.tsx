@@ -8,6 +8,8 @@ import styles from './ConfigValueDisplay.module.scss';
 import Input from './Input';
 
 type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & {
+  /** id(s) of the elements that describe the input, e.g. a warning under it */
+  ariaDescribedBy?: string;
   /** Accessible name for the number input, normally the block's visible title */
   ariaLabel?: string;
   decimal?: number;
@@ -22,6 +24,7 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
 };
 
 const ConfigValueDisplay = ({
+  ariaDescribedBy,
   ariaLabel,
   decimal = 0,
   hasMultiValue = false,
@@ -54,6 +57,7 @@ const ConfigValueDisplay = ({
   if (type === 'panel-item') {
     return (
       <UnitInput
+        aria-describedby={ariaDescribedBy}
         aria-label={ariaLabel}
         className={styles.input}
         containerClassName={styles['panel-item']}
@@ -74,6 +78,7 @@ const ConfigValueDisplay = ({
 
   return (
     <Input
+      ariaDescribedBy={ariaDescribedBy}
       ariaLabel={ariaLabel}
       disabled={Boolean(options)}
       hasMultiValue={hasMultiValue}

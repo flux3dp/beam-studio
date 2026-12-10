@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: '반톤',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: '오브젝트 높이',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: '정밀 조각',
         high_quality_desc: '채워진 벡터 조각 및 이미지 개체에만 적용됩니다. 이 기능을 활성화하면 조각 가속도가 감소하여 더 세밀한 결과를 얻을 수 있습니다.',
         ink_saturation: '포화',

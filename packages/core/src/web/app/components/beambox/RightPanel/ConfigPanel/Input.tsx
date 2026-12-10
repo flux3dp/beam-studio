@@ -8,6 +8,8 @@ import UnitInput from '@core/app/widgets/UnitInput';
 import styles from './Input.module.scss';
 
 interface Props {
+  /** id(s) of the elements that describe the input, e.g. a warning under it */
+  ariaDescribedBy?: string;
   ariaLabel?: string;
   disabled?: boolean;
   hasMultiValue?: boolean;
@@ -25,6 +27,7 @@ interface Props {
 
 // TODO: replace unit input in config panel with this
 export const Input = ({
+  ariaDescribedBy,
   ariaLabel,
   disabled,
   hasMultiValue,
@@ -43,6 +46,7 @@ export const Input = ({
 
   return (
     <UnitInput
+      aria-describedby={ariaDescribedBy}
       aria-label={ariaLabel}
       containerClassName={styles.input}
       controls={false}

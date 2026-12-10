@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'Halftoon',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Objecthoogte',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: 'Gedetailleerd graveren',
         high_quality_desc: 'Alleen van toepassing op gevulde vectorgraveringen en afbeeldingsobjecten. Het inschakelen hiervan vermindert de graveersversnelling voor fijnere resultaten.',
         ink_saturation: 'Verzadiging',

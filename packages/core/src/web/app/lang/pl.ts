@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'Połton',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Wysokość obiektu',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: 'Grawerowanie szczegółowe',
         high_quality_desc: 'Dotyczy tylko wypełnionych grawer wektorowych i obiektów obrazu. Włączenie tego zmniejszy przyspieszenie grawerowania w celu uzyskania lepszych wyników.',
         ink_saturation: 'Nasycenie',

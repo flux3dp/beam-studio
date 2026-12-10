@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'Nửa tone',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Chiều cao vật thể',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: 'Khắc chi tiết',
         high_quality_desc: 'Chỉ áp dụng cho các khắc vector được tô và các đối tượng hình ảnh. Bật tính năng này sẽ giảm gia tốc khắc để có kết quả mịn màng hơn.',
         ink_saturation: 'Độ bão hòa mực',

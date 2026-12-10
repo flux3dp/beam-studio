@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { TooltipProps } from 'antd';
 import { ConfigProvider, Slider } from 'antd';
@@ -11,6 +11,8 @@ import type { OneOf } from '@core/interfaces/utils';
 import styles from './ConfigSlider.module.scss';
 
 type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & {
+  /** id(s) of the elements that describe the slider handle, e.g. a warning under it */
+  ariaDescribedBy?: string;
   decimal?: number;
   id?: string;
   isGradient?: boolean;
@@ -25,6 +27,7 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
 };
 
 const ConfigSlider = ({
+  ariaDescribedBy,
   decimal = 0,
   id,
   isGradient,
@@ -91,6 +94,17 @@ const ConfigSlider = ({
     setDisplayValue(val);
   };
   const maxValue = sliderOptions ? sliderOptions.length - 1 : max;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // antd Slider has no prop for the handle's aria-describedby, set it on the rendered handle
+  useEffect(() => {
+    const handle = containerRef.current?.querySelector('[role="slider"]');
+
+    if (!handle) return;
+
+    if (ariaDescribedBy) handle.setAttribute('aria-describedby', ariaDescribedBy);
+    else handle.removeAttribute('aria-describedby');
+  });
 
   return (
     <div
@@ -99,6 +113,7 @@ const ConfigSlider = ({
         [styles.limit]: warningPercent !== undefined,
       })}
       id={id}
+      ref={containerRef}
       style={
         warningPercent !== undefined
           ? ({ '--warning-percent': `${warningPercent}%` } as React.CSSProperties)

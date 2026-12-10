@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'Μισοτόνος',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'Ύψος αντικειμένου',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: 'Λεπτομερής χάραξη',
         high_quality_desc: 'Ισχύει μόνο για γεμάτες διανυσματικές χαράξεις και αντικείμενα εικόνας. Η ενεργοποίηση θα μειώσει την επιτάχυνση χάραξης για πιο λεπτά αποτελέσματα.',
         ink_saturation: 'Κορεσμός',

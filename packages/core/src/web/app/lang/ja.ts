@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'ハーフトーン',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: '高さ',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: '精細彫刻',
         high_quality_desc: '塗りつぶされたベクター彫刻と画像オブジェクトにのみ適用されます。これを有効にすると、彫刻の加速度が低下し、より細かい結果が得られます。',
         ink_saturation: '飽和',

@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'Mitjos tons',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: "Alçada de l'objecte",
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: 'Gravat detallat',
         high_quality_desc: "Només s'aplica a gravats vectorials farcits i objectes d'imatge. Activar això reduirà l'acceleració del gravat per obtenir resultats més fins.",
         ink_saturation: 'Saturació',

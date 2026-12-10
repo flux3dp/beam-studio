@@ -122,10 +122,16 @@ const mockInitState = jest.fn();
 jest.mock('./initState', () => mockInitState);
 
 const mockGetCurrentLayerName = jest.fn();
+const mockGetLayerElementByName = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getCurrentLayerName: (...args) => mockGetCurrentLayerName(...args),
+  getLayerElementByName: (...args) => mockGetLayerElementByName(...args),
 }));
+
+const mockUseWorkarea = jest.fn();
+
+jest.mock('@core/helpers/hooks/useWorkarea', () => () => mockUseWorkarea());
 
 const mockUseIsPromarkUV = jest.fn();
 const mockUsePromarkLimit = jest.fn();
@@ -159,6 +165,8 @@ describe('test PowerBlock', () => {
     mockGetLayerByName.mockImplementation((name) => name);
     mockGetData.mockReturnValue(0);
     mockGetCurrentLayerName.mockReturnValue('layer1');
+    mockGetLayerElementByName.mockReturnValue(null);
+    mockUseWorkarea.mockReturnValue('fbb1b');
     mockUseIsPromarkUV.mockReturnValue(false);
     mockUsePromarkLimit.mockReturnValue({});
     batchCmd = { count: 0, onAfter: undefined };
@@ -339,6 +347,67 @@ describe('test PowerBlock', () => {
       expect(mockChange).toHaveBeenLastCalledWith({ configName: 'CUSTOM_PRESET_CONSTANT', frequency: 40, power: 100 });
       expect(mockWriteDataLayer).toHaveBeenCalledWith('layer1', 'frequency', 35, { batchCmd });
       expect(mockWriteDataLayer).toHaveBeenCalledWith('layer2', 'frequency', 40, { batchCmd });
+    });
+  });
+
+  describe('high power note', () => {
+    const createLayer = (strength: number, display?: string) => {
+      const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      layer.setAttribute('data-strength', String(strength));
+
+      if (display) layer.setAttribute('display', display);
+
+      return layer;
+    };
+
+    beforeEach(() => {
+      mockGetData.mockImplementation((layer: Element, key: string) =>
+        key === 'power' ? Number(layer.getAttribute('data-strength')) : 0,
+      );
+    });
+
+    test('shows above 70% on a non high power model', () => {
+      const layers = { layer1: createLayer(80), layer2: createLayer(5) };
+
+      mockGetLayerElementByName.mockImplementation((name: string) => layers[name]);
+
+      const { container, getByText } = render(<PowerBlock />);
+      const note = getByText('Power above 70% wears the laser tube faster.');
+      const noteId = note.parentElement!.id;
+
+      expect(noteId).toBeTruthy();
+      expect(note.parentElement!.parentElement).toHaveAttribute('aria-live', 'polite');
+      expect(container.querySelector('.warning-icon')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    test('is not shown on a high power model', () => {
+      mockUseWorkarea.mockReturnValue('fhexa1');
+      mockGetLayerElementByName.mockImplementation(() => createLayer(100));
+
+      const { queryByText } = render(<PowerBlock />);
+
+      expect(queryByText('Power above 70% wears the laser tube faster.')).not.toBeInTheDocument();
+    });
+
+    test('is not shown for a hidden layer', () => {
+      const layers = { layer1: createLayer(80, 'none'), layer2: createLayer(5) };
+
+      mockGetLayerElementByName.mockImplementation((name: string) => layers[name]);
+
+      const { queryByText } = render(<PowerBlock />);
+
+      expect(queryByText('Power above 70% wears the laser tube faster.')).not.toBeInTheDocument();
+    });
+
+    test('the modal uses the draft power instead of the layer', () => {
+      useLayerStore.setState({ selectedLayers: ['layer1'] });
+      mockGetLayerElementByName.mockImplementation(() => createLayer(10));
+
+      const { queryByText } = render(<PowerBlock type="modal" />);
+
+      // draft power is 87 in the panel store, the layer still holds 10
+      expect(queryByText('Power above 70% wears the laser tube faster.')).toBeInTheDocument();
     });
   });
 

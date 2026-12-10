@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: '混色模式',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: '物体高度',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: '精细雕刻',
         high_quality_desc: '仅适用于雕刻矢量填充与图像对象。启用后将降低雕刻加速度，以获得更细致的雕刻效果。',
         ink_saturation: '饱和度',

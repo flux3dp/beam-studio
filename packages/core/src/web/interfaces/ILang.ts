@@ -710,6 +710,8 @@ export interface ILang {
         halftone: string;
         halftone_link: string;
         height: string;
+        high_power_module_warning: string;
+        high_power_warning: string;
         high_quality: string;
         high_quality_desc: string;
         ink_saturation: string;

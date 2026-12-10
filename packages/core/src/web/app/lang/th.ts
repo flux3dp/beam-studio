@@ -708,6 +708,8 @@ const lang: ILang = {
         halftone: 'ฮาล์ฟทอน',
         halftone_link: 'https://support.flux3dp.com/hc/en-us/articles/9402670389647',
         height: 'ความสูงของวัตถุ',
+        high_power_module_warning: 'Power is above 70%. Check the setting for this material.',
+        high_power_warning: 'Power above 70% wears the laser tube faster.',
         high_quality: 'แกะสลักละเอียด',
         high_quality_desc: 'ใช้ได้เฉพาะกับการแกะสลักเวกเตอร์ที่เติมและวัตถุภาพเท่านั้น การเปิดใช้งานจะลดความเร่งในการแกะสลักเพื่อผลลัพธ์ที่ละเอียดยิ่งขึ้น',
         ink_saturation: 'ความอิ่มตัวสี',
