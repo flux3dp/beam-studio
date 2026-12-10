@@ -8,6 +8,7 @@ import { dpmm } from '@core/app/actions/beambox/constant';
 import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import Select from '@core/app/widgets/AntdSelect';
 import DraggableModal from '@core/app/widgets/DraggableModal';
@@ -103,6 +104,8 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
     if (elem && isVTToggleOn) {
       setVariableCodeData(elem, vtType, vtOffset, isInvert, props, tabKey);
     }
+
+    if (elem) placeNewContent([elem as SVGGraphicsElement], batchCmd);
 
     if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 

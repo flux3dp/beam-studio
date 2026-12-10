@@ -1,6 +1,7 @@
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import { exportPathsToSvgCanvas, pathItemToSvgPath } from '@core/helpers/generator/exportPaths';
 import i18n from '@core/helpers/i18n';
@@ -27,7 +28,7 @@ const exportLayer = async (
 };
 
 /**
- * Exports the current stamp to the canvas as two layers aligned at the canvas origin:
+ * Exports the current stamp to the canvas as two layers, placed in view as one piece (placeNewContent):
  * - engrave: frames + text outlines (filled)
  * - outline: the outer contour of the outermost frame (cut)
  * A stamp face is a mirror image, so `flipHorizontal` mirrors the geometry here, not in the preview.
@@ -61,6 +62,9 @@ export const exportToCanvas = async (): Promise<void> => {
     ...(await exportLayer(tLayers.engrave, EXPORT_COLORS.engrave, engravePaths, shape, sizeRatio, batchCmd)),
     ...(await exportLayer(tLayers.outline, EXPORT_COLORS.outline, [cutPath], shape, sizeRatio, batchCmd)),
   ];
+
+  // both layers move by one offset, so the outline stays around the engraving
+  if (createdElements.length > 0) placeNewContent(createdElements, batchCmd);
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 

@@ -21,8 +21,21 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({ setSelectedLayers: jest.fn() }));
 
+const mockCreateLayer = jest.fn();
+
 jest.mock('@core/helpers/layer/layer-helper', () => ({
-  createLayer: (name: string) => ({ name }),
+  createLayer: (name: string, ...args: unknown[]) => {
+    mockCreateLayer(name, ...args);
+
+    return { name };
+  },
+}));
+
+const mockPlaceNewContent = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
+  __esModule: true,
+  default: (...args: unknown[]) => mockPlaceNewContent(...args),
 }));
 
 const mockSelectOnly = jest.fn();
@@ -67,7 +80,17 @@ describe('KeyChainGenerator exportToCanvas', () => {
     await exportToCanvas();
 
     expect(mockExportPathsToSvgCanvas).toHaveBeenCalledTimes(2);
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual([
+      'Keychain - Outline',
+      'Keychain Decorations - Engraving ',
+    ]);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    // base and engraving are placed in view by one offset, in the import's undo step
+    expect(mockPlaceNewContent).toHaveBeenCalledTimes(1);
+    expect(mockPlaceNewContent).toHaveBeenCalledWith([...base, ...engraving], mockAddCommandToHistory.mock.calls[0][0]);
+    expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+      mockAddCommandToHistory.mock.invocationCallOrder[0],
+    );
     expect(mockSelectOnly).toHaveBeenCalledTimes(1);
     expect(mockSelectOnly).toHaveBeenCalledWith([...base, ...engraving], true);
     expect(mockTempGroupSelectedElements).toHaveBeenCalledTimes(1);

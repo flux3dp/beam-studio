@@ -4,6 +4,7 @@ import { PaperOffset } from 'paperjs-offset';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import { exportPathsToSvgCanvas, pathItemToSvgPath } from '@core/helpers/generator/exportPaths';
 import { removeDegenerateCurves } from '@core/helpers/generator/removeDegenerateCurves';
@@ -172,7 +173,8 @@ const exportEmbossLayers = async (
  *   the base region by `bounds.height + EXPLODED_GAP_MM`).
  *
  * Reads the already-computed shape from the store; rebuilds it on demand if missing.
- * Every created element is selected afterwards so the import can be moved as one piece.
+ * The result is placed in view as one piece (placeNewContent) and every created element is selected
+ * afterwards so the import can be moved as one piece.
  */
 export const exportToCanvas = async (): Promise<void> => {
   let { shape } = useKeychainShapeStore.getState();
@@ -192,6 +194,9 @@ export const exportToCanvas = async (): Promise<void> => {
     ...(await exportEngravingLayer(shape, batchCmd, sizeRatio)),
     ...(await exportEmbossLayers(shape, batchCmd, sizeRatio)),
   ];
+
+  // every layer moves by one offset, so the emboss guide stays aligned with the base
+  if (createdElements.length > 0) placeNewContent(createdElements, batchCmd);
 
   if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 

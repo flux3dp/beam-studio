@@ -10,6 +10,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
+import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import { getLayouts } from '@core/helpers/boxgen/Layout';
 import wrapSVG from '@core/helpers/boxgen/wrapSVG';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -99,6 +100,10 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
       .filter(Boolean)
       .flat();
     const newLayers = elems.map((elem) => getObjectLayer(elem)?.title).filter(Boolean);
+
+    // Place every page and its labels in view by one offset while all pages are still visible and the
+    // parts are still one <use> per layer; disassembling keeps their position.
+    if (elems.length > 0) placeNewContent(elems, batchCmd);
 
     await disassembleUse(elems, { parentCmd: batchCmd, showProgress: false, skipConfirm: true });
     newLayers.reverse();

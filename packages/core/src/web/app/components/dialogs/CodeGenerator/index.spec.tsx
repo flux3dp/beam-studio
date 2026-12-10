@@ -79,6 +79,13 @@ jest.mock('./svgOperation', () => ({
   importQrCodeSvgElement: (...args: unknown[]) => mockImportQrCodeSvgElement(...args),
 }));
 
+const mockPlaceNewContent = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
+  __esModule: true,
+  default: (...args: unknown[]) => mockPlaceNewContent(...args),
+}));
+
 const mockSelectOnly = jest.fn();
 
 jest.mock('@core/app/svgedit/selection', () => ({
@@ -137,6 +144,30 @@ describe('CodeGenerator', () => {
     expect(mockBatchCommand.addSubCommand).toHaveBeenCalledTimes(2);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenCalledWith(mockBatchCommand);
+    // placed in view after scaling, in the same undo step, then selected
+    expect(mockPlaceNewContent).toHaveBeenCalledTimes(1);
+    expect(mockPlaceNewContent).toHaveBeenCalledWith([imported], mockBatchCommand);
+    expect(mockSetSvgElemSize.mock.invocationCallOrder[1]).toBeLessThan(
+      mockPlaceNewContent.mock.invocationCallOrder[0],
+    );
+    expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+      mockAddCommandToHistory.mock.invocationCallOrder[0],
+    );
+    expect(mockAddCommandToHistory.mock.invocationCallOrder[0]).toBeLessThan(
+      mockSelectOnly.mock.invocationCallOrder.at(-1)!,
+    );
+  });
+
+  it('places nothing when cancelled', () => {
+    const onClose = jest.fn();
+    const { getByText } = render(<CodeGenerator onClose={onClose} />);
+
+    fireEvent.click(getByText('set-text'));
+    fireEvent.click(getByText('Cancel'));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockPlaceNewContent).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
   it('scales a QR code to the side length entered in inches', async () => {
@@ -181,6 +212,7 @@ describe('CodeGenerator', () => {
 
     expect(mockImportBarcodeSvgElement).toHaveBeenCalledWith(mockSvgElement, false, { batchCmd: mockBatchCommand });
     expect(mockSetSvgElemSize).not.toHaveBeenCalled();
+    expect(mockPlaceNewContent).toHaveBeenCalledWith([imported], mockBatchCommand);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 });

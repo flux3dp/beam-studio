@@ -48,6 +48,13 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   resync: () => mockResync(),
 }));
 
+const mockPlaceNewContent = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
+  __esModule: true,
+  default: (...args: unknown[]) => mockPlaceNewContent(...args),
+}));
+
 const mockDisassembleUse = jest.fn();
 
 jest.mock(
@@ -226,6 +233,21 @@ describe('test ExportButton', () => {
       parentCmd: mockBatchCommand,
       type: 'layer',
     });
+    // all pages and labels are placed in view by one offset, before they are disassembled and hidden
+    expect(mockPlaceNewContent).toHaveBeenCalledTimes(1);
+    expect(mockPlaceNewContent).toHaveBeenCalledWith(
+      ['mock-svg-object-2', 'mock-svg-object-2-label', 'mock-svg-object-1', 'mock-svg-object-1-label'],
+      mockBatchCommand,
+    );
+    expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+      mockDisassembleUse.mock.invocationCallOrder[0],
+    );
+    expect(mockNewLayer2.setVisible.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockPlaceNewContent.mock.invocationCallOrder[0],
+    );
+    expect(mockPlaceNewContent.mock.invocationCallOrder[0]).toBeLessThan(
+      mockAddCommandToHistory.mock.invocationCallOrder[0],
+    );
     expect(mockDisassembleUse).toHaveBeenCalledTimes(1);
     expect(mockDisassembleUse).toHaveBeenNthCalledWith(
       1,
