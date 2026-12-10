@@ -61,7 +61,7 @@ const renderBar = () => render(<PreviewFloatingBar />);
 class MockPointerEvent extends MouseEvent {
   pointerType: string;
 
-  constructor(type: string, init: MouseEventInit & { pointerType?: string } = {}) {
+  constructor(type: string, init: ConstructorParameters<typeof MouseEvent>[1] & { pointerType?: string } = {}) {
     super(type, init);
     this.pointerType = init.pointerType ?? '';
   }
