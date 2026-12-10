@@ -869,6 +869,7 @@ const lang: ILang = {
         layers: {
           actions_for_layer: 'Actions for layer “%s”',
           actions_for_layers: 'Actions for %d selected layers',
+          color_for_layer: 'Layer color for %s',
           del: 'Delete Layer',
           dupe: 'Duplicate Layer',
           fullColor: 'Full color',

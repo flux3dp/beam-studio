@@ -869,6 +869,7 @@ const lang: ILang = {
         layers: {
           actions_for_layer: '圖層「%s」的操作',
           actions_for_layers: '所選 %d 個圖層的操作',
+          color_for_layer: '圖層「%s」的顏色',
           del: '刪除圖層',
           dupe: '複製圖層',
           fullColor: '全彩',

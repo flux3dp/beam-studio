@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ColorPicker as AntdColorPicker, Button } from 'antd';
 import type { Color } from 'antd/es/color-picker';
@@ -16,6 +16,12 @@ interface Props {
   disabled?: boolean;
   initColor: string;
   onChange: (color: string) => void;
+  /**
+   * Opt-in (layer list): the trigger is one native button that fills its parent cell, named by
+   * ariaLabel, with the swatch centred. Pointer and touch starts stay inside it, and closing the
+   * picker from inside returns focus to it. Other users keep the plain swatch trigger.
+   */
+  triggerButton?: { ariaLabel: string };
   triggerSize?: 'middle' | 'small';
   triggerType?: 'fill' | 'stroke';
 }
@@ -26,6 +32,7 @@ const ColorPicker = ({
   disabled = false,
   initColor,
   onChange,
+  triggerButton,
   triggerSize = 'middle',
   triggerType = 'fill',
 }: Props): React.JSX.Element => {
@@ -33,6 +40,12 @@ const ColorPicker = ({
   const [open, setOpen] = useState<boolean>(false);
   const lang = useI18n().alert;
   const isForPrinter = useMemo(() => colorPresets === 'cmyk' || colorPresets === 'cmykw', [colorPresets]);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // closing from inside the panel (OK, Cancel, Escape) puts focus back on the swatch button
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
 
   useEffect(() => {
     setColor(initColor);
@@ -45,7 +58,20 @@ const ColorPicker = ({
       .otherwise(() => objectsColorPresets);
 
     return (
-      <div onClick={(e) => e.stopPropagation()}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={
+          triggerButton
+            ? (e) => {
+                if (e.key !== 'Escape') return;
+
+                e.stopPropagation();
+                setColor(initColor);
+                close();
+              }
+            : undefined
+        }
+      >
         <div className={styles.preset}>
           {allowClear && (
             <div>
@@ -75,7 +101,9 @@ const ColorPicker = ({
           <Button
             className={styles.btn}
             onClick={() => {
-              setOpen(false);
+              if (triggerButton) close();
+              else setOpen(false);
+
               onChange(color);
             }}
             type="primary"
@@ -85,7 +113,9 @@ const ColorPicker = ({
           <Button
             className={styles.btn}
             onClick={() => {
-              setOpen(false);
+              if (triggerButton) close();
+              else setOpen(false);
+
               setColor(initColor);
             }}
             type="default"
@@ -97,8 +127,33 @@ const ColorPicker = ({
     );
   };
 
+  const swatch = (
+    <div
+      className={classNames(styles.trigger, {
+        [styles.open]: open,
+        [styles.small]: triggerSize === 'small',
+      })}
+      onClick={triggerButton ? undefined : (e) => e.stopPropagation()}
+    >
+      <div
+        className={classNames(styles.color, { [styles.clear]: initColor === 'none' })}
+        style={{ background: initColor }}
+      >
+        {triggerType === 'stroke' && (
+          <div
+            className={classNames(styles['stroke-inner'], {
+              [styles.clear]: initColor === 'none',
+            })}
+          />
+        )}
+      </div>
+    </div>
+  );
+  // a press that starts on the swatch must not select, rename or drag the row around it
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+
   return (
-    <div>
+    <div className={triggerButton ? styles['cell-button-wrapper'] : undefined}>
       <AntdColorPicker
         disabled={disabled}
         disabledAlpha
@@ -110,26 +165,30 @@ const ColorPicker = ({
         rootClassName={classNames({ [styles['no-panel']]: isForPrinter })}
         value={color === 'none' ? '#000000' : color}
       >
-        <div
-          className={classNames(styles.trigger, {
-            [styles.open]: open,
-            [styles.small]: triggerSize === 'small',
-          })}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div
-            className={classNames(styles.color, { [styles.clear]: initColor === 'none' })}
-            style={{ background: initColor }}
+        {triggerButton ? (
+          <button
+            aria-expanded={open}
+            aria-label={triggerButton.ariaLabel}
+            className={styles['cell-button']}
+            disabled={disabled}
+            draggable={false}
+            onClick={stop}
+            onDoubleClick={stop}
+            onDragStart={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onMouseDown={stop}
+            onPointerDown={stop}
+            onTouchStart={stop}
+            ref={buttonRef}
+            type="button"
           >
-            {triggerType === 'stroke' && (
-              <div
-                className={classNames(styles['stroke-inner'], {
-                  [styles.clear]: initColor === 'none',
-                })}
-              />
-            )}
-          </div>
-        </div>
+            {swatch}
+          </button>
+        ) : (
+          swatch
+        )}
       </AntdColorPicker>
     </div>
   );

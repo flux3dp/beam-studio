@@ -4,6 +4,8 @@
   bottom: 20px;
   left: 15px;
   height: 20px;
+  // targets taller than the row overflow it evenly instead of moving the row
+  align-items: center;
   font-size: 16px;
   z-index: 1;
 
@@ -19,8 +21,14 @@
     background: none;
     cursor: pointer;
     display: inline-flex;
-    width: 20px;
-    height: 20px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    // a 24px target around the 20px icon; reaching 2px past each side keeps the icons where they
+    // were (the ratio's 10px margin and the container edge are not another target)
+    width: 24px;
+    height: 24px;
+    margin: 0 -2px;
     opacity: 0.7;
 
     &:hover {
@@ -45,6 +53,33 @@
 
     &:hover {
       opacity: 1;
+    }
+  }
+
+  // touch: 44px targets with their own space, 30px inside the editor's compact strip
+  &.mobile .btn {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+
+  @media (pointer: coarse) {
+    .btn {
+      width: 44px;
+      height: 44px;
+      margin: 0;
+    }
+  }
+
+  &.compact.mobile .btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  @media (pointer: coarse) {
+    &.compact .btn {
+      width: 30px;
+      height: 30px;
     }
   }
 }

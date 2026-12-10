@@ -871,6 +871,7 @@ export interface ILang {
         layers: {
           actions_for_layer: string;
           actions_for_layers: string;
+          color_for_layer: string;
           del: string;
           dupe: string;
           fullColor: string;

@@ -147,13 +147,15 @@ const calculateRatio = (getZoom: (() => number) | undefined, dpmm: number): null
 
 interface Props {
   className?: string;
+  /** Opt-in: inside the editor's compact control strip, where touch targets are 30px instead of 44px */
+  compact?: boolean;
   getZoom?: () => number;
   ratioClassName?: string;
   resetView: () => void;
   setZoom: (zoom: number) => void;
 }
 
-const ZoomBlock = ({ className, getZoom, ratioClassName, resetView, setZoom }: Props): ReactNode => {
+const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetView, setZoom }: Props): ReactNode => {
   const {
     beambox: { zoom_block: lang },
     global: { editing },
@@ -244,7 +246,7 @@ const ZoomBlock = ({ className, getZoom, ratioClassName, resetView, setZoom }: P
   );
 
   return (
-    <div className={classNames(styles.container, { [styles.mobile]: isMobile }, className)}>
+    <div className={classNames(styles.container, { [styles.compact]: compact, [styles.mobile]: isMobile }, className)}>
       <button aria-label={editing.zoom_out} className={styles.btn} onClick={() => zoomOut(displayRatio)} type="button">
         <img alt="" src="img/icon-minus.svg" />
       </button>

@@ -54,12 +54,13 @@ jest.mock('@core/helpers/layer/deleteLayersWithFeedback', () => ({
 jest.mock(
   '@core/app/widgets/ColorPicker',
   () =>
-    ({ disabled, initColor, onChange, printerColor, triggerSize }: any) => (
+    ({ disabled, initColor, onChange, printerColor, triggerButton, triggerSize }: any) => (
       <div>
         MockColorPicker
         <p>disabled: {disabled ? 'y' : 'n'}</p>
         <p>initColor: {initColor}</p>
         <p>triggerSize: {triggerSize}</p>
+        {triggerButton && <p>triggerButton: {triggerButton.ariaLabel}</p>}
         <p>printerColor: {printerColor ? 'y' : 'n'}</p>
         <button onClick={() => onChange('#000000')} type="button">
           changeColor
@@ -408,7 +409,11 @@ describe('test LayerList', () => {
     expect(getByRole('button', { name: 'Show/Hide layer layer2' })).toBeInTheDocument();
     expect(getAllByRole('button', { name: 'Unlock' })).toHaveLength(2);
     expect(getByLabelText('Layer color')).toBeInTheDocument();
+    // the editable cell is one button named after its layer; the full-colour cell opens nothing
+    expect(getByLabelText('Layer color')).toHaveClass('editable');
+    expect(getByLabelText('Layer color')).toHaveTextContent('triggerButton: Layer color for layer1');
     expect(getByLabelText('Full color')).toBeInTheDocument();
+    expect(getByLabelText('Full color')).not.toHaveTextContent('MockColorPicker');
     expect(getAllByLabelText('Laser')).toHaveLength(2);
 
     fireEvent.click(getAllByRole('button', { name: 'Unlock' })[1]);
