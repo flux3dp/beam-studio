@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .container {
   display: flex;
   flex-direction: column;
@@ -35,7 +37,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: #999;
+  color: variables.$tertiary-gray;
   transition: all 0.2s;
 
   &:hover {

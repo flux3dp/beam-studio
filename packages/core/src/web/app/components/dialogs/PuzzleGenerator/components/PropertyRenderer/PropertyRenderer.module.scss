@@ -88,13 +88,14 @@
     border: none;
     border-radius: 4px;
     background: transparent;
-    color: #999;
+    color: variables.$tertiary-gray;
     cursor: pointer;
     transition: all 0.2s;
 
     &:hover {
       background: #f0f0f0;
-      color: #1890ff;
+      // the blue is under 3:1 on the hover background
+      color: variables.$primary-gray;
     }
   }
 
@@ -178,7 +179,7 @@
 
   .upload-hint {
     font-size: 11px;
-    color: #999;
+    color: variables.$tertiary-gray;
     margin-top: 4px;
   }
 

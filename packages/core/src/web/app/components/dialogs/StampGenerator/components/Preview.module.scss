@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
 // Mirrors KeyChainGenerator/components/Preview.module.scss so the two generators look alike.
@@ -79,7 +80,7 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #999;
+  color: variables.$tertiary-gray;
 }
 
 .legend-swatch {

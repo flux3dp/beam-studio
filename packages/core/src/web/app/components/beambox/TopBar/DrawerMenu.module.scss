@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
 .trigger {
@@ -130,7 +131,12 @@
 }
 
 .arrow-icon {
-  color: #bbb;
+  color: variables.$tertiary-gray;
+
+  // disabled submenus keep the light arrow of their label
+  .disabled & {
+    color: #bbb;
+  }
 }
 
 .divider {
