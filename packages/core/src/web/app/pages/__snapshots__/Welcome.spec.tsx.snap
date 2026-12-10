@@ -153,6 +153,33 @@ exports[`test Welcome should render correctly 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-templates"
+            type="button"
+          >
+            <span
+              aria-label="appstore"
+              class="anticon anticon-appstore"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="appstore"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"
+                />
+              </svg>
+            </span>
+             
+            Templates
+          </button>
+          <button
+            class="menu-item"
             id="welcome-tab-flux-101"
             type="button"
           >
@@ -512,6 +539,33 @@ exports[`test Welcome should render correctly 2`] = `
             </span>
              
             My Cloud
+          </button>
+          <button
+            class="menu-item"
+            id="welcome-tab-templates"
+            type="button"
+          >
+            <span
+              aria-label="appstore"
+              class="anticon anticon-appstore"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="appstore"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"
+                />
+              </svg>
+            </span>
+             
+            Templates
           </button>
           <button
             class="menu-item"
@@ -893,6 +947,39 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                     </span>
                      
                     My Cloud
+                  </div>
+                </div>
+              </div>
+              <div
+                class="adm-capsule-tabs-tab-wrapper"
+              >
+                <div
+                  class="adm-capsule-tabs-tab"
+                >
+                  <div
+                    class="menu-item"
+                  >
+                    <span
+                      aria-label="appstore"
+                      class="anticon anticon-appstore"
+                      role="img"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        data-icon="appstore"
+                        fill="currentColor"
+                        focusable="false"
+                        height="1em"
+                        viewBox="64 64 896 896"
+                        width="1em"
+                      >
+                        <path
+                          d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"
+                        />
+                      </svg>
+                    </span>
+                     
+                    Templates
                   </div>
                 </div>
               </div>
@@ -1327,6 +1414,39 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                   <div
                     class="menu-item"
                   >
+                    <span
+                      aria-label="appstore"
+                      class="anticon anticon-appstore"
+                      role="img"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        data-icon="appstore"
+                        fill="currentColor"
+                        focusable="false"
+                        height="1em"
+                        viewBox="64 64 896 896"
+                        width="1em"
+                      >
+                        <path
+                          d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"
+                        />
+                      </svg>
+                    </span>
+                     
+                    Templates
+                  </div>
+                </div>
+              </div>
+              <div
+                class="adm-capsule-tabs-tab-wrapper"
+              >
+                <div
+                  class="adm-capsule-tabs-tab"
+                >
+                  <div
+                    class="menu-item"
+                  >
                     <svgr-url
                       class="book-icon"
                     />
@@ -1712,6 +1832,33 @@ exports[`test Welcome should render correctly in web 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-templates"
+            type="button"
+          >
+            <span
+              aria-label="appstore"
+              class="anticon anticon-appstore"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="appstore"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"
+                />
+              </svg>
+            </span>
+             
+            Templates
+          </button>
+          <button
+            class="menu-item"
             id="welcome-tab-flux-101"
             type="button"
           >
@@ -2068,6 +2215,33 @@ exports[`test Welcome should render correctly in web 2`] = `
             </span>
              
             My Cloud
+          </button>
+          <button
+            class="menu-item"
+            id="welcome-tab-templates"
+            type="button"
+          >
+            <span
+              aria-label="appstore"
+              class="anticon anticon-appstore"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="appstore"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M464 144H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H212V212h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V160c0-8.8-7.2-16-16-16zm-52 268H612V212h200v200zM464 544H160c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H212V612h200v200zm452-268H560c-8.8 0-16 7.2-16 16v304c0 8.8 7.2 16 16 16h304c8.8 0 16-7.2 16-16V560c0-8.8-7.2-16-16-16zm-52 268H612V612h200v200z"
+                />
+              </svg>
+            </span>
+             
+            Templates
           </button>
           <button
             class="menu-item"

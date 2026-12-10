@@ -1,6 +1,7 @@
 import React, { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
+  AppstoreOutlined,
   CloudOutlined,
   ExportOutlined,
   FolderOpenOutlined,
@@ -19,6 +20,7 @@ import funcs from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import tabController from '@core/app/actions/tabController';
 import Tabs from '@core/app/components/beambox/TopBar/tabs/Tabs';
 import Chat from '@core/app/components/Chat';
+import WelcomeTemplates from '@core/app/components/ProjectTemplates/WelcomeTemplates';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import type { IBanner } from '@core/app/components/welcome/Banners';
 import Banners from '@core/app/components/welcome/Banners';
@@ -52,7 +54,7 @@ import type { IUser } from '@core/interfaces/IUser';
 
 import styles from './Welcome.module.scss';
 
-type MenuKey = 'beamy' | 'dmkt' | 'flux-101' | 'follow' | 'help-center' | 'my-cloud' | 'recent-files';
+type MenuKey = 'beamy' | 'dmkt' | 'flux-101' | 'follow' | 'help-center' | 'my-cloud' | 'recent-files' | 'templates';
 
 /** `select-tab` (MenuKey): the Help menu's FLUX 101 item switches to the embedded tab instead of opening the window. */
 const welcomeEvents = eventEmitterFactory.createEventEmitter('welcome');
@@ -83,6 +85,7 @@ const Welcome = (): ReactNode => {
     beamy: tBeamy,
     flux_101: tFlux101,
     my_cloud: tMyCloud,
+    project_templates: tTemplates,
     topbar: { menu: tMenu },
     welcome_page: t,
   } = useI18n();
@@ -184,6 +187,12 @@ const Welcome = (): ReactNode => {
       key: 'my-cloud',
       label: tMyCloud.title,
     },
+    // whole projects to start from, beside the user's own files
+    {
+      icon: <AppstoreOutlined />,
+      key: 'templates',
+      label: tTemplates.templates,
+    },
     // What helps with the work comes before the links that lead out of the app
     {
       icon: <LeftPanelIcons.Book className={styles['book-icon']} />,
@@ -236,6 +245,7 @@ const Welcome = (): ReactNode => {
     'help-center': <TabHelpCenter />,
     'my-cloud': <TabMyCloud user={currentUser} />,
     'recent-files': <TabRecentFiles />,
+    templates: <WelcomeTemplates />,
   };
 
   // Without these the browser opens a dropped file itself and leaves the app; open it in the editor like Open does
