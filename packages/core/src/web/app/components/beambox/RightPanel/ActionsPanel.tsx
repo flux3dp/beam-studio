@@ -220,7 +220,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.
       () => dispatchConvertToPath(elem, { isToSelect: true }),
       <ActionPanelIcons.ConvertToPath />,
       <ActionPanelIcons.ConvertToPathMobile />,
-      { isFullLine: true, mobileLabel: lang.outline, ...opts },
+      { isFullLine: true, ...opts },
     );
 
   const renderConvertToImageButton = (opts: ButtonOpts = {}): React.JSX.Element =>
@@ -230,7 +230,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.
       () => convertSvgToImage({ svgElement: elem as SVGGElement }),
       <ActionPanelIcons.ConvertToImage />,
       <ActionPanelIcons.ConvertToImage />,
-      { isFullLine: true, mobileLabel: lang.outline, ...opts },
+      { isFullLine: true, ...opts },
     );
 
   const renderSmartNestButton = (opts: ButtonOpts = {}): React.JSX.Element =>
