@@ -109,7 +109,9 @@ const useMenuData = (email?: string): MenuNode[] => {
         device,
         disabled: isMobile,
         id: 'CALIBRATE_BEAMBOX_CAMERA',
-        label: `${menuCms.calibrate_beambox_camera}${isMobile ? ' (PC Only)' : ''}`,
+        label: isMobile
+          ? sprintf(menuCms.computer_only_label, menuCms.calibrate_beambox_camera)
+          : menuCms.calibrate_beambox_camera,
         type: 'item',
       },
       ...(isBb2 || isBeamo2 || isHexa2 || isAdor
@@ -118,7 +120,9 @@ const useMenuData = (email?: string): MenuNode[] => {
               device,
               disabled: isMobile,
               id: 'CALIBRATE_CAMERA_ADVANCED',
-              label: `${menuCms.calibrate_camera_advanced}${isMobile ? ' (PC Only)' : ''}`,
+              label: isMobile
+                ? sprintf(menuCms.computer_only_label, menuCms.calibrate_camera_advanced)
+                : menuCms.calibrate_camera_advanced,
               type: 'item' as const,
             },
           ]
@@ -184,14 +188,18 @@ const useMenuData = (email?: string): MenuNode[] => {
               device,
               disabled: isMobile,
               id: 'CALIBRATE_BEAMBOX_CAMERA_BORDERLESS',
-              label: `${menuCms.calibrate_beambox_camera_borderless}${isMobile ? ' (PC Only)' : ''}`,
+              label: isMobile
+                ? sprintf(menuCms.computer_only_label, menuCms.calibrate_beambox_camera_borderless)
+                : menuCms.calibrate_beambox_camera_borderless,
               type: 'item' as const,
             },
             {
               device,
               disabled: isMobile,
               id: 'CALIBRATE_DIODE_MODULE',
-              label: `${menuCms.calibrate_diode_module}${isMobile ? ' (PC Only)' : ''}`,
+              label: isMobile
+                ? sprintf(menuCms.computer_only_label, menuCms.calibrate_diode_module)
+                : menuCms.calibrate_diode_module,
               type: 'item' as const,
             },
           ]

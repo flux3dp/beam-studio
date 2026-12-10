@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Tutup Tetingkap',
       close_panel: 'Tutup panel',
       commands: 'Arahan',
+      computer_only_label: '%s (Computer only)',
       contact: 'Hubungi Kami',
       copy: 'Salin',
       cut: 'Potong',

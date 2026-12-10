@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'ปิดหน้าต่าง',
       close_panel: 'ปิดแผง',
       commands: 'คําสั่ง',
+      computer_only_label: '%s (Computer only)',
       contact: 'ติดต่อเรา',
       copy: 'คัดลอก',
       cut: 'ตัด',

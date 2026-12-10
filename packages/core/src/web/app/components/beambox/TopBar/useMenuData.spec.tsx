@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { act, renderHook } from '@testing-library/react';
+import { sprintf } from 'sprintf-js';
 
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import i18n from '@core/helpers/i18n';
@@ -179,5 +180,36 @@ describe('useMenuData machines menu', () => {
     const { machinesMenu } = setup(devices, null);
 
     expect(machinesMenu.children!.slice(3).map((node) => node.label)).toEqual(['a', 'b']);
+  });
+
+  test('mobile: camera calibration items say they need a computer and stay disabled', () => {
+    mockIsMobile.mockReturnValue(true);
+
+    const { machinesMenu } = setup([makeDevice({ model: 'fbm1', name: 'B1', serial: 'S1', uuid: 'u1' })]);
+    const calibration = machinesMenu.children![3].children!.find((node) => node.id === 'CALIBRATION')!;
+    const camera = calibration.children!.find((node) => node.id === 'CALIBRATE_BEAMBOX_CAMERA')!;
+    const manual = calibration.children!.find((node) => node.id === 'MANUAL_CONFIGURATION')!;
+
+    expect(camera.label).toBe(sprintf(t.computer_only_label, t.calibrate_beambox_camera));
+    expect(camera.label).toBe(`${t.calibrate_beambox_camera} (Computer only)`);
+    expect(camera.disabled).toBe(true);
+    expect(calibration.children!.find((node) => node.id === 'CALIBRATE_DIODE_MODULE')!.label).toBe(
+      sprintf(t.computer_only_label, t.calibrate_diode_module),
+    );
+    expect(manual.label).toBe(t.manual_configuration);
+    expect(manual.disabled).toBe(false);
+  });
+
+  test('desktop: plain calibration labels', () => {
+    const { machinesMenu } = setup([makeDevice({ model: 'fbm1', name: 'B1', serial: 'S1', uuid: 'u1' })]);
+    const calibration = machinesMenu.children![3].children!.find((node) => node.id === 'CALIBRATION')!;
+    const camera = calibration.children!.find((node) => node.id === 'CALIBRATE_BEAMBOX_CAMERA')!;
+
+    expect(camera.label).toBe(t.calibrate_beambox_camera);
+    expect(camera.disabled).toBe(false);
+  });
+
+  test('the setup command reads Add or Set Up a Machine', () => {
+    expect(t.add_new_machine).toBe('Add or Set Up a Machine');
   });
 });

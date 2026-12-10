@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Tutup Jendela',
       close_panel: 'Tutup panel',
       commands: 'Perintah',
+      computer_only_label: '%s (Computer only)',
       contact: 'Hubungi Kami',
       copy: 'Salin',
       cut: 'Potong',

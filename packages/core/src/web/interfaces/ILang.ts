@@ -3173,6 +3173,7 @@ export interface ILang {
       close: string;
       close_panel: string;
       commands: string;
+      computer_only_label: string;
       contact: string;
       copy: string;
       cut: string;

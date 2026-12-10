@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Luk vindue',
       close_panel: 'Luk panel',
       commands: 'Kommandoer',
+      computer_only_label: '%s (Computer only)',
       contact: 'Kontakt os',
       copy: 'Kopiér',
       cut: 'Klip',

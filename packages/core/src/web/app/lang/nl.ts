@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Venster sluiten',
       close_panel: 'Paneel sluiten',
       commands: "Commando's",
+      computer_only_label: '%s (Computer only)',
       contact: 'Contact',
       copy: 'Kopiëren',
       cut: 'Knippen',

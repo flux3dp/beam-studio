@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Κλείσιμο παραθύρου',
       close_panel: 'Κλείσιμο πάνελ',
       commands: 'Εντολές',
+      computer_only_label: '%s (Computer only)',
       contact: 'Επικοινωνήστε μαζί μας',
       copy: 'Αντιγραφή',
       cut: 'Αποκοπή',

@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Stäng fönster',
       close_panel: 'Stäng panel',
       commands: 'Kommandon',
+      computer_only_label: '%s (Computer only)',
       contact: 'Kontakta oss',
       copy: 'Kopiera',
       cut: 'Klipp ut',

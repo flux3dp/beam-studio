@@ -3281,6 +3281,7 @@ const lang: ILang = {
       close: '關閉視窗',
       close_panel: '關閉面板',
       commands: '指令',
+      computer_only_label: '%s（僅限電腦版）',
       contact: '聯絡我們',
       copy: '複製',
       cut: '剪下',

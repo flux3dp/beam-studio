@@ -627,7 +627,7 @@ class MenuManager extends EventEmitter {
           accelerator: `${fnKey}+M`,
           click: callback,
           id: 'ADD_NEW_MACHINE',
-          label: r.add_new_machine || 'Add New Machine',
+          label: r.add_new_machine || 'Add or Set Up a Machine',
         },
         {
           click: callback,

@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Zavřít okno',
       close_panel: 'Zavřít panel',
       commands: 'Příkazy',
+      computer_only_label: '%s (Computer only)',
       contact: 'Kontaktujte nás',
       copy: 'Kopírovat',
       cut: 'Vyjmout',

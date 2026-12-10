@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'Sulje ikkuna',
       close_panel: 'Sulje paneeli',
       commands: 'Komennot',
+      computer_only_label: '%s (Computer only)',
       contact: 'Ota yhteyttä',
       copy: 'Kopioi',
       cut: 'Leikkaa',

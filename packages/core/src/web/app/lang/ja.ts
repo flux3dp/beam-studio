@@ -3280,6 +3280,7 @@ const lang: ILang = {
       close: 'ウィンドウを閉じる',
       close_panel: 'パネルを閉じる',
       commands: 'コマンド',
+      computer_only_label: '%s (Computer only)',
       contact: 'お問い合わせ',
       copy: 'コピー',
       cut: '切り取り',
