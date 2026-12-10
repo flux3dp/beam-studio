@@ -86,6 +86,7 @@ import { getStartTransform, recalculateDimensions, setStartTransform } from './t
 import { getRotationAngle, setRotationAngle } from './transform/rotation';
 import findDefs from './utils/findDef';
 import { getBBox } from './utils/getBBox';
+import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
 import workareaManager from './workarea';
 
 let svgCanvas: ISVGCanvas;
@@ -1059,19 +1060,15 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const { x, y } = getEventPageXY(evt);
     const pt = svgedit.math.transformPoint(x, y, rootScreenCTM);
 
-    // bbox center at x, y width, hieght 10px
-    const selectionRegion = {
-      height: 100,
-      width: 100,
-      x: pt.x - 50,
-      y: pt.y - 50,
-    };
+    const zoom = workareaManager.zoomRatio;
+    const sensorRadius = svgedit.browser.isTouch() ? 25 : 20;
+    // region around the pointer that covers the stroke sensor below at every zoom level
+    const selectionRegion = getMouseTargetSearchRegion(pt, zoom, sensorRadius);
     const intersectList = (getIntersectionList(selectionRegion) ?? []).reverse();
 
     curBBoxes = [];
 
     const clickPoint = svgcontent.createSVGPoint();
-    const zoom = workareaManager.zoomRatio;
 
     for (let i = 0; i < intersectList.length; i++) {
       let pointInStroke = false;
@@ -1105,7 +1102,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       const originalStrokeWidth = elem.getAttribute('stroke-width');
       const originalVectorEffect = elem.getAttribute('vector-effect');
-      const sensorRadius = svgedit.browser.isTouch() ? 25 : 20;
 
       elem.setAttribute('stroke-width', sensorRadius / zoom);
       elem.removeAttribute('vector-effect');
