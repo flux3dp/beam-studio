@@ -246,6 +246,31 @@ describe('test ConnectMachineIp', () => {
     expect(mockShowLoginDialog).toHaveBeenCalledWith(undefined, true);
   });
 
+  test('sends a connected Promark on to its own settings instead of calling setup done', () => {
+    mockUseConnectionTest.mockImplementation(() => ({
+      handleStartTest: mockHandleStartTest,
+      handleStopTest: mockHandleStopTest,
+      isPromark: true,
+      onFinish: mockOnFinish,
+      state: mockState,
+    }));
+    window.location.hash = '#/initialize/connect/connect-machine-ip?model=fpm1&usb=1&via=usb';
+
+    const { container, getByText, rerender } = render(<ConnectMachineIp />);
+    const getCurrentStep = () => container.querySelector('[aria-current="step"]');
+
+    // The stage is listed from the start, so the settings pages do not come as a surprise
+    expect(getByText(t.promark.settings)).toBeInTheDocument();
+    expect(getCurrentStep()).toHaveTextContent(t.steps.connect);
+
+    setState({ device: { ...device, model: 'fpm1' }, testState: TestState.TEST_COMPLETED });
+    rerender(<ConnectMachineIp />);
+    expect(getCurrentStep()).toHaveTextContent(t.promark.settings);
+
+    fireEvent.click(getByText(t.next));
+    expect(mockOnFinish).toHaveBeenCalledTimes(1);
+  });
+
   test('does not offer sign-in to a signed-in user', () => {
     mockGetCurrentUser.mockReturnValue({ email: 'user@example.com' });
     setState({ device, testState: TestState.TEST_COMPLETED });

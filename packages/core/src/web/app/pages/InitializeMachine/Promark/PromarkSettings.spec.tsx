@@ -118,6 +118,23 @@ describe('test InitializeMachine PromarkSettings', () => {
     expect(mockShowSetupPageLayoutDialog).toHaveBeenCalledTimes(1);
   });
 
+  test('is the Promark stage of setup, with Back in its usual place', async () => {
+    const back = jest.spyOn(window.history, 'back').mockImplementation(() => {});
+    const { container, findByText, getByText } = render(<PromarkSettings />);
+
+    await findByText(/Mock LensProfileBlock 70 false unset\s+default/);
+
+    const currentStep = container.querySelector('[aria-current="step"]');
+
+    expect(currentStep).toHaveTextContent('Promark Settings');
+    // The stage after it is still to come
+    expect(currentStep?.nextElementSibling).toHaveTextContent('Done');
+
+    fireEvent.click(getByText('Back'));
+    expect(back).toHaveBeenCalledTimes(1);
+    back.mockRestore();
+  });
+
   test('values out of range disable Next', () => {
     const { getByText } = render(<PromarkSettings />);
 

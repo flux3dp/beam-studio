@@ -97,10 +97,9 @@ export default function PromarkSettings(): React.JSX.Element {
 
   return (
     <SetupPageLayout
-      buttons={[
-        { label: t.back, onClick: () => window.history.back() },
-        { disabled: lens.invalidProfiles.length > 0, label: t.next, onClick: handleNext, primary: true },
-      ]}
+      buttons={[{ disabled: lens.invalidProfiles.length > 0, label: t.next, onClick: handleNext, primary: true }]}
+      onBack={() => window.history.back()}
+      step="promark"
     >
       <Flex className={styles.container} gap={24} justify="space-between" vertical>
         <div className={styles.title}>{t.promark.settings}</div>

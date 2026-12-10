@@ -3,9 +3,9 @@
 
 .container {
   @include mixins.is-not-mobile {
-    // Avoid overlap with the fixed position button
-    @include mixins.viewport-size($offset: 130px);
-    padding-bottom: 90px;
+    // Takes the height the setup layout leaves between the step indicator and the buttons;
+    // the parameter table scrolls inside it, so the heading and instructions stay in view
+    min-height: 0;
     overflow: hidden;
   }
 }

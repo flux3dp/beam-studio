@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import classNames from 'classnames';
 import { useSearchParams } from 'react-router';
 
-import type { SupportUsbModels } from '@core/app/actions/beambox/constant';
+import { promarkModels, type SupportUsbModels } from '@core/app/actions/beambox/constant';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import useI18n from '@core/helpers/useI18n';
 
@@ -56,6 +56,7 @@ export default function ConnectUsb(): React.JSX.Element {
   return (
     <SetupPageLayout
       buttons={[{ label: t.next, onClick: handleNext, primary: true }]}
+      hasPromarkStep={promarkModels.has(model)}
       onBack={() => backToConnectionTypes(model)}
       showExit
       step="connect"

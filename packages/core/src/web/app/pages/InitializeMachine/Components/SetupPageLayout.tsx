@@ -25,6 +25,8 @@ interface SetupPageLayoutProps {
   children: ReactNode;
   /** Names the dialog for assistive technology. Only used with `isDialog`. */
   dialogLabel?: string;
+  /** Adds the "Promark Settings" stage to the step indicator: Promark has pages of its own after connecting. */
+  hasPromarkStep?: boolean;
   /** Covers the page beneath: gets dialog semantics, keeps Tab inside and returns focus when it closes. */
   isDialog?: boolean;
   /** Shows a "Back" control at the bottom left. It always sits there, so it is never mistaken for skip. */
@@ -33,7 +35,7 @@ interface SetupPageLayoutProps {
   onClose?: () => void;
   /** Shows the way out of setup next to the main button: "Set Up Later" on first run, "Cancel" afterwards. */
   showExit?: boolean;
-  /** Stage to highlight in the step indicator. Omit to hide the indicator (dialogs, Promark pages). */
+  /** Stage to highlight in the step indicator. Omit to hide the indicator (dialogs, camera calibration). */
   step?: SetupStep;
 }
 
@@ -48,6 +50,7 @@ const SetupPageLayout = ({
   buttons,
   children,
   dialogLabel,
+  hasPromarkStep,
   isDialog,
   onBack,
   onClose,
@@ -162,7 +165,7 @@ const SetupPageLayout = ({
       tabIndex={isDialog ? -1 : undefined}
     >
       <TopBarPlaceHolder />
-      {step && <SetupSteps className={styles.steps} current={step} />}
+      {step && <SetupSteps className={styles.steps} current={step} hasPromarkStep={hasPromarkStep} />}
       <div className={styles.content} ref={contentRef}>
         {children}
       </div>

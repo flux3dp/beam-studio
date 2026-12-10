@@ -77,6 +77,20 @@ describe('test ConnectUsb', () => {
       expect(getByText('Promark Series')).toBeInTheDocument();
     });
 
+    test('should list the Promark settings stage only for Promark', () => {
+      const { queryByText, unmount } = render(<ConnectUsb />);
+
+      expect(queryByText('Promark Settings')).not.toBeInTheDocument();
+      unmount();
+
+      mockUseSearchParams.mockReturnValueOnce([new URLSearchParams('model=fpm1'), mockSetSearchParams]);
+
+      const { container, getByText } = render(<ConnectUsb />);
+
+      expect(getByText('Promark Settings')).toBeInTheDocument();
+      expect(container.querySelector('[aria-current="step"]')).toHaveTextContent('Connect');
+    });
+
     test('should render fallback content for other usb models', () => {
       mockUseSearchParams.mockReturnValueOnce([new URLSearchParams('model=fbb2'), mockSetSearchParams]);
 

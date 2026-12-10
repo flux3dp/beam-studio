@@ -75,10 +75,9 @@ export default function ChoosePromarkLaserSource(): React.JSX.Element {
 
   return (
     <SetupPageLayout
-      buttons={[
-        { label: t.back, onClick: () => window.history.back() },
-        { disabled: !laserSource, label: t.next, onClick: handleNext, primary: true },
-      ]}
+      buttons={[{ disabled: !laserSource, label: t.next, onClick: handleNext, primary: true }]}
+      onBack={() => window.history.back()}
+      step="promark"
     >
       <Flex gap={40} justify="space-between">
         <div className={styles.image}>

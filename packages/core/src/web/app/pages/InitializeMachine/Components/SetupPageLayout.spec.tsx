@@ -58,6 +58,36 @@ describe('test SetupPageLayout', () => {
     expect(mockExitSetup).toHaveBeenCalledTimes(1);
   });
 
+  test('lists the Promark stage only when the machine has one', () => {
+    const getSteps = (container: HTMLElement) =>
+      Array.from(container.querySelectorAll('ol > li')).map((step) => step.textContent);
+    const { container, rerender } = render(
+      <SetupPageLayout step="connect">
+        <h1>Title</h1>
+      </SetupPageLayout>,
+    );
+
+    // A finished stage shows a tick instead of its number
+    expect(getSteps(container)).toEqual(['Select Machine', '2Connect', '3Done']);
+
+    rerender(
+      <SetupPageLayout hasPromarkStep step="connect">
+        <h1>Title</h1>
+      </SetupPageLayout>,
+    );
+    expect(getSteps(container)).toEqual(['Select Machine', '2Connect', '3Promark Settings', '4Done']);
+    expect(container.querySelector('[aria-current="step"]')).toHaveTextContent('Connect');
+
+    // Being on that stage is enough to list it
+    rerender(
+      <SetupPageLayout step="promark">
+        <h1>Title</h1>
+      </SetupPageLayout>,
+    );
+    expect(getSteps(container)).toEqual(['Select Machine', 'Connect', '3Promark Settings', '4Done']);
+    expect(container.querySelector('[aria-current="step"]')).toHaveTextContent('Promark Settings');
+  });
+
   describe('as a dialog over another page', () => {
     const renderDialog = (onClose = jest.fn()) => {
       const opener = document.createElement('button');

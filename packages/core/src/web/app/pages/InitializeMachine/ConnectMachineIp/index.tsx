@@ -120,6 +120,9 @@ const ConnectMachineIp = (): React.JSX.Element => {
   // Link-local addresses are what a direct cable normally gets, so there they are not a warning sign
   const showLinkLocalHint = ipValue.startsWith('169.254.') && !isConnected && via !== 'ethernet';
 
+  // A connected Promark still has its laser source and lens parameters to set, so it is not "done" yet
+  const connectedStep = isPromark ? 'promark' : 'done';
+
   const title = (() => {
     if (isConnected && device) return sprintf(t.connected_to, device.name);
 
@@ -129,10 +132,11 @@ const ConnectMachineIp = (): React.JSX.Element => {
   return (
     <SetupPageLayout
       buttons={[nextButton]}
+      hasPromarkStep={isPromark}
       onBack={() => backToGuide(model, via)}
       // Once the machine is found, the only sensible way forward is to finish
       showExit={!isConnected}
-      step={isConnected ? 'done' : 'connect'}
+      step={isConnected ? connectedStep : 'connect'}
     >
       {isUsb ? <UsbConnectionImage /> : <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />}
       <div className={classNames(styles.text, { [styles.ador]: isAdor })}>
