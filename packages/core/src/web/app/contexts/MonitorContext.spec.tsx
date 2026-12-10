@@ -1,3 +1,4 @@
+import type { IReport } from '@core/interfaces/IDevice';
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { ItemType, Mode } from '@core/app/constants/monitor-constants';
@@ -599,6 +600,19 @@ describe('test MonitorContextProvider onPlay', () => {
   });
 
   describe('both run observers', () => {
+    it('keeps the last report through an incomplete reconnect reply', async () => {
+      const report = { error: [], prog: 0.42, st_id: DeviceConstants.status.RUNNING };
+      const provider = createPlayProvider({ isConnectionLost: true, mode: Mode.WORKING, report });
+
+      await provider.processReport({} as IReport);
+      expect(provider.state.isConnectionLost).toBe(true);
+      expect(provider.state.report).toBe(report);
+      expect(mockObserveReport).not.toHaveBeenCalled();
+
+      await provider.processReport(report as IReport);
+      expect(provider.state.isConnectionLost).toBe(false);
+    });
+
     it('hands every report to the usage counter first, then to job history', async () => {
       const provider = createPlayProvider({ mode: Mode.WORKING, report: { st_id: IDLE } });
       const report = { error: [], prog: 0.5, st_id: DeviceConstants.status.RUNNING } as any;

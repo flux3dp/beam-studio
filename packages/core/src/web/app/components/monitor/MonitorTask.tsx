@@ -1,8 +1,7 @@
 import React, { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ClockCircleOutlined, FileOutlined, LoadingOutlined } from '@ant-design/icons';
-import type { ProgressProps } from 'antd';
-import { Button, Col, Progress, Row } from 'antd';
+import { Button } from 'antd';
 import { sprintf } from 'sprintf-js';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
@@ -20,6 +19,7 @@ import MaintenanceReminder from './MaintenanceReminder';
 import MonitorControl from './MonitorControl';
 import styles from './MonitorTask.module.scss';
 import NotificationOffer from './NotificationOffer';
+import TaskFooter from './TaskFooter';
 
 const defaultImage = 'core-img/ph_l.png';
 
@@ -29,7 +29,11 @@ interface Props {
 
 const MonitorTask = ({ device }: Props): React.JSX.Element => {
   const { framing: tFraming, monitor: tMonitor } = useI18n();
-  const { fileInfo, mode, previewTask, report, taskImageURL, totalTaskTime, uploadProgress } = use(MonitorContext);
+  const { fileInfo, mode, previewTask, report, taskImageURL, totalTaskTime } = use(MonitorContext);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const scrollToReminder = useCallback(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, []);
   const isPromark = useMemo(() => promarkModels.has(device.model), [device.model]);
   const [isOnPlaying, setIsOnPlaying] = useState(false);
   /* for Promark framing */
@@ -46,7 +50,7 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
         DeviceConstants.status.PAUSED_FROM_RUNNING,
         DeviceConstants.status.RECONNECTING,
         DeviceConstants.status.RUNNING,
-      ].includes(report.st_id),
+      ].includes(report?.st_id),
     [isFramingTask, report.st_id],
   );
   const shouldDisableFraming = useMemo(
@@ -72,8 +76,7 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
     return jobTimeStr ? (
       <div className={styles['right-text']}>
         <ClockCircleOutlined />
-        &nbsp;
-        {jobTimeStr}
+        <span>{jobTimeStr}</span>
       </div>
     ) : null;
   };
@@ -141,44 +144,13 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
   };
   /* for Promark framing */
 
-  const renderProgress = (): React.ReactNode => {
-    let percent: ProgressProps['percent'] = undefined;
-    let status: ProgressProps['status'] = undefined;
-
-    if (isFramingTask || isOnPlaying) {
-      // Show empty progress bar
-    } else if (uploadProgress !== null) {
-      percent = Number(uploadProgress);
-    } else if (report && report.st_id !== DeviceConstants.status.IDLE) {
-      percent = Math.min(Number.parseInt((report.prog * 100).toFixed(1), 10), 99);
-
-      if (report.st_id === DeviceConstants.status.COMPLETED) {
-        percent = 100;
-        status = 'success';
-      } else if (report.st_id === DeviceConstants.status.ABORTED) {
-        status = 'exception';
-      }
-    }
-
-    return percent === undefined ? (
-      <Progress showInfo={false} />
-    ) : (
-      <Progress
-        percent={percent}
-        status={status ?? 'active'}
-        strokeColor={status ? undefined : { from: '#108ee9', to: '#87d068' }}
-      />
-    );
-  };
-
   const renderFileInfo = (): React.JSX.Element => {
     const fileName = fileInfo ? fileInfo[0] : previewTask?.fileName;
 
     return (
       <div className={styles['left-text']}>
         <FileOutlined />
-        &nbsp;
-        {fileName || tMonitor.task.BEAMBOX}
+        <span>{fileName || tMonitor.task.BEAMBOX}</span>
       </div>
     );
   };
@@ -205,48 +177,38 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
     };
   }, [device, manager, setIsFraming]);
 
+  const hasTask = Boolean(taskImageURL || isInWorkingState);
+  const isEmpty = isPromark && !hasTask;
+
   return (
     <div className={styles.task}>
-      <div className={styles['info-container']}>
-        <img src={taskImageURL || defaultImage} />
-        <div className={styles['info-bar']}>
-          <Row>
-            <Col md={12} span={24}>
-              {renderFileInfo()}
-            </Col>
-            <Col md={12} span={24}>
-              {getJobTime()}
-            </Col>
-          </Row>
+      <div className={styles.content} ref={contentRef}>
+        <MaintenanceReminder device={device} onAppear={scrollToReminder} />
+        <div className={styles.preview}>
+          {isEmpty ? tMonitor.no_task_info : <img alt="" src={taskImageURL || defaultImage} />}
         </div>
+        {!isEmpty && (
+          <div className={styles['info-bar']}>
+            {renderFileInfo()}
+            {getJobTime()}
+          </div>
+        )}
+        {hasTask && <NotificationOffer />}
+        {hasTask && renderPromarkFramingButton()}
       </div>
-      {taskImageURL || isInWorkingState ? (
-        <>
-          {renderPromarkFramingButton()}
-          <Row>
-            <Col md={12} span={24}>
-              {renderProgress()}
-            </Col>
-            <Col md={12} span={24}>
-              <div className={styles['control-buttons']}>
-                <MonitorControl
-                  handleFramingStop={handleFramingStop}
-                  isFraming={isFraming}
-                  isFramingTask={isFramingTask}
-                  isOnPlaying={isOnPlaying}
-                  isPromark={isPromark}
-                  setIsFramingTask={setIsFramingTask}
-                  setIsOnPlaying={setIsOnPlaying}
-                />
-              </div>
-            </Col>
-          </Row>
-          <NotificationOffer />
-        </>
-      ) : (
-        <div>{tMonitor.no_task_info}</div>
+      {hasTask && (
+        <TaskFooter hideReport={isFramingTask || isOnPlaying}>
+          <MonitorControl
+            handleFramingStop={handleFramingStop}
+            isFraming={isFraming}
+            isFramingTask={isFramingTask}
+            isOnPlaying={isOnPlaying}
+            isPromark={isPromark}
+            setIsFramingTask={setIsFramingTask}
+            setIsOnPlaying={setIsOnPlaying}
+          />
+        </TaskFooter>
       )}
-      <MaintenanceReminder device={device} />
     </div>
   );
 };

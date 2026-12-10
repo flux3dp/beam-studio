@@ -3158,6 +3158,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     DEVICE_ERROR: 'Something went wrong\nPlease restart the machine', // Deprecated in FW 3.3.1
     download: 'Download',
     download_failed: "Couldn't download the file from the machine. Please try again.",
+    empty_folder: 'This folder is empty.',
     extensionNotSupported: 'This file format is not supported',
     file_item_name: '%s, file',
     file_preview_failed: "Couldn't open the file preview. Select the file and try again.",

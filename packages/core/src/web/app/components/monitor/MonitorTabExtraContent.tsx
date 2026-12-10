@@ -74,7 +74,7 @@ const MonitorTabExtraContent = (): React.ReactNode => {
         title={lang.monitor.delete_from_machine}
         type="button"
       >
-        <DeleteOutlined />
+        <DeleteOutlined className={styles.trash} />
       </button>
       <DeleteFileModal
         onAfterClose={handleAfterClose}

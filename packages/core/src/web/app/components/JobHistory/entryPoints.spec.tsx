@@ -2,17 +2,16 @@ import React from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import * as sizing from '@core/app/components/monitor/observeSizes';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
 const mockOpenJobHistory = jest.fn();
 const mockOpenResendLastJob = jest.fn();
-const mockSetOpenDashboardMachine = jest.fn();
 
 jest.mock('./open', () => ({
   openJobHistory: (...args: unknown[]) => mockOpenJobHistory(...args),
   openResendLastJob: (...args: unknown[]) => mockOpenResendLastJob(...args),
-  setOpenDashboardMachine: (...args: unknown[]) => mockSetOpenDashboardMachine(...args),
 }));
 
 import DashboardJobActions from './DashboardJobActions';
@@ -99,17 +98,52 @@ describe('job history entry points', () => {
     });
   });
 
-  test('the Dashboard offers both for its machine and says which machine is open', () => {
-    const { unmount } = render(<DashboardJobActions device={benchB} />);
+  test('both header commands collapse below 120px of name space and retain their focus targets', () => {
+    let measure: () => void;
+    const observer = jest.spyOn(sizing, 'default').mockImplementation((callback) => {
+      measure = callback;
 
-    expect(mockSetOpenDashboardMachine).toHaveBeenLastCalledWith('FAKESERIAL01');
+      return () => {};
+    });
+
+    try {
+      const { container } = render(
+        <div data-monitor-header style={{ paddingInlineEnd: 68, paddingInlineStart: 24 }}>
+          <span data-monitor-status />
+          <DashboardJobActions device={benchB} />
+        </div>,
+      );
+      const header = container.querySelector<HTMLElement>('[data-monitor-header]')!;
+      const probe = header.querySelector('.probe')!;
+      const badge = header.querySelector('[data-monitor-status]')!;
+      const resend = screen.getByRole('button', { name: 'Resend last job…' });
+      const history = screen.getByRole('button', { name: 'Job history' });
+      const headerWidth = jest.spyOn(header, 'clientWidth', 'get').mockReturnValue(720);
+
+      jest.spyOn(badge, 'getBoundingClientRect').mockReturnValue({ width: 80 } as DOMRect);
+      jest.spyOn(probe, 'getBoundingClientRect').mockReturnValue({ width: 404 } as DOMRect);
+      act(() => measure());
+      expect(resend).toHaveTextContent('Resend last job…');
+      expect(history).toHaveTextContent('Job history');
+
+      resend.focus();
+      headerWidth.mockReturnValue(719);
+      act(() => measure());
+      expect(resend).toHaveTextContent(/^$/);
+      expect(history).toHaveTextContent(/^$/);
+      expect(screen.getByRole('button', { name: 'Resend last job…' })).toBe(resend);
+      expect(resend).toHaveFocus();
+    } finally {
+      observer.mockRestore();
+    }
+  });
+
+  test('the Dashboard offers both actions for its machine', () => {
+    render(<DashboardJobActions device={benchB} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Resend last job…/ }));
     expect(mockOpenResendLastJob).toHaveBeenCalledWith(benchB);
     fireEvent.click(screen.getByRole('button', { name: /Job history/ }));
     expect(mockOpenJobHistory).toHaveBeenCalledWith({ machine: benchB });
-
-    unmount();
-    expect(mockSetOpenDashboardMachine).toHaveBeenLastCalledWith(null);
   });
 });

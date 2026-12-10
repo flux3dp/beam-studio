@@ -1,6 +1,7 @@
 import type { DragEventHandler, FocusEventHandler, KeyboardEventHandler } from 'react';
 import React, { memo, use, useCallback, useEffect, useRef, useState } from 'react';
 
+import { FolderOpenOutlined } from '@ant-design/icons';
 import { match } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
@@ -8,7 +9,7 @@ import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { ItemType } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
-import { useIsMobile } from '@core/app/stores/screenStore';
+import en from '@core/app/lang/en';
 import DeviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 import useI18n from '@core/helpers/useI18n';
@@ -73,7 +74,7 @@ const getTargetIndex = (key: string, options: HTMLElement[], current: number): n
 
 const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
   const lang = useI18n();
-  const isMobile = useIsMobile();
+  const request = useRef(0);
   // the tile keyboard focus was last on: the grid's single tab stop
   const [focusedItem, setFocusedItem] = useState<MonitorItem | null>(null);
   const loadedPathRef = useRef<string | undefined>(undefined);
@@ -83,9 +84,11 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     directories: string[];
     files: string[];
     path?: string;
+    status: 'error' | 'loading' | 'success';
   }>({
     directories: [],
     files: [],
+    status: 'loading',
   });
   const {
     fileListRef,
@@ -114,62 +117,72 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     }
   };
 
-  const checkUsbDirectoryExistance = async () => {
+  const updateContents = useCallback(async () => {
+    const id = ++request.current;
+
+    setContents((previous) => ({ ...previous, status: 'loading' }));
+
     try {
-      await DeviceMaster.ls('USB');
-      doUsbExist.current = true;
-    } catch {
-      doUsbExist.current = false;
-    }
-  };
+      const res = await DeviceMaster.ls(path);
 
-  const updateContents = async () => {
-    const res = await DeviceMaster.ls(path);
+      if (id !== request.current) return;
 
-    if (res.error && res.error !== DeviceConstants.NOT_EXIST) {
-      alertCaller.popUpError({ id: 'ls error', message: res.error });
-      setContents({ directories: [], files: [], path });
-      setListedFiles([]);
+      if (res.error) throw res.error;
 
-      return;
-    }
+      if (!path && doUsbExist.current === undefined) {
+        let hasUsb = true;
 
-    if (doUsbExist.current === undefined && path === '') {
-      await checkUsbDirectoryExistance();
-    }
+        try {
+          await DeviceMaster.ls('USB');
+        } catch {
+          hasUsb = false;
+        }
 
-    if (!doUsbExist.current && path === '') {
-      const i = res.directories.indexOf('USB');
+        if (id !== request.current) return;
 
-      if (i >= 0) {
-        res.directories.splice(i, 1);
+        doUsbExist.current = hasUsb;
       }
-    }
 
-    setContents({ directories: res.directories, files: res.files, path });
-    setListedFiles(res.files);
-  };
+      const directories =
+        !path && !doUsbExist.current ? res.directories.filter((name) => name !== 'USB') : res.directories;
+
+      setContents({ directories, files: res.files, path, status: 'success' });
+      setListedFiles(res.files);
+    } catch (error) {
+      if (id !== request.current) return;
+
+      if (error !== DeviceConstants.NOT_EXIST) alertCaller.popUpError({ id: 'ls error', message: String(error) });
+
+      setContents({ directories: [], files: [], path, status: 'error' });
+      setListedFiles([]);
+    }
+  }, [path, setListedFiles]);
 
   useEffect(() => {
-    updateContents();
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [path]);
+    setListedFiles([]);
+    void updateContents();
+
+    return () => {
+      request.current += 1;
+    };
+  }, [setListedFiles, updateContents]);
+
   useEffect(() => {
     if (shouldUpdateFileList) {
       setShouldUpdateFileList(false);
-      updateContents();
+      void updateContents();
     }
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [shouldUpdateFileList]);
+  }, [setShouldUpdateFileList, shouldUpdateFileList, updateContents]);
 
-  const { directories, files, path: contentsPath } = contents;
-  const isShown = contentsPath === path;
-  const items: MonitorItem[] = isShown
-    ? [
-        ...directories.map((name) => ({ name, type: ItemType.FOLDER })),
-        ...files.map((name) => ({ name, type: ItemType.FILE })),
-      ]
-    : [];
+  const { directories, files, path: contentsPath, status } = contents;
+  const isShown = contentsPath === path && status !== 'loading';
+  const items: MonitorItem[] =
+    contentsPath === path
+      ? [
+          ...directories.map((name) => ({ name, type: ItemType.FOLDER })),
+          ...files.map((name) => ({ name, type: ItemType.FILE })),
+        ]
+      : [];
   const findItem = (item?: null | { name?: string; type?: ItemType }) =>
     item ? items.findIndex(({ name, type }) => name === item.name && type === item.type) : -1;
   const focusedIndex = findItem(focusedItem);
@@ -244,14 +257,14 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
   };
 
   return (
-    <div>
-      {isMobile ? (
-        <div className={styles['mobile-actions']}>
-          <MonitorTabExtraContent />
-        </div>
-      ) : null}
-      <Breadcrumbs />
+    <div className={styles.pane}>
       <div className={styles.body}>
+        <div className={styles.route}>
+          <Breadcrumbs />
+          <div className={styles.tools}>
+            <MonitorTabExtraContent />
+          </div>
+        </div>
         <div
           aria-label={lang.monitor.machine_storage}
           className={styles.container}
@@ -264,6 +277,12 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
           role="listbox"
           tabIndex={items.length === 0 ? 0 : -1}
         >
+          {isShown && status === 'success' && items.length === 0 && (
+            <div className={styles.empty}>
+              <FolderOpenOutlined aria-hidden />
+              {lang.monitor.empty_folder ?? en.monitor.empty_folder}
+            </div>
+          )}
           {items.map(({ name, type }, i) =>
             type === ItemType.FOLDER ? (
               <DirectoryItem key={`${path}/${name}`} name={name} tabIndex={i === tabStopIndex ? 0 : -1} />
@@ -272,8 +291,8 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
             ),
           )}
         </div>
-        <SelectedItemRow />
       </div>
+      <SelectedItemRow />
     </div>
   );
 };

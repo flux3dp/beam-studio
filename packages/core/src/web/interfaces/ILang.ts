@@ -3056,6 +3056,7 @@ export interface ILang {
     DEVICE_ERROR: string;
     download: string;
     download_failed: string;
+    empty_folder?: string;
     extensionNotSupported: string;
     file_item_name: string;
     file_preview_failed: string;

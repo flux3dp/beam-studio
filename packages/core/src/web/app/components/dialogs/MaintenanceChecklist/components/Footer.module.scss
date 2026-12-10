@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .footer {
   display: flex;
   justify-content: space-between;
@@ -15,7 +17,7 @@
   .tip {
     text-align: left;
     font-size: 12px;
-    color: #9b9b9b;
+    color: variables.$tertiary-gray;
   }
 
   .buttons {

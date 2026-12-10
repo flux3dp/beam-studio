@@ -14,7 +14,7 @@ exports[`test DirectoryItem should render correctly 1`] = `
     title="directory"
   >
     <div
-      class="img-container selected"
+      class="img-container"
     >
       <img
         alt=""
@@ -22,7 +22,7 @@ exports[`test DirectoryItem should render correctly 1`] = `
       />
     </div>
     <div
-      class="name selected"
+      class="name"
     >
       directory
     </div>

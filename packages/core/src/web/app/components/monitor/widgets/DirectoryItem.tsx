@@ -1,6 +1,5 @@
 import React, { use, useId } from 'react';
 
-import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
 import { ItemType } from '@core/app/constants/monitor-constants';
@@ -38,10 +37,10 @@ const DirectoryItem = ({ name, tabIndex = -1 }: Props): React.JSX.Element => {
       tabIndex={tabIndex}
       title={name}
     >
-      <div className={classNames(styles['img-container'], { [styles.selected]: isSelected })}>
+      <div className={styles['img-container']}>
         <img alt="" src="img/folder.svg" />
       </div>
-      <div className={classNames(styles.name, { [styles.selected]: isSelected })}>{name}</div>
+      <div className={styles.name}>{name}</div>
     </div>
   );
 };

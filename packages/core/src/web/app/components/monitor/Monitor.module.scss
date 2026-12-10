@@ -1,3 +1,222 @@
-.icon {
-  margin-right: 6px;
+@use '@core/styles/variables' as variables;
+
+.frame:global(.ant-modal) {
+  --monitor-width: min(720px, calc(100vw - 32px));
+  --monitor-inset: 24px;
+  --monitor-header: 64px;
+  --monitor-close: 32px;
+  --monitor-nav: 48px;
+  --monitor-footer-padding: 12px;
+
+  :global(.react-draggable) {
+    width: var(--monitor-width);
+  }
+
+  :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: min(568px, calc(100dvh - 32px));
+    padding: 0;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.13);
+  }
+
+  :global(.ant-modal-header) {
+    flex: none;
+    margin: 0;
+  }
+  :global(.ant-modal-body) {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  :global(.ant-modal-close) {
+    inset-inline-end: var(--monitor-inset);
+    top: calc((var(--monitor-header) - var(--monitor-close)) / 2);
+    width: var(--monitor-close);
+    height: var(--monitor-close);
+    color: variables.$tertiary-gray;
+  }
+
+  :global(.ant-modal-close),
+  [data-monitor-actions] > button {
+    &:enabled:hover {
+      background: #f5f5f5;
+    }
+    &:enabled:active {
+      background: #e6f4ff;
+    }
+  }
+
+  :global(.ant-btn):focus-visible,
+  :global(.ant-modal-close):focus-visible {
+    outline: 2px solid #0958d9;
+    outline-offset: 2px;
+  }
+
+  :global(.ant-btn-default):not(:global(.ant-btn-dangerous)):enabled {
+    color: variables.$primary-gray;
+    border-color: #d9d9d9;
+    &:hover {
+      background: #f5f5f5;
+    }
+    &:active {
+      background: #e6f4ff;
+    }
+  }
+
+  @media (max-width: 600px) {
+    --monitor-width: min(720px, calc(100vw - 16px));
+    --monitor-inset: 16px;
+    --monitor-header: 72px;
+    --monitor-close: 44px;
+    :global(.ant-modal-content) {
+      height: min(640px, calc(100dvh - 16px));
+    }
+    :global(.ant-btn) {
+      min-height: 44px;
+      height: auto;
+      white-space: normal;
+    }
+    :global(.ant-tabs-tab-btn) {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
+  }
+
+  @media (max-height: 440px) {
+    --monitor-footer-padding: 4px;
+    --monitor-nav: 40px;
+    :global(.ant-modal-content) {
+      overflow-y: auto;
+    }
+    :global(.ant-modal-body) {
+      min-height: min-content;
+    }
+  }
+
+  @media (max-height: 440px) and (min-width: 601px) {
+    --monitor-header: 48px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.anticon-spin),
+    :global(.anticon-spin svg),
+    :global(.ant-spin-dot-spin),
+    :global(.ant-spin-dot-item) {
+      animation: none;
+    }
+  }
+}
+
+.header {
+  min-height: var(--monitor-header);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--monitor-inset);
+  @media (max-width: 600px) {
+    padding-block: 8px;
+  }
+  @media (max-height: 440px) {
+    padding-block: 4px;
+  }
+  padding-inline-end: calc(var(--monitor-inset) + var(--monitor-close) + 12px);
+}
+
+.identity {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  align-items: center;
+  > span:last-child {
+    flex: none;
+    max-width: 100%;
+  }
+
+  @media (max-width: 600px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+.machine {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: variables.$primary-gray;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tabs:global(.ant-tabs) {
+  width: 100%;
+  min-width: 0;
+
+  > :global(.ant-tabs-nav) {
+    height: var(--monitor-nav);
+    margin: 0;
+    padding-inline: var(--monitor-inset);
+    &::before {
+      border-color: variables.$panelBorderColor;
+    }
+  }
+
+  :global(.ant-tabs-tab-btn):focus-visible {
+    outline: 2px solid #0958d9;
+    outline-offset: 2px;
+  }
+  .tabLabel .icon {
+    margin: 0;
+  }
+  :global(.ant-tabs-tab-active) .tabLabel {
+    font-weight: 600;
+  }
+  :global(.ant-tabs-content-holder) {
+    min-height: 0;
+  }
+  :global(.ant-tabs-content),
+  :global(.ant-tabs-tabpane) {
+    height: 100%;
+  }
+}
+
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 20px;
+  .icon {
+    font-size: 14px;
+  }
+  @media (max-width: 480px) {
+    .icon {
+      display: none;
+    }
+  }
+}
+
+.cameraPane {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 16px var(--monitor-inset);
+  container-type: size;
 }

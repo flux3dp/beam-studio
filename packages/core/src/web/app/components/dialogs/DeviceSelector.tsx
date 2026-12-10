@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
-import { LoadingOutlined } from '@ant-design/icons';
 import { Button, Modal, Spin } from 'antd';
 import classNames from 'classnames';
 
@@ -17,11 +16,14 @@ import { getDeviceIdentityParts, getDeviceTransport, getFirmwareLabel } from '@c
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
 import i18n from '@core/helpers/i18n';
+import toHtmlLang from '@core/helpers/toHtmlLang';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 import os from '@core/implementations/os';
 import type { AlertButton } from '@core/interfaces/IAlert';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+import badge from '../monitor/MachineStatusBadge.module.scss';
 
 import styles from './DeviceSelector.module.scss';
 
@@ -32,6 +34,11 @@ interface Props {
 
 const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
   const lang = useI18n();
+  const locale = toHtmlLang(i18n.getActiveLang());
+  const percent = useMemo(
+    () => new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 0 }),
+    [locale],
+  );
   const selectedDevice = TopBarController.getSelectedDevice();
   const selectedKey = selectedDevice?.serial;
   const devices = useDeviceList('device-selector', {
@@ -142,7 +149,7 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
         let progress = '';
 
         if (device.st_id === 16 && typeof device.st_prog === 'number') {
-          progress = `${(device.st_prog * 100).toFixed(1)}%`;
+          progress = `${percent.format(device.st_prog * 100)}%`;
         }
 
         if (model) metaParts.push({ key: 'model', text: model });
@@ -179,7 +186,7 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
             >
               <span className={styles.line}>
                 <span className={styles.name}>{device.name}</span>
-                <span className={classNames(styles.status, styles[statusColor])}>
+                <span className={classNames(badge.status, badge[statusColor])}>
                   {statusText} {progress}
                 </span>
                 {Icon && (
@@ -205,7 +212,7 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
     ) : (
       <li className={styles.empty}>
         <div aria-live="polite" className={styles.searching} role="status">
-          <Spin indicator={<LoadingOutlined className={styles.icon} spin />} />
+          <Spin aria-hidden />
           <span>{lang.device_selection.searching}</span>
         </div>
       </li>

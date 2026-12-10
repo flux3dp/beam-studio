@@ -44,6 +44,8 @@ import VersionChecker from '@core/helpers/version-checker';
 import dialog from '@core/implementations/dialog';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import styles from './menuDeviceActions.module.scss';
+
 const calibrateModule = async (device: IDeviceInfo, module?: LayerModuleType) => {
   if (!checkIsAtEditor()) return;
 
@@ -81,15 +83,18 @@ export const executeFirmwareUpdate = async (device: IDeviceInfo): Promise<void> 
 
       if (!response.needUpdate) {
         Alert.popUp({
-          buttonLabels: [lang.update.firmware.latest_firmware.still_update],
-          buttonType: AlertConstants.CUSTOM_CANCEL,
-          callbacks: () => {
-            firmwareUpdater(response, device, true);
-          },
+          buttons: [
+            {
+              className: styles.latestFirmware,
+              label: lang.update.firmware.latest_firmware.still_update,
+              onClick: () => firmwareUpdater(response, device, true),
+              type: 'primary',
+            },
+            { isDismiss: true, label: lang.alert.cancel },
+          ],
           caption,
           id: 'latest-firmware',
           message: `${message} (v${latestVersion})`,
-          onCancel: () => {},
         });
       } else {
         firmwareUpdater(response, device);
@@ -486,19 +491,27 @@ export default {
 
     const modelLabel = workareaConstants[device.model]?.label;
     const modelCode = device.model.toUpperCase();
-    // built once: what is shown is exactly what Copy Info copies
-    const baseLines = [
-      `${lang.device.model_name}: ${modelLabel ? sprintf(lang.device.model_name_with_code, modelLabel, modelCode) : modelCode}`,
-      `${lang.device.IP}: ${device.ipaddr}`,
-      `${lang.device.serial_number}: ${serial}`,
-      `${lang.device.firmware_version}: ${device.version}`,
-      `${lang.device.UUID}: ${device.uuid}`,
+    const rows = [
+      [
+        lang.device.model_name,
+        modelLabel ? sprintf(lang.device.model_name_with_code, modelLabel, modelCode) : modelCode,
+      ],
+      [lang.device.IP, device.ipaddr],
+      [lang.device.serial_number, serial],
+      [lang.device.firmware_version, device.version],
+      [lang.device.UUID, device.uuid],
     ];
+    const baseLines = rows.map(([label, value]) => `${label}: ${value}`);
     const info = (
       <div>
-        {baseLines.map((line, i) => (
-          <div key={i}>{line}</div>
-        ))}
+        <dl className={styles.machineInfo}>
+          {rows.map(([label, value]) => (
+            <React.Fragment key={label}>
+              <dt>{label}:</dt>
+              <dd>{value}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
         {moduleLines.length > 0 && (
           <div>
             <br />

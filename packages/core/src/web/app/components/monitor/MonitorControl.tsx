@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react';
 import React, { use, useEffect, useRef, useState } from 'react';
 
-import { CloseCircleFilled, LoadingOutlined, PauseCircleFilled, PlayCircleFilled } from '@ant-design/icons';
-import { Button, Modal, Space } from 'antd';
+import { LoadingOutlined, PauseCircleFilled, PlayCircleFilled } from '@ant-design/icons';
+import { Button, Modal } from 'antd';
 
 import DeviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { useMonitorChildModal } from '@core/app/contexts/monitorChildModal';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
-import { useIsMobile } from '@core/app/stores/screenStore';
 import MonitorStatus, { ButtonTypes } from '@core/helpers/monitor-status';
 import useI18n from '@core/helpers/useI18n';
 import type { IReport } from '@core/interfaces/IDevice';
+
+import styles from './MonitorTask.module.scss';
+import StopIcon from './StopIcon';
 
 interface Props {
   handleFramingStop: () => Promise<void>;
@@ -48,8 +50,6 @@ const MonitorControl = ({
   setIsOnPlaying,
 }: Props): ReactNode => {
   const { alert: tAlert, monitor: tMonitor } = useI18n();
-  const isMobile = useIsMobile();
-  const buttonShape = isMobile ? 'round' : 'default';
   const { isConnectionLost, mode, onPause, onPlay, onStop, report, totalTaskTime } = use(MonitorContext);
   const onPlayingTimer = useRef<NodeJS.Timeout | null>(null);
   const [isStopQuestionOpen, setIsStopQuestionOpen] = useState(false);
@@ -137,13 +137,7 @@ const MonitorControl = ({
       case ButtonTypes.PLAY:
       case ButtonTypes.DISABLED_PLAY:
         return (
-          <Button
-            disabled={!enabled || isOnPlaying}
-            key={type}
-            onClick={triggerOnPlay}
-            shape={buttonShape}
-            type="primary"
-          >
+          <Button disabled={!enabled || isOnPlaying} key={type} onClick={triggerOnPlay} type="primary">
             {isOnPlaying ? <LoadingOutlined spin /> : <PlayCircleFilled />}
             {tMonitor.go}
           </Button>
@@ -151,13 +145,7 @@ const MonitorControl = ({
       case ButtonTypes.RESUME:
       case ButtonTypes.DISABLED_RESUME:
         return (
-          <Button
-            disabled={!enabled || isOnPlaying}
-            key={type}
-            onClick={() => onPlay()}
-            shape={buttonShape}
-            type="primary"
-          >
+          <Button disabled={!enabled || isOnPlaying} key={type} onClick={() => onPlay()} type="primary">
             <PlayCircleFilled />
             {tMonitor.resume}
           </Button>
@@ -165,7 +153,7 @@ const MonitorControl = ({
       case ButtonTypes.PAUSE:
       case ButtonTypes.DISABLED_PAUSE:
         return (
-          <Button disabled={!enabled} key={type} onClick={() => onPause()} shape={buttonShape} type="primary">
+          <Button disabled={!enabled} key={type} onClick={() => onPause()} type="primary">
             <PauseCircleFilled />
             {tMonitor.pause}
           </Button>
@@ -173,15 +161,8 @@ const MonitorControl = ({
       case ButtonTypes.STOP:
       case ButtonTypes.DISABLED_STOP:
         return (
-          <Button
-            danger
-            disabled={!enabled}
-            key={type}
-            onClick={handleStopClick}
-            ref={stopButtonRef}
-            shape={buttonShape}
-          >
-            <CloseCircleFilled />
+          <Button danger disabled={!enabled} key={type} onClick={handleStopClick} ref={stopButtonRef}>
+            <StopIcon />
             {tMonitor.stop_job}
           </Button>
         );
@@ -205,24 +186,21 @@ const MonitorControl = ({
 
   if (mode === Mode.PREVIEW || mode === Mode.FILE_PREVIEW || isFramingTask || isOnPlaying) {
     return (
-      <Space>
-        <Button disabled={!canStart || isOnPlaying} onClick={triggerOnPlay} shape={buttonShape} type="primary">
-          {isOnPlaying ? <LoadingOutlined spin /> : <PlayCircleFilled />}
-          {tMonitor.go}
-        </Button>
-      </Space>
+      <Button disabled={!canStart || isOnPlaying} onClick={triggerOnPlay} type="primary">
+        {isOnPlaying ? <LoadingOutlined spin /> : <PlayCircleFilled />}
+        {tMonitor.go}
+      </Button>
     );
   }
 
   if (mode === Mode.WORKING) {
     return (
       <>
-        <Space size={16} wrap>
-          {MonitorStatus.getControlButtonType(report).map((type) => mapButtonTypeToElement(type))}
-        </Space>
+        {MonitorStatus.getControlButtonType(report).map(mapButtonTypeToElement)}
         <Modal
           afterClose={restoreFocusAfterStopQuestion}
           centered
+          className={styles.stopQuestion}
           focusTriggerAfterClose={false}
           footer={[
             <Button autoFocus key="cancel" onClick={() => setIsStopQuestionOpen(false)} ref={stopCancelRef}>
@@ -236,6 +214,7 @@ const MonitorControl = ({
           onCancel={() => setIsStopQuestionOpen(false)}
           open={isStopQuestionOpen}
           title={tMonitor.forceStop}
+          width="min(520px, calc(100vw - 16px))"
         >
           {tMonitor.stop_paused_consequence}
         </Modal>

@@ -17,7 +17,7 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
         <div
           aria-labelledby="test-id"
           aria-modal="true"
-          class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
+          class="ant-modal css-dev-only-do-not-override-hash frame ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
           style="width: 0px;"
         >
@@ -27,7 +27,7 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
           >
             <div
               class="container react-draggable"
-              style="min-width: min(520px, calc(100vw - 32px)); transform: translate(0px, 0px)translate(0px,0px);"
+              style="min-width: min(var(--monitor-width), calc(100vw - 32px)); transform: translate(0px, 0px)translate(0px,0px);"
             >
               <div
                 class="ant-modal-content"
@@ -73,7 +73,31 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                       class="dragHandle"
                       data-draggable-modal-handle="true"
                     >
-                      device - uploading
+                      <div
+                        class="header"
+                        data-monitor-header="true"
+                      >
+                        <div
+                          class="identity"
+                        >
+                          <span
+                            class="machine"
+                            title="device"
+                          >
+                            device
+                          </span>
+                          <span
+                            class="status blue"
+                            data-monitor-status="true"
+                          >
+                            <i
+                              aria-hidden="true"
+                              class="dot"
+                            />
+                            uploading
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -81,7 +105,7 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                   class="ant-modal-body"
                 >
                   <div
-                    class="ant-tabs ant-tabs-top css-dev-only-do-not-override-hash"
+                    class="ant-tabs ant-tabs-top tabs css-dev-only-do-not-override-hash"
                   >
                     <div
                       aria-orientation="horizontal"
@@ -107,7 +131,9 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                               role="tab"
                               tabindex="-1"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="picture"
                                   class="anticon anticon-picture icon"
@@ -134,6 +160,7 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                           <div
                             class="ant-tabs-tab ant-tabs-tab-active"
                             data-node-key="FILE"
+                            style="margin-left: 24px;"
                           >
                             <div
                               aria-controls="rc-tabs-test-panel-FILE"
@@ -143,7 +170,9 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                               role="tab"
                               tabindex="0"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="folder"
                                   class="anticon anticon-folder icon"
@@ -170,6 +199,7 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                           <div
                             class="ant-tabs-tab"
                             data-node-key="CAMERA"
+                            style="margin-left: 24px;"
                           >
                             <div
                               aria-controls="rc-tabs-test-panel-CAMERA"
@@ -179,7 +209,9 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                               role="tab"
                               tabindex="-1"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="camera"
                                   class="anticon anticon-camera icon"
@@ -217,7 +249,7 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                           aria-haspopup="listbox"
                           class="ant-tabs-nav-more"
                           id="rc-tabs-test-more"
-                          style="visibility: hidden; order: 1;"
+                          style="margin-left: 24px; visibility: hidden; order: 1;"
                           type="button"
                         >
                           <span
@@ -240,13 +272,6 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                             </svg>
                           </span>
                         </button>
-                      </div>
-                      <div
-                        class="ant-tabs-extra-content"
-                      >
-                        <div>
-                          Dummy MonitorTabExtraContent
-                        </div>
                       </div>
                     </div>
                     <div
@@ -303,7 +328,7 @@ exports[`test Monitor should render correctly 1`] = `
         <div
           aria-labelledby="test-id"
           aria-modal="true"
-          class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
+          class="ant-modal css-dev-only-do-not-override-hash frame ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
           style="width: 0px;"
         >
@@ -313,7 +338,7 @@ exports[`test Monitor should render correctly 1`] = `
           >
             <div
               class="container react-draggable"
-              style="min-width: min(520px, calc(100vw - 32px)); transform: translate(0px, 0px)translate(0px,0px);"
+              style="min-width: min(var(--monitor-width), calc(100vw - 32px)); transform: translate(0px, 0px)translate(0px,0px);"
             >
               <div
                 class="ant-modal-content"
@@ -359,7 +384,30 @@ exports[`test Monitor should render correctly 1`] = `
                       class="dragHandle"
                       data-draggable-modal-handle="true"
                     >
-                      device - undefined
+                      <div
+                        class="header"
+                        data-monitor-header="true"
+                      >
+                        <div
+                          class="identity"
+                        >
+                          <span
+                            class="machine"
+                            title="device"
+                          >
+                            device
+                          </span>
+                          <span
+                            class="status grey"
+                            data-monitor-status="true"
+                          >
+                            <i
+                              aria-hidden="true"
+                              class="dot"
+                            />
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -367,7 +415,7 @@ exports[`test Monitor should render correctly 1`] = `
                   class="ant-modal-body"
                 >
                   <div
-                    class="ant-tabs ant-tabs-top css-dev-only-do-not-override-hash"
+                    class="ant-tabs ant-tabs-top tabs css-dev-only-do-not-override-hash"
                   >
                     <div
                       aria-orientation="horizontal"
@@ -393,7 +441,9 @@ exports[`test Monitor should render correctly 1`] = `
                               role="tab"
                               tabindex="-1"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="picture"
                                   class="anticon anticon-picture icon"
@@ -420,6 +470,7 @@ exports[`test Monitor should render correctly 1`] = `
                           <div
                             class="ant-tabs-tab ant-tabs-tab-active"
                             data-node-key="FILE"
+                            style="margin-left: 24px;"
                           >
                             <div
                               aria-controls="rc-tabs-test-panel-FILE"
@@ -429,7 +480,9 @@ exports[`test Monitor should render correctly 1`] = `
                               role="tab"
                               tabindex="0"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="folder"
                                   class="anticon anticon-folder icon"
@@ -456,6 +509,7 @@ exports[`test Monitor should render correctly 1`] = `
                           <div
                             class="ant-tabs-tab"
                             data-node-key="CAMERA"
+                            style="margin-left: 24px;"
                           >
                             <div
                               aria-controls="rc-tabs-test-panel-CAMERA"
@@ -465,7 +519,9 @@ exports[`test Monitor should render correctly 1`] = `
                               role="tab"
                               tabindex="-1"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="camera"
                                   class="anticon anticon-camera icon"
@@ -503,7 +559,7 @@ exports[`test Monitor should render correctly 1`] = `
                           aria-haspopup="listbox"
                           class="ant-tabs-nav-more"
                           id="rc-tabs-test-more"
-                          style="visibility: hidden; order: 1;"
+                          style="margin-left: 24px; visibility: hidden; order: 1;"
                           type="button"
                         >
                           <span
@@ -526,13 +582,6 @@ exports[`test Monitor should render correctly 1`] = `
                             </svg>
                           </span>
                         </button>
-                      </div>
-                      <div
-                        class="ant-tabs-extra-content"
-                      >
-                        <div>
-                          Dummy MonitorTabExtraContent
-                        </div>
                       </div>
                     </div>
                     <div
@@ -589,7 +638,7 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
         <div
           aria-labelledby="test-id"
           aria-modal="true"
-          class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
+          class="ant-modal css-dev-only-do-not-override-hash frame ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
           style="width: 0px;"
         >
@@ -599,7 +648,7 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
           >
             <div
               class="container react-draggable"
-              style="min-width: min(520px, calc(100vw - 32px)); transform: translate(0px, 0px)translate(0px,0px);"
+              style="min-width: min(var(--monitor-width), calc(100vw - 32px)); transform: translate(0px, 0px)translate(0px,0px);"
             >
               <div
                 class="ant-modal-content"
@@ -645,7 +694,30 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                       class="dragHandle"
                       data-draggable-modal-handle="true"
                     >
-                      device - undefined
+                      <div
+                        class="header"
+                        data-monitor-header="true"
+                      >
+                        <div
+                          class="identity"
+                        >
+                          <span
+                            class="machine"
+                            title="device"
+                          >
+                            device
+                          </span>
+                          <span
+                            class="status grey"
+                            data-monitor-status="true"
+                          >
+                            <i
+                              aria-hidden="true"
+                              class="dot"
+                            />
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -653,7 +725,7 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                   class="ant-modal-body"
                 >
                   <div
-                    class="ant-tabs ant-tabs-top css-dev-only-do-not-override-hash"
+                    class="ant-tabs ant-tabs-top tabs css-dev-only-do-not-override-hash"
                   >
                     <div
                       aria-orientation="horizontal"
@@ -679,7 +751,9 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                               role="tab"
                               tabindex="-1"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="picture"
                                   class="anticon anticon-picture icon"
@@ -706,6 +780,7 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                           <div
                             class="ant-tabs-tab ant-tabs-tab-active"
                             data-node-key="FILE"
+                            style="margin-left: 24px;"
                           >
                             <div
                               aria-controls="rc-tabs-test-panel-FILE"
@@ -715,7 +790,9 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                               role="tab"
                               tabindex="0"
                             >
-                              <div>
+                              <div
+                                class="tabLabel"
+                              >
                                 <span
                                   aria-label="folder"
                                   class="anticon anticon-folder icon"
@@ -753,7 +830,7 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                           aria-haspopup="listbox"
                           class="ant-tabs-nav-more"
                           id="rc-tabs-test-more"
-                          style="visibility: hidden; order: 1;"
+                          style="margin-left: 24px; visibility: hidden; order: 1;"
                           type="button"
                         >
                           <span
@@ -776,13 +853,6 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                             </svg>
                           </span>
                         </button>
-                      </div>
-                      <div
-                        class="ant-tabs-extra-content"
-                      >
-                        <div>
-                          Dummy MonitorTabExtraContent
-                        </div>
                       </div>
                     </div>
                     <div

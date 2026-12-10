@@ -31,7 +31,9 @@ const SelectedItemRow = (): React.JSX.Element => {
 
   return (
     <div className={styles.row} ref={rowRef}>
-      <div className={styles.name}>{isFile || isFolder ? name : ''}</div>
+      <div className={styles.name} tabIndex={isFile || isFolder ? 0 : undefined}>
+        {isFile || isFolder ? name : ''}
+      </div>
       <Button
         aria-description={isFile || isFolder ? name : undefined}
         disabled={!isFile && !isFolder}

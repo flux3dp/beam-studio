@@ -131,6 +131,32 @@ describe('should render correctly', () => {
     expect(queryByRole('button')).not.toBeInTheDocument();
   });
 
+  test.each([null, new Blob([]), new Blob(['invalid image'])])(
+    'uses the file icon for missing or broken artwork',
+    async (blob) => {
+      const info = ['job.fc', {}, blob];
+
+      mockFileInfo.mockResolvedValue(info);
+      mockCreateObjectURL.mockReturnValue('blob:bad');
+
+      const { container, getByRole } = render(
+        <MonitorContext value={{ highlightedItem: {}, onSelectFile: mockOnSelectFile } as any}>
+          <FileItem fileName="job.fc" path="SD" />
+        </MonitorContext>,
+      );
+
+      await waitFor(() => expect(mockFileInfo).toHaveBeenCalled());
+
+      if (blob?.size) fireEvent.error(container.querySelector('img')!);
+
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('.placeholder')).toBeInTheDocument();
+      expect(mockCreateObjectURL).toHaveBeenCalledTimes(blob?.size ? 1 : 0);
+      fireEvent.doubleClick(getByRole('option'));
+      expect(mockOnSelectFile).toHaveBeenCalledWith('job.fc', info);
+    },
+  );
+
   test('shows the full name, without cutting it', async () => {
     mockFileInfo.mockResolvedValue(['mock-file', {}, new Blob(['123'])]);
     mockCreateObjectURL.mockReturnValue('mock-url');

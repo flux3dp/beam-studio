@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 2px;
+  padding: 12px 0;
   border-top: 1px solid variables.$panelBorderColor;
 
   // Below the mobile breakpoint the action doesn't fit beside the info column; let it wrap
@@ -34,7 +34,9 @@
   color: #1f1f1f;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .meta {
@@ -42,8 +44,9 @@
   align-items: center;
   gap: 8px;
   margin-top: 4px;
-  font-size: 12.5px;
-  color: variables.$secondary-gray;
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
   flex-wrap: wrap;
 
   .sep {
@@ -56,23 +59,23 @@
     font-weight: 500;
 
     &.ok {
-      color: variables.$status-normal;
+      color: #237804;
     }
 
     &.dueSoon {
-      color: variables.$status-warning;
+      color: #874d00;
     }
 
     &.overdue {
-      color: variables.$status-critical;
+      color: #cf1322;
     }
 
     &.never {
-      color: #bfbfbf;
+      color: variables.$tertiary-gray;
     }
 
     &.muted {
-      color: variables.$secondary-gray;
+      color: variables.$tertiary-gray;
     }
   }
 }
@@ -113,8 +116,13 @@
 }
 
 .infoIcon {
-  color: #c4c4c4;
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: variables.$tertiary-gray;
+  font-size: 16px;
 }
 
 .guideLink {

@@ -1,52 +1,52 @@
 @use '@core/styles/variables' as variables;
 
 @mixin container {
-  color: #888888;
-  width: 150px;
-  height: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 4px;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  line-height: 16px;
   text-align: center;
 
   &:hover {
-    color: #333;
+    background: #f5f5f5;
+    color: variables.$primary-gray;
   }
-
-  // inset so the scrolling grid does not clip it
+  &[aria-selected='true'] {
+    background: #e6f4ff;
+    color: variables.$primary-gray;
+    box-shadow: inset 0 0 0 1px #1677ff;
+  }
   &:focus-visible {
-    outline: 2px solid variables.$primary-blue;
-    outline-offset: -2px;
+    color: variables.$primary-gray;
+    outline: 2px solid #0958d9;
+    outline-offset: -4px;
   }
 
   .img-container {
-    width: 100%;
-    height: 135px;
-    align-items: center;
-    justify-content: center;
-    display: flex;
-    margin: 10px 0;
-    border-radius: 5px;
-
-    &.selected {
-      background: #eeeeee;
-    }
-
+    display: grid;
+    place-items: center;
+    height: 84px;
+    border-radius: 4px;
+    background: variables.$backgroundColor;
+    overflow: hidden;
     > img {
-      width: 135px;
-      border-radius: 3px;
+      width: 100%;
+      height: 84px;
+      object-fit: contain;
     }
   }
 
   .name {
-    font-size: 1rem;
-    text-align: center;
-    padding: 0 8px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    border-radius: 5px;
-
-    &.selected {
-      color: white;
-      background-color: #1890ff;
-    }
+    overflow-wrap: anywhere;
   }
 }

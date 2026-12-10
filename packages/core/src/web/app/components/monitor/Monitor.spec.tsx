@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { getOpenDashboardMachine } from '@core/app/components/JobHistory/open';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 
@@ -12,7 +13,6 @@ jest.mock('@core/app/contexts/MonitorContext', () => ({
 }));
 jest.mock('./MonitorCamera', () => ({ device }: any) => <div>Dummy MonitorCamera {device.name}</div>);
 jest.mock('./MonitorFilelist', () => ({ path }: any) => <div>Dummy MonitorFilelist {path}</div>);
-jest.mock('./MonitorTabExtraContent', () => () => <div>Dummy MonitorTabExtraContent</div>);
 jest.mock('./MonitorTask', () => () => <div>Dummy MonitorTask</div>);
 
 const mockDashboardJobActions = jest.fn((_props: any) => null);
@@ -84,7 +84,22 @@ describe('test Monitor', () => {
     expect(mockGetDisplayStatus).toHaveBeenCalledTimes(1);
     expect(mockGetDisplayStatus).toHaveBeenLastCalledWith(mockContext.report.st_label);
     // the job history actions of this machine, whatever the Job tab holds
-    expect(mockDashboardJobActions).toHaveBeenCalledWith({ device: { name: 'device' } });
+    expect(mockDashboardJobActions).toHaveBeenCalledWith(expect.objectContaining({ device: { name: 'device' } }));
+  });
+
+  it('registers the current machine for resend across a device change and clears it on close', () => {
+    const dashboard = (device: { serial?: string; uuid: string }) => (
+      <MonitorContext value={mockContext as any}>
+        <Monitor device={device as any} />
+      </MonitorContext>
+    );
+    const { rerender, unmount } = render(dashboard({ serial: 'first', uuid: 'uuid1' }));
+
+    expect(getOpenDashboardMachine()).toBe('first');
+    rerender(dashboard({ uuid: 'second' }));
+    expect(getOpenDashboardMachine()).toBe('second');
+    unmount();
+    expect(getOpenDashboardMachine()).toBeNull();
   });
 
   it('should render correctly when isNorthAmerica', () => {

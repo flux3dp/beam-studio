@@ -9,13 +9,22 @@
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
-  width: 100%;
-  max-width: 472px;
+  width: min(100cqw, calc(100cqh * 4 / 3));
   aspect-ratio: 4 / 3;
   margin: 0 auto;
   padding: 16px;
   background: variables.$backgroundColor;
   text-align: center;
+  :global(.ant-spin-dot) {
+    font-size: 20px;
+    color: #1677ff;
+  }
+  button {
+    white-space: normal;
+    height: auto;
+    min-height: 32px;
+    border-radius: 6px;
+  }
 }
 
 .image {

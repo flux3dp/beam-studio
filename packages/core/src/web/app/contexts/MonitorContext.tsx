@@ -506,6 +506,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   async processReport(report: IReport): Promise<void> {
+    // A partial response during reconnect is not a new machine state.
+    if (!Number.isFinite(report?.st_id)) return;
+
     const { isConnectionLost, mode, report: currentReport } = this.state;
 
     // every report here is a fresh answer from the machine: the usage counter's only time source
