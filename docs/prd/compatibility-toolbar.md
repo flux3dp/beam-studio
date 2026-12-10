@@ -113,7 +113,7 @@ Updated test fixtures cover the existing preference-default spec, ObjectPanel, M
 
 ## Design
 
-Use the paths from the approved toolbar mockup, with 30-unit line icons and 22 px arrange glyphs. Desktop groups use 4 px internal gaps and a 1×20 divider with 8 px margins. Right-align Arrange, retain 24 px between clusters, and use an inset lower rule. Dropdowns have a single 39×32 target, an 8 px rotating chevron and a right-aligned menu. Use native disabled buttons, a single toolbar tab stop and accessible names. Use measured space occupied by machine controls in the web row with 16 px recovery hysteresis. Share selection predicates and command entry points across presentations.
+Use the paths from the approved toolbar mockup, with 30-unit line icons and 22 px arrange glyphs. Desktop groups use 4 px internal gaps and a 1×20 divider with 8 px margins. Arrange follows the file and edit groups directly, behind the same divider (changed 2026-12-10 at the product owner's request; the first build right-aligned it with 24 px between clusters), and the row uses an inset lower rule. Dropdowns have a single 39×32 target, an 8 px rotating chevron and a right-aligned menu. Use native disabled buttons, a single toolbar tab stop and accessible names. Use measured space occupied by machine controls in the web row with 16 px recovery hysteresis. Share selection predicates and command entry points across presentations.
 
 CSS and menu artwork follow the section 4 mockup. The web hook observes the bar and its right-hand controls. L0/L1/L2 require 471/357/319 px for the left group, including FLUX. It shortens the displayed machine name after reaching L2. File and More retain the commands' original order, shortcuts and disabled states. The toolbar context menu reuses the two persisted preferences.
 
@@ -132,7 +132,7 @@ Land settings and synchronization, command and selection logic, desktop chrome, 
 ## Open decisions
 
 1. For rotated objects, recommend the object's own W/H, as shown in the dimension panel. Product confirmation is pending. A rectangle rotated 90° keeps its original width for Same Width. The reference is `updateContextPanel` in `app/actions/beambox/svg-editor.ts:234`. It uses shape dimensions or local `elem.getBBox()` for shapes and groups, and the editor’s `getBBox(elem)` for text and symbols.
-2. ~~Primary action styling and wording~~ Decided 2026-12-10. Use yellow and “Go” / 「準備工作」 for all users.
+2. ~~Primary action styling and wording~~ Decided 2026-12-10. Use yellow and “Go” for all users. The Traditional Chinese label went back to 「開始工作」 the same day at the product owner's request, and the other 21 translations went back to their earlier “start work” wording with it.
 
 ## Risks & follow-ups
 

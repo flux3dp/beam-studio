@@ -12,8 +12,9 @@
   box-sizing: border-box;
   height: 36px;
   width: 100%;
-  justify-content: space-between;
-  gap: 24px;
+  // Arrange follows the file and edit groups directly, behind the divider the groups use: the
+  // commands stay near the pointer's usual path, as in LightBurn
+  justify-content: flex-start;
   padding: 0 8px 0 9px;
   background: variables.$backgroundColor;
   box-shadow: inset 0 -1px variables.$panelBorderColor;

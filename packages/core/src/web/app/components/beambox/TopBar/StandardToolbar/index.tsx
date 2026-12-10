@@ -229,6 +229,7 @@ export default function StandardToolbar({ dirty, layout, level = 0, webDocument 
         role="toolbar"
       >
         {cluster(left, labels.file_edit)}
+        {right.length > 0 && <span aria-hidden className={styles.divider} />}
         {right.length > 0 && cluster(right, labels.arrange_selection, true)}
       </div>
     </Dropdown>
