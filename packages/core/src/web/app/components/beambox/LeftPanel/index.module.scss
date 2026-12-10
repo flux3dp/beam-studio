@@ -28,6 +28,17 @@ $icon-gap: 13px;
     min-height: 1px;
     background: variables.$panelBorderColor;
   }
+
+  // Brackets the drawing tools. The negative margins swallow the gap it adds plus its own 1px, so the
+  // rule sits in the middle of the existing gap and the buttons do not move.
+  .groupDivider {
+    flex-shrink: 0;
+    width: 32px;
+    height: 1px;
+    min-height: 1px;
+    margin: calc(-1 * ($icon-gap + 1px) / 2) 0;
+    background: variables.$panelBorderColor;
+  }
 }
 
 .beamy {

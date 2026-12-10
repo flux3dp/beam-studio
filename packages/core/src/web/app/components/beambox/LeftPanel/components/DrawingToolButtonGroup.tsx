@@ -187,6 +187,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         style: { color: drawerMode === 'element-panel' ? '#000000' : undefined },
         supportedIn3D: true,
       })}
+      {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
         icon: <LeftPanelIcons.Rect />,
         id: 'Rectangle',
@@ -222,6 +223,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: `${t.label.pen} (P)`,
         onClick: () => startDrawing('path'),
       })}
+      {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
         icon: <LeftPanelIcons.AiGenerate />,
         id: 'AiGenerate',

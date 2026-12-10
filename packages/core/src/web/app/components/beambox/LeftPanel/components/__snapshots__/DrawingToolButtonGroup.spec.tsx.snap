@@ -75,6 +75,10 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         <svgr-url />
       </span>
     </button>
+    <div
+      aria-hidden="true"
+      class="groupDivider"
+    />
     <button
       aria-label="Rectangle (M)"
       aria-pressed="false"
@@ -145,6 +149,10 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         <svgr-url />
       </span>
     </button>
+    <div
+      aria-hidden="true"
+      class="groupDivider"
+    />
     <button
       aria-label="AI Create"
       class="container"
@@ -312,6 +320,10 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         <svgr-url />
       </span>
     </button>
+    <div
+      aria-hidden="true"
+      class="groupDivider"
+    />
     <button
       aria-label="Rectangle (M)"
       aria-pressed="false"
@@ -382,6 +394,10 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         <svgr-url />
       </span>
     </button>
+    <div
+      aria-hidden="true"
+      class="groupDivider"
+    />
     <button
       aria-label="AI Create"
       class="container"

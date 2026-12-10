@@ -110,6 +110,22 @@ describe('test DrawingToolButtonGroup', () => {
     expect(container.querySelector('#left-Flux101')).not.toHaveAttribute('aria-pressed');
   });
 
+  test('dividers bracket the drawing tools in 2D only', () => {
+    const { container, unmount } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container.querySelectorAll('.groupDivider')).toHaveLength(2);
+    expect(container.querySelector('#left-Rectangle')!.previousElementSibling).toHaveClass('groupDivider');
+    expect(container.querySelector('#left-Pen')!.nextElementSibling).toHaveClass('groupDivider');
+    expect(container.querySelector('#left-Element')!.nextElementSibling).toHaveClass('groupDivider');
+    unmount();
+
+    mockInnerEngraving = true;
+
+    const { container: container3D } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container3D.querySelectorAll('.groupDivider')).toHaveLength(0);
+  });
+
   test('should render correctly', () => {
     const { container } = render(<DrawingToolButtonGroup className="flux" />);
 
