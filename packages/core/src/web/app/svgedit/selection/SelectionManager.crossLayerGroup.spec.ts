@@ -128,4 +128,18 @@ describe('SelectionManager with cross-layer groups', () => {
     expect(manager.isMultiSelecting).toBe(false);
     expect(el('b1').parentElement!.id).toBe('layerB');
   });
+
+  test('taking a group out of the selection keeps the stacking order of neighbouring members', () => {
+    const extra = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    extra.id = 'b2';
+    el('layerB').appendChild(extra);
+    el('a2').setAttribute('data-group-ids', 'xg');
+    manager.multiSelect([el('a1'), extra]);
+    // the clicked member comes first in what expandToGroups returns
+    manager.removeFromTempGroup(el('b1'));
+    manager.clearSelection();
+
+    expect(Array.from(el('layerA').children).map((child) => child.id)).toEqual(['a1', 'a2', 'a3']);
+  });
 });

@@ -281,7 +281,12 @@ export class SelectionManager {
     }
 
     const tempGroup = this.tempGroup;
-    const members = expandToGroups([elem]).filter((member) => tempGroup.contains(member));
+    const group = new Set(expandToGroups([elem]));
+    // from the last one, as ungroupTempGroup does, so that a member finds the sibling it has to go
+    // in front of when that sibling is a member too
+    const members = Array.from(tempGroup.children)
+      .filter((child) => group.has(child))
+      .reverse();
     const selectedCount = Array.from(tempGroup.children).filter((c) => !c.hasAttribute('data-imageborder')).length;
 
     if (members.length === selectedCount) this.clearSelection();
