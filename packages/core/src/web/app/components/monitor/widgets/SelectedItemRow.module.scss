@@ -1,15 +1,30 @@
+@use '@core/styles/variables' as variables;
+
 .row {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 8px;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: var(--monitor-footer-padding) var(--monitor-inset);
+  box-shadow: inset 0 1px variables.$panelBorderColor;
+  button {
+    min-height: 32px;
+    height: auto;
+    white-space: normal;
+    border-radius: 6px;
+  }
+  @media (max-height: 440px) {
+    min-height: 40px;
+  }
 }
 
 .name {
-  // takes the free width; the button wraps below the name when the row is too narrow
-  flex: 1 1 160px;
+  flex: 1;
   min-width: 0;
-  word-break: break-all;
+  max-height: 60px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  line-height: 20px;
 }

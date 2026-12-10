@@ -86,14 +86,14 @@ describe('MACHINE_INFO', () => {
   test('shows the product name with the model code', async () => {
     const { getByText } = await openMachineInfo(makeDevice({ model: 'fbm2' }));
 
-    expect(getByText('Model Name: beamo II (FBM2)')).toBeInTheDocument();
+    expect(getByText('beamo II (FBM2)', { selector: 'dd' })).toBeInTheDocument();
     expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'machine-info' }));
   });
 
   test('an unknown model keeps its code', async () => {
     const { getByText } = await openMachineInfo(makeDevice({ model: 'xyz1' as any }));
 
-    expect(getByText('Model Name: XYZ1')).toBeInTheDocument();
+    expect(getByText('XYZ1', { selector: 'dd' })).toBeInTheDocument();
   });
 
   test('Copy Info copies the shown rows and keeps the dialog open', async () => {

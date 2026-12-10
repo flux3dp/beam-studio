@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import AlertConstants from '@core/app/constants/alert-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
@@ -34,6 +34,7 @@ jest.mock('@core/helpers/device-master', () => ({
   ls: (...args) => mockLs(...args),
 }));
 
+const fileListRef = React.createRef<HTMLDivElement>();
 const mockSetShouldUpdateFileList = jest.fn();
 const mockUploadFile = jest.fn();
 const mockSetListedFiles = jest.fn();
@@ -50,7 +51,7 @@ describe('test MonitorFilelist', () => {
     });
 
     const { container, getByText } = render(
-      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ fileListRef, setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path" />
       </MonitorContext>,
     );
@@ -81,7 +82,7 @@ describe('test MonitorFilelist', () => {
       .mockRejectedValueOnce('error');
 
     const { container, queryByText } = render(
-      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ fileListRef, setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="" />
       </MonitorContext>,
     );
@@ -102,7 +103,7 @@ describe('test MonitorFilelist', () => {
     });
 
     const { getByText, rerender } = render(
-      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ fileListRef, setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path" />
       </MonitorContext>,
     );
@@ -117,7 +118,7 @@ describe('test MonitorFilelist', () => {
       files: ['fd', 'fe', 'ff'],
     });
     rerender(
-      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ fileListRef, setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path/fa" />
       </MonitorContext>,
     );
@@ -128,14 +129,20 @@ describe('test MonitorFilelist', () => {
     expect(getByText('de')).toBeInTheDocument();
     expect(getByText('path/fa/fd')).toBeInTheDocument();
 
-    mockLs.mockResolvedValueOnce({
-      directories: ['dh', 'di', 'dj'],
-      files: ['fh', 'fi', 'fj'],
-    });
+    const existingTile = getByText('path/fa/fd');
+    let finishRefresh: (result: { directories: string[]; files: string[] }) => void;
+
+    mockLs.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishRefresh = resolve;
+        }),
+    );
     rerender(
       <MonitorContext
         value={
           {
+            fileListRef,
             setListedFiles: mockSetListedFiles,
             setShouldUpdateFileList: mockSetShouldUpdateFileList,
             shouldUpdateFileList: true,
@@ -149,6 +156,8 @@ describe('test MonitorFilelist', () => {
       expect(mockLs).toHaveBeenCalledTimes(3);
       expect(mockLs).toHaveBeenLastCalledWith('path/fa');
     });
+    expect(getByText('path/fa/fd')).toBe(existingTile);
+    await act(async () => finishRefresh({ directories: ['dh', 'di', 'dj'], files: ['fh', 'fi', 'fj'] }));
     expect(getByText('dh')).toBeInTheDocument();
     expect(getByText('path/fa/fh')).toBeInTheDocument();
   });
@@ -157,7 +166,7 @@ describe('test MonitorFilelist', () => {
     mockLs.mockResolvedValueOnce({ error: 'error' });
 
     const { container } = render(
-      <MonitorContext value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
+      <MonitorContext value={{ fileListRef, setListedFiles: mockSetListedFiles, shouldUpdateFileList: false } as any}>
         <MonitorFilelist path="path" />
       </MonitorContext>,
     );
@@ -171,6 +180,45 @@ describe('test MonitorFilelist', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('an empty message belongs only to the latest successful directory request', async () => {
+    const context = { fileListRef, setListedFiles: mockSetListedFiles };
+    const fileList = (path: string) => (
+      <MonitorContext value={context as any}>
+        <MonitorFilelist path={path} />
+      </MonitorContext>
+    );
+    let finishOld: (result: { directories: string[]; files: string[] }) => void;
+
+    mockLs.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishOld = resolve;
+        }),
+    );
+
+    const { getByRole, queryByText, rerender } = render(fileList('SD/slow'));
+    const empty = () => queryByText('This folder is empty.');
+
+    expect(empty()).not.toBeInTheDocument();
+    mockLs.mockResolvedValueOnce({ directories: [], files: ['new.fc'] });
+    rerender(fileList('SD/new'));
+    await waitFor(() => expect(mockSetListedFiles).toHaveBeenLastCalledWith(['new.fc']));
+    await act(async () => finishOld({ directories: [], files: [] }));
+    expect(empty()).not.toBeInTheDocument();
+    expect(mockSetListedFiles).toHaveBeenLastCalledWith(['new.fc']);
+
+    mockLs.mockResolvedValueOnce({ error: 'NOT_EXIST' });
+    rerender(fileList('SD/removed'));
+    await act(async () => {});
+    expect(empty()).not.toBeInTheDocument();
+    expect(mockPopUpError).not.toHaveBeenCalled();
+
+    mockLs.mockResolvedValueOnce({ directories: [], files: [] });
+    rerender(fileList('SD/empty'));
+    await waitFor(() => expect(empty()).toBeInTheDocument());
+    expect(getByRole('listbox')).toHaveFocus();
+  });
+
   test('drop event should work', async () => {
     mockLs.mockResolvedValueOnce({
       directories: ['da', 'db', 'dc'],
@@ -179,7 +227,14 @@ describe('test MonitorFilelist', () => {
 
     const { container } = render(
       <MonitorContext
-        value={{ setListedFiles: mockSetListedFiles, shouldUpdateFileList: false, uploadFile: mockUploadFile } as any}
+        value={
+          {
+            fileListRef,
+            setListedFiles: mockSetListedFiles,
+            shouldUpdateFileList: false,
+            uploadFile: mockUploadFile,
+          } as any
+        }
       >
         <MonitorFilelist path="path" />
       </MonitorContext>,

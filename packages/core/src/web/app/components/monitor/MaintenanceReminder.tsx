@@ -7,6 +7,7 @@ import { showMaintenanceChecklist } from '@core/app/components/dialogs/Maintenan
 import { keySuffix } from '@core/app/components/dialogs/MaintenanceChecklist/utils';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { getScheduleForModel } from '@core/app/constants/maintenance';
+import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { claimReminder, machineKeyOf } from '@core/helpers/maintenance/records';
@@ -22,6 +23,7 @@ const LISTED_NAMES = 2;
 
 interface Props {
   device: IDeviceInfo;
+  onAppear?: () => void;
 }
 
 /**
@@ -30,10 +32,10 @@ interface Props {
  * were on, and this machine has not had its card today in any tab — the impression is claimed in
  * storage when the card is presented. It sends no machine command and leaves the result in place.
  */
-const MaintenanceReminder = ({ device }: Props): null | React.JSX.Element => {
+const MaintenanceReminder = ({ device, onAppear }: Props): null | React.JSX.Element => {
   const lang = useI18n();
   const t = lang.maintenance_usage;
-  const { report } = use(MonitorContext);
+  const { mode, report } = use(MonitorContext);
   const machineKey = machineKeyOf(device);
   const completion = useMaintenanceUsageStore((state) => state.completions[machineKey]);
   const saveFailed = useMaintenanceUsageStore((state) => Boolean(state.saveErrors[machineKey]));
@@ -81,6 +83,17 @@ const MaintenanceReminder = ({ device }: Props): null | React.JSX.Element => {
   }, [device.name, machineKey, records]);
 
   const isVisible = isShowingResult && shownRunId !== null && shownRunId === completion?.runId;
+
+  const isActive = mode !== Mode.CAMERA && mode !== Mode.FILE;
+  const visibleRun = isActive && isVisible ? shownRunId : null;
+  const visibleError = isActive && saveFailed;
+  const previous = useRef({ error: false, run: null as null | string });
+
+  useEffect(() => {
+    if ((visibleRun && visibleRun !== previous.current.run) || (visibleError && !previous.current.error)) onAppear?.();
+
+    previous.current = { error: visibleError, run: visibleRun };
+  }, [onAppear, visibleError, visibleRun]);
 
   const close = () => {
     const wrapper = wrapperRef.current;

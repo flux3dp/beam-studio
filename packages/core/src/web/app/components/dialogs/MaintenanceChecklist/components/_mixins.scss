@@ -7,8 +7,8 @@
 /// Status dot: shape plus its per-status color. Pair the class with a status modifier —
 /// `<span className={classNames(styles.dot, styles.overdue)} />`.
 @mixin dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex: none;
 
@@ -31,11 +31,11 @@
 
 /// "Essential" tag next to a task name.
 @mixin ess {
-  font-size: 11px;
-  color: variables.$secondary-gray;
+  font-size: 12px;
+  color: variables.$tertiary-gray;
   border: 1px solid variables.$panelBorderColor;
   border-radius: 4px;
-  padding: 0 6px;
-  line-height: 1.6;
+  padding: 0 4px;
+  line-height: 16px;
   white-space: nowrap;
 }

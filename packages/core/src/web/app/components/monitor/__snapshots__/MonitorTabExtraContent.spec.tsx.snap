@@ -62,7 +62,7 @@ exports[`test MonitorTabExtraContent should render correctly 1`] = `
   >
     <span
       aria-label="delete"
-      class="anticon anticon-delete"
+      class="anticon anticon-delete trash"
       role="img"
     >
       <svg

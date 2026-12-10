@@ -2,10 +2,12 @@ import React from 'react';
 
 import { render } from '@testing-library/react';
 
+import DeviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import i18n from '@core/helpers/i18n';
 
+import JobProgress from './JobProgress';
 import MonitorTask from './MonitorTask';
 
 jest.mock('@core/app/contexts/MonitorContext', () => ({
@@ -182,5 +184,37 @@ describe('should render correctly', () => {
     );
 
     expect(container).toMatchSnapshot();
+  });
+});
+
+const { ABORTED, ALARM, COMPLETED, IDLE, PAUSED, RUNNING, STARTING } = DeviceConstants.status;
+
+describe('job progress by machine state', () => {
+  it.each([
+    [IDLE, undefined, null, undefined, false, null],
+    [STARTING, undefined, null, undefined, false, null],
+    [IDLE, undefined, 0, 0, true, null],
+    [IDLE, undefined, 100, 100, false, null],
+    [RUNNING, 0.42, null, 42, true, null],
+    [RUNNING, 1, null, 99, false, null],
+    [PAUSED, 0.42, null, 42, false, null],
+    [ALARM, 0.42, null, 42, false, null],
+    [COMPLETED, undefined, null, 100, false, 'check-circle'],
+    [ABORTED, 0.42, null, 42, false, 'exclamation-circle'],
+    [ABORTED, undefined, null, undefined, false, 'exclamation-circle'],
+  ] as const)('status %s, report %s, upload %s', (stId, prog, uploadProgress, expected, animated, icon) => {
+    const { getByRole } = render(
+      <MonitorContext
+        value={{ report: { prog, st_id: stId }, uploadProgress } as React.ContextType<typeof MonitorContext>}
+      >
+        <JobProgress hideReport={uploadProgress !== null} />
+      </MonitorContext>,
+    );
+    const progress = getByRole('progressbar');
+
+    expect(progress.getAttribute('aria-valuenow')).toBe(expected === undefined ? null : String(expected));
+    expect(progress.classList.contains('live')).toBe(animated);
+
+    if (icon) expect(progress.querySelector(`[data-icon="${icon}"]`)).toBeInTheDocument();
   });
 });

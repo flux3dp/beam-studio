@@ -1,31 +1,61 @@
 @use '@core/styles/variables' as variables;
 
-// the tiles and the selected-item row share the 400 px budget; the tiles shrink first
+.pane,
 .body {
   display: flex;
   flex-direction: column;
-  height: 400px;
+  min-height: 0;
+}
+.pane {
+  height: 100%;
+}
+.body {
+  padding: 16px var(--monitor-inset);
+  flex: 1 1 0;
+  overflow: auto;
+}
+.route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-block-end: 8px;
+}
+.tools {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
 }
 
 .container {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(136px, 100%), 1fr));
+  align-content: start;
+  gap: 8px;
+  flex: 1 1 0;
   min-height: 0;
   overflow: auto;
 
-  // the empty list is itself the tab stop
+  &:has(.empty) {
+    align-content: stretch;
+  }
   &:focus-visible {
-    outline: 2px solid variables.$primary-blue;
+    outline: 2px solid #0958d9;
     outline-offset: -2px;
   }
 }
 
-// the File actions at the mobile breakpoint, right above the breadcrumbs
-.mobile-actions {
+.empty {
+  grid-column: 1 / -1;
   display: flex;
-  justify-content: flex-end;
-  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: variables.$tertiary-gray;
+  line-height: 20px;
+  :global(.anticon) {
+    font-size: 24px;
+  }
 }

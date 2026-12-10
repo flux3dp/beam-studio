@@ -1,11 +1,45 @@
 @use '@core/styles/variables' as variables;
 
-.actions {
+.actions,
+.probe {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 8px;
-  border-top: 1px solid variables.$panelBorderColor;
-  margin-top: 8px;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+
+  > button {
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 4px;
+    color: variables.$primary-gray;
+    font-family: inherit;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 22px;
+    gap: 8px;
+  }
+}
+
+.actions[data-compact='true'] > button {
+  width: 32px;
+  padding: 0;
+
+  @media (max-width: 600px) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.measureBox {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: clip;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.probe {
+  width: max-content;
 }

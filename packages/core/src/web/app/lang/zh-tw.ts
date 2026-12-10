@@ -3158,6 +3158,7 @@ const lang: ILang = {
     DEVICE_ERROR: '韌體發生錯誤<br/>請重新啟動機器', // Deprecated in FW 3.3.1
     download: '下載',
     download_failed: '無法從機器下載檔案，請再試一次。',
+    empty_folder: '資料夾是空的。',
     extensionNotSupported: '上傳檔案不支援此檔案格式',
     file_item_name: '%s，檔案',
     file_preview_failed: '無法開啟檔案預覽，請重新選取檔案後再試一次。',

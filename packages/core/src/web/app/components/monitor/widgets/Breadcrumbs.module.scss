@@ -1,8 +1,11 @@
 @use '@core/styles/variables' as variables;
 
 .breadcrumb {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
   .current {
-    font-weight: bold;
+    font-weight: 600;
   }
 
   .home {
@@ -14,16 +17,24 @@
     padding: 0;
     border: none;
     background: none;
-    color: inherit;
+    color: variables.$tertiary-gray;
     font: inherit;
     cursor: pointer;
+    @media (max-width: 600px) {
+      min-height: 44px;
+    }
 
     &:hover {
-      color: variables.$primary-blue;
+      color: #0958d9;
+      text-decoration: underline;
+    }
+
+    &:active {
+      color: #003eb3;
     }
 
     &:focus-visible {
-      outline: 2px solid variables.$primary-blue;
+      outline: 2px solid #0958d9;
       outline-offset: 2px;
     }
   }

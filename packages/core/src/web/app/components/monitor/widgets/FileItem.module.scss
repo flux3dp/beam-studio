@@ -1,13 +1,10 @@
+@use '@core/styles/variables' as variables;
 @use './item' as item;
 
 .container {
   @include item.container;
-
-  .img-container {
-    > img {
-      border: 3px solid #fff;
-      box-shadow: 0 3px 3px rgba(0, 0, 0, 0.1);
-      padding: 0px;
-    }
-  }
+}
+.placeholder {
+  font-size: 32px;
+  color: variables.$tertiary-gray;
 }

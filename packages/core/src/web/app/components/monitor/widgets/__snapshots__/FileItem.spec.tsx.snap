@@ -15,7 +15,7 @@ exports[`should render correctly should render correctly 1`] = `
     title="file"
   >
     <div
-      class="img-container selected"
+      class="img-container"
     >
       <img
         alt=""
@@ -23,7 +23,7 @@ exports[`should render correctly should render correctly 1`] = `
       />
     </div>
     <div
-      class="name selected"
+      class="name"
     >
       file
     </div>
@@ -46,7 +46,7 @@ exports[`should render correctly should render correctly 2`] = `
     title="file2"
   >
     <div
-      class="img-container selected"
+      class="img-container"
     >
       <img
         alt=""
@@ -54,7 +54,7 @@ exports[`should render correctly should render correctly 2`] = `
       />
     </div>
     <div
-      class="name selected"
+      class="name"
     >
       file2
     </div>

@@ -3,6 +3,7 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 
 import { DEVICE_PICKER_EXITED } from '@core/app/constants/connection-constants';
+import i18n from '@core/helpers/i18n';
 
 import DeviceSelector from './DeviceSelector';
 
@@ -104,6 +105,26 @@ describe('should render correctly', () => {
 
     expect(status).toHaveClass('green');
     expect(status).toHaveTextContent('Ready');
+  });
+
+  test.each([
+    ['zh-tw', 0.42, '42%'],
+    ['zh-tw', 0.425, '42.5%'],
+    ['de', 0.425, '42,5%'],
+  ] as const)('formats the running progress in %s', (locale, progress, expected) => {
+    const language = jest.spyOn(i18n, 'getActiveLang').mockReturnValue(locale);
+
+    try {
+      const { getByTestId } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener([{ name: 'machine', serial: 'serial', st_id: 16, st_prog: progress, uuid: 'uuid' }]);
+      });
+      expect(getByTestId('serial')).toHaveTextContent(expected);
+    } finally {
+      language.mockRestore();
+    }
   });
 
   test.each([

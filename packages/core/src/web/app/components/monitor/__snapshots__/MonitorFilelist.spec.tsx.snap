@@ -2,22 +2,31 @@
 
 exports[`test MonitorFilelist should popUpError when ls get error 1`] = `
 <div>
-  <div>
-    <div>
-      Dummy Breadcrumbs
-    </div>
+  <div
+    class="pane"
+  >
     <div
       class="body"
     >
+      <div
+        class="route"
+      >
+        <div>
+          Dummy Breadcrumbs
+        </div>
+        <div
+          class="tools"
+        />
+      </div>
       <div
         aria-label="Machine storage"
         class="container"
         role="listbox"
         tabindex="0"
       />
-      <div>
-        Dummy SelectedItemRow
-      </div>
+    </div>
+    <div>
+      Dummy SelectedItemRow
     </div>
   </div>
 </div>
@@ -25,13 +34,22 @@ exports[`test MonitorFilelist should popUpError when ls get error 1`] = `
 
 exports[`test MonitorFilelist should remove usb folder when path is empty and unable to list USB 1`] = `
 <div>
-  <div>
-    <div>
-      Dummy Breadcrumbs
-    </div>
+  <div
+    class="pane"
+  >
     <div
       class="body"
     >
+      <div
+        class="route"
+      >
+        <div>
+          Dummy Breadcrumbs
+        </div>
+        <div
+          class="tools"
+        />
+      </div>
       <div
         aria-label="Machine storage"
         class="container"
@@ -72,9 +90,9 @@ exports[`test MonitorFilelist should remove usb folder when path is empty and un
           fc
         </div>
       </div>
-      <div>
-        Dummy SelectedItemRow
-      </div>
+    </div>
+    <div>
+      Dummy SelectedItemRow
     </div>
   </div>
 </div>
@@ -82,13 +100,22 @@ exports[`test MonitorFilelist should remove usb folder when path is empty and un
 
 exports[`test MonitorFilelist should render correctly 1`] = `
 <div>
-  <div>
-    <div>
-      Dummy Breadcrumbs
-    </div>
+  <div
+    class="pane"
+  >
     <div
       class="body"
     >
+      <div
+        class="route"
+      >
+        <div>
+          Dummy Breadcrumbs
+        </div>
+        <div
+          class="tools"
+        />
+      </div>
       <div
         aria-label="Machine storage"
         class="container"
@@ -132,9 +159,9 @@ exports[`test MonitorFilelist should render correctly 1`] = `
           fc
         </div>
       </div>
-      <div>
-        Dummy SelectedItemRow
-      </div>
+    </div>
+    <div>
+      Dummy SelectedItemRow
     </div>
   </div>
 </div>
