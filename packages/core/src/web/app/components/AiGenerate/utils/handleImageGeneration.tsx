@@ -9,7 +9,7 @@ import { getInfo } from '@core/helpers/api/flux-id';
 import i18n from '@core/helpers/i18n';
 import type { IUser } from '@core/interfaces/IUser';
 
-import { AI_COST_PER_IMAGE } from '../constants';
+import { AI_COST_PER_IMAGE, LASER_FRIENDLY_VALUE } from '../constants';
 import { useAiGenerateStore } from '../useAiGenerateStore';
 
 import { objectToSnakeCase } from './caseConversion';
@@ -65,6 +65,7 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
     dimensions,
     imageInputs,
     inputFields,
+    isLaserFriendly,
     loadHistory,
     maxImages,
     setState,
@@ -101,6 +102,10 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
   setState({ generationStatus: 'generating' });
 
   const inputs = objectToSnakeCase(inputFields) as Record<string, string>;
+
+  // Laser friendly is sent as the prompt's colour. It is added here instead of being kept in
+  // inputFields, which a style change filters down to the fields of the new style.
+  if (isLaserFriendly) inputs['color'] = LASER_FRIENDLY_VALUE;
 
   // Add image counts to inputs due to new api provider doesn't strictly follow max_images param as returned image count
   inputs['image_counts'] = String(maxImages);

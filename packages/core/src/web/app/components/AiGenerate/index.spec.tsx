@@ -1,5 +1,6 @@
 import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
+import { LASER_FRIENDLY_VALUE } from './constants';
 import AiGenerate from './index';
 import { useAiGenerateStore } from './useAiGenerateStore';
 
@@ -129,11 +130,15 @@ describe('AiGenerate', () => {
       expect(useAiGenerateStore.getState().inputFields.desc).toBe('New Prompt');
     });
 
-    test('toggles laser friendly', () => {
+    test('laser friendly is on until the switch turns it off', () => {
       const { container } = render(<AiGenerate />);
+      const laserFriendlySwitch = container.querySelector('.ant-switch')!;
 
-      fireEvent.click(container.querySelector('.ant-switch')!);
-      expect(useAiGenerateStore.getState().isLaserFriendly).toBe(true);
+      expect(laserFriendlySwitch).toHaveAttribute('aria-checked', 'true');
+
+      fireEvent.click(laserFriendlySwitch);
+      expect(laserFriendlySwitch).toHaveAttribute('aria-checked', 'false');
+      expect(useAiGenerateStore.getState().isLaserFriendly).toBe(false);
     });
   });
 
@@ -149,6 +154,37 @@ describe('AiGenerate', () => {
         expect(createAiImageTask).toHaveBeenCalled();
         expect(pollTaskUntilComplete).toHaveBeenCalledWith('123', expect.any(Function));
         expect(useAiGenerateStore.getState().generatedImages).toEqual(['url']);
+      });
+    });
+
+    test('asks for laser friendly art, also after the style was changed', async () => {
+      useAiGenerateStore.setState({ inputFields: { desc: 'test' } });
+      useAiGenerateStore.getState().setStyle('customize', MOCK_STYLES as any);
+
+      const { getByText } = render(<AiGenerate />);
+
+      fireEvent.click(getByText('Generate'));
+
+      await waitFor(() => expect(createAiImageTask).toHaveBeenCalled());
+      expect((createAiImageTask as jest.Mock).mock.calls[0][0].prompt_data.inputs).toEqual({
+        color: LASER_FRIENDLY_VALUE,
+        desc: 'test',
+        image_counts: '1',
+      });
+    });
+
+    test('leaves the colours to the style when laser friendly is off', async () => {
+      useAiGenerateStore.setState({ inputFields: { desc: 'test' } });
+
+      const { container, getByText } = render(<AiGenerate />);
+
+      fireEvent.click(container.querySelector('.ant-switch')!);
+      fireEvent.click(getByText('Generate'));
+
+      await waitFor(() => expect(createAiImageTask).toHaveBeenCalled());
+      expect((createAiImageTask as jest.Mock).mock.calls[0][0].prompt_data.inputs).toEqual({
+        desc: 'test',
+        image_counts: '1',
       });
     });
 

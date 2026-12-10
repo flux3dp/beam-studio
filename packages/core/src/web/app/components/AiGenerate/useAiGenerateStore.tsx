@@ -71,7 +71,9 @@ const FORM_DEFAULTS = {
   generationUuid: null,
   imageInputs: [],
   inputFields: {},
-  isLaserFriendly: false,
+  // on until the user turns it off: the image is made to be engraved, and a laser reproduces
+  // neither colours nor soft gradients
+  isLaserFriendly: true,
   maxImages: 1,
   styleId: 'customize',
 };
@@ -150,7 +152,7 @@ export const useAiGenerateStore = create<Actions & State>((set, get) => ({
       const validKeys = new Set(getInputFieldsForStyle(styleConfig.id, styles).map((f) => f.key));
       const inputFields = Object.fromEntries(Object.entries(state.inputFields).filter(([key]) => validKeys.has(key)));
 
-      return { inputFields, isLaserFriendly: false, styleId };
+      return { inputFields, styleId };
     }),
   setUser: (user) => set({ user }),
   toggleHistory: () => {
@@ -163,19 +165,9 @@ export const useAiGenerateStore = create<Actions & State>((set, get) => ({
     // Trigger scroll to top when toggling history
     set({ scrollDirection: 'top', scrollTrigger: scrollTrigger + 1, showHistory: !showHistory });
   },
-  toggleLaserFriendly: () =>
-    set((s) => {
-      const isLaserFriendly = !s.isLaserFriendly;
-      const inputFields = { ...s.inputFields };
-
-      if (isLaserFriendly) {
-        inputFields.color = LASER_FRIENDLY_VALUE;
-      } else {
-        delete inputFields.color;
-      }
-
-      return { inputFields, isLaserFriendly };
-    }),
+  // only the flag: the prompt it stands for is added when the request is built, so nothing that
+  // rewrites inputFields (a style change, a history import) can switch it off behind the user's back
+  toggleLaserFriendly: () => set((s) => ({ isLaserFriendly: !s.isLaserFriendly })),
   triggerScroll: (scrollDirection) => set((state) => ({ scrollDirection, scrollTrigger: state.scrollTrigger + 1 })),
   updateHistoryItem: (uuid, updates) =>
     set((state) => ({
