@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Exportez un PDF contenant votre design et les repères d’alignement, puis imprimez-le avec votre imprimante à l’échelle 100 % (taille réelle).\nN’utilisez pas « Ajuster à la page », sinon le tracé de découpe ne correspondra pas à l’impression.\nLes tracés de découpe décalés ne sont pas inclus, car ils servent uniquement à la découpeuse laser.',
     step_paper: 'Taille de sortie',
     step_paper_desc: 'Choisissez la taille de sortie du PDF exporté.\nDéfinissez les lignes et les colonnes pour imprimer et découper plusieurs exemplaires de votre design sur un même matériau.\nL’aperçu affiche la limite de sortie autour du contenu.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Tracés de découpe et repères',
     step_setup_desc: 'Choisissez comment créer le tracé de découpe : générer un contour autour de l’ensemble du design, ou utiliser un calque existant comme tracé de découpe.',
     title: 'Impression et découpe',

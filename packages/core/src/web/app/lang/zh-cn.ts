@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: '导出包含设计与定位标记的 PDF，并以 100%（实际大小）打印。\n请勿使用“缩放至页面”，否则切割路径将与打印结果不符。\n外框切割路径仅供激光切割使用，不会包含在 PDF 中。',
     step_paper: '输出尺寸',
     step_paper_desc: '选择导出 PDF 的输出尺寸。\n设置行数与列数即可在同一份材料上打印并切割多份设计。\n预览会显示输出范围边界。',
+    step_progress: 'Step %s / %s',
     step_setup: '切割路径与定位标记',
     step_setup_desc: '选择切割路径的生成方式：自动生成整体设计的外框轮廓，或使用现有图层作为切割路径。',
     title: '精准对位',

@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Esporta un PDF contenente il tuo design e i marcatori di allineamento, quindi stampalo con la tua stampante in scala 100% (dimensioni reali).\nNon usare «Adatta alla pagina», altrimenti il percorso di taglio non corrisponderà alla stampa.\nI percorsi di taglio con offset non sono inclusi, perché vengono usati solo dalla macchina laser.',
     step_paper: 'Dimensione di output',
     step_paper_desc: 'Scegli la dimensione di output del PDF esportato.\nImposta righe e colonne per stampare e tagliare più copie del tuo design su un unico pezzo di materiale.\nL’anteprima mostra il limite di output attorno al contenuto.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Percorsi di taglio e marcatori',
     step_setup_desc: 'Scegli come creare il percorso di taglio: generare un contorno attorno all’intero design oppure usare un livello esistente come percorso di taglio.',
     title: 'Stampa e taglia',

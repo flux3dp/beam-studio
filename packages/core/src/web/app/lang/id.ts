@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Ekspor PDF yang berisi desain Anda dan tanda penyelarasan, lalu cetak dengan printer Anda pada skala 100% (ukuran sebenarnya).\nJangan gunakan “Sesuaikan dengan Halaman”, karena jalur potong tidak akan cocok dengan hasil cetak.\nJalur potong yang diberi offset tidak disertakan, karena hanya digunakan oleh pemotong laser.',
     step_paper: 'Ukuran keluaran',
     step_paper_desc: 'Pilih ukuran keluaran untuk PDF yang diekspor.\nAtur baris dan kolom untuk mencetak dan memotong beberapa salinan desain Anda pada satu lembar material.\nPratinjau menampilkan batas keluaran di sekitar konten.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Jalur potong dan tanda',
     step_setup_desc: 'Pilih cara membuat jalur potong: buat kontur garis luar di sekeliling seluruh desain, atau gunakan lapisan yang sudah ada sebagai jalur potong.',
     title: 'Cetak dan Potong',

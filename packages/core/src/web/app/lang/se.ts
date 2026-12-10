@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Exportera en PDF med din design och justeringsmarkeringarna och skriv ut den på din skrivare i 100 % skala (verklig storlek).\nAnvänd inte ”Anpassa till sida”, då stämmer skärbanan inte med utskriften.\nDe förskjutna skärbanorna ingår inte, eftersom de endast används av laserskäraren.',
     step_paper: 'Utdatastorlek',
     step_paper_desc: 'Välj utdatastorlek för den exporterade PDF-filen.\nAnge rader och kolumner för att skriva ut och skära flera kopior av din design på ett och samma materialstycke.\nFörhandsgranskningen visar utdatagränsen runt innehållet.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Skärbanor och markeringar',
     step_setup_desc: 'Välj hur skärbanan ska skapas: generera en konturlinje runt hela designen, eller använd ett befintligt lager som skärbana.',
     title: 'Skriv ut och skär',

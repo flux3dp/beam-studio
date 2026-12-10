@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Exporteer een PDF met je ontwerp en de uitlijnmarkeringen en print deze met je printer op 100% schaal (werkelijke grootte).\nGebruik niet ‘Passend maken’, anders komt het snijpad niet overeen met de afdruk.\nDe verschoven snijpaden zijn niet opgenomen, omdat ze alleen door de lasersnijder worden gebruikt.',
     step_paper: 'Uitvoergrootte',
     step_paper_desc: 'Kies de uitvoergrootte voor de geëxporteerde PDF.\nStel rijen en kolommen in om meerdere exemplaren van je ontwerp op één stuk materiaal te printen en te snijden.\nDe voorvertoning toont de uitvoergrens rondom de inhoud.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Snijpaden en markeringen',
     step_setup_desc: 'Kies hoe het snijpad wordt gemaakt: een omtrekcontour rond het hele ontwerp genereren, of een bestaande laag als snijpad gebruiken.',
     title: 'Printen en snijden',

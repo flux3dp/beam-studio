@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Exportujte PDF obsahující váš návrh a zarovnávací značky a vytiskněte jej na tiskárně ve 100% měřítku (skutečná velikost).\nNepoužívejte „Přizpůsobit stránce“, jinak řezací dráha nebude odpovídat tisku.\nOdsazené řezací dráhy nejsou zahrnuty, protože je používá pouze laserová řezačka.',
     step_paper: 'Velikost výstupu',
     step_paper_desc: 'Zvolte velikost výstupu pro exportované PDF.\nNastavte řádky a sloupce pro tisk a řezání více kopií vašeho návrhu na jednom kusu materiálu.\nNáhled zobrazuje hranici výstupu kolem obsahu.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Řezací dráhy a značky',
     step_setup_desc: 'Zvolte, jak vytvořit řezací dráhu: vygenerovat obrys kolem celého návrhu, nebo použít stávající vrstvu jako řezací dráhu.',
     title: 'Tisk a řez',

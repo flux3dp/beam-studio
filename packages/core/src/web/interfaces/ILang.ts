@@ -2569,6 +2569,7 @@ export interface ILang {
     step_export_desc: string;
     step_paper: string;
     step_paper_desc: string;
+    step_progress: string;
     step_setup: string;
     step_setup_desc: string;
     title: string;

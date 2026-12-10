@@ -2670,6 +2670,7 @@ const lang: ILang = {
     step_export_desc: 'Exporta un PDF con tu diseño y las marcas de alineación, e imprímelo con tu impresora al 100 % de escala (tamaño real).\nNo uses «Ajustar a la página», o la trayectoria de corte no coincidirá con la impresión.\nLas trayectorias de corte desplazadas no se incluyen, ya que solo las usa la cortadora láser.',
     step_paper: 'Tamaño de salida',
     step_paper_desc: 'Elige el tamaño de salida del PDF exportado.\nDefine filas y columnas para imprimir y cortar varias copias de tu diseño en una sola pieza de material.\nLa vista previa muestra el límite de salida alrededor del contenido.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Trayectorias de corte y marcas',
     step_setup_desc: 'Elige cómo crear la trayectoria de corte: generar un contorno alrededor de todo el diseño o usar una capa existente como trayectoria de corte.',
     title: 'Imprimir y cortar',

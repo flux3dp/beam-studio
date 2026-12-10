@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Eksport PDF yang mengandungi reka bentuk anda dan tanda penjajaran, kemudian cetak dengan pencetak anda pada skala 100% (saiz sebenar).\nJangan gunakan “Muatkan ke Halaman”, kerana laluan potong tidak akan sepadan dengan cetakan.\nLaluan potong yang diofset tidak disertakan, kerana ia hanya digunakan oleh pemotong laser.',
     step_paper: 'Saiz output',
     step_paper_desc: 'Pilih saiz output untuk PDF yang dieksport.\nTetapkan baris dan lajur untuk mencetak dan memotong beberapa salinan reka bentuk anda pada satu keping bahan.\nPratonton menunjukkan sempadan output di sekeliling kandungan.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Laluan potong dan tanda',
     step_setup_desc: 'Pilih cara membuat laluan potong: jana kontur garis luar di sekeliling keseluruhan reka bentuk, atau gunakan lapisan sedia ada sebagai laluan potong.',
     title: 'Cetak dan Potong',

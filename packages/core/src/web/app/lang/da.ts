@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Eksportér en PDF med dit design og justeringsmærkerne, og print den på din printer i 100 % skala (faktisk størrelse).\nBrug ikke “Tilpas til side”, ellers passer skærestien ikke til printet.\nDe forskudte skærestier er ikke inkluderet, da de kun bruges af laserskæreren.',
     step_paper: 'Outputstørrelse',
     step_paper_desc: 'Vælg outputstørrelsen for den eksporterede PDF.\nAngiv rækker og kolonner for at printe og skære flere kopier af dit design på ét stykke materiale.\nForhåndsvisningen viser outputgrænsen omkring indholdet.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Skærestier og mærker',
     step_setup_desc: 'Vælg, hvordan skærestien skal oprettes: generér en omridskontur omkring hele designet, eller brug et eksisterende lag som skæresti.',
     title: 'Print og skær',

@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Exportieren Sie ein PDF mit Ihrem Design und den Passermarken und drucken Sie es mit Ihrem Drucker in 100 % Größe (Originalgröße).\nVerwenden Sie nicht „An Seite anpassen“, sonst stimmt der Schneidpfad nicht mit dem Druck überein.\nDie versetzten Schneidpfade sind nicht enthalten, da sie nur vom Lasercutter verwendet werden.',
     step_paper: 'Ausgabegröße',
     step_paper_desc: 'Wählen Sie die Ausgabegröße für das exportierte PDF.\nLegen Sie Zeilen und Spalten fest, um mehrere Kopien Ihres Designs auf einem Materialstück zu drucken und zu schneiden.\nDie Vorschau zeigt den Ausgabebereich um den Inhalt.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Schneidpfade & Marken',
     step_setup_desc: 'Wählen Sie, wie der Schneidpfad erstellt wird: eine Umrisskontur um das gesamte Design erzeugen oder eine vorhandene Ebene als Schneidpfad verwenden.',
     title: 'Drucken und Schneiden',

@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Xuất tệp PDF chứa thiết kế và các dấu căn chỉnh, sau đó in bằng máy in của bạn ở tỷ lệ 100% (kích thước thật).\nKhông dùng “Vừa với trang”, nếu không đường cắt sẽ không khớp với bản in.\nCác đường cắt lệch không được đưa vào, vì chúng chỉ dùng cho máy cắt laser.',
     step_paper: 'Kích thước đầu ra',
     step_paper_desc: 'Chọn kích thước đầu ra cho tệp PDF xuất ra.\nĐặt số hàng và cột để in và cắt nhiều bản sao thiết kế của bạn trên một tấm vật liệu.\nBản xem trước hiển thị ranh giới đầu ra quanh nội dung.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Đường cắt và dấu',
     step_setup_desc: 'Chọn cách tạo đường cắt: tạo đường viền bao quanh toàn bộ thiết kế, hoặc dùng một lớp sẵn có làm đường cắt.',
     title: 'In và cắt',

@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Eksporter en PDF med designet ditt og justeringsmerkene, og skriv den ut på skriveren i 100 % skala (faktisk størrelse).\nIkke bruk «Tilpass til side», ellers vil ikke skjærebanen samsvare med utskriften.\nDe forskjøvne skjærebanene er ikke inkludert, siden de bare brukes av laserkutteren.',
     step_paper: 'Utdatastørrelse',
     step_paper_desc: 'Velg utdatastørrelsen for den eksporterte PDF-en.\nAngi rader og kolonner for å skrive ut og skjære flere kopier av designet ditt på ett stykke materiale.\nForhåndsvisningen viser utdatagrensen rundt innholdet.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Skjærebaner og merker',
     step_setup_desc: 'Velg hvordan skjærebanen skal opprettes: generer en omrisskontur rundt hele designet, eller bruk et eksisterende lag som skjærebane.',
     title: 'Skriv ut og skjær',

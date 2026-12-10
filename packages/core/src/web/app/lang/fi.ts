@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Vie PDF, joka sisältää suunnitelmasi ja kohdistusmerkit, ja tulosta se tulostimellasi 100 %:n mittakaavassa (todellinen koko).\nÄlä käytä ”Sovita sivulle”, muuten leikkausreitti ei vastaa tulostetta.\nSiirrettyjä leikkausreittejä ei sisällytetä, koska niitä käyttää vain laserleikkuri.',
     step_paper: 'Tulosteen koko',
     step_paper_desc: 'Valitse viedyn PDF:n tulosteen koko.\nMääritä rivit ja sarakkeet tulostaaksesi ja leikataksesi useita kopioita suunnitelmastasi yhdelle materiaalille.\nEsikatselu näyttää tulostusalueen rajan sisällön ympärillä.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Leikkausreitit ja merkit',
     step_setup_desc: 'Valitse, miten leikkausreitti luodaan: luo ääriviiva koko suunnitelman ympärille tai käytä olemassa olevaa tasoa leikkausreittinä.',
     title: 'Tulosta ja leikkaa',

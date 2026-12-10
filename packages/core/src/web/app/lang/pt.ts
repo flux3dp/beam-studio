@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Exporte um PDF com seu design e as marcas de alinhamento e imprima-o na sua impressora em escala de 100% (tamanho real).\nNão use «Ajustar à página», ou o caminho de corte não corresponderá à impressão.\nOs caminhos de corte deslocados não são incluídos, pois são usados apenas pela cortadora a laser.',
     step_paper: 'Tamanho de saída',
     step_paper_desc: 'Escolha o tamanho de saída do PDF exportado.\nDefina linhas e colunas para imprimir e cortar várias cópias do seu design em uma única peça de material.\nA visualização mostra o limite de saída ao redor do conteúdo.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Caminhos de corte e marcas',
     step_setup_desc: 'Escolha como criar o caminho de corte: gerar um contorno em torno de todo o design ou usar uma camada existente como caminho de corte.',
     title: 'Imprimir e cortar',

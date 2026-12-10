@@ -2671,6 +2671,7 @@ const lang: ILang = {
     step_export_desc: 'Wyeksportuj plik PDF zawierający projekt i znaczniki wyrównania, a następnie wydrukuj go na drukarce w skali 100% (rozmiar rzeczywisty).\nNie używaj opcji „Dopasuj do strony”, ponieważ ścieżka cięcia nie będzie pasować do wydruku.\nOdsunięte ścieżki cięcia nie są dołączane, ponieważ używa ich wyłącznie wycinarka laserowa.',
     step_paper: 'Rozmiar wydruku',
     step_paper_desc: 'Wybierz rozmiar wydruku dla eksportowanego pliku PDF.\nUstaw rzędy i kolumny, aby wydrukować i wyciąć wiele kopii projektu na jednym kawałku materiału.\nPodgląd pokazuje granicę wydruku wokół zawartości.',
+    step_progress: 'Step %s / %s',
     step_setup: 'Ścieżki cięcia i znaczniki',
     step_setup_desc: 'Wybierz sposób tworzenia ścieżki cięcia: wygeneruj kontur wokół całego projektu lub użyj istniejącej warstwy jako ścieżki cięcia.',
     title: 'Drukuj i tnij',
