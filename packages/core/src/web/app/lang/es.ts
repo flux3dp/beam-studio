@@ -3458,7 +3458,7 @@ const lang: ILang = {
     set_connection: 'Establecer conexión',
     skip: 'Omitir',
     skip_tutorial: 'Ha omitido el tutorial. Siempre puede iniciar el tutorial pulsando en "Ayuda" > "Mostrar tutorial de inicio".',
-    suggest_calibrate_camera_first: 'Se recomienda calibrar la cámara inicialmente y volver a enfocar antes de cada vista previa para obtener resultados óptimos. <br/>¿Confirma que desea realizar la calibración ahora? <br/>(Puede omitirla ahora y realizarla más tarde pulsando en "Menú" > "Máquina" > [Su máquina] > "Calibrar cámara").',
+    suggest_calibrate_camera_first: 'Se recomienda calibrar la cámara inicialmente y volver a enfocar antes de cada vista previa para obtener resultados óptimos. <br/>¿Confirma que desea realizar la calibración ahora? <br/>(Puede omitirla ahora y realizarla más tarde pulsando en "Menú" > "Máquina" > [Su máquina] > "Calibración" > "Calibrar cámara").',
     tutorial_complete: 'Esto es todo lo que respecta al tutorial. ¡Ahora es el momento de crear!',
     unable_to_find_machine: 'No se encuentra la máquina para el tutorial. ¿Desea ir a la página de configuración de conexión, volver a intentarlo u omitir el tutorial?',
     welcome: 'BIENVENIDO',
