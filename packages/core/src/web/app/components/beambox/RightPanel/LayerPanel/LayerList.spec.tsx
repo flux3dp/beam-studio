@@ -625,6 +625,22 @@ describe('test LayerList', () => {
       expect(queryByRole('button', { expanded: true, name: 'Actions for layer “Layer 1”' })).not.toBeInTheDocument();
     });
 
+    it('lets clicks pass through its tooltip to the add-layer button beneath', async () => {
+      const { getByRole } = renderRows([]);
+
+      fireEvent.mouseEnter(getByRole('button', { name: 'Actions for layer “Layer 1”' }));
+
+      const tooltip = await waitFor(() => {
+        const element = document.querySelector('.ant-tooltip');
+
+        expect(element).not.toBeNull();
+
+        return element;
+      });
+
+      expect(tooltip).toHaveClass('menu-tip');
+    });
+
     it('keeps a multi-selection and names the selection count', () => {
       const { getAllByRole, getByRole } = renderRows(['Layer 1', 'Layer 2']);
       const buttons = getAllByRole('button', { name: 'Actions for 2 selected layers' });
