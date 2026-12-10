@@ -8,7 +8,6 @@ import alertCaller from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
 import progressCaller from '@core/app/actions/progress-caller';
-import alertConstants from '@core/app/constants/alert-constants';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -99,6 +98,7 @@ export const resetArraySessionConfig = (): void => {
 
 const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
   const {
+    alert: tAlert,
     beambox: { tool_panels: t },
     global: tGlobal,
   } = useI18n();
@@ -207,11 +207,19 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   const askToCreate = (): Promise<boolean> =>
     new Promise((resolve) => {
       alertCaller.popUp({
-        buttonType: alertConstants.CONFIRM_CANCEL,
+        // Same buttons as CONFIRM_CANCEL, but Cancel has focus when the question opens
+        buttons: [
+          { className: 'btn-default primary', label: tAlert.confirm, onClick: () => resolve(true) },
+          {
+            autoFocus: true,
+            className: 'btn-default',
+            isDismiss: true,
+            label: tAlert.cancel,
+            onClick: () => resolve(false),
+          },
+        ],
         id: 'array-confirm-copies',
         message: sprintf(t.array_confirm_copies, newObjects.toLocaleString()),
-        onCancel: () => resolve(false),
-        onConfirm: () => resolve(true),
       });
     });
 

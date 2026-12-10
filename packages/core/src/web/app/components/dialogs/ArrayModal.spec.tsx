@@ -287,12 +287,18 @@ describe('ArrayModal', () => {
         fireEvent.click(getByText('Create'));
       });
       expect(mockPopUp).toHaveBeenCalledWith(
-        expect.objectContaining({ buttonType: 'CONFIRM_CANCEL', message: 'Create 501 copies? This may take a while.' }),
+        expect.objectContaining({ message: 'Create 501 copies? This may take a while.' }),
       );
+      // Confirm then Cancel, as CONFIRM_CANCEL; Cancel has focus and is what Esc presses
+      expect(mockPopUp.mock.calls[0][0].buttons).toMatchObject([
+        { className: 'btn-default primary', label: 'Confirm' },
+        { autoFocus: true, isDismiss: true, label: 'Cancel' },
+      ]);
+      expect(mockPopUp.mock.calls[0][0].buttons[0].autoFocus).toBeUndefined();
       expect(mockCommitPreview).not.toHaveBeenCalled();
 
       await act(async () => {
-        mockPopUp.mock.calls[0][0].onConfirm();
+        mockPopUp.mock.calls[0][0].buttons[0].onClick();
       });
       expect(mockOpenSteppingProgress).toHaveBeenCalledWith(expect.objectContaining({ id: 'array-progress' }));
       expect(mockGenerateSelectedElementArray).toHaveBeenCalledWith(
@@ -319,7 +325,7 @@ describe('ArrayModal', () => {
         fireEvent.click(getByText('Create'));
       });
       await act(async () => {
-        mockPopUp.mock.calls[0][0].onCancel();
+        mockPopUp.mock.calls[0][0].buttons[1].onClick();
       });
 
       expect(mockCommitPreview).not.toHaveBeenCalled();
