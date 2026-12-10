@@ -3714,6 +3714,8 @@ const lang: ILang = {
       new_project_description: 'Beginnen Sie mit einer leeren Leinwand.',
       next_lesson: 'Nächste Lektion: %(lesson)s (%(duration)s)',
       open_description: 'Öffnen Sie eine Beam Studio-Datei, ein Bild oder eine Vektordatei.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Start',
     },
   },

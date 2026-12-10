@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Mulakan dengan kanvas kosong.',
       next_lesson: 'Pelajaran seterusnya: %(lesson)s (%(duration)s)',
       open_description: 'Buka fail Beam Studio, imej atau fail vektor.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Mula',
     },
   },

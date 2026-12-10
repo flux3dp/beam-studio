@@ -3714,6 +3714,8 @@ const lang: ILang = {
       new_project_description: 'Begin met een leeg canvas.',
       next_lesson: 'Volgende les: %(lesson)s (%(duration)s)',
       open_description: 'Open een Beam Studio-bestand, een afbeelding of een vectorbestand.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Start',
     },
   },

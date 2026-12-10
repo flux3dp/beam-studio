@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Zacznij od pustego płótna.',
       next_lesson: 'Następna lekcja: %(lesson)s (%(duration)s)',
       open_description: 'Otwórz plik Beam Studio, obraz lub plik wektorowy.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Start',
     },
   },

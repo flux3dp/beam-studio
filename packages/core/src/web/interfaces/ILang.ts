@@ -3607,6 +3607,8 @@ export interface ILang {
       new_project_description: string;
       next_lesson: string;
       open_description: string;
+      open_example: string;
+      open_example_description: string;
       title: string;
     };
   };

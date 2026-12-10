@@ -24,14 +24,20 @@ jest.mock('@core/helpers/file/export', () => ({
 }));
 jest.mock('@core/helpers/fileImportHelper', () => ({ setFileInAnotherTab: jest.fn() }));
 jest.mock('@core/helpers/hashHelper', () => ({ checkIsAtEditor: () => true, isAtPage: () => false }));
-jest.mock('@core/helpers/is-web', () => () => true);
+
+const mockIsWeb = jest.fn(() => true);
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
 jest.mock('@core/helpers/layer/layer-helper', () => ({ getAllLayers: () => [] }));
 jest.mock('../checkFeature', () => jest.requireActual('@mocks/@core/helpers/checkFeature'));
 
 import alertConstants from '@core/app/constants/alert-constants';
+import { LaserType } from '@core/app/constants/promark-constants';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 
-import { getExampleLabel, loadExampleFile } from './exampleFiles';
+import { setPromarkInfo } from '@core/helpers/device/promark/promark-info';
+
+import { getExampleLabel, getStarterExampleKey, loadExampleFile } from './exampleFiles';
 
 const mockSetHasUnsavedChanges = jest.spyOn(currentFileManager, 'setHasUnsavedChanges');
 const mockClear = jest.spyOn(currentFileManager, 'clear');
@@ -188,5 +194,43 @@ describe('getExampleLabel', () => {
     expect(getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR_2')).not.toBe(
       getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR_2'),
     );
+  });
+});
+
+describe('getStarterExampleKey', () => {
+  beforeEach(() => {
+    mockIsWeb.mockReturnValue(true);
+    setPromarkInfo({ laserType: LaserType.Desktop, watt: 20 });
+  });
+
+  it.each([
+    ['fbm1', 'IMPORT_EXAMPLE'],
+    ['fbb1b', 'IMPORT_HELLO_BEAMBOX'],
+    ['fbb1p', 'IMPORT_HELLO_BEAMBOX'],
+    ['fbb2', 'IMPORT_EXAMPLE_BEAMBOX_2'],
+    ['fbm2', 'IMPORT_EXAMPLE_BEAMO_2_LASER'],
+    ['fhexa1', 'IMPORT_EXAMPLE_HEXA'],
+    ['fhx2rf', 'IMPORT_EXAMPLE_HEXA_RF'],
+    ['ado1', 'IMPORT_EXAMPLE_ADOR_LASER'],
+    ['flv1', null],
+    ['fuv1', null],
+    [undefined, null],
+  ] as const)('%s → %s', (model, expected) => {
+    expect(getStarterExampleKey(model)).toBe(expected);
+  });
+
+  it.each([
+    [LaserType.Desktop, 'IMPORT_EXAMPLE_PROMARK'],
+    [LaserType.MOPA, 'IMPORT_EXAMPLE_PROMARK'],
+    [LaserType.UV, null],
+  ])('Promark on desktop with laser type %s → %s', (laserType, expected) => {
+    mockIsWeb.mockReturnValue(false);
+    setPromarkInfo({ laserType, watt: 20 });
+
+    expect(getStarterExampleKey('fpm1')).toBe(expected);
+  });
+
+  it('offers no Promark example on the web', () => {
+    expect(getStarterExampleKey('fpm1')).toBeNull();
   });
 });

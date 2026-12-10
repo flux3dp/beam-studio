@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: '從空白畫布開始。',
       next_lesson: '下一堂：%(lesson)s（%(duration)s）',
       open_description: '開啟 Beam Studio 檔案、圖片或向量圖。',
+      open_example: '開啟範例',
+      open_example_description: '編輯適用於 %s 的雷射設計。',
       title: '開始',
     },
   },

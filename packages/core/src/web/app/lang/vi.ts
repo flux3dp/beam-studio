@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Bắt đầu từ một canvas trống.',
       next_lesson: 'Bài học tiếp theo: %(lesson)s (%(duration)s)',
       open_description: 'Mở tệp Beam Studio, hình ảnh hoặc tệp vector.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Bắt đầu',
     },
   },

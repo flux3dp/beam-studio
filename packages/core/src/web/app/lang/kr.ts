@@ -3714,6 +3714,8 @@ const lang: ILang = {
       new_project_description: '빈 캔버스에서 시작합니다.',
       next_lesson: '다음 강의: %(lesson)s (%(duration)s)',
       open_description: 'Beam Studio 파일, 이미지 또는 벡터 파일을 엽니다.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: '시작',
     },
   },

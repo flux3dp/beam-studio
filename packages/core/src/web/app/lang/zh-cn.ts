@@ -3714,6 +3714,8 @@ const lang: ILang = {
       new_project_description: '从空白画布开始。',
       next_lesson: '下一节：%(lesson)s（%(duration)s）',
       open_description: '打开 Beam Studio 文件、图片或矢量文件。',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: '开始',
     },
   },

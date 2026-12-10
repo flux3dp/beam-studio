@@ -3714,6 +3714,8 @@ const lang: ILang = {
       new_project_description: 'เริ่มจากแคนวาสเปล่า',
       next_lesson: 'บทเรียนถัดไป: %(lesson)s (%(duration)s)',
       open_description: 'เปิดไฟล์ Beam Studio รูปภาพ หรือไฟล์เวกเตอร์',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'เริ่มต้น',
     },
   },

@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Ξεκινήστε από έναν κενό καμβά.',
       next_lesson: 'Επόμενο μάθημα: %(lesson)s (%(duration)s)',
       open_description: 'Ανοίξτε ένα αρχείο Beam Studio, μια εικόνα ή ένα διανυσματικό αρχείο.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Έναρξη',
     },
   },

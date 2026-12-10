@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: "Partez d'un canevas vierge.",
       next_lesson: 'Leçon suivante : %(lesson)s (%(duration)s)',
       open_description: 'Ouvrez un fichier Beam Studio, une image ou un fichier vectoriel.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Démarrer',
     },
   },

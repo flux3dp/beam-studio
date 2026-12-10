@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Začněte s prázdným plátnem.',
       next_lesson: 'Další lekce: %(lesson)s (%(duration)s)',
       open_description: 'Otevřete soubor Beam Studio, obrázek nebo vektorový soubor.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Začít',
     },
   },

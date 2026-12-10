@@ -3714,6 +3714,8 @@ const lang: ILang = {
       new_project_description: '空白のキャンバスから始めます。',
       next_lesson: '次のレッスン：%(lesson)s（%(duration)s）',
       open_description: 'Beam Studio ファイル、画像、ベクターファイルを開きます。',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: '開始',
     },
   },

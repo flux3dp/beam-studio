@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Comece com uma tela em branco.',
       next_lesson: 'Próxima lição: %(lesson)s (%(duration)s)',
       open_description: 'Abra um arquivo do Beam Studio, uma imagem ou um arquivo vetorial.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Começar',
     },
   },

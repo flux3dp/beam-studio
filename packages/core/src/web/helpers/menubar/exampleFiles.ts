@@ -1,3 +1,5 @@
+import { match } from 'ts-pattern';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import { adorModels, nxModels } from '@core/app/actions/beambox/constant';
 import { initState } from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
@@ -177,6 +179,33 @@ export const getExamples = (workarea: WorkAreaModel): ExampleFileMap => {
   }
 
   return examples;
+};
+
+/**
+ * The example the welcome page offers as a starting point for a machine model: a laser design the
+ * model can run. null when there is none worth offering (Promark UV, Promark on web, models without
+ * a laser example) or the example has no file for this model.
+ */
+export const getStarterExampleKey = (model: undefined | WorkAreaModel): ExampleFileKey | null => {
+  if (!model) return null;
+
+  const key = match<WorkAreaModel, ExampleFileKey | null>(model)
+    .with('fbm1', () => 'IMPORT_EXAMPLE')
+    .with('fbb1b', 'fbb1p', () => 'IMPORT_HELLO_BEAMBOX')
+    .with('fbb2', () => 'IMPORT_EXAMPLE_BEAMBOX_2')
+    .with('fbm2', () => 'IMPORT_EXAMPLE_BEAMO_2_LASER')
+    .with('fhexa1', () => 'IMPORT_EXAMPLE_HEXA')
+    .with('fhx2rf', () => 'IMPORT_EXAMPLE_HEXA_RF')
+    .with('ado1', () => 'IMPORT_EXAMPLE_ADOR_LASER')
+    .with('fpm1', () =>
+      !isWeb() && [LaserType.Desktop, LaserType.MOPA].includes(getPromarkInfo().laserType)
+        ? 'IMPORT_EXAMPLE_PROMARK'
+        : null,
+    )
+    .with('flv1', 'fuv1', () => null)
+    .exhaustive();
+
+  return key && getExamples(model)[key] ? key : null;
 };
 
 export const getExampleVisibility = (

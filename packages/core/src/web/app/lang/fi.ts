@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Aloita tyhjältä kankaalta.',
       next_lesson: 'Seuraava oppitunti: %(lesson)s (%(duration)s)',
       open_description: 'Avaa Beam Studio -tiedosto, kuva tai vektoritiedosto.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Aloita',
     },
   },

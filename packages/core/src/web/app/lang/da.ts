@@ -3715,6 +3715,8 @@ const lang: ILang = {
       new_project_description: 'Start med et tomt lærred.',
       next_lesson: 'Næste lektion: %(lesson)s (%(duration)s)',
       open_description: 'Åbn en Beam Studio-fil, et billede eller en vektorfil.',
+      open_example: 'Open an Example',
+      open_example_description: 'Edit a laser design for %s.',
       title: 'Start',
     },
   },
