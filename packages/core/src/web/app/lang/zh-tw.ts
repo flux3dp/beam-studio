@@ -2549,6 +2549,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: '區塊設定',
     columns: '欄',
+    columns_x: '欄（X 軸）',
     count: '數量',
     cut: '切割',
     engrave: '雕刻',
@@ -2560,6 +2561,7 @@ const lang: ILang = {
     min: '最小值',
     parameter: '參數',
     rows: '列',
+    rows_y: '列（Y 軸）',
     scaled_block_size: '縮放後單一方塊尺寸：%s %s',
     scaled_block_spacing: '縮放後方塊間距 (X x Y)：%s %s',
     size: '尺寸（高 x 寬）',
@@ -3775,8 +3777,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',
     firmware: {
-      board_file_error: '請選擇 .bin 韌體檔案。',
       awaiting_result: '韌體可能仍在更新中。',
+      board_file_error: '請選擇 .bin 韌體檔案。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',

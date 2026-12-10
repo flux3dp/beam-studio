@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'ブロック設定',
     columns: '列',
+    columns_x: 'Columns (X)',
     count: '数量',
     cut: '切断',
     engrave: '彫刻',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: '最小',
     parameter: 'パラメータ',
     rows: '行',
+    rows_y: 'Rows (Y)',
     scaled_block_size: '縮小後のブロックサイズ：%s %s',
     scaled_block_spacing: '縮小後のブロック間隔 (X x Y)：%s %s',
     size: 'サイズ (H×W)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',
     download: 'オンラインアップデート',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
       do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',

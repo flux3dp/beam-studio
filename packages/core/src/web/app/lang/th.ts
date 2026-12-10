@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'การตั้งค่าบล็อก',
     columns: 'คอลัมน์',
+    columns_x: 'Columns (X)',
     count: 'จำนวน',
     cut: 'ตัด',
     engrave: 'แกะสลัก',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: 'น้อยสุด',
     parameter: 'พารามิเตอร์',
     rows: 'แถว',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'ขนาดบล็อกหลังปรับขนาด: %s %s',
     scaled_block_spacing: 'ระยะห่างบล็อกหลังปรับขนาด (X x Y): %s %s',
     size: 'ขนาด (สxก)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 เซิร์ฟเวอร์เข้าถึงไม่ได้<br/>โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
     download: 'อัปเดตออนไลน์',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'มีการอัปเดตเฟิร์มแวร์ของเครื่อง',
       confirm: 'อัปโหลด',
       do_not_power_off: 'อย่าปิดเครื่องระหว่างการอัปเดต',

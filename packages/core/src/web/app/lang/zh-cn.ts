@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: '块设置',
     columns: '列',
+    columns_x: 'Columns (X)',
     count: '数量',
     cut: '切割',
     engrave: '雕刻',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: '最小值',
     parameter: '参数',
     rows: '行',
+    rows_y: 'Rows (Y)',
     scaled_block_size: '缩放后单一方块尺寸：%s %s',
     scaled_block_spacing: '缩放后方块间距 (X x Y)：%s %s',
     size: '尺寸 (高x宽)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 服务器无法连接<br/>请确认网络连接',
     download: '在线更新',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '有新的机器固件更新',
       confirm: '上传',
       do_not_power_off: '更新中请勿关闭机器电源。',

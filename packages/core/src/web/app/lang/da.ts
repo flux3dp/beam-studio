@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'Blokindstillinger',
     columns: 'Kolonner',
+    columns_x: 'Columns (X)',
     count: 'Antal',
     cut: 'Skær',
     engrave: 'Gravér',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parameter',
     rows: 'Rækker',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Blokstørrelse efter skalering: %s %s',
     scaled_block_spacing: 'Blokafstand efter skalering (X x Y): %s %s',
     size: 'Størrelse (HxB)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server er utilgængelig<br/>Tjek venligst internetforbindelsen',
     download: 'ONLINE OPDATERING',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En firmwareopdatering til maskinen er tilgængelig',
       confirm: 'UPLOAD',
       do_not_power_off: 'Sluk ikke maskinen under opdateringen.',

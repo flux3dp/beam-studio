@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'Tetapan Blok',
     columns: 'Lajur',
+    columns_x: 'Columns (X)',
     count: 'Kuantiti',
     cut: 'Potong',
     engrave: 'Ukir',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parameter',
     rows: 'Baris',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Saiz blok selepas penskalaan: %s %s',
     scaled_block_spacing: 'Jarak blok selepas penskalaan (X x Y): %s %s',
     size: 'Saiz (HxW)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Pelayan tidak boleh dicapai<br/>Sila semak sambungan internet',
     download: 'KEMASKINI DALAM TALIAN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Kemaskini Perisian Peranti kepada mesin tersedia',
       confirm: 'MUAT NAIK',
       do_not_power_off: 'Jangan matikan mesin semasa kemas kini dijalankan.',

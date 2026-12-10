@@ -2465,6 +2465,10 @@ export interface ILang {
     | 'title',
     string
   >;
+  material_test_generator: {
+    columns_x: string;
+    rows_y: string;
+  };
   menu: {
     inches: string;
     mm: string;
@@ -3667,8 +3671,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

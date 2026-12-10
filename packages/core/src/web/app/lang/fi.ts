@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'Lohkon Asetukset',
     columns: 'Sarakkeet',
+    columns_x: 'Columns (X)',
     count: 'Määrä',
     cut: 'Leikkaa',
     engrave: 'Kaiverra',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parametri',
     rows: 'Rivit',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Lohkon koko skaalauksen jälkeen: %s %s',
     scaled_block_spacing: 'Lohkojen väli skaalauksen jälkeen (X x Y): %s %s',
     size: 'Koko (KxL)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Palvelin ei ole tavoitettavissa<br/>Tarkista internet-yhteys',
     download: 'VERKKO-PÄIVITYS',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
       do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',

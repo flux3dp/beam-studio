@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'Configurações de Bloco',
     columns: 'Colunas',
+    columns_x: 'Columns (X)',
     count: 'Quantidade',
     cut: 'Cortar',
     engrave: 'Gravar',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parâmetro',
     rows: 'Linhas',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Tamanho do bloco após o dimensionamento: %s %s',
     scaled_block_spacing: 'Espaçamento dos blocos após o dimensionamento (X x Y): %s %s',
     size: 'Tamanho (AxL)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Servidor inacessível<br/>Verifique a conexão com a Internet',
     download: 'ATUALIZAÇÃO ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Uma atualização de firmware para a máquina está disponível',
       confirm: 'ENVIAR',
       do_not_power_off: 'Não desligue a máquina durante a atualização.',

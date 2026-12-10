@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: '블록 설정',
     columns: '열',
+    columns_x: 'Columns (X)',
     count: '수량',
     cut: '자르기',
     engrave: '새기기',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: '최소',
     parameter: '매개변수',
     rows: '행',
+    rows_y: 'Rows (Y)',
     scaled_block_size: '크기 조정 후 블록 크기: %s %s',
     scaled_block_spacing: '크기 조정 후 블록 간격 (X x Y): %s %s',
     size: '크기 (HxW)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요',
     download: '온라인 업데이트',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '기계에 펌웨어 업데이트가 가능합니다',
       confirm: '업로드',
       do_not_power_off: '업데이트 중에는 기계 전원을 끄지 마세요.',

@@ -341,6 +341,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       </Flex>
 
       <TableSettingForm
+        axisHeadings
         blockOption={blockOption}
         className={styles['mb-28']}
         handleChange={setTableSetting}
@@ -351,6 +352,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       />
 
       <BlockSettingForm
+        axisHeadings
         blockSetting={blockSetting}
         className={styles['mb-28']}
         handleChange={setBlockSetting}

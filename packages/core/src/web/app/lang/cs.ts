@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'Nastavení bloků',
     columns: 'Sloupce',
+    columns_x: 'Columns (X)',
     count: 'Počet',
     cut: 'Řez',
     engrave: 'Gravírování',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: 'Min',
     parameter: 'Parametr',
     rows: 'Řádky',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Velikost bloku po změně měřítka: %s %s',
     scaled_block_spacing: 'Rozestup bloků po změně měřítka (X x Y): %s %s',
     size: 'Velikost (VxŠ)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server není dosažitelný<br/> Zkontrolujte prosím internetové připojení',
     download: 'ONLINE AKTUALIZACE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
       do_not_power_off: 'Během aktualizace přístroj nevypínejte.',

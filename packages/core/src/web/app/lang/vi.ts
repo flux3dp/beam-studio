@@ -2548,6 +2548,7 @@ const lang: ILang = {
   material_test_generator: {
     block_settings: 'Cài đặt khối',
     columns: 'Cột',
+    columns_x: 'Columns (X)',
     count: 'Số lượng',
     cut: 'Cắt',
     engrave: 'Khắc',
@@ -2559,6 +2560,7 @@ const lang: ILang = {
     min: 'Tối thiểu',
     parameter: 'Tham số',
     rows: 'Hàng',
+    rows_y: 'Rows (Y)',
     scaled_block_size: 'Kích thước khối sau khi thu phóng: %s %s',
     scaled_block_spacing: 'Khoảng cách khối sau khi thu phóng (X x Y): %s %s',
     size: 'Kích thước (CxR)',
@@ -3774,8 +3776,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Không kết nối được máy chủ<br/>Vui lòng kiểm tra kết nối internet',
     download: 'CẬP NHẬT TRỰC TUYẾN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
       do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',
