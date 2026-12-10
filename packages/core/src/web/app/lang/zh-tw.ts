@@ -1148,7 +1148,7 @@ const lang: ILang = {
     svg_editor: {
       drop_first_file_only: '只會處理第一個檔案',
       drop_one_file: '將一個檔案拖放到這裡',
-      keyboard_shape_hint: '按 M 選擇方塊，按 C 選擇橢圓，再按 Enter 新增圖形。',
+      keyboard_shape_hint: '按 M 選擇矩形，按 C 選擇橢圓，再按 Enter 新增圖形。',
       shape_layer_unavailable: '請選取可見且未鎖定的圖層以新增圖形。',
       unable_to_fetch_clipboard_img: '無法讀取複製連結中的檔案',
       unnsupported_file_type: 'Beam Studio 不直接支援此檔案格式。請先輸出成圖片檔或 SVG 格式',
@@ -3827,7 +3827,7 @@ const lang: ILang = {
       close_cover: '3. 將門蓋關上',
       drag_to_draw: '拖曳以生成圖形',
       draw_a_circle: '畫一個圓',
-      draw_a_rect: '選擇「方塊」工具。',
+      draw_a_rect: '選擇「矩形」工具。',
       end_alert: '請問您是否確定要結束教學？',
       end_preview_mode: '結束相機預覽模式',
       infill: '設定填充',
