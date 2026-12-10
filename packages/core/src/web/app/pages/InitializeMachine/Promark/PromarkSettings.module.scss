@@ -1,52 +1,70 @@
-@use '@core/styles/mixins' as mixins;
-@use '@core/styles/variables' as variables;
-
 .container {
-  @include mixins.is-not-mobile {
-    // Takes the height the setup layout leaves between the step indicator and the buttons;
-    // the parameter table scrolls inside it, so the heading and instructions stay in view
-    min-height: 0;
-    overflow: hidden;
+  container: promark-form / inline-size;
+  width: min(600px, 100%);
+  display: flex;
+  flex-direction: column;
+  row-gap: 16px;
+  @container setup (min-width: 900px) {
+    height: 100%;
   }
 }
 
 .title {
-  font-size: 30px;
-  line-height: 30px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
-  color: #333333;
+  margin: 0;
 }
-
 .subtitle {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: #1f1f1f;
+}
+.text {
   font-size: 14px;
-  font-weight: bold;
-  color: #000000;
+  line-height: 20px;
+  color: #595959;
 }
 
-.text {
-  font-size: 12px;
-  color: #9b9b9b;
+.track {
+  margin-top: 8px;
+  position: relative;
+  min-height: 0;
+  @container setup (min-width: 900px) {
+    flex: 1;
+    &[data-more]::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 9px;
+      border-top: 1px solid #cecece;
+      background: linear-gradient(transparent, #f8f8f8);
+      pointer-events: none;
+    }
+  }
+  @container setup (max-width: 600px) {
+    margin-top: 0;
+  }
 }
 
 .table-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 28px 40px;
-
-  @include mixins.is-not-mobile {
-    overflow: auto;
-    padding: 0 4px 4px 0;
-
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  @container promark-form (width < 560px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  @container setup (min-width: 900px) {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scroll-padding-block-end: 16px;
+    padding-bottom: 16px;
     &::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
-      margin-right: 4px;
+      width: 8px;
     }
-
     &::-webkit-scrollbar-thumb {
       background: #c1c1c1;
-      border-radius: 2px;
+      border-radius: 4px;
     }
   }
 }

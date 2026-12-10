@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import classNames from 'classnames';
+
+import useScrollEdges from '@core/app/components/beambox/LeftPanel/hooks/useScrollEdges';
 import type { AnnotatedWorkareaModel } from '@core/app/constants/workarea-constants';
 import { useInitializeMachineStore } from '@core/app/pages/InitializeMachine/store';
 import { isMobile } from '@core/app/stores/screenStore';
@@ -37,6 +40,8 @@ const SelectMachineModel = (): React.JSX.Element => {
   // and when a machine is added from the editor. The web app only learns about machines from its backend.
   const showsFound = useMemo(() => !isWeb() && (isFirstRun() || Boolean(editorFlow)), [editorFlow]);
   const [foundCount, setFoundCount] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const { bottom } = useScrollEdges(listRef);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const focusTitle = useCallback(() => titleRef.current?.focus(), []);
 
@@ -106,13 +111,15 @@ const SelectMachineModel = (): React.JSX.Element => {
           <h1 className={styles.title}>{t.select_machine_type}</h1>
         )}
         <p className={styles.hint}>{t.select_machine_hint}</p>
-        <div className={styles.btns}>
-          {modelList.map(({ imageSrc, label, model }) => (
-            <button className={styles.btn} key={model} onClick={() => handleSelect(model)} type="button">
-              <img alt="" className={styles.image} draggable="false" src={imageSrc} />
-              <span className={styles.label}>{label}</span>
-            </button>
-          ))}
+        <div className={classNames(styles.track, { [styles.more]: bottom })}>
+          <div className={styles.btns} ref={listRef}>
+            {modelList.map(({ imageSrc, label, model }) => (
+              <button className={styles.btn} key={model} onClick={() => handleSelect(model)} type="button">
+                <img alt="" className={styles.image} draggable="false" src={imageSrc} />
+                <span className={styles.label}>{label}</span>
+              </button>
+            ))}
+          </div>
         </div>
         {isWeb() && (
           <p className={styles.note}>

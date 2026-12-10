@@ -48,15 +48,16 @@ describe('test TestInfo', () => {
   });
 
   it('should say "passed" in words and keep the countdown out of what is announced', () => {
-    const { container } = render(<TestInfo connectionCountDown={12} testState={TestState.CONNECTION_TESTING} />);
+    const { container, getByText } = render(
+      <TestInfo connectionCountDown={12} testState={TestState.CONNECTION_TESTING} />,
+    );
 
     expect(container.querySelector('#ip-test-info')).toHaveTextContent('Checking IP availabilityPassed');
     expect(container.querySelector('[aria-live="polite"]')).toBeInTheDocument();
     expect(container.querySelector('#machine-test-info')).toHaveAttribute('aria-atomic', 'true');
 
-    const countdown = container.querySelector('#machine-test-info > [aria-hidden="true"]:last-child');
-
-    expect(countdown).toHaveTextContent('12 s left');
+    expect(getByText('12 s left')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('#machine-test-info')).toContainElement(getByText('12 s left'));
   });
 
   it('should talk about USB, not IP, over USB', () => {

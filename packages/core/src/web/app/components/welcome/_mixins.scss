@@ -2,21 +2,27 @@
   display: flex;
   gap: 8px;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 20px;
+  line-height: 28px;
+  color: #1f1f1f;
   align-items: center;
 
   @at-root #{&} ~ #{&} {
-    margin-top: 40px;
+    margin-top: 32px;
+    @media (max-width: 600px) {
+      margin-top: 24px;
+    }
   }
 }
 
 @mixin subtitle {
-  margin-top: 8px;
+  margin-top: 4px;
   font-weight: 400;
-  font-size: 12px;
-  color: #525252;
+  font-size: 14px;
+  line-height: 20px;
+  color: #595959;
 }
 
 @mixin content {
-  margin-top: 20px;
+  margin-top: 12px;
 }

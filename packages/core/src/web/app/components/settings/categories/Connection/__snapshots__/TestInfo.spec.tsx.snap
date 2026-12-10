@@ -38,14 +38,18 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking IP availability
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking IP availability
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
       <li
@@ -78,14 +82,18 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking machine connection
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking machine connection
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
       <li
@@ -117,19 +125,23 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking firmware version
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
-        </span>
-        <span
-          class="detail"
-        >
-          4.0.0
+          <span
+            class="label"
+          >
+            Checking firmware version
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
+          <span
+            class="detail"
+          >
+            4.0.0
+          </span>
         </span>
       </li>
       <li
@@ -161,14 +173,18 @@ exports[`test TestInfo should correctly when state is camera test failed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking camera availability
-        </span>
-        <span
-          class="detail"
-        >
-          No response. You can check the camera later.
+          <span
+            class="label"
+          >
+            Checking camera availability
+          </span>
+          <span
+            class="detail"
+          >
+            No response. You can check the camera later.
+          </span>
         </span>
       </li>
     </ul>
@@ -214,14 +230,18 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking IP availability
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking IP availability
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
       <li
@@ -254,14 +274,18 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking machine connection
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking machine connection
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
       <li
@@ -293,19 +317,23 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking firmware version
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
-        </span>
-        <span
-          class="detail"
-        >
-          4.0.0
+          <span
+            class="label"
+          >
+            Checking firmware version
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
+          <span
+            class="detail"
+          >
+            4.0.0
+          </span>
         </span>
       </li>
       <li
@@ -337,9 +365,13 @@ exports[`test TestInfo should correctly when state is camera testing 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking camera availability
+          <span
+            class="label"
+          >
+            Checking camera availability
+          </span>
         </span>
       </li>
     </ul>
@@ -385,14 +417,18 @@ exports[`test TestInfo should correctly when state is connection testing 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking IP availability
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking IP availability
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
       <li
@@ -425,15 +461,19 @@ exports[`test TestInfo should correctly when state is connection testing 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking machine connection
-        </span>
-        <span
-          aria-hidden="true"
-          class="detail"
-        >
-          10 s left
+          <span
+            class="label"
+          >
+            Checking machine connection
+          </span>
+          <span
+            aria-hidden="true"
+            class="detail"
+          >
+            10 s left
+          </span>
         </span>
       </li>
     </ul>
@@ -491,9 +531,13 @@ exports[`test TestInfo should correctly when state is ip testing 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking IP availability
+          <span
+            class="label"
+          >
+            Checking IP availability
+          </span>
         </span>
       </li>
     </ul>
@@ -540,14 +584,18 @@ exports[`test TestInfo should correctly when state is ip unreachable 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking IP availability
-        </span>
-        <span
-          class="detail"
-        >
-          IP unreachable
+          <span
+            class="label"
+          >
+            Checking IP availability
+          </span>
+          <span
+            class="detail"
+          >
+            IP unreachable
+          </span>
         </span>
       </li>
     </ul>
@@ -605,14 +653,18 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking IP availability
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking IP availability
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
       <li
@@ -645,14 +697,18 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking machine connection
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking machine connection
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
       <li
@@ -684,19 +740,23 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking firmware version
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
-        </span>
-        <span
-          class="detail"
-        >
-          4.0.0
+          <span
+            class="label"
+          >
+            Checking firmware version
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
+          <span
+            class="detail"
+          >
+            4.0.0
+          </span>
         </span>
       </li>
       <li
@@ -728,14 +788,18 @@ exports[`test TestInfo should correctly when state is test completed 1`] = `
           </span>
         </span>
         <span
-          class="label"
+          class="text"
         >
-          Checking camera availability
-        </span>
-        <span
-          class="visually-hidden"
-        >
-          Passed
+          <span
+            class="label"
+          >
+            Checking camera availability
+          </span>
+          <span
+            class="visually-hidden"
+          >
+            Passed
+          </span>
         </span>
       </li>
     </ul>

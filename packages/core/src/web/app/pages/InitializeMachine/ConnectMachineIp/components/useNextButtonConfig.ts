@@ -23,6 +23,7 @@ const useNextButtonConfig = ({
   testState: TestState;
 }): SetupPageButtonConfig => {
   const lang = useI18n();
+  const finish = finishLabel ?? (isPromark ? lang.initialize.next : lang.initialize.connect_machine_ip.finish_setting);
   let label = lang.initialize.connect_machine_ip.test_connection;
   let onClick = handleStartTest;
   let disabled = !canStart || isTesting(testState);
@@ -30,7 +31,7 @@ const useNextButtonConfig = ({
 
   // The camera check is optional and can take minutes to time out, so setup can be finished while it runs
   if ([TestState.CAMERA_TEST_FAILED, TestState.CAMERA_TESTING, TestState.TEST_COMPLETED].includes(testState)) {
-    label = finishLabel ?? (isPromark ? lang.initialize.next : lang.initialize.connect_machine_ip.finish_setting);
+    label = finish;
     onClick = onFinish;
     disabled = false;
   } else if ([TestState.CONNECTION_TEST_FAILED, TestState.IP_UNREACHABLE].includes(testState)) {
@@ -44,7 +45,9 @@ const useNextButtonConfig = ({
     primary = false;
   }
 
-  return { disabled, label, onClick, primary };
+  const { stop_test, test_connection } = lang.initialize.connect_machine_ip;
+
+  return { actionSlot: [test_connection, stop_test, lang.initialize.retry, finish], disabled, label, onClick, primary };
 };
 
 export default useNextButtonConfig;

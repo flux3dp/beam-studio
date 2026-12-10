@@ -50,7 +50,7 @@ interface Props {
   device: IDeviceInfo;
   onBack?: () => void;
   onClose: (completed?: boolean) => void;
-  renderWrapper?: RenderWrapper;
+  renderWrapper?: (props: Parameters<RenderWrapper>[0], stepBack: () => void) => React.JSX.Element;
 }
 
 const PROGRESS_ID = 'promark-calibration';
@@ -98,6 +98,10 @@ const PromarkCalibration = ({
 
     setSteps(newSteps);
   }, [steps, onBack, onClose]);
+
+  const wrapStep: RenderWrapper | undefined = renderWrapper
+    ? (props) => renderWrapper(props, handleStepBack)
+    : undefined;
 
   if (step === Steps.PRE_CHESSBOARD) {
     const handleDownloadChessboard = () => {
@@ -151,7 +155,7 @@ const PromarkCalibration = ({
           </div>
         }
         onClose={onClose}
-        renderWrapper={renderWrapper}
+        renderWrapper={wrapStep}
         steps={
           withSafe
             ? [tCali.put_charuco_promark_desc_1, tCali.put_charuco_promark_desc_2]
@@ -184,7 +188,7 @@ const PromarkCalibration = ({
         onBack={handleStepBack}
         onClose={onClose}
         onNext={() => setStep(Steps.PUT_PAPER)}
-        renderWrapper={renderWrapper}
+        renderWrapper={wrapStep}
         title={<Title link={tCali.promark_help_link} title={tCali.camera_calibration} />}
         updateParam={updateParam}
       />
@@ -260,7 +264,7 @@ const PromarkCalibration = ({
           { label: tCali.start_engrave, onClick: () => handleNext(), type: 'primary' },
         ]}
         onClose={() => onClose(false)}
-        renderWrapper={renderWrapper}
+        renderWrapper={wrapStep}
         steps={[tCali.put_paper_promark_1, tCali.put_paper_promark_2]}
         title={<Title link={tCali.promark_help_link} title={tCali.put_paper_promark} />}
       />
@@ -375,7 +379,7 @@ const PromarkCalibration = ({
         // stands in for the dot animation of the former flow until a tag one exists
         contentAfterAnimation={<PromarkTagFigure width={workareaWidth} />}
         onClose={() => onClose(false)}
-        renderWrapper={renderWrapper}
+        renderWrapper={wrapStep}
         steps={[tCali.promark_align_corners_step, tCali.solve_pnp_step2]}
         title={tCali.promark_align_corners_title}
       />
@@ -407,7 +411,7 @@ const PromarkCalibration = ({
         renderPointIndicator={({ currentIndex, onSelect }) => (
           <PromarkTagFigure onSelect={onSelect} selectedIndex={currentIndex} width={workareaWidth} />
         )}
-        renderWrapper={renderWrapper}
+        renderWrapper={wrapStep}
         title={tCali.promark_align_corners_title}
         titleLink={tCali.promark_help_link}
       />
@@ -438,7 +442,7 @@ const PromarkCalibration = ({
         }}
         params={params}
         points={outerCorners}
-        renderWrapper={renderWrapper}
+        renderWrapper={wrapStep}
       />
     );
   }

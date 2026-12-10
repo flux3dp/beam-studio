@@ -27,7 +27,7 @@ exports[`test LensBlock should render correctly 1`] = `
       </button>
     </div>
     <div
-      class="ant-flex css-dev-only-do-not-override-hash ant-flex-justify-space-between"
+      class="axes ant-flex css-dev-only-do-not-override-hash ant-flex-justify-space-between"
       style="gap: 40px;"
     >
       <div

@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 
 import { Flex } from 'antd';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
+import useScrollEdges from '@core/app/components/beambox/LeftPanel/hooks/useScrollEdges';
 import FieldBlock from '@core/app/components/dialogs/promark/FieldBlock';
 import LensBlock from '@core/app/components/dialogs/promark/LensBlock';
 import LensProfileBlock from '@core/app/components/dialogs/promark/LensProfileBlock';
@@ -79,12 +80,19 @@ export default function PromarkSettings(): React.JSX.Element {
     window.location.hash = '#/initialize/connect/promark/camera-calibration';
   };
 
+  const tableRef = useRef<HTMLDivElement>(null);
+  const { bottom } = useScrollEdges(tableRef);
   const isInvalid = lens.invalidProfiles.length > 0;
 
   return (
     <SetupPageLayout
       buttons={[
-        { disabled: isInvalid, label: lang.topbar.menu.calibrate_beambox_camera, onClick: handleCalibrate },
+        {
+          disabled: isInvalid,
+          label: lang.topbar.menu.calibrate_beambox_camera,
+          onClick: handleCalibrate,
+          variant: 'secondary',
+        },
         {
           disabled: isInvalid,
           label: t.connect_machine_ip.finish_setting,
@@ -95,32 +103,34 @@ export default function PromarkSettings(): React.JSX.Element {
       onBack={() => window.history.back()}
       step="promark"
     >
-      <Flex className={styles.container} gap={24} justify="space-between" vertical>
-        <div className={styles.title}>{t.promark.settings}</div>
-        <Flex gap={12} vertical>
+      <div className={styles.container}>
+        <h1 className={styles.title}>{t.promark.settings}</h1>
+        <Flex gap={8} vertical>
           <div className={styles.subtitle}>{t.promark.qc_instructions}</div>
           <div className={styles.text}>{t.promark.configuration_confirmation}</div>
           <div className={styles.text}>{t.promark.or_complete_later}</div>
         </Flex>
 
-        <div className={styles['table-container']}>
-          <LensProfileBlock
-            canUseCloud={lens.canUseCloud}
-            info={info}
-            invalidProfiles={lens.invalidProfiles}
-            isDefault={lens.isDefault}
-            isSynced={lens.isSynced}
-            onChange={lens.changeLens}
-            onSetDefault={lens.setAsDefault}
-            onUseCloud={lens.applyCloudParameters}
-            status={lens.status}
-            value={lens.lensKey}
-          />
-          <FieldBlock field={lens.field} isInch={isInch} issues={lens.issues} setField={lens.setField} />
-          <RedDotBlock isInch={isInch} issues={lens.issues} redDot={lens.redDot} setRedDot={lens.setRedDot} />
-          <LensBlock data={lens.galvoParameters} issues={lens.issues} setData={lens.setGalvoParameters} />
+        <div className={styles.track} data-more={bottom || undefined}>
+          <div className={styles['table-container']} ref={tableRef}>
+            <LensProfileBlock
+              canUseCloud={lens.canUseCloud}
+              info={info}
+              invalidProfiles={lens.invalidProfiles}
+              isDefault={lens.isDefault}
+              isSynced={lens.isSynced}
+              onChange={lens.changeLens}
+              onSetDefault={lens.setAsDefault}
+              onUseCloud={lens.applyCloudParameters}
+              status={lens.status}
+              value={lens.lensKey}
+            />
+            <FieldBlock field={lens.field} isInch={isInch} issues={lens.issues} setField={lens.setField} />
+            <RedDotBlock isInch={isInch} issues={lens.issues} redDot={lens.redDot} setRedDot={lens.setRedDot} />
+            <LensBlock data={lens.galvoParameters} issues={lens.issues} setData={lens.setGalvoParameters} />
+          </div>
         </div>
-      </Flex>
+      </div>
     </SetupPageLayout>
   );
 }

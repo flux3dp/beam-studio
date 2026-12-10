@@ -9,6 +9,11 @@
   @media screen and (min-width: 601px) {
     min-height: 164px;
     gap: 16px;
+    &:has(.login-hint) {
+      min-height: 128px;
+      gap: 12px;
+      flex-shrink: 0;
+    }
     padding: 0 24px;
   }
 
@@ -30,7 +35,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid #1890ff;
+      outline: 2px solid variables.$focus-edge-color;
       outline-offset: 2px;
     }
   }
@@ -38,6 +43,7 @@
   .text {
     min-width: 0;
     text-align: start;
+    overflow-wrap: anywhere;
   }
 
   // the AI credit balance, in the colours of the credits tag in FLUX 101
@@ -57,8 +63,10 @@
   }
 
   .login-hint {
-    font-size: 12px;
-    font-weight: bold;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    color: #595959;
     text-align: center;
   }
 

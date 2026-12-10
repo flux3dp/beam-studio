@@ -44,13 +44,13 @@ const RecentFilesPanel = (): React.JSX.Element => {
       );
     }
 
-    if (retention === null) return <RetentionChoice />;
+    if (retention === null) return <RetentionChoice welcome />;
 
     if (retention === 'skip') {
       return (
         <>
           <p className={styles.message}>{t.off}</p>
-          <RetentionChoice showSkip={false} />
+          <RetentionChoice showSkip={false} welcome />
         </>
       );
     }
@@ -61,7 +61,7 @@ const RecentFilesPanel = (): React.JSX.Element => {
   };
 
   return (
-    <div className={styles.panel} data-testid="browser-recent-files">
+    <div className={styles['welcome-panel']} data-testid="browser-recent-files">
       <div className={styles.title}>
         <span className={styles.label}>
           <FolderOpenOutlined /> {tWelcome.recent_files}

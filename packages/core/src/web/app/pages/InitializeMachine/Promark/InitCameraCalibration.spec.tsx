@@ -1,10 +1,12 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
+
+import type PromarkCalibration from '@core/app/components/dialogs/camera/PromarkCalibration';
 
 jest.mock('@core/app/actions/dialog-controller', () => ({ popDialogById: jest.fn() }));
 
-let mockProps: { onBack: () => void; onClose: (completed?: boolean) => void };
+let mockProps: Required<Pick<React.ComponentProps<typeof PromarkCalibration>, 'onBack' | 'onClose' | 'renderWrapper'>>;
 
 jest.mock('@core/app/components/dialogs/camera/PromarkCalibration', () => (props) => {
   mockProps = props;
@@ -59,6 +61,39 @@ describe('test InitializeMachine InitCameraCalibration', () => {
 
     expect(mockCompleteSetup).toHaveBeenCalledTimes(1);
     set.mockRestore();
+  });
+
+  test('places the calibration step’s own Back action first and preserves the remaining actions', () => {
+    const stepBack = jest.fn();
+    const skip = jest.fn();
+
+    render(<InitCameraCalibration />);
+
+    const { container, getAllByRole } = render(
+      mockProps.renderWrapper(
+        {
+          buttons: [
+            { label: 'Skip', onClick: skip },
+            { label: 'Zurück', onClick: stepBack },
+          ],
+          content: 'Adjust the camera',
+          title: 'Calibration',
+        },
+        stepBack,
+      ),
+    );
+
+    expect(container.querySelector('[aria-current="step"]')).toHaveTextContent('Promark');
+
+    const [backButton, skipButton] = getAllByRole('button');
+
+    expect(backButton).toHaveAccessibleName('Zurück');
+    expect(skipButton).toHaveAccessibleName('Skip');
+    fireEvent.click(backButton);
+    expect(stepBack).toHaveBeenCalledTimes(1);
+    expect(skip).not.toHaveBeenCalled();
+    fireEvent.click(skipButton);
+    expect(skip).toHaveBeenCalledTimes(1);
   });
 
   test('closing without completing goes back', () => {

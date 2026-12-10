@@ -1,27 +1,57 @@
-.title {
-  font-size: 30px;
-  line-height: 30px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
-  color: #333333;
-  padding-bottom: 25px;
+@use '@core/styles/variables' as variables;
+
+.image {
+  width: min(300px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  @container setup (width < 900px) {
+    width: min(200px, 100%);
+  }
+  @container setup (max-width: 600px) {
+    width: min(144px, 100%);
+  }
 }
 
+.sources,
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  :global(.ant-radio-wrapper) {
+    align-items: center;
+    margin: 0;
+    min-height: 32px;
+    font-size: 14px;
+    line-height: 20px;
+
+    &:has(input:focus-visible) :global(.ant-radio-inner) {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+    }
+  }
+  @container setup (max-width: 600px) {
+    column-gap: 16px;
+    :global(.ant-radio-wrapper) {
+      min-height: 44px;
+    }
+  }
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  min-width: min(144px, 100%);
+  gap: 4px;
+}
+
+.watts {
+  white-space: nowrap;
+}
 .subtitle {
-  font-size: 14px;
-  font-weight: bold;
-  color: #000000;
-}
-
-.space-divider {
-  height: 80px;
-  left: -4px;
-}
-
-.mb-12px {
-  margin-bottom: 12px;
-}
-
-.mb-32px {
-  margin-bottom: 32px;
+  margin: 24px 0 8px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: #1f1f1f;
 }

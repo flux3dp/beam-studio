@@ -1,6 +1,6 @@
 // Lesson list + current lesson (title, player, footer). Shared by the course dialog and the
 // Welcome-page tab (PRD §5.2); reads the current lesson from `flux101Store`.
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 
 import {
   CheckOutlined,
@@ -39,13 +39,33 @@ const CourseBody = (): React.JSX.Element => {
   const index = LESSONS.indexOf(lesson);
   const done = isLessonComplete(bucket, lessonId);
 
-  return (
-    <div className={styles.body}>
-      <div className={styles.list}>
-        <LessonList currentId={lessonId} onSelect={selectLesson} />
-      </div>
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [stacked, setStacked] = useState(false);
 
-      <div className={styles.main}>
+  // Match the host breakpoint in the DOM so Tab follows the visible reading order.
+  useLayoutEffect(() => {
+    const body = bodyRef.current!;
+    const measure = () => setStacked(body.getBoundingClientRect().width < 680);
+
+    measure();
+
+    const observer = new ResizeObserver(measure);
+
+    observer.observe(body);
+
+    return () => observer.disconnect();
+  }, []);
+
+  const list = (
+    <div className={styles.list} key="list">
+      <LessonList currentId={lessonId} onSelect={selectLesson} />
+    </div>
+  );
+
+  return (
+    <div className={styles.body} ref={bodyRef}>
+      {!stacked && list}
+      <div className={styles.main} key="lesson">
         <div className={styles.lessonHeader}>
           <Tag bordered={false} color="blue">
             {lesson.id}
@@ -79,7 +99,7 @@ const CourseBody = (): React.JSX.Element => {
           >
             {t.prev}
           </Button>
-          <Space className={styles.actions}>
+          <Space className={styles.actions} size={8} wrap>
             <Button
               disabled={done}
               icon={done ? <CheckOutlined /> : undefined}
@@ -98,6 +118,7 @@ const CourseBody = (): React.JSX.Element => {
           </Space>
         </div>
       </div>
+      {stacked && list}
     </div>
   );
 };

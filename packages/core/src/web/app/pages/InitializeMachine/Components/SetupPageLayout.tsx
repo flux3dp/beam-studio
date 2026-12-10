@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { LeftOutlined } from '@ant-design/icons';
 import classNames from 'classnames';
 
+import useScrollEdges from '@core/app/components/beambox/LeftPanel/hooks/useScrollEdges';
 import useI18n from '@core/helpers/useI18n';
 
 import { useEditorSetupFlow } from '../flow/SetupFlowContext';
@@ -15,10 +16,13 @@ import SetupSteps from './SetupSteps';
 import TopBarPlaceHolder from './TopBarPlaceHolder';
 
 export interface SetupPageButtonConfig {
+  /** Alternative labels that must fit this action throughout a connection test. */
+  actionSlot?: string[];
   disabled?: boolean;
   label: string;
   onClick: () => void;
   primary?: boolean;
+  variant?: 'secondary';
 }
 
 interface SetupPageLayoutProps {
@@ -67,6 +71,7 @@ const SetupPageLayout = ({
   const { buttons: tButtons, initialize: t, topbar } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const { bottom } = useScrollEdges(contentRef);
   // Over the editor every setup page is a step of one dialog: Escape and "Cancel" close it, and the
   // overlay itself hands focus back once it closes (not each step as it is replaced by the next)
   const editorFlow = useEditorSetupFlow();
@@ -161,7 +166,6 @@ const SetupPageLayout = ({
   };
 
   const hasFooter = Boolean(onBack || showExit || buttons?.length);
-  const hasPrimary = Boolean(buttons?.some(({ primary }) => primary));
 
   return (
     <div
@@ -170,8 +174,7 @@ const SetupPageLayout = ({
       className={classNames(styles.container, {
         [styles.bounded]: isEditorStep,
         [styles.dialog]: isDialog,
-        [styles['has-header-row']]: headerRow,
-        [styles['has-primary']]: hasPrimary,
+        [styles.review]: isEditorStep && step === 'done',
         [styles['with-steps']]: step,
       })}
       onKeyDown={isDialog ? handleDialogKeyDown : undefined}
@@ -181,48 +184,74 @@ const SetupPageLayout = ({
     >
       {/* the window's drag bar; a dialog over the editor leaves the editor's own bar uncovered */}
       {!isEditorStep && <TopBarPlaceHolder />}
-      {headerRow && <div className={styles['header-row']}>{headerRow}</div>}
-      {step && <SetupSteps className={styles.steps} current={step} hasPromarkStep={hasPromarkStep} />}
-      <div className={styles.content} ref={contentRef}>
-        {children}
-      </div>
-      {hasFooter && (
-        <div className={styles.footer}>
-          <div className={styles.side}>
-            {onBack && (
-              <button className={classNames(styles.btn, { [styles.back]: !backLabel })} onClick={onBack} type="button">
-                {backLabel ?? (
-                  <>
-                    <LeftOutlined aria-hidden className={styles.arrow} />
-                    {tButtons.back}
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-          <div className={styles.btns}>
-            {showExit && (
-              <button className={styles.btn} onClick={editorFlow ? editorFlow.cancel : exitSetup} type="button">
-                {!editorFlow && isFirstRun() ? t.set_up_later : t.cancel}
-              </button>
-            )}
-            {buttons?.map(({ disabled, label, onClick, primary }, index) => (
-              <button
-                className={classNames(styles.btn, { [styles.disabled]: disabled, [styles.primary]: primary })}
-                disabled={disabled}
-                // By position counted from the right, not by label: the main action sits at the right end, so
-                // when it changes its label ("Test Connection" to "Stop Test") or gains a neighbour, it stays
-                // the same element and keeps keyboard focus
-                key={buttons.length - 1 - index}
-                onClick={disabled ? undefined : onClick}
-                type="button"
-              >
-                {label}
-              </button>
-            ))}
+      <div className={styles.frame}>
+        {headerRow && <div className={styles['header-row']}>{headerRow}</div>}
+        {step && <SetupSteps className={styles.steps} current={step} hasPromarkStep={hasPromarkStep} />}
+        <div className={classNames(styles.track, { [styles.more]: bottom })}>
+          <div className={styles.content} ref={contentRef}>
+            {children}
           </div>
         </div>
-      )}
+        {hasFooter && (
+          <div className={styles.footer}>
+            <div className={styles.side}>
+              {onBack && (
+                <button
+                  className={classNames(styles.btn, { [styles.back]: !backLabel || step })}
+                  onClick={onBack}
+                  type="button"
+                >
+                  {backLabel && !step ? (
+                    backLabel
+                  ) : (
+                    <>
+                      <LeftOutlined aria-hidden className={styles.arrow} />
+                      {backLabel ?? tButtons.back}
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+            <div className={styles.btns}>
+              {showExit && (
+                <button className={styles.btn} onClick={editorFlow ? editorFlow.cancel : exitSetup} type="button">
+                  {!editorFlow && isFirstRun() ? t.set_up_later : t.cancel}
+                </button>
+              )}
+              {buttons?.map(({ actionSlot, disabled, label, onClick, primary, variant }, index) => {
+                // Count from the right so changing another action keeps focus on this one.
+                const key = buttons.length - 1 - index;
+                const button = (
+                  <button
+                    className={classNames(styles.btn, {
+                      [styles.disabled]: disabled,
+                      [styles.primary]: primary,
+                      [styles.secondary]: variant === 'secondary',
+                    })}
+                    disabled={disabled}
+                    key={key}
+                    onClick={disabled ? undefined : onClick}
+                    type="button"
+                  >
+                    {label}
+                  </button>
+                );
+
+                return actionSlot ? (
+                  <div className={styles['action-slot']} key={key}>
+                    {actionSlot.map((text, index) => (
+                      <span aria-hidden className={styles.btn} data-label={text} inert key={index} />
+                    ))}
+                    {button}
+                  </div>
+                ) : (
+                  button
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

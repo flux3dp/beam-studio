@@ -1,13 +1,14 @@
 import React, { useMemo } from 'react';
 
 import { Collapse } from 'antd';
-import classNames from 'classnames';
 import { useSearchParams } from 'react-router';
 
 import { adorModels, nxModels } from '@core/app/actions/beambox/constant';
 import useI18n from '@core/helpers/useI18n';
 
+import GuideSteps, { GuideAnswer } from './Components/GuideSteps';
 import PanelImage, { adorNetworkHint, defaultNetworkHint, nxNetworkHint } from './Components/PanelImage';
+import SetupGuide from './Components/SetupGuide';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
 import { useSetupNavigate } from './flow/SetupFlowContext';
@@ -61,40 +62,32 @@ const ConnectWired = (): React.JSX.Element => {
       showExit
       step="connect"
     >
-      <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />
-      <div className={classNames(styles.text, { [styles.ador]: isAdor })}>
-        <h1 className={styles.title}>{lang.connect_wired.title}</h1>
-        <div className={classNames(styles.contents, styles.tutorial)}>
-          <div>{lang.connect_wired.tutorial1}</div>
-          <div>{isAdor ? lang.connect_wired.tutorial2_ador : lang.connect_wired.tutorial2}</div>
-        </div>
+      <SetupGuide media={<PanelImage hint={hint} landscape={isAdor} src={imageSrc} />} title={lang.connect_wired.title}>
+        <GuideSteps
+          steps={[
+            lang.connect_wired.tutorial1,
+            isAdor ? lang.connect_wired.tutorial2_ador : lang.connect_wired.tutorial2,
+          ]}
+        />
         <div className={styles.troubleshooting}>{lang.troubleshooting}</div>
         <div onKeyDown={openCollapseWithSpace}>
           <Collapse
             accordion
             items={[
               {
-                children: (
-                  <div className={classNames(styles.contents, styles.collapse)}>
-                    {lang.connect_wired.what_if_1_content}
-                  </div>
-                ),
+                children: <GuideAnswer text={lang.connect_wired.what_if_1_content} />,
                 key: '1',
                 label: lang.connect_wired.what_if_1,
               },
               {
-                children: (
-                  <div className={classNames(styles.contents, styles.collapse)}>
-                    {lang.connect_wired.what_if_2_content}
-                  </div>
-                ),
+                children: <GuideAnswer text={lang.connect_wired.what_if_2_content} />,
                 key: '2',
                 label: lang.connect_wired.what_if_2,
               },
             ]}
           />
         </div>
-      </div>
+      </SetupGuide>
     </SetupPageLayout>
   );
 };

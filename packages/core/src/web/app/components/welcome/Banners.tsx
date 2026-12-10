@@ -125,8 +125,35 @@ const Banners = ({ banners }: Props) => {
       onMouseLeave={handleResume}
       role="group"
     >
+      <div className={styles.viewport}>
+        <div className={styles.banners} ref={bannersRef}>
+          {infiniteBanners.map((banner, index) => {
+            const isOffScreen = index !== visiblePage;
+            const bannerIndex = (index - 1 + banners.length) % banners.length;
+
+            return (
+              <div aria-hidden={isOffScreen || undefined} className={styles.banner} key={index}>
+                <a
+                  href={banner.url}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    browser.open(banner.url);
+                  }}
+                  tabIndex={isOffScreen ? -1 : undefined}
+                >
+                  <img
+                    alt={sprintf(t.banner.alt, bannerIndex + 1, banners.length)}
+                    draggable="false"
+                    src={isMobile ? banner.image_mobile : banner.image_desktop}
+                  />
+                </a>
+              </div>
+            );
+          })}
+        </div>
+      </div>
       {banners.length > 1 && (
-        <>
+        <div className={styles.controls}>
           <Button
             aria-label={t.banner.previous}
             className={styles.prev}
@@ -134,6 +161,11 @@ const Banners = ({ banners }: Props) => {
             onClick={() => move(-1)}
             shape="circle"
           />
+          <div aria-hidden className={styles.dots}>
+            {banners.map((_, index) => (
+              <span className={classNames(styles.dot, { [styles.active]: index === activeIndex })} key={index} />
+            ))}
+          </div>
           <Button
             aria-label={t.banner.next}
             className={styles.next}
@@ -141,38 +173,6 @@ const Banners = ({ banners }: Props) => {
             onClick={() => move(1)}
             shape="circle"
           />
-        </>
-      )}
-      <div className={styles.banners} ref={bannersRef}>
-        {infiniteBanners.map((banner, index) => {
-          const isOffScreen = index !== visiblePage;
-          const bannerIndex = (index - 1 + banners.length) % banners.length;
-
-          return (
-            <div aria-hidden={isOffScreen || undefined} className={styles.banner} key={index}>
-              <a
-                href={banner.url}
-                onClick={(e) => {
-                  e.preventDefault();
-                  browser.open(banner.url);
-                }}
-                tabIndex={isOffScreen ? -1 : undefined}
-              >
-                <img
-                  alt={sprintf(t.banner.alt, bannerIndex + 1, banners.length)}
-                  draggable="false"
-                  src={isMobile ? banner.image_mobile : banner.image_desktop}
-                />
-              </a>
-            </div>
-          );
-        })}
-      </div>
-      {banners.length > 1 && (
-        <div aria-hidden className={styles.dots}>
-          {banners.map((_, index) => (
-            <span className={classNames(styles.dot, { [styles.active]: index === activeIndex })} key={index} />
-          ))}
         </div>
       )}
     </div>

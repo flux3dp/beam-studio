@@ -62,9 +62,11 @@ describe('test ConnectWired', () => {
 
   describe('model-specific rendering', () => {
     test('should render ador-specific content', () => {
-      const { getByText } = render(<ConnectWired />);
+      const { container } = render(<ConnectWired />);
 
-      expect(getByText(i18n.lang.initialize.connect_wired.tutorial2_ador)).toBeInTheDocument();
+      expect(container.querySelector('.tutorial li:nth-child(2)')).toHaveTextContent(
+        i18n.lang.initialize.connect_wired.tutorial2_ador,
+      );
     });
 
     test('should render nx-specific image', () => {

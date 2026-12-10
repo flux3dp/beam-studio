@@ -9,6 +9,7 @@ import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import SetupGuide from '../Components/SetupGuide';
 import SetupPageLayout from '../Components/SetupPageLayout';
 import styles from '../ConnectionPage.module.scss';
 
@@ -79,8 +80,7 @@ const ReviewMachine = ({ device, onBack, onCommitChange, onDone }: ReviewMachine
       showExit={!isCommitting}
       step="done"
     >
-      <div className={styles.text}>
-        <h1 className={styles.title}>{sprintf(t.use_machine_question, device.name)}</h1>
+      <SetupGuide title={sprintf(t.use_machine_question, device.name)}>
         <p className={styles.lead} data-testid="machine-identity">
           {identity}
         </p>
@@ -92,7 +92,7 @@ const ReviewMachine = ({ device, onBack, onCommitChange, onDone }: ReviewMachine
             {problem === 'busy' ? t.busy : t.connection_changed}
           </p>
         )}
-      </div>
+      </SetupGuide>
     </SetupPageLayout>
   );
 };

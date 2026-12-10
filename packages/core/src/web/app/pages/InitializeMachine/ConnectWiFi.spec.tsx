@@ -62,22 +62,24 @@ describe('test ConnectWiFi', () => {
 
   describe('model-specific rendering', () => {
     test('should render ador-specific content', () => {
-      const { getByText } = render(<ConnectWifi />);
+      const { container } = render(<ConnectWifi />);
 
-      expect(getByText(i18n.lang.initialize.connect_wifi.tutorial1_ador)).toBeInTheDocument();
+      expect(container.querySelector('.tutorial li:nth-child(1)')).toHaveTextContent(
+        i18n.lang.initialize.connect_wifi.tutorial1_ador,
+      );
     });
 
     test('should tell the user to note the Wi-Fi IP for every model', () => {
-      const { container, getByText, rerender } = render(<ConnectWifi />);
+      const { container, rerender } = render(<ConnectWifi />);
       const { connect_wifi } = i18n.lang.initialize;
 
       expect(container.querySelector('.tutorial')?.children).toHaveLength(3);
-      expect(getByText(connect_wifi.tutorial3)).toBeInTheDocument();
+      expect(container.querySelector('.tutorial li:nth-child(3)')).toHaveTextContent(connect_wifi.tutorial3);
 
       mockUseSearchParams.mockReturnValueOnce([new URLSearchParams('model=fbm2'), mockSetSearchParams]);
       rerender(<ConnectWifi />);
-      expect(getByText(connect_wifi.tutorial1)).toBeInTheDocument();
-      expect(getByText(connect_wifi.tutorial3)).toBeInTheDocument();
+      expect(container.querySelector('.tutorial li:nth-child(1)')).toHaveTextContent(connect_wifi.tutorial1);
+      expect(container.querySelector('.tutorial li:nth-child(3)')).toHaveTextContent(connect_wifi.tutorial3);
       expect(container.querySelector('.tutorial')?.children).toHaveLength(3);
     });
 

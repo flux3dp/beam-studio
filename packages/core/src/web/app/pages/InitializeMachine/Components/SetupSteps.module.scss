@@ -1,37 +1,20 @@
-@use '@core/styles/mixins' as mixins;
-
 .steps {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0;
+  margin: 0 0 var(--step-gap);
   padding: 0;
   list-style: none;
   font-size: 14px;
   line-height: 24px;
   color: #6e6e6e;
   white-space: nowrap;
-
-  @include mixins.is-mobile {
-    gap: 8px;
-    font-size: 12px;
-  }
 }
 
 .step {
   display: flex;
   align-items: center;
   gap: 8px;
-
-  // On a phone only the label gives way when the row is wider than the screen
-  @include mixins.is-mobile {
-    min-width: 0;
-
-    .label {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  }
 
   // connector between two stages
   & + &::before {
@@ -41,11 +24,6 @@
     height: 1px;
     margin-right: 4px;
     background-color: #bfbfbf;
-
-    @include mixins.is-mobile {
-      width: 12px;
-      margin-right: 0;
-    }
   }
 
   .marker {
@@ -78,6 +56,36 @@
     .marker {
       border-color: #333333;
       color: #333333;
+    }
+  }
+}
+
+@container setup (max-width: 600px) {
+  .steps {
+    padding-inline: 12px;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: normal;
+  }
+
+  .step {
+    min-width: 0;
+    gap: 4px;
+    &:not(.current) .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    & + &::before {
+      flex: 1 1 24px;
+      width: 24px;
+      min-width: 8px;
+      max-width: 24px;
+      margin-right: 0;
     }
   }
 }

@@ -51,13 +51,15 @@ const Row = ({ detail, id, isDetailQuiet, label, passedText, status }: RowProps)
     <span aria-hidden className={styles.icon}>
       {statusIcons[status]}
     </span>
-    <span className={styles.label}>{label}</span>
-    {status === 'ok' && <span className={styles['visually-hidden']}>{passedText}</span>}
-    {detail && (
-      <span aria-hidden={isDetailQuiet || undefined} className={styles.detail}>
-        {detail}
-      </span>
-    )}
+    <span className={styles.text}>
+      <span className={styles.label}>{label}</span>
+      {status === 'ok' && <span className={styles['visually-hidden']}>{passedText}</span>}
+      {detail && (
+        <span aria-hidden={isDetailQuiet || undefined} className={styles.detail}>
+          {detail}
+        </span>
+      )}
+    </span>
   </li>
 );
 

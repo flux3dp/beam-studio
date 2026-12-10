@@ -10,6 +10,7 @@
 }
 
 .grids {
+  align-items: stretch;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(myCloudVariables.$grid-width, 1fr));
   overflow-y: auto;

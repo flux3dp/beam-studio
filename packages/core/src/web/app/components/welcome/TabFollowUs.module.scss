@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 @use './mixins' as mixins;
 
 .title {
@@ -12,12 +14,12 @@
   @include mixins.content;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 16px;
 
   .imgs {
     display: flex;
     flex-wrap: wrap;
-    gap: 20px 32px;
+    gap: 16px;
     line-height: 0;
 
     button {
@@ -34,7 +36,7 @@
       }
 
       &:focus-visible {
-        outline: 2px solid #1890ff;
+        outline: 2px solid variables.$focus-edge-color;
         outline-offset: 2px;
       }
     }

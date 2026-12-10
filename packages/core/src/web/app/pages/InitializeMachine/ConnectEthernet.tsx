@@ -1,13 +1,14 @@
 import React, { useMemo } from 'react';
 
 import { Collapse } from 'antd';
-import classNames from 'classnames';
 
 import { getOS } from '@core/helpers/getOS';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
 import EthernetImage from './Components/EthernetImage';
+import GuideSteps from './Components/GuideSteps';
+import SetupGuide from './Components/SetupGuide';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
 import { getSetupQuery, useEditorSetupFlow, useSetupNavigate } from './flow/SetupFlowContext';
@@ -45,26 +46,25 @@ const ConnectEthernet = (): React.JSX.Element => {
       showExit
       step="connect"
     >
-      <EthernetImage />
-      <div className={styles.text}>
-        <h1 className={styles.title}>{lang.connect_ethernet.title}</h1>
-        <div className={classNames(styles.contents, styles.tutorial)}>
-          <div>{lang.connect_ethernet.tutorial1}</div>
-          <div>
-            {lang.connect_ethernet.tutorial2_1}
-            <a
-              className={styles.link}
-              href={guideHref}
-              onClick={(e) => {
-                e.preventDefault();
-                browser.open(guideHref);
-              }}
-            >
-              {lang.connect_ethernet.tutorial2_a_text}
-            </a>
-            {lang.connect_ethernet.tutorial2_2}
-          </div>
-        </div>
+      <SetupGuide media={<EthernetImage />} title={lang.connect_ethernet.title}>
+        <GuideSteps
+          steps={[lang.connect_ethernet.tutorial1, lang.connect_ethernet.tutorial2_1]}
+          suffix={
+            <>
+              <a
+                className={styles.link}
+                href={guideHref}
+                onClick={(e) => {
+                  e.preventDefault();
+                  browser.open(guideHref);
+                }}
+              >
+                {lang.connect_ethernet.tutorial2_a_text}
+              </a>
+              {lang.connect_ethernet.tutorial2_2}
+            </>
+          }
+        />
         <div className={styles.troubleshooting}>{lang.troubleshooting}</div>
         <div onKeyDown={openCollapseWithSpace}>
           <Collapse
@@ -72,7 +72,7 @@ const ConnectEthernet = (): React.JSX.Element => {
             items={[
               {
                 children: (
-                  <div className={classNames(styles.contents, styles.collapse)}>
+                  <div className={styles.collapse}>
                     <p>{lang.connect_ethernet.ip_blank_help}</p>
                     <p>{lang.connect_ethernet.ip_link_local_help}</p>
                   </div>
@@ -83,7 +83,7 @@ const ConnectEthernet = (): React.JSX.Element => {
             ]}
           />
         </div>
-      </div>
+      </SetupGuide>
     </SetupPageLayout>
   );
 };

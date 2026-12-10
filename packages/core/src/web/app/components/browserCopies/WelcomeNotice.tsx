@@ -7,6 +7,7 @@ import { pickRecoveryDraft } from '@core/helpers/browserCopies/pickRecoveryDraft
 import { dismissSuggestion, ensureBrowserCopiesLoaded } from '@core/helpers/browserCopies/service';
 import { useBrowserCopiesStore } from '@core/helpers/browserCopies/store';
 
+import styles from './BrowserCopies.module.scss';
 import openCopyInEditor from './openCopyInEditor';
 import RecoverySuggestion from './RecoverySuggestion';
 import RetentionChoice from './RetentionChoice';
@@ -42,12 +43,13 @@ const WelcomeNotice = ({ isRecentFilesOpen = false }: WelcomeNoticeProps): React
 
   if (status !== 'ready') return null;
 
-  if (retention === null) return isRecentFilesOpen ? null : <RetentionChoice />;
+  if (retention === null) return isRecentFilesOpen ? null : <RetentionChoice welcome />;
 
   if (retention !== 'keep' || suggestionDismissed || !draft) return null;
 
   return (
     <RecoverySuggestion
+      className={styles.welcome}
       draft={draft}
       onLater={dismissSuggestion}
       onRestore={() => openCopyInEditor({ id: draft.id, kind: 'draft', revision: draft.revision })}
