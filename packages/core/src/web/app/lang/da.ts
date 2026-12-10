@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Boksgenerator',
     code_generator: 'QR- og stregkodegenerator',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Designforhåndsvisning',
       exploded_view: 'Eksploderet visning',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Gem',
       save_to_cloud: 'Gem i skyen',
       scale: 'Skalér',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Tjenester',
       set_as_default: 'Sæt som standard',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Vindue',
       zoom_in: 'Zoom ind',
       zoom_out: 'Zoom ud',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Auto tilpas til vinduestørrelse',
     },
     rename_tab: 'Omdøb fane',

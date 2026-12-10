@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Laatikkogeneraattori',
     code_generator: 'QR- ja viivakoodigeneraattori',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Suunnitelman esikatselu',
       exploded_view: 'Räjäytysnäkymä',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Tallenna',
       save_to_cloud: 'Tallenna pilvipalveluun',
       scale: 'Skaalaa',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Palvelut',
       set_as_default: 'Aseta oletukseksi',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Ikkuna',
       zoom_in: 'Lähennä',
       zoom_out: 'Loitonna',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Sovita ikkunaan automaattisesti',
     },
     rename_tab: 'Nimeä välilehti uudelleen',

@@ -15,6 +15,12 @@ jest.mock('@core/helpers/api/discover', () => ({
   },
 }));
 
+// the real config loads every generator dialog
+jest.mock('@core/app/components/Generators/generators.config', () => ({
+  getGeneratorMenuId: (id: string) => `GENERATOR_${id.toUpperCase().replaceAll('-', '_')}`,
+  getGenerators: () => [],
+}));
+
 const mockIsMobile = jest.fn(() => false);
 
 jest.mock('@core/app/stores/screenStore', () => ({

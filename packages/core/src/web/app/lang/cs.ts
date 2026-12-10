@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Generátor boxů',
     code_generator: 'Generátor QR a čárových kódů',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Náhled designu',
       exploded_view: 'Rozložený pohled',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Uložit',
       save_to_cloud: 'Uložit do cloudu',
       scale: 'Škálovat',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Služby',
       set_as_default: 'Nastavit jako výchozí',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Okno',
       zoom_in: 'Přiblížit',
       zoom_out: 'Oddálit',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automaticky přizpůsobit na velikost okna',
     },
     rename_tab: 'Přejmenovat kartu',

@@ -32,6 +32,8 @@ const MobileGenerators = memo(() => {
         <div className={styles.list}>
           {generators.map((generator) => (
             <div
+              aria-describedby={`mobile-generator-${generator.id}-description`}
+              aria-labelledby={`mobile-generator-${generator.id}-title`}
               className={styles.item}
               key={generator.id}
               onClick={() => handleItemClick(generator.onClick)}
@@ -44,8 +46,17 @@ const MobileGenerators = memo(() => {
               role="button"
               tabIndex={0}
             >
-              <span className={styles.icon}>{generator.icon}</span>
-              <span className={styles.label}>{t[generator.titleKey]}</span>
+              <span aria-hidden className={styles.icon}>
+                {generator.icon}
+              </span>
+              <span className={styles.text}>
+                <span className={styles.label} id={`mobile-generator-${generator.id}-title`}>
+                  {t[generator.titleKey]}
+                </span>
+                <span className={styles.description} id={`mobile-generator-${generator.id}-description`}>
+                  {t.descriptions[generator.descriptionKey]}
+                </span>
+              </span>
             </div>
           ))}
         </div>

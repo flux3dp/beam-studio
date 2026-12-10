@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Penjana Kotak',
     code_generator: 'Penjana Kod QR & Kod Bar',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Pratonton Reka Bentuk',
       exploded_view: 'Paparan Terperinci',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Simpan',
       save_to_cloud: 'Simpan ke Awan',
       scale: 'Skala',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Perkhidmatan',
       set_as_default: 'Tetapkan sebagai Lalai',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Tetingkap',
       zoom_in: 'Zum Masuk',
       zoom_out: 'Zum Keluar',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Padankan Secara Automatik ke Saiz Tetingkap',
     },
     rename_tab: 'Namakan semula tab',

@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'ボックスジェネレーター',
     code_generator: 'QRコード・バーコードジェネレーター',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'デザインプレビュー',
       exploded_view: '分解ビュー',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'シーンを保存',
       save_to_cloud: 'クラウドに保存',
       scale: '拡大縮小',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'サービス',
       set_as_default: 'デフォルトに設定',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'ウィンドウ',
       zoom_in: 'ズームイン',
       zoom_out: 'ズームアウト',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: '自動的にウィンドウサイズに合わせる',
     },
     rename_tab: 'タブの名前を変更',

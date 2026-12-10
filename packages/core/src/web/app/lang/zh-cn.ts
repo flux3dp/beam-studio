@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: '盒子生成器',
     code_generator: 'QR Code／条码生成器',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: '设计预览',
       exploded_view: '分解视图',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: '保存',
       save_to_cloud: '保存到云端',
       scale: '缩放',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: '服务',
       set_as_default: '设为默认',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: '窗口',
       zoom_in: '放大',
       zoom_out: '缩小',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: '自动适应窗口大小',
     },
     rename_tab: '重命名标签页',

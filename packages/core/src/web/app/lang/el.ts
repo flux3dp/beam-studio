@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Γεννήτρια Κουτιού',
     code_generator: 'Γεννήτρια QR και barcode',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Προεπισκόπηση σχεδίου',
       exploded_view: 'Ανεπτυγμένη όψη',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Αποθήκευση',
       save_to_cloud: 'Αποθήκευση στο Cloud',
       scale: 'Κλίμακα',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Υπηρεσίες',
       set_as_default: 'Ορισμός ως προεπιλογή',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Παράθυρο',
       zoom_in: 'Μεγέθυνση',
       zoom_out: 'Σμίκρυνση',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Αυτόματη προσαρμογή στο μέγεθος παραθύρου',
     },
     rename_tab: 'Μετονομασία καρτέλας',

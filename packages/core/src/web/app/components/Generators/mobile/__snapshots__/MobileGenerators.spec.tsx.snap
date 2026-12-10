@@ -1,0 +1,83 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`MobileGenerators describes each generator under its title, wired for assistive technology 1`] = `
+<div>
+  <div>
+    <h2>
+      Generators
+    </h2>
+    <div
+      class="content"
+    >
+      <div
+        class="list"
+      >
+        <div
+          aria-describedby="mobile-generator-box-description"
+          aria-labelledby="mobile-generator-box-title"
+          class="item"
+          role="button"
+          tabindex="0"
+        >
+          <span
+            aria-hidden="true"
+            class="icon"
+          >
+            <span>
+              BoxIcon
+            </span>
+          </span>
+          <span
+            class="text"
+          >
+            <span
+              class="label"
+              id="mobile-generator-box-title"
+            >
+              Box Generator
+            </span>
+            <span
+              class="description"
+              id="mobile-generator-box-description"
+            >
+              Set dimensions and joints for a box.
+            </span>
+          </span>
+        </div>
+        <div
+          aria-describedby="mobile-generator-stamp-description"
+          aria-labelledby="mobile-generator-stamp-title"
+          class="item"
+          role="button"
+          tabindex="0"
+        >
+          <span
+            aria-hidden="true"
+            class="icon"
+          >
+            <span>
+              StampIcon
+            </span>
+          </span>
+          <span
+            class="text"
+          >
+            <span
+              class="label"
+              id="mobile-generator-stamp-title"
+            >
+              Stamp Generator
+            </span>
+            <span
+              class="description"
+              id="mobile-generator-stamp-description"
+            >
+              Customize the text and border of a stamp template.
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;

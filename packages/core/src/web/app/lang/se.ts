@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Lådgenerator',
     code_generator: 'QR- och streckkodsgenerator',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Designförhandsvisning',
       exploded_view: 'Expanderad vy',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Spara',
       save_to_cloud: 'Spara till molnet',
       scale: 'Skala',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Tjänster',
       set_as_default: 'Ange som standard',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Fönster',
       zoom_in: 'Zooma in',
       zoom_out: 'Zooma ut',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Autoanpassa till fönster',
     },
     rename_tab: 'Byt namn på flik',

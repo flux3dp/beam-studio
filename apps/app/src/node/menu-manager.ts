@@ -442,6 +442,15 @@ class MenuManager extends EventEmitter {
           id: 'REDO',
           label: r.redo || 'Redo',
         },
+        // hidden item for the Windows/Linux Ctrl+Y redo convention, enabled together with REDO by id
+        process.platform !== 'darwin' && {
+          accelerator: 'Ctrl+Y',
+          click: callback,
+          enabled: false,
+          id: 'REDO',
+          label: r.redo || 'Redo',
+          visible: false,
+        },
         { type: 'separator' },
         { id: 'CUT', label: r.cut, role: 'cut' },
         { id: 'COPY', label: r.copy, role: 'copy' },
@@ -466,6 +475,16 @@ class MenuManager extends EventEmitter {
           enabled: false,
           id: 'DELETE',
           label: r.delete || 'Delete',
+        },
+        {
+          // Windows/Linux: shown only, the keypress keeps its renderer path. macOS ignores
+          // registerAccelerator, so Cmd+A runs SELECT_ALL, which covers canvas, canvas text and fields alike
+          accelerator: `${fnKey}+A`,
+          click: callback,
+          enabled: false,
+          id: 'SELECT_ALL',
+          label: r.select_all || 'Select All',
+          registerAccelerator: false,
         },
         { type: 'separator' },
         {
@@ -563,13 +582,27 @@ class MenuManager extends EventEmitter {
           id: 'ZOOM_OUT',
           label: r.zoom_out || 'Zoom Out',
         },
-        { click: callback, enabled: false, id: 'FITS_TO_WINDOW', label: r.fit_to_window || 'Fit To Window' },
+        {
+          // shown only on Windows/Linux; on macOS Cmd+0 runs the same resetView through the menu
+          accelerator: `${fnKey}+0`,
+          click: callback,
+          enabled: false,
+          id: 'FITS_TO_WINDOW',
+          label: r.fit_to_window || 'Fit to Window',
+          registerAccelerator: false,
+        },
+        {
+          click: callback,
+          enabled: false,
+          id: 'ZOOM_TO_SELECTION',
+          label: r.zoom_to_selection || 'Zoom to Selection',
+        },
         { type: 'separator' },
         {
           click: callback,
           enabled: false,
           id: 'ZOOM_WITH_WINDOW',
-          label: r.zoom_with_window || 'Zoom With Window',
+          label: r.zoom_with_window || 'Auto-fit on Resize',
           type: 'checkbox',
         },
         { type: 'separator' },
@@ -654,6 +687,30 @@ class MenuManager extends EventEmitter {
           enabled: false,
           id: 'PRINT_AND_CUT',
           label: i18n.lang.print_and_cut.title,
+        },
+        {
+          // the leaves follow the active tab: enabled by menu.attach() in the editor; in inner engraving
+          // only the (3D) material test stays, see INNER_ENGRAVING_DISABLED_MENU_ITEMS
+          id: 'GENERATORS',
+          label: i18n.lang.generators.title,
+          submenu: [
+            { click: callback, enabled: false, id: 'GENERATOR_BOX', label: i18n.lang.generators.box_generator },
+            { click: callback, enabled: false, id: 'GENERATOR_CODE', label: i18n.lang.generators.code_generator },
+            { click: callback, enabled: false, id: 'GENERATOR_PUZZLE', label: i18n.lang.generators.puzzle_generator },
+            {
+              click: callback,
+              enabled: false,
+              id: 'GENERATOR_KEYCHAIN',
+              label: i18n.lang.generators.keychain_generator,
+            },
+            { click: callback, enabled: false, id: 'GENERATOR_STAMP', label: i18n.lang.generators.stamp_generator },
+            {
+              click: callback,
+              enabled: false,
+              id: 'GENERATOR_MATERIAL_TEST',
+              label: i18n.lang.generators.material_test_generator,
+            },
+          ],
         },
       ],
     });

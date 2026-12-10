@@ -1747,6 +1747,14 @@ export interface ILang {
   generators: {
     box_generator: string;
     code_generator: string;
+    descriptions: {
+      box: string;
+      code: string;
+      keychain: string;
+      material_test: string;
+      puzzle: string;
+      stamp: string;
+    };
     general: {
       design_preview: string;
       exploded_view: string;
@@ -3440,6 +3448,7 @@ export interface ILang {
       save_scene: string;
       save_to_cloud: string;
       scale: string;
+      select_all: string;
       selected_machine_label: string;
       service: string;
       set_as_default: string;
@@ -3472,6 +3481,7 @@ export interface ILang {
       window: string;
       zoom_in: string;
       zoom_out: string;
+      zoom_to_selection: string;
       zoom_with_window: string;
     };
     rename_tab: string;

@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'เครื่องสร้างกล่อง',
     code_generator: 'ตัวสร้าง QR Code และบาร์โค้ด',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'ตัวอย่างการออกแบบ',
       exploded_view: 'มุมมองแยกส่วน',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'บันทึก',
       save_to_cloud: 'บันทึกไปยังคลาวด์',
       scale: 'ปรับมาตราส่วน',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'บริการ',
       set_as_default: 'ตั้งเป็นค่าเริ่มต้น',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'หน้าต่าง',
       zoom_in: 'ซูมเข้า',
       zoom_out: 'ซูมออก',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'ปรับพอดีกับขนาดหน้าต่างอัตโนมัติ',
     },
     rename_tab: 'เปลี่ยนชื่อแท็บ',

@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Doos Generator',
     code_generator: 'QR-code- en barcodegenerator',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Ontwerpvoorbeeld',
       exploded_view: 'Exploded weergave',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Opslaan',
       save_to_cloud: 'Opslaan in cloud',
       scale: 'Schalen',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Diensten',
       set_as_default: 'Instellen als standaard',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Venster',
       zoom_in: 'Inzoomen',
       zoom_out: 'Uitzoomen',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automatisch aanpassen aan venster',
     },
     rename_tab: 'Tab hernoemen',

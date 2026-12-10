@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Trình Tạo Hộp',
     code_generator: 'Trình tạo mã QR và mã vạch',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Xem trước thiết kế',
       exploded_view: 'Chế độ xem phân rã',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Lưu',
       save_to_cloud: 'Lưu lên đám mây',
       scale: 'Tỷ lệ',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Dịch vụ',
       set_as_default: 'Đặt làm mặc định',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Cửa sổ',
       zoom_in: 'Phóng to',
       zoom_out: 'Thu nhỏ',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Tự động vừa với kích thước cửa sổ',
     },
     rename_tab: 'Đổi tên tab',

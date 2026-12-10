@@ -1,22 +1,29 @@
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useMemo, useState } from 'react';
 
 import { sprintf } from 'sprintf-js';
 
 import { adorModels, fcodeV2Models, modelsWithModules, promarkModels } from '@core/app/actions/beambox/constant';
+import { getGeneratorMenuId, getGenerators } from '@core/app/components/Generators/generators.config';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { MenuItemKey } from '@core/app/constants/menuItems';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useDockableStore } from '@core/app/stores/dockableStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
+import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { discoverManager } from '@core/helpers/api/discover';
 import { checkBM24C } from '@core/helpers/checkFeature';
+import { isUvDev } from '@core/helpers/is-dev';
 import isWeb from '@core/helpers/is-web';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import { getExampleLabel } from '@core/helpers/menubar/exampleLabels';
+import { getExampleVisibility } from '@core/helpers/menubar/exampleList';
 import { compareDeviceNames, orderMenuDevices } from '@core/helpers/menubar/machineMenuOrder';
+import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -27,6 +34,8 @@ export interface MenuNode {
   children?: MenuNode[];
   device?: IDeviceInfo;
   disabled?: boolean;
+  /** display-only shortcut text for items whose key is handled elsewhere (no menuItems entry) */
+  hint?: string;
   hotkey?: MenuItemKey;
   id?: string;
   label?: string;
@@ -48,11 +57,29 @@ const applyDisabledKeys = (nodes: MenuNode[], disabledKeys: Set<string>): MenuNo
     disabled: node.disabled ?? (node.id !== undefined && disabledKeys.has(node.id)),
   }));
 
+/**
+ * Hide the example items another model's work area has no file for (as the desktop menu does in
+ * updateMenuByWorkarea), then any submenu left without a visible item.
+ */
+export const hideExamples = (nodes: MenuNode[], hiddenIds: Set<string>): MenuNode[] =>
+  nodes.map((node) => {
+    if (node.id !== undefined && hiddenIds.has(node.id)) return { ...node, visible: false };
+
+    if (node.type !== 'submenu' || !node.children) return node;
+
+    const children = hideExamples(node.children, hiddenIds);
+    const hasVisibleItem = children.some((child) => child.type !== 'divider' && child.visible !== false);
+
+    return { ...node, children, visible: hasVisibleItem ? node.visible : false };
+  });
+
 const useMenuData = (email?: string): MenuNode[] => {
   const [devices, setDevices] = useState<IDeviceInfo[]>([]);
   // same source as SelectMachineButton, so the menu marks the machine the top bar shows
   const { selectedDevice } = use(CanvasContext);
   const disabledKeys = useMenuItemStatusStore((state) => state.disabledKeys);
+  const canUndo = useHistoryStore((state) => state.canUndo);
+  const canRedo = useHistoryStore((state) => state.canRedo);
 
   const shouldShowRulers = useGlobalPreferenceStore((state) => state.show_rulers);
   const shouldShowGrids = useGlobalPreferenceStore((state) => state.show_grids);
@@ -62,6 +89,17 @@ const useMenuData = (email?: string): MenuNode[] => {
   const isSnapToObjectCenter = useGlobalPreferenceStore((state) => state.snap_to_object_center);
   const shouldZoomWithWindow = useGlobalPreferenceStore((state) => state.zoom_with_window);
   const isUvPrintFileEnabled = useGlobalPreferenceStore((state) => state['enable-uv-print-file']);
+
+  const workarea = useDocumentStore((state) => state.workarea);
+  const hiddenExampleIds = useMemo(() => {
+    const hiddenIds = new Set<string>(getExampleVisibility(workarea).disabledKeys);
+
+    if (workarea === 'fpm1') hiddenIds.add('MATERIAL_TEST');
+
+    return hiddenIds;
+  }, [workarea]);
+
+  const isInnerEngraving = useInnerEngravingActive();
 
   const isPanelLayerControlsShown = useDockableStore((state) => state.panelLayerControls);
   const isPanelObjectControlsShown = useDockableStore((state) => state.panelObjectProperties);
@@ -480,6 +518,7 @@ const useMenuData = (email?: string): MenuNode[] => {
                 type: 'item',
               },
             ],
+            id: 'MATERIAL_TEST',
             label: menuCms.material_test,
             type: 'submenu',
           },
@@ -529,8 +568,9 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const editMenu: MenuNode = {
     children: [
-      { hotkey: 'undo', id: 'UNDO', type: 'item' },
-      { hotkey: 'redo', id: 'REDO', type: 'item' },
+      // explicit `disabled` wins in applyDisabledKeys, so the status store rules are folded in here
+      { disabled: disabledKeys.has('UNDO') || !canUndo, hotkey: 'undo', id: 'UNDO', type: 'item' },
+      { disabled: disabledKeys.has('REDO') || !canRedo, hotkey: 'redo', id: 'REDO', type: 'item' },
       divider,
       { hotkey: 'cut', id: 'CUT', type: 'item' },
       { hotkey: 'copy', id: 'COPY', type: 'item' },
@@ -538,7 +578,8 @@ const useMenuData = (email?: string): MenuNode[] => {
       { hotkey: 'paste_in_place', id: 'PASTE_IN_PLACE', type: 'item' },
       { hotkey: 'duplicate', id: 'DUPLICATE', type: 'item' },
       // no hotkey: a menuItems entry would register a second Delete shortcut next to the editor's own
-      { id: 'DELETE', label: menuCms.delete, type: 'item' },
+      { hint: isMac() ? '⌫' : 'Delete', id: 'DELETE', label: menuCms.delete, type: 'item' },
+      { hint: isMac() ? '⌘A' : 'Ctrl+A', id: 'SELECT_ALL', label: menuCms.select_all, type: 'item' },
       divider,
       { hotkey: 'group', id: 'GROUP', type: 'item' },
       { hotkey: 'ungroup', id: 'UNGROUP', type: 'item' },
@@ -589,7 +630,8 @@ const useMenuData = (email?: string): MenuNode[] => {
     children: [
       { hotkey: 'zoom_in', id: 'ZOOM_IN', type: 'item' },
       { hotkey: 'zoom_out', id: 'ZOOM_OUT', type: 'item' },
-      { id: 'FITS_TO_WINDOW', label: menuCms.fit_to_window, type: 'item' },
+      { hint: isMac() ? '⌘0' : 'Ctrl+0', id: 'FITS_TO_WINDOW', label: menuCms.fit_to_window, type: 'item' },
+      { id: 'ZOOM_TO_SELECTION', label: menuCms.zoom_to_selection, type: 'item' },
       divider,
       { checked: shouldZoomWithWindow, id: 'ZOOM_WITH_WINDOW', label: menuCms.zoom_with_window, type: 'checkbox' },
       divider,
@@ -626,10 +668,30 @@ const useMenuData = (email?: string): MenuNode[] => {
     type: 'submenu',
   };
 
+  // the 3D material test is still in development, the toolbar only offers it with uvDev
+  const generators =
+    isInnerEngraving && !isUvDev() ? [] : getGenerators({ isInnerEngraving, isMobile: false, workarea });
+
   const toolsMenu: MenuNode = {
     children: [
       { id: 'START_CURVE_ENGRAVING_MODE', label: tCurveEngraving.title, type: 'item' },
       { id: 'PRINT_AND_CUT', label: lang.print_and_cut.title, type: 'item' },
+      ...(generators.length > 0
+        ? [
+            {
+              children: generators.map(({ id, titleKey }) => ({
+                id: getGeneratorMenuId(id),
+                label: lang.generators[titleKey],
+                type: 'item' as const,
+              })),
+              id: 'GENERATORS',
+              label: lang.generators.title,
+              type: 'submenu' as const,
+              // the phone layout keeps its own Generators sheet
+              visible: !isMobile,
+            },
+          ]
+        : []),
     ],
     label: menuCms.tools.title,
     type: 'submenu',
@@ -706,8 +768,10 @@ const useMenuData = (email?: string): MenuNode[] => {
     type: 'submenu',
   };
 
+  const fileMenuForWorkarea: MenuNode = { ...fileMenu, children: hideExamples(fileMenu.children!, hiddenExampleIds) };
+
   return applyDisabledKeys(
-    [fileMenu, editMenu, viewMenu, machinesMenu, toolsMenu, accountMenu, windowMenu, helpMenu],
+    [fileMenuForWorkarea, editMenu, viewMenu, machinesMenu, toolsMenu, accountMenu, windowMenu, helpMenu],
     disabledKeys,
   );
 };

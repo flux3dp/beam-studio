@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Box-Generator',
     code_generator: 'QR- & Barcode-Generator',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Designvorschau',
       exploded_view: 'Explosionsansicht',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Speichern',
       save_to_cloud: 'In die Cloud speichern',
       scale: 'Rahmen',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Dienstleistungen',
       set_as_default: 'Als Standard einstellen',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Fenster',
       zoom_in: 'Zoom In',
       zoom_out: 'Zoom Out',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automatische Anpassung an Fenstergröße',
     },
     rename_tab: 'Tab umbenennen',

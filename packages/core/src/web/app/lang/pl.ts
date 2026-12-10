@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Generator Pudełek',
     code_generator: 'Generator kodów QR i kreskowych',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Podgląd projektu',
       exploded_view: 'Widok rozstrzelony',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Zapisz',
       save_to_cloud: 'Zapisz w chmurze',
       scale: 'Skaluj',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Usługi',
       set_as_default: 'Ustaw jako domyślne',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Okno',
       zoom_in: 'Powiększ',
       zoom_out: 'Zmniejsz',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automatyczne dopasowywuj obszar roboczy do okna',
     },
     rename_tab: 'Zmień nazwę karty',

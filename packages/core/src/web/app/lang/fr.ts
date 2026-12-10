@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: 'Générateur de Boîtes',
     code_generator: 'Générateur de codes QR et codes-barres',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: 'Aperçu du design',
       exploded_view: 'Vue éclatée',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: 'Enregistrer',
       save_to_cloud: 'Enregistrer dans le cloud',
       scale: "Mettre à l'échelle",
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: 'Services',
       set_as_default: 'Définir par défaut',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: 'Fenêtre',
       zoom_in: 'Zoom avant',
       zoom_out: 'Zoom arrière',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Ajuster automatiquement à la taille de la fenêtre',
     },
     rename_tab: "Renommer l'onglet",

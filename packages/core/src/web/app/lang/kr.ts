@@ -1779,6 +1779,14 @@ const lang: ILang = {
   generators: {
     box_generator: '박스 생성기',
     code_generator: 'QR 코드·바코드 생성기',
+    descriptions: {
+      box: 'Set dimensions and joints for a box.',
+      code: 'Turn text or numbers into a QR code or barcode.',
+      keychain: 'Choose a shape and personalize it with text.',
+      material_test: 'Compare settings in a test grid.',
+      puzzle: 'Choose a shape and set the number of pieces.',
+      stamp: 'Customize the text and border of a stamp template.',
+    },
     general: {
       design_preview: '디자인 미리보기',
       exploded_view: '분해 보기',
@@ -3547,6 +3555,7 @@ const lang: ILang = {
       save_scene: '저장하기',
       save_to_cloud: '클라우드에 저장',
       scale: '스케일',
+      select_all: 'Select All',
       selected_machine_label: '%s (selected)',
       service: '서비스',
       set_as_default: '기본값으로 설정',
@@ -3579,6 +3588,7 @@ const lang: ILang = {
       window: '윈도우',
       zoom_in: '확대',
       zoom_out: '축소',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: '자동 창 크기 맞춤',
     },
     rename_tab: '탭 이름 변경',
