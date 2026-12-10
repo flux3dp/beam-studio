@@ -1,0 +1,133 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`FirstProjectGuide reading edition reads all four steps without a machine and goes back to the checklist 1`] = `
+<section
+  aria-labelledby="_r_0_"
+  class="rail"
+>
+  <div
+    class="panel"
+  >
+    <div
+      class="header"
+    >
+      <h2
+        class="title"
+        id="_r_0_"
+      >
+        Read the first project guide
+      </h2>
+      <button
+        aria-label="Collapse guide"
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only icon-button"
+        title="Collapse guide"
+        type="button"
+      >
+        <span
+          class="ant-btn-icon"
+        >
+          <span
+            aria-label="minus"
+            class="anticon anticon-minus"
+            role="img"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="minus"
+              fill="currentColor"
+              focusable="false"
+              height="1em"
+              viewBox="64 64 896 896"
+              width="1em"
+            >
+              <path
+                d="M872 474H152c-4.4 0-8 3.6-8 8v60c0 4.4 3.6 8 8 8h720c4.4 0 8-3.6 8-8v-60c0-4.4-3.6-8-8-8z"
+              />
+            </svg>
+          </span>
+        </span>
+      </button>
+      <button
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text end"
+        type="button"
+      >
+        <span>
+          Close
+        </span>
+      </button>
+    </div>
+    <p
+      class="identity"
+    >
+      Example machine: beamo
+    </p>
+    <h3
+      class="step"
+      tabindex="-1"
+    >
+      Step 1 of 4 · Safety
+    </h3>
+    <div
+      aria-live="polite"
+      class="notices"
+    />
+    <div
+      class="body"
+    >
+      <p>
+        You can read all four steps here.
+      </p>
+      <ul
+        class="safety"
+      >
+        <li>
+          Never leave the machine running unattended.
+        </li>
+      </ul>
+      <div
+        class="links"
+      >
+        <span
+          class="links-label"
+        >
+          Help Center
+        </span>
+        <ul>
+          <li>
+            <button
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link link"
+              type="button"
+            >
+              <span>
+                Safety Consideration
+              </span>
+            </button>
+          </li>
+          <li>
+            <button
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link link"
+              type="button"
+            >
+              <span>
+                Materials & Compatibility
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div
+      class="footer"
+    >
+      <button
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid"
+        type="button"
+      >
+        <span>
+          Next
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+`;
