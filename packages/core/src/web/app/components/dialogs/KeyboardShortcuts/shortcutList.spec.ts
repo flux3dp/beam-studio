@@ -4,6 +4,9 @@ jest.mock('@core/helpers/shortcuts', () => ({ on: (keys: string[], handler: () =
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
 jest.mock('@core/app/actions/canvas/clickSelect', () => ({ clickSelect: jest.fn() }));
 jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ leaveNodeEditing: jest.fn(), setMouseMode: jest.fn() }));
+// the canvas's Enter-to-add-a-shape handler lives in the same module; it is not under test here
+jest.mock('@core/app/svgedit/operations/insertKeyboardShape', () => ({ insertKeyboardShape: jest.fn() }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
 
 import { menuItems } from '@core/app/constants/menuItems';
 import { registerCanvasShortcuts } from '@core/app/stores/canvas/utils/registerCanvasShortcuts';
