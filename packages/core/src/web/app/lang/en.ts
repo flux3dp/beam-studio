@@ -1786,6 +1786,7 @@ const lang: ILang = {
     success_title: 'Your piece is ready',
     title_make: 'Make your first project',
     title_read: 'Read the first project guide',
+  },
   find_in_beam_studio: {
     back: 'Back',
     clear: 'Clear search',

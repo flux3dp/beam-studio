@@ -1786,6 +1786,7 @@ const lang: ILang = {
     success_title: '您的作品完成了',
     title_make: '製作第一件作品',
     title_read: '閱讀首件作品指南',
+  },
   find_in_beam_studio: {
     back: '返回',
     clear: '清除搜尋',

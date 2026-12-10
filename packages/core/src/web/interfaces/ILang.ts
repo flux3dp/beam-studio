@@ -1790,6 +1790,7 @@ export interface ILang {
     success_title: string;
     title_make: string;
     title_read: string;
+  };
   find_in_beam_studio: {
     back: string;
     clear: string;
