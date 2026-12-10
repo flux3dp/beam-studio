@@ -199,6 +199,11 @@ const Welcome = (): ReactNode => {
     },
   ].filter(Boolean) as MenuItem[];
   const [activeKey, setActiveKey] = useState<MenuKey>(menuItems[0].key);
+  // Once opened, Beamy stays mounted (hidden) so switching tabs does not reload the chat and lose the conversation
+  const [hasOpenedBeamy, setHasOpenedBeamy] = useState(false);
+
+  if (activeKey === 'beamy' && !hasOpenedBeamy) setHasOpenedBeamy(true);
+
   const onChangeActiveKey = (key: 'shop' | MenuKey) => {
     if (key === 'dmkt') {
       browser.open(tMenu.link.design_market);
@@ -210,7 +215,7 @@ const Welcome = (): ReactNode => {
   };
 
   const contents = {
-    beamy: <Chat />,
+    beamy: null,
     dmkt: null,
     'flux-101': <TabFlux101 />,
     follow: <TabFollowUs />,
@@ -310,7 +315,12 @@ const Welcome = (): ReactNode => {
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
           {!isFullTab && <StartSection onOpenCourse={() => setActiveKey('flux-101')} />}
           {showsBanners && !isMobile && <Banners banners={banners} />}
-          <div className={styles[activeKey]}>{contents[activeKey]}</div>
+          {activeKey !== 'beamy' && <div className={styles[activeKey]}>{contents[activeKey]}</div>}
+          {hasOpenedBeamy && (
+            <div className={styles.beamy} hidden={activeKey !== 'beamy'}>
+              <Chat />
+            </div>
+          )}
           {showsBanners && isMobile && <Banners banners={banners} />}
         </div>
       </div>
