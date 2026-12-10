@@ -3,11 +3,39 @@
 
 div.modal-wrap {
   overflow: unset !important;
+
+  // the whole dialog fits the viewport with 16px to spare; the body scrolls when even a
+  // four-row list does not leave room, so the footer stays reachable
+  :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    @include mixins.viewport-size(100, 32px, max-height);
+  }
+
+  :global(.ant-modal-body) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
 }
 
 .container {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  > :not(.list) {
+    flex: none;
+  }
+
   .list {
-    height: 171px;
+    box-sizing: border-box;
+    // up to 10 rows of 28px inside the 2px border; the list gives up height first, down to 4 rows
+    flex: 0 1 284px;
+    min-height: 116px;
     overflow-y: scroll;
     border: 2px solid #e0e0e0;
 
@@ -145,11 +173,30 @@ div.modal-wrap {
       }
     }
 
+    .read-only {
+      margin: 0 0 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      color: variables.$secondary-gray;
+
+      @include mixins.is-mobile {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
     .inputs {
       display: flex;
       gap: 12%;
       max-height: 200px;
       overflow-y: auto;
+
+      @include mixins.is-mobile {
+        flex-direction: column;
+        gap: 12px;
+      }
 
       > div {
         flex-grow: 1;

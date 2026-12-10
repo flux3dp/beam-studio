@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Thông số',
         preset_management: {
           add_new: 'Thêm Mới',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Xóa',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Xuất',
           export_preset_title: 'Xuất cấu hình mặc định',
           import: 'Nhập',

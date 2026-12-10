@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Parametrar',
         preset_management: {
           add_new: 'Lägg till Ny',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Ta bort',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Exportera',
           export_preset_title: 'Exportera förinställningar',
           import: 'Importera',

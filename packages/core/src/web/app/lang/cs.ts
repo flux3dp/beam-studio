@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Parametry',
         preset_management: {
           add_new: 'Přidat nový',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Smazat',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Exportovat',
           export_preset_title: 'Exportovat předvolby',
           import: 'Importovat',

@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Parametrit',
         preset_management: {
           add_new: 'Lisää Uusi',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Poista',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Vie',
           export_preset_title: 'Vie esiasetukset',
           import: 'Tuo',

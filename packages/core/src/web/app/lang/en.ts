@@ -618,7 +618,7 @@ const lang: ILang = {
         custom_preset: 'Custom',
         cut: 'Cut',
         diode: 'Diode Laser',
-        do_not_adjust_default_para: 'Presets cannot be adjusted.',
+        do_not_adjust_default_para: 'Built-in presets are read-only.',
         dottingTime: 'Dotting Time',
         dropdown: {
           materials: {
@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Parameters',
         preset_management: {
           add_new: 'Add New',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Delete',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Export',
           export_preset_title: 'Export Presets',
           import: 'Import',

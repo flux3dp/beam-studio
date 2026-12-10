@@ -386,6 +386,7 @@ const PromarkInputs = ({
             <Switch
               checked={preset.biDirectional ?? defaultConfig.biDirectional}
               data-testid="biDirectional"
+              disabled={preset.isDefault}
               onChange={(value) => handleChange('biDirectional', value)}
             />
           </div>
@@ -394,6 +395,7 @@ const PromarkInputs = ({
             <Switch
               checked={preset.crossHatch ?? defaultConfig.crossHatch}
               data-testid="crossHatch"
+              disabled={preset.isDefault}
               onChange={(value) => handleChange('crossHatch', value)}
             />
           </div>

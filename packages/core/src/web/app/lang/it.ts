@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'Parametri',
         preset_management: {
           add_new: 'Aggiungi Nuovo',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'Elimina',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'Esporta',
           export_preset_title: 'Esporta Preset',
           import: 'Importa',

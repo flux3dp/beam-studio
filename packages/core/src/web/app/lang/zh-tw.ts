@@ -618,7 +618,7 @@ const lang: ILang = {
         custom_preset: '自訂',
         cut: '切割',
         diode: '二極體雷射',
-        do_not_adjust_default_para: '無法調整預設參數。',
+        do_not_adjust_default_para: '內建預設無法修改。',
         dottingTime: '打點時間',
         dropdown: {
           materials: {
@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: '選擇參數',
         preset_management: {
           add_new: '新增',
+          copy_fixed_values: '複本在所有解析度下都會使用目前顯示的數值。',
           delete: '刪除',
+          discard_confirm: '要放棄尚未儲存的預設變更嗎？',
+          duplicate_as_custom: '複製為自訂預設',
           export: '匯出參數',
           export_preset_title: '匯出參數',
           import: '匯入參數',

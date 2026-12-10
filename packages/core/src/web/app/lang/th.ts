@@ -730,7 +730,10 @@ const lang: ILang = {
         parameters: 'พารามิเตอร์',
         preset_management: {
           add_new: 'เพิ่มใหม่',
+          copy_fixed_values: 'The copy uses the values shown here at every resolution.',
           delete: 'ลบ',
+          discard_confirm: 'Discard unsaved preset changes?',
+          duplicate_as_custom: 'Duplicate as custom',
           export: 'ส่งออก',
           export_preset_title: 'ส่งออกการตั้งค่าล่วงหน้า',
           import: 'นําเข้า',

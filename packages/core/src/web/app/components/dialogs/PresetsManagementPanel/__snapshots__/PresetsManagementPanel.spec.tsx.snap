@@ -186,7 +186,9 @@ exports[`test PresetsManagementPanel should render correctly 1`] = `
                     </div>
                   </div>
                   <div
+                    aria-describedby="_r_0_"
                     class="detail"
+                    role="group"
                   >
                     <div
                       class="header"
@@ -261,32 +263,52 @@ exports[`test PresetsManagementPanel should render correctly 1`] = `
                         </span>
                       </div>
                     </div>
+                    <div
+                      class="read-only"
+                    >
+                      <span
+                        id="_r_0_"
+                      >
+                        Built-in presets are read-only.
+                      </span>
+                      <button
+                        class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+                        data-testid="duplicate"
+                        type="button"
+                      >
+                        <span>
+                          Duplicate as custom
+                        </span>
+                      </button>
+                    </div>
                     <div>
-                      MockLaserInputs
-                      <p>
-                        preset: 
-                        {"hide":false,"isDefault":true,"key":"pre1","name":"pre1","power":50,"speed":50}
-                      </p>
-                      <p>
-                        maxSpeed: 
-                        400
-                      </p>
-                      <p>
-                        minSpeed: 
-                        0.5
-                      </p>
-                      <p>
-                        lengthUnit: 
-                        mm
-                      </p>
-                      <input
-                        data-testid="power"
-                        value="50"
-                      />
-                      <input
-                        data-testid="speed"
-                        value="50"
-                      />
+                      <div>
+                        MockLaserInputs
+                        <p>
+                          preset: 
+                          {"hide":false,"isDefault":true,"key":"pre1","name":"pre1","power":50,"speed":50}
+                        </p>
+                        <p>
+                          maxSpeed: 
+                          400
+                        </p>
+                        <p>
+                          minSpeed: 
+                          0.5
+                        </p>
+                        <p>
+                          lengthUnit: 
+                          mm
+                        </p>
+                        <input
+                          data-testid="power"
+                          value="50"
+                        />
+                        <input
+                          data-testid="speed"
+                          value="50"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -504,6 +526,7 @@ exports[`test PresetsManagementPanel should render correctly with print module 1
                   </div>
                   <div
                     class="detail"
+                    role="group"
                   >
                     <div
                       class="header"
@@ -524,31 +547,33 @@ exports[`test PresetsManagementPanel should render correctly with print module 1
                       </button>
                     </div>
                     <div>
-                      MockLaserInputs
-                      <p>
-                        preset: 
-                        {"module":2,"name":"name1"}
-                      </p>
-                      <p>
-                        maxSpeed: 
-                        400
-                      </p>
-                      <p>
-                        minSpeed: 
-                        0.5
-                      </p>
-                      <p>
-                        lengthUnit: 
-                        mm
-                      </p>
-                      <input
-                        data-testid="power"
-                        value="15"
-                      />
-                      <input
-                        data-testid="speed"
-                        value="30"
-                      />
+                      <div>
+                        MockLaserInputs
+                        <p>
+                          preset: 
+                          {"module":2,"name":"name1"}
+                        </p>
+                        <p>
+                          maxSpeed: 
+                          400
+                        </p>
+                        <p>
+                          minSpeed: 
+                          0.5
+                        </p>
+                        <p>
+                          lengthUnit: 
+                          mm
+                        </p>
+                        <input
+                          data-testid="power"
+                          value="15"
+                        />
+                        <input
+                          data-testid="speed"
+                          value="30"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
