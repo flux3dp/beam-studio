@@ -37,12 +37,15 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
   const { checkIsLatestCall, getNextCallID } = useAsyncTask();
   const descriptionId = useId();
 
-  // antd Slider does not forward aria-describedby to its handle, so set it on the rendered handle
+  // antd Slider does not forward aria props to its handle, so set them on the rendered handle
   const describeSliderHandle = useCallback(
     (container: HTMLDivElement | null) => {
-      container?.querySelector('[role="slider"]')?.setAttribute('aria-describedby', descriptionId);
+      const handle = container?.querySelector('[role="slider"]');
+
+      handle?.setAttribute('aria-label', lang.threshold);
+      handle?.setAttribute('aria-describedby', descriptionId);
     },
-    [descriptionId],
+    [descriptionId, lang.threshold],
   );
 
   const handleThresholdChange = useCallback(
@@ -114,7 +117,7 @@ const ThresholdBlock = ({ changeAttribute, generateImageData, threshold }: Props
       </div>
       <div ref={describeSliderHandle}>
         <ConfigProvider theme={sliderTheme}>
-          <Slider ariaLabelForHandle={lang.threshold} onChange={handleThresholdChange} value={threshold} {...config} />
+          <Slider onChange={handleThresholdChange} value={threshold} {...config} />
         </ConfigProvider>
       </div>
     </>
