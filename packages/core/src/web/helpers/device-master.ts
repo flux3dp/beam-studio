@@ -18,8 +18,10 @@ import {
   isResumablePause,
   toErrorList,
 } from '@core/helpers/device/taskPausePrompt';
+import formatDuration from '@core/helpers/duration-formatter';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import { addFcodeMetadata } from '@core/helpers/fcode/addFcodeMetadata';
+import isWeb from '@core/helpers/is-web';
 import storage from '@core/implementations/storage';
 import type {
   FisheyeCameraParameters,
@@ -48,6 +50,7 @@ import { swiftrayClient } from './api/swiftray-client';
 import SwiftrayControl from './api/swiftray-control';
 import Touch from './api/touch';
 import { showBb2FirmwareWarning } from './device/bb2FirmwareWarning';
+import { clearJobRunInfo, getJobRunInfo } from './device/jobRunInfo';
 import { applyDocumentLensProfile, isJobInProgress } from './device/promark/apply-lens-profile';
 import { getPromarkInfo } from './device/promark/promark-info';
 import i18n from './i18n';
@@ -115,6 +118,9 @@ class DeviceMaster {
         if (this.unnotifiedDeviceUUIDs.find((uuid) => uuid === info.uuid)) {
           let message = '';
           const { lang } = i18n;
+          const isFinished = [DeviceConstants.status.ABORTED, DeviceConstants.status.COMPLETED].includes(
+            deviceConn.info.st_id,
+          );
 
           if (deviceConn.info.st_id === DeviceConstants.status.COMPLETED) {
             message = `${lang.device.completed}`;
@@ -133,16 +139,31 @@ class DeviceMaster {
 
           this.unnotifiedDeviceUUIDs.splice(index, 1);
 
+          // status · elapsed time · file name, each only when known for this run (started from this app)
+          const runInfo = getJobRunInfo(info.uuid);
+          const elapsed = runInfo ? formatDuration((Date.now() - runInfo.startedAt) / 1000) : '';
+          const body = [message, elapsed && sprintf(lang.device.notification_elapsed, elapsed), runInfo?.fileName]
+            .filter(Boolean)
+            .join(' · ');
+
+          // the run is over: a later job must not borrow its start time or name; an error pause keeps them
+          if (isFinished) clearJobRunInfo(info.uuid);
+
           // permission is asked for when the setting is turned on, never from this background poll
           if (
             storage.get('notification') &&
             typeof Notification !== 'undefined' &&
             Notification.permission === 'granted'
           ) {
-            new Notification(deviceConn.info.name, {
-              body: message,
-              icon: 'img/icon-home-s.png',
-            });
+            try {
+              new Notification(deviceConn.info.name, {
+                body,
+                icon: isWeb() ? 'img/icon.png' : 'img/icon-home-s.png',
+              });
+            } catch (error) {
+              // e.g. Android Chrome throws on the constructor: never break the scan for other machines
+              console.warn('Failed to show the job notification', error);
+            }
           }
         }
       } else if ([DeviceConstants.status.RUNNING].includes(info.st_id)) {

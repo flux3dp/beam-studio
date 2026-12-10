@@ -1599,6 +1599,7 @@ export interface ILang {
     IP: string;
     model_name: string;
     model_name_with_code: string;
+    notification_elapsed: string;
     occupied: string;
     pause: string;
     paused: string;
@@ -2611,6 +2612,7 @@ export interface ILang {
     extensionNotSupported: string;
     file_item_name: string;
     file_preview_failed: string;
+    file_start_failed: string;
     fileExistContinue: string;
     folder_item_name: string;
     forceStop: string;
@@ -2652,6 +2654,14 @@ export interface ILang {
     monitor: string;
     NO_RESPONSE: string;
     no_task_info: string;
+    notification_offer: {
+      decline: string;
+      description: string;
+      enable: string;
+      enabled: string;
+      still_off: string;
+      title: string;
+    };
     pause: string;
     processing: string;
     record: string;
@@ -2661,6 +2671,9 @@ export interface ILang {
     second: string;
     start: string;
     stop: string;
+    stop_job: string;
+    stop_paused_consequence: string;
+    stop_unconfirmed: string;
     SUBSYSTEM_ERROR: string;
     task: {
       BEAMBOX: string;
