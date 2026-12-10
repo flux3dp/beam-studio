@@ -1755,6 +1755,9 @@ const lang: ILang = {
     confirm: 'Confirm',
     connect: 'Connect',
     connect_ethernet: {
+      ip_blank_help: `If the wired IP is blank, check both ends of the cable and make sure your computer is sharing its connection over Ethernet. Open "Network" on the machine's touch panel again.`,
+      ip_link_local_help: 'An address starting with 169.254 can work with a direct cable. Choose "Next" and test the wired IP shown on the panel.',
+      ip_question: 'The wired IP is blank or starts with 169.254',
       title: 'Direct Connection',
       tutorial1: '1. Connect the machine to your computer with a network cable.',
       tutorial2_1: '2. Turn on network sharing on your computer by following ',

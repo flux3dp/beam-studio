@@ -1755,6 +1755,9 @@ const lang: ILang = {
     confirm: '確認する',
     connect: '接続する',
     connect_ethernet: {
+      ip_blank_help: `If the wired IP is blank, check both ends of the cable and make sure your computer is sharing its connection over Ethernet. Open "Network" on the machine's touch panel again.`,
+      ip_link_local_help: 'An address starting with 169.254 can work with a direct cable. Choose "Next" and test the wired IP shown on the panel.',
+      ip_question: 'The wired IP is blank or starts with 169.254',
       title: '直接接続',
       tutorial1: '1. イーサネットケーブルでマシンをコンピュータに接続してください。',
       tutorial2_1: '2. この',

@@ -1718,6 +1718,9 @@ export interface ILang {
     confirm: string;
     connect: string;
     connect_ethernet: {
+      ip_blank_help: string;
+      ip_link_local_help: string;
+      ip_question: string;
       title: string;
       tutorial1: string;
       tutorial2_1: string;

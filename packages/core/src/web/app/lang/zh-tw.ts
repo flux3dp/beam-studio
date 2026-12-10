@@ -1755,6 +1755,9 @@ const lang: ILang = {
     confirm: '確認',
     connect: '連線',
     connect_ethernet: {
+      ip_blank_help: '如果有線網路 IP 是空的，請確認網路線兩端都已插好，並確認電腦已透過乙太網路開啟網路共享。再到機器的觸控面板查看「Network」（網路）。',
+      ip_link_local_help: '網路線直連時，也可以使用 169.254 開頭的位址。請選擇「下一步」，測試面板上顯示的有線網路 IP。',
+      ip_question: '有線網路 IP 是空的，或以 169.254 開頭',
       title: '網路線直連',
       tutorial1: '1. 用網路線把機器接到電腦。',
       tutorial2_1: '2. 依照',

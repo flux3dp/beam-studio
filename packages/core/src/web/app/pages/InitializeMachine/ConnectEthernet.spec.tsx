@@ -51,6 +51,38 @@ describe('test ConnectEthernet', () => {
     expect(mockOpen).toHaveBeenNthCalledWith(1, i18n.lang.initialize.connect_ethernet.tutorial2_a_href_win);
   });
 
+  describe('troubleshooting', () => {
+    const t = i18n.lang.initialize;
+
+    test('offers help for a blank or 169.254 wired IP, collapsed at first', () => {
+      const { getByRole, getByText, queryByText } = render(<ConnectEthernet />);
+
+      expect(getByText(t.troubleshooting)).toBeInTheDocument();
+
+      const header = getByText(t.connect_ethernet.ip_question).closest('[role="tab"]')!;
+
+      expect(header).toHaveAttribute('aria-expanded', 'false');
+      expect(queryByText(t.connect_ethernet.ip_blank_help)).not.toBeInTheDocument();
+
+      fireEvent.click(header);
+      expect(header).toHaveAttribute('aria-expanded', 'true');
+      expect(getByText(t.connect_ethernet.ip_blank_help)).toBeInTheDocument();
+      expect(getByText(t.connect_ethernet.ip_link_local_help)).toBeInTheDocument();
+      expect(getByRole('button', { name: t.next })).toBeEnabled();
+    });
+
+    test('opens and closes with Space', () => {
+      const { getByText } = render(<ConnectEthernet />);
+      const header = getByText(t.connect_ethernet.ip_question).closest('[role="tab"]')!;
+
+      fireEvent.keyDown(header, { key: ' ' });
+      expect(header).toHaveAttribute('aria-expanded', 'true');
+
+      fireEvent.keyDown(header, { key: ' ' });
+      expect(header).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
   describe('setup progress', () => {
     test('remembers this page on first run so setup can be continued', () => {
       window.location.hash = '#/initialize/connect/connect-ethernet?model=fbm2';

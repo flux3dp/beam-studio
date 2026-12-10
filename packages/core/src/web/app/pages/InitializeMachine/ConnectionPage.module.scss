@@ -62,6 +62,14 @@
     // Keep the "\n" between numbered points, and still wrap long lines
     &.collapse {
       white-space: pre-line;
+
+      > p {
+        margin: 0;
+      }
+
+      > p + p {
+        margin-top: 8px;
+      }
     }
   }
 
