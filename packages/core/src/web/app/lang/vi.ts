@@ -3622,8 +3622,12 @@ const lang: ILang = {
     member_center_url: 'https://member.flux3dp.com/en-US/machine-register',
     new_project: 'Dự án mới',
     not_login_placeholder: 'Nhận tín dụng AI miễn phí từ chúng tôi khi bạn đăng ký tài khoản FLUX!',
+    recent_file_not_found: 'File not found',
+    recent_file_unavailable: 'File unavailable',
     recent_files: 'Tệp gần đây',
     recent_files_empty: 'Các tệp Beam Studio bạn mở hoặc lưu sẽ xuất hiện ở đây.',
+    recent_preview_unavailable: 'Preview unavailable',
+    remove_from_recent: 'Remove from list',
     shop: 'Cửa hàng',
     shop_products: 'Mua sản phẩm FLUX',
     start: {

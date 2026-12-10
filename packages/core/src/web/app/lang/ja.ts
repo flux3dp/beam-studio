@@ -3622,8 +3622,12 @@ const lang: ILang = {
     member_center_url: 'https://member.flux3dp.com/en-US/machine-register',
     new_project: '新規プロジェクト',
     not_login_placeholder: 'FLUXアカウントに登録すると、AIクレジットを無料でゲット！',
+    recent_file_not_found: 'File not found',
+    recent_file_unavailable: 'File unavailable',
     recent_files: '最近のファイル',
     recent_files_empty: '開いたり保存したりした Beam Studio ファイルがここに表示されます。',
+    recent_preview_unavailable: 'Preview unavailable',
+    remove_from_recent: 'Remove from list',
     shop: 'ショップ',
     shop_products: 'FLUX製品を購入',
     start: {

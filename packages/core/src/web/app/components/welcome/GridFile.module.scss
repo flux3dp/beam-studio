@@ -72,3 +72,73 @@
     }
   }
 }
+
+// Recent Files: the openable part of a card (picture and name) is one button
+.open-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  // spans inside the button (a button holds phrasing content only), laid out like the divs they replace;
+  // the picture boxes are flex already
+  .name,
+  .display {
+    display: block;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$primary-blue;
+    outline-offset: 2px;
+  }
+}
+
+// Recent Files: a file that is no longer readable shows its state instead of a picture, and does not open
+.unopenable {
+  .status-container {
+    @extend %container;
+    width: myCloudVariables.$grid-width;
+    border: solid 1px transparent;
+  }
+
+  .status-content {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    background: #f7f7f7;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 4px;
+    text-align: center;
+  }
+
+  .status-text {
+    color: variables.$secondary-gray;
+  }
+
+  .static-name {
+    cursor: default;
+  }
+}
+
+.no-preview {
+  flex-direction: column;
+  gap: 8px;
+  color: variables.$secondary-gray;
+
+  .no-preview-icon {
+    font-size: 24px;
+  }
+}

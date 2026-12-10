@@ -99,6 +99,7 @@ exports[`test Welcome should render correctly 1`] = `
           <button
             aria-current="page"
             class="menu-item active"
+            id="welcome-tab-recent-files"
             type="button"
           >
             <span
@@ -125,6 +126,7 @@ exports[`test Welcome should render correctly 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-my-cloud"
             type="button"
           >
             <span
@@ -151,6 +153,7 @@ exports[`test Welcome should render correctly 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-flux-101"
             type="button"
           >
             <svgr-url
@@ -161,6 +164,7 @@ exports[`test Welcome should render correctly 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-help-center"
             type="button"
           >
             <span
@@ -190,6 +194,7 @@ exports[`test Welcome should render correctly 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-beamy"
             type="button"
           >
             <svgr-url
@@ -200,6 +205,7 @@ exports[`test Welcome should render correctly 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-follow"
             type="button"
           >
             <span
@@ -226,6 +232,7 @@ exports[`test Welcome should render correctly 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-dmkt"
             type="button"
           >
             <span
@@ -454,6 +461,7 @@ exports[`test Welcome should render correctly 2`] = `
         >
           <button
             class="menu-item"
+            id="welcome-tab-recent-files"
             type="button"
           >
             <span
@@ -480,6 +488,7 @@ exports[`test Welcome should render correctly 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-my-cloud"
             type="button"
           >
             <span
@@ -506,6 +515,7 @@ exports[`test Welcome should render correctly 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-flux-101"
             type="button"
           >
             <svgr-url
@@ -516,6 +526,7 @@ exports[`test Welcome should render correctly 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-help-center"
             type="button"
           >
             <span
@@ -546,6 +557,7 @@ exports[`test Welcome should render correctly 2`] = `
           <button
             aria-current="page"
             class="menu-item active"
+            id="welcome-tab-beamy"
             type="button"
           >
             <svgr-url
@@ -556,6 +568,7 @@ exports[`test Welcome should render correctly 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-follow"
             type="button"
           >
             <span
@@ -582,6 +595,7 @@ exports[`test Welcome should render correctly 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-dmkt"
             type="button"
           >
             <span
@@ -1663,6 +1677,7 @@ exports[`test Welcome should render correctly in web 1`] = `
           <button
             aria-current="page"
             class="menu-item active"
+            id="welcome-tab-my-cloud"
             type="button"
           >
             <span
@@ -1689,6 +1704,7 @@ exports[`test Welcome should render correctly in web 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-flux-101"
             type="button"
           >
             <svgr-url
@@ -1699,6 +1715,7 @@ exports[`test Welcome should render correctly in web 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-help-center"
             type="button"
           >
             <span
@@ -1728,6 +1745,7 @@ exports[`test Welcome should render correctly in web 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-beamy"
             type="button"
           >
             <svgr-url
@@ -1738,6 +1756,7 @@ exports[`test Welcome should render correctly in web 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-follow"
             type="button"
           >
             <span
@@ -1764,6 +1783,7 @@ exports[`test Welcome should render correctly in web 1`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-dmkt"
             type="button"
           >
             <span
@@ -2016,6 +2036,7 @@ exports[`test Welcome should render correctly in web 2`] = `
         >
           <button
             class="menu-item"
+            id="welcome-tab-my-cloud"
             type="button"
           >
             <span
@@ -2042,6 +2063,7 @@ exports[`test Welcome should render correctly in web 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-flux-101"
             type="button"
           >
             <svgr-url
@@ -2052,6 +2074,7 @@ exports[`test Welcome should render correctly in web 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-help-center"
             type="button"
           >
             <span
@@ -2082,6 +2105,7 @@ exports[`test Welcome should render correctly in web 2`] = `
           <button
             aria-current="page"
             class="menu-item active"
+            id="welcome-tab-beamy"
             type="button"
           >
             <svgr-url
@@ -2092,6 +2116,7 @@ exports[`test Welcome should render correctly in web 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-follow"
             type="button"
           >
             <span
@@ -2118,6 +2143,7 @@ exports[`test Welcome should render correctly in web 2`] = `
           </button>
           <button
             class="menu-item"
+            id="welcome-tab-dmkt"
             type="button"
           >
             <span

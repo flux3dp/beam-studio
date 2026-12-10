@@ -3622,8 +3622,12 @@ const lang: ILang = {
     member_center_url: 'https://member.flux3dp.com/en-US/machine-register',
     new_project: 'Uusi projekti',
     not_login_placeholder: 'Saat ilmaisia tekoälykrediittejä meiltä, kun rekisteröidyt FLUX-tilille!',
+    recent_file_not_found: 'File not found',
+    recent_file_unavailable: 'File unavailable',
     recent_files: 'Viimeaikaiset tiedostot',
     recent_files_empty: 'Avaamasi tai tallentamasi Beam Studio -tiedostot näkyvät täällä.',
+    recent_preview_unavailable: 'Preview unavailable',
+    remove_from_recent: 'Remove from list',
     shop: 'Kauppa',
     shop_products: 'Osta FLUX-tuotteita',
     start: {

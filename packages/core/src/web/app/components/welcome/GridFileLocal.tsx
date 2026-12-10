@@ -1,21 +1,40 @@
 // This file is modified from packages/core/src/web/app/components/dialogs/myCloud/GridFile.tsx
 
 import type { Dispatch, SetStateAction } from 'react';
-import React, { useMemo } from 'react';
+import React, { useId, useMemo } from 'react';
 
+import { FileOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
 import classNames from 'classnames';
+import { match } from 'ts-pattern';
 
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { isInnerEngravingFile } from '@core/helpers/addOn/innerEngraving';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import formatFileDate from '@core/helpers/formatFileDate';
+import useI18n from '@core/helpers/useI18n';
+import fileSystem from '@core/implementations/fileSystem';
 import type { IFile } from '@core/interfaces/IMyCloud';
 
 import styles from './GridFile.module.scss';
 
+/**
+ * - missing: the path no longer exists (moved, deleted, drive unplugged)
+ * - unavailable: the file exists but could not be read
+ * - no-preview: read, but it has no thumbnail; it still opens
+ */
+export type RecentFileStatus = 'missing' | 'no-preview' | 'ok' | 'unavailable';
+
+export type RecentFile = IFile & { status: RecentFileStatus };
+
+/** Marks the element that takes focus for a card, so focus can move to a neighbour when a card changes */
+export const RECENT_FOCUS_ATTR = 'data-recent-focus';
+
 interface Props {
-  file: IFile;
+  file: RecentFile;
+  onMissing: (path: string) => void;
+  onRemove: (path: string) => void;
   selectedId: null | string;
   setSelectedId: Dispatch<SetStateAction<null | string>>;
 }
@@ -37,7 +56,11 @@ const getFileSize = (bytes: number) => {
   return size.toFixed(1) + units[i];
 };
 
-const GridFileLocal = ({ file, selectedId, setSelectedId }: Props): React.JSX.Element => {
+const GridFileLocal = ({ file, onMissing, onRemove, selectedId, setSelectedId }: Props): React.JSX.Element => {
+  const { welcome_page: t } = useI18n();
+  const id = useId();
+  const nameId = `${id}-name`;
+  const pathId = `${id}-path`;
   const workarea = getWorkarea(file.workarea as WorkAreaModel);
   const isSelected = useMemo(() => selectedId === file.uuid, [selectedId, file]);
   const is3d = isInnerEngravingFile(file);
@@ -54,36 +77,98 @@ const GridFileLocal = ({ file, selectedId, setSelectedId }: Props): React.JSX.El
   const onClick = (e: React.MouseEvent<HTMLElement>) => {
     setSelectedId(file.uuid);
 
-    if (e.detail <= 1) setFileInAnotherTab({ filePath: file.uuid, type: 'recent' });
+    if (e.detail > 1) return;
+
+    // The list may be older than the disk: a file moved away since gets its "not found" card instead of an error
+    if (!fileSystem.exists(file.uuid)) {
+      onMissing(file.uuid);
+
+      return;
+    }
+
+    setFileInAnotherTab({ filePath: file.uuid, type: 'recent' });
   };
+
+  const fullPath = (
+    <span hidden id={pathId}>
+      {file.uuid}
+    </span>
+  );
+  const folderLine = folder && (
+    <div className={styles.folder} title={file.uuid}>
+      {folder}
+    </div>
+  );
+
+  if (file.status === 'missing' || file.status === 'unavailable') {
+    const statusText = match(file.status)
+      .with('missing', () => t.recent_file_not_found)
+      .with('unavailable', () => t.recent_file_unavailable)
+      .exhaustive();
+
+    return (
+      <div className={classNames(styles.grid, styles['unopenable'])}>
+        <div className={styles['status-container']}>
+          <div className={styles['status-content']}>
+            <span className={styles['status-text']}>{statusText}</span>
+            <Button
+              aria-describedby={`${nameId} ${pathId}`}
+              onClick={() => onRemove(file.uuid)}
+              {...{ [RECENT_FOCUS_ATTR]: true }}
+            >
+              {t.remove_from_recent}
+            </Button>
+          </div>
+        </div>
+        <div className={styles.name}>
+          <div className={classNames(styles.display, styles['static-name'])} id={nameId}>
+            {file.name}
+          </div>
+        </div>
+        <div className={styles.info}>{folderLine}</div>
+        {fullPath}
+      </div>
+    );
+  }
 
   return (
     <div className={classNames(styles.grid, { [styles.selected]: isSelected })}>
-      <div className={styles['img-container']} onClick={onClick}>
-        <div
-          className={classNames(styles['guide-lines'], { [styles.plain]: is3d })}
-          // the picture stays inline because its path is resolved at runtime, not by the bundler
-          style={is3d ? undefined : { background: "url('core-img/flux-plus/guide-lines.png')" }}
-        >
-          <img src={file.thumbnail_url!} />
-        </div>
-      </div>
-      <div className={styles.name}>
-        <div className={styles.display} onClick={onClick}>
-          {file.name}
-        </div>
-      </div>
+      <button
+        aria-describedby={pathId}
+        aria-label={file.name}
+        className={styles['open-button']}
+        onClick={onClick}
+        type="button"
+        {...{ [RECENT_FOCUS_ATTR]: true }}
+      >
+        <span className={styles['img-container']}>
+          {file.status === 'no-preview' ? (
+            <span className={classNames(styles['guide-lines'], styles.plain, styles['no-preview'])}>
+              <FileOutlined aria-hidden className={styles['no-preview-icon']} />
+              <span>{t.recent_preview_unavailable}</span>
+            </span>
+          ) : (
+            <span
+              className={classNames(styles['guide-lines'], { [styles.plain]: is3d })}
+              // the picture stays inline because its path is resolved at runtime, not by the bundler
+              style={is3d ? undefined : { background: "url('core-img/flux-plus/guide-lines.png')" }}
+            >
+              <img alt="" src={file.thumbnail_url!} />
+            </span>
+          )}
+        </span>
+        <span className={styles.name}>
+          <span className={styles.display}>{file.name}</span>
+        </span>
+      </button>
       <div className={styles.info}>
-        {folder && (
-          <div className={styles.folder} title={file.uuid}>
-            {folder}
-          </div>
-        )}
+        {folderLine}
         <div>
           {workarea?.label} &bull; {getFileSize(file.size)}
         </div>
         {formatFileDate(file.last_modified_at)}
       </div>
+      {fullPath}
     </div>
   );
 };

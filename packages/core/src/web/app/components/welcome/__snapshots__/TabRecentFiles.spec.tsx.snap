@@ -33,11 +33,29 @@ exports[`test TabRecentFiles should render correctly 1`] = `
     >
       <mock-grid-new />
       <mock-grid-file
-        file="[object Object]"
-      />
+        status="ok"
+        uuid="file1.beam"
+      >
+        <button
+          data-recent-focus="true"
+          type="button"
+        >
+          remove 
+          file1.beam
+        </button>
+      </mock-grid-file>
       <mock-grid-file
-        file="[object Object]"
-      />
+        status="ok"
+        uuid="file2.beam"
+      >
+        <button
+          data-recent-focus="true"
+          type="button"
+        >
+          remove 
+          file2.beam
+        </button>
+      </mock-grid-file>
     </div>
   </div>
 </div>

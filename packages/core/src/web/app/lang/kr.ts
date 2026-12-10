@@ -3622,8 +3622,12 @@ const lang: ILang = {
     member_center_url: 'https://member.flux3dp.com/en-US/machine-register',
     new_project: '새 프로젝트',
     not_login_placeholder: 'FLUX 계정에 가입하면 무료 AI 크레딧을 드립니다!',
+    recent_file_not_found: 'File not found',
+    recent_file_unavailable: 'File unavailable',
     recent_files: '최근 파일',
     recent_files_empty: '열거나 저장한 Beam Studio 파일이 여기에 표시됩니다.',
+    recent_preview_unavailable: 'Preview unavailable',
+    remove_from_recent: 'Remove from list',
     shop: '상점',
     shop_products: 'FLUX 제품 구매',
     start: {

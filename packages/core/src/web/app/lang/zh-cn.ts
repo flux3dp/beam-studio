@@ -3622,8 +3622,12 @@ const lang: ILang = {
     member_center_url: 'https://member.flux3dp.com/en-US/machine-register',
     new_project: '新建项目',
     not_login_placeholder: '注册 FLUX 帐号即可免费获得 AI 点数！',
+    recent_file_not_found: 'File not found',
+    recent_file_unavailable: 'File unavailable',
     recent_files: '最近的文件',
     recent_files_empty: '您打开或保存过的 Beam Studio 文件会出现在这里。',
+    recent_preview_unavailable: 'Preview unavailable',
+    remove_from_recent: 'Remove from list',
     shop: '商城',
     shop_products: '选购 FLUX 商品',
     start: {

@@ -339,6 +339,7 @@ const Welcome = (): ReactNode => {
                 <button
                   aria-current={activeKey === item.key ? 'page' : undefined}
                   className={classNames(styles['menu-item'], { [styles.active]: activeKey === item.key })}
+                  id={`welcome-tab-${item.key}`}
                   key={item.key}
                   onClick={() => onChangeActiveKey(item.key)}
                   type="button"

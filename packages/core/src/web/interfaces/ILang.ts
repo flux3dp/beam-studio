@@ -3515,8 +3515,12 @@ export interface ILang {
     member_center_url: string;
     new_project: string;
     not_login_placeholder: string;
+    recent_file_not_found: string;
+    recent_file_unavailable: string;
     recent_files: string;
     recent_files_empty: string;
+    recent_preview_unavailable: string;
+    remove_from_recent: string;
     shop: string;
     shop_products: string;
     start: {
