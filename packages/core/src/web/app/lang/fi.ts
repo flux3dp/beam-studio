@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Ikkuna',
       zoom_in: 'Lähennä',
       zoom_out: 'Loitonna',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Sovita ikkunaan automaattisesti',
     },
     rename_tab: 'Nimeä välilehti uudelleen',

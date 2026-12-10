@@ -3334,6 +3334,7 @@ export interface ILang {
       window: string;
       zoom_in: string;
       zoom_out: string;
+      zoom_to_selection: string;
       zoom_with_window: string;
     };
     rename_tab: string;

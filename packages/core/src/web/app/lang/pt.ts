@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Janela',
       zoom_in: 'Ampliar',
       zoom_out: 'Reduzir',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Ajuste Automático à Janela',
     },
     rename_tab: 'Renomear aba',

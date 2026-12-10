@@ -139,6 +139,8 @@ export const isInnerEngravingFile = (file: { innerEngraving?: boolean }): boolea
 export const INNER_ENGRAVING_DISABLED_MENU_ITEMS = [
   'ANTI_ALIASING',
   'AUTO_ALIGN',
+  // zooms the hidden 2D canvas
+  'ZOOM_TO_SELECTION',
   'OFFSET',
   'DECOMPOSE_PATH',
   'DISASSEMBLE_USE',

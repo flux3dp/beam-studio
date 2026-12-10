@@ -75,6 +75,11 @@ class BeamboxGlobalInteraction {
 
     menu.enable(['DUPLICATE', 'DELETE', 'PATH']);
 
+    // the 2D canvas is not on screen in Path Preview or inner engraving
+    if (useCanvasStore.getState().mode !== CanvasMode.PathPreview && !isInnerEngravingActive()) {
+      menu.enable(['ZOOM_TO_SELECTION']);
+    }
+
     if (tagName === 'image') {
       menu.enable(['PHOTO_EDIT']);
       menu.disable(['PATH']);
@@ -101,7 +106,17 @@ class BeamboxGlobalInteraction {
   }
 
   onObjectBlur() {
-    menu.disable(['GROUP', 'UNGROUP', 'DUPLICATE', 'DELETE', 'PATH', 'DECOMPOSE_PATH', 'PHOTO_EDIT', 'SVG_EDIT']);
+    menu.disable([
+      'GROUP',
+      'UNGROUP',
+      'DUPLICATE',
+      'DELETE',
+      'PATH',
+      'DECOMPOSE_PATH',
+      'PHOTO_EDIT',
+      'SVG_EDIT',
+      'ZOOM_TO_SELECTION',
+    ]);
   }
 
   onCanvasModeChange(isPathPreviewMode = useCanvasStore.getState().mode === CanvasMode.PathPreview) {
@@ -115,8 +130,12 @@ class BeamboxGlobalInteraction {
 
     if (isAtPage('editor') && !isPathPreviewMode) {
       menu.enable(menuItems);
+
+      if (selectionManager.getSelectedElements()?.length && !isInnerEngravingActive()) {
+        menu.enable(['ZOOM_TO_SELECTION']);
+      }
     } else {
-      menu.disable(menuItems);
+      menu.disable([...menuItems, 'ZOOM_TO_SELECTION']);
     }
   }
 

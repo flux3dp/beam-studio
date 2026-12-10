@@ -804,6 +804,13 @@ exports[`should render correctly test checkbox menu item 2`] = `
             </span>
           </li>
           <li
+            class="szh-menu__item"
+            role="menuitem"
+            tabindex="-1"
+          >
+            Zoom to Selection
+          </li>
+          <li
             class="szh-menu__divider"
             role="separator"
           />
@@ -1079,6 +1086,13 @@ exports[`should render correctly test checkbox menu item 3`] = `
             >
               ⌘0
             </span>
+          </li>
+          <li
+            class="szh-menu__item"
+            role="menuitem"
+            tabindex="-1"
+          >
+            Zoom to Selection
           </li>
           <li
             class="szh-menu__divider"

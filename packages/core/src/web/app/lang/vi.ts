@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Cửa sổ',
       zoom_in: 'Phóng to',
       zoom_out: 'Thu nhỏ',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Tự động vừa với kích thước cửa sổ',
     },
     rename_tab: 'Đổi tên tab',

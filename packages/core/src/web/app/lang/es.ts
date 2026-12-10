@@ -3440,6 +3440,7 @@ const lang: ILang = {
       window: 'Ventana',
       zoom_in: 'Acercar',
       zoom_out: 'Alejar',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Ajuste automático al tamaño de la ventana',
     },
     rename_tab: 'Renombrar pestaña',

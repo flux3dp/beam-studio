@@ -3442,6 +3442,7 @@ const lang: ILang = {
       window: '視窗',
       zoom_in: '放大',
       zoom_out: '縮小',
+      zoom_to_selection: '縮放至選取範圍',
       zoom_with_window: '檢視區大小改變時自動縮放',
     },
     rename_tab: '重新命名分頁',

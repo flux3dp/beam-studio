@@ -607,6 +607,7 @@ const useMenuData = (email?: string): MenuNode[] => {
       { hotkey: 'zoom_in', id: 'ZOOM_IN', type: 'item' },
       { hotkey: 'zoom_out', id: 'ZOOM_OUT', type: 'item' },
       { hint: isMac() ? '⌘0' : 'Ctrl+0', id: 'FITS_TO_WINDOW', label: menuCms.fit_to_window, type: 'item' },
+      { id: 'ZOOM_TO_SELECTION', label: menuCms.zoom_to_selection, type: 'item' },
       divider,
       { checked: shouldZoomWithWindow, id: 'ZOOM_WITH_WINDOW', label: menuCms.zoom_with_window, type: 'checkbox' },
       divider,

@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Fönster',
       zoom_in: 'Zooma in',
       zoom_out: 'Zooma ut',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Autoanpassa till fönster',
     },
     rename_tab: 'Byt namn på flik',

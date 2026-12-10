@@ -632,6 +632,12 @@ class MenuManager extends EventEmitter {
           label: r.fit_to_window || 'Fit to Window',
           registerAccelerator: false,
         },
+        {
+          click: callback,
+          enabled: false,
+          id: 'ZOOM_TO_SELECTION',
+          label: r.zoom_to_selection || 'Zoom to Selection',
+        },
         { type: 'separator' },
         {
           click: callback,

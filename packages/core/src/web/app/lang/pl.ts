@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Okno',
       zoom_in: 'Powiększ',
       zoom_out: 'Zmniejsz',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automatyczne dopasowywuj obszar roboczy do okna',
     },
     rename_tab: 'Zmień nazwę karty',

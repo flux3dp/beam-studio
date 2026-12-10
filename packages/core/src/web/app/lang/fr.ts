@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Fenêtre',
       zoom_in: 'Zoom avant',
       zoom_out: 'Zoom arrière',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Ajuster automatiquement à la taille de la fenêtre',
     },
     rename_tab: "Renommer l'onglet",

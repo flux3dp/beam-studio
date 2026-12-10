@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Παράθυρο',
       zoom_in: 'Μεγέθυνση',
       zoom_out: 'Σμίκρυνση',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Αυτόματη προσαρμογή στο μέγεθος παραθύρου',
     },
     rename_tab: 'Μετονομασία καρτέλας',

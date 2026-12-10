@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'ウィンドウ',
       zoom_in: 'ズームイン',
       zoom_out: 'ズームアウト',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: '自動的にウィンドウサイズに合わせる',
     },
     rename_tab: 'タブの名前を変更',

@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Okno',
       zoom_in: 'Přiblížit',
       zoom_out: 'Oddálit',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automaticky přizpůsobit na velikost okna',
     },
     rename_tab: 'Přejmenovat kartu',

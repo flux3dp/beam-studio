@@ -22,6 +22,7 @@ import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import textActions from '@core/app/svgedit/text/textactions';
 import textEdit from '@core/app/svgedit/text/textedit';
 import workareaManager from '@core/app/svgedit/workarea';
+import zoomToSelection from '@core/app/svgedit/zoomToSelection';
 import { loadLayout, togglePanel } from '@core/app/widgets/dockable/utils';
 import { externalLinkMemberDashboard, signOut } from '@core/helpers/api/flux-id';
 import checkQuestionnaire from '@core/helpers/check-questionnaire';
@@ -215,5 +216,6 @@ export default {
   UNGROUP: () => svgCanvas.ungroupSelectedElement(),
   ZOOM_IN: (): void => workareaManager.zoomIn(),
   ZOOM_OUT: (): void => workareaManager.zoomOut(),
+  ZOOM_TO_SELECTION: (): void => zoomToSelection(),
   ZOOM_WITH_WINDOW: (): boolean => viewMenu.toggleZoomWithWindow(),
 };

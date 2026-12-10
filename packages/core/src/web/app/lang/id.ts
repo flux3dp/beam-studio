@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Jendela',
       zoom_in: 'Perbesar',
       zoom_out: 'Perkecil',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Otomatis Sesuaikan Ukuran Jendela',
     },
     rename_tab: 'Ganti nama tab',

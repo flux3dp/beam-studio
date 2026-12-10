@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: '窗口',
       zoom_in: '放大',
       zoom_out: '缩小',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: '自动适应窗口大小',
     },
     rename_tab: '重命名标签页',

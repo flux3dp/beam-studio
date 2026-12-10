@@ -164,7 +164,7 @@ describe('should render correctly', () => {
     fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('View'));
 
-    ['Zoom In', 'Zoom Out', 'Fit to Window'].forEach((label) => {
+    ['Zoom In', 'Zoom Out', 'Fit to Window', 'Zoom to Selection'].forEach((label) => {
       const item = getByText(label).closest('li');
 
       expect(item).toHaveAttribute('role', 'menuitem');
@@ -175,10 +175,15 @@ describe('should render correctly', () => {
 
     expect(autoFit).toHaveAttribute('role', 'menuitemcheckbox');
     expect(autoFit.previousElementSibling).toHaveAttribute('role', 'separator');
-    expect(getByText('Fit to Window').closest('li').nextElementSibling).toBe(autoFit.previousElementSibling);
+    expect(getByText('Fit to Window').closest('li').nextElementSibling).toBe(
+      getByText('Zoom to Selection').closest('li'),
+    );
+    expect(getByText('Zoom to Selection').closest('li').nextElementSibling).toBe(autoFit.previousElementSibling);
 
     fireEvent.click(getByText('Zoom In'));
     expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ZOOM_IN' });
+    fireEvent.click(getByText('Zoom to Selection'));
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ZOOM_TO_SELECTION' });
   });
 
   test('Edit has Delete right after Duplicate, following the selection status', () => {

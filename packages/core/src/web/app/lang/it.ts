@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Finestra',
       zoom_in: 'Ingrandisci',
       zoom_out: 'Rimpicciolisci',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Adatta automaticamente alla finestra',
     },
     rename_tab: 'Rinomina scheda',

@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Tetingkap',
       zoom_in: 'Zum Masuk',
       zoom_out: 'Zum Keluar',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Padankan Secara Automatik ke Saiz Tetingkap',
     },
     rename_tab: 'Namakan semula tab',

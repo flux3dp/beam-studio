@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'หน้าต่าง',
       zoom_in: 'ซูมเข้า',
       zoom_out: 'ซูมออก',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'ปรับพอดีกับขนาดหน้าต่างอัตโนมัติ',
     },
     rename_tab: 'เปลี่ยนชื่อแท็บ',

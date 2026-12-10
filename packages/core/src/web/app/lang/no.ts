@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Vindu',
       zoom_in: 'Zoom inn',
       zoom_out: 'Zoom ut',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Auto tilpass til vindu',
     },
     rename_tab: 'Gi nytt navn til fane',

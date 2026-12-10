@@ -40,6 +40,10 @@ jest.mock('@core/app/svgedit/text/textedit', () => ({
   setTextContent: (...args: unknown[]) => mockSetTextContent(...args),
 }));
 
+const mockZoomToSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/zoomToSelection', () => () => mockZoomToSelection());
+
 jest.mock('@core/app/actions/alert-caller', () => ({}));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
 jest.mock('@core/app/actions/beambox/tutorials', () => ({}));
@@ -154,4 +158,10 @@ describe('SELECT_ALL', () => {
     expect(execCommand).not.toHaveBeenCalled();
     expect(mockSelectAll).not.toHaveBeenCalled();
   });
+});
+
+test('ZOOM_TO_SELECTION zooms to the selection', () => {
+  menuActions.ZOOM_TO_SELECTION();
+
+  expect(mockZoomToSelection).toHaveBeenCalledTimes(1);
 });

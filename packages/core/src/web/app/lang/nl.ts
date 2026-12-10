@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Venster',
       zoom_in: 'Inzoomen',
       zoom_out: 'Uitzoomen',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automatisch aanpassen aan venster',
     },
     rename_tab: 'Tab hernoemen',

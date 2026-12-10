@@ -3441,6 +3441,7 @@ const lang: ILang = {
       window: 'Vindue',
       zoom_in: 'Zoom ind',
       zoom_out: 'Zoom ud',
+      zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Auto tilpas til vinduestørrelse',
     },
     rename_tab: 'Omdøb fane',
