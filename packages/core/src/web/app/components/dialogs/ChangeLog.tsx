@@ -18,11 +18,18 @@ interface Props {
 }
 
 function ChangeLog({ onClose }: Props): ReactNode {
-  const { change_logs: t, global: tGlobal } = useI18n();
+  const {
+    change_logs: t,
+    global: tGlobal,
+    topbar: { menu: tMenu },
+  } = useI18n();
   const changeLogs = useMemo(() => {
     // `t` changes whenever the language does; getActiveLang also covers the default language
     // when no 'active-lang' has been saved yet.
-    const CHANGES = getActiveLang()?.startsWith('zh') ? changelog.CHANGES_TW : changelog.CHANGES_EN;
+    // Intentional: every Chinese UI (zh-tw and zh-cn) gets the Traditional Chinese notes, all others English.
+    const isTw = getActiveLang()?.startsWith('zh');
+    const CHANGES = isTw ? changelog.CHANGES_TW : changelog.CHANGES_EN;
+    const logLang = isTw ? 'zh-Hant' : 'en';
     const logs = [];
 
     for (const key of Object.keys(CHANGES) as Array<keyof IChangeLogContent>) {
@@ -32,7 +39,9 @@ function ChangeLog({ onClose }: Props): ReactNode {
           logs.push(
             <div className={styles.item} key={`${key}-${i}`}>
               <span className={styles.index}>{`${i + 1}.`}</span>
-              <span className={styles.log}>{CHANGES[key][i]}</span>
+              <span className={styles.log} lang={logLang}>
+                {CHANGES[key][i]}
+              </span>
             </div>,
           );
         }
@@ -51,7 +60,8 @@ function ChangeLog({ onClose }: Props): ReactNode {
   const renderVersion = () => {
     const { version } = window.FLUX;
 
-    if (isWeb()) return null;
+    // Web has no app version; use a plain title
+    if (isWeb()) return tMenu.change_logs;
 
     return (
       <div className="app">

@@ -76,4 +76,40 @@ describe('test ChangeLog', () => {
     expect(queryByText('Increase the speed of import the SVG file.')).toBeInTheDocument();
     expect(queryByText('提升匯入 SVG 檔案的速度。')).not.toBeInTheDocument();
   });
+
+  describe('title and note language', () => {
+    afterEach(() => {
+      window.FLUX.version = '1.2.3';
+    });
+
+    it('should title the dialog "What\'s New" on web', () => {
+      window.FLUX.version = 'web';
+
+      const { baseElement } = render(<ChangeLog onClose={jest.fn()} />);
+
+      expect(baseElement.querySelector('.ant-modal-title')).toHaveTextContent(/^What's New$/);
+    });
+
+    it('should keep the versioned title on desktop', () => {
+      const { baseElement } = render(<ChangeLog onClose={jest.fn()} />);
+
+      expect(baseElement.querySelector('.ant-modal-title')).toHaveTextContent('📖 Beam Studio 1.2.3 Change Log');
+    });
+
+    it('should show the Traditional Chinese notes marked as zh-Hant for zh-cn', () => {
+      mockGetActiveLang.mockReturnValue('zh-cn');
+
+      const { getByText } = render(<ChangeLog onClose={jest.fn()} />);
+
+      expect(getByText('提升匯入 SVG 檔案的速度。')).toHaveAttribute('lang', 'zh-Hant');
+    });
+
+    it('should show the English notes marked as en for de', () => {
+      mockGetActiveLang.mockReturnValue('de');
+
+      const { getByText } = render(<ChangeLog onClose={jest.fn()} />);
+
+      expect(getByText('Increase the speed of import the SVG file.')).toHaveAttribute('lang', 'en');
+    });
+  });
 });
