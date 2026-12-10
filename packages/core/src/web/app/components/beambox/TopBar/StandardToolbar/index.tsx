@@ -62,8 +62,9 @@ export default function StandardToolbar({ dirty, layout, level = 0, webDocument 
 
   const keyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!event.currentTarget.contains(event.target as Node)) {
-      // The popup is portalled. Its arrow keys belong to the menu, even at an edge.
-      if (event.key.startsWith('Arrow')) event.stopPropagation();
+      // The popup is portalled. Its arrow keys belong to the menu, even at an edge, and Escape only
+      // closes it: the editor's own Escape would also drop the selection the menu acts on.
+      if (event.key.startsWith('Arrow') || event.key === 'Escape') event.stopPropagation();
 
       return;
     }

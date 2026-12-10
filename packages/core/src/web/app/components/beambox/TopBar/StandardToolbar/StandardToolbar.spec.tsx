@@ -76,8 +76,15 @@ test('alignment states its reference, Escape returns focus, preview preserves th
 
   expect(within(menu).getAllByRole('menuitem')).toHaveLength(6);
   expect(menu).toHaveTextContent('Align to work area');
+
+  // Escape closes the menu only: the editor's shortcut on window, which deselects, must not hear it
+  const editorShortcut = jest.fn();
+
+  window.addEventListener('keydown', editorShortcut);
   fireEvent.keyDown(menu, { key: 'Escape' });
+  window.removeEventListener('keydown', editorShortcut);
   expect(align).toHaveFocus();
+  expect(editorShortcut).not.toHaveBeenCalled();
   mockAvailable = getAvailability({ ...mockState, drawing: false });
   rerender(<StandardToolbar {...props} />);
   within(screen.getByRole('toolbar'))
