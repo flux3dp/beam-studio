@@ -78,6 +78,8 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
           {...reasonProps}
           aria-label={lang.tutorial.newInterface.start_work}
           className={classNames(styles.button, { [styles.disabled]: isDisabled })}
+          // the first project guide moves focus here (FirstProjectGuide/utils/focusControl.ts)
+          id="topbar-go"
           onClick={handleClick}
           title={isDisabled ? undefined : `${lang.tutorial.newInterface.start_work} (F2)`}
           type="button"
