@@ -25,7 +25,7 @@
 | 42-1 | 雷射友善預設關、換樣式被重設、無說明 | P1 | 88 | S | [42](42-ai-generate.md) | 部分：cda0d3b5f, 2e96a197f | **Changed**<br>變更 AI 創作的「雷射友善」預設開啟、換樣式時不再被關閉，並在下方說明其作用。<br>AI Create now turns Laser-Friendly on by default, keeps it when the style changes, and explains what it does. |
 | 43-5 | 拖進 `.js` 會被執行（安全）；拖放無落點提示 | P1 | 88 | S | [43](43-file-open-save-import-export.md) | 部分：8d2f0555e | **Fixed**<br>修正 開啟或拖入 .js 檔時會直接執行其中程式碼的問題，現視為不支援的檔案格式。<br>Fixed opened or dropped .js files being run as code; they are now rejected as an unsupported file type. |
 | 50-1 | 頂列沒有連線／機器狀態 | P1 | 88 | S–M | [50](50-device-selection-and-connection-status.md) |  |  |
-| 61-3 | 中英文語意不一致（9 條） | P1 | 88 | S | [61](61-terminology-and-copy-audit.md) | ffa86a698, d85d30d8d | **Fixed**<br>修正 部分訊息與選單項目的中英文意思不一致的問題。<br>Fixed several messages and menu items that said different things in English and Chinese. |
+| 61-3 | 中英文語意不一致（9 條） | P1 | 88 | S | [61](61-terminology-and-copy-audit.md) | ffa86a698, d85d30d8d, 40bbd7f30 | **Fixed**<br>修正 部分訊息與選單項目的中英文意思不一致的問題。<br>Fixed several messages and menu items that said different things in English and Chinese. |
 | 72-3 | 次要文字對比 1.8–2.7:1 | P1 | 88 | S | [72](72-accessibility.md) | 部分：03b310127 | **Fixed**<br>修正 首次設定連線教學中步驟與說明文字太淡、難以閱讀的問題。<br>Fixed faint, hard-to-read step and description text in the setup connection guides. |
 | 04-1 | 步驟是 12px 淺灰字（對比 2.68:1），層級低於疑難排解 | P1 | 85 | S | [04](04-connection-type-and-guides.md) | 03b310127 | **Fixed**<br>修正 連線教學步驟字小色淡、比「遇到問題？」區塊還不醒目的問題。<br>Fixed connection guide steps being small, low-contrast text; they are now readable body text above the Having trouble? section. |
 | 32-2 | 「位移複製」錯譯 | P1 | 85 | S | [32](32-object-panel.md) | 部分：ac9474baf | **Fixed**<br>修正 「位移複製」名稱錯誤的問題，按鈕、選單與對話框統一為「輪廓偏移」。<br>Fixed the Traditional Chinese name of Offset, now the same on the button, menu and dialog. |
@@ -535,7 +535,7 @@
 | ID | 問題 | 嚴重度 | 信心 | 成本 | Commit | Changelog |
 | --- | --- | --- | --- | --- | --- | --- |
 | 60-1 | 重置按鈕後果不明、原生 confirm、中英不一致 | P1 | 85 | S | 部分：04a8c4d8f, ffa86a698, f367459cb, ac9474baf | **Changed**<br>變更 「重設 Beam Studio」改用 App 內對話框確認，說明會清除與保留的資料，預設選「取消」。<br>Reset Beam Studio now asks in an in-app dialog that lists what is cleared and kept, with Cancel as the default. |
-| 60-2 | 設定名稱是術語、沒有說明 | P1 | 74 | M | 部分：ac9474baf | **Changed**<br>變更 偏好設定中數個項目改為說明用途的名稱，如「漸層雕刻加速」「限制切割速度上限」。<br>Changed several Preferences item names to say what they do, such as Faster Gradient Engraving and Limit Cutting Speed. |
+| 60-2 | 設定名稱是術語、沒有說明 | P1 | 74 | M | 部分：ac9474baf, 40bbd7f30 | **Changed**<br>變更 偏好設定中數個項目改為說明用途的名稱，如「漸層雕刻加速」「限制切割速度上限」。<br>Changed several Preferences item names to say what they do, such as Faster Gradient Engraving and Limit Cutting Speed. |
 | 60-4 | 數值靜默夾限 | P2 | 78 | S–M |  |  |
 | 60-3 | 兩種說明圖示行為不一 | P2 | 70 | S |  |  |
 | 60-6 | 分類名稱與標題不一致 | P2 | 62 | S | 部分：ac9474baf | **Changed**<br>變更 偏好設定分類改名為「雕刻」「切割與路徑」「機型與模組」。<br>Changed the Preferences categories to Engraving, Cutting & Paths, and Machines & Modules. |
@@ -553,7 +553,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 61-1 | zh-TW 錯字、錯用字（17 條） | P2 | 95 | S | 0326ad51d | **Fixed**<br>修正 繁體中文介面多處錯字、錯用字與語句不通順的問題。<br>Fixed typos, wrong characters and garbled sentences in the Traditional Chinese interface. |
 | 61-2 | en 文法與拼寫（15 條） | P2 | 92 | S | 04a8c4d8f | **Fixed**<br>修正 英文介面多處文法與拼寫錯誤的問題。<br>Fixed grammar and spelling errors in the English interface. |
-| 61-3 | 中英文語意不一致（9 條） | P1 | 88 | S | ffa86a698, d85d30d8d | **Fixed**<br>修正 部分訊息與選單項目的中英文意思不一致的問題。<br>Fixed several messages and menu items that said different things in English and Chinese. |
+| 61-3 | 中英文語意不一致（9 條） | P1 | 88 | S | ffa86a698, d85d30d8d, 40bbd7f30 | **Fixed**<br>修正 部分訊息與選單項目的中英文意思不一致的問題。<br>Fixed several messages and menu items that said different things in English and Chinese. |
 | 61-7 | 未翻譯殘留 | P2 | 80 | S | 938cd9943 | **Fixed**<br>修正 繁體中文介面仍有未翻譯英文的問題，例如機器狀態與韌體訊息。<br>Fixed untranslated English left in the Traditional Chinese interface, such as machine statuses and firmware messages. |
 | 61-10 | 按鈕文字收斂、關閉自動空格 | P2 | 70 | S／M |  |  |
 | 61-4 | zh-TW 用詞表與少數派修正 | P1 | 72 | M | 80cba5332, 3f72d75df | **Changed**<br>變更 繁體中文介面統一用詞，同一概念只使用一種說法，例如「機器」「工作」「連線」。<br>The Traditional Chinese interface now uses one term per concept, such as machine, job and connection. |
