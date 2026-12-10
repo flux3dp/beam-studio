@@ -1374,6 +1374,9 @@ const lang: ILang = {
     inner_engraving_view_control: 'การควบคุมมุมมองสลักภายใน',
     not_supported: 'ไม่รองรับ',
     opacity: 'ความโปร่งแสง',
+    preview_photo_range: 'Preview photos · %s',
+    preview_photo_time: 'Preview photo · %s',
+    preview_time_unknown: 'Preview photo · Time unavailable',
   },
   caption: {
     connectionTimeout: 'หมดเวลาการเชื่อมต่อ',

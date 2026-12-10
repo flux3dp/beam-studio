@@ -302,10 +302,12 @@ class BeamPreviewManager extends BasePreviewManager implements PreviewManager {
       const constrainedXY = this.constrainPreviewXY(x, y);
       const { x: newX, y: newY } = constrainedXY;
       const imgUrl = await this.getPhotoAfterMove(newX, newY);
+      const capturedAt = Date.now();
       const imgCanvas = await this.preprocessImage(imgUrl, { overlapFlag, overlapRatio });
 
       // await this if you want wait for the image to be drawn
       await PreviewModeBackgroundDrawer.drawImageToCanvas(imgCanvas, newX, newY, {
+        capturedAt,
         opacityMerge: overlapRatio > 0,
       });
 

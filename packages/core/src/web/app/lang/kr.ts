@@ -1374,6 +1374,9 @@ const lang: ILang = {
     inner_engraving_view_control: '내부 조각 시점 조작',
     not_supported: '지원되지 않음',
     opacity: '투명도',
+    preview_photo_range: 'Preview photos · %s',
+    preview_photo_time: 'Preview photo · %s',
+    preview_time_unknown: 'Preview photo · Time unavailable',
   },
   caption: {
     connectionTimeout: '연결 시간 초과',

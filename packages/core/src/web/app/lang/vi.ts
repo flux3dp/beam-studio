@@ -1375,6 +1375,9 @@ const lang: ILang = {
     inner_engraving_view_control: 'Điều khiển góc nhìn khắc bên trong',
     not_supported: 'Không hỗ trợ',
     opacity: 'Độ mờ',
+    preview_photo_range: 'Preview photos · %s',
+    preview_photo_time: 'Preview photo · %s',
+    preview_time_unknown: 'Preview photo · Time unavailable',
   },
   caption: {
     connectionTimeout: 'Hết thời gian kết nối',

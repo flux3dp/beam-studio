@@ -1375,6 +1375,9 @@ const lang: ILang = {
     inner_engraving_view_control: 'Χειρισμός προβολής εσωτερικής χάραξης',
     not_supported: 'Δεν υποστηρίζεται',
     opacity: 'Αδιαφάνεια',
+    preview_photo_range: 'Preview photos · %s',
+    preview_photo_time: 'Preview photo · %s',
+    preview_time_unknown: 'Preview photo · Time unavailable',
   },
   caption: {
     connectionTimeout: 'Λήξη χρονικού ορίου σύνδεσης',

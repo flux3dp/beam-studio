@@ -342,7 +342,9 @@ class AutoFullAreaPreview implements BackgroundTask {
 
     if (!picked) return;
 
-    await new Promise<void>((resolve) => previewModeBackgroundDrawer.drawFullWorkarea(picked.url, resolve));
+    await new Promise<void>((resolve) =>
+      previewModeBackgroundDrawer.drawFullWorkarea(picked.url, resolve, picked.finishedAt),
+    );
     MessageCaller.openMessage({
       content: i18n.lang.message.auto_preview.prefix + i18n.lang.message.preview.succeeded,
       duration: 3,

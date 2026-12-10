@@ -1374,6 +1374,9 @@ const lang: ILang = {
     inner_engraving_view_control: '內雕視角控制',
     not_supported: '不支援',
     opacity: '透明度',
+    preview_photo_range: '多張預覽照片 · %s',
+    preview_photo_time: '預覽照片 · %s',
+    preview_time_unknown: '預覽照片 · 無拍攝時間',
   },
   caption: {
     connectionTimeout: '連線逾時',

@@ -1375,6 +1375,9 @@ const lang: ILang = {
     inner_engraving_view_control: 'Ovládání pohledu vnitřního gravírování',
     not_supported: 'Nepodporováno',
     opacity: 'Průhlednost',
+    preview_photo_range: 'Preview photos · %s',
+    preview_photo_time: 'Preview photo · %s',
+    preview_time_unknown: 'Preview photo · Time unavailable',
   },
   caption: {
     connectionTimeout: 'Vypršel časový limit připojení',

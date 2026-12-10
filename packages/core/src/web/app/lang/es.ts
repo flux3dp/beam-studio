@@ -1375,6 +1375,9 @@ const lang: ILang = {
     inner_engraving_view_control: 'Controles de vista de grabado interior',
     not_supported: 'No compatible',
     opacity: 'Opacidad',
+    preview_photo_range: 'Preview photos · %s',
+    preview_photo_time: 'Preview photo · %s',
+    preview_time_unknown: 'Preview photo · Time unavailable',
   },
   caption: {
     connectionTimeout: 'Tiempo de espera de conexión',

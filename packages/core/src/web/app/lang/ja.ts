@@ -1374,6 +1374,9 @@ const lang: ILang = {
     inner_engraving_view_control: '内部彫刻の視点操作',
     not_supported: '非対応',
     opacity: '不透明度',
+    preview_photo_range: 'Preview photos · %s',
+    preview_photo_time: 'Preview photo · %s',
+    preview_time_unknown: 'Preview photo · Time unavailable',
   },
   caption: {
     connectionTimeout: '接続タイムアウト',

@@ -1378,6 +1378,9 @@ export interface ILang {
     inner_engraving_view_control: string;
     not_supported: string;
     opacity: string;
+    preview_photo_range: string;
+    preview_photo_time: string;
+    preview_time_unknown: string;
   };
   caption: {
     connectionTimeout: string;

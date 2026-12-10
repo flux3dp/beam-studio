@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AimOutlined, DownOutlined, EyeOutlined } from '@ant-design/icons';
 import { Dropdown } from 'antd';
 import type { MenuProps } from 'antd';
+import classNames from 'classnames';
 
 import constant from '@core/app/actions/beambox/constant';
 import { ObjectControls, ViewControls } from '@core/app/components/beambox/InnerEngraving/CanvasControls';
@@ -13,12 +14,14 @@ import WorkareaIcons from '@core/app/icons/workarea/WorkareaIcons';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import workareaManager from '@core/app/svgedit/workarea';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import { toBcp47 } from '@core/helpers/locale-codes';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './CanvasControl.module.scss';
 import OpacitySlider from './OpacitySlider';
 import PreviewSlider from './PreviewSlider';
 import TimeEstimationButton from './TimeEstimationButton';
+import formatPreviewPhotoTime from './utils/formatPreviewPhotoTime';
 
 type CanvasControlMode = 'exposure' | 'innerEngravingObject' | 'innerEngravingView' | 'opacity' | 'time' | 'zoom';
 
@@ -27,8 +30,14 @@ const CanvasControl = (): ReactNode => {
   const isInnerEngraving = useInnerEngravingActive();
   const isPreviewMode = useCameraPreviewStore((state) => state.isPreviewMode);
   const isClean = useCameraPreviewStore((state) => state.isClean);
+  const previewPhotoTime = useCameraPreviewStore((state) => state.previewPhotoTime);
   const i18n = useI18n();
   const lang = i18n.canvas_control;
+  // static text: no ticking timer, it only changes when a photo is drawn or cleared
+  const previewPhotoCaption = useMemo(
+    () => (previewPhotoTime === undefined ? null : formatPreviewPhotoTime(previewPhotoTime, lang, toBcp47())),
+    [lang, previewPhotoTime],
+  );
 
   useEffect(() => {
     if (isPreviewMode) {
@@ -144,7 +153,8 @@ const CanvasControl = (): ReactNode => {
   };
 
   return (
-    <div>
+    <div className={classNames(styles.surface, { [styles['with-caption']]: previewPhotoCaption })}>
+      {previewPhotoCaption && <div className={styles.caption}>{previewPhotoCaption}</div>}
       <div className={styles.container}>
         <Dropdown
           menu={{
