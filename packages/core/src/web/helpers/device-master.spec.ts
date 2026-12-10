@@ -15,12 +15,20 @@ jest.mock('@core/app/actions/dialog-caller', () => ({
 }));
 
 const mockOpenNonstopProgress = jest.fn();
+const mockProgressPopById = jest.fn();
+const mockProgressUpdate = jest.fn();
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: (...args: unknown[]) => mockOpenNonstopProgress(...args),
-  popById: jest.fn(),
+  popById: (...args: unknown[]) => mockProgressPopById(...args),
+  update: (...args: unknown[]) => mockProgressUpdate(...args),
 }));
-jest.mock('@core/helpers/api/machine-linking', () => ({}));
+
+const mockTryMachineLinking = jest.fn();
+
+jest.mock('@core/helpers/api/machine-linking', () => ({
+  tryMachineLinking: (...args: unknown[]) => mockTryMachineLinking(...args),
+}));
 jest.mock('@core/helpers/check-software', () => () => true);
 jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (alert: unknown) => alert }));
 jest.mock('./api/camera', () => ({}));
@@ -796,5 +804,187 @@ describe('deviceMaster.select progress overlays', () => {
     expect(mockTouchSend.mock.calls[0][2]).toBe('password');
     expect(res.success).toBe(true);
     expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+  });
+});
+
+describe('deviceMaster.select with a cancellable connection wait', () => {
+  type Deferred<T> = { promise: Promise<T>; reject: (e: unknown) => void; resolve: (v: T) => void };
+
+  const deferred = <T>(): Deferred<T> => {
+    let resolve!: (v: T) => void;
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+
+    return { promise, reject, resolve };
+  };
+  const makeInfo = (id: string) =>
+    ({ model: 'fbm1', name: `Machine ${id}`, serial: `SN-${id}`, source: 'h2h', uuid: `uuid-${id}` }) as any;
+  const makeSocket = () => ({
+    getMode: () => '',
+    isConnected: true,
+    killSelf: jest.fn(),
+    on: jest.fn(),
+    removeAllListeners: jest.fn(),
+  });
+  const flush = async () => {
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  };
+  /** the onCancel the progress got when Cancel was revealed */
+  const revealedCancel = () => mockProgressUpdate.mock.calls.find(([, args]) => args.onCancel)?.[1].onCancel;
+  let createSocket: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    (deviceMaster as any).currentDevice = null;
+    (deviceMaster as any).deviceConnections = new Map();
+    createSocket = jest.spyOn(deviceMaster as any, 'createDeviceControlSocket');
+    mockTryMachineLinking.mockResolvedValue(false);
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllTimers();
+    jest.useRealTimers();
+  });
+
+  test('Cancel appears after 3 s, not before, and resolves cancelled at once with no error', async () => {
+    const socket = deferred<any>();
+
+    createSocket.mockReturnValue(socket.promise);
+
+    const selecting = deviceMaster.select(makeInfo('a'), { cancellable: true });
+
+    await flush();
+    jest.advanceTimersByTime(2999);
+    expect(revealedCancel()).toBeUndefined();
+    jest.advanceTimersByTime(1);
+    expect(mockProgressUpdate).toHaveBeenCalledWith('select-device', { onCancel: expect.any(Function) });
+
+    revealedCancel()();
+    await expect(selecting).resolves.toEqual({ cancelled: true, success: false });
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockTryMachineLinking).not.toHaveBeenCalled();
+    expect(deviceMaster.currentDevice).toBeNull();
+  });
+
+  test('a socket opening after Cancel is closed and never selected', async () => {
+    const socket = deferred<any>();
+    const lateSocket = makeSocket();
+
+    createSocket.mockReturnValue(socket.promise);
+
+    const selecting = deviceMaster.select(makeInfo('a'), { cancellable: true });
+
+    await flush();
+    jest.advanceTimersByTime(3000);
+    revealedCancel()();
+    await selecting;
+
+    socket.resolve(lateSocket);
+    await flush();
+    expect(lateSocket.killSelf).toHaveBeenCalledTimes(1);
+    expect(deviceMaster.currentDevice).toBeNull();
+    expect((deviceMaster as any).deviceConnections.get('uuid-a').control).toBeNull();
+    expect(mockTryMachineLinking).not.toHaveBeenCalled();
+  });
+
+  test('a late error of a cancelled attempt shows nothing', async () => {
+    const socket = deferred<any>();
+
+    createSocket.mockReturnValue(socket.promise);
+
+    const selecting = deviceMaster.select(makeInfo('a'), { cancellable: true });
+
+    await flush();
+    jest.advanceTimersByTime(3000);
+    revealedCancel()();
+    await selecting;
+
+    socket.reject({ error: 'TIMEOUT' });
+    await flush();
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  test('a late result of a cancelled attempt cannot touch the next attempt', async () => {
+    const first = deferred<any>();
+    const second = deferred<any>();
+    const lateSocket = makeSocket();
+    const goodSocket = makeSocket();
+
+    createSocket.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+    const cancelledAttempt = deviceMaster.select(makeInfo('a'), { cancellable: true });
+
+    await flush();
+    jest.advanceTimersByTime(3000);
+    revealedCancel()();
+    await cancelledAttempt;
+
+    mockProgressPopById.mockClear();
+    mockProgressUpdate.mockClear();
+
+    const retry = deviceMaster.select(makeInfo('b'), { cancellable: true });
+
+    await flush();
+    expect(mockOpenNonstopProgress).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'select-device' }));
+    mockProgressPopById.mockClear();
+
+    // the first machine answers late, successfully
+    first.resolve(lateSocket);
+    await flush();
+    expect(lateSocket.killSelf).toHaveBeenCalledTimes(1);
+    expect(mockProgressPopById).not.toHaveBeenCalled();
+    expect(mockProgressUpdate).not.toHaveBeenCalled();
+    expect(deviceMaster.currentDevice).toBeNull();
+
+    second.resolve(goodSocket);
+    await expect(retry).resolves.toEqual({ isDeviceChanged: true, success: true });
+    expect(deviceMaster.currentDevice.info.uuid).toBe('uuid-b');
+    expect(deviceMaster.currentDevice.control).toBe(goodSocket);
+    expect(goodSocket.killSelf).not.toHaveBeenCalled();
+  });
+
+  test('a connection that succeeds after Cancel appeared takes Cancel away again', async () => {
+    const socket = deferred<any>();
+
+    createSocket.mockReturnValue(socket.promise);
+
+    const selecting = deviceMaster.select(makeInfo('a'), { cancellable: true });
+
+    await flush();
+    jest.advanceTimersByTime(3000);
+    socket.resolve(makeSocket());
+    await expect(selecting).resolves.toEqual({ isDeviceChanged: true, success: true });
+    expect(mockProgressUpdate).toHaveBeenLastCalledWith('select-device', { onCancel: undefined });
+  });
+
+  test('other callers keep the non-cancellable wait', async () => {
+    const socket = deferred<any>();
+
+    createSocket.mockReturnValue(socket.promise);
+
+    const selecting = deviceMaster.select(makeInfo('a'));
+
+    await flush();
+    jest.advanceTimersByTime(10000);
+    expect(mockProgressUpdate).not.toHaveBeenCalled();
+    socket.resolve(makeSocket());
+    await expect(selecting).resolves.toEqual({ isDeviceChanged: true, success: true });
+  });
+
+  test('reports when the linking prompt was shown', async () => {
+    createSocket.mockResolvedValue(makeSocket());
+    mockTryMachineLinking.mockResolvedValue(true);
+
+    await expect(deviceMaster.select(makeInfo('a'), { cancellable: true })).resolves.toEqual({
+      isDeviceChanged: true,
+      linkPromptShown: true,
+      success: true,
+    });
   });
 });

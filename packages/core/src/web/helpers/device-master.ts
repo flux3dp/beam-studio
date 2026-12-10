@@ -7,7 +7,7 @@ import Dialog from '@core/app/actions/dialog-caller';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import type { SelectionResult } from '@core/app/constants/connection-constants';
-import { ConnectionError } from '@core/app/constants/connection-constants';
+import { CONNECTION_CANCEL_AFTER_MS, ConnectionError } from '@core/app/constants/connection-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { defaultField, getPromarkLaserSource } from '@core/app/constants/promark-constants';
 import { tryMachineLinking } from '@core/helpers/api/machine-linking';
@@ -346,22 +346,29 @@ class DeviceMaster {
    * @param silent for background callers: no connecting progress, no connection-error alert, no password dialog
    * @param showProgress false: no connecting or authenticating progress overlay, while alerts and the
    * password dialog still show (for callers that show their own progress, e.g. the setup connection test)
+   * @param cancellable for a wait the user started (getDevice): after CONNECTION_CANCEL_AFTER_MS the connecting
+   * progress offers Cancel, which resolves `{ success: false, cancelled: true }` at once; whatever the connection
+   * does afterwards is discarded (see waitForConnection)
    */
   async select(
     deviceInfo: IDeviceInfo,
-    { showProgress = true, silent = false }: { showProgress?: boolean; silent?: boolean } = {},
+    {
+      cancellable = false,
+      showProgress = true,
+      silent = false,
+    }: { cancellable?: boolean; showProgress?: boolean; silent?: boolean } = {},
   ): Promise<SelectionResult> {
     console.log('selecting ', deviceInfo);
 
     if (deviceInfo.source === 'swiftray') {
-      return this.selectDeviceWithSwiftray(deviceInfo, silent, showProgress);
+      return this.selectDeviceWithSwiftray(deviceInfo, silent, showProgress, cancellable);
     }
 
-    const res = await this.selectDeviceWithGhost(deviceInfo, silent, showProgress);
+    const res = await this.selectDeviceWithGhost(deviceInfo, silent, showProgress, cancellable);
 
     // Check not in any sub-mode
     if (res.success && res.isDeviceChanged && !this.currentDevice?.control?.getMode()) {
-      await tryMachineLinking(deviceInfo);
+      if (await tryMachineLinking(deviceInfo)) res.linkPromptShown = true;
 
       if (deviceInfo.model === 'fbb2') {
         await showBb2FirmwareWarning(deviceInfo);
@@ -371,7 +378,12 @@ class DeviceMaster {
     return res;
   }
 
-  async selectDeviceWithGhost(deviceInfo: IDeviceInfo, silent = false, showProgress = true): Promise<SelectionResult> {
+  async selectDeviceWithGhost(
+    deviceInfo: IDeviceInfo,
+    silent = false,
+    showProgress = true,
+    cancellable = false,
+  ): Promise<SelectionResult> {
     // Match the device from the newest received device list
     if (!deviceInfo || !checkSoftwareForAdor(deviceInfo)) {
       return { success: false };
@@ -404,9 +416,16 @@ class DeviceMaster {
         // Update device status
         if (device.control.getMode() !== 'raw') {
           const controlSocket = device.control;
-          const info = await controlSocket.addTask(controlSocket.report);
+          // a late report on the existing connection is simply dropped: that connection stays as it is
+          // addTask's type nests the report's promise; the async wrapper flattens it
+          const report = (async () => controlSocket.addTask(controlSocket.report))();
+          const waited = await this.waitForConnection(report, {
+            cancellable: cancellable && !silent && showProgress,
+          });
 
-          Object.assign(device.info, info.device_status);
+          if (waited.cancelled) return { cancelled: true, success: false };
+
+          Object.assign(device.info, waited.value.device_status);
         }
 
         this.currentDevice = device;
@@ -419,7 +438,17 @@ class DeviceMaster {
     }
 
     try {
-      const controlSocket = await this.createDeviceControlSocket(uuid);
+      const waited = await this.waitForConnection(this.createDeviceControlSocket(uuid), {
+        cancellable: cancellable && !silent && showProgress,
+        // the socket this attempt opened, arriving after Cancel: close it, it was never handed to anyone
+        onLateResult: (lateSocket) => {
+          if (device.control !== lateSocket) lateSocket.killSelf();
+        },
+      });
+
+      if (waited.cancelled) return { cancelled: true, success: false };
+
+      const controlSocket = waited.value;
 
       device.control = controlSocket;
       this.setDeviceControlDefaultCloseListener(deviceInfo);
@@ -449,7 +478,10 @@ class DeviceMaster {
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {
-        return { ...(await this.runAuthProcess(uuid, device, deviceInfo, { showProgress })), isDeviceChanged };
+        return {
+          ...(await this.runAuthProcess(uuid, device, deviceInfo, { cancellable, showProgress })),
+          isDeviceChanged,
+        };
       }
 
       if (!silent) this.popConnectionError(uuid, errorCode as ConnectionError, deviceInfo);
@@ -467,6 +499,7 @@ class DeviceMaster {
     deviceInfo: IDeviceInfo,
     silent = false,
     showProgress = true,
+    cancellable = false,
   ): Promise<SelectionResult> {
     // Match the device from the newest received device list
     if (!deviceInfo) {
@@ -495,7 +528,14 @@ class DeviceMaster {
     }
 
     try {
-      const controlSocket = await this.createDeviceControlSocketSwiftray(uuid);
+      // a late Swiftray connection is discarded without closing it: the Swiftray client is shared
+      const waited = await this.waitForConnection(this.createDeviceControlSocketSwiftray(uuid), {
+        cancellable: cancellable && !silent && showProgress,
+      });
+
+      if (waited.cancelled) return { cancelled: true, success: false };
+
+      const controlSocket = waited.value;
 
       device.control = controlSocket;
       this.setDeviceControlDefaultCloseListener(deviceInfo);
@@ -576,7 +616,10 @@ class DeviceMaster {
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {
-        return { ...(await this.runAuthProcess(uuid, device, deviceInfo, { showProgress })), isDeviceChanged };
+        return {
+          ...(await this.runAuthProcess(uuid, device, deviceInfo, { cancellable, showProgress })),
+          isDeviceChanged,
+        };
       }
 
       if (!silent) this.popConnectionError(uuid, errorCode as ConnectionError, deviceInfo);
@@ -594,13 +637,14 @@ class DeviceMaster {
     uuid: string,
     device: IDeviceConnection,
     deviceInfo: IDeviceInfo,
-    { showProgress = true }: { showProgress?: boolean } = {},
+    { cancellable = false, showProgress = true }: { cancellable?: boolean; showProgress?: boolean } = {},
   ): Promise<SelectionResult> {
     if (device.info.password) {
       const authed = await this.showAuthDialog(uuid, { showProgress });
 
       if (authed) {
-        const selectionResultAfterAuthed = await this.select(deviceInfo, { showProgress });
+        // the retry after the password starts a fresh cancellable wait
+        const selectionResultAfterAuthed = await this.select(deviceInfo, { cancellable, showProgress });
 
         return selectionResultAfterAuthed;
       }
@@ -631,9 +675,55 @@ class DeviceMaster {
       return { success: false };
     }
 
-    const selectionResultAfterAuthed = await this.select(deviceInfo, { showProgress });
+    const selectionResultAfterAuthed = await this.select(deviceInfo, { cancellable, showProgress });
 
     return selectionResultAfterAuthed;
+  }
+
+  /**
+   * Waits for a connection step. When cancellable, the 'select-device' progress offers Cancel after
+   * CONNECTION_CANCEL_AFTER_MS; Cancel (the progress pops itself) resolves `{ cancelled: true }` at once. The step's
+   * own result after that belongs to the cancelled attempt only: a value goes to onLateResult, an error is dropped,
+   * and nothing here touches the progress again.
+   */
+  private async waitForConnection<T>(
+    step: Promise<T>,
+    { cancellable, onLateResult }: { cancellable: boolean; onLateResult?: (value: T) => void },
+  ): Promise<{ cancelled: false; value: T } | { cancelled: true }> {
+    if (!cancellable) return { cancelled: false, value: await step };
+
+    let cancel = () => {};
+    const cancelled = new Promise<{ cancelled: true }>((resolve) => {
+      cancel = () => resolve({ cancelled: true });
+    });
+    let isCancelReachable = false;
+    const timer = setTimeout(() => {
+      isCancelReachable = true;
+      Progress.update('select-device', { onCancel: cancel });
+    }, CONNECTION_CANCEL_AFTER_MS);
+
+    try {
+      const stepResult = step.then((value) => ({ cancelled: false as const, value }));
+
+      // after Cancel nobody awaits the step any more; its error is handled below
+      stepResult.catch(() => {});
+
+      const result = await Promise.race([stepResult, cancelled]);
+
+      if (result.cancelled) {
+        step.then(
+          (value) => onLateResult?.(value),
+          (error) => console.log('Late result of a cancelled connection attempt', error),
+        );
+      }
+
+      return result;
+    } finally {
+      clearTimeout(timer);
+
+      // connected or failed: the wait is over, so is its Cancel (later steps such as the Promark lens are not stopped)
+      if (isCancelReachable) Progress.update('select-device', { onCancel: undefined });
+    }
   }
 
   popConnectionError(uuid: string, errorCode: ConnectionError, device?: IDeviceInfo): void {

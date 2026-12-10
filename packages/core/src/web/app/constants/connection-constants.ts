@@ -12,10 +12,17 @@ export enum ConnectionError {
 }
 
 export interface SelectionResult {
+  /** the user cancelled a cancellable connection wait (see DeviceMaster.select) */
+  cancelled?: boolean;
   error?: ConnectionError;
   isDeviceChanged?: boolean;
+  /** the "link this machine to your account" prompt was shown during this selection */
+  linkPromptShown?: boolean;
   success: boolean;
 }
+
+/** How long a cancellable connection wait runs before its Cancel button appears */
+export const CONNECTION_CANCEL_AFTER_MS = 3000;
 
 /**
  * What the machine picker resolves when the user leaves it through its footer (connection help or Machine Setup):

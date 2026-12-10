@@ -1,3 +1,5 @@
+import { sprintf } from 'sprintf-js';
+
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
@@ -19,6 +21,8 @@ import { initPromarkInfo } from './promark/promark-info';
 
 const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | null; isWorkareaMatched?: boolean }> => {
   const currentDevice = TopBarController.getSelectedDevice();
+  // where focus goes back to when the user cancels the connection wait
+  const initiator = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let device = showModal ? null : currentDevice;
   let isWorkareaMatched = undefined;
 
@@ -35,7 +39,14 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
         DeviceMaster.currentDevice?.info.serial !== device.serial ||
         !DeviceMaster.currentDevice?.control?.isConnected
       ) {
-        selectRes = await DeviceMaster.select(device);
+        selectRes = await DeviceMaster.select(device, { cancellable: true });
+
+        // the user stopped waiting: end here, no retry picker and no error
+        if (selectRes.cancelled) {
+          initiator?.focus();
+
+          return { device: null };
+        }
       } else if (DeviceMaster.currentDevice?.control?.getMode() !== '') {
         await DeviceMaster.endSubTask();
       }
@@ -67,7 +78,8 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
     const autoSelect = storage.get('auto_connect');
     const devices = DeviceMaster.getAvailableDevices();
 
-    const picked = !showModal && autoSelect && devices.length === 1 ? devices[0] : await dialogCaller.selectDevice();
+    const isAutoConnect = !showModal && autoSelect && devices.length === 1;
+    const picked = isAutoConnect ? devices[0] : await dialogCaller.selectDevice();
 
     // picker dismissed (close, Esc, #801 cancel) or left through its footer: end the flow that asked for a machine
     // here, keeping the current selection as it is and connecting nothing
@@ -86,12 +98,27 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
     if (device) {
       const { model, uuid } = device;
       const isNewDevice = currentDevice?.uuid !== uuid;
+      const previousStoredDevice = storage.get('selected-device');
 
       if (isNewDevice) {
         storage.set('selected-device', uuid);
       }
 
-      const res = await DeviceMaster.select(device);
+      const res = await DeviceMaster.select(device, { cancellable: true });
+
+      if (res.cancelled) {
+        // the user stopped waiting: put the previous selection and remembered default back and end the flow
+        TopBarController.setSelectedDevice(currentDevice);
+
+        if (isNewDevice) {
+          if (previousStoredDevice) storage.set('selected-device', previousStoredDevice);
+          else storage.removeAt('selected-device');
+        }
+
+        initiator?.focus();
+
+        return { device: null };
+      }
 
       if (res.success) {
         if (promarkModels.has(model)) {
@@ -106,6 +133,16 @@ const getDevice = async (showModal = false): Promise<{ device: IDeviceInfo | nul
 
         if (!isWorkareaMatched && isNewDevice) {
           isWorkareaMatched = await showResizeAlert(device);
+        }
+
+        // confirm a machine the user picked in the list, unless the linking prompt has already named it
+        if (!isAutoConnect && !res.linkPromptShown) {
+          MessageCaller.openMessage({
+            content: sprintf(i18n.lang.initialize.connect_machine_ip.connected_to, device.name),
+            duration: 2,
+            key: 'device-connected',
+            level: MessageLevel.SUCCESS,
+          });
         }
       } else {
         // DeviceMaster.select already popped its own error; hand callers null so they stop here
