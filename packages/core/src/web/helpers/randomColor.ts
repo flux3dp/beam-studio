@@ -1,20 +1,36 @@
 import colorConstants from '@core/app/constants/color-constants';
+import { normalizeLayerColor } from '@core/app/constants/layerColorPalette';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 
+/**
+ * The default colour of a new layer: the first palette colour no layer of the document has yet, so
+ * a new layer does not repeat a colour while free ones remain (the layer colour bar treats a colour
+ * as a layer). Once every colour is taken the sequence carries on and wraps.
+ */
 class RandomColorHelper {
   private currentIdx = 0;
-
-  constructor() {
-    this.currentIdx = 0;
-  }
 
   public reset() {
     this.currentIdx = 0;
   }
 
   public getNextColor() {
-    const color = colorConstants.randomLayerColors[this.currentIdx];
+    const colors = colorConstants.randomLayerColors;
+    const used = new Set<string>();
 
-    this.currentIdx = this.currentIdx < colorConstants.randomLayerColors.length - 1 ? this.currentIdx + 1 : 0;
+    layerManager.getAllLayers().forEach((layer) => {
+      const color = layer.getColor();
+
+      if (color) used.add(normalizeLayerColor(color));
+    });
+
+    const free = colors.find((color) => !used.has(color));
+
+    if (free) return free;
+
+    const color = colors[this.currentIdx % colors.length];
+
+    this.currentIdx = (this.currentIdx + 1) % colors.length;
 
     return color;
   }

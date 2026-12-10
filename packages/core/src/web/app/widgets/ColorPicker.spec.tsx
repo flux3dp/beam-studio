@@ -3,6 +3,7 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 
 import { objectsColorPresets } from '@core/app/constants/color-constants';
+import { layerPaletteColors } from '@core/app/constants/layerColorPalette';
 
 import ColorPicker from './ColorPicker';
 
@@ -53,6 +54,14 @@ describe('test ColorPicker', () => {
     expect(baseElement).toMatchSnapshot();
   });
 
+  test('the other preset sets keep their single row', () => {
+    const { baseElement } = render(<ColorPicker initColor="#ff0000" onChange={mockOnChange} triggerType="fill" />);
+
+    fireEvent.click(baseElement.querySelector('.trigger'));
+    expect(baseElement.querySelectorAll('.preset-block')).toHaveLength(objectsColorPresets.length);
+    expect(baseElement.querySelector('.preset')).not.toHaveClass('two-rows');
+  });
+
   test('preset color and complete should work', () => {
     const { baseElement, container, getByText } = render(
       <ColorPicker allowClear initColor="#ff0000" onChange={mockOnChange} triggerType="fill" />,
@@ -66,6 +75,33 @@ describe('test ColorPicker', () => {
     expect(mockOnChange).toHaveBeenCalledTimes(1);
     expect(mockOnChange).toHaveBeenNthCalledWith(1, objectsColorPresets[0]);
     expect(container.querySelector('.trigger')).not.toHaveClass('open');
+  });
+
+  test('layer presets are the twenty default layer colours, in the order of the layer colour bar', () => {
+    const { baseElement, getByText } = render(
+      <ColorPicker colorPresets="layer" initColor="#333333" onChange={mockOnChange} triggerType="fill" />,
+    );
+
+    fireEvent.click(baseElement.querySelector('.trigger'));
+
+    const blocks = [...baseElement.querySelectorAll<HTMLElement>('.preset-block')];
+
+    expect(blocks).toHaveLength(20);
+    // two rows of ten: the row is held to the width of the panel
+    expect(baseElement.querySelector('.preset')).toHaveClass('two-rows');
+    blocks.forEach((block, index) =>
+      expect(block.querySelector('.inner')).toHaveStyle({ backgroundColor: layerPaletteColors[index] }),
+    );
+    // the colour the layer has is the one marked
+    expect(blocks.filter((block) => block.classList.contains('checked'))).toEqual([blocks[0]]);
+    // a laser layer still gets the free colour panel
+    expect(baseElement.querySelector('.panel')).toBeInTheDocument();
+
+    fireEvent.click(blocks[2]);
+    act(() => {
+      fireEvent.click(getByText('ok'));
+    });
+    expect(mockOnChange).toHaveBeenCalledWith('#B53031');
   });
 
   describe('triggerButton (layer list)', () => {

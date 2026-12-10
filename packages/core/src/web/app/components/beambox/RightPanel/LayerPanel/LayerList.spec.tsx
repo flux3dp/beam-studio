@@ -51,11 +51,13 @@ jest.mock('@core/helpers/layer/deleteLayersWithFeedback', () => ({
   deleteLayersWithFeedback: (...args) => mockDeleteLayers(...args),
 }));
 
+const mockColorPresets = jest.fn();
+
 jest.mock(
   '@core/app/widgets/ColorPicker',
   () =>
-    ({ disabled, initColor, onChange, printerColor, triggerButton, triggerSize }: any) => (
-      <div>
+    ({ colorPresets, disabled, initColor, onChange, printerColor, triggerButton, triggerSize }: any) => (
+      <div data-presets={mockColorPresets(colorPresets)}>
         MockColorPicker
         <p>disabled: {disabled ? 'y' : 'n'}</p>
         <p>initColor: {initColor}</p>
@@ -167,6 +169,62 @@ describe('test LayerList', () => {
     expect(mockLayer2.getAttribute).toHaveBeenNthCalledWith(1, 'data-lock');
     expect(mockLayerObject1.isVisible).toHaveBeenCalledTimes(1);
     expect(mockLayerObject2.isVisible).toHaveBeenCalledTimes(1);
+  });
+
+  test('the colour picker of a layer offers the default layer colours on laser layers, the inks on printing layers', () => {
+    const modules: Record<string, number> = {
+      diode: 2,
+      'four colour': 7,
+      print: 5,
+      universal: 15,
+      'white ink': 8,
+    };
+    const layerObjects = Object.keys(modules).map((name) => ({
+      getGroup: () => ({ getAttribute: () => null, name }),
+      getName: () => name,
+      isVisible: () => true,
+    }));
+
+    mockUseWorkarea.mockReturnValue('fbm2');
+    mockGetData.mockImplementation((layer, key) => {
+      if (key === 'module') return modules[layer.name];
+
+      return key === 'color' ? '#333333' : false;
+    });
+    mockGetAllLayerNames.mockReturnValue(Object.keys(modules));
+    mockGetLayerByName.mockImplementation((name) => layerObjects.find((layer) => layer.getName() === name));
+    mockGetAllLayers.mockReturnValue(layerObjects);
+    useLayerStore.setState({ layers: layerObjects as unknown as Layer[], selectedLayers: [] });
+
+    render(
+      <LayerList
+        draggingDestIndex={null}
+        highlightLayer={mockHighlightLayer}
+        onLayerCenterDragEnter={mockOnLayerCenterDragEnter}
+        onLayerClick={mockOnLayerClick}
+        onLayerColorChange={mockOnLayerColorChange}
+        onLayerDoubleClick={mockOnLayerDoubleClick}
+        onLayerDragEnd={mockOnLayerDragEnd}
+        onLayerDragStart={mockOnLayerDragStart}
+        onLayerTouchEnd={mockOnLayerTouchEnd}
+        onLayerTouchMove={mockOnLayerTouchMove}
+        onLayerTouchStart={mockOnLayerTouchStart}
+        onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        renameLayer={mockRenameLayer}
+        selectOnlyLayer={mockSelectOnlyLayer}
+        setLayerVisibility={mockSetLayerVisibility}
+        unLockLayers={mockUnLockLayers}
+      />,
+    );
+
+    // the list shows the top layer first
+    expect(mockColorPresets.mock.calls.map(([presets]) => presets)).toEqual([
+      undefined,
+      'layer',
+      'cmykw',
+      'cmyk',
+      'layer',
+    ]);
   });
 
   it('should render correctly on mobile', () => {
