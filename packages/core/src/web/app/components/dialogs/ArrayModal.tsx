@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, Checkbox } from 'antd';
+import { Button, Checkbox, Segmented } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
@@ -14,11 +14,22 @@ import { useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { generateSelectedElementArray } from '@core/app/svgedit/operations/clipboard';
+import { generateSelectedElementCircularArray } from '@core/app/svgedit/operations/clipboard/actions/circularArray';
+import type { Point, Rect } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
+import {
+  CIRCULAR_ARRAY_MAX_COUNT,
+  CIRCULAR_ARRAY_MIN_COUNT,
+  getCircularArrayAngles,
+  getCircularArrayBounds,
+  getRectCorners,
+  isValidCircularCount,
+} from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import selectionManager from '@core/app/svgedit/selection';
-import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
+import { getBBox, getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
+import useCanvasPointPicker from '@core/helpers/hooks/useCanvasPointPicker';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import usePreviewModal from '@core/helpers/hooks/usePreviewModal';
 import type { DisplayUnit } from '@core/helpers/units';
@@ -36,10 +47,25 @@ interface ArrayData {
   row: null | number;
 }
 
+type ArrayMode = 'circular' | 'rectangular';
+
+interface CircularData {
+  /** Centre in the display unit */
+  centerX: number;
+  centerY: number;
+  /** Total number of objects, the original included; null while the field holds no number */
+  count: null | number;
+  endAngle: number;
+  rotateCopies: boolean;
+  startAngle: number;
+}
+
 interface SelectionInfo {
   /** Number of selected top-level objects (a multi-selection counts each object, a group once) */
   count: number;
   height: number;
+  /** Per object, the corners of its own box after its transform, in canvas px (for the circular size line) */
+  shapes: Point[][];
   width: number;
   x: number;
   y: number;
@@ -70,6 +96,24 @@ const getDefaultSpacing = (sizeInPx: number, unit: DisplayUnit, fallback: number
   return Math.ceil(value * 100 - 1e-9) / 100;
 };
 
+/** Corners of the element's own box after its whole transform (rotation included), in canvas px */
+const getTransformedCorners = (elem: SVGGraphicsElement): Point[] => {
+  const corners = getRectCorners(getBBox(elem, { ignoreTransform: true }));
+  const items = elem.transform?.baseVal;
+
+  if (!items?.numberOfItems) return corners;
+
+  let matrix = new DOMMatrix();
+
+  for (let i = 0; i < items.numberOfItems; i++) matrix = matrix.multiply(items.getItem(i).matrix);
+
+  return corners.map(({ x, y }) => {
+    const point = new DOMPoint(x, y).matrixTransform(matrix);
+
+    return { x: point.x, y: point.y };
+  });
+};
+
 /** Union bbox of the selection in canvas coordinates, transforms and rotation included */
 const measureSelection = (): SelectionInfo => {
   const unmeasured = { height: Number.NaN, width: Number.NaN, x: Number.NaN, y: Number.NaN };
@@ -78,13 +122,23 @@ const measureSelection = (): SelectionInfo => {
   try {
     elems = (selectionManager.getSelectedElements(true) ?? []) as SVGGraphicsElement[];
 
-    if (!elems.length) return { count: 0, ...unmeasured };
+    if (!elems.length) return { count: 0, shapes: [], ...unmeasured };
 
-    return { count: elems.length, ...getBBoxFromElements(elems, { ignoreRotation: false }) };
+    const bbox = getBBoxFromElements(elems, { ignoreRotation: false });
+    let shapes: Point[][];
+
+    try {
+      shapes = elems.map(getTransformedCorners);
+    } catch (error) {
+      console.error('Failed to measure the selected objects for the circular array', error);
+      shapes = [getRectCorners(bbox)];
+    }
+
+    return { count: elems.length, shapes, ...bbox };
   } catch (error) {
     console.error('Failed to measure the selection for the array', error);
 
-    return { count: elems.length, ...unmeasured };
+    return { count: elems.length, shapes: [], ...unmeasured };
   }
 };
 
@@ -130,6 +184,22 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       row: 3,
     };
   });
+  const [mode, setMode] = useState<ArrayMode>('rectangular');
+  /** Columns takes focus only when the dialog opens, not each time the user switches back to it */
+  const [hasSwitchedMode, setHasSwitchedMode] = useState(false);
+  const [circular, setCircular] = useState<CircularData>(() => {
+    const { boundary } = workareaManager;
+    const toUnit = (px: number) => Math.round(units.convertUnit(px / constant.dpmm, unit, 'mm') * 100) / 100;
+
+    return {
+      centerX: toUnit((boundary.minX + boundary.maxX) / 2),
+      centerY: toUnit((boundary.minY + boundary.maxY) / 2),
+      count: 8,
+      endAngle: 360,
+      rotateCopies: true,
+      startAngle: 0,
+    };
+  });
   const [isCreating, setIsCreating] = useState(false);
   const creatingRef = useRef(false);
   /** True while Confirm generates the result, so a paused preview does not stop it */
@@ -141,15 +211,39 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     sessionConfig = { data, unit };
   }, [data, unit]);
 
+  const toPixel = useCallback((val: number) => units.convertUnit(val, 'mm', unit) * constant.dpmm, [unit]);
+
+  const isCircular = mode === 'circular';
   const isColumnValid = isValidCount(data.column);
   const isRowValid = isValidCount(data.row);
-  const areCountsValid = isColumnValid && isRowValid;
-  const newObjects = areCountsValid ? selection.count * (data.column! * data.row! - 1) : 0;
+  const isCircularCountValid = isValidCircularCount(circular.count);
+  const isAngleRangeValid = Math.abs(circular.endAngle - circular.startAngle) > 1e-9;
+  const isSelectionMeasured = Number.isFinite(selection.width) && Number.isFinite(selection.height);
+  const areCountsValid = isCircular
+    ? isCircularCountValid && isAngleRangeValid && isSelectionMeasured
+    : isColumnValid && isRowValid;
+  const newObjects = !areCountsValid
+    ? 0
+    : selection.count * (isCircular ? circular.count! - 1 : data.column! * data.row! - 1);
   const volume = newObjects > COPY_LIMIT ? 'blocked' : newObjects > PREVIEW_LIMIT ? 'confirm' : 'normal';
   const isPreviewPaused = !areCountsValid || volume !== 'normal';
   const canConfirm = areCountsValid && volume !== 'blocked' && !isCreating;
 
-  const toPixel = useCallback((val: number) => units.convertUnit(val, 'mm', unit) * constant.dpmm, [unit]);
+  const circularParams = useMemo(
+    () => ({
+      angles: isCircularCountValid
+        ? getCircularArrayAngles({
+            count: circular.count!,
+            endAngle: circular.endAngle,
+            startAngle: circular.startAngle,
+          })
+        : [],
+      center: { x: toPixel(circular.centerX), y: toPixel(circular.centerY) },
+      rotateCopies: circular.rotateCopies,
+      selectionCenter: { x: selection.x + selection.width / 2, y: selection.y + selection.height / 2 },
+    }),
+    [circular, isCircularCountValid, selection, toPixel],
+  );
 
   // Preview generation function
   const generatePreview = useCallback(async () => {
@@ -158,12 +252,19 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     // a paused preview generates nothing; Confirm still creates the array
     if (isPreviewPaused && !committingRef.current) return null;
 
+    if (isCircular) {
+      return generateSelectedElementCircularArray(circularParams, {
+        addToHistory: false,
+        onProgress: progressRef.current,
+      });
+    }
+
     return generateSelectedElementArray(
       { dx: toPixel(data.dx), dy: toPixel(data.dy) },
       { column: data.column!, row: data.row! },
       { addToHistory: false, onProgress: progressRef.current },
     );
-  }, [areCountsValid, data, isPreviewPaused, toPixel]);
+  }, [areCountsValid, circularParams, data, isCircular, isPreviewPaused, toPixel]);
 
   const { cancelPreview, commitPreview, handlePreview, previewEnabled, setPreviewEnabled } = usePreviewModal({
     generatePreview,
@@ -178,31 +279,75 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     setData((prev) => ({ ...prev, [key]: isCountField ? val : (val ?? 0) }));
   };
 
+  const updateCircular = (key: 'centerX' | 'centerY' | 'count' | 'endAngle' | 'startAngle') => (val: null | number) => {
+    setCircular((prev) => ({ ...prev, [key]: key === 'count' ? val : (val ?? 0) }));
+  };
+
+  const toDisplayUnit = useCallback(
+    (px: number) => Math.round(units.convertUnit(px / constant.dpmm, unit, 'mm') * 100) / 100,
+    [unit],
+  );
+
+  const {
+    isPicking,
+    startPicking,
+    stopPicking: stopPickingCenter,
+  } = useCanvasPointPicker(({ x, y }) => {
+    setCircular((prev) => ({ ...prev, centerX: toDisplayUnit(x), centerY: toDisplayUnit(y) }));
+  });
+
   // Generate preview on mount and when data/unit/previewEnabled changes
   useEffect(() => {
     handlePreview();
     // eslint-disable-next-line hooks/exhaustive-deps
-  }, [data, unit, previewEnabled]);
+  }, [data, unit, previewEnabled, mode, circular]);
 
   const totalSize = useMemo(() => {
-    if (!areCountsValid || !Number.isFinite(selection.width) || !Number.isFinite(selection.height)) return null;
+    if (!areCountsValid || !isSelectionMeasured) return null;
 
-    const width = selection.width + (data.column! - 1) * toPixel(data.dx);
-    const height = selection.height + (data.row! - 1) * toPixel(data.dy);
+    const getRect = (): null | Rect => {
+      if (!isCircular) {
+        return {
+          height: selection.height + (data.row! - 1) * toPixel(data.dy),
+          width: selection.width + (data.column! - 1) * toPixel(data.dx),
+          x: selection.x,
+          y: selection.y,
+        };
+      }
+
+      // each copy's own rotated box, as getBBox would report it, from the objects measured on open
+      return getCircularArrayBounds({ ...circularParams, shapes: selection.shapes });
+    };
+    const rect = getRect();
+
+    if (!rect) return null;
+
+    const { height, width, x, y } = rect;
     const { boundary } = workareaManager;
     const epsilon = 1e-6;
     const isOutside =
-      selection.x < boundary.minX - epsilon ||
-      selection.y < boundary.minY - epsilon ||
-      selection.x + width > boundary.maxX + epsilon ||
-      selection.y + height > boundary.maxY + epsilon;
+      x < boundary.minX - epsilon ||
+      y < boundary.minY - epsilon ||
+      x + width > boundary.maxX + epsilon ||
+      y + height > boundary.maxY + epsilon;
     const format = (px: number) => units.convertUnit(px / constant.dpmm, unit, 'mm').toFixed(config.precision);
 
     return {
       isOutside,
       text: sprintf(t.array_total_size, format(width), format(height), unit === 'inch' ? 'in' : 'mm'),
     };
-  }, [areCountsValid, config.precision, data, selection, t, toPixel, unit]);
+  }, [
+    areCountsValid,
+    circularParams,
+    config.precision,
+    data,
+    isCircular,
+    isSelectionMeasured,
+    selection,
+    t,
+    toPixel,
+    unit,
+  ]);
 
   const askToCreate = (): Promise<boolean> =>
     new Promise((resolve) => {
@@ -278,10 +423,18 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   // Render Helpers
   const renderField = (
     label: string,
-    key: keyof ArrayData,
+    key: string,
+    value: null | number,
+    onChange: (val: null | number) => void,
     min: number,
     precision: number,
-    { addon, autoFocus, error, step }: { addon?: string; autoFocus?: boolean; error?: string; step?: number } = {},
+    {
+      addon,
+      autoFocus,
+      error,
+      max,
+      step,
+    }: { addon?: string; autoFocus?: boolean; error?: string; max?: number; step?: number } = {},
   ) => {
     const errorId = `array-${key}-error`;
 
@@ -299,13 +452,14 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             className={styles.input}
             data-testid={key}
             id={`array-${key}`}
+            max={max}
             min={min}
-            onChange={updateValue(key)}
+            onChange={onChange}
             precision={precision}
             status={error ? 'error' : undefined}
             step={step}
             type="number"
-            value={data[key] ?? undefined}
+            value={value ?? undefined}
           />
         </div>
         {error && (
@@ -345,25 +499,115 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       styles={{ mask: { background: 'transparent' } }}
       title={t.grid_array}
       width={280}
+      wrapClassName={isPicking ? styles.picking : undefined}
       xRef={isMobile ? 'center' : 'left'}
       yRef={isMobile ? 'center' : 'bottom'}
     >
-      <div className={styles['section-header']}>
-        <span className={styles['section-title']}>{t.array_dimension}</span>
-        <div className={styles.line} />
-      </div>
-      {renderField(t.columns, 'column', 1, 0, {
-        autoFocus: true,
-        error: isColumnValid ? undefined : t.array_count_invalid,
-      })}
-      {renderField(t.rows, 'row', 1, 0, { error: isRowValid ? undefined : t.array_count_invalid })}
+      <Segmented<ArrayMode>
+        aria-label={t.grid_array}
+        block
+        className={styles.mode}
+        data-testid="array-mode"
+        onChange={(value) => {
+          stopPickingCenter();
+          setHasSwitchedMode(true);
+          setMode(value);
+        }}
+        options={[
+          { label: t.array_rectangular, value: 'rectangular' },
+          { label: t.array_circular, value: 'circular' },
+        ]}
+        value={mode}
+      />
+      {isCircular ? (
+        <>
+          {renderField(t.array_count, 'count', circular.count, updateCircular('count'), CIRCULAR_ARRAY_MIN_COUNT, 0, {
+            error: isCircularCountValid ? undefined : t.array_circular_count_invalid,
+            max: CIRCULAR_ARRAY_MAX_COUNT,
+          })}
+          {renderField(
+            t.array_center_x,
+            'center-x',
+            circular.centerX,
+            updateCircular('centerX'),
+            Number.MIN_SAFE_INTEGER,
+            config.precision,
+            { addon: unit, step: config.step },
+          )}
+          {renderField(
+            t.array_center_y,
+            'center-y',
+            circular.centerY,
+            updateCircular('centerY'),
+            Number.MIN_SAFE_INTEGER,
+            config.precision,
+            { addon: unit, step: config.step },
+          )}
+          <div className={styles.pick}>
+            <Button
+              aria-pressed={isPicking}
+              className={classNames(styles['pick-button'], { [styles.active]: isPicking })}
+              data-testid="array-pick-center"
+              onClick={isPicking ? stopPickingCenter : startPicking}
+              size="small"
+              type="link"
+            >
+              {t.array_pick_center}
+            </Button>
+          </div>
+          {isPicking && (
+            <div aria-live="polite" className={styles['pick-hint']} data-testid="array-picking-hint">
+              {t.array_picking_hint}
+            </div>
+          )}
+          {renderField(
+            t.array_start_angle,
+            'start-angle',
+            circular.startAngle,
+            updateCircular('startAngle'),
+            Number.MIN_SAFE_INTEGER,
+            2,
+            { addon: '°' },
+          )}
+          {renderField(
+            t.array_end_angle,
+            'end-angle',
+            circular.endAngle,
+            updateCircular('endAngle'),
+            Number.MIN_SAFE_INTEGER,
+            2,
+            { addon: '°', error: isAngleRangeValid ? undefined : t.array_angle_range_invalid },
+          )}
+          <Checkbox
+            checked={circular.rotateCopies}
+            data-testid="array-rotate-copies"
+            onChange={(e) => setCircular((prev) => ({ ...prev, rotateCopies: e.target.checked }))}
+          >
+            {t.array_rotate_copies}
+          </Checkbox>
+        </>
+      ) : (
+        <>
+          <div className={styles['section-header']}>
+            <span className={styles['section-title']}>{t.array_dimension}</span>
+            <div className={styles.line} />
+          </div>
+          {renderField(t.columns, 'column', data.column, updateValue('column'), 1, 0, {
+            autoFocus: !hasSwitchedMode,
+            error: isColumnValid ? undefined : t.array_count_invalid,
+          })}
+          {renderField(t.rows, 'row', data.row, updateValue('row'), 1, 0, {
+            error: isRowValid ? undefined : t.array_count_invalid,
+          })}
 
-      <div className={styles['section-header']}>
-        <span className={styles['section-title']}>{t.array_interval}</span>
-        <div className={styles.line} />
-      </div>
-      {renderField('X', 'dx', 0, config.precision, { addon: unit, step: config.step })}
-      {renderField('Y', 'dy', 0, config.precision, { addon: unit, step: config.step })}
+          <div className={styles['section-header']}>
+            <span className={styles['section-title']}>{t.array_interval}</span>
+            <div className={styles.line} />
+          </div>
+          {renderField('X', 'dx', data.dx, updateValue('dx'), 0, config.precision, { addon: unit, step: config.step })}
+          {renderField('Y', 'dy', data.dy, updateValue('dy'), 0, config.precision, { addon: unit, step: config.step })}
+        </>
+      )}
       <div aria-live="polite" className={styles.status} data-testid="array-status" id="array-status">
         {totalSize && (
           <div className={classNames(styles['total-size'], { [styles.error]: totalSize.isOutside })}>

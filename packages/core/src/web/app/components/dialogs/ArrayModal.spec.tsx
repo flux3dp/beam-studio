@@ -11,8 +11,10 @@ jest.mock('@core/app/svgedit/selection', () => ({
 }));
 
 const mockGetBBoxFromElements = jest.fn();
+const mockGetBBox = jest.fn();
 
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({
+  getBBox: (...args: any[]) => mockGetBBox(...args),
   getBBoxFromElements: (...args: any[]) => mockGetBBoxFromElements(...args),
 }));
 
@@ -20,6 +22,12 @@ const mockGenerateSelectedElementArray = jest.fn();
 
 jest.mock('@core/app/svgedit/operations/clipboard', () => ({
   generateSelectedElementArray: (...args: any[]) => mockGenerateSelectedElementArray(...args),
+}));
+
+const mockGenerateCircularArray = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/clipboard/actions/circularArray', () => ({
+  generateSelectedElementCircularArray: (...args: any[]) => mockGenerateCircularArray(...args),
 }));
 
 const mockHandlePreview = jest.fn();
@@ -42,6 +50,16 @@ jest.mock('@core/helpers/hooks/usePreviewModal', () => (options: any) => {
 });
 
 jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => jest.fn());
+
+const mockStartPicking = jest.fn();
+const mockStopPicking = jest.fn();
+const mockPickerState = { isPicking: false, onPick: (_point: { x: number; y: number }) => {} };
+
+jest.mock('@core/helpers/hooks/useCanvasPointPicker', () => (onPick: (point: { x: number; y: number }) => void) => {
+  mockPickerState.onPick = onPick;
+
+  return { isPicking: mockPickerState.isPicking, startPicking: mockStartPicking, stopPicking: mockStopPicking };
+});
 
 const mockDraggableModalProps = jest.fn();
 
@@ -119,6 +137,9 @@ describe('ArrayModal', () => {
     setStorage('default-units', 'mm');
     mockGetSelectedElements.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'rect')]);
     mockGetBBoxFromElements.mockReturnValue({ height: 580, width: 1020, x: 100, y: 100 });
+    // the same box as the selection, untransformed (a jsdom rect has no transform list)
+    mockGetBBox.mockReturnValue({ height: 580, width: 1020, x: 100, y: 100 });
+    mockPickerState.isPicking = false;
   });
 
   afterAll(() => {
@@ -399,5 +420,158 @@ describe('ArrayModal', () => {
     expect(mockDraggableModalProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ mask: true, maskClosable: false, styles: { mask: { background: 'transparent' } } }),
     );
+  });
+
+  describe('circular array', () => {
+    const switchToCircular = (getByText: (text: string) => HTMLElement) => {
+      fireEvent.click(getByText('Circular'));
+    };
+
+    test('opens on the rectangular form and switches with the segmented control', () => {
+      const { container, getByText, queryByTestId } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(container.querySelector('.ant-segmented-item-selected')).toHaveTextContent('Rectangular');
+      expect(queryByTestId('column')).toBeInTheDocument();
+      expect(queryByTestId('count')).not.toBeInTheDocument();
+
+      switchToCircular(getByText);
+
+      expect(container.querySelector('.ant-segmented-item-selected')).toHaveTextContent('Circular');
+      expect(queryByTestId('column')).not.toBeInTheDocument();
+      expect(Array.from(container.querySelectorAll('label[for^="array-"]')).map((label) => label.textContent)).toEqual([
+        'Count',
+        'Center X',
+        'Center Y',
+        'Start Angle',
+        'End Angle',
+      ]);
+      expect(getByText('Rotate Copies')).toBeInTheDocument();
+      expect(getByText('Pick on Canvas')).toBeInTheDocument();
+    });
+
+    test('defaults to 8 objects over a full turn around the centre of the work area', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+
+      expect(getValue(container, 'count')).toBe('8');
+      // work area 3000 × 2100 px = 300 × 210 mm
+      expect(getValue(container, 'center-x')).toBe('150');
+      expect(getValue(container, 'center-y')).toBe('105');
+      expect(getValue(container, 'start-angle')).toBe('0');
+      expect(getValue(container, 'end-angle')).toBe('360');
+      expect((container.querySelector('[data-testid="array-rotate-copies"]') as HTMLInputElement).checked).toBe(true);
+    });
+
+    test('does not remember the mode between openings', () => {
+      const { getByText, unmount } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      unmount();
+
+      const { queryByTestId } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(queryByTestId('column')).toBeInTheDocument();
+    });
+
+    test('passes the angles, centre and selection centre to the circular generator in canvas units', async () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'count', '5');
+      setValue(container, 'end-angle', '180');
+      fireEvent.click(container.querySelector('[data-testid="array-rotate-copies"]')!);
+
+      await act(async () => {
+        await getLatestGeneratePreview()();
+      });
+
+      expect(mockGenerateSelectedElementArray).not.toHaveBeenCalled();
+      expect(mockGenerateCircularArray).toHaveBeenLastCalledWith(
+        {
+          angles: [45, 90, 135, 180],
+          center: { x: 1500, y: 1050 },
+          rotateCopies: false,
+          selectionCenter: { x: 610, y: 390 },
+        },
+        { addToHistory: false, onProgress: undefined },
+      );
+    });
+
+    test('shows the size of the whole circular array and warns outside the work area', () => {
+      const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      // a full turn of 2 about the selection's own centre: the box turned 180° is the same box
+      setValue(container, 'count', '2');
+      setValue(container, 'center-x', '61');
+      setValue(container, 'center-y', '39');
+
+      expect(getByTestId('array-status')).toHaveTextContent('Total size 102.00 × 58.00 mm');
+      expect(getByTestId('array-status')).not.toHaveTextContent('outside');
+
+      setValue(container, 'center-x', '0');
+
+      expect(getByTestId('array-status')).toHaveTextContent('Total size 224.00 × 58.00 mm');
+      expect(getByTestId('array-status')).toHaveTextContent('Part of the array is outside the work area.');
+    });
+
+    test('rejects an empty count and equal start and end angles', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'count', '');
+
+      expect(getByText('Enter a whole number from 2 to 360.')).toBeInTheDocument();
+      expect(getConfirmButton(getByText)).toBeDisabled();
+
+      setValue(container, 'count', '6');
+      expect(getConfirmButton(getByText)).not.toBeDisabled();
+
+      setValue(container, 'end-angle', '0');
+
+      expect(getByText('The start and end angles must differ.')).toBeInTheDocument();
+      expect(getConfirmButton(getByText)).toBeDisabled();
+    });
+
+    test('counts the new objects of a circular array for the large-array guard', () => {
+      mockGetSelectedElements.mockReturnValue(
+        Array.from({ length: 2 }, () => document.createElementNS('http://www.w3.org/2000/svg', 'rect')),
+      );
+
+      const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'count', '251');
+
+      // 2 objects × 250 copies = 500: not paused yet
+      expect(getByTestId('array-status')).not.toHaveTextContent('Preview is paused');
+
+      setValue(container, 'count', '252');
+
+      expect(getByTestId('array-status')).toHaveTextContent('Preview is paused for large arrays.');
+    });
+
+    test('Pick on Canvas starts picking and a picked point fills the centre in the display unit', () => {
+      const { container, getByText, rerender } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      fireEvent.click(getByText('Pick on Canvas'));
+
+      expect(mockStartPicking).toHaveBeenCalledTimes(1);
+
+      act(() => mockPickerState.onPick({ x: 1234.567, y: 89 }));
+
+      expect(getValue(container, 'center-x')).toBe('123.46');
+      expect(getValue(container, 'center-y')).toBe('8.9');
+
+      mockPickerState.isPicking = true;
+      rerender(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getByText('Click the canvas to set the center. Press Esc to stop.')).toBeInTheDocument();
+      expect(mockDraggableModalProps).toHaveBeenLastCalledWith(
+        expect.objectContaining({ wrapClassName: expect.stringContaining('picking') }),
+      );
+    });
   });
 });

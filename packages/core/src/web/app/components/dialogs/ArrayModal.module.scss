@@ -32,6 +32,31 @@
     color: #ff4d4f;
   }
 
+  .mode {
+    margin-bottom: 12px;
+  }
+
+  // the text button sits under the centre fields, aligned with their right edge
+  .pick {
+    display: flex;
+    justify-content: flex-end;
+    margin: -4px 0 8px;
+
+    .pick-button {
+      height: auto;
+      padding: 0;
+
+      &.active {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .pick-hint {
+    margin-bottom: 8px;
+    color: variables.$tertiary-gray;
+  }
+
   .field-container > .error {
     margin-top: 4px;
     text-align: right;
@@ -87,4 +112,9 @@
     display: flex;
     margin-left: auto;
   }
+}
+
+// while the centre is being picked, the dialog's wrapper (which covers the canvas) shows a crosshair
+.picking {
+  cursor: crosshair;
 }
