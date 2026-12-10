@@ -9,7 +9,7 @@ exports[`should render correctly in mobile no elements 1`] = `
     role="complementary"
   >
     <div
-      class="strip"
+      class="strip mobile-strip"
       data-end="false"
       data-start="false"
     >
@@ -34,7 +34,7 @@ exports[`should render correctly in mobile one element is g element 1`] = `
     role="complementary"
   >
     <div
-      class="strip"
+      class="strip mobile-strip"
       data-end="false"
       data-start="false"
     >
@@ -241,7 +241,7 @@ exports[`should render correctly in mobile one element not g element 1`] = `
     role="complementary"
   >
     <div
-      class="strip"
+      class="strip mobile-strip"
       data-end="false"
       data-start="false"
     >
@@ -448,7 +448,7 @@ exports[`should render correctly in mobile two elements contains other types of 
     role="complementary"
   >
     <div
-      class="strip"
+      class="strip mobile-strip"
       data-end="false"
       data-start="false"
     >
@@ -675,7 +675,7 @@ exports[`should render correctly in mobile two elements contains rect, polygon o
     role="complementary"
   >
     <div
-      class="strip"
+      class="strip mobile-strip"
       data-end="false"
       data-start="false"
     >
