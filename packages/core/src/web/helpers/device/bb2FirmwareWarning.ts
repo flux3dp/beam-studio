@@ -29,7 +29,7 @@ export const showBb2FirmwareWarning = async (device: IDeviceInfo): Promise<void>
           onClick: () => resolve(true),
           type: 'primary',
         },
-        { label: t.remindLater, onClick: () => resolve(false) },
+        { isDismiss: true, label: t.remindLater, onClick: () => resolve(false) },
       ],
       id: 'bb2-firmware-warning',
       message: sprintf(t.message, device.name, device.version),

@@ -68,6 +68,8 @@ const getLinkToken = async (deviceInfo: IDeviceInfo): Promise<null | string> => 
             buttonLabels: [lang.link_to_my_flux_id, lang.use_without_linking],
             callbacks: [() => resolve(true), () => resolve(false)],
             caption: lang.link_failed,
+            // neither answer is a plain "dismiss", so Esc must not pick one
+            keyboard: false,
             message: lang.link_failed_already_linked,
           });
         }));

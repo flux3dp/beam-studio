@@ -143,6 +143,8 @@ const AutoFocusButton = (): ReactNode => {
             },
             id: 'auto_focus_warning',
             message: message.auto_focus.warning_at_coordinates,
+            // Esc is Cancel
+            onClose: () => resolve(false),
             primaryButtonIndex: 1,
             type: alertConstants.SHOW_POPUP_WARNING,
           });

@@ -28,7 +28,8 @@ describe('bb2FirmwareWarning', () => {
     expect(mockPopUp).toHaveBeenCalledWith({
       buttons: [
         expect.objectContaining({ label: 'Update Now', type: 'primary' }),
-        expect.objectContaining({ label: 'Remind Me Later' }),
+        // the button Esc stands for: the caller is waiting for an answer
+        expect.objectContaining({ isDismiss: true, label: 'Remind Me Later' }),
       ],
       id: 'bb2-firmware-warning',
       message:

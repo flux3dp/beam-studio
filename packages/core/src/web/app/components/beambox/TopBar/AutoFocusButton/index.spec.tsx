@@ -346,6 +346,26 @@ describe('AutoFocusButton', () => {
       });
     });
 
+    it('should cancel operation when the warning dialog is closed with Esc', async () => {
+      mockAlertConfigRead.mockReturnValue(false);
+      // the implementation outlives this test, and later alerts have no onClose
+      mockPopUp.mockImplementation(({ onClose }) => onClose?.());
+
+      const { container } = renderComponent();
+      const button = container.querySelector('.button')!;
+
+      fireEvent.click(button);
+
+      await waitFor(() => {
+        expect(mockPopUp).toHaveBeenCalled();
+      });
+
+      await waitFor(() => {
+        expect(mockToggleAutoFocus).not.toHaveBeenCalledWith(true);
+        expect(mockPopById).toHaveBeenCalledWith('auto-focus');
+      });
+    });
+
     it('should not proceed when already processing', () => {
       const { container } = renderComponent();
       const button = container.querySelector('.button')!;

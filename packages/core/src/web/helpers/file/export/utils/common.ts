@@ -46,6 +46,8 @@ export const toggleUnsavedChangedDialog = async (): Promise<boolean> =>
         ],
         id: 'unsaved_change_dialog',
         message: lang.beambox.popup.save_unsave_changed,
+        // Esc is Cancel: the caller is waiting for an answer
+        onClose: () => resolve(false),
         primaryButtonIndex: 0,
       });
     }

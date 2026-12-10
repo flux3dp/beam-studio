@@ -36,6 +36,7 @@ const showUpdatePathEngineDialog = async (isNewUser: boolean): Promise<void> => 
           type: 'primary',
         },
         {
+          isDismiss: true,
           label: lang.beambox.popup.path_engine_upgrade.keep_current,
           onClick: () => resolve(),
         },

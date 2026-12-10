@@ -286,6 +286,8 @@ class BasePreviewManager implements PreviewManager {
             text: lang.alert.dont_show_again,
           },
           id: 'camera_cable_alert',
+          // neither answer is a plain "dismiss", so Esc must not pick one
+          keyboard: false,
           message: lang.message.camera.camera_cable_unstable,
           primaryButtonIndex: 1,
           type: alertConstants.SHOW_POPUP_WARNING,

@@ -14,7 +14,7 @@ const handleCalibrationResult = async (retScore: number, goodThreshold = 1, aver
     alertCaller.popUp({
       buttons: [
         { className: 'primary', label: tCali.next, onClick: () => resolve(true) },
-        { label: tCali.cancel, onClick: () => resolve(false) },
+        { isDismiss: true, label: tCali.cancel, onClick: () => resolve(false) },
       ],
       message: sprintf(tCali.calibrate_success_msg, rank, retScore),
     });

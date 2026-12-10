@@ -32,7 +32,7 @@ describe('handleCalibrationResult', () => {
     expect(mockPopUp).toHaveBeenCalledWith({
       buttons: [
         { className: 'primary', label: i18n.lang.calibration.next, onClick: expect.any(Function) },
-        { label: i18n.lang.calibration.cancel, onClick: expect.any(Function) },
+        { isDismiss: true, label: i18n.lang.calibration.cancel, onClick: expect.any(Function) },
       ],
       message: sprintf(i18n.lang.calibration.calibrate_success_msg, i18n.lang.calibration.res_excellent, retScore),
     });
@@ -54,7 +54,7 @@ describe('handleCalibrationResult', () => {
     expect(mockPopUp).toHaveBeenCalledWith({
       buttons: [
         { className: 'primary', label: i18n.lang.calibration.next, onClick: expect.any(Function) },
-        { label: i18n.lang.calibration.cancel, onClick: expect.any(Function) },
+        { isDismiss: true, label: i18n.lang.calibration.cancel, onClick: expect.any(Function) },
       ],
       message: sprintf(i18n.lang.calibration.calibrate_success_msg, i18n.lang.calibration.res_average, retScore),
     });
@@ -76,7 +76,7 @@ describe('handleCalibrationResult', () => {
     expect(mockPopUp).toHaveBeenCalledWith({
       buttons: [
         { className: 'primary', label: i18n.lang.calibration.next, onClick: expect.any(Function) },
-        { label: i18n.lang.calibration.cancel, onClick: expect.any(Function) },
+        { isDismiss: true, label: i18n.lang.calibration.cancel, onClick: expect.any(Function) },
       ],
       message: sprintf(i18n.lang.calibration.calibrate_success_msg, i18n.lang.calibration.res_poor, retScore),
     });

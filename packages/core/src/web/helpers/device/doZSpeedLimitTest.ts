@@ -71,6 +71,8 @@ const doZSpeedLimitTest = async (device: IDeviceInfo): Promise<boolean> => {
             { label: t.ignore, onClick: () => resolve(true) },
             { label: t.retest, onClick: () => resolve(false), type: 'primary' },
           ],
+          // neither answer is a plain "dismiss", so Esc must not pick one
+          keyboard: false,
           message: t.alert_failed,
         });
       });
