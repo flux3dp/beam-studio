@@ -1,50 +1,20 @@
 import React, { memo } from 'react';
 
-import type { ButtonProps, ThemeConfig } from 'antd';
-import { Button, ConfigProvider } from 'antd';
-import classNames from 'classnames';
+import type { ThemedButtonProps } from '@core/app/components/common/ThemedButton';
+import CommonThemedButton from '@core/app/components/common/ThemedButton';
 
 import styles from './ThemedButton.module.scss';
 
-type Theme = 'black' | 'outline' | 'white' | 'yellow';
-interface Props extends Omit<ButtonProps, 'type'> {
-  theme: Theme;
-}
+type Props = Omit<ThemedButtonProps, 'themeClassName' | 'type'>;
 
-const themes: { [key in Theme]: ThemeConfig } = {
-  black: {
-    token: { colorPrimary: '#333333' },
-  },
-  // Secondary action: white with a dark outline, so the one yellow button on a page stays the main action
-  outline: {
-    components: {
-      Button: {
-        defaultBorderColor: '#333333',
-        defaultColor: '#333333',
-        defaultHoverBg: '#f5f5f5',
-        defaultHoverBorderColor: '#000000',
-        defaultHoverColor: '#000000',
-      },
-    },
-  },
-  white: {
-    token: { colorPrimary: '#CECECE', colorPrimaryHover: '#FFFFFF' },
-  },
-  yellow: {
-    token: { colorPrimary: '#F8D464', colorPrimaryHover: '#FFC109', colorTextLightSolid: '#000' },
-  },
-};
-
-const ThemedButton = ({ className, theme, ...props }: Props) => {
-  return (
-    <ConfigProvider theme={themes[theme]}>
-      <Button
-        className={classNames(className, styles[theme])}
-        {...props}
-        type={theme === 'outline' ? 'default' : 'primary'}
-      />
-    </ConfigProvider>
-  );
-};
+/** The welcome page's buttons: the type follows the theme, and they get the welcome focus ring. */
+const ThemedButton = ({ theme, ...props }: Props) => (
+  <CommonThemedButton
+    {...props}
+    theme={theme}
+    themeClassName={styles[theme]}
+    type={theme === 'outline' ? 'default' : 'primary'}
+  />
+);
 
 export default memo(ThemedButton);
