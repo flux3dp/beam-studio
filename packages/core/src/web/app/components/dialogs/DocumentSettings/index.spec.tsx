@@ -189,6 +189,24 @@ jest.mock('@core/app/actions/canvas/innerEngravingMode', () => ({
   switchInnerEngravingMode: (...args) => mockSwitchInnerEngravingMode(...args),
 }));
 
+const mockWorkareaBoundary = { maxX: 3000, maxY: 2100, minX: 0, minY: 0 };
+
+jest.mock('@core/app/svgedit/workarea', () => ({
+  ...jest.requireActual('@core/app/svgedit/workarea'),
+  __esModule: true,
+  default: {
+    get boundary() {
+      return mockWorkareaBoundary;
+    },
+  },
+}));
+
+const mockGetBBox = jest.fn();
+
+jest.mock('@core/app/svgedit/utils/getBBox', () => ({
+  getBBox: (...args) => mockGetBBox(...args),
+}));
+
 const mockUnmount = jest.fn();
 
 import DocumentSettings from './index';
@@ -643,6 +661,173 @@ describe('test DocumentSettings', () => {
     expect(mockConfigPanelChange).toHaveBeenCalledTimes(1);
     expect(mockConfigPanelChange).toHaveBeenCalledWith({ dpi: 'high' });
     expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  describe('shrinking the work area around artwork', () => {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const bboxes = new Map<Element, { height: number; width: number; x: number; y: number }>();
+    const makeLayer = (visible: boolean, rects: Array<{ height: number; width: number; x: number; y: number }>) => {
+      const group = document.createElementNS(svgNS, 'g');
+
+      group.appendChild(document.createElementNS(svgNS, 'title'));
+      rects.forEach((bbox) => {
+        const elem = document.createElementNS(svgNS, 'rect');
+
+        bboxes.set(elem, bbox);
+        group.appendChild(elem);
+      });
+
+      return { getGroup: () => group, isVisible: () => visible };
+    };
+    const reviewText = () => {
+      const { container } = render(<>{mockPopUp.mock.calls[0][0].message}</>);
+
+      return container.textContent;
+    };
+    const selectModel = (baseElement: HTMLElement, title: string) => {
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+      fireEvent.click(baseElement.querySelector(`.rc-virtual-list [title="${title}"]`));
+    };
+
+    beforeEach(() => {
+      bboxes.clear();
+      mockGetState.mockReturnValue({ ...mockDocumentState, 'enable-4c': false, workarea: 'fbb1b' });
+      Object.assign(mockWorkareaBoundary, { maxX: 4000, maxY: 3750, minX: 0, minY: 0 });
+      mockGetBBox.mockImplementation((elem) => bboxes.get(elem));
+    });
+
+    afterEach(() => {
+      Object.assign(mockWorkareaBoundary, { maxX: 3000, maxY: 2100, minX: 0, minY: 0 });
+    });
+
+    it('asks before saving when objects end up outside the new work area', async () => {
+      mockGetAllLayers.mockReturnValue([
+        makeLayer(true, [
+          { height: 100, width: 200, x: 3500, y: 0 }, // crosses the new right edge
+          { height: 200, width: 100, x: 0, y: 2300 }, // crosses the new bottom edge
+          { height: 100, width: 100, x: 0, y: 0 }, // inside
+          { height: 100, width: 100, x: 3500, y: 2300 }, // touches the new edges exactly
+          { height: 100, width: 100, x: 4100, y: 0 }, // already outside the old work area
+        ]),
+        makeLayer(false, [{ height: 100, width: 1000, x: 3500, y: 0 }]),
+      ]);
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectModel(baseElement, 'beamo II 360 × 240 mm');
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(1));
+
+      const { buttons, caption, id } = mockPopUp.mock.calls[0][0];
+
+      expect(id).toBe('document-settings-review');
+      expect(caption).toBe('Review document changes');
+      expect(reviewText()).toBe(
+        'Artwork will extend outside the beamo II work area. Affected objects: 2. Saving keeps them in place.',
+      );
+      expect(buttons.map(({ label }) => label)).toEqual(['Cancel', 'Save']);
+      expect(buttons[0]).toEqual(expect.objectContaining({ autoFocus: true, isDismiss: true }));
+      expect(mockGetBBox).toHaveBeenCalledWith(expect.anything(), { ignoreRotation: false });
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(mockChangeWorkarea).not.toHaveBeenCalled();
+
+      // a second Save while the review is open is ignored
+      fireEvent.click(getByText('Save'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+      buttons[1].onClick();
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+      expect(mockChangeWorkarea).toHaveBeenCalledWith('fbm2', { toggleModule: true });
+    });
+
+    it('keeps the dialog and its values when the review is cancelled', async () => {
+      mockGetAllLayers.mockReturnValue([makeLayer(true, [{ height: 100, width: 200, x: 3500, y: 0 }])]);
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectModel(baseElement, 'beamo II 360 × 240 mm');
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(1));
+      expect(reviewText()).toContain('Affected objects: 1.');
+      mockPopUp.mock.calls[0][0].buttons[0].onClick();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(mockChangeWorkarea).not.toHaveBeenCalled();
+      expect(mockUnmount).not.toHaveBeenCalled();
+      expect(
+        baseElement.querySelector('#workareaSelect').closest('.ant-select').querySelector('.ant-select-selection-item')
+          .textContent,
+      ).toBe('beamo II 360 × 240 mm');
+
+      // Save is available again after cancelling
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(2));
+    });
+
+    it('says when artwork could not be measured', async () => {
+      mockGetAllLayers.mockReturnValue([makeLayer(true, [{ height: Number.NaN, width: 10, x: 0, y: 0 }])]);
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectModel(baseElement, 'beamo II 360 × 240 mm');
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(1));
+      expect(reviewText()).toBe(
+        'Some artwork could not be checked against the new beamo II work area. Saving keeps it in place.',
+      );
+    });
+
+    it('saves without asking when nothing is affected or the work area grows', async () => {
+      mockGetAllLayers.mockReturnValue([
+        makeLayer(true, [{ height: 100, width: 100, x: 0, y: 0 }]),
+        makeLayer(false, [{ height: 100, width: 1000, x: 3500, y: 0 }]),
+      ]);
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectModel(baseElement, 'beamo II 360 × 240 mm');
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
+      expect(mockPopUp).not.toHaveBeenCalled();
+
+      mockGetAllLayers.mockReturnValue([makeLayer(true, [{ height: 100, width: 200, x: 3900, y: 0 }])]);
+      Object.assign(mockWorkareaBoundary, { maxX: 3000, maxY: 2100, minX: 0, minY: 0 });
+
+      const { baseElement: baseElement2, getAllByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectModel(baseElement2, 'Beambox II 600 × 375 mm');
+      fireEvent.click(getAllByText('Save').at(-1));
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(2));
+      expect(mockPopUp).not.toHaveBeenCalled();
+    });
+
+    it('shows the work area and resolution reviews in one alert', async () => {
+      const layers = [
+        makeLayer(true, [{ height: 100, width: 200, x: 3500, y: 0 }]),
+        makeLayer(true, [{ height: 10, width: 10, x: 0, y: 0 }]),
+      ];
+
+      mockGetAllLayers.mockReturnValue(layers);
+      mockGetData.mockImplementation((group) => (group === layers[0].getGroup() ? 'medium' : 'high'));
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectModel(baseElement, 'beamo II 360 × 240 mm');
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#dpi-select')));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Standard (250 DPI)"]'));
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(1));
+
+      const { container } = render(<>{mockPopUp.mock.calls[0][0].message}</>);
+
+      expect(Array.from(container.querySelectorAll('p')).map((p) => p.textContent)).toEqual([
+        'Artwork will extend outside the beamo II work area. Affected objects: 1. Saving keeps them in place.',
+        'Saving will replace the individual layer resolutions with 250 DPI. Total layers: 2.',
+      ]);
+    });
   });
 
   describe('replacing mixed layer resolutions', () => {

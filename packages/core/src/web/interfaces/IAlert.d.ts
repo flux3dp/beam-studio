@@ -6,6 +6,8 @@ import type { IDeviceInfo } from './IDevice';
 export type MessageIcon = 'error' | 'info' | 'notice' | 'success' | 'warning';
 
 export type AlertButton = IButton & {
+  /** Focus this button when the alert opens. */
+  autoFocus?: boolean;
   /**
    * The button Esc presses. Set for the generated No / Cancel and for the lone default OK; custom
    * buttons leave it unset, so Esc never runs an action such as "Abort" on the user's behalf.

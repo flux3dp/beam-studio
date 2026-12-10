@@ -2,7 +2,7 @@
  * new Alert Modal using antd Modal
  */
 import type { ReactNode } from 'react';
-import React, { use, useMemo, useState } from 'react';
+import React, { use, useEffect, useMemo, useRef, useState } from 'react';
 
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons';
 import { Button, Checkbox, Modal } from 'antd';
@@ -90,6 +90,13 @@ const Alert = ({
   const lang = i18n.alert;
   const { popFromStack } = use(AlertProgressContext);
   const [checkboxChecked, setCheckboxChecked] = useState(false);
+  const autoFocusButtonRef = useRef<HTMLButtonElement>(null);
+
+  // After the Modal has opened (and moved focus into itself), put focus on the autoFocus button;
+  // the plain autoFocus attribute fires before the portal is attached
+  useEffect(() => {
+    autoFocusButtonRef.current?.focus();
+  }, []);
 
   const renderCheckbox = (): ReactNode => {
     if (!checkbox) {
@@ -210,10 +217,16 @@ const Alert = ({
   };
 
   buttons?.forEach((button, idx) => {
-    const { icon, isLeft, label } = button;
+    const { autoFocus, icon, isLeft, label } = button;
 
     (isLeft ? leftButtons : rightButtons).push(
-      <Button icon={icon} key={label} onClick={() => handleButtonClick(button, idx)} type={getButtonType(button)}>
+      <Button
+        icon={icon}
+        key={label}
+        onClick={() => handleButtonClick(button, idx)}
+        ref={autoFocus ? autoFocusButtonRef : undefined}
+        type={getButtonType(button)}
+      >
         {label}
       </Button>,
     );

@@ -37,6 +37,9 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { useStorageStore } from '@core/app/stores/storageStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
+import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import type { WorkareaBoundary, WorkareaDocumentState } from '@core/app/svgedit/workarea';
+import workareaManager, { getWorkareaBoundary } from '@core/app/svgedit/workarea';
 import Select from '@core/app/widgets/AntdSelect';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
@@ -77,6 +80,66 @@ const getPromarkLaserOptions = () =>
       laserSourceWattMap[type].map((watt) => ({ label: `${type} - ${watt}W`, value: `${LaserType[type]}-${watt}` })),
     )
     .flat();
+
+// layer children that are not artwork
+const nonDrawableTags = new Set([
+  'clipPath',
+  'defs',
+  'desc',
+  'filter',
+  'linearGradient',
+  'marker',
+  'mask',
+  'metadata',
+  'pattern',
+  'radialGradient',
+  'style',
+  'symbol',
+  'title',
+]);
+
+/**
+ * Counts the top-level objects of visible layers that have a part inside the old work area which
+ * falls outside the new one. `unmeasured` is set when an object's bounds cannot be read.
+ */
+const countObjectsLeavingWorkarea = (
+  oldBoundary: WorkareaBoundary,
+  newBoundary: WorkareaBoundary,
+): { count: number; unmeasured: boolean } => {
+  let count = 0;
+  let unmeasured = false;
+
+  layerManager.getAllLayers().forEach((layer) => {
+    if (!layer.isVisible()) return;
+
+    Array.from(layer.getGroup().children).forEach((elem) => {
+      if (nonDrawableTags.has(elem.tagName)) return;
+
+      const bbox = getBBox(elem as SVGElement, { ignoreRotation: false });
+
+      if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) {
+        unmeasured = true;
+
+        return;
+      }
+
+      // the part of the object inside the current work area
+      const minX = Math.max(bbox.x, oldBoundary.minX);
+      const minY = Math.max(bbox.y, oldBoundary.minY);
+      const maxX = Math.min(bbox.x + bbox.width, oldBoundary.maxX);
+      const maxY = Math.min(bbox.y + bbox.height, oldBoundary.maxY);
+
+      if (minX > maxX || minY > maxY) return;
+
+      // touching the new edge counts as inside
+      if (minX < newBoundary.minX || minY < newBoundary.minY || maxX > newBoundary.maxX || maxY > newBoundary.maxY) {
+        count += 1;
+      }
+    });
+  });
+
+  return { count, unmeasured };
+};
 
 interface Props {
   unmount: () => void;
@@ -132,6 +195,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   const [enable4C, setEnable4C] = useState(!!useDocumentStore.getState()['enable-4c']);
   const [enable1064, setEnable1064] = useState(!!useDocumentStore.getState()['enable-1064']);
   const lastPassthroughMode = useRef<'auto' | 'manual' | null>(null);
+  const savingRef = useRef(false);
   const [autoShrinkHelpOpen, setAutoShrinkHelpOpen] = useState(false);
   const autoShrinkHelpRef = useRef<HTMLButtonElement>(null);
   const workareaObj = useMemo(() => getWorkarea(workarea), [workarea]);
@@ -327,6 +391,60 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
   }, [enable1064]);
 
   const minHeight = useMemo(() => workareaObj.displayHeight ?? workareaObj.height, [workareaObj]);
+
+  /** the document values that size the work area, as handleSave would write them */
+  const getDraftWorkareaState = (): WorkareaDocumentState => {
+    const origState = useDocumentStore.getState();
+    const newPassThrough = Boolean(showPassThrough && passThrough);
+    const newAutoFeeder = Boolean(showAutoFeeder && autoFeeder);
+    let passThroughHeight = origState['pass-through-height'];
+    let autoFeederHeight = origState['auto-feeder-height'];
+
+    if (newPassThrough && (!passThroughHeight || passThroughHeight < minHeight)) passThroughHeight = minHeight;
+
+    if (newAutoFeeder) {
+      if (!autoFeederHeight || autoFeederHeight < minHeight) autoFeederHeight = minHeight;
+      else if (autoFeederHeight > addOnInfo.autoFeeder!.maxHeight) autoFeederHeight = addOnInfo.autoFeeder!.maxHeight;
+    }
+
+    return {
+      'auto-feeder': newAutoFeeder,
+      'auto-feeder-height': autoFeederHeight,
+      borderless: Boolean(addOnInfo.openBottom && borderless),
+      'customized-dimension': workareaObj.dimensionCustomizable
+        ? { ...origState['customized-dimension'], [workarea]: customDimension[workarea] }
+        : origState['customized-dimension'],
+      'extend-rotary-workarea': origState['extend-rotary-workarea'],
+      'pass-through': newPassThrough,
+      'pass-through-height': passThroughHeight,
+      rotary_mode: rotaryMode,
+    };
+  };
+
+  /** the paragraph warning that artwork will end up outside a smaller work area, if any */
+  const getWorkareaReview = (): null | string => {
+    const oldBoundary = workareaManager.boundary;
+    const newBoundary = getWorkareaBoundary(workarea, getDraftWorkareaState());
+
+    if (
+      newBoundary.minX <= oldBoundary.minX &&
+      newBoundary.minY <= oldBoundary.minY &&
+      newBoundary.maxX >= oldBoundary.maxX &&
+      newBoundary.maxY >= oldBoundary.maxY
+    ) {
+      return null;
+    }
+
+    const { count, unmeasured } = countObjectsLeavingWorkarea(oldBoundary, newBoundary);
+    const encodedWorkarea = encodeWorkareaAnnotation(workarea, workareaAnnotation);
+    const model = workareaOptions.find(({ value }) => value === encodedWorkarea)?.label ?? workareaObj.label;
+
+    if (count > 0) return sprintf(tDocument.notification.outsideWorkarea, { count, model });
+
+    if (unmeasured) return sprintf(tDocument.notification.unmeasuredWorkarea, { model });
+
+    return null;
+  };
 
   /** @returns whether the settings were saved — false when a prompt along the way was cancelled */
   const handleSave = async (): Promise<boolean> => {
@@ -607,68 +725,79 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
         okText={tGlobal.save}
         onCancel={unmount}
         onOk={async () => {
-          if (
-            origWorkarea !== workarea &&
-            modelsWithModules.has(origWorkarea) &&
-            !modelsWithModules.has(workarea) &&
-            hasModuleLayer(Array.from(printingModules))
-          ) {
-            const res = await new Promise((resolve) => {
-              alertCaller.popUp({
-                buttonType: alertConstants.CONFIRM_CANCEL,
-                id: 'save-document-settings',
-                message: tDocument.notification.changeFromPrintingWorkareaTitle,
-                messageIcon: 'notice',
-                onCancel: () => resolve(false),
-                onConfirm: () => resolve(true),
+          // a second Save while a prompt or the save itself is pending is ignored
+          if (savingRef.current) return;
+
+          savingRef.current = true;
+          try {
+            if (
+              origWorkarea !== workarea &&
+              modelsWithModules.has(origWorkarea) &&
+              !modelsWithModules.has(workarea) &&
+              hasModuleLayer(Array.from(printingModules))
+            ) {
+              const res = await new Promise((resolve) => {
+                alertCaller.popUp({
+                  buttonType: alertConstants.CONFIRM_CANCEL,
+                  id: 'save-document-settings',
+                  message: tDocument.notification.changeFromPrintingWorkareaTitle,
+                  messageIcon: 'notice',
+                  onCancel: () => resolve(false),
+                  onConfirm: () => resolve(true),
+                });
               });
-            });
 
-            if (!res) return;
-          }
+              if (!res) return;
+            }
 
-          // changes the save would make without the user seeing them in the dialog; reviewed in one
-          // confirmation. Switching inner engraving starts a new document and has its own prompt
-          const modeChanging =
-            Boolean(supportsInnerEngraving && innerEngraving) !==
-            Boolean(useDocumentStore.getState()['inner-engraving']);
-          const reviewParagraphs: string[] = [];
+            // changes the save would make without the user seeing them in the dialog; reviewed in one
+            // confirmation. Switching inner engraving starts a new document and has its own prompt
+            const modeChanging =
+              Boolean(supportsInnerEngraving && innerEngraving) !==
+              Boolean(useDocumentStore.getState()['inner-engraving']);
+            const reviewParagraphs: string[] = [];
+            const workareaReview = modeChanging ? null : getWorkareaReview();
 
-          if (!modeChanging && openedMixed && dpiValue !== 'mixed') {
-            reviewParagraphs.push(
-              sprintf(tDocument.notification.replaceLayerResolutions, {
-                count: layerManager.getAllLayers().length,
-                dpi: dpiValueMap[dpiValue],
-              }),
-            );
-          }
+            if (workareaReview) reviewParagraphs.push(workareaReview);
 
-          if (reviewParagraphs.length > 0) {
-            const confirmed = await new Promise<boolean>((resolve) => {
-              alertCaller.popUp({
-                buttons: [
-                  { isDismiss: true, label: tGlobal.cancel, onClick: () => resolve(false) },
-                  { label: tGlobal.save, onClick: () => resolve(true), type: 'primary' },
-                ],
-                caption: tDocument.notification.reviewChanges,
-                id: 'document-settings-review',
-                message: (
-                  <>
-                    {reviewParagraphs.map((paragraph) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                  </>
-                ),
-                messageIcon: 'notice',
+            if (!modeChanging && openedMixed && dpiValue !== 'mixed') {
+              reviewParagraphs.push(
+                sprintf(tDocument.notification.replaceLayerResolutions, {
+                  count: layerManager.getAllLayers().length,
+                  dpi: dpiValueMap[dpiValue],
+                }),
+              );
+            }
+
+            if (reviewParagraphs.length > 0) {
+              const confirmed = await new Promise<boolean>((resolve) => {
+                alertCaller.popUp({
+                  buttons: [
+                    { autoFocus: true, isDismiss: true, label: tGlobal.cancel, onClick: () => resolve(false) },
+                    { label: tGlobal.save, onClick: () => resolve(true), type: 'primary' },
+                  ],
+                  caption: tDocument.notification.reviewChanges,
+                  id: 'document-settings-review',
+                  message: (
+                    <>
+                      {reviewParagraphs.map((paragraph) => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
+                    </>
+                  ),
+                  messageIcon: 'notice',
+                });
               });
-            });
 
-            if (!confirmed) return;
+              if (!confirmed) return;
+            }
+
+            // awaited: turning inner engraving on or off starts a new document, and cancelling that
+            // save prompt has to leave the dialog open with everything untouched
+            if (await handleSave()) unmount();
+          } finally {
+            savingRef.current = false;
           }
-
-          // awaited: turning inner engraving on or off starts a new document, and cancelling that
-          // save prompt has to leave the dialog open with everything untouched
-          if (await handleSave()) unmount();
         }}
         open
         scrollableContent

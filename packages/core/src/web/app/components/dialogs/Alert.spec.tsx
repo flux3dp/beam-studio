@@ -115,6 +115,22 @@ describe('test Alert', () => {
     });
   });
 
+  it('focuses a button only when it opts in', () => {
+    const buttons = [
+      { autoFocus: true, isDismiss: true, label: 'Cancel' },
+      { label: 'Save', type: 'primary' as const },
+    ];
+    const { getByRole, unmount } = render(<Alert data={{ buttons, message: 'Review' }} />);
+
+    expect(getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    unmount();
+
+    const { getByRole: getByRole2 } = render(<Alert data={{ ...mockData, checkbox: undefined }} />);
+
+    expect(getByRole2('button', { name: 'Yes' })).not.toHaveFocus();
+    expect(getByRole2('button', { name: 'No' })).not.toHaveFocus();
+  });
+
   test('should call callback when click button', () => {
     const { getByText } = render(<Alert data={mockData} />);
 

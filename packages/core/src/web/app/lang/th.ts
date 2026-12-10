@@ -258,8 +258,10 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'คุณต้องการแปลงชั้นการพิมพ์เป็นชั้นเลเซอร์หรือไม่?',
+        outsideWorkarea: 'Artwork will extend outside the %(model)s work area. Affected objects: %(count)d. Saving keeps them in place.',
         replaceLayerResolutions: 'Saving will replace the individual layer resolutions with %(dpi)d DPI. Total layers: %(count)d.',
         reviewChanges: 'Review document changes',
+        unmeasuredWorkarea: 'Some artwork could not be checked against the new %(model)s work area. Saving keeps it in place.',
       },
       origin: 'ต้นกำเนิด',
       pass_through: 'ผ่าน',

@@ -258,8 +258,10 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '인쇄 레이어를 레이저 레이어로 변환하시겠습니까?',
+        outsideWorkarea: 'Artwork will extend outside the %(model)s work area. Affected objects: %(count)d. Saving keeps them in place.',
         replaceLayerResolutions: 'Saving will replace the individual layer resolutions with %(dpi)d DPI. Total layers: %(count)d.',
         reviewChanges: 'Review document changes',
+        unmeasuredWorkarea: 'Some artwork could not be checked against the new %(model)s work area. Saving keeps it in place.',
       },
       origin: '원점',
       pass_through: '패스스루',

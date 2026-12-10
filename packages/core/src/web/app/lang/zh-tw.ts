@@ -258,8 +258,10 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '您要將列印圖層轉換至雷射圖層嗎？',
+        outsideWorkarea: '部分圖稿將超出 %(model)s 的工作範圍。受影響的物件數：%(count)d。儲存後，這些物件會保留在原位。',
         replaceLayerResolutions: '儲存後，各圖層原有的解析度會統一設為 %(dpi)d DPI。圖層總數：%(count)d。',
         reviewChanges: '確認文件變更',
+        unmeasuredWorkarea: '無法確認部分圖稿是否位於 %(model)s 的新工作範圍內。儲存後，圖稿會保留在原位。',
       },
       origin: '原點',
       pass_through: '廣域雕刻',

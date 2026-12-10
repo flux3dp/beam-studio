@@ -8,6 +8,13 @@ export interface RotaryConstants {
   maxHeight: number;
 }
 
+/** Promark's rotary range depends on its chosen work area height (mm); 150 when none is set */
+export const getPromarkRotaryConstants = (workareaHeight?: number): RotaryConstants => {
+  const height = workareaHeight || 150;
+
+  return { boundary: [0, height], maxHeight: 500 - height };
+};
+
 const rotaryConstants: { [key in WorkAreaModel]?: RotaryConstants } = {
   ado1: {
     boundary: [0, 300],
@@ -25,9 +32,7 @@ const rotaryConstants: { [key in WorkAreaModel]?: RotaryConstants } = {
     maxHeight: 290,
   },
   get fpm1() {
-    const height = useDocumentStore.getState()['customized-dimension']?.fpm1?.height || 150;
-
-    return { boundary: [0, height], maxHeight: 500 - height };
+    return getPromarkRotaryConstants(useDocumentStore.getState()['customized-dimension']?.fpm1?.height);
   },
 };
 
