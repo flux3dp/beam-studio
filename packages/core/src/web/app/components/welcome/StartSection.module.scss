@@ -12,7 +12,7 @@
 
 .cards {
   display: grid;
-  // Three cards stay on one row down to a 900px window (640px beside the menu)
+  // Three cards stay on one row down to a 900px window (640px beside the menu); a fourth wraps below 1140px
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
 }

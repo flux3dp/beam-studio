@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Kết nối máy',
       connect_machine_description: 'Chưa có máy nào được thiết lập. Chỉ mất khoảng 2 phút.',
       new_project_description: 'Bắt đầu từ một canvas trống.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Mở tệp Beam Studio, hình ảnh hoặc tệp vector.',
       title: 'Bắt đầu',
     },

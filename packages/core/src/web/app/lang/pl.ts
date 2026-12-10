@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Połącz maszynę',
       connect_machine_description: 'Nie skonfigurowano jeszcze żadnej maszyny. Konfiguracja zajmie około 2 minut.',
       new_project_description: 'Zacznij od pustego płótna.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Otwórz plik Beam Studio, obraz lub plik wektorowy.',
       title: 'Start',
     },

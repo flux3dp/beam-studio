@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Maschine verbinden',
       connect_machine_description: 'Noch keine Maschine eingerichtet. Die Einrichtung dauert etwa 2 Minuten.',
       new_project_description: 'Beginnen Sie mit einer leeren Leinwand.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Öffnen Sie eine Beam Studio-Datei, ein Bild oder eine Vektordatei.',
       title: 'Start',
     },

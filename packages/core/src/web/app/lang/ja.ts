@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'マシンを接続',
       connect_machine_description: 'マシンがまだ設定されていません。約2分で完了します。',
       new_project_description: '空白のキャンバスから始めます。',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Beam Studio ファイル、画像、ベクターファイルを開きます。',
       title: '開始',
     },

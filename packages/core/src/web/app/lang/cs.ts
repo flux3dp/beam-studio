@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Připojit přístroj',
       connect_machine_description: 'Zatím není nastaven žádný přístroj. Nastavení zabere asi 2 minuty.',
       new_project_description: 'Začněte s prázdným plátnem.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Otevřete soubor Beam Studio, obrázek nebo vektorový soubor.',
       title: 'Začít',
     },

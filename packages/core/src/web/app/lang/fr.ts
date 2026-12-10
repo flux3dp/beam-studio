@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Connecter une machine',
       connect_machine_description: "Aucune machine n'est encore configurée. Cela prend environ 2 minutes.",
       new_project_description: "Partez d'un canevas vierge.",
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Ouvrez un fichier Beam Studio, une image ou un fichier vectoriel.',
       title: 'Démarrer',
     },

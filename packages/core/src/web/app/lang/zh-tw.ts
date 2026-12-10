@@ -3569,6 +3569,7 @@ const lang: ILang = {
       connect_machine: '連接機器',
       connect_machine_description: '尚未設定機器，大約需要 2 分鐘。',
       new_project_description: '從空白畫布開始。',
+      next_lesson: '下一堂：%(lesson)s（%(duration)s）',
       open_description: '開啟 Beam Studio 檔案、圖片或向量圖。',
       title: '開始',
     },

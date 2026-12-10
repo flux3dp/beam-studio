@@ -308,7 +308,7 @@ const Welcome = (): ReactNode => {
           )}
         </div>
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
-          {!isFullTab && <StartSection />}
+          {!isFullTab && <StartSection onOpenCourse={() => setActiveKey('flux-101')} />}
           {showsBanners && !isMobile && <Banners banners={banners} />}
           <div className={styles[activeKey]}>{contents[activeKey]}</div>
           {showsBanners && isMobile && <Banners banners={banners} />}

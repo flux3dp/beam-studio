@@ -3461,6 +3461,7 @@ export interface ILang {
       connect_machine: string;
       connect_machine_description: string;
       new_project_description: string;
+      next_lesson: string;
       open_description: string;
       title: string;
     };

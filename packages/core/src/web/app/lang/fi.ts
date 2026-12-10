@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Yhdistä laite',
       connect_machine_description: 'Laitetta ei ole vielä määritetty. Määritys vie noin 2 minuuttia.',
       new_project_description: 'Aloita tyhjältä kankaalta.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Avaa Beam Studio -tiedosto, kuva tai vektoritiedosto.',
       title: 'Aloita',
     },

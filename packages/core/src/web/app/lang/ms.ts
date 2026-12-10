@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Sambungkan Mesin',
       connect_machine_description: 'Belum ada mesin yang disediakan. Ia mengambil masa kira-kira 2 minit.',
       new_project_description: 'Mulakan dengan kanvas kosong.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Buka fail Beam Studio, imej atau fail vektor.',
       title: 'Mula',
     },

@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Σύνδεση μηχανήματος',
       connect_machine_description: 'Δεν έχει ρυθμιστεί ακόμη κανένα μηχάνημα. Η ρύθμιση διαρκεί περίπου 2 λεπτά.',
       new_project_description: 'Ξεκινήστε από έναν κενό καμβά.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Ανοίξτε ένα αρχείο Beam Studio, μια εικόνα ή ένα διανυσματικό αρχείο.',
       title: 'Έναρξη',
     },

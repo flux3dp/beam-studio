@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Forbind en maskine',
       connect_machine_description: 'Ingen maskine er sat op endnu. Det tager cirka 2 minutter.',
       new_project_description: 'Start med et tomt lærred.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Åbn en Beam Studio-fil, et billede eller en vektorfil.',
       title: 'Start',
     },

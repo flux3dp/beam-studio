@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Machine verbinden',
       connect_machine_description: 'Er is nog geen machine ingesteld. Het instellen duurt ongeveer 2 minuten.',
       new_project_description: 'Begin met een leeg canvas.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Open een Beam Studio-bestand, een afbeelding of een vectorbestand.',
       title: 'Start',
     },

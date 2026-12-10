@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'เชื่อมต่อเครื่อง',
       connect_machine_description: 'ยังไม่ได้ตั้งค่าเครื่อง ใช้เวลาประมาณ 2 นาที',
       new_project_description: 'เริ่มจากแคนวาสเปล่า',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'เปิดไฟล์ Beam Studio รูปภาพ หรือไฟล์เวกเตอร์',
       title: 'เริ่มต้น',
     },

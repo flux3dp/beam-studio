@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: '连接机器',
       connect_machine_description: '尚未设置机器，大约需要 2 分钟。',
       new_project_description: '从空白画布开始。',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: '打开 Beam Studio 文件、图片或矢量文件。',
       title: '开始',
     },

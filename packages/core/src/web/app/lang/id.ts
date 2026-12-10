@@ -3568,6 +3568,7 @@ const lang: ILang = {
       connect_machine: 'Sambungkan Mesin',
       connect_machine_description: 'Belum ada mesin yang diatur. Hanya perlu sekitar 2 menit.',
       new_project_description: 'Mulai dari kanvas kosong.',
+      next_lesson: 'Next lesson: %(lesson)s (%(duration)s)',
       open_description: 'Buka file Beam Studio, gambar, atau file vektor.',
       title: 'Mulai',
     },
