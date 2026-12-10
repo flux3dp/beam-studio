@@ -2360,7 +2360,7 @@ const lang: ILang = {
     columns: '欄',
     count: '數量',
     cut: '切割',
-    engrave: '刻印',
+    engrave: '雕刻',
     export: '匯入至畫布',
     force_offset: '強制位移',
     force_scale: '強制縮放',

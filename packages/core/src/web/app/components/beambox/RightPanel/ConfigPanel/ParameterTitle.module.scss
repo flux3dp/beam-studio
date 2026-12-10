@@ -2,7 +2,7 @@
 
 .container {
   margin: 6px 15px;
-  height: 20px;
+  min-height: 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -14,6 +14,7 @@
   }
 
   > div {
+    flex: none;
     height: 20px;
     display: inline-flex;
     align-items: center;

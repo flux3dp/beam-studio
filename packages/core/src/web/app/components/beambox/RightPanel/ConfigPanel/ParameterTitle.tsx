@@ -9,6 +9,9 @@ import initState from './initState';
 import styles from './ParameterTitle.module.scss';
 import SaveConfigButton from './SaveConfigButton';
 
+/** id of the title, which names the preset dropdown below it */
+export const PRESET_TITLE_ID = 'laser-config-dropdown-title';
+
 const ParameterTitle = (): React.JSX.Element => {
   const t = useI18n().beambox.right_panel.laser_panel;
   const { configName, module } = useConfigPanelStore();
@@ -23,7 +26,9 @@ const ParameterTitle = (): React.JSX.Element => {
 
   return (
     <div className={styles.container}>
-      <div className={styles.title}>{t.parameters}</div>
+      <div className={styles.title} id={PRESET_TITLE_ID}>
+        {t.presets}
+      </div>
       <div>
         <SaveConfigButton />
         <button onClick={handleOpenManageModal} title={t.preset_management.title} type="button">

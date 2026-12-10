@@ -8,7 +8,7 @@ const mockInitState = jest.fn();
 
 jest.mock('./initState', () => mockInitState);
 
-import ParameterTitle from './ParameterTitle';
+import ParameterTitle, { PRESET_TITLE_ID } from './ParameterTitle';
 
 const mockShowPresetsManagementPanel = jest.fn();
 
@@ -36,6 +36,12 @@ describe('test ParameterTitle', () => {
     const { container } = render(<ParameterTitle />);
 
     expect(container).toMatchSnapshot();
+  });
+
+  it('titles the row with the preset label, which names the dropdown', () => {
+    const { getByText } = render(<ParameterTitle />);
+
+    expect(getByText(i18n.lang.beambox.right_panel.laser_panel.presets)).toHaveAttribute('id', PRESET_TITLE_ID);
   });
 
   it('should call showPresetsManagementPanel when button is clicked', () => {

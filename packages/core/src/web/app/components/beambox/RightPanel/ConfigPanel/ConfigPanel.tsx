@@ -70,7 +70,7 @@ import InkBlock from './InkBlock';
 import ModuleBlock from './ModuleBlock';
 import MultipassBlock from './MultipassBlock';
 import NumberBlock from './NumberBlock';
-import ParameterTitle from './ParameterTitle';
+import ParameterTitle, { PRESET_TITLE_ID } from './ParameterTitle';
 import PowerBlock from './PowerBlock';
 import PulseWidthBlock from './PulseWidthBlock';
 import RepeatBlock from './RepeatBlock';
@@ -399,6 +399,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                   <ParameterTitle />
                   <div className={styles['preset-dropdown-container']}>
                     <Select
+                      aria-labelledby={PRESET_TITLE_ID}
                       className={styles['preset-dropdown']}
                       id="laser-config-dropdown"
                       onChange={handleSelectPresets}
@@ -565,6 +566,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
               <div className={styles.params}>
                 <ConfigProvider theme={{ components: { Select: { borderRadius: 100, controlHeight: 30 } } }}>
                   <Select
+                    aria-label={lang.presets}
                     className={styles.select}
                     id="laser-config-dropdown"
                     onChange={handleSelectPresets}
