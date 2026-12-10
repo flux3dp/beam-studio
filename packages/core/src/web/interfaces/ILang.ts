@@ -1681,6 +1681,9 @@ export interface ILang {
     no_results_message: string;
     no_selection: string;
     offline_message: string;
+    preview_fallback_hint: string;
+    preview_text: string;
+    preview_text_placeholder: string;
     search_placeholder: string;
     search_unavailable_offline: string;
     selected_prefix: string;

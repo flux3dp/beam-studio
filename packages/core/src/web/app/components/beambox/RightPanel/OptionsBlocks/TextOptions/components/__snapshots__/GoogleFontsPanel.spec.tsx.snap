@@ -236,6 +236,21 @@ exports[`GoogleFontsPanel Basic Rendering should render correctly when visible 1
         class="fontPreviewArea"
       >
         <div
+          class="previewTextField"
+        >
+          <label
+            class="previewTextLabel"
+            for="google-fonts-preview-text"
+          >
+            Preview text
+          </label>
+          <input
+            id="google-fonts-preview-text"
+            placeholder="Leave empty to use sample text"
+            value=""
+          />
+        </div>
+        <div
           class="virtualListContainer"
         >
           <div
@@ -243,6 +258,7 @@ exports[`GoogleFontsPanel Basic Rendering should render correctly when visible 1
           >
             <div>
               <div
+                data-preview-text=""
                 data-selected="false"
                 data-testid="font-preview-Open Sans"
                 role="button"
@@ -252,6 +268,7 @@ exports[`GoogleFontsPanel Basic Rendering should render correctly when visible 1
             </div>
             <div>
               <div
+                data-preview-text=""
                 data-selected="false"
                 data-testid="font-preview-Roboto"
                 role="button"
@@ -261,6 +278,7 @@ exports[`GoogleFontsPanel Basic Rendering should render correctly when visible 1
             </div>
             <div>
               <div
+                data-preview-text=""
                 data-selected="false"
                 data-testid="font-preview-Playfair Display"
                 role="button"
