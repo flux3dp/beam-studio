@@ -129,6 +129,7 @@ const publishCompletion = (run: LiveRun, result: RunCommitResult): void => {
     machineKey: run.machineKey,
     remind: getStorage('should_remind_maintenance') !== false,
     runId: run.id,
+    timeZone: record.usage?.timeZone,
   });
 };
 

@@ -10,6 +10,7 @@ import { getScheduleForModel } from '@core/app/constants/maintenance';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { claimReminder, machineKeyOf } from '@core/helpers/maintenance/records';
+import { currentTimeZone, operatingDayOf } from '@core/helpers/maintenance/usageRecord';
 import { useMaintenanceUsageStore } from '@core/helpers/maintenance/usageStore';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -50,6 +51,9 @@ const MaintenanceReminder = ({ device }: Props): null | React.JSX.Element => {
 
     // one attempt per completion: a rerender or a later action never takes a second impression
     claimedRunId.current = completion.runId;
+
+    // a result found again on a later day is old news: the badge and the checklist still show it
+    if (operatingDayOf(new Date(), completion.timeZone ?? currentTimeZone()) !== completion.day) return;
 
     try {
       if (claimReminder(machineKey, completion.day)) setShownRunId(completion.runId);

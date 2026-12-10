@@ -13,6 +13,8 @@ export interface MaintenanceCompletion {
   /** Reminders were on when the job completed; turning them on later applies to later jobs only. */
   remind: boolean;
   runId: string;
+  /** The machine's operating zone, in which `day` was counted. */
+  timeZone?: string;
 }
 
 const initialState = {

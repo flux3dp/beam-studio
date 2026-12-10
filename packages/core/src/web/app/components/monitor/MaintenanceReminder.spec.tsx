@@ -48,6 +48,8 @@ const reminderDay = () => getStorage('maintenance-records')[KEY]?.usage?.lastRem
 describe('MaintenanceReminder (PRD §7.1, M1, M2, M6)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // 12:00 on Dec 10 in Taipei, the test zone
+    jest.useFakeTimers({ now: new Date('2026-12-10T04:00:00.000Z') });
     setStorage('maintenance-records', {
       [KEY]: {
         machineKey: KEY,
@@ -94,7 +96,19 @@ describe('MaintenanceReminder (PRD §7.1, M1, M2, M6)', () => {
     expect(renderCard().container).not.toHaveTextContent('Maintenance due on Lab B');
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('shows nothing when the finished result is found again on a later day', () => {
+    useMaintenanceUsageStore.getState().setCompletion(completion({ day: '2026-12-09' }));
+
+    expect(renderCard().queryByRole('button', { name: 'Later' })).not.toBeInTheDocument();
+    expect(reminderDay()).toBeUndefined();
+  });
+
   it('appears again for an eligible job on a later day', () => {
+    jest.setSystemTime(new Date('2026-12-11T04:00:00.000Z'));
     setStorage('maintenance-records', {
       [KEY]: {
         machineKey: KEY,
