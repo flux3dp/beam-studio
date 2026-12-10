@@ -904,7 +904,7 @@ const lang: ILang = {
         q_pulse_width: 'Q-switch',
         refresh_interval: 'Intervalo de atualização',
         refresh_printer: 'Atualização da cabeça de impressão',
-        repeat: 'Número de passes',
+        repeat: 'Passes',
         repeat_desc: 'Quantas vezes a máquina processa esta camada. Com 2 passes, ela é processada duas vezes.',
         reverse: 'Inverter',
         single_color: 'Cor Única',

@@ -733,7 +733,7 @@ const lang: ILang = {
         adjust_min_overscanning: 'Minimale overscan aanpassen',
         adjust_min_overscanning_desc: 'Overscan is de extra afstand die de laserkop voorbij de gravure aflegt, zodat hij de ingestelde snelheid bereikt voordat de laser vuurt. Een grotere waarde geeft gelijkmatigere randen, maar duurt langer. Indien uitgeschakeld, wordt de standaardwaarde gebruikt.',
         advanced: 'Geavanceerd',
-        air_assist: 'Luchtondersteuning',
+        air_assist: 'Luchttoevoer',
         air_assist_desc: 'Stelt de luchtstroom in die op het bewerkingspunt wordt gericht. Een hoger percentage geeft een sterkere luchtstroom.',
         am_density: 'AM-dichtheid',
         backlash: 'Speling',
