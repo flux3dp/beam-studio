@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
+import { Tooltip } from 'antd';
 import { SwipeAction } from 'antd-mobile';
 import type { Action, SwipeActionRef } from 'antd-mobile/es/components/swipe-action';
 import classNames from 'classnames';
@@ -18,6 +19,7 @@ import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { deleteLayers } from '@core/helpers/layer/deleteLayer';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { setLayerLock } from '@core/helpers/layer/layer-helper';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './LayerList.module.scss';
 
@@ -56,6 +58,9 @@ const LayerList = ({
   setLayerVisibility,
   unLockLayers,
 }: Props): React.JSX.Element => {
+  const lang = useI18n();
+  const tLayers = lang.beambox.right_panel.layer_panel.layers;
+  const tModule = lang.layer_module;
   const selectedLayers = useLayerStore((state) => state.selectedLayers);
   // Subscribe to layers/currentLayerName so store rebuilds (identifyLayers/resync,
   // e.g. the temp full-color split revert during export) re-render the list.
@@ -96,19 +101,20 @@ const LayerList = ({
         .with(LayerModule.PRINTER_4C, () => 'cmyk')
         .with(LayerModule.PRINTER, () => 'cmykw')
         .otherwise(() => undefined);
-      let moduleIcon = null;
-
-      moduleIcon = match(layerModule)
-        .with(LayerModule.UV_PRINT, () => <LayerPanelIcons.UvPrint />)
+      const [moduleIcon, moduleLabel] = match<LayerModuleType | undefined, [React.ReactNode, string | undefined]>(
+        layerModule,
+      )
+        .with(LayerModule.UV_PRINT, () => [<LayerPanelIcons.UvPrint key="icon" />, tModule.uv_print])
         .when(
           () => getData(layer, 'ref'),
-          () => <LayerPanelIcons.Ref />,
+          () => [<LayerPanelIcons.Ref key="icon" />, undefined],
         )
         .when(
           () => isPrinting,
-          () => <LayerPanelIcons.Print />,
+          () => [<LayerPanelIcons.Print key="icon" />, tModule.printing],
         )
-        .otherwise(() => <LayerPanelIcons.Laser />);
+        .otherwise(() => [<LayerPanelIcons.Laser key="icon" />, tModule.general_laser]);
+      const colorLabel = isFullColor ? tLayers.fullColor : tLayers.layer_color;
 
       const layerItem = (
         <div
@@ -140,19 +146,30 @@ const LayerList = ({
             onDragEnter={() => onSensorAreaDragEnter(i + 1)}
           />
           <div className={styles.row} data-layer={layerName} onDragEnter={() => onLayerCenterDragEnter(layerName)}>
-            <div className={styles.color}>
-              {isFullColor ? (
-                <LayerPanelIcons.FullColor />
+            <Tooltip title={colorLabel}>
+              <div aria-label={colorLabel} className={styles.color} role={isFullColor ? 'img' : 'group'}>
+                {isFullColor ? (
+                  <LayerPanelIcons.FullColor />
+                ) : (
+                  <ColorPicker
+                    colorPresets={colorPresets}
+                    initColor={color}
+                    onChange={(color) => onLayerColorChange(layerName, color)}
+                    triggerSize="small"
+                  />
+                )}
+              </div>
+            </Tooltip>
+            {moduleIcon &&
+              (moduleLabel ? (
+                <Tooltip title={moduleLabel}>
+                  <div aria-label={moduleLabel} className={styles.module} role="img">
+                    {moduleIcon}
+                  </div>
+                </Tooltip>
               ) : (
-                <ColorPicker
-                  colorPresets={colorPresets}
-                  initColor={color}
-                  onChange={(color) => onLayerColorChange(layerName, color)}
-                  triggerSize="small"
-                />
-              )}
-            </div>
-            {moduleIcon && <div className={styles.module}>{moduleIcon}</div>}
+                <div className={styles.module}>{moduleIcon}</div>
+              ))}
             <div
               className={classNames(styles.name, {
                 [styles['with-module']]: shouldShowModuleIcon,
@@ -167,47 +184,59 @@ const LayerList = ({
               {layerName}
             </div>
             {isMobile && (
-              <div
-                className={styles.lock}
-                id={`layerlock-${i}`}
-                onClick={(e: React.MouseEvent) => {
-                  if (isLocked) {
-                    e.stopPropagation();
-                    unLockLayers(layerName);
-                  }
-                }}
-              >
-                <img alt="lock-icon" src="img/right-panel/icon-layerlock.svg" />
-              </div>
+              <Tooltip title={tLayers.unlock}>
+                <div
+                  aria-label={tLayers.unlock}
+                  className={styles.lock}
+                  id={`layerlock-${i}`}
+                  onClick={(e: React.MouseEvent) => {
+                    if (isLocked) {
+                      e.stopPropagation();
+                      unLockLayers(layerName);
+                    }
+                  }}
+                  role="button"
+                >
+                  <img alt="" src="img/right-panel/icon-layerlock.svg" />
+                </div>
+              </Tooltip>
             )}
-            <div
-              className={styles.vis}
-              id={`layervis-${i}`}
-              onClick={(e: React.MouseEvent) => {
-                e.stopPropagation();
-                setLayerVisibility(layerName);
-              }}
-            >
-              {layerObject?.isVisible() ? <LayerPanelIcons.Visible /> : <LayerPanelIcons.Invisible />}
-            </div>
+            <Tooltip title={tLayers.toggle_visibility}>
+              <div
+                aria-label={tLayers.toggle_visibility}
+                className={styles.vis}
+                id={`layervis-${i}`}
+                onClick={(e: React.MouseEvent) => {
+                  e.stopPropagation();
+                  setLayerVisibility(layerName);
+                }}
+                role="button"
+              >
+                {layerObject?.isVisible() ? <LayerPanelIcons.Visible /> : <LayerPanelIcons.Invisible />}
+              </div>
+            </Tooltip>
             {isMobile && (
               <div>
                 <LayerPanelIcons.Move />
               </div>
             )}
             {!isMobile && (
-              <div
-                className={styles.lock}
-                id={`layerlock-${i}`}
-                onClick={(e: React.MouseEvent) => {
-                  if (isLocked) {
-                    e.stopPropagation();
-                    unLockLayers(layerName);
-                  }
-                }}
-              >
-                <img alt="lock-icon" src="img/right-panel/icon-layerlock.svg" />
-              </div>
+              <Tooltip title={tLayers.unlock}>
+                <div
+                  aria-label={tLayers.unlock}
+                  className={styles.lock}
+                  id={`layerlock-${i}`}
+                  onClick={(e: React.MouseEvent) => {
+                    if (isLocked) {
+                      e.stopPropagation();
+                      unLockLayers(layerName);
+                    }
+                  }}
+                  role="button"
+                >
+                  <img alt="" src="img/right-panel/icon-layerlock.svg" />
+                </div>
+              </Tooltip>
             )}
           </div>
           <div className={styles['drag-sensor-area']} data-index={i} onDragEnter={() => onSensorAreaDragEnter(i)} />

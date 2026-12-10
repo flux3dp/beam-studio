@@ -68,4 +68,10 @@ describe('test AddLayerButton', () => {
     expect(mockSetSelectedLayers).toHaveBeenCalledTimes(1);
     expect(mockSetSelectedLayers).toHaveBeenLastCalledWith(['Layer 2']);
   });
+
+  test('has an accessible name', () => {
+    const { getByRole } = render(<AddLayerButton />);
+
+    expect(getByRole('button', { name: 'New Layer' })).toBeInTheDocument();
+  });
 });

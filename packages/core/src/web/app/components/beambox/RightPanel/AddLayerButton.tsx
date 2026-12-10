@@ -1,6 +1,7 @@
 import React from 'react';
 
 import Icon from '@ant-design/icons';
+import { Tooltip } from 'antd';
 
 import TutorialController from '@core/app/components/tutorials/tutorialController';
 import TutorialConstants from '@core/app/constants/tutorial-constants';
@@ -33,9 +34,11 @@ function AddLayerButton(): React.JSX.Element {
   };
 
   return (
-    <button className={styles.btn} onClick={addNewLayer} type="button">
-      <Icon component={LayerPanelIcons.Add} />
-    </button>
+    <Tooltip title={lang.layers.new}>
+      <button aria-label={lang.layers.new} className={styles.btn} onClick={addNewLayer} type="button">
+        <Icon component={LayerPanelIcons.Add} />
+      </button>
+    </Tooltip>
   );
 }
 

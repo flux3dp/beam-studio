@@ -21,7 +21,9 @@ exports[`test LayerList should render correctly 1`] = `
         data-layer="layer2"
       >
         <div
+          aria-label="Layer color"
           class="color"
+          role="group"
         >
           <div>
             MockColorPicker
@@ -49,7 +51,9 @@ exports[`test LayerList should render correctly 1`] = `
           </div>
         </div>
         <div
+          aria-label="Laser"
           class="module"
+          role="img"
         >
           <svgr-url />
         </div>
@@ -60,17 +64,21 @@ exports[`test LayerList should render correctly 1`] = `
           layer2
         </div>
         <div
+          aria-label="Show/Hide layer"
           class="vis"
           id="layervis-1"
+          role="button"
         >
           <svgr-url />
         </div>
         <div
+          aria-label="Unlock"
           class="lock"
           id="layerlock-1"
+          role="button"
         >
           <img
-            alt="lock-icon"
+            alt=""
             src="img/right-panel/icon-layerlock.svg"
           />
         </div>
@@ -95,7 +103,9 @@ exports[`test LayerList should render correctly 1`] = `
         data-layer="layer1"
       >
         <div
+          aria-label="Layer color"
           class="color"
+          role="group"
         >
           <div>
             MockColorPicker
@@ -123,7 +133,9 @@ exports[`test LayerList should render correctly 1`] = `
           </div>
         </div>
         <div
+          aria-label="Laser"
           class="module"
+          role="img"
         >
           <svgr-url />
         </div>
@@ -134,17 +146,21 @@ exports[`test LayerList should render correctly 1`] = `
           layer1
         </div>
         <div
+          aria-label="Show/Hide layer"
           class="vis"
           id="layervis-0"
+          role="button"
         >
           <svgr-url />
         </div>
         <div
+          aria-label="Unlock"
           class="lock"
           id="layerlock-0"
+          role="button"
         >
           <img
-            alt="lock-icon"
+            alt=""
             src="img/right-panel/icon-layerlock.svg"
           />
         </div>
@@ -205,7 +221,9 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                 data-layer="layer2"
               >
                 <div
+                  aria-label="Layer color"
                   class="color"
+                  role="group"
                 >
                   <div>
                     MockColorPicker
@@ -233,7 +251,9 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                   </div>
                 </div>
                 <div
+                  aria-label="Laser"
                   class="module"
+                  role="img"
                 >
                   <svgr-url />
                 </div>
@@ -244,17 +264,21 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                   layer2
                 </div>
                 <div
+                  aria-label="Unlock"
                   class="lock"
                   id="layerlock-1"
+                  role="button"
                 >
                   <img
-                    alt="lock-icon"
+                    alt=""
                     src="img/right-panel/icon-layerlock.svg"
                   />
                 </div>
                 <div
+                  aria-label="Show/Hide layer"
                   class="vis"
                   id="layervis-1"
+                  role="button"
                 >
                   <svgr-url />
                 </div>
@@ -325,7 +349,9 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                 data-layer="layer1"
               >
                 <div
+                  aria-label="Layer color"
                   class="color"
+                  role="group"
                 >
                   <div>
                     MockColorPicker
@@ -353,7 +379,9 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                   </div>
                 </div>
                 <div
+                  aria-label="Laser"
                   class="module"
+                  role="img"
                 >
                   <svgr-url />
                 </div>
@@ -364,17 +392,21 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                   layer1
                 </div>
                 <div
+                  aria-label="Unlock"
                   class="lock"
                   id="layerlock-0"
+                  role="button"
                 >
                   <img
-                    alt="lock-icon"
+                    alt=""
                     src="img/right-panel/icon-layerlock.svg"
                   />
                 </div>
                 <div
+                  aria-label="Show/Hide layer"
                   class="vis"
                   id="layervis-0"
+                  role="button"
                 >
                   <svgr-url />
                 </div>

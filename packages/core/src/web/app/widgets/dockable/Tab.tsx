@@ -2,7 +2,7 @@ import type { DragEvent } from 'react';
 import React, { useCallback, useMemo, useRef } from 'react';
 
 import Icon, { CloseOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
+import { Button, Tooltip } from 'antd';
 import type { IDockviewPanelHeaderProps } from 'dockview';
 
 import tutorialController from '@core/app/components/tutorials/tutorialController';
@@ -99,13 +99,16 @@ const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
     >
       <Icon className={styles.icon} component={icon} />
       <span>{title}</span>
-      <Button
-        className={styles.action}
-        icon={<CloseOutlined />}
-        onClick={() => removePanel(panelApi.id as TDynamicPanelKey)}
-        size="small"
-        type="text"
-      />
+      <Tooltip title={lang.topbar.menu.close_panel}>
+        <Button
+          aria-label={lang.topbar.menu.close_panel}
+          className={styles.action}
+          icon={<CloseOutlined />}
+          onClick={() => removePanel(panelApi.id as TDynamicPanelKey)}
+          size="small"
+          type="text"
+        />
+      </Tooltip>
     </div>
   );
 };
