@@ -2612,6 +2612,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 No se ha podido conectar la máquina, compruebe su conexión.',
     connected: 'Conectada',
     connecting: 'Conectando...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Conectando cámara ...',
     connectingMachine: 'Conectando %s...',
     connectionTimeout: '#805 Tiempo de espera de conexión del dispositivo agotado. Comprueba el estado de su red y el indicador WiFi de su máquina.',
@@ -3791,8 +3793,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 No se ha podido acceder al servidor<br/>Compruebe la conexión a Internet.',
     download: 'ACTUALIZACIÓN EN LÍNEA',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Hay disponible una actualización del firmware de la máquina',
       confirm: 'CARGAR',
       do_not_power_off: 'No apagues la máquina durante la actualización.',

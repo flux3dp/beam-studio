@@ -2613,6 +2613,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 Kan ikke koble til maskinen, sjekk tilkoblingen',
     connected: 'Tilkoblet',
     connecting: 'Kobler til...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Kobler til kamera...',
     connectingMachine: 'Kobler til %s...',
     connectionTimeout: '#805 Tilkobling til enhet tidsavbrudd. Sjekk nettverkstilstanden og maskinens Wi-Fi-indikator.',
@@ -3792,8 +3794,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Serveren er utilgjengelig<br/>Sjekk internettforbindelsen',
     download: 'NETTOPPDATERING',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'En fastvareoppdatering til maskinen er tilgjengelig',
       confirm: 'LAST OPP',
       do_not_power_off: 'Ikke slå av maskinen under oppdateringen.',

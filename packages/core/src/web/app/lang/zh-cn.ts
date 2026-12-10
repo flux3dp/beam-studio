@@ -2613,6 +2613,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 无法连接机器，请确认机器是否开启，以及与机器的连接方式',
     connected: '已连接',
     connecting: '连接中...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: '正在连接相机...',
     connectingMachine: '连接 %s 中...',
     connectionTimeout: '#805 连接机器超时，请确认你的网络状态和机器的 Wi-Fi 指示灯。',
@@ -3792,8 +3794,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 服务器无法连接<br/>请确认网络连接',
     download: '在线更新',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '有新的机器固件更新',
       confirm: '上传',
       do_not_power_off: '更新中请勿关闭机器电源。',

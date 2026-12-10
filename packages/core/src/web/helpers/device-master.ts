@@ -50,6 +50,7 @@ import { swiftrayClient } from './api/swiftray-client';
 import SwiftrayControl from './api/swiftray-control';
 import Touch from './api/touch';
 import { showBb2FirmwareWarning } from './device/bb2FirmwareWarning';
+import { getDeviceTransport } from './device/deviceIdentity';
 import { clearJobRunInfo, getJobRunInfo } from './device/jobRunInfo';
 import { applyDocumentLensProfile, isJobInProgress } from './device/promark/apply-lens-profile';
 import { getPromarkInfo } from './device/promark/promark-info';
@@ -442,6 +443,7 @@ class DeviceMaster {
           const report = (async () => controlSocket.addTask(controlSocket.report))();
           const waited = await this.waitForConnection(report, {
             cancellable: cancellable && !silent && showProgress,
+            deviceInfo,
           });
 
           if (waited.cancelled) return { cancelled: true, success: false };
@@ -461,6 +463,7 @@ class DeviceMaster {
     try {
       const waited = await this.waitForConnection(this.createDeviceControlSocket(uuid), {
         cancellable: cancellable && !silent && showProgress,
+        deviceInfo,
         // the socket this attempt opened, arriving after Cancel: close it, it was never handed to anyone
         onLateResult: (lateSocket) => {
           if (device.control !== lateSocket) lateSocket.killSelf();
@@ -552,6 +555,7 @@ class DeviceMaster {
       // a late Swiftray connection is discarded without closing it: the Swiftray client is shared
       const waited = await this.waitForConnection(this.createDeviceControlSocketSwiftray(uuid), {
         cancellable: cancellable && !silent && showProgress,
+        deviceInfo,
       });
 
       if (waited.cancelled) return { cancelled: true, success: false };
@@ -706,12 +710,25 @@ class DeviceMaster {
    * CONNECTION_CANCEL_AFTER_MS; Cancel (the progress pops itself) resolves `{ cancelled: true }` at once. The step's
    * own result after that belongs to the cancelled attempt only: a value goes to onLateResult, an error is dropped,
    * and nothing here touches the progress again.
+   * Together with Cancel the progress shows a hint for how the machine is connected (network or USB), in place
+   * of the generic "taking longer than usual" line.
    */
   private async waitForConnection<T>(
     step: Promise<T>,
-    { cancellable, onLateResult }: { cancellable: boolean; onLateResult?: (value: T) => void },
+    {
+      cancellable,
+      deviceInfo,
+      onLateResult,
+    }: { cancellable: boolean; deviceInfo: IDeviceInfo; onLateResult?: (value: T) => void },
   ): Promise<{ cancelled: false; value: T } | { cancelled: true }> {
     if (!cancellable) return { cancelled: false, value: await step };
+
+    const { lang } = i18n;
+    const slowHint = match(getDeviceTransport(deviceInfo))
+      .with('network', () => lang.message.connecting_slow_network)
+      .with('usb', () => lang.message.connecting_slow_usb)
+      .with(undefined, () => lang.alert.taking_longer_than_usual)
+      .exhaustive();
 
     let cancel = () => {};
     const cancelled = new Promise<{ cancelled: true }>((resolve) => {
@@ -720,7 +737,7 @@ class DeviceMaster {
     let isCancelReachable = false;
     const timer = setTimeout(() => {
       isCancelReachable = true;
-      Progress.update('select-device', { onCancel: cancel });
+      Progress.update('select-device', { onCancel: cancel, slowHint });
     }, CONNECTION_CANCEL_AFTER_MS);
 
     try {
@@ -743,7 +760,7 @@ class DeviceMaster {
       clearTimeout(timer);
 
       // connected or failed: the wait is over, so is its Cancel (later steps such as the Promark lens are not stopped)
-      if (isCancelReachable) Progress.update('select-device', { onCancel: undefined });
+      if (isCancelReachable) Progress.update('select-device', { onCancel: undefined, slowHint: undefined });
     }
   }
 

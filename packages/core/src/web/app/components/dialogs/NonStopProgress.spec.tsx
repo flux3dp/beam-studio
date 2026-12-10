@@ -70,6 +70,28 @@ describe('test NonStopProgress', () => {
       expect(queryByText('This is taking longer than usual…').parentElement).toHaveAttribute('aria-live', 'polite');
     });
 
+    it('shows a given slowHint at once instead of the generic line, also after 10 seconds', () => {
+      const hint = 'Check that the USB cable is connected.';
+      const data = { ...mockData, timeout: undefined } as IProgressDialog;
+      const { queryByText, rerender } = render(<NonStopProgress data={data} />);
+
+      expect(queryByText(hint)).not.toBeInTheDocument();
+
+      // set later, as progressCaller.update does
+      rerender(<NonStopProgress data={{ ...data, slowHint: hint }} />);
+      expect(queryByText(hint)).toBeInTheDocument();
+      expect(queryByText(hint).parentElement).toHaveAttribute('aria-live', 'polite');
+
+      act(() => jest.advanceTimersByTime(10000));
+      expect(queryByText(hint)).toBeInTheDocument();
+      expect(queryByText('This is taking longer than usual…')).not.toBeInTheDocument();
+
+      // cleared: the generic line is back once the 10 s have passed
+      rerender(<NonStopProgress data={{ ...data, slowHint: undefined }} />);
+      expect(queryByText(hint)).not.toBeInTheDocument();
+      expect(queryByText('This is taking longer than usual…')).toBeInTheDocument();
+    });
+
     it('should clear the timer on unmount', () => {
       const { unmount } = render(<NonStopProgress data={{ ...mockData, timeout: undefined } as IProgressDialog} />);
 

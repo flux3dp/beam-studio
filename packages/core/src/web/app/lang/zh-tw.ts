@@ -2614,6 +2614,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 無法連線到機器，請確認機器是否已開機，以及與機器的連線方式',
     connected: '已連線',
     connecting: '連線中…',
+    connecting_slow_network: '連線時間比平常久。請確認機器已開機，且與這台裝置連到同一個網路。',
+    connecting_slow_usb: '連線時間比平常久。請確認機器已開機，且 USB 線已接妥。',
     connectingCamera: '正在連線至相機…',
     connectingMachine: '正在連線…（%s）',
     connectionTimeout: '#805 與機器連線逾時，請確認您的網路狀態和機器的 Wi-Fi 指示燈。',
@@ -3793,8 +3795,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',
     firmware: {
-      board_file_error: '請選擇 .bin 韌體檔案。',
       awaiting_result: '韌體可能仍在更新中。',
+      board_file_error: '請選擇 .bin 韌體檔案。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',

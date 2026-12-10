@@ -2613,6 +2613,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 マシンを接続できません。接続を確認してください',
     connected: '接続済み',
     connecting: '接続中…',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'カメラを接続中…',
     connectingMachine: '%sを接続しています…',
     connectionTimeout: '#805 デバイス接続タイムアウト，ネットワークの状態とマシンのWi-Fiインジケーターを確認してください。',
@@ -3792,8 +3794,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 サーバーにアクセスできません。<br/>インターネット接続を確認してください',
     download: 'オンラインアップデート',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
       do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',

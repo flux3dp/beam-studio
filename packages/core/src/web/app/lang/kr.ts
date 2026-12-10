@@ -2613,6 +2613,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 기기에 연결할 수 없습니다. 연결을 확인해주세요.',
     connected: '연결됨',
     connecting: '연결 중...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: '카메라에 연결 중입니다...',
     connectingMachine: '%s 연결 중...',
     connectionTimeout: '#805 기기 연결 시간 초과. 네트워크 상태와 기기의 Wi-Fi 표시기를 확인해주세요.',
@@ -3792,8 +3794,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요',
     download: '온라인 업데이트',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: '기계에 펌웨어 업데이트가 가능합니다',
       confirm: '업로드',
       do_not_power_off: '업데이트 중에는 기계 전원을 끄지 마세요.',

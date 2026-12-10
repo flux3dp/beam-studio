@@ -2613,6 +2613,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 Nie można podłączyć urządzenia, sprawdź połączenie',
     connected: 'Połączony',
     connecting: 'Łączenie...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Łączenie z kamerą...',
     connectingMachine: 'Łączenie %s...',
     connectionTimeout: '#805 Upłynął limit czasu połączenia urządzenia. Sprawdź stan sieci i wskaźnik Wi-Fi urządzenia.',
@@ -3792,8 +3794,8 @@ const lang: ILang = {
     cannot_reach_internet: 'Serwer #823 jest nieosiągalny<br/>Sprawdź połączenie internetowe',
     download: 'AKTUALIZACJA ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Dostępna jest aktualizacja oprogramowania układowego urządzenia',
       confirm: 'PRZEŚLIJ',
       do_not_power_off: 'Nie wyłączaj maszyny podczas aktualizacji.',

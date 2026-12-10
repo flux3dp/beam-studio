@@ -2613,6 +2613,8 @@ const lang: ILang = {
     cant_connect_to_device: '#827 Impossible de se connecter à la machine, veuillez vérifier votre connexion',
     connected: 'Connecté',
     connecting: 'Connexion en cours...',
+    connecting_slow_network: 'Taking longer than usual. Check that the machine is on and connected to the same network as this device.',
+    connecting_slow_usb: 'Taking longer than usual. Check that the machine is on and the USB cable is connected.',
     connectingCamera: 'Connexion de la caméra...',
     connectingMachine: 'Connexion de %s en cours...',
     connectionTimeout: "#805 Délai de connexion du périphérique. Veuillez vérifier l'état de votre réseau et le voyant Wi-Fi de votre machine.",
@@ -3792,8 +3794,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Le serveur est inaccessible<br/>Veuillez vérifier la connexion Internet',
     download: 'MISE À JOUR EN LIGNE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Une mise à jour du micrologiciel de la machine est disponible',
       confirm: 'TÉLÉCHARGER',
       do_not_power_off: "N'éteignez pas la machine pendant la mise à jour.",

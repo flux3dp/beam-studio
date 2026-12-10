@@ -2511,6 +2511,8 @@ export interface ILang {
     cant_connect_to_device: string;
     connected: string;
     connecting: string;
+    connecting_slow_network: string;
+    connecting_slow_usb: string;
     connectingCamera: string;
     connectingMachine: string;
     connectionTimeout: string;
@@ -3685,8 +3687,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

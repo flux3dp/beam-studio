@@ -954,7 +954,11 @@ describe('deviceMaster.select with a cancellable connection wait', () => {
     jest.advanceTimersByTime(2999);
     expect(revealedCancel()).toBeUndefined();
     jest.advanceTimersByTime(1);
-    expect(mockProgressUpdate).toHaveBeenCalledWith('select-device', { onCancel: expect.any(Function) });
+    // no known address: the generic line comes with Cancel
+    expect(mockProgressUpdate).toHaveBeenCalledWith('select-device', {
+      onCancel: expect.any(Function),
+      slowHint: i18n.lang.alert.taking_longer_than_usual,
+    });
 
     revealedCancel()();
     await expect(selecting).resolves.toEqual({ cancelled: true, success: false });
@@ -1051,7 +1055,30 @@ describe('deviceMaster.select with a cancellable connection wait', () => {
     jest.advanceTimersByTime(3000);
     socket.resolve(makeSocket());
     await expect(selecting).resolves.toEqual({ isDeviceChanged: true, success: true });
-    expect(mockProgressUpdate).toHaveBeenLastCalledWith('select-device', { onCancel: undefined });
+    expect(mockProgressUpdate).toHaveBeenLastCalledWith('select-device', { onCancel: undefined, slowHint: undefined });
+  });
+
+  test.each([
+    ['a network address', { ipaddr: '192.168.1.20' }, () => i18n.lang.message.connecting_slow_network],
+    ['a USB address', { ipaddr: '10.55.0.1' }, () => i18n.lang.message.connecting_slow_usb],
+  ])('the slow wait on %s shows its connection hint with Cancel', async (_, extra, getHint) => {
+    const socket = deferred<any>();
+
+    createSocket.mockReturnValue(socket.promise);
+
+    const selecting = deviceMaster.select({ ...makeInfo('a'), ...extra }, { cancellable: true });
+
+    await flush();
+    jest.advanceTimersByTime(2999);
+    expect(mockProgressUpdate).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(mockProgressUpdate).toHaveBeenCalledWith('select-device', {
+      onCancel: expect.any(Function),
+      slowHint: getHint(),
+    });
+
+    socket.resolve(makeSocket());
+    await selecting;
   });
 
   test('other callers keep the non-cancellable wait', async () => {
