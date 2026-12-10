@@ -36,6 +36,9 @@ export interface ITutorialDialog {
   text: string;
 }
 
+/** How a tutorial ended: Done on its last card, or left early (Skip, end confirmation, nothing left to show). */
+export type TutorialOutcome = 'completed' | 'skipped';
+
 export interface ITutorial {
   dialogStylesAndContents: ITutorialDialog[];
   end_alert?: string;

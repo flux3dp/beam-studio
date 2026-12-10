@@ -1,5 +1,6 @@
 // the tutorial bubble blue, as in the Getting Started tutorial's dialog box
 $tour-blue: #0091ff;
+// keep in step with ARROW_SIZE in utils/tourGeometry.ts
 $arrow-size: 12px;
 
 .tour {
@@ -26,6 +27,7 @@ $arrow-size: 12px;
   position: absolute;
   box-sizing: border-box;
   width: max-content;
+  // the arrow is placed from script along the edge that faces the target
   max-width: min(320px, calc(100vw - 16px));
   padding: 16px;
   border-radius: 8px;
@@ -41,32 +43,24 @@ $arrow-size: 12px;
 
   &.left {
     right: 100%;
-    top: 50%;
-    margin-top: -$arrow-size;
     border-width: $arrow-size $arrow-size $arrow-size 0;
     border-color: transparent $tour-blue transparent transparent;
   }
 
   &.right {
     left: 100%;
-    top: 50%;
-    margin-top: -$arrow-size;
     border-width: $arrow-size 0 $arrow-size $arrow-size;
     border-color: transparent transparent transparent $tour-blue;
   }
 
   &.top {
     bottom: 100%;
-    left: 50%;
-    margin-left: -$arrow-size;
     border-width: 0 $arrow-size $arrow-size $arrow-size;
     border-color: transparent transparent $tour-blue transparent;
   }
 
   &.bottom {
     top: 100%;
-    left: 50%;
-    margin-left: -$arrow-size;
     border-width: $arrow-size $arrow-size 0 $arrow-size;
     border-color: $tour-blue transparent transparent transparent;
   }

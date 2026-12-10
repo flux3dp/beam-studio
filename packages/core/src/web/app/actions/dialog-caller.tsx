@@ -34,6 +34,7 @@ import StampMakerPanel from '@core/app/components/StampMakerPanel';
 import TabPanel from '@core/app/components/TabPanel';
 import InterfaceTour from '@core/app/components/tutorials/InterfaceTour';
 import Tutorial from '@core/app/components/tutorials/Tutorial';
+import { saveScrollPositions } from '@core/app/components/tutorials/utils/tourGeometry';
 import alertConstants from '@core/app/constants/alert-constants';
 import { INTERFACE_TUTORIAL_ID } from '@core/app/constants/tutorial-constants';
 import { eventEmitter } from '@core/app/contexts/DialogContext';
@@ -56,7 +57,7 @@ import type { IAnnouncement } from '@core/interfaces/IAnnouncement';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { IDialogBoxStyle, IInputLightBox, InputType, IPrompt } from '@core/interfaces/IDialog';
 import type { ICommand } from '@core/interfaces/IHistory';
-import type { IMediaTutorial, ITutorial } from '@core/interfaces/ITutorial';
+import type { IMediaTutorial, ITutorial, TutorialOutcome } from '@core/interfaces/ITutorial';
 import type { GlobalPreferenceKey } from '@core/interfaces/Preference';
 
 const layerPanelEventEmitter = eventEmitterFactory.createEventEmitter('layer-panel');
@@ -766,28 +767,36 @@ export default {
       />,
     );
   },
-  showTutorial: async (tutorial: ITutorial, callback: () => void): Promise<void> => {
+  showTutorial: async (tutorial: ITutorial, callback: (outcome: TutorialOutcome) => void): Promise<void> => {
     const { id } = tutorial;
 
     if (isIdExist(id)) {
       return;
     }
 
-    selectionManager.clearSelection();
+    const isInterfaceTour = id === INTERFACE_TUTORIAL_ID;
+    // the interface tour is read-only: it keeps the user's selection and puts the panels' scroll back
+    const restoreScroll = isInterfaceTour
+      ? saveScrollPositions(tutorial.dialogStylesAndContents.flatMap(({ refElementId }) => refElementId ?? []))
+      : null;
+
+    if (!isInterfaceTour) selectionManager.clearSelection();
+
     loadLayout('tutorial');
     await new Promise((resolve) => setTimeout(resolve, 50)); // wait for layout to load
     layerPanelEventEmitter.emit('startTutorial');
 
-    if (id === INTERFACE_TUTORIAL_ID) {
+    if (isInterfaceTour) {
       addDialogComponent(
         id,
         <InterfaceTour
           endAlert={tutorial.end_alert!}
-          onClose={() => {
+          onClose={(outcome) => {
             popDialogById(id);
             layerPanelEventEmitter.emit('endTutorial');
             loadLayout('cached');
-            callback();
+            requestAnimationFrame(() => restoreScroll?.());
+            callback(outcome);
           }}
           steps={tutorial.dialogStylesAndContents}
         />,
@@ -806,7 +815,7 @@ export default {
           popDialogById(id);
           layerPanelEventEmitter.emit('endTutorial');
           loadLayout('cached');
-          callback();
+          callback('completed');
         }}
       />,
     );

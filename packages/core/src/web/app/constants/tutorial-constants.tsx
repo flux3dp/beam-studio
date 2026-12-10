@@ -14,7 +14,6 @@ import layoutConstants from './layout-constants';
 export enum TutorialCallbacks {
   SCROLL_TO_ADD_LAYER = 'SCROLL_TO_ADD_LAYER',
   SCROLL_TO_PARAMETER = 'SCROLL_TO_PARAMETER',
-  SELECT_DEFAULT_RECT = 'SELECT_DEFAULT_RECT',
 }
 
 const nextStepRequirements = {
