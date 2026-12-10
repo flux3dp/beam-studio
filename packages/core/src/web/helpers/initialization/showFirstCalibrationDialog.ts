@@ -46,7 +46,7 @@ const doFirstTimeCameraCalibration = async (): Promise<boolean> => {
   }
 };
 
-const showFirstCalibrationDialog = async (isNewUser: boolean): Promise<boolean> => {
+const showFirstCalibrationDialog = async (_isNewUser: boolean): Promise<boolean> => {
   const hasDoneFirstCali = alertConfig.read('done-first-cali');
   let hasMachineConnection = discoverManager.checkConnection();
   // in web, wait for websocket connection
@@ -57,7 +57,9 @@ const showFirstCalibrationDialog = async (isNewUser: boolean): Promise<boolean> 
     hasMachineConnection = discoverManager.checkConnection();
   }
 
-  const shouldShow = web ? hasMachineConnection && !hasDoneFirstCali : isNewUser || !hasDoneFirstCali;
+  // Desktop: machine setup marks Ador and Promark as handled (finishWithDevice), so a new user who
+  // finished setup with one is not asked again; isNewUser no longer forces the question.
+  const shouldShow = web ? hasMachineConnection && !hasDoneFirstCali : !hasDoneFirstCali;
   let caliRes = true;
 
   if (shouldShow) {
