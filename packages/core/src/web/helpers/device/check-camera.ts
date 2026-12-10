@@ -12,9 +12,17 @@ interface CheckCameraResult {
 // according video resolution, 2400 * 1600 from [webcamHelper](src/web/helpers/webcam-helper.ts)
 const PROMARK_GOOD_PICTURE_THRESHOLD = (2400 * 1600) / 4;
 
-const checkCameraCommon = async (device: IDeviceInfo): Promise<CheckCameraResult> => {
+interface CheckCameraOptions {
+  /** false: connect without the global connecting progress, for callers that show their own */
+  showProgress?: boolean;
+}
+
+const checkCameraCommon = async (
+  device: IDeviceInfo,
+  { showProgress = true }: CheckCameraOptions = {},
+): Promise<CheckCameraResult> => {
   try {
-    const selectResult = await deviceMaster.select(device);
+    const selectResult = await deviceMaster.select(device, { showProgress });
 
     if (!selectResult.success) {
       throw new Error(selectResult.error || 'Fail to select device');
@@ -69,12 +77,12 @@ const checkCameraPromark = async (_device: IDeviceInfo): Promise<CheckCameraResu
   return { success: false };
 };
 
-const checkCamera = async (device: IDeviceInfo): Promise<CheckCameraResult> => {
+const checkCamera = async (device: IDeviceInfo, options: CheckCameraOptions = {}): Promise<CheckCameraResult> => {
   if (promarkModels.has(device.model)) {
     return checkCameraPromark(device);
   }
 
-  return checkCameraCommon(device);
+  return checkCameraCommon(device, options);
 };
 
 export default checkCamera;

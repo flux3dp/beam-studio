@@ -283,7 +283,7 @@ describe('test MonitorControl', () => {
     );
 
     expect(onPlay).not.toHaveBeenCalled();
-    fireEvent.click(getByText('Start'));
+    fireEvent.click(getByText('Start Job'));
     expect(onPlay).toHaveBeenCalledTimes(1);
   });
 

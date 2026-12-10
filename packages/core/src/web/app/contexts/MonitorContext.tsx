@@ -930,6 +930,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       ]);
     } catch (e) {
       console.error('Error when downloading file', e);
+      this.setState({ downloadProgress: null });
+      // cancelling the save dialog resolves with null and does not get here
+      Alert.popUp({ message: LANG.monitor.download_failed, type: AlertConstants.SHOW_POPUP_ERROR });
     }
   };
 

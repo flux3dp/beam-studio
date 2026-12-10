@@ -20,6 +20,11 @@ jest.mock('../../shared/components/SettingSelect');
 jest.mock('../../shared/components/SettingFormItem');
 jest.mock('../../shared/components/SettingSwitch');
 
+let mockUuidCount = 0;
+
+// unique ids per ip row: the global uuid mock gives every row the same id
+jest.mock('uuid', () => ({ v4: () => `mock-uuid-${(mockUuidCount += 1)}` }));
+
 import Connection from '.';
 
 describe('should render correctly', () => {
@@ -81,5 +86,28 @@ describe('should render correctly', () => {
     expect(popUp).not.toHaveBeenCalled();
     expect(mockSetConfig).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(1, 'poke-ip-addr', '192.168.3.3');
+  });
+
+  test('add and remove ip buttons are labelled and work', () => {
+    mockGetConfig.mockReturnValue('192.168.1.1');
+
+    const { container, getByRole } = render(<Connection />);
+    const ipSection = container.querySelector('#connect-ip-list');
+    const addButton = getByRole('button', { name: 'Add IP address' });
+    const removeButton = getByRole('button', { name: 'Remove IP address' });
+
+    expect(addButton).toHaveAttribute('title', 'Add IP address');
+    expect(removeButton).toHaveAttribute('title', 'Remove IP address');
+    expect(removeButton).toBeDisabled();
+    expect(ipSection.querySelectorAll('input')).toHaveLength(1);
+
+    fireEvent.click(addButton);
+    expect(ipSection.querySelectorAll('input')).toHaveLength(2);
+    expect(removeButton).toBeEnabled();
+
+    fireEvent.click(removeButton);
+    expect(ipSection.querySelectorAll('input')).toHaveLength(1);
+    expect(mockSetConfig).toHaveBeenLastCalledWith('poke-ip-addr', '192.168.1.1');
+    expect(removeButton).toBeDisabled();
   });
 });

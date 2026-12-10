@@ -154,7 +154,7 @@ describe('test useConnectionTest', () => {
     await advance(1);
 
     expect(result.current.state.device).toBe(device);
-    expect(mockCheckCamera).toHaveBeenCalledWith(device);
+    expect(mockCheckCamera).toHaveBeenCalledWith(device, { showProgress: false });
     expect(result.current.state.testState).toBe(TestState.TEST_COMPLETED);
   });
 

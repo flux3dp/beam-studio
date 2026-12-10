@@ -3,18 +3,12 @@ import type { IReport } from '@core/interfaces/IDevice';
 
 import MonitorStatus, { ButtonTypes } from './monitor-status';
 
-jest.mock('@core/helpers/i18n', () => ({
-  lang: {
-    device: {
-      ready: 'Ready',
-    },
-  },
-}));
-
 describe('test monitor-status', () => {
   test('getDisplayStatus', () => {
     expect(MonitorStatus.getDisplayStatus('IDLE')).toBe('Ready');
     expect(MonitorStatus.getDisplayStatus('IDLE1')).toBe('IDLE1');
+    expect(MonitorStatus.getDisplayStatus('RESUMING')).toBe('Resuming');
+    expect(MonitorStatus.getDisplayStatus('STARTING')).toBe('Starting');
   });
 
   test('isAbortedOrCompleted', () => {

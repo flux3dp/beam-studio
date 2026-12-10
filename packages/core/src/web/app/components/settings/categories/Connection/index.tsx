@@ -116,12 +116,21 @@ function Connection(): React.JSX.Element {
             ))}
           </div>
           <div className={styles['ip-buttons']}>
-            <Button className={styles['ip-button']} icon={<PlusOutlined />} onClick={handleAddIp} type="text" />
             <Button
+              aria-label={lang.settings.add_ip}
+              className={styles['ip-button']}
+              icon={<PlusOutlined />}
+              onClick={handleAddIp}
+              title={lang.settings.add_ip}
+              type="text"
+            />
+            <Button
+              aria-label={lang.settings.remove_ip}
               className={styles['ip-button']}
               disabled={ipList.length <= 1}
               icon={<MinusOutlined />}
               onClick={handleRemoveIp}
+              title={lang.settings.remove_ip}
               type="text"
             />
           </div>

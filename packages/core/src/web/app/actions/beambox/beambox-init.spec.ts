@@ -11,8 +11,11 @@ jest.mock('@core/app/actions/beambox/tutorials', () => ({
   startNewUserTutorial: (...args: any[]) => mockStartNewUserTutorial(...args),
 }));
 jest.mock('@core/app/actions/canvas/boundaryDrawer', () => ({ boundaryDrawer: { registerEvents: jest.fn() } }));
+
+const mockShowChangLog = jest.fn(({ callback }: { callback: () => void }) => callback());
+
 jest.mock('@core/app/actions/dialog-caller', () => ({
-  showChangLog: ({ callback }: { callback: () => void }) => callback(),
+  showChangLog: (...args: any[]) => mockShowChangLog(...args),
   showMediaTutorial: jest.fn(),
 }));
 jest.mock('@core/app/actions/message-caller', () => ({
@@ -175,5 +178,23 @@ describe('test BeamboxInit start-up dialogs', () => {
     mockStorage['new-user'] = true;
     await beamboxInit.showStartUpDialogs();
     expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  test('shows the changelog to a returning user only after a recorded version changes', async () => {
+    delete mockStorage['new-user'];
+    mockAlertConfigRead.mockImplementation((key: string) => key === 'skip-interface-tutorial');
+
+    // nothing recorded yet: a first run on this browser or computer, not an update
+    await beamboxInit.showStartUpDialogs();
+    expect(mockShowChangLog).not.toHaveBeenCalled();
+    expect(mockStorage['last-installed-version']).toBe('1.0.0');
+
+    mockStorage['last-installed-version'] = '0.9.0';
+    await beamboxInit.showStartUpDialogs();
+    expect(mockShowChangLog).toHaveBeenCalledTimes(1);
+    expect(mockStorage['last-installed-version']).toBe('1.0.0');
+
+    await beamboxInit.showStartUpDialogs();
+    expect(mockShowChangLog).toHaveBeenCalledTimes(1);
   });
 });

@@ -3,7 +3,9 @@
 exports[`test MonitorTabExtraContent should render correctly 1`] = `
 <div>
   <button
+    aria-label="Upload"
     class="btn"
+    title="Upload"
     type="button"
   >
     <span
@@ -27,7 +29,9 @@ exports[`test MonitorTabExtraContent should render correctly 1`] = `
     </span>
   </button>
   <button
+    aria-label="Download"
     class="btn"
+    title="Download"
     type="button"
   >
     <span
@@ -56,8 +60,10 @@ exports[`test MonitorTabExtraContent should render correctly 1`] = `
 exports[`test MonitorTabExtraContent should render correctly when currentPath is empty 1`] = `
 <div>
   <button
+    aria-label="Upload"
     class="btn"
     disabled=""
+    title="Upload"
     type="button"
   >
     <span
@@ -81,7 +87,9 @@ exports[`test MonitorTabExtraContent should render correctly when currentPath is
     </span>
   </button>
   <button
+    aria-label="Download"
     class="btn"
+    title="Download"
     type="button"
   >
     <span
@@ -110,7 +118,9 @@ exports[`test MonitorTabExtraContent should render correctly when currentPath is
 exports[`test MonitorTabExtraContent should render correctly when highlightedItem is not file 1`] = `
 <div>
   <button
+    aria-label="Upload"
     class="btn"
+    title="Upload"
     type="button"
   >
     <span
@@ -134,8 +144,10 @@ exports[`test MonitorTabExtraContent should render correctly when highlightedIte
     </span>
   </button>
   <button
+    aria-label="Download"
     class="btn"
     disabled=""
+    title="Download"
     type="button"
   >
     <span

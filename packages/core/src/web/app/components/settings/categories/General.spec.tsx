@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { create } from 'zustand';
 
 const mockGetConfig = jest.fn();
@@ -32,12 +32,34 @@ jest.mock('@core/helpers/system-helper', () => ({
 
 import General from './General';
 
+const mockRequestPermission = jest.fn();
+const originalNotification = window.Notification;
+
+const supportedLangs = {
+  de: 'Deutsche',
+  en: 'English',
+  es: 'Español',
+  ja: '日本語',
+  'zh-cn': '简体中文',
+  'zh-tw': '繁體中文',
+};
+
 describe('should render correctly', () => {
   beforeAll(() => {
     window.FLUX = { version: '2.5.0' } as typeof window.FLUX;
   });
 
-  test('desktop version', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRequestPermission.mockResolvedValue('granted');
+    window.Notification = { requestPermission: mockRequestPermission } as unknown as typeof Notification;
+  });
+
+  afterAll(() => {
+    window.Notification = originalNotification;
+  });
+
+  test('desktop version', async () => {
     mockIsWeb.mockReturnValue(false);
 
     const changeActiveLang = jest.fn();
@@ -69,7 +91,8 @@ describe('should render correctly', () => {
     expect(mockSetConfig).toHaveBeenNthCalledWith(1, 'auto_check_update', true);
 
     fireEvent.click(switchControls[1]);
-    expect(mockSetConfig).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(mockSetConfig).toHaveBeenCalledTimes(2));
+    expect(mockRequestPermission).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(2, 'notification', true);
 
     fireEvent.click(switchControls[2]);
@@ -96,5 +119,52 @@ describe('should render correctly', () => {
     );
 
     expect(container).toMatchSnapshot();
+  });
+
+  test('web version shows the notification switch', () => {
+    mockIsWeb.mockReturnValue(true);
+
+    const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
+
+    expect(container.querySelector('#set-notifications')).toBeInTheDocument();
+    expect(container.querySelector('#set-auto-update')).not.toBeInTheDocument();
+  });
+
+  test('turning notifications on stores true only when permission is granted', async () => {
+    mockIsWeb.mockReturnValue(true);
+    mockRequestPermission.mockResolvedValue('denied');
+
+    const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
+
+    fireEvent.click(container.querySelector('#set-notifications'));
+    await waitFor(() => expect(mockRequestPermission).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    expect(mockSetConfig).not.toHaveBeenCalledWith('notification', true);
+
+    mockRequestPermission.mockResolvedValue('granted');
+    fireEvent.click(container.querySelector('#set-notifications'));
+    await waitFor(() => expect(mockSetConfig).toHaveBeenCalledWith('notification', true));
+    expect(mockRequestPermission).toHaveBeenCalledTimes(2);
+  });
+
+  test('turning notifications off stores false without asking', () => {
+    mockIsWeb.mockReturnValue(true);
+    mockGetConfig.mockImplementation((key: string) => key === 'notification');
+
+    const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
+
+    fireEvent.click(container.querySelector('#set-notifications'));
+    expect(mockSetConfig).toHaveBeenCalledWith('notification', false);
+    expect(mockRequestPermission).not.toHaveBeenCalled();
+    mockGetConfig.mockReset();
+  });
+
+  test('hides the notification switch when the browser has no notifications', () => {
+    mockIsWeb.mockReturnValue(true);
+    delete (window as any).Notification;
+
+    const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
+
+    expect(container.querySelector('#set-notifications')).not.toBeInTheDocument();
   });
 });

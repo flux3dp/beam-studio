@@ -93,7 +93,7 @@ export default {
       PAUSING: lang.pausing,
       PREPARING: lang.completed,
       RECONNECTING: lang.reconnecting,
-      RESUMING: lang.starting,
+      RESUMING: lang.resuming,
       RUNNING: lang.running,
       SCANNING: lang.scanning,
       STARTING: lang.starting,

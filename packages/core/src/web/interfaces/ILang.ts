@@ -2371,6 +2371,7 @@ export interface ILang {
     connecting: string;
     DEVICE_ERROR: string;
     download: string;
+    download_failed: string;
     extensionNotSupported: string;
     fileExistContinue: string;
     forceStop: string;
@@ -2767,6 +2768,7 @@ export interface ILang {
     unable_to_connect: string;
   };
   settings: {
+    add_ip: string;
     ai_contour_detection: string;
     ai_contour_detection_tooltip: string;
     anti_aliasing: string;
@@ -2888,6 +2890,7 @@ export interface ILang {
     printer_advanced_mode: string;
     printing_offset_tooltip: string;
     remove_default_machine_button: string;
+    remove_ip: string;
     reset: string;
     reset_now: string;
     segmented_engraving: string;
@@ -3281,6 +3284,7 @@ export interface ILang {
     device: {
       download_log_canceled: string;
       download_log_error: string;
+      downloading_log: string;
       log: {
         usblist: string;
       };

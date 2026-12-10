@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { ItemType, Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
@@ -62,6 +62,24 @@ describe('test MonitorTabExtraContent', () => {
     );
 
     expect(container).toMatchSnapshot();
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled();
+  });
+
+  it('should label the icon-only upload and download buttons', () => {
+    render(
+      <MonitorContext value={mockContext as any}>
+        <MonitorTabExtraContent />
+      </MonitorContext>,
+    );
+
+    const uploadBtn = screen.getByRole('button', { name: 'Upload' });
+    const downloadBtn = screen.getByRole('button', { name: 'Download' });
+
+    expect(uploadBtn).toHaveAttribute('title', 'Upload');
+    expect(uploadBtn).toBeEnabled();
+    expect(downloadBtn).toHaveAttribute('title', 'Download');
+    expect(downloadBtn).toBeEnabled();
   });
 
   it('should render correctly when currentPath is empty', () => {
@@ -72,5 +90,7 @@ describe('test MonitorTabExtraContent', () => {
     );
 
     expect(container).toMatchSnapshot();
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
   });
 });

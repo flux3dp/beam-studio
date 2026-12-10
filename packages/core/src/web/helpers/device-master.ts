@@ -133,16 +133,15 @@ class DeviceMaster {
 
           this.unnotifiedDeviceUUIDs.splice(index, 1);
 
-          if (storage.get('notification')) {
-            Notification.requestPermission((permission) => {
-              if (permission === 'granted') {
-                const notification = new Notification(deviceConn.info.name, {
-                  body: message,
-                  icon: 'img/icon-home-s.png',
-                });
-
-                console.log(notification);
-              }
+          // permission is asked for when the setting is turned on, never from this background poll
+          if (
+            storage.get('notification') &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          ) {
+            new Notification(deviceConn.info.name, {
+              body: message,
+              icon: 'img/icon-home-s.png',
             });
           }
         }
@@ -262,7 +261,7 @@ class DeviceMaster {
     });
   }
 
-  async showAuthDialog(uuid: string): Promise<boolean> {
+  async showAuthDialog(uuid: string, { showProgress = true }: { showProgress?: boolean } = {}): Promise<boolean> {
     // return authed or not
     const device = this.getDeviceByUUID(uuid);
     const { lang } = i18n;
@@ -275,7 +274,7 @@ class DeviceMaster {
           resolve({ data: 'cancel', password: '', success: false });
         },
         onSubmit: async (password: string) => {
-          resolve(await this.auth(device.info.uuid, password));
+          resolve(await this.auth(device.info.uuid, password, { showProgress }));
         },
         type: 'password',
       });
@@ -304,7 +303,7 @@ class DeviceMaster {
       );
 
       // Display the dialog again
-      const res = await this.showAuthDialog(device.info.uuid);
+      const res = await this.showAuthDialog(device.info.uuid, { showProgress });
 
       return res;
     }
@@ -312,14 +311,16 @@ class DeviceMaster {
     return false;
   }
 
-  async auth(uuid: string, password?: string) {
+  async auth(uuid: string, password?: string, { showProgress = true }: { showProgress?: boolean } = {}) {
     const { lang } = i18n;
 
-    Progress.openNonstopProgress({
-      id: 'device-master-auth',
-      message: lang.message.authenticating,
-      timeout: 30000,
-    });
+    if (showProgress) {
+      Progress.openNonstopProgress({
+        id: 'device-master-auth',
+        message: lang.message.authenticating,
+        timeout: 30000,
+      });
+    }
 
     const res = await new Promise<{ data: any; password?: string; success: boolean }>((resolve) => {
       Touch({
@@ -343,15 +344,20 @@ class DeviceMaster {
 
   /**
    * @param silent for background callers: no connecting progress, no connection-error alert, no password dialog
+   * @param showProgress false: no connecting or authenticating progress overlay, while alerts and the
+   * password dialog still show (for callers that show their own progress, e.g. the setup connection test)
    */
-  async select(deviceInfo: IDeviceInfo, { silent = false }: { silent?: boolean } = {}): Promise<SelectionResult> {
+  async select(
+    deviceInfo: IDeviceInfo,
+    { showProgress = true, silent = false }: { showProgress?: boolean; silent?: boolean } = {},
+  ): Promise<SelectionResult> {
     console.log('selecting ', deviceInfo);
 
     if (deviceInfo.source === 'swiftray') {
-      return this.selectDeviceWithSwiftray(deviceInfo, silent);
+      return this.selectDeviceWithSwiftray(deviceInfo, silent, showProgress);
     }
 
-    const res = await this.selectDeviceWithGhost(deviceInfo, silent);
+    const res = await this.selectDeviceWithGhost(deviceInfo, silent, showProgress);
 
     // Check not in any sub-mode
     if (res.success && res.isDeviceChanged && !this.currentDevice?.control?.getMode()) {
@@ -365,7 +371,7 @@ class DeviceMaster {
     return res;
   }
 
-  async selectDeviceWithGhost(deviceInfo: IDeviceInfo, silent = false): Promise<SelectionResult> {
+  async selectDeviceWithGhost(deviceInfo: IDeviceInfo, silent = false, showProgress = true): Promise<SelectionResult> {
     // Match the device from the newest received device list
     if (!deviceInfo || !checkSoftwareForAdor(deviceInfo)) {
       return { success: false };
@@ -385,7 +391,7 @@ class DeviceMaster {
     console.log('Selecting', deviceInfo, device);
     Progress.popById('select-device');
 
-    if (!silent) {
+    if (!silent && showProgress) {
       Progress.openNonstopProgress({
         id: 'select-device',
         message: sprintf(i18n.lang.message.connectingMachine, device.info.name || deviceInfo.name),
@@ -443,7 +449,7 @@ class DeviceMaster {
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {
-        return { ...(await this.runAuthProcess(uuid, device, deviceInfo)), isDeviceChanged };
+        return { ...(await this.runAuthProcess(uuid, device, deviceInfo, { showProgress })), isDeviceChanged };
       }
 
       if (!silent) this.popConnectionError(uuid, errorCode as ConnectionError, deviceInfo);
@@ -457,7 +463,11 @@ class DeviceMaster {
     }
   }
 
-  async selectDeviceWithSwiftray(deviceInfo: IDeviceInfo, silent = false): Promise<SelectionResult> {
+  async selectDeviceWithSwiftray(
+    deviceInfo: IDeviceInfo,
+    silent = false,
+    showProgress = true,
+  ): Promise<SelectionResult> {
     // Match the device from the newest received device list
     if (!deviceInfo) {
       return { success: false };
@@ -476,7 +486,7 @@ class DeviceMaster {
 
     console.log('Selecting', deviceInfo, device);
 
-    if (!silent) {
+    if (!silent && showProgress) {
       Progress.openNonstopProgress({
         id: 'select-device',
         message: sprintf(i18n.lang.message.connectingMachine, device.info.name || deviceInfo.name),
@@ -566,7 +576,7 @@ class DeviceMaster {
 
       // AUTH_FAILED seems to not be used by firmware and fluxghost anymore. Keep it just in case.
       if (!silent && [ConnectionError.AUTH_ERROR, ConnectionError.AUTH_FAILED].includes(errorCode as ConnectionError)) {
-        return { ...(await this.runAuthProcess(uuid, device, deviceInfo)), isDeviceChanged };
+        return { ...(await this.runAuthProcess(uuid, device, deviceInfo, { showProgress })), isDeviceChanged };
       }
 
       if (!silent) this.popConnectionError(uuid, errorCode as ConnectionError, deviceInfo);
@@ -580,12 +590,17 @@ class DeviceMaster {
     }
   }
 
-  async runAuthProcess(uuid: string, device: IDeviceConnection, deviceInfo: IDeviceInfo): Promise<SelectionResult> {
+  async runAuthProcess(
+    uuid: string,
+    device: IDeviceConnection,
+    deviceInfo: IDeviceInfo,
+    { showProgress = true }: { showProgress?: boolean } = {},
+  ): Promise<SelectionResult> {
     if (device.info.password) {
-      const authed = await this.showAuthDialog(uuid);
+      const authed = await this.showAuthDialog(uuid, { showProgress });
 
       if (authed) {
-        const selectionResultAfterAuthed = await this.select(deviceInfo);
+        const selectionResultAfterAuthed = await this.select(deviceInfo, { showProgress });
 
         return selectionResultAfterAuthed;
       }
@@ -595,13 +610,15 @@ class DeviceMaster {
 
     const { lang } = i18n;
 
-    Progress.openNonstopProgress({
-      id: 'select-device',
-      message: sprintf(lang.message.connectingMachine, device.info.name),
-      timeout: 30000,
-    });
+    if (showProgress) {
+      Progress.openNonstopProgress({
+        id: 'select-device',
+        message: sprintf(lang.message.connectingMachine, device.info.name),
+        timeout: 30000,
+      });
+    }
 
-    const authResult = await this.auth(uuid);
+    const authResult = await this.auth(uuid, undefined, { showProgress });
 
     if (!authResult.success) {
       Progress.popById('select-device');
@@ -614,7 +631,7 @@ class DeviceMaster {
       return { success: false };
     }
 
-    const selectionResultAfterAuthed = await this.select(deviceInfo);
+    const selectionResultAfterAuthed = await this.select(deviceInfo, { showProgress });
 
     return selectionResultAfterAuthed;
   }

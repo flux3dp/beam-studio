@@ -7,16 +7,32 @@ jest.mock('@core/app/actions/alert-caller', () => ({
   popById: jest.fn(),
   popUp: (...args: unknown[]) => mockPopUp(...args),
 }));
-jest.mock('@core/app/actions/dialog-caller', () => ({}));
-jest.mock('@core/app/actions/progress-caller', () => ({}));
+
+const mockShowInputLightbox = jest.fn();
+
+jest.mock('@core/app/actions/dialog-caller', () => ({
+  showInputLightbox: (...args: unknown[]) => mockShowInputLightbox(...args),
+}));
+
+const mockOpenNonstopProgress = jest.fn();
+
+jest.mock('@core/app/actions/progress-caller', () => ({
+  openNonstopProgress: (...args: unknown[]) => mockOpenNonstopProgress(...args),
+  popById: jest.fn(),
+}));
 jest.mock('@core/helpers/api/machine-linking', () => ({}));
-jest.mock('@core/helpers/check-software', () => ({}));
+jest.mock('@core/helpers/check-software', () => () => true);
 jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (alert: unknown) => alert }));
 jest.mock('./api/camera', () => ({}));
 jest.mock('./api/discover', () => ({ discoverManager: { register: jest.fn() } }));
 jest.mock('./api/swiftray-client', () => ({}));
 jest.mock('./api/swiftray-control', () => ({}));
-jest.mock('./api/touch', () => ({}));
+
+const mockTouchSend = jest.fn();
+
+jest.mock('./api/touch', () => (callbacks: unknown) => ({
+  send: (...args: unknown[]) => mockTouchSend(callbacks, ...args),
+}));
 jest.mock('./device/bb2FirmwareWarning', () => ({}));
 
 const mockPromptShow = jest.fn();
@@ -49,6 +65,7 @@ jest.mock('@core/helpers/rsa-key', () => ({}));
 jest.mock('@core/helpers/websocket', () => jest.fn());
 
 import i18n from '@core/helpers/i18n';
+import storage from '@core/implementations/storage';
 import Websocket from '@core/helpers/websocket';
 import type { Option } from '@core/interfaces/WebSocket';
 
@@ -632,5 +649,152 @@ describe('deviceMaster.doCalibration', () => {
     mockAddFcodeMetadata.mockResolvedValue(patched);
     await deviceMaster.doCalibration({ blob: new Blob(['task']), onProgress: jest.fn(), taskTime: 95 });
     expect(deviceMaster.go).toHaveBeenCalledWith(patched, undefined, 95, undefined);
+  });
+});
+
+describe('deviceMaster job notifications', () => {
+  const mockNotification = jest.fn();
+  const originalNotification = window.Notification;
+  const finishJob = (uuid: string) => {
+    const running = [{ name: 'machine', st_id: DeviceConstants.status.RUNNING, uuid }];
+    const completed = [{ name: 'machine', st_id: DeviceConstants.status.COMPLETED, uuid }];
+
+    (deviceMaster as any).discoveredDevices = running;
+    deviceMaster.scanDeviceError(running as any);
+    (deviceMaster as any).discoveredDevices = completed;
+    deviceMaster.scanDeviceError(completed as any);
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    storage.set('notification', true);
+    window.Notification = Object.assign(mockNotification, {
+      permission: 'granted',
+      requestPermission: jest.fn(),
+    }) as unknown as typeof Notification;
+  });
+
+  afterEach(() => {
+    storage.removeAt('notification');
+    (deviceMaster as any).discoveredDevices = [];
+    window.Notification = originalNotification;
+  });
+
+  test('notifies when a job finishes and permission was granted', () => {
+    finishJob('notify-granted');
+    expect(mockNotification).toHaveBeenCalledTimes(1);
+    expect(mockNotification).toHaveBeenCalledWith('machine', {
+      body: i18n.lang.device.completed,
+      icon: 'img/icon-home-s.png',
+    });
+    expect(window.Notification.requestPermission).not.toHaveBeenCalled();
+  });
+
+  test.each(['default', 'denied'])('does not notify or ask for permission when it is %s', (permission) => {
+    (window.Notification as any).permission = permission;
+    finishJob(`notify-${permission}`);
+    expect(mockNotification).not.toHaveBeenCalled();
+    expect(window.Notification.requestPermission).not.toHaveBeenCalled();
+  });
+
+  test('does not notify when the setting is off', () => {
+    storage.set('notification', false);
+    finishJob('notify-off');
+    expect(mockNotification).not.toHaveBeenCalled();
+  });
+});
+
+describe('deviceMaster.select progress overlays', () => {
+  const progressIds = () => mockOpenNonstopProgress.mock.calls.map(([args]) => args.id);
+  let createSocket: jest.SpyInstance;
+
+  const makeDevice = (uuid: string, extra: Record<string, unknown> = {}) => {
+    const deviceInfo = { model: 'fbm1', name: 'machine', uuid, ...extra } as any;
+
+    (deviceMaster as any).discoveredDevices = [deviceInfo];
+
+    return deviceInfo;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(deviceMaster as any, 'setDeviceControlDefaultCloseListener').mockImplementation(() => {});
+    createSocket = jest.spyOn(deviceMaster as any, 'createDeviceControlSocket');
+    // a raw-mode control skips machine linking after the selection
+    createSocket.mockResolvedValue({ getMode: () => 'raw' });
+    mockTouchSend.mockImplementation((callbacks: { onSuccess: (data: unknown) => void }) => callbacks.onSuccess({}));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    (deviceMaster as any).discoveredDevices = [];
+  });
+
+  test('shows the connecting progress by default', async () => {
+    const res = await deviceMaster.select(makeDevice('progress-default'));
+
+    expect(res.success).toBe(true);
+    expect(progressIds()).toEqual(['select-device']);
+  });
+
+  test('connects without the progress when showProgress is false', async () => {
+    const res = await deviceMaster.select(makeDevice('progress-hidden'), { showProgress: false });
+
+    expect(res.success).toBe(true);
+    expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+  });
+
+  test('swiftray machines follow the same option', async () => {
+    const createSwiftraySocket = jest.spyOn(deviceMaster as any, 'createDeviceControlSocketSwiftray');
+
+    createSwiftraySocket.mockRejectedValue({ error: 'TIMEOUT' });
+    await deviceMaster.select(makeDevice('swiftray-default', { source: 'swiftray' }));
+    expect(progressIds()).toEqual(['select-device']);
+    // the connection error is still reported
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+    jest.clearAllMocks();
+    await deviceMaster.select(makeDevice('swiftray-hidden', { source: 'swiftray' }), { showProgress: false });
+    expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  test('authenticates after AUTH_ERROR with the progress by default', async () => {
+    createSocket.mockRejectedValueOnce({ error: 'AUTH_ERROR' });
+
+    const res = await deviceMaster.select(makeDevice('auth-default'));
+
+    expect(res.success).toBe(true);
+    expect(mockTouchSend).toHaveBeenCalledTimes(1);
+    expect(progressIds()).toEqual(['select-device', 'select-device', 'device-master-auth', 'select-device']);
+  });
+
+  test('authenticates after AUTH_ERROR without any progress when showProgress is false', async () => {
+    createSocket.mockRejectedValueOnce({ error: 'AUTH_ERROR' });
+
+    const res = await deviceMaster.select(makeDevice('auth-hidden'), { showProgress: false });
+
+    expect(res.success).toBe(true);
+    expect(mockTouchSend).toHaveBeenCalledTimes(1);
+    expect(createSocket).toHaveBeenCalledTimes(2);
+    expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+  });
+
+  test('still asks for the machine password when showProgress is false', async () => {
+    createSocket.mockRejectedValueOnce({ error: 'AUTH_ERROR' });
+    mockShowInputLightbox.mockImplementation((_id: string, { onSubmit }: { onSubmit: (pw: string) => void }) =>
+      onSubmit('password'),
+    );
+
+    const res = await deviceMaster.select(makeDevice('auth-password', { password: true }), { showProgress: false });
+
+    expect(mockShowInputLightbox).toHaveBeenCalledTimes(1);
+    expect(mockShowInputLightbox.mock.calls[0][0]).toBe('auth');
+    expect(mockTouchSend).toHaveBeenCalledTimes(1);
+    expect(mockTouchSend.mock.calls[0][2]).toBe('password');
+    expect(res.success).toBe(true);
+    expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
   });
 });
