@@ -1,6 +1,18 @@
 import type { ILang } from '@core/interfaces/ILang';
 
 const lang: ILang = {
+  about: {
+    browser_line: 'Browser: %s',
+    copy_failed: 'Copy the system info below manually.',
+    copy_system_info: 'Copy system info',
+    language_line: 'Language: %s',
+    os_line: 'Operating system: %s',
+    system_info: 'System info',
+    system_info_copied: 'System info copied.',
+    unavailable: 'Unavailable',
+    web_build: 'Web build %s',
+    web_edition: 'Web edition',
+  },
   alert: {
     abort: '중단',
     buy: '구매',
@@ -1083,7 +1095,12 @@ const lang: ILang = {
     },
   },
   beamy: {
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Beamy는 실수를 할 수 있습니다. 중요한 정보는 다시 확인하세요.',
+    frame_title: 'Beamy AI assistant',
+    general_help: 'General FLUX product help',
+    help_for_model: 'Help for %s',
+    offline: 'You’re offline. Reconnect to use Beamy.',
   },
   boxgen: {
     add_option: '옵션 추가',
@@ -1535,6 +1552,9 @@ const lang: ILang = {
     ask: '매번 묻기',
     consent_checkbox: '이 오류 수정에 도움이 되도록 진단 데이터를 FLUX에 보냅니다 (디자인 파일 및 개인 정보 제외)',
     consent_design_checkbox: '오류 조사를 위해 진단 데이터와 처리 중인 디자인 파일을 FLUX에 전송',
+    manual_download_requested: 'When the download finishes, attach “%(filename)s” to the FLUX support form to report the problem.',
+    manual_file_failed: 'Couldn’t create the bug report file. Please try again.',
+    manual_file_saved: 'To report this problem, attach the file you saved, “%(filename)s”, to the FLUX support form.',
     never: '보내지 않기',
     prompt_caption: '자동으로 보낼까요?',
     prompt_message: '오류가 발생하면 진단 데이터를 항상 자동으로 보낼까요? 환경설정 > 개인 정보에서 언제든지 변경할 수 있습니다.',

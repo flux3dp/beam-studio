@@ -1,6 +1,18 @@
 import type { ILang } from '@core/interfaces/ILang';
 
 const lang: ILang = {
+  about: {
+    browser_line: '瀏覽器：%s',
+    copy_failed: '請手動複製下方的系統資訊。',
+    copy_system_info: '複製系統資訊',
+    language_line: '語言：%s',
+    os_line: '作業系統：%s',
+    system_info: '系統資訊',
+    system_info_copied: '已複製系統資訊。',
+    unavailable: '無法取得',
+    web_build: '網頁版建置日期：%s',
+    web_edition: '網頁版',
+  },
   alert: {
     abort: '停止',
     buy: '購買',
@@ -1083,7 +1095,12 @@ const lang: ILang = {
     },
   },
   beamy: {
+    connecting: '正在連線到 Beamy…',
     disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
+    frame_title: 'Beamy AI 助理',
+    general_help: 'FLUX 產品通用說明',
+    help_for_model: '適用機型：%s',
+    offline: '目前離線，請連上網路以使用 Beamy。',
   },
   boxgen: {
     add_option: '新增選項',
@@ -1535,6 +1552,9 @@ const lang: ILang = {
     ask: '每次詢問',
     consent_checkbox: '傳送診斷資料給 FLUX 協助修復此錯誤（不含設計檔案或個人資料）',
     consent_design_checkbox: '傳送診斷資料與此次處理的設計檔給 FLUX，協助排查此錯誤',
+    manual_download_requested: '下載完成後，請在 FLUX 客服表單中附上「%(filename)s」以回報問題。',
+    manual_file_failed: '無法建立錯誤回報檔案，請再試一次。',
+    manual_file_saved: '若要回報問題，請在 FLUX 客服表單中附上剛儲存的「%(filename)s」。',
     never: '不傳送',
     prompt_caption: '要自動傳送嗎？',
     prompt_message: '發生錯誤時是否一律自動傳送診斷資料？您隨時可以在「偏好設定」>「隱私權」中更改。',

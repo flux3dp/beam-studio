@@ -1,6 +1,18 @@
 import type { ILang } from '@core/interfaces/ILang';
 
 const lang: ILang = {
+  about: {
+    browser_line: 'Browser: %s',
+    copy_failed: 'Copy the system info below manually.',
+    copy_system_info: 'Copy system info',
+    language_line: 'Language: %s',
+    os_line: 'Operating system: %s',
+    system_info: 'System info',
+    system_info_copied: 'System info copied.',
+    unavailable: 'Unavailable',
+    web_build: 'Web build %s',
+    web_edition: 'Web edition',
+  },
   alert: {
     abort: '放弃',
     buy: '购买',
@@ -1083,7 +1095,12 @@ const lang: ILang = {
     },
   },
   beamy: {
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Beamy 的回答可能有误，重要信息请再次确认。',
+    frame_title: 'Beamy AI assistant',
+    general_help: 'General FLUX product help',
+    help_for_model: 'Help for %s',
+    offline: 'You’re offline. Reconnect to use Beamy.',
   },
   boxgen: {
     add_option: '添加选项',
@@ -1535,6 +1552,9 @@ const lang: ILang = {
     ask: '每次询问',
     consent_checkbox: '发送诊断数据给 FLUX 以协助修复此错误（不含设计文件或个人数据）',
     consent_design_checkbox: '发送诊断数据与此次处理的设计文件给 FLUX，协助排查此错误',
+    manual_download_requested: 'When the download finishes, attach “%(filename)s” to the FLUX support form to report the problem.',
+    manual_file_failed: 'Couldn’t create the bug report file. Please try again.',
+    manual_file_saved: 'To report this problem, attach the file you saved, “%(filename)s”, to the FLUX support form.',
     never: '不发送',
     prompt_caption: '要自动发送吗？',
     prompt_message: '发生错误时是否一律自动发送诊断数据？您随时可以在「偏好设置 > 隐私」中更改。',

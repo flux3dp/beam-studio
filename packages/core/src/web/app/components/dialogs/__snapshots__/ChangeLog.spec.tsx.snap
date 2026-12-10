@@ -99,6 +99,7 @@ exports[`test ChangeLog should render correctly 1`] = `
                       </span>
                       <span
                         class="log"
+                        lang="en"
                       >
                         Enhance the "Sharpen" function. High-quality photo engraving and make photos engrave result more detailed.
                       </span>
@@ -113,6 +114,7 @@ exports[`test ChangeLog should render correctly 1`] = `
                       </span>
                       <span
                         class="log"
+                        lang="en"
                       >
                         Added "Rate for Beam Studio" function.
                       </span>
@@ -130,6 +132,7 @@ exports[`test ChangeLog should render correctly 1`] = `
                       </span>
                       <span
                         class="log"
+                        lang="en"
                       >
                         changed: 1
                       </span>
@@ -144,6 +147,7 @@ exports[`test ChangeLog should render correctly 1`] = `
                       </span>
                       <span
                         class="log"
+                        lang="en"
                       >
                         changed: 2
                       </span>
@@ -161,6 +165,7 @@ exports[`test ChangeLog should render correctly 1`] = `
                       </span>
                       <span
                         class="log"
+                        lang="en"
                       >
                         Increase the speed of import the SVG file.
                       </span>
@@ -175,6 +180,7 @@ exports[`test ChangeLog should render correctly 1`] = `
                       </span>
                       <span
                         class="log"
+                        lang="en"
                       >
                         Increase the speed of the "Disassemble" function.
                       </span>

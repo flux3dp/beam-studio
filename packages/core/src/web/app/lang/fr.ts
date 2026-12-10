@@ -1,6 +1,18 @@
 import type { ILang } from '@core/interfaces/ILang';
 
 const lang: ILang = {
+  about: {
+    browser_line: 'Browser: %s',
+    copy_failed: 'Copy the system info below manually.',
+    copy_system_info: 'Copy system info',
+    language_line: 'Language: %s',
+    os_line: 'Operating system: %s',
+    system_info: 'System info',
+    system_info_copied: 'System info copied.',
+    unavailable: 'Unavailable',
+    web_build: 'Web build %s',
+    web_edition: 'Web edition',
+  },
   alert: {
     abort: 'Abandonner',
     buy: 'Acheter',
@@ -1084,7 +1096,12 @@ const lang: ILang = {
     },
   },
   beamy: {
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Beamy peut faire des erreurs. Vérifiez les informations importantes.',
+    frame_title: 'Beamy AI assistant',
+    general_help: 'General FLUX product help',
+    help_for_model: 'Help for %s',
+    offline: 'You’re offline. Reconnect to use Beamy.',
   },
   boxgen: {
     add_option: 'Ajouter option',
@@ -1536,6 +1553,9 @@ const lang: ILang = {
     ask: 'Demander à chaque fois',
     consent_checkbox: 'Envoyer des données de diagnostic à FLUX pour aider à corriger cette erreur (sans fichiers de conception ni données personnelles)',
     consent_design_checkbox: 'Envoyer les données de diagnostic et le fichier de dessin en cours de traitement à FLUX pour analyser cette erreur',
+    manual_download_requested: 'When the download finishes, attach “%(filename)s” to the FLUX support form to report the problem.',
+    manual_file_failed: 'Couldn’t create the bug report file. Please try again.',
+    manual_file_saved: 'To report this problem, attach the file you saved, “%(filename)s”, to the FLUX support form.',
     never: 'Ne jamais envoyer',
     prompt_caption: 'Envoyer automatiquement ?',
     prompt_message: 'Toujours envoyer automatiquement les données de diagnostic en cas d’erreur ? Vous pouvez modifier ce choix à tout moment dans Préférences > Confidentialité.',

@@ -8,7 +8,28 @@ const mockReadFile = jest.fn();
 
 jest.mock('@core/implementations/fileSystem', () => ({ readFile: (...args: any[]) => mockReadFile(...args) }));
 jest.mock('@core/implementations/os', () => ({ arch: () => 'arm64', release: () => '22.4.0' }));
-jest.mock('@core/implementations/dialog', () => ({ writeFileDialog: jest.fn() }));
+
+const mockWriteFileDialog = jest.fn();
+
+jest.mock('@core/implementations/dialog', () => ({
+  writeFileDialog: (...args: any[]) => mockWriteFileDialog(...args),
+}));
+
+const mockPopUp = jest.fn();
+const mockPopUpError = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: (...args: any[]) => mockPopUp(...args),
+  popUpError: (...args: any[]) => mockPopUpError(...args),
+}));
+
+const mockOpen = jest.fn();
+
+jest.mock('@core/implementations/browser', () => ({ open: (...args: any[]) => mockOpen(...args) }));
+
+const mockIsWeb = jest.fn();
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
 jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { version: '1.2.3' } }));
 jest.mock('@core/app/components/dialogs/PrintAndCut/utils/align/alignLog', () => ({
   getPrintAndCutReport: () => 'pnc-report',
@@ -73,5 +94,93 @@ describe('getOutput', () => {
 
     expect(text).not.toContain('truncated');
     expect(text).toContain('line1');
+  });
+});
+
+describe('downloadErrorLog', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    storage.clearAll();
+    mockGetAll.mockReturnValue(logs);
+    window.FLUX.logFile = '/tmp/backend.log';
+    mockReadFile.mockReturnValue('backend');
+    mockIsWeb.mockReturnValue(false);
+    jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('desktop: shows the saved file name with Close and Contact Support', async () => {
+    mockWriteFileDialog.mockResolvedValue('C:\\Users\\alice\\Desktop\\my <report>.txt');
+
+    await outputError.downloadErrorLog();
+
+    expect(mockWriteFileDialog).toHaveBeenCalledWith(
+      expect.any(Function),
+      'Bug Report',
+      'bug_report_1700000000.txt',
+      expect.any(Array),
+    );
+    expect(mockPopUpError).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+    const args = mockPopUp.mock.calls[0][0];
+
+    expect(args.caption).toBe('Bug Report');
+    expect(args.message).toBe(
+      'To report this problem, attach the file you saved, “my &lt;report&gt;.txt”, to the FLUX support form.',
+    );
+    expect(args.buttonLabels).toEqual(['Close', 'Contact Support']);
+    expect(args.primaryButtonIndex).toBe(1);
+
+    args.callbacks[0]();
+    expect(mockOpen).not.toHaveBeenCalled();
+    args.callbacks[1]();
+    expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/requests/new');
+  });
+
+  test('desktop: a posix path keeps only the base name', async () => {
+    mockWriteFileDialog.mockResolvedValue('/Users/alice/Desktop/renamed.txt');
+
+    await outputError.downloadErrorLog();
+
+    expect(mockPopUp.mock.calls[0][0].message).toContain('“renamed.txt”');
+  });
+
+  test('desktop: cancelling the save dialog shows nothing', async () => {
+    mockWriteFileDialog.mockResolvedValue(null);
+
+    await outputError.downloadErrorLog();
+
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
+  });
+
+  test('web: tells the user which downloaded file to attach', async () => {
+    mockIsWeb.mockReturnValue(true);
+    mockWriteFileDialog.mockResolvedValue(null);
+
+    await outputError.downloadErrorLog();
+
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockPopUp.mock.calls[0][0].message).toBe(
+      'When the download finishes, attach “bug_report_1700000000.txt” to the FLUX support form to report the problem.',
+    );
+  });
+
+  test('a failure while saving shows only the error alert', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockWriteFileDialog.mockRejectedValue(new Error('disk full'));
+
+    await outputError.downloadErrorLog();
+
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+    expect(mockPopUpError.mock.calls[0][0]).toMatchObject({
+      buttonLabels: ['Close'],
+      message: 'Couldn’t create the bug report file. Please try again.',
+    });
   });
 });

@@ -1,0 +1,27 @@
+.logo {
+  max-width: 100%;
+  height: auto;
+}
+
+.fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.status:not(:empty) {
+  margin-top: 16px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+
+  // antd adds a left margin between footer buttons; the gap handles spacing and wrapping instead
+  :global(.ant-btn) + :global(.ant-btn) {
+    margin-inline-start: 0;
+  }
+}

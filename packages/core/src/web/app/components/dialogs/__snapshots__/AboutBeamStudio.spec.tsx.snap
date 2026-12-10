@@ -15,6 +15,7 @@ exports[`test AboutBeamStudio should render correctly 1`] = `
         tabindex="-1"
       >
         <div
+          aria-labelledby="test-id"
           aria-modal="true"
           class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
@@ -58,6 +59,16 @@ exports[`test AboutBeamStudio should render correctly 1`] = `
                 </span>
               </button>
               <div
+                class="ant-modal-header"
+              >
+                <div
+                  class="ant-modal-title"
+                  id="test-id"
+                >
+                  About Beam Studio
+                </div>
+              </div>
+              <div
                 class="ant-modal-body"
               >
                 <div
@@ -69,6 +80,7 @@ exports[`test AboutBeamStudio should render correctly 1`] = `
                     style="padding-left: 5px; padding-right: 5px;"
                   >
                     <img
+                      class="logo"
                       src="img/icon.png"
                       style="float: left;"
                       width="150"
@@ -106,27 +118,34 @@ exports[`test AboutBeamStudio should render correctly 1`] = `
                     </div>
                   </div>
                 </div>
+                <div
+                  class="status"
+                  role="status"
+                />
               </div>
               <div
                 class="ant-modal-footer"
               >
-                <button
-                  class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
-                  style="display: none;"
-                  type="button"
+                <div
+                  class="footer"
                 >
-                  <span>
-                    Cancel
-                  </span>
-                </button>
-                <button
-                  class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid"
-                  type="button"
-                >
-                  <span>
-                    OK
-                  </span>
-                </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined"
+                    type="button"
+                  >
+                    <span>
+                      Copy system info
+                    </span>
+                  </button>
+                  <button
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid"
+                    type="button"
+                  >
+                    <span>
+                      OK
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

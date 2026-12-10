@@ -1,6 +1,18 @@
 import type { ILang } from '@core/interfaces/ILang';
 
 const lang: ILang = {
+  about: {
+    browser_line: 'Browser: %s',
+    copy_failed: 'Copy the system info below manually.',
+    copy_system_info: 'Copy system info',
+    language_line: 'Language: %s',
+    os_line: 'Operating system: %s',
+    system_info: 'System info',
+    system_info_copied: 'System info copied.',
+    unavailable: 'Unavailable',
+    web_build: 'Web build %s',
+    web_edition: 'Web edition',
+  },
   alert: {
     abort: 'Hủy bỏ',
     buy: 'Mua',
@@ -1084,7 +1096,12 @@ const lang: ILang = {
     },
   },
   beamy: {
+    connecting: 'Connecting to Beamy…',
     disclaimer: 'Beamy có thể mắc lỗi. Hãy kiểm tra lại các thông tin quan trọng.',
+    frame_title: 'Beamy AI assistant',
+    general_help: 'General FLUX product help',
+    help_for_model: 'Help for %s',
+    offline: 'You’re offline. Reconnect to use Beamy.',
   },
   boxgen: {
     add_option: 'Thêm tùy chọn',
@@ -1536,6 +1553,9 @@ const lang: ILang = {
     ask: 'Hỏi mỗi lần',
     consent_checkbox: 'Gửi dữ liệu chẩn đoán cho FLUX để giúp khắc phục lỗi này (không bao gồm tệp thiết kế hoặc dữ liệu cá nhân)',
     consent_design_checkbox: 'Gửi dữ liệu chẩn đoán và tệp thiết kế đang được xử lý đến FLUX để giúp điều tra lỗi này',
+    manual_download_requested: 'When the download finishes, attach “%(filename)s” to the FLUX support form to report the problem.',
+    manual_file_failed: 'Couldn’t create the bug report file. Please try again.',
+    manual_file_saved: 'To report this problem, attach the file you saved, “%(filename)s”, to the FLUX support form.',
     never: 'Không bao giờ gửi',
     prompt_caption: 'Tự động gửi?',
     prompt_message: 'Luôn tự động gửi dữ liệu chẩn đoán khi xảy ra lỗi? Bạn có thể thay đổi bất cứ lúc nào trong Tùy chọn > Quyền riêng tư.',
