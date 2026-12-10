@@ -3062,6 +3062,7 @@ export interface ILang {
     library: string;
     library_delete_confirm: string;
     library_empty: string;
+    more_actions: string;
     move_instance_confirm: string;
     move_rewrite: string;
     move_stay: string;

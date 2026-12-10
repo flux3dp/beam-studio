@@ -1,8 +1,11 @@
 import React from 'react';
 
+import { EllipsisOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { Dropdown, Empty } from 'antd';
 import classNames from 'classnames';
+
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './SymbolsDrawer.module.scss';
 
@@ -22,8 +25,13 @@ interface SymbolGridProps {
   selected: Set<string>;
 }
 
-/** Thumbnails and names; double click inserts, right click opens the item menu */
+/**
+ * Thumbnails and names; double click inserts. The item menu opens from the "…" button shown on hover
+ * (always shown on touch screens), like the My Cloud grid, or from a right click.
+ */
 const SymbolGrid = ({ emptyText, getMenu, items, onItemClick, onOpen, selected }: SymbolGridProps) => {
+  const { symbol: t } = useI18n();
+
   if (!items.length) return <Empty description={emptyText} image={Empty.PRESENTED_IMAGE_SIMPLE} />;
 
   return (
@@ -47,6 +55,28 @@ const SymbolGrid = ({ emptyText, getMenu, items, onItemClick, onOpen, selected }
             ) : (
               <div className={styles.placeholder} />
             )}
+            {/* React events from the portaled menu bubble through here too, so none reach the item */}
+            <span
+              onClick={(event) => event.stopPropagation()}
+              onContextMenu={(event) => event.stopPropagation()}
+              onDoubleClick={(event) => event.stopPropagation()}
+            >
+              <Dropdown menu={{ items: getMenu(item) }} placement="bottomRight" trigger={['click']}>
+                <button
+                  aria-label={t.more_actions}
+                  className={styles['more-button']}
+                  data-testid={`symbol-more-${item.id}`}
+                  // the menu acts on the selection, so an unselected item takes it over like a right click does
+                  onClick={(event) => {
+                    if (!selected.has(item.id)) onItemClick(item.id, event);
+                  }}
+                  title={t.more_actions}
+                  type="button"
+                >
+                  <EllipsisOutlined />
+                </button>
+              </Dropdown>
+            </span>
             <div className={styles.name}>{item.name}</div>
             {item.sub && <div className={styles.sub}>{item.sub}</div>}
           </div>

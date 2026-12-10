@@ -3178,6 +3178,7 @@ const lang: ILang = {
     library: '常用庫',
     library_delete_confirm: '要從常用庫刪除「%s」嗎？使用它的檔案不受影響。',
     library_empty: '常用庫是空的。可從「此檔案」加入，或匯入 Symbol。',
+    more_actions: '更多操作',
     move_instance_confirm: '選取內容包含 Symbol 實例。要把 Symbol 連同所有實例改到「%s」，還是讓實例維持在原圖層？',
     move_rewrite: '改寫定義',
     move_stay: '維持在原圖層',
