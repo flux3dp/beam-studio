@@ -63,7 +63,7 @@ describe('test handlePreviewSetupError', () => {
 
     const alert = mockPopUpError.mock.calls[0][0];
 
-    expect(alert.message).toMatch(/^#803 Failed to establish connection with machine camera/);
+    expect(alert.message).toMatch(/^#803 Beam Studio couldn't connect to the machine's camera\./);
     expect(alert.message).not.toContain('Camera WS');
 
     const { container } = render(<>{alert.children}</>);

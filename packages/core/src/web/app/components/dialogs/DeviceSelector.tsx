@@ -99,7 +99,7 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
         alertCaller.popUp({
           buttonLabels: [lang.topbar.menu.add_new_machine],
           buttons,
-          caption: lang.alert.oops,
+          caption: lang.message.unable_to_find_machine,
           message,
           onCancel: () => {
             onSelect(null);

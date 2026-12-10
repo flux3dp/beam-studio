@@ -2936,6 +2936,7 @@ export interface ILang {
       finishing: string;
       initializing: string;
     };
+    calibration_task_failed: string;
     camera: {
       abort_preview: string;
       calibration_data_missing: string;
@@ -3026,6 +3027,8 @@ export interface ILang {
     settingLaserSpeed: string;
     swiftray_disconnected: string;
     swiftray_reconnected: string;
+    task_calculation_failed: string;
+    task_open_failed: string;
     time_remaining: string;
     tryingToConenctMachine: string;
     turningOffAirPump: string;

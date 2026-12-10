@@ -296,8 +296,12 @@ describe('should render correctly', () => {
       render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
       act(() => jest.advanceTimersByTime(15000));
 
-      const [{ buttons, onCancel }] = mockPopUp.mock.calls[0];
+      const [{ buttons, caption, message, onCancel }] = mockPopUp.mock.calls[0];
 
+      // the caption says what happened; the message keeps its troubleshooting guide link
+      expect(caption).toBe('Unable to find machine');
+      expect(message).toMatch(/^#801 /);
+      expect(message).toContain('href="https://support.flux3dp.com/hc/en-us/articles/360001683556"');
       expect(buttons[0].label).toBe('Add Machine…');
       buttons[0].onClick();
       expect(onSelect).toHaveBeenCalledTimes(1);

@@ -59,8 +59,10 @@ jest.mock('@core/helpers/device-master', () => ({
   select: (...args: any[]) => mockSelect(...args),
 }));
 
+const mockWithErrorReportConsent = jest.fn((args: any, _options: any) => args);
+
 jest.mock('@core/helpers/error-report/consent', () => ({
-  withErrorReportConsent: (args: any) => args,
+  withErrorReportConsent: (args: any, options: any) => mockWithErrorReportConsent(args, options),
 }));
 
 jest.mock('@core/helpers/image/updateImagesResolution', () => jest.fn());
@@ -95,6 +97,7 @@ jest.mock('./export/annotateLayerDpmm', () => ({ annotateLayerDpmm: jest.fn() })
 jest.mock('./export/generate-thumbnail', () => jest.fn());
 
 import { Mode } from '@core/app/constants/monitor-constants';
+import i18n from '@core/helpers/i18n';
 
 import exportFuncs from './export-funcs';
 
@@ -120,24 +123,36 @@ describe('export-funcs', () => {
       mockUploadToSvgeditorAPI.mockResolvedValue({ res: true });
     });
 
-    test('shows the backend text of #806 literally', async () => {
+    test('#806 says the job could not be calculated, then shows the backend text literally', async () => {
       mockGetTaskCode.mockImplementation((_names, { onError }) => onError('bad <svg> path_1'));
 
       const res = await exportFuncs.getFcodeFromSvgString(svgString, 'upload', { onProgress: jest.fn() });
 
       expect(res).toBeUndefined();
       expect(mockPopUp).toHaveBeenCalledTimes(1);
-      expect(mockPopUp).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'get-taskcode-error', message: '#806 bad &lt;svg&gt; path_1' }),
+
+      const { id, message } = mockPopUp.mock.calls[0][0];
+      const [sentence, detail] = message.split('\n');
+
+      expect(id).toBe('get-taskcode-error');
+      expect(sentence).toBe(i18n.lang.message.task_calculation_failed);
+      expect(sentence).toMatch(/^#806 Beam Studio couldn't calculate this job\. .*Help > Bug Report\.$/);
+      expect(detail).toBe('bad &lt;svg&gt; path_1');
+      // the error-report consent still asks with the code and the design
+      expect(mockWithErrorReportConsent).toHaveBeenCalledWith(
+        expect.objectContaining({ message }),
+        expect.objectContaining({ device: null, errorCode: '#806', scene: expect.any(Function) }),
       );
     });
 
-    test('shows the code alone when the upload fails without text', async () => {
+    test('#806 shows the sentence alone when the upload fails without text', async () => {
       mockUploadToSvgeditorAPI.mockResolvedValue({ res: false });
 
       await exportFuncs.getFcodeFromSvgString(svgString, 'upload', { onProgress: jest.fn() });
 
-      expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'get-taskcode-error', message: '#806' }));
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'get-taskcode-error', message: i18n.lang.message.task_calculation_failed }),
+      );
       expect(mockGetTaskCode).not.toHaveBeenCalled();
     });
   });
@@ -199,7 +214,15 @@ describe('export-funcs', () => {
       mockShowMonitor.mockRejectedValueOnce(new Error('<broken>'));
       await exportFuncs.uploadFcode({ ...device, serial: 'serial-error' });
       expect(mockPopUp).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'menu-item', message: '#807 Error: &lt;broken&gt;' }),
+        expect.objectContaining({
+          id: 'menu-item',
+          message: `${i18n.lang.message.task_open_failed}\nError: &lt;broken&gt;`,
+        }),
+      );
+      expect(i18n.lang.message.task_open_failed).toMatch(/^#807 Beam Studio couldn't open the job in the Dashboard\./);
+      expect(mockWithErrorReportConsent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ errorCode: '#807' }),
       );
     });
   });

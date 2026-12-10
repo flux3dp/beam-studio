@@ -1,4 +1,4 @@
-import { formatCodedMessage, formatErrorDetail, withErrorDetail } from './formatErrorDetail';
+import { formatErrorDetail, withErrorDetail, withTextDetail } from './formatErrorDetail';
 
 describe('formatErrorDetail', () => {
   test('joins the machine error tokens with underscores', () => {
@@ -34,24 +34,24 @@ describe('withErrorDetail', () => {
   });
 });
 
-describe('formatCodedMessage', () => {
-  test('puts the escaped, trimmed text after the code', () => {
-    expect(formatCodedMessage('#806', '  bad <svg> path_1 & "x" \n')).toBe(
-      '#806 bad &lt;svg&gt; path_1 &amp; &quot;x&quot;',
+describe('withTextDetail', () => {
+  test('puts the escaped, trimmed text on its own line after the message', () => {
+    expect(withTextDetail('#806 Failed.', '  bad <svg> path_1 & "x" \n')).toBe(
+      '#806 Failed.\nbad &lt;svg&gt; path_1 &amp; &quot;x&quot;',
     );
   });
 
   test('keeps line breaks inside the text', () => {
-    expect(formatCodedMessage('#806', 'line 1\nline 2')).toBe('#806 line 1\nline 2');
+    expect(withTextDetail('#806 Failed.', 'line 1\nline 2')).toBe('#806 Failed.\nline 1\nline 2');
   });
 
-  test('is the code alone without text', () => {
-    expect(formatCodedMessage('#806', undefined)).toBe('#806');
-    expect(formatCodedMessage('#807', null)).toBe('#807');
-    expect(formatCodedMessage('#807', '  ')).toBe('#807');
+  test('is the message alone without text', () => {
+    expect(withTextDetail('#806 Failed.', undefined)).toBe('#806 Failed.');
+    expect(withTextDetail('#807 Failed.', null)).toBe('#807 Failed.');
+    expect(withTextDetail('#807 Failed.', '  ')).toBe('#807 Failed.');
   });
 
   test('stringifies an exception', () => {
-    expect(formatCodedMessage('#807', new Error('<oops>'))).toBe('#807 Error: &lt;oops&gt;');
+    expect(withTextDetail('#807 Failed.', new Error('<oops>'))).toBe('#807 Failed.\nError: &lt;oops&gt;');
   });
 });
