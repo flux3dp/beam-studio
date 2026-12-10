@@ -60,4 +60,23 @@ describe('test LeftPanelButton', () => {
     fireEvent.click(button);
     expect(mockOnClick).not.toHaveBeenCalled();
   });
+
+  it('should expose an open drawer as aria-expanded and the open class, never aria-pressed', () => {
+    const { getByRole, rerender } = render(
+      <LeftPanelButton expanded icon={<svg />} id="test" onClick={mockOnClick} title="Elements" />,
+    );
+    const button = getByRole('button', { name: 'Elements' });
+
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveClass('open');
+    expect(button).not.toHaveAttribute('aria-pressed');
+
+    rerender(<LeftPanelButton expanded={false} icon={<svg />} id="test" onClick={mockOnClick} title="Elements" />);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).not.toHaveClass('open');
+
+    rerender(<LeftPanelButton active icon={<svg />} id="test" isToggle onClick={mockOnClick} title="Elements" />);
+    expect(button).not.toHaveAttribute('aria-expanded');
+    expect(button).toHaveClass('active');
+  });
 });

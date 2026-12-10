@@ -1,17 +1,5 @@
 .wrapper {
   position: relative;
-
-  &.active {
-    .indicator {
-      border-bottom-color: #000;
-    }
-  }
-
-  &:hover {
-    .indicator {
-      border-bottom-color: #000;
-    }
-  }
 }
 
 .indicator {
@@ -22,7 +10,8 @@
   height: 0;
   border-left: 6px solid transparent;
   border-right: 0 solid transparent;
-  border-bottom: 6px solid #7c7c7c;
+  // Follows the button's ink, so it changes with the idle, hover and active states.
+  border-bottom: 6px solid currentColor;
   pointer-events: none;
 }
 

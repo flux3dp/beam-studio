@@ -11,6 +11,8 @@ interface Props {
   active?: boolean;
   className?: string;
   disabled?: boolean;
+  /** A drawer toggle (e.g. Elements): open state, shown as a fill and exposed as aria-expanded. */
+  expanded?: boolean;
   icon: React.ReactNode;
   id: string;
   /** A mode tool (e.g. Rectangle) rather than an action: exposes `active` as aria-pressed. */
@@ -25,6 +27,7 @@ function LeftPanelButton({
   active = false,
   className = undefined,
   disabled = false,
+  expanded = undefined,
   icon,
   id,
   isToggle = false,
@@ -35,9 +38,14 @@ function LeftPanelButton({
 }: Props): React.JSX.Element {
   return (
     <button
+      aria-expanded={expanded}
       aria-label={title}
       aria-pressed={isToggle ? active : undefined}
-      className={classNames(styles.container, { [styles.active]: active, [styles.disabled]: disabled }, className)}
+      className={classNames(
+        styles.container,
+        { [styles.active]: active, [styles.disabled]: disabled, [styles.open]: expanded },
+        className,
+      )}
       disabled={disabled}
       id={id}
       onClick={disabled ? undefined : onClick}

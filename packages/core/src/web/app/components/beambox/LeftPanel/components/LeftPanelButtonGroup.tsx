@@ -145,7 +145,7 @@ function LeftPanelButtonGroup({ active = false, id, options, shortcut }: Props):
       placement="right"
       trigger="click"
     >
-      <div className={classNames(styles.wrapper, { [styles.active]: active })}>
+      <div className={styles.wrapper}>
         <button
           aria-label={title}
           aria-pressed={active}

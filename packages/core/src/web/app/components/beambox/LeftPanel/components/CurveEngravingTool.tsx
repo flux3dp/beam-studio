@@ -30,6 +30,7 @@ const CurveEngravingTool = ({ className }: Props): JSX.Element => {
         active={mouseMode === 'select'}
         icon={<LeftPanelIcons.Cursor />}
         id="cursor"
+        isToggle
         onClick={() => {
           curveEngravingModeController.toCanvasSelectMode();
           forceUpdate();
@@ -40,6 +41,7 @@ const CurveEngravingTool = ({ className }: Props): JSX.Element => {
         active={mouseMode === 'curve-engraving'}
         icon={<LeftPanelIcons.CurveSelect />}
         id="curve-select"
+        isToggle
         onClick={() => {
           curveEngravingModeController.toAreaSelectMode();
           forceUpdate();

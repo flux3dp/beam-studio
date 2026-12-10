@@ -52,9 +52,11 @@ jest.mock('@core/helpers/device/camera/previewMode', () => ({
 
 const mockToggleDrawerMode = jest.fn();
 let mockMouseMode: string | undefined;
+let mockDrawerMode = 'none';
 
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
   useCanvasStore: () => ({
+    drawerMode: mockDrawerMode,
     mouseMode: mockMouseMode,
     toggleDrawerMode: mockToggleDrawerMode,
   }),
@@ -95,6 +97,7 @@ describe('test DrawingToolButtonGroup', () => {
     jest.mocked(isParamsLabelDev).mockReturnValue(false);
     mockInnerEngraving = false;
     mockMouseMode = undefined;
+    mockDrawerMode = 'none';
   });
 
   test('mode tools expose their pressed state, action tools do not', () => {
@@ -108,6 +111,38 @@ describe('test DrawingToolButtonGroup', () => {
     expect(container.querySelector('#left-Photo')).not.toHaveAttribute('aria-pressed');
     expect(container.querySelector('#left-Element')).not.toHaveAttribute('aria-pressed');
     expect(container.querySelector('#left-Flux101')).not.toHaveAttribute('aria-pressed');
+  });
+
+  test('drawer buttons expose their open state as aria-expanded', () => {
+    mockMouseMode = 'rect';
+
+    // the group is memoised, so each drawer state gets a fresh render
+    const first = render(<DrawingToolButtonGroup className="flux" />);
+    let { container } = first;
+
+    expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('#left-Rectangle')).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('#left-Rectangle')).not.toHaveAttribute('aria-expanded');
+
+    first.unmount();
+    mockDrawerMode = 'element-panel';
+
+    const second = render(<DrawingToolButtonGroup className="flux" />);
+
+    ({ container } = second);
+    expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('#left-Element')).toHaveClass('open');
+    expect(container.querySelector('#left-AiGenerate')).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('#left-Generator')).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-expanded', 'false');
+    // a tool and a drawer can both be on at once
+    expect(container.querySelector('#left-Rectangle')).toHaveClass('active');
+
+    second.unmount();
+    mockDrawerMode = 'ai-chat';
+    ({ container } = render(<DrawingToolButtonGroup className="flux" />));
+    expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('dividers bracket the drawing tools in 2D only', () => {

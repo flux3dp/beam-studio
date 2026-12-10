@@ -31,6 +31,7 @@ import styles from '../index.module.scss';
 type ToolButtonProps = {
   className?: string;
   disabled?: boolean;
+  expanded?: boolean;
   icon: React.JSX.Element;
   id: string;
   isToggle?: boolean;
@@ -94,6 +95,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
   const renderToolButton = ({
     className = undefined,
     disabled = false,
+    expanded = undefined,
     icon,
     id,
     isToggle = false,
@@ -108,6 +110,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         active={activeButton === id}
         className={className}
         disabled={disabled}
+        expanded={expanded}
         icon={icon}
         id={`left-${id}`}
         isToggle={isToggle}
@@ -180,11 +183,11 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         shortcut="T"
       />
       {renderToolButton({
+        expanded: drawerMode === 'element-panel',
         icon: <LeftPanelIcons.Element />,
         id: 'Element',
         label: `${t.label.elements} (E)`,
         onClick: () => toggleDrawerMode('element-panel'),
-        style: { color: drawerMode === 'element-panel' ? '#000000' : undefined },
         supportedIn3D: true,
       })}
       {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
@@ -225,18 +228,18 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
       })}
       {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
+        expanded: drawerMode === 'ai-generate',
         icon: <LeftPanelIcons.AiGenerate />,
         id: 'AiGenerate',
         label: lang.beambox.ai_generate.header.title,
         onClick: () => toggleDrawerMode('ai-generate'),
-        style: { color: drawerMode === 'ai-generate' ? '#000000' : undefined },
       })}
       {renderToolButton({
+        expanded: drawerMode === 'generator',
         icon: <GeneratorIcons.Generator />,
         id: 'Generator',
         label: lang.generators.title,
         onClick: () => toggleDrawerMode('generator'),
-        style: { color: drawerMode === 'generator' ? '#000000' : undefined },
         // only the material test generator has a 3D version, and it is still in development
         supportedIn3D: isUvDev(),
       })}
@@ -275,10 +278,10 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
       })}
       {renderToolButton({
         className: styles.beamy,
+        expanded: drawerMode === 'ai-chat',
         icon: <LeftPanelIcons.Beamy />,
         id: 'Beamy',
         onClick: () => toggleDrawerMode('ai-chat'),
-        style: { color: drawerMode === 'ai-chat' ? '#1890ff' : undefined },
         supportedIn3D: true,
       })}
     </div>

@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .container {
   // Strips the native <button> look so the control renders as the <div> it replaced. `display: flex`
   // keeps the icon at the top, where the old line box put it, instead of the button centring it.
@@ -7,7 +9,6 @@
   justify-content: center;
   padding: 0;
   border: none;
-  background: none;
   font: inherit;
   text-align: center;
   line-height: 24px;
@@ -15,11 +16,9 @@
   height: 30px;
   width: 36px;
   font-size: 32px;
-  color: #7c7c7c;
-
-  &.active {
-    color: #000;
-  }
+  border-radius: variables.$default-button-border-radius;
+  background: transparent;
+  color: variables.$secondary-gray;
 
   &.disabled {
     opacity: 0.5;
@@ -30,7 +29,24 @@
   }
 
   &:hover:not(.disabled) {
-    color: #000;
+    background: variables.$backgroundColor;
+    color: variables.$primary-gray;
+  }
+
+  // An open drawer (Elements, AI Create, Generators, Beamy): filled, no outline.
+  &.open,
+  &.open:hover:not(.disabled) {
+    background: variables.$panelBorderColor;
+    color: variables.$primary-gray;
+  }
+
+  // The active canvas tool: the same fill plus an inset outline, so the 36x30 box does not grow and the
+  // look survives hovering. Comes after .open so a button that is both reads as the active tool.
+  &.active,
+  &.active:hover:not(.disabled) {
+    background: variables.$panelBorderColor;
+    color: variables.$primary-gray;
+    box-shadow: inset 0 0 0 1px variables.$tertiary-gray;
   }
 
   .badge {

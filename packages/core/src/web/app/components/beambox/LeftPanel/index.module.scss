@@ -41,8 +41,12 @@ $icon-gap: 13px;
   }
 }
 
-.beamy {
-  :hover {
-    color: #1890ff;
+// Beamy keeps its blue icon on hover and while its drawer is open. The open state is read from
+// aria-expanded because the `.open` class belongs to LeftPanelButton's own module; the icon is
+// coloured directly so the button's own ink rules cannot outrank it.
+.beamy:hover:not(:disabled),
+.beamy[aria-expanded='true'] {
+  svg {
+    color: variables.$primary-blue;
   }
 }
