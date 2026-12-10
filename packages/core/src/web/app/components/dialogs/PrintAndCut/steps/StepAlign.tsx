@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 
 import { AimOutlined, CloseCircleFilled } from '@ant-design/icons';
 import { Button, Progress } from 'antd';
@@ -48,7 +48,10 @@ const StepAlign = (): React.JSX.Element => {
   const setCameraImageUrl = usePrintAndCutStore((state) => state.setCameraImageUrl);
   const setDetectedMarkCenters = usePrintAndCutStore((state) => state.setDetectedMarkCenters);
   const setIsProcessing = usePrintAndCutStore((state) => state.setIsProcessing);
+  const previewButtonRef = useRef<HTMLButtonElement>(null);
   const handlePreviewAndAlign = async () => {
+    let isDeviceMissing = false;
+
     // in the store so the dialog footer can block navigation while running
     setIsProcessing(true);
     // a new capture invalidates a previous alignment; the capture also clears
@@ -58,7 +61,12 @@ const StepAlign = (): React.JSX.Element => {
     setCameraImageUrl(null);
     setDetectedMarkCenters(null);
     try {
-      const transform = await alignByCamera();
+      // dismissing the machine selector ends the run without a capture
+      const transform = await alignByCamera({
+        onNoDevice: () => {
+          isDeviceMissing = true;
+        },
+      });
 
       if (transform) {
         const { angle, tx, ty } = transform;
@@ -69,13 +77,22 @@ const StepAlign = (): React.JSX.Element => {
       // ExposureControl reloads the exposure settings when this flips back
       setIsProcessing(false);
       clearAlignProgress();
+
+      if (isDeviceMissing) previewButtonRef.current?.focus();
     }
   };
 
   return (
     <div className={styles.content}>
       <div className={styles.desc}>{t.step_align_desc}</div>
-      <Button block icon={<AimOutlined />} loading={isProcessing} onClick={handlePreviewAndAlign} type="primary">
+      <Button
+        block
+        icon={<AimOutlined />}
+        loading={isProcessing}
+        onClick={handlePreviewAndAlign}
+        ref={previewButtonRef}
+        type="primary"
+      >
         {t.preview_and_align}
       </Button>
       <ExposureControl />
