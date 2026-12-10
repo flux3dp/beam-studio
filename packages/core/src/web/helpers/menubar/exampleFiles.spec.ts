@@ -4,11 +4,11 @@ jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[])
 jest.mock('@core/app/actions/beambox/constant', () => ({ adorModels: new Set(), nxModels: new Set() }));
 jest.mock('@core/app/components/beambox/RightPanel/ConfigPanel/initState', () => ({ initState: jest.fn() }));
 
-const mockSetHasUnsavedChanges = jest.fn();
-
-jest.mock('@core/app/svgedit/currentFileManager', () => ({
-  setHasUnsavedChanges: (...args: unknown[]) => mockSetHasUnsavedChanges(...args),
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  setHasUnsavedChange: jest.fn(),
+  updateTitle: jest.fn(),
 }));
+jest.mock('@core/helpers/auto-save-helper', () => ({ toggleAutoSave: jest.fn() }));
 
 const mockImportBvgString = jest.fn();
 
@@ -29,8 +29,13 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({ getAllLayers: () => [] })
 jest.mock('../checkFeature', () => jest.requireActual('@mocks/@core/helpers/checkFeature'));
 
 import alertConstants from '@core/app/constants/alert-constants';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
 
-import { loadExampleFile } from './exampleFiles';
+import { getExampleLabel, loadExampleFile } from './exampleFiles';
+
+const mockSetHasUnsavedChanges = jest.spyOn(currentFileManager, 'setHasUnsavedChanges');
+const mockClear = jest.spyOn(currentFileManager, 'clear');
+const mockSetFileName = jest.spyOn(currentFileManager, 'setFileName');
 
 class MockXhr {
   static instances: MockXhr[] = [];
@@ -56,6 +61,8 @@ describe('loadExampleFile', () => {
     MockXhr.instances = [];
     window.XMLHttpRequest = MockXhr as any;
     mockToggleUnsavedChangedDialog.mockResolvedValue(true);
+    currentFileManager.setLocalFile('/Users/me/Documents/previous.beam');
+    jest.clearAllMocks();
   });
 
   afterAll(() => {
@@ -99,6 +106,43 @@ describe('loadExampleFile', () => {
     );
     expect(mockImportBvgString).not.toHaveBeenCalled();
     expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+    expect(mockClear).not.toHaveBeenCalled();
+    expect(currentFileManager.getName()).toBe('previous');
+    expect(currentFileManager.getPath()).toBe('/Users/me/Documents/previous.beam');
+  });
+
+  it('opens the example as a new document named after its menu item', async () => {
+    await loadExampleFile('IMPORT_EXAMPLE');
+    await MockXhr.instances[0].onload!();
+
+    expect(mockClear).toHaveBeenCalledTimes(1);
+    expect(mockSetFileName).toHaveBeenCalledWith('Example of beamo');
+    expect(mockImportBvgString.mock.invocationCallOrder[0]).toBeLessThan(mockClear.mock.invocationCallOrder[0]);
+    expect(mockClear.mock.invocationCallOrder[0]).toBeLessThan(mockSetFileName.mock.invocationCallOrder[0]);
+    expect(currentFileManager.getName()).toBe('Example of beamo');
+    expect(currentFileManager.getPath()).toBeNull();
+    expect(currentFileManager.isCloudFile).toBe(false);
+    expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+  });
+
+  it('drops the cloud link of the previous document', async () => {
+    currentFileManager.setCloudFile({ name: 'cloud design', uuid: 'cloud-uuid' } as any);
+
+    await loadExampleFile('IMPORT_MATERIAL_TESTING_ENGRAVE');
+    await MockXhr.instances[0].onload!();
+
+    expect(currentFileManager.getName()).toBe(getExampleLabel('IMPORT_MATERIAL_TESTING_ENGRAVE'));
+    expect(currentFileManager.getPath()).toBeNull();
+    expect(currentFileManager.isCloudFile).toBe(false);
+  });
+
+  it('keeps the previous document when the user cancels the unsaved-changes prompt', async () => {
+    mockToggleUnsavedChangedDialog.mockResolvedValue(false);
+
+    await loadExampleFile('IMPORT_EXAMPLE');
+
+    expect(mockClear).not.toHaveBeenCalled();
+    expect(currentFileManager.getPath()).toBe('/Users/me/Documents/previous.beam');
   });
 
   it('marks the loaded example as having no unsaved changes after importing it', async () => {
@@ -129,5 +173,20 @@ describe('loadExampleFile', () => {
     await loadExampleFile('IMPORT_EXAMPLE');
 
     expect(MockXhr.instances).toHaveLength(0);
+  });
+});
+
+describe('getExampleLabel', () => {
+  it('returns the menu label, with distinct labels for the second MOPA color tests', () => {
+    expect(getExampleLabel('IMPORT_EXAMPLE')).toBe('Example of beamo');
+    expect(getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR_2')).toBe(
+      `${getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR')} - 2`,
+    );
+    expect(getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR_2')).toBe(
+      `${getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR')} - 2`,
+    );
+    expect(getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_60W_COLOR_2')).not.toBe(
+      getExampleLabel('IMPORT_EXAMPLE_PROMARK_MOPA_100W_COLOR_2'),
+    );
   });
 });
