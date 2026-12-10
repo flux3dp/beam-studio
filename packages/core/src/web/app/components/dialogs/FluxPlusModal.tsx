@@ -30,7 +30,7 @@ const FluxPlusModal = ({ children, className, hideMobileBanner = false, onClose 
       footer={null}
       onCancel={onClose}
       open
-      width={isMobile ? 320 : isFluxPlusActive ? 726 : 400}
+      width={!isMobile && isFluxPlusActive ? 726 : 400}
     >
       <div className={styles.body}>
         {shouldShowBanner && (

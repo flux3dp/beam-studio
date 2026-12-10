@@ -4,7 +4,6 @@ import { Progress as AntdProgress, Modal } from 'antd';
 
 import Tips from '@core/app/components/dialogs/Tips';
 import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
-import { useIsMobile } from '@core/app/stores/screenStore';
 import useI18n from '@core/helpers/useI18n';
 import type { IProgressDialog } from '@core/interfaces/IProgress';
 
@@ -19,7 +18,6 @@ interface ProgressProps {
 
 const Progress = ({ data, isTopmost = true }: ProgressProps): React.JSX.Element => {
   const lang = useI18n();
-  const isMobile = useIsMobile();
   const { popById } = use(AlertProgressContext);
   const { caption, id, key, message, onCancel, percentage, progressKey, timeout } = data;
   const hideState = useHideProgress(data);
@@ -62,11 +60,8 @@ const Progress = ({ data, isTopmost = true }: ProgressProps): React.JSX.Element 
         onCancel?.();
       }}
       open
-      style={{
-        minWidth: isMobile ? window.innerWidth - 40 : 520,
-      }}
       title={caption}
-      width={isMobile ? window.innerWidth - 40 : 520}
+      width={520}
     >
       {renderMessage()}
       <AntdProgress
@@ -74,7 +69,8 @@ const Progress = ({ data, isTopmost = true }: ProgressProps): React.JSX.Element 
         key={progressKey}
         percent={Number(Number(percentage).toFixed(2))}
         status="active"
-        strokeColor={{ '0%': '#108ee9', '100%': '#87d068' }}
+        strokeColor="#1677ff"
+        trailColor="#f0f0f0"
       />
       {data.showTips && <Tips />}
       <HideProgressBlock align="end" data={data} isTopmost={isTopmost} state={hideState} />

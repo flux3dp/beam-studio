@@ -1,12 +1,18 @@
+@use '@core/styles/variables' as variables;
+
 .card {
   background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  border: 1px solid variables.$panelBorderColor;
   padding: 12px 20px;
   margin-bottom: 16px;
-  box-shadow:
-    0 1px 3px 0 rgb(0 0 0 / 0.1),
-    0 1px 2px -1px rgb(0 0 0 / 0.1);
+  &:has(> [data-setting-row]):not(:has(> :not([data-setting-row]))) {
+    padding-block: 0;
+
+    @media (max-width: 600px) {
+      padding-inline: 16px;
+    }
+  }
 
   &:last-child {
     margin-bottom: 0;

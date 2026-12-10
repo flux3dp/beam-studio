@@ -60,7 +60,7 @@ describe('test AboutBeamStudio', () => {
     const { baseElement, getByText } = render(<AboutBeamStudio onClose={onClose} />);
 
     expect(baseElement).toMatchSnapshot();
-    expect(getByText('Version 1.2.3')).toBeInTheDocument();
+    expect(getByText('Version')).toHaveTextContent('Version 1.2.3');
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(getByText('OK'));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -72,7 +72,7 @@ describe('test AboutBeamStudio', () => {
 
     const { getByText, queryByText } = render(<AboutBeamStudio onClose={jest.fn()} />);
 
-    expect(getByText('Web build 2026-12-10')).toBeInTheDocument();
+    expect(getByText('Web build')).toHaveTextContent('Web build 2026-12-10');
     expect(queryByText(/Version/)).not.toBeInTheDocument();
   });
 

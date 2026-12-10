@@ -189,8 +189,12 @@ const NetworkTestingPanel = ({ ip, onClose }: Props): ReactNode => {
       title={lang.network_testing}
     >
       <Form>
-        {localIps.length > 0 && <Form.Item label={lang.local_ip}>{localIps.join(', ')}</Form.Item>}
-        <Form.Item htmlFor={inputId} label={lang.insert_ip}>
+        {localIps.length > 0 && (
+          <Form.Item label={lang.local_ip} style={{ marginBlockEnd: 12 }}>
+            {localIps.join(', ')}
+          </Form.Item>
+        )}
+        <Form.Item htmlFor={inputId} label={lang.insert_ip} style={{ marginBlockEnd: 0 }}>
           <Input autoFocus defaultValue={ip || ''} id={inputId} onKeyDown={onInputKeydown} ref={textInputRef} />
         </Form.Item>
       </Form>

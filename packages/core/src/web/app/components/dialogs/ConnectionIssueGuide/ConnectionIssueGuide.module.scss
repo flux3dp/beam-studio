@@ -9,7 +9,9 @@
 
 .counter {
   font-size: 14px;
-  color: variables.$secondary-gray;
+  color: variables.$tertiary-gray;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
 
   // Programmatic focus target on each step; it is not an interactive control
   &:focus {

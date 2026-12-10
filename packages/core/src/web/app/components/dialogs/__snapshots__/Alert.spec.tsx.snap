@@ -42,7 +42,7 @@ exports[`test Alert should render correctly 1`] = `
                 class="ant-modal-body"
               >
                 <img
-                  class="icon"
+                  class="illustration"
                   src="https://www.flux3dp.com/icon.svg"
                 />
                 <div
@@ -189,7 +189,7 @@ exports[`test Alert should render correctly with help center link 1`] = `
                 class="ant-modal-body"
               >
                 <img
-                  class="icon"
+                  class="illustration"
                   src="https://www.flux3dp.com/icon.svg"
                 />
                 <div

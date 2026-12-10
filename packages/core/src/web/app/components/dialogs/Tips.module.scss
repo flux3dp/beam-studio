@@ -1,5 +1,7 @@
 .tips {
   margin-top: 12px;
+  font-size: 14px;
+  line-height: 22px;
   // Set width for antd Carousel to calculate width correctly during modal opening
   --force-width: min(472px, calc(100vw - 48px - 16px - 24px));
   max-width: var(--force-width);

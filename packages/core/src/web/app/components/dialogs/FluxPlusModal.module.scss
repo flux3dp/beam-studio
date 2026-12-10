@@ -1,6 +1,10 @@
 $antd-modal-border-radius: 8px;
 
 .flux-plus {
+  &:global(.ant-modal) :global(.ant-modal-content > .ant-modal-close) {
+    top: 12px;
+  }
+
   :global(.ant-modal-content) {
     padding: 0;
   }

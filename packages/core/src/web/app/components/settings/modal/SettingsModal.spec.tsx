@@ -392,7 +392,8 @@ describe('test SettingsModal close and apply', () => {
 
     const alert = mockPopUp.mock.calls[0][0];
 
-    expect(alert.message).toBe('Discard unapplied changes?');
+    expect(alert.caption).toBe('Discard unapplied changes?');
+    expect(alert.message).toBe('');
     expect(alert.buttonLabels).toEqual(['Discard', 'Keep editing']);
     expect(alert.primaryButtonIndex).toBe(1);
 

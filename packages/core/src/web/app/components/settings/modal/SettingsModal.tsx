@@ -234,8 +234,9 @@ const SettingsModal = ({
     alertCaller.popUp({
       buttonLabels: [lang.image_edit_panel.discard, lang.image_edit_panel.keep_editing],
       callbacks: [handleCancel, keepEditing],
+      caption: lang.settings.discard_unapplied_changes,
       id: 'settings-discard-unapplied-changes',
-      message: lang.settings.discard_unapplied_changes,
+      message: '',
       // Esc keeps editing
       onClose: keepEditing,
       primaryButtonIndex: 1,

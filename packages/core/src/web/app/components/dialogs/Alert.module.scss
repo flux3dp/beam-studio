@@ -1,9 +1,13 @@
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/variables' as variables;
 
-.icon {
-  width: 100%;
-  height: 60px;
-  margin: 15px 0;
+.illustration {
+  display: block;
+  width: auto;
+  height: 48px;
+  max-width: 100%;
+  object-fit: contain;
+  margin: 8px auto 12px;
 }
 
 $icon-size: 28px;
@@ -16,25 +20,26 @@ $icon-margin: 8px;
   align-items: flex-start;
 
   .icon {
+    flex: none;
+    font-size: $icon-size;
     width: $icon-size;
     height: $icon-size;
     margin: 0 $icon-margin 0 0;
   }
 
   .message {
-    font-family:
-      'Helvetica Neue', 'HelveticaNeue-Light', 'Helvetica Neue Light', Helvetica, Arial, 'Lucida Grande', sans-serif,
-      'Microsoft JhengHei', '微軟正黑體';
     margin: 0;
     padding: 0;
     position: relative;
     word-break: normal;
     overflow-wrap: anywhere;
     white-space: break-spaces;
+    text-wrap: pretty;
     // backend diagnostics can be selected and copied
     user-select: text;
 
     &.with-icon {
+      padding-block-start: calc(($icon-size - 22px) / 2);
       width: calc(100% - #{$icon-size + $icon-margin});
     }
 
@@ -55,21 +60,49 @@ $icon-margin: 8px;
 }
 
 .container {
+  :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+  }
+
+  :global(.ant-modal-header),
+  :global(.ant-modal-footer) {
+    flex: none;
+  }
+
+  :global(.ant-modal-header):has(+ :global(.ant-modal-body):empty) {
+    margin-bottom: 0;
+  }
+
+  :global(.ant-modal-body) {
+    min-height: 0;
+    overflow-y: auto;
+
+    @media (max-width: 599.98px) {
+      &:has(.illustration) .message {
+        text-wrap: balance;
+      }
+    }
+  }
+
   .links {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    margin-top: 10px;
+    margin-top: 12px;
 
     .link {
       display: inline-flex;
       align-items: center;
+      gap: 4px;
       padding: 0;
 
       .icon {
-        width: 1em;
-        height: 1em;
-        margin: 0 0 0 5px;
+        flex: none;
+        width: 12px;
+        height: 12px;
+        margin: 0;
       }
     }
   }
@@ -97,7 +130,11 @@ $icon-margin: 8px;
     }
   }
 
-  .error-code {
+  .error-code:global(.ant-typography-secondary) {
+    color: variables.$tertiary-gray;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    line-height: 22px;
     user-select: text;
   }
 
@@ -107,7 +144,7 @@ $icon-margin: 8px;
   }
 
   .checkbox {
-    margin-top: 10px;
+    margin-top: 12px;
   }
 
   .video {
@@ -121,10 +158,17 @@ $icon-margin: 8px;
 .footer {
   @include mixins.footer;
 
-  margin-top: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+
+  :global(.ant-btn) {
+    min-inline-size: 60px;
+
+    @media (max-width: 599.98px) {
+      min-height: 40px;
+    }
+  }
 }
 
 // footerLayout 'stack-below-600' (opt-in): labels may wrap on one row; below 600 px every button
@@ -136,6 +180,8 @@ $icon-margin: 8px;
 .footer-stack-below-600 {
   :global(.ant-btn) {
     height: auto;
+    min-height: 32px;
+    padding-block: 4px;
     white-space: normal;
   }
 
@@ -143,6 +189,10 @@ $icon-margin: 8px;
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
+
+    :global(.ant-btn) {
+      min-height: 40px;
+    }
 
     .left,
     .right {

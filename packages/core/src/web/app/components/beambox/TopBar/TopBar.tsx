@@ -38,6 +38,7 @@ import { useWebToolbarLayout } from './StandardToolbar/useWebToolbarLayout';
 import Tabs from './tabs/Tabs';
 import styles from './TopBar.module.scss';
 import TopBarHints from './TopBarHints';
+import useToastAnchor from './useToastAnchor';
 import WelcomePageButton from './WelcomePageButton';
 
 const UnmemorizedTopBar = (): React.JSX.Element => {
@@ -53,6 +54,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
 
   // web only: the desktop app opens Find from its native Help menu accelerator
   useFindShortcut(isWeb);
+  useToastAnchor(webLayout.bar);
 
   const mode = useCanvasStore((state) => state.mode);
   const { currentUser, hasUnsavedChange, setSelectedDevice } = use(CanvasContext);

@@ -65,26 +65,20 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
         />
         {/* not public yet: only with the appearance development setting (design-tokens-and-dark-mode PRD) */}
         {isAppearanceDevEnabled() && <AppearanceSetting />}
-      </Wrapper>
-      {typeof Notification !== 'undefined' && (
-        <Wrapper>
+        {typeof Notification !== 'undefined' && (
           <SettingSwitch
             checked={getConfig('notification')}
             id="set-notifications"
             label={lang.settings.notifications}
             onChange={handleNotificationChange}
           />
-        </Wrapper>
-      )}
-      <Wrapper>
+        )}
         <SettingSwitch
           checked={getPreference('show_banners')}
           id="set-show-banners"
           label={lang.settings.show_banners}
           onChange={(e) => setPreference('show_banners', e)}
         />
-      </Wrapper>
-      <Wrapper>
         <RetentionSetting />
       </Wrapper>
     </>

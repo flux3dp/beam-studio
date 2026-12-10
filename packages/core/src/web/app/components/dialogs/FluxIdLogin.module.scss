@@ -1,6 +1,10 @@
 @use '@core/styles/variables' as variables;
 
 .flux-login {
+  &:global(.ant-modal) :global(.ant-modal-content > button.ant-modal-close) {
+    top: 16px;
+  }
+
   .button {
     display: block;
     width: calc(100% - 1px);
@@ -24,8 +28,8 @@
   // Says what an account is for, and that it is not needed to use the machine
   .benefits {
     margin: 0 0 16px;
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 14px;
+    line-height: 22px;
     color: #595959;
 
     // What needs the account, right above the general benefits line
@@ -35,6 +39,7 @@
   }
 
   .title {
+    padding-inline-end: 32px;
     margin: 0 0 8px;
     font-weight: 600;
     font-size: 16px;
@@ -44,11 +49,18 @@
 
   .oauth {
     .button {
-      height: 42px;
-      line-height: 42px;
+      width: 100%;
+      height: auto;
+      min-height: 40px;
+      padding: 8px 44px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 22px;
+      white-space: normal;
+      overflow-wrap: anywhere;
       background-repeat: no-repeat;
       background-size: 24px 24px;
-      background-position: 14px 8px;
+      background-position: 12px center;
 
       &.facebook {
         color: #ffffff;
@@ -68,19 +80,24 @@
       display: flex;
       margin: 10px 0 0 0;
       justify-content: space-between;
-      font-size: 12px;
-      font-weight: 500;
+      flex-wrap: wrap;
+      column-gap: 8px;
+      font-size: 14px;
+      line-height: 22px;
+      font-weight: 400;
 
       .remember-me {
         input[type='checkbox'] {
           width: 16px;
           height: 16px;
-          margin: 0 5px;
+          margin: 0;
+          flex: none;
           cursor: pointer;
         }
 
         display: flex;
-        height: 16px;
+        min-height: 32px;
+        gap: 8px;
         align-items: center;
         cursor: pointer;
       }
@@ -89,12 +106,17 @@
         padding: 0;
         border: none;
         background: none;
-        font-weight: inherit;
+        color: #0958d9;
+        min-height: 32px;
+        font: inherit;
+        text-decoration: underline;
         cursor: pointer;
+      }
 
-        &:hover,
-        &:focus-visible {
-          text-decoration: underline;
+      @media (max-width: 599.98px) {
+        .remember-me,
+        .forget-password {
+          min-height: 40px;
         }
       }
     }

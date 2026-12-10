@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { QuestionCircleOutlined, SettingFilled, WarningOutlined } from '@ant-design/icons';
+import { QuestionCircleOutlined, SettingOutlined, WarningOutlined } from '@ant-design/icons';
 import { Button, Checkbox, ConfigProvider, Popover, Segmented, Switch, Tooltip } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -688,7 +688,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
                 <Button
                   aria-label={tPassThrough.title}
                   className={styles.icon}
-                  icon={<SettingFilled />}
+                  icon={<SettingOutlined />}
                   onClick={() =>
                     autoFeeder
                       ? showPassthroughSettings({ workarea })
@@ -719,7 +719,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
       theme={{
         components: {
           Modal: { contentBg: '#f8f8f8', headerBg: '#f8f8f8' },
-          Segmented: { itemSelectedColor: '#1890ff' },
+          Segmented: { itemSelectedColor: '#0958d9' },
         },
       }}
     >
@@ -1064,7 +1064,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
                         onClick={showModuleSettings4C}
                         type="button"
                       >
-                        <SettingFilled aria-hidden />
+                        <SettingOutlined aria-hidden />
                       </button>
                     </div>
                     <div className={styles.control}>

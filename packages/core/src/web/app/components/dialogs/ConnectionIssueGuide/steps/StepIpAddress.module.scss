@@ -8,7 +8,7 @@
 }
 
 .step {
-  font-size: 14px;
-  line-height: 1.5;
+  @extend .content;
+
   white-space: pre-line;
 }

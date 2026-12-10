@@ -76,6 +76,7 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                 >
                   <div
                     class="ant-form-item css-dev-only-do-not-override-hash"
+                    style="margin-block-end: 12px;"
                   >
                     <div
                       class="ant-row ant-form-item-row css-dev-only-do-not-override-hash"
@@ -107,6 +108,7 @@ exports[`test NetworkTestingPanel should render correctly 1`] = `
                   </div>
                   <div
                     class="ant-form-item css-dev-only-do-not-override-hash"
+                    style="margin-block-end: 0;"
                   >
                     <div
                       class="ant-row ant-form-item-row css-dev-only-do-not-override-hash"

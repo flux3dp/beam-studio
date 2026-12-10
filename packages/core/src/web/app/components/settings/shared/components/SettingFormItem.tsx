@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { theme } from 'antd';
 import classNames from 'classnames';
 
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -14,6 +13,7 @@ type Props = {
   /** One line shown under the label, always visible */
   description?: string;
   id?: string;
+  keepInlineOnMobile?: boolean;
   label: string;
   /** On mobile, put the control under the label even without a description (select rows) */
   stackOnMobile?: boolean;
@@ -26,6 +26,7 @@ function SettingFormItem({
   children,
   description,
   id,
+  keepInlineOnMobile = false,
   label,
   stackOnMobile = false,
   tooltip,
@@ -33,11 +34,15 @@ function SettingFormItem({
   warning,
 }: Props): React.JSX.Element {
   const isMobile = useIsMobile();
-  const { token } = theme.useToken();
-  const isStacked = isMobile && (Boolean(description) || stackOnMobile);
+  const isStacked = isMobile && (stackOnMobile || (Boolean(description) && !keepInlineOnMobile));
 
   return (
-    <div className={classNames(styles['setting-row'], { [styles.stacked]: isStacked })} id={id}>
+    <div
+      className={classNames(styles['setting-row'], { [styles.stacked]: isStacked })}
+      data-has-description={description ? true : undefined}
+      data-setting-row
+      id={id}
+    >
       <div className={styles['label-group']}>
         <div className={styles['label-container']}>
           <span className={styles.label} id={id ? getSettingLabelId(id) : undefined}>
@@ -46,11 +51,7 @@ function SettingFormItem({
           <SettingHelp label={label} tooltip={tooltip} url={url} />
         </div>
         {description && (
-          <div
-            className={styles.description}
-            id={id ? getSettingDescriptionId(id) : undefined}
-            style={{ color: token.colorTextSecondary }}
-          >
+          <div className={styles.description} id={id ? getSettingDescriptionId(id) : undefined}>
             {description}
           </div>
         )}

@@ -5,6 +5,8 @@ import { Checkbox, Form, Modal, Rate } from 'antd';
 import RatingHelper from '@core/helpers/rating-helper';
 import useI18n from '@core/helpers/useI18n';
 
+import styles from './RatingPanel.module.scss';
+
 interface Props {
   onClose: () => void;
   onSubmit: (score: number) => void;
@@ -48,7 +50,7 @@ const RatingPanel = ({ onClose, onSubmit }: Props): React.JSX.Element => {
       ) : (
         <div className="main-content">
           <div>{t.description}</div>
-          <Rate onChange={(val) => setStar(val)} />
+          <Rate className={styles.rating} onChange={(val) => setStar(val)} />
           <Form>
             <Form.Item label={tAlert.dont_show_again}>
               <Checkbox checked={isCheckboxChecked} onChange={(e) => setIsCheckboxChecked(e.target.checked)} />

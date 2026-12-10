@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import { Button, Col, Input, Modal, Row } from 'antd';
+import { Button, Input, Modal } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { sprintf } from 'sprintf-js';
 
@@ -22,12 +22,16 @@ interface Props {
 
 const COPIED_STATUS_MS = 3000;
 
-const getVersionLine = (lang: ILang): string => {
-  if (!isWeb()) return `${lang.topmenu.version} ${window.FLUX.version}`;
+const getVersionParts = (lang: ILang): [string, string?, string?] => {
+  if (!isWeb()) return [`${lang.topmenu.version} `, window.FLUX.version];
 
   const buildDate = getWebBuildDate();
 
-  return buildDate ? sprintf(lang.about.web_build, buildDate) : lang.about.web_edition;
+  if (!buildDate) return [lang.about.web_edition];
+
+  const [before, after] = lang.about.web_build.split('%s');
+
+  return [before, buildDate, after];
 };
 
 const getOSName = (): null | string => {
@@ -54,7 +58,7 @@ const getSystemInfo = (lang: ILang): string => {
   const osName = getOSName();
   const arch = isWeb() ? null : getArchDisplayName();
   const osText = osName ? `${osName}${arch ? ` (${arch})` : ''}` : t.unavailable;
-  const lines = ['Beam Studio', getVersionLine(lang), sprintf(t.os_line, osText)];
+  const lines = ['Beam Studio', getVersionParts(lang).join(''), sprintf(t.os_line, osText)];
 
   if (isWeb()) lines.push(sprintf(t.browser_line, getBrowserName() ?? t.unavailable));
 
@@ -70,6 +74,7 @@ function AboutBeamStudio({ onClose }: Props): React.JSX.Element {
   const [copied, setCopied] = useState(false);
   const [fallbackText, setFallbackText] = useState<null | string>(null);
   const textAreaRef = useRef<TextAreaRef>(null);
+  const [versionLabel, version, versionSuffix] = getVersionParts(lang);
 
   useEffect(() => {
     if (!copied) return undefined;
@@ -107,6 +112,7 @@ function AboutBeamStudio({ onClose }: Props): React.JSX.Element {
   return (
     <Modal
       centered
+      className={styles.about}
       footer={
         <div className={styles.footer}>
           <Button disabled={isCopying} onClick={handleCopy}>
@@ -121,17 +127,22 @@ function AboutBeamStudio({ onClose }: Props): React.JSX.Element {
       open
       title={topbar.menu.about_beam_studio}
     >
-      <Row gutter={10}>
-        <Col span={7}>
-          <img className={styles.logo} src="img/icon.png" style={{ float: 'left' }} width={150} />
-        </Col>
-        <Col span={12}>
-          <strong>Beam Studio</strong>
-          <div>{getVersionLine(lang)}</div>
-          <div>{`Copyright ⓒ ${new Date().getFullYear()} FLUX Inc.`}</div>
-          <div dangerouslySetInnerHTML={{ __html: t.credit }} />
-        </Col>
-      </Row>
+      <div className={styles.identity}>
+        <img alt="" className={styles.logo} src="img/icon.png" />
+        <div className={styles.meta}>
+          <div className={styles.name}>Beam Studio</div>
+          <div>
+            {versionLabel}
+            {version && <span className={styles.unit}>{version}</span>}
+            {versionSuffix}
+          </div>
+          <div>
+            {`Copyright ⓒ ${new Date().getFullYear()} `}
+            <span className={styles.unit}>FLUX Inc.</span>
+          </div>
+        </div>
+      </div>
+      <div className={styles.credit} dangerouslySetInnerHTML={{ __html: t.credit }} />
       {fallbackText !== null && (
         <div className={styles.fallback}>
           <div>{tAbout.copy_failed}</div>

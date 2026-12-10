@@ -2,16 +2,28 @@
 
 .control {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
 }
 
-.input {
-  width: 80px;
+.control .input {
+  width: 105px;
+  height: 32px;
+
+  input {
+    padding-inline: 11px;
+    font-variant-numeric: tabular-nums;
+
+    @media (max-width: 600px) {
+      font-size: 16px;
+    }
+  }
 }
 
 .range {
   color: variables.$tertiary-gray;
   font-size: 12px;
+  line-height: 20px;
   white-space: nowrap;
 }

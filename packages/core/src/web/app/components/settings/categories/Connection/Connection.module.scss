@@ -42,14 +42,23 @@
   overflow-wrap: anywhere;
 }
 
-.ip-input {
-  border-radius: 8px;
-  height: 40px;
+.ip-row .ip-input {
+  border-radius: 6px;
+  height: 32px;
   font-size: 14px;
 
-  &:hover,
-  &:focus {
-    border-color: $settings-primary-blue;
+  &:not(:disabled, [aria-invalid='true']) {
+    &:hover {
+      border-color: #1677ff;
+    }
+
+    &:focus {
+      border-color: #0958d9;
+    }
+  }
+
+  @media (max-width: 599.98px) {
+    height: 40px;
   }
 }
 

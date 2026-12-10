@@ -18,7 +18,7 @@ exports[`test NonStopProgress should render correctly 1`] = `
           aria-modal="true"
           class="ant-modal css-dev-only-do-not-override-hash nonstop ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
           role="dialog"
-          style="min-width: 150px;"
+          style="max-width: calc(100vw - 32px); min-width: 0; width: 240px;"
         >
           <div
             style="outline: none;"

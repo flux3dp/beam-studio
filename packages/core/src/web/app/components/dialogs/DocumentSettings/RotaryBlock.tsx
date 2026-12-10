@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { memo } from 'react';
 
-import { SettingFilled } from '@ant-design/icons';
+import { SettingOutlined } from '@ant-design/icons';
 import { Button, Segmented, Switch } from 'antd';
 import classNames from 'classnames';
 import { useShallow } from 'zustand/shallow';
@@ -63,7 +63,7 @@ const RotaryBlock = memo(
         <Button
           aria-label={tRotarySetup}
           className={styles.icon}
-          icon={<SettingFilled />}
+          icon={<SettingOutlined />}
           onClick={() =>
             showRotarySettings({ rotaryMode, rotaryType, workarea }, () => {
               setRotaryMode(useDocumentStore.getState().rotary_mode);
