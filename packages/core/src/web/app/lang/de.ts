@@ -3456,6 +3456,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Diese Maschine wurde nicht gefunden. Klicken Sie, um eine andere auszuwählen.',
     menu: {
@@ -3656,6 +3657,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Automatische Anpassung an Fenstergröße',
     },
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'Tab umbenennen',
     select_machine: 'Wählen Sie eine Maschine aus',
     select_machine_tooltip: 'Wählen Sie die Maschine, mit der Sie arbeiten möchten',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server ist nicht erreichbar <br/> Bitte überprüfe die Internetverbindung',
     download: 'ONLINE-UPDATE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Ein Firmware-Update für das Gerät ist verfügbar',
       confirm: 'HOCHLADEN',
       do_not_power_off: 'Schalten Sie die Maschine während der Aktualisierung nicht aus.',

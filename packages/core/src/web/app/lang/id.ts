@@ -3456,6 +3456,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Mesin ini tidak ditemukan. Klik untuk memilih mesin lain.',
     menu: {
@@ -3656,6 +3657,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Otomatis Sesuaikan Ukuran Jendela',
     },
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'Ganti nama tab',
     select_machine: 'Pilih mesin',
     select_machine_tooltip: 'Pilih mesin yang akan digunakan',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Server tidak dapat dijangkau<br/>Harap periksa koneksi internet',
     download: 'PEMBARUAN ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Pembaruan Firmware untuk mesin tersedia',
       confirm: 'UNGGAH',
       do_not_power_off: 'Jangan matikan mesin selama pembaruan berlangsung.',

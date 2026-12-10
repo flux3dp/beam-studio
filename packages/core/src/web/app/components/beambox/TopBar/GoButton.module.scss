@@ -10,6 +10,19 @@
     align-items: center;
   }
 
+  // Unavailable but still focusable and hoverable, so it can say why (DisabledReasonTooltip). The glyph and
+  // label fade instead of the whole button, so the keyboard focus ring keeps its full strength.
+  &.disabled {
+    pointer-events: auto;
+    cursor: not-allowed;
+    opacity: 1;
+
+    svg,
+    .label {
+      opacity: 0.2;
+    }
+  }
+
   // Shown only on windows wide enough for it (below); narrower ones keep the bare play icon
   .label {
     display: none;
@@ -38,11 +51,10 @@
       background-color: variables.$primary-blue;
     }
 
-    // Same size and label as enabled, without the fill, faded like the other top-bar buttons
+    // Same size and label as enabled, without the fill, faded like the other top-bar buttons (above)
     &.disabled {
       background-color: transparent;
       color: #ffffff;
-      opacity: 0.2;
     }
 
     .label {

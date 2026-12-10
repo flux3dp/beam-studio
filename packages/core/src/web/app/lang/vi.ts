@@ -3456,6 +3456,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Không tìm thấy máy này. Nhấp để chọn máy khác.',
     menu: {
@@ -3656,6 +3657,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Tự động vừa với kích thước cửa sổ',
     },
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'Đổi tên tab',
     select_machine: 'Chọn máy',
     select_machine_tooltip: 'Chọn máy để làm việc',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Không kết nối được máy chủ<br/>Vui lòng kiểm tra kết nối internet',
     download: 'CẬP NHẬT TRỰC TUYẾN',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
       do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',

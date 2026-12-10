@@ -3349,6 +3349,7 @@ export interface ILang {
       polygon_draw: string;
       polygon_draw_touch: string;
     };
+    job_disabled_in_mode: string;
     machine_menu_tooltip: string;
     machine_offline_hint: string;
     menu: {
@@ -3549,6 +3550,7 @@ export interface ILang {
       zoom_to_selection: string;
       zoom_with_window: string;
     };
+    no_machine_for_action: string;
     rename_tab: string;
     select_machine: string;
     select_machine_tooltip: string;
@@ -3680,8 +3682,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

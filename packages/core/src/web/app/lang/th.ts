@@ -3456,6 +3456,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'ไม่พบเครื่องนี้ คลิกเพื่อเลือกเครื่องอื่น',
     menu: {
@@ -3656,6 +3657,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'ปรับพอดีกับขนาดหน้าต่างอัตโนมัติ',
     },
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'เปลี่ยนชื่อแท็บ',
     select_machine: 'เลือกเครื่อง',
     select_machine_tooltip: 'เลือกเครื่องที่จะใช้งาน',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 เซิร์ฟเวอร์เข้าถึงไม่ได้<br/>โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต',
     download: 'อัปเดตออนไลน์',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'มีการอัปเดตเฟิร์มแวร์ของเครื่อง',
       confirm: 'อัปโหลด',
       do_not_power_off: 'อย่าปิดเครื่องระหว่างการอัปเดต',

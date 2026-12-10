@@ -3456,6 +3456,7 @@ const lang: ILang = {
       polygon_draw: 'Drag from the center. While dragging, press + or − to change sides. Hold Shift to lock the angle.',
       polygon_draw_touch: 'Drag outward from the center to draw a polygon.',
     },
+    job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: 'Não foi possível encontrar esta máquina. Clique para escolher outra.',
     menu: {
@@ -3656,6 +3657,7 @@ const lang: ILang = {
       zoom_to_selection: 'Zoom to Selection',
       zoom_with_window: 'Ajuste Automático à Janela',
     },
+    no_machine_for_action: 'No machine found. Check the connection or open %s.',
     rename_tab: 'Renomear aba',
     select_machine: 'Selecionar uma máquina',
     select_machine_tooltip: 'Escolha a máquina com a qual trabalhar',
@@ -3787,8 +3789,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 Servidor inacessível<br/>Verifique a conexão com a Internet',
     download: 'ATUALIZAÇÃO ONLINE',
     firmware: {
-      board_file_error: 'Choose a .bin firmware file.',
       awaiting_result: 'The update may still be in progress.',
+      board_file_error: 'Choose a .bin firmware file.',
       caption: 'Uma atualização de firmware para a máquina está disponível',
       confirm: 'ENVIAR',
       do_not_power_off: 'Não desligue a máquina durante a atualização.',

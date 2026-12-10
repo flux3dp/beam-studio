@@ -3457,6 +3457,7 @@ const lang: ILang = {
       polygon_draw: '從中心向外拖曳。拖曳時按 + 或 − 調整邊數，按住 Shift 固定角度。',
       polygon_draw_touch: '從中心向外拖曳，畫出多邊形。',
     },
+    job_disabled_in_mode: '請先離開%s，再準備工作檔。',
     machine_menu_tooltip: '目前機器：%s（開啟機器選單）',
     machine_offline_hint: '找不到這台機器，請點此重新選擇。',
     menu: {
@@ -3657,6 +3658,7 @@ const lang: ILang = {
       zoom_to_selection: '縮放至選取範圍',
       zoom_with_window: '檢視區大小改變時自動縮放',
     },
+    no_machine_for_action: '找不到機器。請檢查連線，或開啟「%s」。',
     rename_tab: '重新命名分頁',
     select_machine: '選擇機器',
     select_machine_tooltip: '選擇要使用的機器',
@@ -3788,8 +3790,8 @@ const lang: ILang = {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',
     download: '線上更新',
     firmware: {
-      board_file_error: '請選擇 .bin 韌體檔案。',
       awaiting_result: '韌體可能仍在更新中。',
+      board_file_error: '請選擇 .bin 韌體檔案。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',
