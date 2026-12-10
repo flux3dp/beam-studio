@@ -39,6 +39,9 @@ const AlertsAndProgress = (): React.JSX.Element => {
 
   const alertModals = alertProgressStack.map((data) => {
     if (isProgress(data)) {
+      // Hidden by the user: no modal, mask, focus trap or live region; the item stays in the stack
+      if (data.hidden) return null;
+
       if (data.type === ProgressTypes.NONSTOP) {
         return <NonStopProgress data={data} key={`${data.key}-${data.id}`} />;
       }

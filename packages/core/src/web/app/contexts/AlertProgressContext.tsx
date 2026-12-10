@@ -13,12 +13,15 @@ import { type IProgressDialog, ProgressTypes } from '@core/interfaces/IProgress'
 interface IAlertProgressContext {
   alertProgressStack: Array<IAlert | IProgressDialog>;
   popById: (id: string) => void;
+  /** Removes the item with this stack key (the last one, should two share it) */
+  popByKey: (key: number) => void;
   popFromStack: () => void;
 }
 
 export const AlertProgressContext = createContext<IAlertProgressContext>({
   alertProgressStack: [],
   popById: () => {},
+  popByKey: () => {},
   popFromStack: () => {},
 });
 
@@ -159,6 +162,16 @@ export const AlertProgressContextProvider = ({
     setAlertProgressStack((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const popByKey = useCallback((key: number) => {
+    setAlertProgressStack((prev) => {
+      const index = prev.findLastIndex((item) => item.key === key);
+
+      return index < 0 ? prev : prev.toSpliced(index, 1);
+    });
+  }, []);
+
+  // A hidden progress (IProgressDialog.hidden) is still in the stack, so the three checks below
+  // keep counting it until the operation ends
   const checkIdExist = useCallback((id: string, response: { idExist: boolean }) => {
     const res = stackRef.current.filter((item) => item.id === id && !('isProgress' in item));
 
@@ -329,8 +342,8 @@ export const AlertProgressContextProvider = ({
   ]);
 
   const value = useMemo(
-    () => ({ alertProgressStack, popById, popFromStack }),
-    [alertProgressStack, popById, popFromStack],
+    () => ({ alertProgressStack, popById, popByKey, popFromStack }),
+    [alertProgressStack, popById, popByKey, popFromStack],
   );
 
   return <AlertProgressContext value={value}>{children}</AlertProgressContext>;

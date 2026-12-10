@@ -117,6 +117,7 @@ const Alert = ({
     device,
     footerLayout,
     iconUrl,
+    key,
     keyboard = true,
     links,
     message,
@@ -129,7 +130,9 @@ const Alert = ({
 }: Props): React.JSX.Element => {
   const i18n = useI18n();
   const lang = i18n.alert;
-  const { popFromStack } = use(AlertProgressContext);
+  const { popByKey, popFromStack } = use(AlertProgressContext);
+  // Close this alert, not whatever is last in the stack: a hidden progress opened later stays there
+  const closeSelf = (): void => (key !== undefined && popByKey ? popByKey(key) : popFromStack());
   const [checkboxChecked, setCheckboxChecked] = useState(false);
   const messageId = useId();
   const isStackBelow600 = footerLayout === 'stack-below-600';
@@ -215,7 +218,7 @@ const Alert = ({
           className={styles['guide-button']}
           onClick={() => {
             showConnectionIssueGuide();
-            popFromStack();
+            closeSelf();
           }}
         >
           {i18n.connection_issue_guide.alert_link}
@@ -270,7 +273,7 @@ const Alert = ({
   const handleButtonClick = (button: AlertButton, idx: number): void => {
     const { onClick } = button;
 
-    popFromStack();
+    closeSelf();
 
     if (checkbox && checkboxChecked) {
       const { callbacks } = checkbox;
@@ -320,7 +323,7 @@ const Alert = ({
       return;
     }
 
-    popFromStack();
+    closeSelf();
     onClose?.();
   };
 

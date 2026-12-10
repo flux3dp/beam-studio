@@ -62,6 +62,8 @@ const mockData: IAlert = {
   message: 'Yes or No',
 };
 
+import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
+
 import Alert from './Alert';
 
 describe('test Alert', () => {
@@ -418,6 +420,26 @@ describe('test Alert', () => {
       expect(getByText('Custom')).toBeInTheDocument();
       expect(queryByRole('button', { name: guideName })).not.toBeInTheDocument();
       expect(queryByRole('button', { name: 'Learn More' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('closing', () => {
+    const mockPopByKey = jest.fn();
+    const renderInStack = (data: IAlert) =>
+      render(
+        <AlertProgressContext value={{ popByKey: mockPopByKey, popFromStack: mockPopFromStack } as any}>
+          <Alert data={data} />
+        </AlertProgressContext>,
+      );
+
+    it('removes its own stack item on a button click and on Esc', () => {
+      const { baseElement, getByText } = renderInStack({ ...mockData, checkbox: undefined, key: 42 });
+
+      fireEvent.click(getByText('Yes'));
+      expect(mockPopByKey).toHaveBeenCalledWith(42);
+      fireEvent.keyDown(baseElement.querySelector('.ant-modal-wrap')!, { key: 'Escape', keyCode: 27 });
+      expect(mockPopByKey).toHaveBeenCalledTimes(2);
+      expect(mockPopFromStack).not.toHaveBeenCalled();
     });
   });
 });
