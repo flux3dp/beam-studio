@@ -8,10 +8,10 @@ describe('mobile undo redo', () => {
     cy.get('.adm-tab-bar-item-title').contains('Text').should('exist').click();
     cy.get('#svg_1').should('exist');
     cy.getElementTitle().should('have.text', 'Layer 1 > Text');
-    cy.get('.adm-tab-bar-item-title').contains('Undo').should('exist').click({ force: true });
+    cy.get('#mobile-tab-bar button').contains('Undo').should('exist').click();
     cy.get('#svg_1').should('not.exist');
     cy.getElementTitle().should('not.exist');
-    cy.get('.adm-tab-bar-item-title').contains('Redo').should('exist').click({ force: true });
+    cy.get('#mobile-tab-bar button').contains('Redo').should('exist').click();
     cy.get('#svg_1').should('exist').click();
     cy.getElementTitle().should('have.text', 'Layer 1 > Text');
   });
