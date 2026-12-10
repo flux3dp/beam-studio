@@ -11,10 +11,14 @@ import { useMaintenanceData } from '../useMaintenanceData';
 
 import styles from './Header.module.scss';
 import MachineSelect from './MachineSelect';
+import UsageSummary from './UsageSummary';
 
 const RING_PULSE_MS = 1400;
 
-/** Dialog header: machine picker, essential-health ring, status legend, intro hint and where records are kept. */
+/**
+ * Dialog header: machine picker, essential-health ring, observed usage, status legend, intro hint and
+ * where records are kept.
+ */
 const Header = (): React.JSX.Element => {
   const t = useI18n().maintenance;
   const { health, record } = useMaintenanceData();
@@ -47,6 +51,7 @@ const Header = (): React.JSX.Element => {
           <div className={styles.caption}>{t.essential_health}</div>
         </div>
       </div>
+      <UsageSummary />
       <div className={styles.legend}>
         <span className={styles.item}>
           <span className={classNames(styles.dot, styles.upToDate)} />

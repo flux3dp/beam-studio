@@ -1,0 +1,25 @@
+@use '@core/styles/variables' as variables;
+
+.summary {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.source,
+.note {
+  font-size: 12px;
+  color: variables.$secondary-gray;
+}
+
+.totals {
+  color: variables.$primary-gray;
+}
+
+.error {
+  font-size: 12px;
+  color: variables.$status-critical;
+}

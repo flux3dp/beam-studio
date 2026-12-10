@@ -5,6 +5,13 @@
   gap: 12px;
   flex-wrap: wrap;
 
+  // its own row above the tip and the actions
+  .reminder {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: left;
+  }
+
   .tip {
     text-align: left;
     font-size: 12px;
