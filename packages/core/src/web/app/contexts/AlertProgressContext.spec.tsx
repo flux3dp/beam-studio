@@ -208,3 +208,33 @@ test('should render correctly', async () => {
   unmount();
   expect(eventEmitter.eventNames().length).toBe(0);
 });
+
+test('marks only the generated No / Cancel / lone OK as the button Esc presses', () => {
+  let stack: Array<{ buttons?: Array<{ isDismiss?: boolean; label?: string }> }> = [];
+  const Spy = () => {
+    stack = React.use(AlertProgressContext).alertProgressStack;
+
+    return null;
+  };
+  const { unmount } = render(
+    <AlertProgressContextProvider messageApi={mockMessageApi as any}>
+      <Spy />
+    </AlertProgressContextProvider>,
+  );
+  const popUp = (args: Record<string, unknown>) =>
+    act(() => void eventEmitter.emit('POP_UP', { message: '', ...args }));
+  const dismissLabels = () => stack.map(({ buttons }) => buttons!.filter((b) => b.isDismiss).map((b) => b.label));
+
+  popUp({ buttonType: AlertConstants.YES_NO });
+  popUp({ buttonType: AlertConstants.CONFIRM_CANCEL });
+  popUp({ buttonType: AlertConstants.RETRY_CANCEL });
+  popUp({ buttonLabels: ['UPDATE'], buttonType: AlertConstants.CUSTOM_CANCEL });
+  popUp({});
+  // an action behind a custom label must not run because the alert was dismissed
+  popUp({ buttonLabels: ['Abort'], callbacks: [jest.fn()] });
+  popUp({ buttonLabels: ['Ask each time', 'Always send'], callbacks: [jest.fn(), jest.fn()] });
+  popUp({ buttons: [{ label: 'Retry', onClick: jest.fn() }] });
+
+  expect(dismissLabels()).toEqual([['No'], ['Cancel'], ['Cancel'], ['Cancel'], ['OK'], [], [], []]);
+  unmount();
+});

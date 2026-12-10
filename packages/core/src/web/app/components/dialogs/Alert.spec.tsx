@@ -9,7 +9,7 @@ const mockPopFromStack = jest.fn();
 
 jest.mock('@core/app/contexts/AlertProgressContext', () => ({
   AlertProgressContext: React.createContext({
-    popFromStack: () => mockPopFromStack,
+    popFromStack: () => mockPopFromStack(),
   }),
 }));
 
@@ -133,5 +133,74 @@ describe('test Alert', () => {
     fireEvent.click(getByText('No'));
     expect(mockOnCheckedNo).toHaveBeenCalledTimes(1);
     expect(mockOnNo).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Esc', () => {
+    const mockOnClose = jest.fn();
+    // the shape AlertProgressContext generates for YES_NO: No is the dismiss button
+    const dismissData: IAlert = {
+      ...mockData,
+      buttons: [
+        { label: 'Yes', onClick: mockOnYes },
+        { isDismiss: true, label: 'No', onClick: mockOnNo },
+      ],
+    };
+    const pressEsc = (baseElement: HTMLElement) =>
+      fireEvent.keyDown(baseElement.querySelector('.ant-modal-wrap')!, { key: 'Escape', keyCode: 27 });
+
+    it('presses the dismiss button', () => {
+      const { baseElement } = render(<Alert data={dismissData} />);
+
+      pressEsc(baseElement);
+      expect(mockPopFromStack).toHaveBeenCalledTimes(1);
+      expect(mockOnNo).toHaveBeenCalledTimes(1);
+      expect(mockOnYes).not.toHaveBeenCalled();
+      expect(mockOnCheckedNo).not.toHaveBeenCalled();
+    });
+
+    it('treats the checkbox like a click on the dismiss button does', () => {
+      const { baseElement, getByText } = render(<Alert data={dismissData} />);
+
+      fireEvent.click(getByText('checkbox'));
+      pressEsc(baseElement);
+      expect(mockOnCheckedNo).toHaveBeenCalledTimes(1);
+      expect(mockOnCheckedYes).not.toHaveBeenCalled();
+      expect(mockOnNo).not.toHaveBeenCalled();
+    });
+
+    it('still presses the dismiss button when the buttons are reversed', () => {
+      const { baseElement } = render(<Alert data={{ ...dismissData, checkbox: undefined, reverse: true }} />);
+
+      pressEsc(baseElement);
+      expect(mockOnNo).toHaveBeenCalledTimes(1);
+      expect(mockOnYes).not.toHaveBeenCalled();
+    });
+
+    it('leaves Esc to onClose when the caller provides one', () => {
+      const { baseElement } = render(<Alert data={{ ...dismissData, onClose: mockOnClose }} />);
+
+      pressEsc(baseElement);
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+      expect(mockOnNo).not.toHaveBeenCalled();
+      expect(mockOnYes).not.toHaveBeenCalled();
+    });
+
+    it('ignores Esc when the alert has to be answered with a button', () => {
+      const { baseElement } = render(<Alert data={{ ...dismissData, keyboard: false }} />);
+
+      pressEsc(baseElement);
+      expect(mockPopFromStack).not.toHaveBeenCalled();
+      expect(mockOnNo).not.toHaveBeenCalled();
+      expect(mockOnYes).not.toHaveBeenCalled();
+    });
+
+    it('runs no button when none is a dismiss button', () => {
+      const { baseElement } = render(<Alert data={mockData} />);
+
+      pressEsc(baseElement);
+      expect(mockPopFromStack).toHaveBeenCalledTimes(1);
+      expect(mockOnYes).not.toHaveBeenCalled();
+      expect(mockOnNo).not.toHaveBeenCalled();
+    });
   });
 });

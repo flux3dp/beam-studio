@@ -15,6 +15,8 @@ export const askAndInitSentry = async (): Promise<void> => {
         caption: i18n.lang.beambox.popup.sentry.title,
         iconUrl: 'img/beambox/icon-analyze.svg',
         id: 'ask-sentry',
+        // a consent question is answered with a button: Esc must not record a "No" for the user
+        keyboard: false,
         message: i18n.lang.beambox.popup.sentry.message,
         onNo: () => {
           storage.set('enable-sentry', false);

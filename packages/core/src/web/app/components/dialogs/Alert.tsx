@@ -16,7 +16,7 @@ import AlertIcons from '@core/app/icons/alerts/AlertIcons';
 import { getHelpCenterURL } from '@core/helpers/help-center';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
-import type { IAlert, MessageIcon } from '@core/interfaces/IAlert';
+import type { AlertButton, IAlert, MessageIcon } from '@core/interfaces/IAlert';
 
 import styles from './Alert.module.scss';
 
@@ -77,6 +77,7 @@ const Alert = ({
     children,
     device,
     iconUrl,
+    keyboard = true,
     links,
     message,
     messageIcon,
@@ -180,41 +181,59 @@ const Alert = ({
   const leftButtons: ReactNode[] = [];
   const rightButtons: ReactNode[] = [];
 
-  buttons?.forEach(({ className, icon, isLeft, label, onClick, type }, idx) => {
-    const buttonType = type ?? (className?.includes('primary') ? 'primary' : 'default');
+  const getButtonType = ({ className, type }: AlertButton): 'default' | 'primary' =>
+    type ?? (className?.includes('primary') ? 'primary' : 'default');
+
+  const handleButtonClick = (button: AlertButton, idx: number): void => {
+    const { onClick } = button;
+
+    popFromStack();
+
+    if (checkbox && checkboxChecked) {
+      const { callbacks } = checkbox;
+
+      if (typeof callbacks === 'function') {
+        if (getButtonType(button) === 'primary' || alwaysTriggerCheckboxCallbacks) {
+          callbacks(); // Only run for primary button
+        }
+
+        // Execute the button's onClick callback after checkbox's callback if provided
+        onClick?.();
+      } else if (callbacks.length > idx) {
+        callbacks[idx]?.();
+      } else {
+        onClick?.();
+      }
+    } else {
+      onClick?.();
+    }
+  };
+
+  buttons?.forEach((button, idx) => {
+    const { icon, isLeft, label } = button;
 
     (isLeft ? leftButtons : rightButtons).push(
-      <Button
-        icon={icon}
-        key={label}
-        onClick={() => {
-          popFromStack();
-
-          if (checkbox && checkboxChecked) {
-            const { callbacks } = checkbox;
-
-            if (typeof callbacks === 'function') {
-              if (buttonType === 'primary' || alwaysTriggerCheckboxCallbacks) {
-                callbacks(); // Only run for primary button
-              }
-
-              // Execute the button's onClick callback after checkbox's callback if provided
-              onClick?.();
-            } else if (callbacks.length > idx) {
-              callbacks[idx]?.();
-            } else {
-              onClick?.();
-            }
-          } else {
-            onClick?.();
-          }
-        }}
-        type={buttonType as 'default' | 'primary'}
-      >
+      <Button icon={icon} key={label} onClick={() => handleButtonClick(button, idx)} type={getButtonType(button)}>
         {label}
       </Button>,
     );
   });
+
+  // Esc is the only way to reach this (no close icon, mask not closable). A caller's own onClose
+  // decides what it means; otherwise it is a click on the dismiss button, checkbox included, so a
+  // flow awaiting the answer still settles. Alerts with neither just close, as they always have.
+  const handleEscape = (): void => {
+    const dismissIndex = onClose ? -1 : (buttons?.findIndex(({ isDismiss }) => isDismiss) ?? -1);
+
+    if (dismissIndex >= 0) {
+      handleButtonClick(buttons![dismissIndex], dismissIndex);
+
+      return;
+    }
+
+    popFromStack();
+    onClose?.();
+  };
 
   return (
     <Modal
@@ -227,11 +246,9 @@ const Alert = ({
           <div className={styles.right}>{rightButtons}</div>
         </div>
       }
+      keyboard={keyboard}
       maskClosable={false}
-      onCancel={() => {
-        popFromStack();
-        onClose?.();
-      }}
+      onCancel={handleEscape}
       open
       title={caption}
       width={width}

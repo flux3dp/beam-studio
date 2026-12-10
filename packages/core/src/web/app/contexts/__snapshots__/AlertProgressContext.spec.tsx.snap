@@ -34,11 +34,11 @@ exports[`should render correctly 6`] = `
 <div>
   {"caption":"prepared","id":"check-status","isProgress":true,"type":1,"message":"prepared"}
   {"id":"get_log","isProgress":true,"message":"downloading","percentage":100,"type":2,"caption":""}
-  {"buttonType":"YES_NO","message":"File already exists, do you want to replace it?","type":"SHOW_POPUP_INFO","buttons":[{"className":"btn-default primary","label":"Yes"},{"className":"btn-default","label":"No"}],"caption":"INFO"}
-  {"checkbox":{"text":"Don't Show this next time."},"message":"Some texts were changed to other Fonts when parsing texts to paths and some character may not converted normally.","type":"SHOW_POPUP_WARNING","buttons":[{"className":"btn-default primary","label":"OK"}],"caption":"WARNING"}
-  {"buttonType":"RETRY_CANCEL","id":"monitor-reconnect","message":"The connection with the machine has broken. Do you want to reconnect?","type":"SHOW_POPUP_ERROR","buttons":[{"className":"btn-default primary","label":"Retry"},{"className":"btn-default","label":"Cancel"}],"caption":"UH-OH"}
-  {"buttonType":"CONFIRM_CANCEL","message":"This will load arrangement of presets and replacing customized parameters set in the file, are you sure to proceed?","buttons":[{"className":"btn-default primary","label":"Confirm"},{"className":"btn-default","label":"Cancel"}]}
-  {"buttonLabels":["UPDATE"],"buttonType":"CUSTOM_CANCEL","caption":"Machine firmware Update","id":"latest-firmware","message":"You have the latest Machine firmware","buttons":[{"className":"btn-default primary","label":"UPDATE"},{"className":"btn-default","label":"Cancel"}]}
+  {"buttonType":"YES_NO","message":"File already exists, do you want to replace it?","type":"SHOW_POPUP_INFO","buttons":[{"className":"btn-default primary","label":"Yes"},{"className":"btn-default","label":"No","isDismiss":true}],"caption":"INFO"}
+  {"checkbox":{"text":"Don't Show this next time."},"message":"Some texts were changed to other Fonts when parsing texts to paths and some character may not converted normally.","type":"SHOW_POPUP_WARNING","buttons":[{"className":"btn-default primary","label":"OK","isDismiss":true}],"caption":"WARNING"}
+  {"buttonType":"RETRY_CANCEL","id":"monitor-reconnect","message":"The connection with the machine has broken. Do you want to reconnect?","type":"SHOW_POPUP_ERROR","buttons":[{"className":"btn-default primary","label":"Retry"},{"className":"btn-default","label":"Cancel","isDismiss":true}],"caption":"UH-OH"}
+  {"buttonType":"CONFIRM_CANCEL","message":"This will load arrangement of presets and replacing customized parameters set in the file, are you sure to proceed?","buttons":[{"className":"btn-default primary","label":"Confirm"},{"className":"btn-default","label":"Cancel","isDismiss":true}]}
+  {"buttonLabels":["UPDATE"],"buttonType":"CUSTOM_CANCEL","caption":"Machine firmware Update","id":"latest-firmware","message":"You have the latest Machine firmware","buttons":[{"className":"btn-default primary","label":"UPDATE"},{"className":"btn-default","label":"Cancel","isDismiss":true}]}
   {"buttons":[{"className":"btn-default primary","label":"Set Connection"},{"className":"btn-default primary","label":"Retry"}],"message":"Unable to find machine "}
   {"buttonLabels":["Test Network","OK"],"callbacks":[null,null],"caption":"abcde","id":"machine-info","message":"abcde: 111.222.333.444","primaryButtonIndex":1,"type":"SHOW_POPUP_INFO","buttons":[{"className":"btn-default","label":"Test Network"},{"className":"btn-default primary","label":"OK"}]}
 </div>
@@ -48,11 +48,11 @@ exports[`should render correctly 7`] = `
 <div>
   {"caption":"prepared","id":"check-status","isProgress":true,"type":1,"message":"prepared"}
   {"id":"get_log","isProgress":true,"message":"downloading","percentage":100,"type":2,"caption":""}
-  {"buttonType":"YES_NO","message":"File already exists, do you want to replace it?","type":"SHOW_POPUP_INFO","buttons":[{"className":"btn-default primary","label":"Yes"},{"className":"btn-default","label":"No"}],"caption":"INFO"}
-  {"checkbox":{"text":"Don't Show this next time."},"message":"Some texts were changed to other Fonts when parsing texts to paths and some character may not converted normally.","type":"SHOW_POPUP_WARNING","buttons":[{"className":"btn-default primary","label":"OK"}],"caption":"WARNING"}
-  {"buttonType":"RETRY_CANCEL","id":"monitor-reconnect","message":"The connection with the machine has broken. Do you want to reconnect?","type":"SHOW_POPUP_ERROR","buttons":[{"className":"btn-default primary","label":"Retry"},{"className":"btn-default","label":"Cancel"}],"caption":"UH-OH"}
-  {"buttonType":"CONFIRM_CANCEL","message":"This will load arrangement of presets and replacing customized parameters set in the file, are you sure to proceed?","buttons":[{"className":"btn-default primary","label":"Confirm"},{"className":"btn-default","label":"Cancel"}]}
-  {"buttonLabels":["UPDATE"],"buttonType":"CUSTOM_CANCEL","caption":"Machine firmware Update","id":"latest-firmware","message":"You have the latest Machine firmware","buttons":[{"className":"btn-default primary","label":"UPDATE"},{"className":"btn-default","label":"Cancel"}]}
+  {"buttonType":"YES_NO","message":"File already exists, do you want to replace it?","type":"SHOW_POPUP_INFO","buttons":[{"className":"btn-default primary","label":"Yes"},{"className":"btn-default","label":"No","isDismiss":true}],"caption":"INFO"}
+  {"checkbox":{"text":"Don't Show this next time."},"message":"Some texts were changed to other Fonts when parsing texts to paths and some character may not converted normally.","type":"SHOW_POPUP_WARNING","buttons":[{"className":"btn-default primary","label":"OK","isDismiss":true}],"caption":"WARNING"}
+  {"buttonType":"RETRY_CANCEL","id":"monitor-reconnect","message":"The connection with the machine has broken. Do you want to reconnect?","type":"SHOW_POPUP_ERROR","buttons":[{"className":"btn-default primary","label":"Retry"},{"className":"btn-default","label":"Cancel","isDismiss":true}],"caption":"UH-OH"}
+  {"buttonType":"CONFIRM_CANCEL","message":"This will load arrangement of presets and replacing customized parameters set in the file, are you sure to proceed?","buttons":[{"className":"btn-default primary","label":"Confirm"},{"className":"btn-default","label":"Cancel","isDismiss":true}]}
+  {"buttonLabels":["UPDATE"],"buttonType":"CUSTOM_CANCEL","caption":"Machine firmware Update","id":"latest-firmware","message":"You have the latest Machine firmware","buttons":[{"className":"btn-default primary","label":"UPDATE"},{"className":"btn-default","label":"Cancel","isDismiss":true}]}
   {"buttons":[{"className":"btn-default primary","label":"Set Connection"},{"className":"btn-default primary","label":"Retry"}],"message":"Unable to find machine "}
 </div>
 `;
@@ -60,11 +60,11 @@ exports[`should render correctly 7`] = `
 exports[`should render correctly 8`] = `
 <div>
   {"caption":"prepared","id":"check-status","isProgress":true,"type":1,"message":"prepared"}
-  {"buttonType":"YES_NO","message":"File already exists, do you want to replace it?","type":"SHOW_POPUP_INFO","buttons":[{"className":"btn-default primary","label":"Yes"},{"className":"btn-default","label":"No"}],"caption":"INFO"}
-  {"checkbox":{"text":"Don't Show this next time."},"message":"Some texts were changed to other Fonts when parsing texts to paths and some character may not converted normally.","type":"SHOW_POPUP_WARNING","buttons":[{"className":"btn-default primary","label":"OK"}],"caption":"WARNING"}
-  {"buttonType":"RETRY_CANCEL","id":"monitor-reconnect","message":"The connection with the machine has broken. Do you want to reconnect?","type":"SHOW_POPUP_ERROR","buttons":[{"className":"btn-default primary","label":"Retry"},{"className":"btn-default","label":"Cancel"}],"caption":"UH-OH"}
-  {"buttonType":"CONFIRM_CANCEL","message":"This will load arrangement of presets and replacing customized parameters set in the file, are you sure to proceed?","buttons":[{"className":"btn-default primary","label":"Confirm"},{"className":"btn-default","label":"Cancel"}]}
-  {"buttonLabels":["UPDATE"],"buttonType":"CUSTOM_CANCEL","caption":"Machine firmware Update","id":"latest-firmware","message":"You have the latest Machine firmware","buttons":[{"className":"btn-default primary","label":"UPDATE"},{"className":"btn-default","label":"Cancel"}]}
+  {"buttonType":"YES_NO","message":"File already exists, do you want to replace it?","type":"SHOW_POPUP_INFO","buttons":[{"className":"btn-default primary","label":"Yes"},{"className":"btn-default","label":"No","isDismiss":true}],"caption":"INFO"}
+  {"checkbox":{"text":"Don't Show this next time."},"message":"Some texts were changed to other Fonts when parsing texts to paths and some character may not converted normally.","type":"SHOW_POPUP_WARNING","buttons":[{"className":"btn-default primary","label":"OK","isDismiss":true}],"caption":"WARNING"}
+  {"buttonType":"RETRY_CANCEL","id":"monitor-reconnect","message":"The connection with the machine has broken. Do you want to reconnect?","type":"SHOW_POPUP_ERROR","buttons":[{"className":"btn-default primary","label":"Retry"},{"className":"btn-default","label":"Cancel","isDismiss":true}],"caption":"UH-OH"}
+  {"buttonType":"CONFIRM_CANCEL","message":"This will load arrangement of presets and replacing customized parameters set in the file, are you sure to proceed?","buttons":[{"className":"btn-default primary","label":"Confirm"},{"className":"btn-default","label":"Cancel","isDismiss":true}]}
+  {"buttonLabels":["UPDATE"],"buttonType":"CUSTOM_CANCEL","caption":"Machine firmware Update","id":"latest-firmware","message":"You have the latest Machine firmware","buttons":[{"className":"btn-default primary","label":"UPDATE"},{"className":"btn-default","label":"Cancel","isDismiss":true}]}
   {"buttons":[{"className":"btn-default primary","label":"Set Connection"},{"className":"btn-default primary","label":"Retry"}],"message":"Unable to find machine "}
 </div>
 `;

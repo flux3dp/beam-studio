@@ -6,8 +6,7 @@ import { MessageLevel } from '@core/app/actions/message-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
-import type { IAlert } from '@core/interfaces/IAlert';
-import type { IButton } from '@core/interfaces/IButton';
+import type { AlertButton, IAlert } from '@core/interfaces/IAlert';
 import type { IMessage } from '@core/interfaces/IMessage';
 import { type IProgressDialog, ProgressTypes } from '@core/interfaces/IProgress';
 
@@ -27,7 +26,7 @@ const eventEmitter = eventEmitterFactory.createEventEmitter('alert-progress');
 
 const generateRandomKey = () => Math.floor(10000000 * Math.random());
 
-const buttonsGenerator = (args: IAlert): IButton[] => {
+const buttonsGenerator = (args: IAlert): AlertButton[] => {
   let { buttons } = args;
 
   if (buttons) {
@@ -37,6 +36,10 @@ const buttonsGenerator = (args: IAlert): IButton[] => {
   const t = i18n.lang.alert;
   const { buttonType, id } = args;
   let { buttonLabels, callbacks, onCancel, onConfirm, onNo, onRetry, onYes, primaryButtonIndex } = args;
+  // Esc has to press one of the visible buttons, or a flow awaiting the answer never settles. Only
+  // the generated No / Cancel / lone OK qualify: a custom label can be an action ("Abort", "Install")
+  // that must not run just because the alert was dismissed.
+  let dismissIndex = -1;
 
   switch (buttonType) {
     case AlertConstants.YES_NO:
@@ -45,6 +48,7 @@ const buttonsGenerator = (args: IAlert): IButton[] => {
       buttonLabels = [t.yes, t.no];
       callbacks = [onYes, onNo];
       primaryButtonIndex = primaryButtonIndex || 0;
+      dismissIndex = 1;
       break;
     case AlertConstants.CONFIRM_CANCEL:
       onConfirm = onConfirm || (() => {});
@@ -52,6 +56,7 @@ const buttonsGenerator = (args: IAlert): IButton[] => {
       buttonLabels = [t.confirm, t.cancel];
       primaryButtonIndex = primaryButtonIndex || 0;
       callbacks = [onConfirm, onCancel];
+      dismissIndex = 1;
       break;
     case AlertConstants.RETRY_CANCEL:
       onRetry = onRetry || (() => {});
@@ -59,23 +64,26 @@ const buttonsGenerator = (args: IAlert): IButton[] => {
       buttonLabels = [t.retry, t.cancel];
       primaryButtonIndex = primaryButtonIndex || 0;
       callbacks = [onRetry, onCancel];
+      dismissIndex = 1;
       break;
     case AlertConstants.CUSTOM_CANCEL:
       onCancel = onCancel || (() => {});
       primaryButtonIndex = primaryButtonIndex || 0;
       buttonLabels = [...(buttonLabels ?? []), t.cancel];
       callbacks = [callbacks as () => void, onCancel];
+      dismissIndex = buttonLabels.length - 1;
       break;
     default:
       if (!buttonLabels) {
         buttonLabels = [t.ok];
         callbacks = callbacks || (() => {});
+        dismissIndex = 0;
       }
 
       break;
   }
   buttons = buttonLabels.map((label, i) => {
-    const b = {
+    const b: AlertButton = {
       className:
         buttonLabels.length === 1 || i === primaryButtonIndex || primaryButtonIndex === undefined
           ? 'btn-default primary'
@@ -83,6 +91,10 @@ const buttonsGenerator = (args: IAlert): IButton[] => {
       label,
       onClick: () => {},
     };
+
+    if (i === dismissIndex) {
+      b.isDismiss = true;
+    }
 
     if (callbacks && typeof callbacks === 'function') {
       b.onClick = () => {

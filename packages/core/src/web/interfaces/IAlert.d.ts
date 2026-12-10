@@ -6,6 +6,11 @@ import type { IDeviceInfo } from './IDevice';
 export type MessageIcon = 'error' | 'info' | 'notice' | 'success' | 'warning';
 
 export type AlertButton = IButton & {
+  /**
+   * The button Esc presses. Set for the generated No / Cancel and for the lone default OK; custom
+   * buttons leave it unset, so Esc never runs an action such as "Abort" on the user's behalf.
+   */
+  isDismiss?: boolean;
   isLeft?: boolean;
 };
 
@@ -27,6 +32,11 @@ export interface IAlert {
   id?: string;
   isProgress?: false;
   key?: number;
+  /**
+   * False for a question that has to be answered with one of its buttons, such as a consent
+   * prompt: Esc then does nothing. Default true.
+   */
+  keyboard?: boolean;
   links?: Array<{
     text: string;
     url: string;
@@ -34,7 +44,11 @@ export interface IAlert {
   message: ReactNode;
   messageIcon?: MessageIcon;
   onCancel?: Function;
-  /** Dismissed without a button (Esc). Button callbacks do not fire in that case. */
+  /**
+   * Takes over Esc: called instead of the dismiss button (see `AlertButton.isDismiss`), whose
+   * callbacks do not fire in that case. Without it, Esc on an alert that has no dismiss button
+   * closes the alert and runs nothing.
+   */
   onClose?: () => void;
   onConfirm?: Function;
   onNo?: Function;
