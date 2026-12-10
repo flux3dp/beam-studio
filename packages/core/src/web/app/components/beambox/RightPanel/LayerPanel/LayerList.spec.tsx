@@ -397,4 +397,38 @@ describe('test LayerList', () => {
     fireEvent.click(getAllByRole('button', { name: 'Unlock' })[1]);
     expect(mockUnLockLayers).toHaveBeenLastCalledWith('layer1');
   });
+
+  test('reference layer icon has an accessible name', () => {
+    mockGetSupportedModules.mockReturnValue([1, 5]);
+
+    const mockLayer1 = { getAttribute: jest.fn().mockReturnValue('false') };
+    const mockLayerObject1 = { getGroup: () => mockLayer1, getName: () => 'layer1', isVisible: () => true };
+
+    mockGetData.mockImplementation((_layer, key) => key === 'ref');
+    useLayerStore.setState({
+      layers: [mockLayerObject1] as unknown as Layer[],
+      selectedLayers: [],
+    });
+
+    const { getByRole } = render(
+      <LayerList
+        draggingDestIndex={null}
+        highlightLayer={mockHighlightLayer}
+        onLayerCenterDragEnter={mockOnLayerCenterDragEnter}
+        onLayerClick={mockOnLayerClick}
+        onLayerColorChange={mockOnLayerColorChange}
+        onLayerDoubleClick={mockOnLayerDoubleClick}
+        onLayerDragEnd={mockOnLayerDragEnd}
+        onLayerDragStart={mockOnLayerDragStart}
+        onLayerTouchEnd={mockOnLayerTouchEnd}
+        onLayerTouchMove={mockOnLayerTouchMove}
+        onLayerTouchStart={mockOnLayerTouchStart}
+        onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+        setLayerVisibility={mockSetLayerVisibility}
+        unLockLayers={mockUnLockLayers}
+      />,
+    );
+
+    expect(getByRole('img', { name: 'Reference Layer' })).toBeInTheDocument();
+  });
 });

@@ -101,13 +101,11 @@ const LayerList = ({
         .with(LayerModule.PRINTER_4C, () => 'cmyk')
         .with(LayerModule.PRINTER, () => 'cmykw')
         .otherwise(() => undefined);
-      const [moduleIcon, moduleLabel] = match<LayerModuleType | undefined, [React.ReactNode, string | undefined]>(
-        layerModule,
-      )
+      const [moduleIcon, moduleLabel] = match<LayerModuleType | undefined, [React.ReactNode, string]>(layerModule)
         .with(LayerModule.UV_PRINT, () => [<LayerPanelIcons.UvPrint key="icon" />, tModule.uv_print])
         .when(
           () => getData(layer, 'ref'),
-          () => [<LayerPanelIcons.Ref key="icon" />, undefined],
+          () => [<LayerPanelIcons.Ref key="icon" />, lang.pass_through.ref_layer],
         )
         .when(
           () => isPrinting,
@@ -160,16 +158,13 @@ const LayerList = ({
                 )}
               </div>
             </Tooltip>
-            {moduleIcon &&
-              (moduleLabel ? (
-                <Tooltip title={moduleLabel}>
-                  <div aria-label={moduleLabel} className={styles.module} role="img">
-                    {moduleIcon}
-                  </div>
-                </Tooltip>
-              ) : (
-                <div className={styles.module}>{moduleIcon}</div>
-              ))}
+            {moduleIcon && (
+              <Tooltip title={moduleLabel}>
+                <div aria-label={moduleLabel} className={styles.module} role="img">
+                  {moduleIcon}
+                </div>
+              </Tooltip>
+            )}
             <div
               className={classNames(styles.name, {
                 [styles['with-module']]: shouldShowModuleIcon,
