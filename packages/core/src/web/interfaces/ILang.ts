@@ -467,6 +467,10 @@ export interface ILang {
       end_preview: string;
       estimated_time: string;
       invert: string;
+      legend_head: string;
+      legend_laser: string;
+      legend_title: string;
+      legend_travel: string;
       pause: string;
       play: string;
       play_speed: string;

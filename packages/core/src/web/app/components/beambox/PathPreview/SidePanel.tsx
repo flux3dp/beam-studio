@@ -10,6 +10,7 @@ import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 
+import type { PathLegendContent } from './pathLegend';
 import styles from './SidePanel.module.scss';
 
 const PLACEHOLDER = '—';
@@ -25,9 +26,13 @@ interface Props {
   cutDist: string;
   estTime: string;
   handleStartHere: () => void;
+  /** Invert is on: the laser swatch is drawn white on black like the paths. */
+  isInverting?: boolean;
   /** Until the task is parsed, every value but the position shows a placeholder. */
   isLoaded?: boolean;
   isStartHereEnabled: boolean;
+  /** Path legend entries the task needs; the legend shows once the task is loaded. */
+  legend?: PathLegendContent;
   lightTime: string;
   rapidDist: string;
   rapidTime: string;
@@ -39,15 +44,18 @@ function SidePanel({
   cutDist,
   estTime,
   handleStartHere,
+  isInverting = false,
   isLoaded = true,
   isStartHereEnabled,
+  legend,
   lightTime,
   rapidDist,
   rapidTime,
   size,
 }: Props): React.JSX.Element {
   const togglePathPreview = useCanvasStore((state) => state.togglePathPreview);
-  const LANG = useI18n().beambox.path_preview;
+  const lang = useI18n();
+  const LANG = lang.beambox.path_preview;
   const renderDataBlock = (label: string, value: string, showValue: boolean): React.JSX.Element => (
     <div className={styles['data-block']}>
       <div className={styles.item}>{label}</div>
@@ -67,6 +75,13 @@ function SidePanel({
   );
 
   const isStartHereHidden = useMemo(() => promarkModels.has(workareaManager.model), []);
+
+  const renderLegendEntry = (swatchClass: string, label: string): React.JSX.Element => (
+    <li className={styles['legend-entry']}>
+      <span aria-hidden className={classNames(styles.swatch, swatchClass)} />
+      <span>{label}</span>
+    </li>
+  );
 
   return (
     <div className={sideClass} id="path-preview-side-panel">
@@ -97,6 +112,20 @@ function SidePanel({
           {LANG.end_preview}
         </Button>
       </div>
+      {isLoaded && legend && (
+        <div className={styles.legend}>
+          <div className={styles['legend-title']} id="path-preview-legend-title">
+            {LANG.legend_title}
+          </div>
+          <ul aria-labelledby="path-preview-legend-title" className={styles['legend-list']}>
+            {legend.hasLaser &&
+              renderLegendEntry(classNames(styles.laser, { [styles.inverted]: isInverting }), LANG.legend_laser)}
+            {legend.hasPrint && renderLegendEntry(styles.printing, lang.layer_module.printing)}
+            {renderLegendEntry(styles.travel, LANG.legend_travel)}
+            {renderLegendEntry(styles.head, LANG.legend_head)}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

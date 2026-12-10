@@ -1,5 +1,56 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`side panel test path legend renders after the buttons once loaded, as a list named by its heading 1`] = `
+<div
+  class="legend"
+>
+  <div
+    class="legend-title"
+    id="path-preview-legend-title"
+  >
+    Path legend
+  </div>
+  <ul
+    aria-labelledby="path-preview-legend-title"
+    class="legend-list"
+  >
+    <li
+      class="legend-entry"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch laser"
+      />
+      <span>
+        Laser on (cut or engrave)
+      </span>
+    </li>
+    <li
+      class="legend-entry"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch travel"
+      />
+      <span>
+        Travel (laser off)
+      </span>
+    </li>
+    <li
+      class="legend-entry"
+    >
+      <span
+        aria-hidden="true"
+        class="swatch head"
+      />
+      <span>
+        Head position in preview
+      </span>
+    </li>
+  </ul>
+</div>
+`;
+
 exports[`side panel test should hide start here for Promark 1`] = `
 <div>
   <div

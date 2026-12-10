@@ -46,6 +46,8 @@ import dialog from '@core/implementations/dialog';
 import { clampCameraCenter, getPreviewBed } from './cameraBounds';
 import formatPreviewDuration, { formatPreviewClock, splitPreviewDuration } from './formatPreviewDuration';
 import { parseFcode } from './parseFcode';
+import { getPathLegendContent } from './pathLegend';
+import type { PathLegendContent } from './pathLegend';
 import styles from './PathPreview.module.scss';
 import { getSpeedValueText } from './playbackSpeed';
 import PlayControls from './PlayControls';
@@ -612,6 +614,8 @@ class PathPreview extends React.Component<Props, State> {
   private fcodeTask: FcodeTask | null = null;
   // Set once a task has been parsed; until then the side panel shows placeholders instead of NaN.
   private isTaskLoaded: boolean = false;
+  // Which path legend entries the parsed task needs (laser on / printing).
+  private legendContent: PathLegendContent = { hasLaser: false, hasPrint: false };
   private fastGradientGcodeString?: string;
   private isUpdating: boolean = false;
   private spaceKey: boolean = false;
@@ -871,6 +875,7 @@ class PathPreview extends React.Component<Props, State> {
           (dpiTextMap[useGlobalPreferenceStore.getState().engrave_dpi] || 254) / 25.4,
           rotaryRatio,
         );
+        this.legendContent = getPathLegendContent(parsedGcode, false);
         this.isTaskLoaded = true;
         this.simTimeMax =
           Math.ceil((this.gcodePreview.g1Time + this.gcodePreview.g0Time) / SIM_TIME_MINUTE) * SIM_TIME_MINUTE +
@@ -906,7 +911,7 @@ class PathPreview extends React.Component<Props, State> {
     this.gcodeString = '';
 
     const arrayBuffer = await fcodeBlob.arrayBuffer();
-    const { metadata, parsedGcode, ...sliceExtras } = parseFcode(arrayBuffer);
+    const { metadata, parsedGcode, rasterTravelSegments, ...sliceExtras } = parseFcode(arrayBuffer);
 
     // Cached so "start here" can slice the fcode directly instead of regenerating gcode.
     this.fcodeTask = parsedGcode.length > 0 ? { buffer: arrayBuffer, parsedGcode, ...sliceExtras } : null;
@@ -935,7 +940,9 @@ class PathPreview extends React.Component<Props, State> {
         (dpiTextMap[globalPreference.engrave_dpi] || 254) / 25.4,
         1,
         rotary,
+        rasterTravelSegments,
       );
+      this.legendContent = getPathLegendContent(parsedGcode, true);
       this.isTaskLoaded = true;
       this.simTimeMax =
         Math.ceil((this.gcodePreview.g1Time + this.gcodePreview.g0Time) / SIM_TIME_MINUTE) * SIM_TIME_MINUTE +
@@ -2137,8 +2144,10 @@ class PathPreview extends React.Component<Props, State> {
           cutDist={`${Math.round(this.gcodePreview.g1DistReal)} mm`}
           estTime={durations.total}
           handleStartHere={this.handleStartHere}
+          isInverting={isInverting}
           isLoaded={this.isTaskLoaded}
           isStartHereEnabled={playState !== PlayState.PLAY}
+          legend={this.legendContent}
           lightTime={durations.cut}
           rapidDist={`${Math.round(this.gcodePreview.g0DistReal)} mm`}
           rapidTime={durations.travel}
