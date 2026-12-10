@@ -21,6 +21,13 @@
     .label-container {
       padding-block: 5px;
       align-items: flex-start;
+
+      // The help button takes the height of the label's line and centres on it. On a phone it is a
+      // 40 px touch target: left to its own height it hung 9 px below the label and the switch and
+      // pushed the description down
+      > :not(.label) {
+        height: 22px;
+      }
     }
 
     .control-container {
