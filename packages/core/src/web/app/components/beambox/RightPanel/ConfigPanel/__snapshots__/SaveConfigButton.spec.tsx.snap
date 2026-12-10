@@ -3,7 +3,10 @@
 exports[`test SaveConfigButton should render correctly 1`] = `
 <div>
   <button
+    aria-disabled="false"
+    aria-label="Add current parameters"
     class="container"
+    title="Add current parameters"
     type="button"
   >
     <svgr-url />

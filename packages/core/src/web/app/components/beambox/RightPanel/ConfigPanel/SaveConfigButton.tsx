@@ -55,6 +55,8 @@ const SaveConfigButton = (): React.JSX.Element => {
 
   return (
     <button
+      aria-disabled={disabled}
+      aria-label={lang.dropdown.save}
       className={classNames(styles.container, { [styles.disabled]: disabled })}
       onClick={() => {
         if (disabled) {
@@ -66,6 +68,7 @@ const SaveConfigButton = (): React.JSX.Element => {
           onYes: (name) => handleSave(name?.trim() ?? ''),
         });
       }}
+      title={lang.dropdown.save}
       type="button"
     >
       <ConfigPanelIcons.Plus />
