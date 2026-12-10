@@ -12,6 +12,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import autoSaveHelper from '@core/helpers/auto-save-helper';
 import i18n from '@core/helpers/i18n';
+import { clearLibraryStorage } from '@core/helpers/myAssets/libraryStorage';
 import storage from '@core/implementations/storage';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 import type { ILang } from '@core/interfaces/ILang';
@@ -80,8 +81,10 @@ const SettingsModal = ({
 
   const handleReset = async (): Promise<void> => {
     // The message opens with its question on a line of its own: that line is the alert's title
-    const [question, ...consequences] = lang.settings.confirm_reset.split('\n');
-    const hasTitle = consequences.length > 0;
+    const [question, ...resetConsequences] = lang.settings.confirm_reset.split('\n');
+    // Elements > My Assets lives in the same profile storage and goes with it
+    const consequences = [...resetConsequences, lang.my_assets.reset_consequence];
+    const hasTitle = resetConsequences.length > 0;
 
     // The app's own alert, not window.confirm: that one looked like a message from the browser, and
     // Enter confirmed it. Here the button names what it does and Cancel is the default.
@@ -90,6 +93,14 @@ const SettingsModal = ({
       buttonType: alertConstants.CUSTOM_CANCEL,
       callbacks: async () => {
         storage.clearAllExceptIP();
+
+        try {
+          clearLibraryStorage();
+        } catch (error) {
+          // localStorage.clear() below takes it in any case
+          console.error('Failed to clear the My Assets library:', error);
+        }
+
         localStorage.clear();
         await autoSaveHelper.applyDefaultConfig();
         onClose();
@@ -98,7 +109,7 @@ const SettingsModal = ({
       },
       caption: hasTitle ? question : undefined,
       id: 'confirm-reset',
-      message: hasTitle ? consequences.join('\n') : question,
+      message: hasTitle ? consequences.join('\n') : [question, ...consequences].join('\n'),
       messageIcon: 'warning',
       primaryButtonIndex: 1,
     });

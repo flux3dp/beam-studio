@@ -1,0 +1,32 @@
+import { MAX_NAME_LENGTH } from './constants';
+
+/** Trimmed and NFC-normalized: the stored form of a personal name */
+export const normalizeName = (name: string): string => name.trim().normalize('NFC');
+
+/** Case-insensitive comparison key of a name */
+export const getNameKey = (name: string): string => normalizeName(name).toLowerCase();
+
+/** User-perceived characters: an emoji or a letter with its marks counts once */
+export const countGraphemes = (text: string): number => {
+  const { Segmenter } = Intl as unknown as { Segmenter?: new () => { segment: (input: string) => Iterable<unknown> } };
+
+  if (Segmenter) return Array.from(new Segmenter().segment(text)).length;
+
+  return Array.from(text).length;
+};
+
+export const isNameLengthValid = (name: string): boolean => {
+  const length = countGraphemes(normalizeName(name));
+
+  return length >= 1 && length <= MAX_NAME_LENGTH;
+};
+
+/**
+ * Whether a display name contains the filter text: trimmed, normalized, case-insensitive
+ * substring matching, in any script. An empty filter matches everything.
+ */
+export const matchesFilter = (name: string, filter: string): boolean => {
+  const query = getNameKey(filter);
+
+  return !query || getNameKey(name).includes(query);
+};

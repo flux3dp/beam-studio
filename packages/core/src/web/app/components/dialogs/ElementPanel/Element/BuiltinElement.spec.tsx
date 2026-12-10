@@ -32,6 +32,8 @@ jest.mock('./importIcon', () => ({
   default: (...args: unknown[]) => mockImportIcon(...args),
 }));
 
+import { ElementLibraryContext } from '../MyAssets/ElementLibraryContext';
+
 import BuiltinElement from './BuiltinElement';
 
 describe('test BuiltinElement', () => {
@@ -109,5 +111,56 @@ describe('test BuiltinElement', () => {
     const { findByRole } = render(<BuiltinElement path="decor/i_corner-3" />);
 
     expect(await findByRole('button', { name: 'Corner 3' })).toBeInTheDocument();
+  });
+
+  describe('choosing favorites (canvas drawer only)', () => {
+    const mockToggleFavorite = jest.fn();
+    const renderInLibrary = (choosing: boolean, favoriteKeys: string[] = []) =>
+      render(
+        <ElementLibraryContext
+          value={{ choosing, favoriteKeys: new Set(favoriteKeys), toggleFavorite: mockToggleFavorite } as any}
+        >
+          <BuiltinElement mainType="basic" path="icon-circle" />
+        </ElementLibraryContext>,
+      );
+
+    it('turns the tile into a toggle that keeps the icon instead of inserting it', async () => {
+      const { findByRole } = renderInLibrary(true);
+      const button = await findByRole('button', { name: 'Circle' });
+
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+      expect(button).toHaveTextContent('\u2606');
+
+      await act(async () => {
+        fireEvent.click(button);
+      });
+
+      expect(mockToggleFavorite).toHaveBeenCalledWith({ key: 'basic/icon-circle', kind: 'builtin' });
+      // the drawing, the undo history and Recently Used stay as they were
+      expect(mockSelectElement).not.toHaveBeenCalled();
+      expect(mockAddToHistory).not.toHaveBeenCalled();
+    });
+
+    it('shows a kept icon as pressed, with a filled star', async () => {
+      const { findByRole } = renderInLibrary(true, ['basic/icon-circle']);
+      const button = await findByRole('button', { name: 'Circle' });
+
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(button).toHaveTextContent('\u2605');
+    });
+
+    it('is an ordinary tile outside the mode: no pressed state, and it inserts', async () => {
+      const { findByRole } = renderInLibrary(false, ['basic/icon-circle']);
+      const button = await findByRole('button', { name: 'Circle' });
+
+      expect(button).not.toHaveAttribute('aria-pressed');
+
+      await act(async () => {
+        fireEvent.click(button);
+      });
+
+      expect(mockToggleFavorite).not.toHaveBeenCalled();
+      expect(mockSelectElement).toHaveBeenCalledWith('basic/icon-circle');
+    });
   });
 });

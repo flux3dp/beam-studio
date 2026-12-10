@@ -28,6 +28,15 @@ jest.mock('./ElementPanelContent', () => (props: any) => {
   return null;
 });
 jest.mock('@core/app/components/ProjectTemplates/EditorTemplates', () => () => 'mock-editor-templates');
+jest.mock('./MyAssets/MyAssets', () => () => 'mock-my-assets');
+
+let mockLibraryProps: any = null;
+
+jest.mock('./MyAssets/ElementLibraryProvider', () => (props: any) => {
+  mockLibraryProps = props;
+
+  return props.children;
+});
 
 jest.mock('@core/app/widgets/dockable/utils', () => ({
   getDrawerContainer: () => document.getElementById('drawer-container'),
@@ -62,6 +71,7 @@ describe('ElementPanel', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLibraryProps = null;
     mockIsMobile = false;
     mockIsTablet = false;
     mockInnerEngraving = false;
@@ -70,15 +80,46 @@ describe('ElementPanel', () => {
     render(<ElementPanel />);
   });
 
-  test('offers Templates beside Icons on the canvas drawer', () => {
-    expect(mockContentProps.sections).toEqual([expect.objectContaining({ key: 'templates', label: 'Templates' })]);
+  test('offers Templates and My Assets beside Icons on the canvas drawer, with the library', () => {
+    expect(mockContentProps.sections).toEqual([
+      expect.objectContaining({ key: 'templates', label: 'Templates' }),
+      expect.objectContaining({ key: 'my-assets', label: 'My Assets' }),
+    ]);
+    expect(mockLibraryProps).not.toBeNull();
   });
 
-  test('omits Templates in an inner engraving document', () => {
+  test('keeps the Icons interface alone in an inner engraving document: no sections, no favorites', () => {
     mockInnerEngraving = true;
+    mockLibraryProps = null;
     render(<ElementPanel />);
 
     expect(mockContentProps.sections).toBeUndefined();
+    expect(mockLibraryProps).toBeNull();
+  });
+
+  describe('a My Assets insert', () => {
+    test('places like an icon and reports success', async () => {
+      const place = jest.fn().mockResolvedValue(elem);
+
+      await expect(mockLibraryProps.insertAsset(place)).resolves.toBe(true);
+      expect(place).toHaveBeenCalledWith({ coveredBy: null });
+      expect(mockFrameInsertedElement).not.toHaveBeenCalled();
+    });
+
+    test('on a phone, zooms to what was placed', async () => {
+      mockIsMobile = true;
+
+      await mockLibraryProps.insertAsset(() => elem);
+
+      expect(mockFrameInsertedElement).toHaveBeenCalledWith(elem);
+    });
+
+    test('fails when nothing was placed, without framing', async () => {
+      mockIsMobile = true;
+
+      await expect(mockLibraryProps.insertAsset(() => null)).resolves.toBe(false);
+      expect(mockFrameInsertedElement).not.toHaveBeenCalled();
+    });
   });
 
   test('on a phone, zooms to the inserted element', async () => {
