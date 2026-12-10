@@ -3228,7 +3228,7 @@ const lang: ILang = {
       BEAMBOX: 'Laser-Gravur',
       'N/A': 'Freier Modus',
     },
-    taskTab: 'Datei',
+    taskTab: 'Auftrag',
     temperature: 'Temperatur',
     time_left: 'Noch %s',
     unknown_machine_error: 'Die Maschine hat einen unbekannten Fehler gemeldet (%s). Wenden Sie sich an den FLUX Support und geben Sie diesen Code an.',
