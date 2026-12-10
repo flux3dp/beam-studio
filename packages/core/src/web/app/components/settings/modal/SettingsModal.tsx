@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Button, theme } from 'antd';
+import { Alert, Button, theme } from 'antd';
+import { isDeepEqual } from 'remeda';
 import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
@@ -42,7 +43,8 @@ const SettingsModal = ({
   const [warnings, setWarnings] = useState<Record<string, string>>({});
   const previousActiveLang = useMemo(() => i18n.getActiveLang(), []);
 
-  const { getConfig, resetChanges, setIpDraft, updateToStorage } = useSettingStore();
+  const [applyFailed, setApplyFailed] = useState(false);
+  const { getConfig, hasChanges, resetChanges, updateToStorage } = useSettingStore();
   const { token } = theme.useToken();
   const defaultUnit = getConfig('default-units');
 
@@ -63,9 +65,9 @@ const SettingsModal = ({
   );
   const currentCategoryConfig = categoryConfigs.find((c) => c.key === selectedCategory);
 
-  // the IP list draft starts again from storage in each opening
+  // each opening starts from what is saved: nothing staged, the IP list draft read again
   useEffect(() => {
-    setIpDraft(null);
+    resetChanges();
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
 
@@ -101,8 +103,27 @@ const SettingsModal = ({
   };
 
   const handleApply = (): void => {
-    updateToStorage();
-    autoSaveHelper.setConfig(editingAutosaveConfig);
+    const { failedKeys } = updateToStorage();
+    let isAutoSaveFailed = false;
+
+    // written last, as before; skipped once it is saved, so a retry writes only what failed
+    if (!isDeepEqual(editingAutosaveConfig, autoSaveHelper.getConfig())) {
+      try {
+        autoSaveHelper.setConfig(editingAutosaveConfig);
+      } catch (error) {
+        console.error('Failed to save auto save config:', error);
+        isAutoSaveFailed = true;
+      }
+    }
+
+    if (failedKeys.length > 0 || isAutoSaveFailed) {
+      setApplyFailed(true);
+
+      return;
+    }
+
+    setApplyFailed(false);
+    resetChanges();
     onClose();
   };
 
@@ -110,6 +131,45 @@ const SettingsModal = ({
     i18n.setActiveLang(previousActiveLang);
     resetChanges();
     onClose();
+  };
+
+  const isDirty = (): boolean =>
+    hasChanges() ||
+    !isDeepEqual(editingAutosaveConfig, autoSaveHelper.getConfig()) ||
+    i18n.getActiveLang() !== previousActiveLang;
+
+  // X and Esc: close straight away when nothing would be lost, otherwise ask first.
+  // The footer Cancel button still discards without asking.
+  const handleRequestClose = (): void => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+
+    // a field being edited saves its text on blur; do that before deciding
+    previousFocus?.blur?.();
+
+    if (!isDirty()) {
+      handleCancel();
+
+      return;
+    }
+
+    const keepEditing = () => previousFocus?.focus?.();
+
+    alertCaller.popUp({
+      buttonLabels: [lang.image_edit_panel.discard, lang.image_edit_panel.keep_editing],
+      callbacks: [handleCancel, keepEditing],
+      id: 'settings-discard-unapplied-changes',
+      message: lang.settings.discard_unapplied_changes,
+      // Esc keeps editing
+      onClose: keepEditing,
+      primaryButtonIndex: 1,
+    });
+  };
+
+  // Esc that closes an open select belongs to the select, not to Preferences
+  const handleContentKeyDown = (e: React.KeyboardEvent): void => {
+    if (e.key === 'Escape' && (e.target as HTMLElement).getAttribute?.('aria-expanded') === 'true') {
+      e.stopPropagation();
+    }
   };
 
   const hasWarnings = Object.keys(warnings).length > 0;
@@ -128,11 +188,29 @@ const SettingsModal = ({
   );
 
   // an invalid IP keeps Apply disabled; say where it is when another category is shown
-  const footerNotice =
+  const ipReminder =
     selectedCategory !== SettingCategory.CONNECTION && hasIpWarning(warnings) ? (
       <div className={styles['footer-notice']} style={{ color: token.colorError }}>
         {sprintf(lang.settings.check_ip_addresses, { category: lang.settings.groups.connection })}
       </div>
+    ) : null;
+
+  const footerNotice =
+    applyFailed || ipReminder ? (
+      <>
+        {applyFailed && (
+          <Alert
+            className={styles['apply-error']}
+            closable
+            message={lang.settings.apply_failed}
+            onClose={() => setApplyFailed(false)}
+            role="alert"
+            showIcon
+            type="error"
+          />
+        )}
+        {ipReminder}
+      </>
     ) : null;
 
   const footer = (
@@ -162,6 +240,8 @@ const SettingsModal = ({
         isAllValid={!hasWarnings}
         onApply={handleApply}
         onCancel={handleCancel}
+        onContentKeyDown={handleContentKeyDown}
+        onRequestClose={handleRequestClose}
         onReset={handleReset}
         selectedCategory={selectedCategory}
         setSelectedCategory={setSelectedCategory}
@@ -173,14 +253,14 @@ const SettingsModal = ({
     <DraggableModal
       footer={footer}
       maskClosable={false}
-      onCancel={handleCancel}
+      onCancel={handleRequestClose}
       open
       scrollableContent
       title={lang.topbar.menu.preferences}
       width={860}
       wrapClassName={styles['modal-wrap']}
     >
-      <div className={styles.container}>
+      <div className={styles.container} onKeyDown={handleContentKeyDown}>
         <SettingsSidebar
           categories={categoryConfigs}
           onCategorySelect={setSelectedCategory}

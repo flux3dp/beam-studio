@@ -2800,6 +2800,7 @@ export interface ILang {
     ai_contour_detection: string;
     ai_contour_detection_tooltip: string;
     anti_aliasing: string;
+    apply_failed: string;
     auto_connect: string;
     auto_full_area_preview: string;
     auto_switch_tab: string;
@@ -2842,6 +2843,7 @@ export interface ILang {
     diode_one_way_engraving: string;
     diode_two_way_warning: string;
     disabled: string;
+    discard_unapplied_changes: string;
     done: string;
     enable_custom_backlash: string;
     enable_low_speed: string;

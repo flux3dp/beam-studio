@@ -20,6 +20,9 @@ interface Props {
   isAllValid: boolean;
   onApply: () => void;
   onCancel: () => void;
+  onContentKeyDown?: (e: React.KeyboardEvent) => void;
+  /** X and Esc */
+  onRequestClose?: () => void;
   onReset: () => Promise<void>;
   selectedCategory: SettingCategory;
   setSelectedCategory: (category: SettingCategory) => void;
@@ -34,6 +37,8 @@ const MobileSettingsPanel = memo(
     isAllValid,
     onApply,
     onCancel,
+    onContentKeyDown,
+    onRequestClose,
     onReset,
     selectedCategory,
     setSelectedCategory,
@@ -55,14 +60,14 @@ const MobileSettingsPanel = memo(
           </div>
         }
         maskClosable={false}
-        onCancel={onCancel}
+        onCancel={onRequestClose ?? onCancel}
         open
         scrollableContent
         title={<div className={styles['mobile-modal-title']}>{lang.settings.caption}</div>}
         width="calc(100vw - 32px)"
         wrapClassName={styles['mobile-modal-wrap']}
       >
-        <div className={styles['mobile-container']}>
+        <div className={styles['mobile-container']} onKeyDown={onContentKeyDown}>
           <MobileCategoryTabs
             categories={categoryConfigs}
             onCategorySelect={setSelectedCategory}

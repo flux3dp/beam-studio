@@ -1,3 +1,4 @@
+import { isDeepEqual } from 'remeda';
 import { match, P } from 'ts-pattern';
 import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
@@ -26,12 +27,17 @@ export type State = {
 export type Action = {
   getConfig: (key: StorageKey) => any;
   getPreference: <Key extends GlobalPreferenceKey>(key: Key) => GlobalPreference[Key];
+  /** Whether anything staged differs from what is saved (a value changed back is not a change) */
+  hasChanges: () => boolean;
   resetChanges: () => void;
   setConfig: (key: StorageKey, value: any) => void;
   setIpDraft: (ipDraft: IpDraftItem[] | null) => void;
   setPreference: <Key extends GlobalPreferenceKey>(key: Key, value: GlobalPreference[Key]) => void;
-  updateToStorage: () => void;
+  /** Writes what is staged; what was written leaves the staging, what failed stays for a retry */
+  updateToStorage: () => UpdateResult;
 };
+
+export type UpdateResult = { failedKeys: string[] };
 
 export const DEFAULT_CONFIG = {
   auto_check_update: true,
@@ -63,6 +69,28 @@ const configMigrateList = [
   'auto_connect',
 ] as const;
 
+// The saved value of a config key, as the settings read it (defaults and old formats resolved)
+const readStoredConfig = (key: StorageKey): any => {
+  const value = storage.get(key) as any;
+
+  return (
+    match<any>({ key, value })
+      .with({ key: P.string, value: P.nullish }, ({ key }) => {
+        const defaultValue = (DEFAULT_CONFIG as any)[key];
+
+        // a key with no default stays unset: storage.set(undefined) throws on electron-store
+        if (key in DEFAULT_CONFIG) setStorage(key as StorageKey, defaultValue);
+
+        return defaultValue;
+      })
+      // migrate old config
+      .with({ key: P.union(...configMigrateList), value: P.union(P.number, P.nullish) }, ({ value }) => value === 1)
+      .with({ value: P.union('true', 'TRUE') }, () => true)
+      .with({ value: P.union('false', 'FALSE') }, () => false)
+      .otherwise(({ value }) => value)
+  );
+};
+
 export const useSettingStore = create<Action & State>(
   combine(
     {
@@ -76,27 +104,7 @@ export const useSettingStore = create<Action & State>(
 
         if (key in configChanges) return configChanges[key];
 
-        const value = storage.get(key) as any;
-
-        return (
-          match<any>({ key, value })
-            .with({ key: P.string, value: P.nullish }, ({ key }) => {
-              const defaultValue = (DEFAULT_CONFIG as any)[key];
-
-              // a key with no default stays unset: storage.set(undefined) throws on electron-store
-              if (key in DEFAULT_CONFIG) setStorage(key as StorageKey, defaultValue);
-
-              return defaultValue;
-            })
-            // migrate old config
-            .with(
-              { key: P.union(...configMigrateList), value: P.union(P.number, P.nullish) },
-              ({ value }) => value === 1,
-            )
-            .with({ value: P.union('true', 'TRUE') }, () => true)
-            .with({ value: P.union('false', 'FALSE') }, () => false)
-            .otherwise(({ value }) => value)
-        );
+        return readStoredConfig(key);
       },
       getPreference: (key) => {
         const { beamboxPreferenceChanges } = get();
@@ -105,31 +113,60 @@ export const useSettingStore = create<Action & State>(
           ? beamboxPreferenceChanges[key]!
           : (useGlobalPreferenceStore.getState() as GlobalPreference)[key];
       },
+      hasChanges: () => {
+        const { beamboxPreferenceChanges, configChanges, ipDraft } = get();
+
+        // an invalid IP is never staged, but it is still an edit
+        if (ipDraft?.some(({ error }) => error)) return true;
+
+        const preference = useGlobalPreferenceStore.getState() as GlobalPreference;
+
+        if (
+          Object.entries(beamboxPreferenceChanges).some(
+            ([key, value]) => !isDeepEqual(value, preference[key as GlobalPreferenceKey]),
+          )
+        ) {
+          return true;
+        }
+
+        return Object.entries(configChanges).some(
+          ([key, value]) => !isDeepEqual(value, readStoredConfig(key as StorageKey)),
+        );
+      },
       resetChanges: () => set({ beamboxPreferenceChanges: {}, configChanges: {}, ipDraft: null }),
       setConfig: (key, value) => set(() => ({ configChanges: { ...get().configChanges, [key]: value } })),
       setIpDraft: (ipDraft) => set({ ipDraft }),
       setPreference: (key, value) =>
         set(() => ({ beamboxPreferenceChanges: { ...get().beamboxPreferenceChanges, [key]: value } })),
-      updateToStorage: () =>
-        set(() => {
-          const { beamboxPreferenceChanges, configChanges } = get();
+      updateToStorage: () => {
+        const { beamboxPreferenceChanges, configChanges } = get();
+        const failedKeys: string[] = [];
+        let failedPreferences: State['beamboxPreferenceChanges'] = {};
+        const failedConfig: State['configChanges'] = {};
 
+        // same order as before: global preferences in one go, then each storage key on its own
+        try {
+          useGlobalPreferenceStore.getState().update(beamboxPreferenceChanges);
+        } catch (error) {
+          console.error('Failed to update preferences:', error);
+          failedPreferences = beamboxPreferenceChanges;
+          failedKeys.push(...Object.keys(beamboxPreferenceChanges));
+        }
+
+        for (const key in configChanges) {
           try {
-            useGlobalPreferenceStore.getState().update(beamboxPreferenceChanges);
+            setStorage(key as StorageKey, configChanges[key as StorageKey]);
           } catch (error) {
-            console.error('Failed to update preferences:', error);
+            console.error(`Failed to save config key '${key}':`, error);
+            failedConfig[key as StorageKey] = configChanges[key as StorageKey];
+            failedKeys.push(key);
           }
+        }
 
-          for (const key in configChanges) {
-            try {
-              setStorage(key as StorageKey, configChanges[key as StorageKey]);
-            } catch (error) {
-              console.error(`Failed to save config key '${key}':`, error);
-            }
-          }
+        set({ beamboxPreferenceChanges: failedPreferences, configChanges: failedConfig });
 
-          return { beamboxPreferenceChanges, configChanges };
-        }),
+        return { failedKeys };
+      },
     }),
   ),
 );
