@@ -1,14 +1,4 @@
-<!-- Generator: Adobe Illustrator 19.1.0, SVG Export Plug-In  -->
-<svg version="1.1"
-	 xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:a="http://ns.adobe.com/AdobeSVGViewerExtensions/3.0/"
-	 x="0px" y="0px" width="72px" height="60px" viewBox="0 0 72 60" style="enable-background:new 0 0 72 60;" xml:space="preserve">
-<style type="text/css">
-	.st0{fill:#CCCCCC;}
-</style>
-<defs>
-</defs>
-<g id="XMLID_1_">
-	<rect id="XMLID_3_" x="0" y="8.6" class="st0" width="72" height="51.4"/>
-	<polygon id="XMLID_2_" class="st0" points="20.4,0 0,0 0,6.9 27.3,6.9 	"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="60" viewBox="0 0 72 60">
+  <path fill="#c4c4c4" d="M0 4a4 4 0 0 1 4-4h16q2 0 3.5 1.5l5 5Q30 8 32 8h36a4 4 0 0 1 4 4v44a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4Z"/>
+  <path fill="#cecece" d="M0 17a4 4 0 0 1 4-4h64a4 4 0 0 1 4 4v39a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4Z"/>
 </svg>

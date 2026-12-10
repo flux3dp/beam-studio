@@ -9,8 +9,14 @@
     align-items: center;
   }
 
-  // overrides antd's size and box-shadow
+  .badge {
+    display: inline-flex;
+  }
+
+  // Anchor the dot to the wrench inside its padded viewBox.
   :global(.ant-badge-dot) {
+    top: 4px;
+    margin-inline-end: 4px;
     width: 8px;
     min-width: 8px;
     height: 8px;
@@ -18,14 +24,13 @@
     box-shadow: 0 0 0 1px #333333;
   }
 
-  // Dim only the glyph, not the container — otherwise the overdue badge dot fades with it.
-  // Sized by font-size, not width/height: this is an antd icon glyph, unlike the 30px
-  // inline svgs the sibling buttons use.
+  // Apply the toolbar hover opacity to the SVG so the overdue dot stays bright.
   .icon {
     @include mixins.button-opacity();
 
     & {
-      font-size: 20px;
+      width: 30px;
+      height: 30px;
       color: #ffffff;
     }
   }

@@ -619,7 +619,7 @@
 | 71-1 | 主要按鈕 8 種長相、藍 14 種 | P1 | 72 | M |  |  |
 | 71-4 | 字級 37 種、最小 9px | P2 | 60 | M～L |  |  |
 | 71-9 | 無深色模式（先做 token） | P2 | 55 | L |  |  |
-| 71-6 | 圖示多套混用 | P2 | 50 | M |  |  |
+| 71-6 | 圖示多套混用 | P2 | 50 | M | 部分：7c1deba81 | **Changed**<br>調整 Beamy、FLUX 101、鋼筆、維護、畫布調整、參數設定、Wi‑Fi 與儀表板資料夾圖示，線條粗細與圓角和相鄰圖示一致。<br>Redrew the Beamy, FLUX 101, Pen, maintenance, canvas zoom, preset settings, Wi‑Fi and dashboard folder icons so their line weight and corners match the icons around them. |
 | 71-10 | 舊版全域 SCSS 與分歧複本 | P2 | 45 | M～L |  |  |
 | 71-8 | 字型堆疊中文字型無效 | P3 | 45 | S |  |  |
 | 71-7 | 圓角 34／陰影 33／間距離群 156 | P3 | 40 | S（lint）＋L |  |  |
