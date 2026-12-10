@@ -45,13 +45,23 @@ jest.mock('@core/app/stores/storageStore', () => ({
 
 import ObjectPanelItem from './ObjectPanelItem';
 
-const MockNumberItem = ({ decimal, id, unit }: { decimal?: number; id: string; unit?: string }) => {
+const MockNumberItem = ({
+  decimal,
+  id,
+  unit,
+  ...optIns
+}: Pick<React.ComponentProps<typeof ObjectPanelItem.Number>, 'suffix' | 'valueText'> & {
+  decimal?: number;
+  id: string;
+  unit?: string;
+}) => {
   const [value, setValue] = React.useState(1);
 
   return (
     <ObjectPanelContextProvider>
       <ObjectPanelItem.Mask />
       <ObjectPanelItem.Number
+        {...optIns}
         decimal={decimal}
         id={id}
         label="mock-label"
@@ -321,6 +331,26 @@ describe('should render correctly', () => {
       expect(baseElement.querySelector('.adm-popover')).toHaveClass('adm-popover-hidden');
       expect(objectPanelItem).not.toHaveClass('active');
       expect(displayBtn).toHaveTextContent('2°');
+    });
+
+    test('without opt-in suffix', () => {
+      const { baseElement } = render(<MockNumberItem id="mock-number-item-plain" />);
+      const displayBtn = baseElement.querySelector('button.number-item');
+
+      expect(displayBtn).toHaveTextContent(/^1$/);
+      expect(displayBtn).not.toHaveAttribute('aria-label');
+    });
+
+    test('with opt-in suffix', () => {
+      const { baseElement, rerender } = render(<MockNumberItem id="mock-number-item-suffix" suffix="em" unit="em" />);
+      const displayBtn = baseElement.querySelector('button.number-item');
+
+      expect(displayBtn).toHaveTextContent('1em');
+      expect(displayBtn.querySelector('[aria-hidden]')).toHaveTextContent('em');
+      expect(displayBtn).toHaveAttribute('aria-label', 'mock-label 1 em');
+
+      rerender(<MockNumberItem id="mock-number-item-suffix" suffix="×" unit="" valueText={(val) => `${val} times`} />);
+      expect(baseElement.querySelector('button.number-item')).toHaveAttribute('aria-label', 'mock-label 1 times');
     });
 
     test('when decimal is given', async () => {

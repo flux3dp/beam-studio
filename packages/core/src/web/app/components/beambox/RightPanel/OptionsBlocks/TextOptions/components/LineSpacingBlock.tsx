@@ -1,5 +1,7 @@
 import React, { memo, useEffect, useState } from 'react';
 
+import { sprintf } from 'sprintf-js';
+
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
 import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -58,6 +60,8 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
     onSizeChange?.();
   };
 
+  const formatValueText = (displayValue: number | string): string => sprintf(t.line_spacing_value, displayValue);
+
   if (isMobile) {
     return (
       <ObjectPanelItem.Number
@@ -66,9 +70,11 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
         id="line_spacing"
         label={t.line_spacing}
         min={0.8}
+        suffix="×"
         unit=""
         updateValue={handleChange}
         value={state.value}
+        valueText={formatValueText}
       />
     );
   }
@@ -80,13 +86,17 @@ const LineSpacingBlock = ({ onSizeChange, textElements }: Props): React.ReactNod
       </div>
       <OptionsInput
         aria-label={t.line_spacing}
+        aria-valuetext={state.hasMultiValue ? undefined : formatValueText(Math.round(state.value * 100) / 100)}
+        className={styles.lineSpacingInput}
         displayMultiValue={state.hasMultiValue}
         id="line_spacing"
         min={0.8}
         onChange={handleChange}
         precision={2}
         step={0.1}
+        unit="×"
         value={state.value}
+        width={48}
       />
     </div>
   );

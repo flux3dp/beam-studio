@@ -70,9 +70,13 @@ interface NumberItemProps {
   label?: React.ReactNode;
   max?: number;
   min?: number;
+  /** Opt-in unit shown inside the button after the value, e.g. 'mm' or '×'; no unit conversion is implied */
+  suffix?: string;
   unit?: string;
   updateValue?: (val: number) => void;
   value: number;
+  /** Spoken value for the button's accessible name when a suffix is shown, e.g. '1.5 times' */
+  valueText?: (displayValue: string) => string;
 }
 
 const ObjectPanelNumber = ({
@@ -82,9 +86,11 @@ const ObjectPanelNumber = ({
   label,
   max = Number.MAX_SAFE_INTEGER,
   min = Number.MIN_SAFE_INTEGER,
+  suffix,
   unit = 'mm',
   updateValue,
   value = 0,
+  valueText,
 }: NumberItemProps): React.JSX.Element => {
   const context = use(ObjectPanelContext);
   const { activeKey } = context;
@@ -169,14 +175,31 @@ const ObjectPanelNumber = ({
     </>
   );
 
+  const accessibleName = suffix
+    ? [typeof label === 'string' ? label : null, valueText ? valueText(displayValue) : `${displayValue} ${suffix}`]
+        .filter(Boolean)
+        .join(' ')
+    : undefined;
+
   return (
     <Popover className={styles['number-keyboard']} content={<NumberKeyboard />} visible={isActive}>
       <ObjectPanelItem
         autoClose={false}
         content={
-          <Button className={styles['number-item']} fill="outline" shape="rounded" size="mini">
+          <Button
+            aria-label={accessibleName}
+            className={styles['number-item']}
+            fill="outline"
+            shape="rounded"
+            size="mini"
+          >
             {displayValue}
             {unit === 'degree' && <>&deg;</>}
+            {suffix && (
+              <span aria-hidden className={styles.suffix}>
+                {suffix}
+              </span>
+            )}
           </Button>
         }
         id={id}

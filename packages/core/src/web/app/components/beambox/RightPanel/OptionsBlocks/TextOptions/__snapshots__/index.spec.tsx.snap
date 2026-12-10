@@ -83,7 +83,7 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input lineSpacingInput"
         >
           UnitInput: 
           line_spacing
@@ -93,6 +93,10 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            ×
           </p>
           <input
             aria-label="Line spacing"
@@ -112,7 +116,7 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input letterSpacingInput"
         >
           UnitInput: 
           letter_spacing
@@ -122,6 +126,10 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            em
           </p>
           <input
             aria-label="Letter spacing"
@@ -237,7 +245,7 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input lineSpacingInput"
         >
           UnitInput: 
           line_spacing
@@ -247,6 +255,10 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            ×
           </p>
           <input
             aria-label="Line spacing"
@@ -266,7 +278,7 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           <svgr-url />
         </div>
         <div
-          class="input"
+          class="input letterSpacingInput"
         >
           UnitInput: 
           letter_spacing
@@ -276,6 +288,10 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
           </p>
           <p>
             underline
+          </p>
+          <p>
+            unit: 
+            em
           </p>
           <input
             aria-label="Letter spacing"
@@ -384,7 +400,7 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         <svgr-url />
       </div>
       <div
-        class="input"
+        class="input letterSpacingInput"
       >
         UnitInput: 
         letter_spacing
@@ -394,6 +410,10 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
         </p>
         <p>
           underline
+        </p>
+        <p>
+          unit: 
+          em
         </p>
         <input
           aria-label="Letter spacing"

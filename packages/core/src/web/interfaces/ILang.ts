@@ -922,7 +922,9 @@ export interface ILang {
           font_style: string;
           layer_count: string;
           letter_spacing: string;
+          letter_spacing_value: string;
           line_spacing: string;
+          line_spacing_value: string;
           number: string;
           offset: string;
           path_infill: string;
