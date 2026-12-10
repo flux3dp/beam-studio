@@ -76,6 +76,7 @@ exports[`should render correctly initially no warning 1`] = `
     options:
     <div
       class="unit-input-field"
+      data-field-lines="true"
     >
       <div>
         UnitInput: 
@@ -101,7 +102,23 @@ exports[`should render correctly initially no warning 1`] = `
         id="_r_0_-range"
         style="color: rgba(0, 0, 0, 0.65);"
       >
-        Allowed range: 1–60 m
+        Allowed range: 
+        <span
+          class="no-wrap"
+        >
+          1–60 m
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        class="field-note-space"
+      >
+        <div>
+          Set to the maximum, 60 m.
+        </div>
+        <div>
+          Set to the minimum, 1 m.
+        </div>
       </div>
       <div
         class="field-note"
@@ -118,6 +135,7 @@ exports[`should render correctly initially no warning 1`] = `
     options:
     <div
       class="unit-input-field"
+      data-field-lines="true"
     >
       <div>
         UnitInput: 
@@ -139,7 +157,23 @@ exports[`should render correctly initially no warning 1`] = `
         id="_r_1_-range"
         style="color: rgba(0, 0, 0, 0.65);"
       >
-        Allowed range: 1–10
+        Allowed range: 
+        <span
+          class="no-wrap"
+        >
+          1–10
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        class="field-note-space"
+      >
+        <div>
+          Set to the maximum, 10.
+        </div>
+        <div>
+          Set to the minimum, 1.
+        </div>
       </div>
       <div
         class="field-note"
@@ -224,6 +258,7 @@ exports[`should render correctly initially with warning 1`] = `
     options:
     <div
       class="unit-input-field"
+      data-field-lines="true"
     >
       <div>
         UnitInput: 
@@ -249,7 +284,23 @@ exports[`should render correctly initially with warning 1`] = `
         id="_r_2_-range"
         style="color: rgba(0, 0, 0, 0.65);"
       >
-        Allowed range: 1–60 m
+        Allowed range: 
+        <span
+          class="no-wrap"
+        >
+          1–60 m
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        class="field-note-space"
+      >
+        <div>
+          Set to the maximum, 60 m.
+        </div>
+        <div>
+          Set to the minimum, 1 m.
+        </div>
       </div>
       <div
         class="field-note"
@@ -266,6 +317,7 @@ exports[`should render correctly initially with warning 1`] = `
     options:
     <div
       class="unit-input-field"
+      data-field-lines="true"
     >
       <div>
         UnitInput: 
@@ -287,7 +339,23 @@ exports[`should render correctly initially with warning 1`] = `
         id="_r_3_-range"
         style="color: rgba(0, 0, 0, 0.65);"
       >
-        Allowed range: 1–10
+        Allowed range: 
+        <span
+          class="no-wrap"
+        >
+          1–10
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        class="field-note-space"
+      >
+        <div>
+          Set to the maximum, 10.
+        </div>
+        <div>
+          Set to the minimum, 1.
+        </div>
       </div>
       <div
         class="field-note"

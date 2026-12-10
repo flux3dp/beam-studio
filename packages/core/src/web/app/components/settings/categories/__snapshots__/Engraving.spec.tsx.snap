@@ -75,6 +75,7 @@ exports[`should render correctly 1`] = `
     options:
     <div
       class="unit-input-field"
+      data-field-lines="true"
     >
       <div>
         UnitInput: 
@@ -100,7 +101,23 @@ exports[`should render correctly 1`] = `
         id="_r_0_-range"
         style="color: rgba(0, 0, 0, 0.65);"
       >
-        Allowed range: 0–40000 mm/s^2
+        Allowed range: 
+        <span
+          class="no-wrap"
+        >
+          0–40000 mm/s^2
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        class="field-note-space"
+      >
+        <div>
+          Set to the maximum, 40000 mm/s^2.
+        </div>
+        <div>
+          Set to the minimum, 0 mm/s^2.
+        </div>
       </div>
       <div
         class="field-note"
@@ -117,6 +134,7 @@ exports[`should render correctly 1`] = `
     options:
     <div
       class="unit-input-field"
+      data-field-lines="true"
     >
       <div>
         UnitInput: 
@@ -142,7 +160,23 @@ exports[`should render correctly 1`] = `
         id="_r_1_-range"
         style="color: rgba(0, 0, 0, 0.65);"
       >
-        Allowed range: 0–12000 mm/s^2
+        Allowed range: 
+        <span
+          class="no-wrap"
+        >
+          0–12000 mm/s^2
+        </span>
+      </div>
+      <div
+        aria-hidden="true"
+        class="field-note-space"
+      >
+        <div>
+          Set to the maximum, 12000 mm/s^2.
+        </div>
+        <div>
+          Set to the minimum, 0 mm/s^2.
+        </div>
       </div>
       <div
         class="field-note"

@@ -32,9 +32,11 @@ describe('test SettingUnitInput', () => {
         value={1}
       />,
     );
-    const range = getByText('Allowed range: 0–20 mm');
+    // the range itself is one unbreakable piece, so "mm" never ends up alone on a line
+    const range = getByText('0–20 mm').parentElement;
     const input = container.querySelector('input');
 
+    expect(range).toHaveTextContent('Allowed range: 0–20 mm');
     expect(input).toHaveAttribute('aria-describedby', `row-description ${range.id}`);
     expect(input).toHaveAttribute('aria-label', 'Loop Compensation');
   });
@@ -44,7 +46,18 @@ describe('test SettingUnitInput', () => {
       <SettingUnitInput isInch max={20} min={0} onChange={mockOnChange} precision={4} unit="in" value={1} />,
     );
 
-    expect(getByText('Allowed range: 0–0.7874 in')).toBeInTheDocument();
+    expect(getByText('0–0.7874 in').parentElement).toHaveTextContent('Allowed range: 0–0.7874 in');
+  });
+
+  test('keeps room for the min / max corrections, hidden from assistive technology', () => {
+    const { container } = render(
+      <SettingUnitInput max={20} min={0} onChange={mockOnChange} precision={2} unit="mm" value={1} />,
+    );
+    const space = container.querySelector('[aria-hidden]');
+
+    expect(space).toHaveTextContent('Set to the maximum, 20 mm.');
+    expect(space).toHaveTextContent('Set to the minimum, 0 mm.');
+    expect(container.firstChild).toHaveAttribute('data-field-lines');
   });
 
   test('shows no range without both bounds', () => {
@@ -75,6 +88,7 @@ describe('test SettingUnitInput', () => {
     expect(mockOnChange).toHaveBeenCalledWith(20);
     // announced once, with the field it belongs to
     expect(getByRole('status')).toHaveTextContent('Loop Compensation: Set to the maximum, 20 mm.');
+    expect(getByRole('status').querySelector('span:last-child span')).toHaveTextContent(/^20 mm$/);
     expect(mockReportCorrection).toHaveBeenCalledTimes(1);
     expect(input.getAttribute('aria-describedby')).toContain(
       container.querySelector('[role="status"] span:last-child').id,

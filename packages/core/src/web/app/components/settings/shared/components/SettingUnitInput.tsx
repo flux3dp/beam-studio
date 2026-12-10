@@ -23,6 +23,30 @@ export type SettingUnitInputProps = Omit<UnitInputProps, 'controls' | 'onChange'
 const isBound = (val: number | string | undefined): val is number =>
   typeof val === 'number' && Number.isFinite(val) && Math.abs(val) < Number.MAX_SAFE_INTEGER;
 
+// Stands in for the value while the translated sentence is formatted, so the value can be set apart
+const VALUE_SLOT = '\u0000';
+
+/** A line under the field; `value` (a bound with its unit) replaces the slot in `text` */
+interface FieldNote {
+  text: string;
+  value?: string;
+}
+
+/** The line with its value kept whole: it may wrap between words, never inside "20 mm" or "0–20 mm" */
+const renderNote = ({ text, value }: FieldNote): React.ReactNode => {
+  if (value === undefined) return text;
+
+  const [before, after = ''] = text.split(VALUE_SLOT);
+
+  return (
+    <>
+      {before}
+      <span className={styles['no-wrap']}>{value}</span>
+      {after}
+    </>
+  );
+};
+
 const SettingUnitInput = ({
   'aria-describedby': externalDescribedBy,
   'aria-label': ariaLabel,
@@ -35,7 +59,7 @@ const SettingUnitInput = ({
   const lang = useI18n();
   const { token } = theme.useToken();
   const id = useId();
-  const [note, setNote] = useState<null | string>(null);
+  const [note, setNote] = useState<FieldNote | null>(null);
   const { isInch, max, min, precision = 4, unit } = props;
   const hasRange = isBound(min) && isBound(max);
   const rangeId = `${id}-range`;
@@ -49,9 +73,15 @@ const SettingUnitInput = ({
 
       setNote(
         match(kind)
-          .with('invalid', () => sprintf(t.invalid, { field: fieldLabel ?? '' }))
-          .with('max', () => sprintf(t.adjusted_to_maximum, { value: format(limit ?? Number(max)) }))
-          .with('min', () => sprintf(t.adjusted_to_minimum, { value: format(limit ?? Number(min)) }))
+          .with('invalid', () => ({ text: sprintf(t.invalid, { field: fieldLabel ?? '' }) }))
+          .with('max', () => ({
+            text: sprintf(t.adjusted_to_maximum, { value: VALUE_SLOT }),
+            value: format(limit ?? Number(max)),
+          }))
+          .with('min', () => ({
+            text: sprintf(t.adjusted_to_minimum, { value: VALUE_SLOT }),
+            value: format(limit ?? Number(min)),
+          }))
           .exhaustive(),
       );
 
@@ -65,7 +95,8 @@ const SettingUnitInput = ({
     undefined;
 
   return (
-    <div className={styles['unit-input-field']}>
+    // data-field-lines: SettingFormItem lines its label up with the field rather than with these lines
+    <div className={styles['unit-input-field']} data-field-lines>
       <UnitInput
         {...props}
         aria-describedby={describedBy}
@@ -86,15 +117,25 @@ const SettingUnitInput = ({
         unitClassName={styles.unit}
       />
       {hasRange && (
-        <div className={styles['field-range']} id={rangeId} style={{ color: token.colorTextSecondary }}>
-          {sprintf(lang.promark_settings.range_error, formatRange(min, max, unitOptions))}
-        </div>
+        <>
+          <div className={styles['field-range']} id={rangeId} style={{ color: token.colorTextSecondary }}>
+            {renderNote({
+              text: sprintf(lang.promark_settings.range_error, VALUE_SLOT),
+              value: formatRange(min, max, unitOptions),
+            })}
+          </div>
+          {/* Holds the width the min / max corrections need, so the row does not shift when one appears */}
+          <div aria-hidden className={styles['field-note-space']}>
+            <div>{sprintf(lang.unit_input.adjusted_to_maximum, { value: formatBound(max, unitOptions) })}</div>
+            <div>{sprintf(lang.unit_input.adjusted_to_minimum, { value: formatBound(min, unitOptions) })}</div>
+          </div>
+        </>
       )}
       <div className={styles['field-note']} role="status">
         {note && (
           <>
             {fieldLabel && <span className={styles['visually-hidden']}>{`${fieldLabel}: `}</span>}
-            <span id={noteId}>{note}</span>
+            <span id={noteId}>{renderNote(note)}</span>
           </>
         )}
       </div>

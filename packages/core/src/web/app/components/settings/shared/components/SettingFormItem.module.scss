@@ -2,8 +2,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  column-gap: 16px;
   min-height: 40px;
   padding: 12px 0;
+  // lets a control size its hint lines against the row (cqi), not the window
+  container-type: inline-size;
+
+  // A number field with lines under it (allowed range, correction): the label lines up with the field,
+  // not with the whole column, so a correction appearing under the field moves nothing
+  &:has([data-field-lines]) {
+    align-items: flex-start;
+
+    .label-group {
+      justify-content: center;
+      min-height: 32px;
+    }
+  }
 
   &:not(:last-child) {
     border-bottom: 1px solid #f5f5f5;
@@ -55,6 +69,10 @@
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
+  // read by controls that align lines under themselves (SettingUnitInput)
+  --setting-control-align: flex-start;
+  --setting-control-max-width: 100cqi;
+  --setting-control-text-align: left;
 
   .control-container {
     width: 100%;

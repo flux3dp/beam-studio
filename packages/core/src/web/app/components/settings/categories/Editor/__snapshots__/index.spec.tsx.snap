@@ -66,6 +66,7 @@ exports[`settings/Editor initially no warning 1`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -91,7 +92,23 @@ exports[`settings/Editor initially no warning 1`] = `
             id="_r_0_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–400 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–400 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 400 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"
@@ -109,6 +126,7 @@ exports[`settings/Editor initially no warning 1`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -134,7 +152,23 @@ exports[`settings/Editor initially no warning 1`] = `
             id="_r_1_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–375 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–375 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 375 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"
@@ -482,6 +516,7 @@ exports[`settings/Editor initially no warning 2`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -507,7 +542,23 @@ exports[`settings/Editor initially no warning 2`] = `
             id="_r_0_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–400 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–400 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 400 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"
@@ -525,6 +576,7 @@ exports[`settings/Editor initially no warning 2`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -550,7 +602,23 @@ exports[`settings/Editor initially no warning 2`] = `
             id="_r_1_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–375 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–375 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 375 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"
@@ -898,6 +966,7 @@ exports[`settings/Editor initially no warning 3`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -923,7 +992,23 @@ exports[`settings/Editor initially no warning 3`] = `
             id="_r_0_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–400 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–400 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 400 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"
@@ -941,6 +1026,7 @@ exports[`settings/Editor initially no warning 3`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -966,7 +1052,23 @@ exports[`settings/Editor initially no warning 3`] = `
             id="_r_1_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–375 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–375 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 375 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"
@@ -1314,6 +1416,7 @@ exports[`settings/Editor initially no warning 4`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -1339,7 +1442,23 @@ exports[`settings/Editor initially no warning 4`] = `
             id="_r_0_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–400 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–400 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 400 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"
@@ -1357,6 +1476,7 @@ exports[`settings/Editor initially no warning 4`] = `
         </span>
         <div
           class="unit-input-field"
+          data-field-lines="true"
         >
           <div>
             UnitInput: 
@@ -1382,7 +1502,23 @@ exports[`settings/Editor initially no warning 4`] = `
             id="_r_1_-range"
             style="color: rgba(0, 0, 0, 0.65);"
           >
-            Allowed range: 0–375 mm
+            Allowed range: 
+            <span
+              class="no-wrap"
+            >
+              0–375 mm
+            </span>
+          </div>
+          <div
+            aria-hidden="true"
+            class="field-note-space"
+          >
+            <div>
+              Set to the maximum, 375 mm.
+            </div>
+            <div>
+              Set to the minimum, 0 mm.
+            </div>
           </div>
           <div
             class="field-note"

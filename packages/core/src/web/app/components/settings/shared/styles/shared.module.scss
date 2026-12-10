@@ -15,22 +15,52 @@
 
 // A number field with its allowed range and, after a correction, what it was set to
 .unit-input-field {
-  // the lines below wrap at the field's width instead of widening the row
+  display: flex;
+  flex-direction: column;
+  // the lines sit under the field, flush with its right edge (its left edge in a stacked mobile row)
+  align-items: var(--setting-control-align, flex-end);
+  text-align: var(--setting-control-text-align, right);
+
   .field-range,
-  .field-note {
-    width: 0;
-    min-width: 100%;
+  .field-note,
+  .field-note-space {
     font-size: 12px;
     line-height: 1.4;
+  }
+
+  // The range line and the space kept for a correction may be wider than the field: on one line
+  // when that fits in half the setting row (all of it when the row is stacked), wrapping between
+  // words otherwise
+  .field-range,
+  .field-note-space {
+    max-width: var(--setting-control-max-width, 50cqi);
   }
 
   .field-range {
     margin-top: 4px;
   }
 
+  // Never shown; only makes the column as wide as the longer min / max correction
+  .field-note-space {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+
+  // An actual correction takes the column's width and never widens it, so nothing moves when it appears
+  .field-note {
+    width: 0;
+    min-width: 100%;
+  }
+
   .field-note:not(:empty) {
     margin-top: 4px;
   }
+}
+
+// A bound with its unit, or a range: never split across lines
+.no-wrap {
+  white-space: nowrap;
 }
 
 .visually-hidden {
@@ -51,6 +81,23 @@
 
   .input-number :global(.ant-input-number) {
     width: 96px;
+  }
+
+  // two fields share the column: their lines stay as wide as each field, starting at its left edge
+  .unit-input-field {
+    align-items: stretch;
+    text-align: left;
+  }
+
+  .field-range,
+  .field-note {
+    width: 0;
+    min-width: 100%;
+    max-width: none;
+  }
+
+  .field-note-space {
+    display: none;
   }
 }
 
