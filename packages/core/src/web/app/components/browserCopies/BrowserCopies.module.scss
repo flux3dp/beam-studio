@@ -16,7 +16,9 @@
 
   &.recovery {
     border-color: rgba(variables.$primary-blue, 0.4);
-    background-color: rgba(variables.$primary-blue, 0.04);
+    // the tint over white, not instead of it: in the editor the card lies on the canvas, and the
+    // grid and the artboard edge showed through its text
+    background-image: linear-gradient(rgba(variables.$primary-blue, 0.04), rgba(variables.$primary-blue, 0.04));
   }
 
   .text {
