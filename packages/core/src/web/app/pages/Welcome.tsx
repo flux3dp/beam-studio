@@ -1,4 +1,4 @@
-import React, { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { type DragEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   CloudOutlined,
@@ -39,6 +39,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { axiosFluxId, fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { hashMap } from '@core/helpers/hashHelper';
 import isWeb from '@core/helpers/is-web';
 import localeHelper from '@core/helpers/locale-helper';
@@ -227,6 +228,30 @@ const Welcome = (): ReactNode => {
     'recent-files': <TabRecentFiles />,
   };
 
+  // Without these the browser opens a dropped file itself and leaves the app; open it in the editor like Open does
+  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const onDrop = async (e: DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+
+    e.preventDefault();
+
+    const file = e.dataTransfer.files[0];
+
+    if (!file) return;
+
+    try {
+      await setFileInAnotherTab({ data: file, type: 'normal' });
+    } catch (error) {
+      console.error('Failed to open the dropped file:', error);
+    }
+  };
+
   const isFullTab = useMemo(() => activeKey === 'beamy' || activeKey === 'flux-101', [activeKey]);
   // Someone looking for help came with a problem: promotions stay out of the way there
   const showsBanners = !isFullTab && activeKey !== 'help-center';
@@ -234,7 +259,7 @@ const Welcome = (): ReactNode => {
   return isLoading ? (
     <div />
   ) : (
-    <div className={styles.container}>
+    <div className={styles.container} onDragOver={onDragOver} onDrop={onDrop}>
       {!isWeb() && (
         <div
           className={classNames(styles['top-bar'], {

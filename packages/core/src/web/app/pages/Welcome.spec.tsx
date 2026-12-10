@@ -34,6 +34,12 @@ jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({
   showSettingsModal: (...args) => mockShowSettingsModal(...args),
 }));
 
+const mockSetFileInAnotherTab = jest.fn();
+
+jest.mock('@core/helpers/fileImportHelper', () => ({
+  setFileInAnotherTab: (...args) => mockSetFileInAnotherTab(...args),
+}));
+
 const mockGetIsWelcomeTab = jest.fn();
 const mockAddNewTab = jest.fn();
 
@@ -201,6 +207,27 @@ describe('test Welcome', () => {
     const { queryByRole } = render(<Welcome />);
 
     expect(queryByRole('button', { name: 'Preferences' })).toBeNull();
+  });
+
+  it('should open a file dropped on the page', () => {
+    const { container } = render(<Welcome />);
+    const page = container.firstElementChild;
+    const file = new File(['<svg />'], 'a.svg', { type: 'image/svg+xml' });
+
+    expect(fireEvent.dragOver(page, { dataTransfer: { types: ['Files'] } })).toBe(false);
+
+    expect(fireEvent.drop(page, { dataTransfer: { files: [file], types: ['Files'] } })).toBe(false);
+    expect(mockSetFileInAnotherTab).toHaveBeenCalledTimes(1);
+    expect(mockSetFileInAnotherTab).toHaveBeenCalledWith({ data: file, type: 'normal' });
+  });
+
+  it('should ignore drags without files', () => {
+    const { container } = render(<Welcome />);
+    const page = container.firstElementChild;
+
+    expect(fireEvent.dragOver(page, { dataTransfer: { types: ['text/plain'] } })).toBe(true);
+    expect(fireEvent.drop(page, { dataTransfer: { files: [], types: ['text/plain'] } })).toBe(true);
+    expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
   });
 
   it('should redirect to editor correctly', () => {
