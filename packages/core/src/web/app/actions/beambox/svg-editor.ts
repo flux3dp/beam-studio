@@ -62,6 +62,7 @@ import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import getExifRotationFlag from '@core/helpers/image/getExifRotationFlag';
 import ImageData from '@core/helpers/image-data';
 import isWeb from '@core/helpers/is-web';
+import { shouldStartSpacePan } from '@core/app/actions/beambox/spacePan';
 import Shortcuts, { isFocusingOnInputs } from '@core/helpers/shortcuts';
 import { notifySVGEditorInited } from '@core/helpers/svg-editor-helper';
 import { isMobile } from '@core/app/stores/screenStore';
@@ -426,8 +427,7 @@ const svgEditor = (window['svgEditor'] = (function () {
       // FIXME: use document.addEventListener('keydown', (evt) => { ... })
       // because shortcuts only works with a strict key combinations match
       document.addEventListener('keydown', (evt) => {
-        if (isFocusingOnInputs()) return;
-        if (evt.key === ' ') {
+        if (shouldStartSpacePan(evt)) {
           setSpaceKey(true);
           setCursor('grab');
           evt.preventDefault(); // prevent page from scrolling
