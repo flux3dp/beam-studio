@@ -268,6 +268,8 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
             offset={[-8, 2]}
             size="small"
             styles={{ root: { color: 'inherit', fontSize: 'inherit' } }}
+            // the button's tooltip names it; no second native bubble with the bare count
+            title=""
           >
             <LeftPanelIcons.Book />
           </Badge>

@@ -271,9 +271,9 @@ describe('test DrawingToolButtonGroup', () => {
   test('should create params label', () => {
     jest.mocked(isParamsLabelDev).mockReturnValue(true);
 
-    const { getByTitle } = render(<DrawingToolButtonGroup className="flux" />);
+    const { getByRole } = render(<DrawingToolButtonGroup className="flux" />);
 
-    fireEvent.click(getByTitle('Params Label'));
+    fireEvent.click(getByRole('button', { name: 'Params Label' }));
 
     expect(mockCreateParamsLabel).toHaveBeenCalledTimes(1);
     expect(mockCreateParamsLabel).toHaveBeenCalledWith(100, 250);

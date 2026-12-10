@@ -10,7 +10,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-pressed="false"
       class="container"
       id="left-Preview"
-      title="Camera Preview"
       type="button"
     >
       <span
@@ -24,7 +23,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-pressed="true"
       class="container active"
       id="left-Cursor"
-      title="Select (V)"
       type="button"
     >
       <span
@@ -37,7 +35,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-label="Image (I)"
       class="container"
       id="left-Photo"
-      title="Image (I)"
       type="button"
     >
       <span
@@ -67,7 +64,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-label="Elements (E)"
       class="container"
       id="left-Element"
-      title="Elements (E)"
       type="button"
     >
       <span
@@ -85,7 +81,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-pressed="false"
       class="container"
       id="left-Rectangle"
-      title="Rectangle (M)"
       type="button"
     >
       <span
@@ -99,7 +94,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-pressed="false"
       class="container"
       id="left-Ellipse"
-      title="Oval (C)"
       type="button"
     >
       <span
@@ -113,7 +107,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-pressed="false"
       class="container"
       id="left-Polygon"
-      title="Polygon"
       type="button"
     >
       <span
@@ -127,7 +120,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-pressed="false"
       class="container"
       id="left-Line"
-      title="Line (\\)"
       type="button"
     >
       <span
@@ -141,7 +133,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-pressed="false"
       class="container"
       id="left-Pen"
-      title="Pen (P)"
       type="button"
     >
       <span
@@ -159,7 +150,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-label="AI Create"
       class="container"
       id="left-AiGenerate"
-      title="AI Create"
       type="button"
     >
       <span
@@ -173,7 +163,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-label="Generators"
       class="container"
       id="left-Generator"
-      title="Generators"
       type="button"
     >
       <span
@@ -189,7 +178,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-label="FLUX 101"
       class="container"
       id="left-Flux101"
-      title="FLUX 101"
       type="button"
     >
       <span
@@ -203,7 +191,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
             class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
             data-show="true"
             style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
-            title="23"
+            title=""
           >
             <bdi>
               <span
@@ -236,7 +224,6 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       aria-label="Beamy"
       class="container beamy"
       id="left-Beamy"
-      title="Beamy"
       type="button"
     >
       <span
@@ -259,7 +246,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-pressed="false"
       class="container"
       id="left-Preview"
-      title="Camera Preview"
       type="button"
     >
       <span
@@ -273,7 +259,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-pressed="true"
       class="container active"
       id="left-Cursor"
-      title="Select (V)"
       type="button"
     >
       <span
@@ -286,7 +271,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-label="Image (I)"
       class="container"
       id="left-Photo"
-      title="Image (I)"
       type="button"
     >
       <span
@@ -316,7 +300,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-label="Elements (E)"
       class="container"
       id="left-Element"
-      title="Elements (E)"
       type="button"
     >
       <span
@@ -334,7 +317,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-pressed="false"
       class="container"
       id="left-Rectangle"
-      title="Rectangle (M)"
       type="button"
     >
       <span
@@ -348,7 +330,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-pressed="false"
       class="container"
       id="left-Ellipse"
-      title="Oval (C)"
       type="button"
     >
       <span
@@ -362,7 +343,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-pressed="false"
       class="container"
       id="left-Polygon"
-      title="Polygon"
       type="button"
     >
       <span
@@ -376,7 +356,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-pressed="false"
       class="container"
       id="left-Line"
-      title="Line (\\)"
       type="button"
     >
       <span
@@ -390,7 +369,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-pressed="false"
       class="container"
       id="left-Pen"
-      title="Pen (P)"
       type="button"
     >
       <span
@@ -408,7 +386,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-label="AI Create"
       class="container"
       id="left-AiGenerate"
-      title="AI Create"
       type="button"
     >
       <span
@@ -422,7 +399,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-label="Generators"
       class="container"
       id="left-Generator"
-      title="Generators"
       type="button"
     >
       <span
@@ -435,7 +411,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-label="Passthrough"
       class="container"
       id="left-PassThrough"
-      title="Passthrough"
       type="button"
     >
       <span
@@ -451,7 +426,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-label="FLUX 101"
       class="container"
       id="left-Flux101"
-      title="FLUX 101"
       type="button"
     >
       <span
@@ -465,7 +439,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
             class="ant-scroll-number ant-badge-count ant-badge-count-sm ant-badge-multiple-words"
             data-show="true"
             style="margin-top: 2px; right: 8px; background: rgb(24, 144, 255);"
-            title="23"
+            title=""
           >
             <bdi>
               <span
@@ -498,7 +472,6 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       aria-label="Beamy"
       class="container beamy"
       id="left-Beamy"
-      title="Beamy"
       type="button"
     >
       <span

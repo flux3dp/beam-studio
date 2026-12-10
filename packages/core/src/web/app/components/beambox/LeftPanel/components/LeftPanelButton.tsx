@@ -1,11 +1,12 @@
 import React from 'react';
 
-import { Badge } from 'antd';
+import { Badge, Tooltip } from 'antd';
 import classNames from 'classnames';
 
 import FluxIcons from '@core/app/icons/flux/FluxIcons';
 
 import styles from './LeftPanelButton.module.scss';
+import useToolbarTooltip from './useToolbarTooltip';
 
 interface Props {
   active?: boolean;
@@ -36,7 +37,8 @@ function LeftPanelButton({
   style,
   title,
 }: Props): React.JSX.Element {
-  return (
+  const tooltip = useToolbarTooltip();
+  const button = (
     <button
       aria-expanded={expanded}
       aria-label={title}
@@ -48,9 +50,19 @@ function LeftPanelButton({
       )}
       disabled={disabled}
       id={id}
-      onClick={disabled ? undefined : onClick}
+      onBlur={tooltip.onBlur}
+      onClick={
+        disabled
+          ? undefined
+          : () => {
+              tooltip.close();
+              onClick();
+            }
+      }
+      onFocus={tooltip.onFocus}
+      onKeyDown={tooltip.onKeyDown}
+      onPointerEnter={disabled ? undefined : tooltip.onPointerEnter}
       style={style}
-      title={title}
       type="button"
     >
       <Badge
@@ -61,6 +73,27 @@ function LeftPanelButton({
         {icon}
       </Badge>
     </button>
+  );
+
+  return (
+    <Tooltip
+      destroyTooltipOnHide
+      getPopupContainer={() => document.body}
+      mouseEnterDelay={0.3}
+      onOpenChange={tooltip.onOpenChange}
+      open={tooltip.open}
+      placement="right"
+      title={title}
+    >
+      {disabled ? (
+        // A disabled button fires no mouse events; the wrapper still shows its name on hover.
+        <span className={styles.disabledWrapper} onPointerEnter={tooltip.onPointerEnter}>
+          {button}
+        </span>
+      ) : (
+        button
+      )}
+    </Tooltip>
   );
 }
 

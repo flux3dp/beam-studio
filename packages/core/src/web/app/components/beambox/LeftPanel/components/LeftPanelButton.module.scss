@@ -58,3 +58,11 @@
     }
   }
 }
+
+.disabledWrapper {
+  display: flex;
+
+  > .container {
+    pointer-events: none;
+  }
+}

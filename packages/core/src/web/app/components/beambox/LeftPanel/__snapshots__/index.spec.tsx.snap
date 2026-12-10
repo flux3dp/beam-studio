@@ -19,7 +19,6 @@ exports[`test LeftPanel in path previewing 1`] = `
       aria-label="End Preview"
       class="container"
       id="Exit-Preview"
-      title="End Preview"
       type="button"
     >
       <span

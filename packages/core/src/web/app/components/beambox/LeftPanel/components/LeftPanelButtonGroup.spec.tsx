@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockShortcutHandlers: Record<string, () => void> = {};
 
@@ -19,6 +19,8 @@ jest.mock('@core/helpers/shortcuts', () => ({
 }));
 
 import LeftPanelButtonGroup from './LeftPanelButtonGroup';
+
+const getVisibleTooltip = () => document.querySelector('.ant-tooltip:not(.ant-tooltip-hidden) [role="tooltip"]');
 
 const makeOptions = (onText: () => void, onFitText: () => void) => [
   { icon: <span>T</span>, id: 'Text', label: 'Text', onClick: onText },
@@ -92,5 +94,20 @@ describe('test LeftPanelButtonGroup', () => {
     );
 
     expect(getByRole('button', { name: 'Text' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows the current option and shortcut in a tooltip, which the options popover replaces', async () => {
+    const { getByRole } = render(
+      <LeftPanelButtonGroup id="left-Text" options={makeOptions(jest.fn(), jest.fn())} shortcut="T" />,
+    );
+    const button = getByRole('button', { name: 'Text (T)' });
+
+    expect(button).not.toHaveAttribute('title');
+    act(() => button.focus());
+    await waitFor(() => expect(getVisibleTooltip()).toHaveTextContent('Text (T)'));
+
+    fireEvent.contextMenu(button);
+    await waitFor(() => expect(getVisibleTooltip()).toBeNull());
+    expect(document.querySelector('#tool-option-FitText')).not.toHaveAttribute('title');
   });
 });

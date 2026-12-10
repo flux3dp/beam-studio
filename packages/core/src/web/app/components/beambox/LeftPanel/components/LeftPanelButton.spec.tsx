@@ -1,10 +1,19 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import LeftPanelButton from './LeftPanelButton';
 
 const mockOnClick = jest.fn();
+
+const findTooltip = () =>
+  waitFor(() => {
+    const tooltip = document.querySelector('.ant-tooltip:not(.ant-tooltip-hidden) [role="tooltip"]');
+
+    expect(tooltip).not.toBeNull();
+
+    return tooltip as HTMLElement;
+  });
 
 describe('test LeftPanelButton', () => {
   beforeEach(() => {
@@ -78,5 +87,48 @@ describe('test LeftPanelButton', () => {
     rerender(<LeftPanelButton active icon={<svg />} id="test" isToggle onClick={mockOnClick} title="Elements" />);
     expect(button).not.toHaveAttribute('aria-expanded');
     expect(button).toHaveClass('active');
+  });
+
+  it('names the button with aria-label and shows the name in a tooltip on keyboard focus instead of a native title', async () => {
+    const { getByRole, queryByRole } = render(
+      <LeftPanelButton icon={<svg />} id="test" onClick={mockOnClick} title="Rectangle (M)" />,
+    );
+    const button = getByRole('button', { name: 'Rectangle (M)' });
+
+    expect(button).not.toHaveAttribute('title');
+    expect(queryByRole('tooltip')).not.toBeInTheDocument();
+
+    act(() => button.focus());
+    expect(await findTooltip()).toHaveTextContent('Rectangle (M)');
+
+    fireEvent.click(button);
+    expect(mockOnClick).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(document.querySelector('.ant-tooltip-hidden, .ant-tooltip')).toBeNull());
+  });
+
+  it('closes the tooltip on Escape and on blur', async () => {
+    const { getByRole } = render(<LeftPanelButton icon={<svg />} id="test" onClick={mockOnClick} title="Pen (P)" />);
+    const button = getByRole('button', { name: 'Pen (P)' });
+
+    act(() => button.focus());
+    await findTooltip();
+    fireEvent.keyDown(button, { key: 'Escape' });
+    await waitFor(() => expect(document.querySelector('.ant-tooltip')).toBeNull());
+    expect(mockOnClick).not.toHaveBeenCalled();
+
+    // a fresh focus opens it again; leaving closes it
+    act(() => button.blur());
+    act(() => button.focus());
+    await findTooltip();
+    act(() => button.blur());
+    await waitFor(() => expect(document.querySelector('.ant-tooltip')).toBeNull());
+  });
+
+  it('wraps a disabled button so hovering still names it', () => {
+    const { getByRole } = render(
+      <LeftPanelButton disabled icon={<svg />} id="test" onClick={mockOnClick} title="Camera Preview" />,
+    );
+
+    expect(getByRole('button', { name: 'Camera Preview' }).parentElement).toHaveClass('disabledWrapper');
   });
 });
