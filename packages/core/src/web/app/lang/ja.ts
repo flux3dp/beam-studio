@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: '設定を開く',
     path_not_correct: '自動保存の場所が存在しません。',
     path_not_correct_desc: '<b>%(preferences)s > %(autosave)s > %(path)s</b>で新しいフォルダを選択して、作業を保存し続けてください。',
+    restore_failed: '「%s」を復元できませんでした。自動保存ファイルが見つからないか、不完全です。自動保存フォルダーで以前のファイルを探してください。',
   },
   barcode_generator: {
     bar_height: 'バーの高さ',

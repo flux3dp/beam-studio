@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Einstellungen öffnen',
     path_not_correct: 'Der Speicherort für automatisches Speichern existiert nicht mehr.',
     path_not_correct_desc: 'Bitte wählen Sie einen neuen Ordner unter <b>%(preferences)s > %(autosave)s > %(path)s</b> aus, um Ihre Arbeit weiterhin zu speichern.',
+    restore_failed: '„%s“ konnte nicht wiederhergestellt werden. Die Datei der automatischen Speicherung fehlt oder ist unvollständig. Suchen Sie im Ordner für automatisches Speichern nach einer älteren Datei.',
   },
   barcode_generator: {
     bar_height: 'Balkenhöhe',

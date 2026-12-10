@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Mở cài đặt',
     path_not_correct: 'Vị trí Lưu Tự Động không còn tồn tại.',
     path_not_correct_desc: 'Vui lòng chọn một thư mục mới trong <b>%(preferences)s > %(autosave)s > %(path)s</b> để tiếp tục lưu công việc của bạn.',
+    restore_failed: 'Không thể khôi phục "%s". Tệp Tự động lưu bị thiếu hoặc không đầy đủ. Hãy tìm tệp cũ hơn trong thư mục Tự động lưu.',
   },
   barcode_generator: {
     bar_height: 'Chiều cao thanh',

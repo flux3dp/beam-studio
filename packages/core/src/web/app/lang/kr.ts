@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: '설정 열기',
     path_not_correct: '자동 저장 위치가 더 이상 존재하지 않습니다.',
     path_not_correct_desc: '<b>%(preferences)s > %(autosave)s > %(path)s</b>에서 새 폴더를 선택하여 작업을 계속 저장하세요.',
+    restore_failed: '“%s”을(를) 복원할 수 없습니다. 자동 저장 파일이 없거나 불완전합니다. 자동 저장 폴더에서 이전 파일을 찾아보세요.',
   },
   barcode_generator: {
     bar_height: '바 높이',

@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Åbn indstillinger',
     path_not_correct: 'Placeringen for automatisk lagring findes ikke længere.',
     path_not_correct_desc: 'Vælg venligst en ny mappe i <b>%(preferences)s > %(autosave)s > %(path)s</b> for at fortsætte med at gemme dit arbejde.',
+    restore_failed: '"%s" kunne ikke gendannes. Filen fra automatisk lagring mangler eller er ufuldstændig. Se efter en tidligere fil i mappen til automatisk lagring.',
   },
   barcode_generator: {
     bar_height: 'Streg højde',

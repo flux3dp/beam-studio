@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Otwórz ustawienia',
     path_not_correct: 'Lokalizacja automatycznego zapisu już nie istnieje.',
     path_not_correct_desc: 'Proszę wybrać nowy folder w <b>%(preferences)s > %(autosave)s > %(path)s</b>, aby kontynuować zapisywanie pracy.',
+    restore_failed: 'Nie można przywrócić „%s”. Plik automatycznego zapisywania nie istnieje lub jest niekompletny. Poszukaj wcześniejszego pliku w folderze automatycznego zapisywania.',
   },
   barcode_generator: {
     bar_height: 'Wysokość paska',

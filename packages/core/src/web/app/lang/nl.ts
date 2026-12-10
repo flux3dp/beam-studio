@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Instellingen openen',
     path_not_correct: 'De locatie voor automatisch opslaan bestaat niet meer.',
     path_not_correct_desc: 'Kies een nieuwe map in <b>%(preferences)s > %(autosave)s > %(path)s</b> om uw werk te blijven opslaan.',
+    restore_failed: 'Kan “%s” niet herstellen. Het bestand voor automatisch opslaan ontbreekt of is onvolledig. Zoek een eerder bestand in de map voor automatisch opslaan.',
   },
   barcode_generator: {
     bar_height: 'Balkhoogte',

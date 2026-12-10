@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: '打开设置',
     path_not_correct: '自动保存的位置不存在。',
     path_not_correct_desc: '请前往<b>「%(preferences)s > %(autosave)s > %(path)s」</b>选择新的文件夹，以继续保存文件。',
+    restore_failed: '无法恢复“%s”，自动保存文件不存在或不完整。请到自动保存文件夹中查找较早的文件。',
   },
   barcode_generator: {
     bar_height: '条高',

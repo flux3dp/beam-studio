@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Buka Tetapan',
     path_not_correct: 'Lokasi Simpan Auto tidak lagi wujud.',
     path_not_correct_desc: 'Sila pilih folder baharu dalam <b>%(preferences)s > %(autosave)s > %(path)s</b> untuk terus menyimpan kerja anda.',
+    restore_failed: 'Tidak dapat memulihkan “%s”. Fail Simpan Automatik tiada atau tidak lengkap. Cari fail yang lebih awal dalam folder Simpan Automatik.',
   },
   barcode_generator: {
     bar_height: 'Tinggi Bar',

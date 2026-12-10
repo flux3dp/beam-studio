@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Otevřít nastavení',
     path_not_correct: 'Umístění automatického ukládání již neexistuje.',
     path_not_correct_desc: 'Prosím vyberte novou složku v <b>%(preferences)s > %(autosave)s > %(path)s</b> pro pokračování v ukládání vaší práce.',
+    restore_failed: '„%s“ se nepodařilo obnovit. Soubor automatického ukládání chybí nebo je neúplný. Vyhledejte starší soubor ve složce automatického ukládání.',
   },
   barcode_generator: {
     bar_height: 'Výška čáry',

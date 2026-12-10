@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Öppna inställningar',
     path_not_correct: 'Platsen för automatisk sparning finns inte längre.',
     path_not_correct_desc: 'Välj en ny mapp i <b>%(preferences)s > %(autosave)s > %(path)s</b> för att fortsätta spara ditt arbete.',
+    restore_failed: 'Det gick inte att återställa ”%s”. Filen för automatisk sparning saknas eller är ofullständig. Leta efter en tidigare fil i mappen för automatisk sparning.',
   },
   barcode_generator: {
     bar_height: 'Streckhöjd',

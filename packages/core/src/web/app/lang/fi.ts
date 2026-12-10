@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Avaa asetukset',
     path_not_correct: 'Automaattisen tallennuksen sijainti ei ole enää olemassa.',
     path_not_correct_desc: 'Valitse uusi kansio kohdasta <b>%(preferences)s > %(autosave)s > %(path)s</b> jatkaaksesi työsi tallentamista.',
+    restore_failed: 'Dokumenttia ”%s” ei voitu palauttaa. Automaattisen tallennuksen tiedosto puuttuu tai on vajaa. Etsi aiempaa tiedostoa automaattisen tallennuksen kansiosta.',
   },
   barcode_generator: {
     bar_height: 'Palkin korkeus',

@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Apri impostazioni',
     path_not_correct: 'La posizione di salvataggio automatico non esiste più.',
     path_not_correct_desc: 'Si prega di scegliere una nuova cartella in <b>%(preferences)s > %(autosave)s > %(path)s</b> per continuare a salvare il tuo lavoro.',
+    restore_failed: 'Impossibile ripristinare “%s”. Il file del salvataggio automatico manca o è incompleto. Cercane uno precedente nella cartella del salvataggio automatico.',
   },
   barcode_generator: {
     bar_height: 'Altezza della barra',

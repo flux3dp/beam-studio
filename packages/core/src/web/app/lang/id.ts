@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Buka Pengaturan',
     path_not_correct: 'Lokasi Simpan Otomatis tidak ada lagi.',
     path_not_correct_desc: 'Silakan pilih folder baru di <b>%(preferences)s > %(autosave)s > %(path)s</b> untuk melanjutkan menyimpan pekerjaan Anda.',
+    restore_failed: 'Tidak dapat memulihkan “%s”. File Simpan Otomatis hilang atau tidak lengkap. Cari file yang lebih lama di folder Simpan Otomatis.',
   },
   barcode_generator: {
     bar_height: 'Tinggi Batang',

@@ -99,6 +99,7 @@ const lang: ILang = {
     open_settings: 'Abrir configuración',
     path_not_correct: 'La ubicación de guardado automático ya no existe.',
     path_not_correct_desc: 'Por favor, elija una nueva carpeta en <b>%(preferences)s > %(autosave)s > %(path)s</b> para continuar guardando su trabajo.',
+    restore_failed: 'No se pudo restaurar «%s». El archivo de guardado automático no existe o está incompleto. Busque uno anterior en la carpeta de guardado automático.',
   },
   barcode_generator: {
     bar_height: 'Alto de la barra',
