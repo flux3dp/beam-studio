@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft, awaiting product-owner review |
+| Status | Implemented on branch simon, 2026-12-10 — awaiting product-owner review. Coaster and nameplate both built; the physical samples, Path Preview cut order, real-font coverage and the latency target still need a browser/machine check (see Risks & follow-ups) |
 | Author | Product design (Codex, UI/UX designer role) |
 | Created | 2026-12-10 |
 | Target product | Beam Studio 2D editor, Electron, web and mobile web |
 | Owner area | Generators, canvas import, content design and usability research |
-| Related code | `packages/core/src/web/app/components/Generators/`, `packages/core/src/web/app/components/boxgen/`, `packages/core/src/web/app/components/dialogs/KeyChainGenerator/`, `packages/core/src/web/app/components/dialogs/StampGenerator/`, `apps/app/src/node/menu-manager.ts` |
+| Related code | `packages/core/src/web/app/components/dialogs/RecipeGenerator/` (new: shell, recipes, builders, import), `packages/core/src/web/app/components/Generators/`, `packages/core/src/web/app/components/boxgen/`, `packages/core/src/web/app/components/dialogs/KeyChainGenerator/`, `packages/core/src/web/app/components/dialogs/StampGenerator/`, `apps/app/src/node/menu-manager.ts` |
 | Source finding(s) | [41-M1, Generators](../../uiux_analytics/41-generators.md), [implementation index](../../uiux_analytics/00-all-findings.md) |
 | Companion PRD | [Project templates](project-templates.md) covers opening an authored project. These tools add personalized geometry to the current project. |
 | External repos | None. Generate and preview local geometry, then use the ordinary canvas and machine workflow. |
@@ -80,6 +80,7 @@ Code references were checked at `5e5168a7e` on `r5/prd`. Core paths below are re
 | Same registry | `Generators/mobile/MobileGenerators.tsx` — current mobile sheet still closes on launch and omits 2D material test. |
 | Same registry | `app/components/beambox/TopBar/useMenuData.ts` — existing Tools IDs and mode filtering match the displayed list. |
 | Same registry | `app/actions/beambox/menuActions.ts` openGenerator — stale or ineligible requests do nothing, existing IDs close the drawer and open the same dialog. |
+| `app/icons/generator/GeneratorIcons.tsx`, add `Coaster` and `Nameplate` | `Generators/generators.config.tsx` — the six existing rows keep their icons. |
 | `app/actions/beambox/menuActions.ts`, add two dispatch entries | `helpers/menubar/AbstractMenu.ts` — existing menu click actions, device dispatch and example fallback continue to work. |
 | `apps/app/src/node/menu-manager.ts`, Tools submenu | `apps/app/src/node/electron-main.ts` — keep native menu ordering, existing shortcuts, translated labels and pre-editor disabled state. |
 | `helpers/menubar/menuItemStatus.ts`, generator IDs | `helpers/menubar/AbstractMenu.ts` — disable/enable editor-only actions at the normal route boundaries. |
@@ -182,6 +183,15 @@ Use the existing `generators.cut_settings_body` message “The cut layers use de
 
 Focus the first editable field on open. Label preview with subject, dimensions and operations as text. Use labelled radio groups and unit-bearing field names. Plain Enter in a text field commits input. Activating the Import button starts import. Trap focus in the dialog, suspend canvas shortcuts and keep Esc from dismissing the outer dialog while the IME or a nested confirmation is open. Use polite status on completion, linked errors on blur/submit, and avoid announcing every keystroke. On cancel restore the Generators launcher or Tools menu trigger. On success return focus to the selected canvas artwork/editor and expose the cut notice as a separate reachable action.
 
+### Implementation (2026-12-10)
+
+- Everything new lives in `app/components/dialogs/RecipeGenerator/`: `RecipeGenerator.tsx` (the shared shell on `DraggableModal`, `GeneratorFooter`, `ResetToDefaultButton`), `components/` (preview, fields, font picker), `recipes.ts` (defaults, parsing, dimensions per recipe), `builders/` (paper.js geometry in its own paper project, fontkit lettering, the leaf), `useRecipeStore.ts` (one Zustand store per recipe, 150 ms funnel, revision counter so stale builds never publish), `exportToCanvas.ts` (one batch, rollback) and `open.ts`, which the registry calls to load the rest on demand.
+- The leaf is the Element panel's FLUX shape `nature/i_plants-1`, copied as path data into `builders/motifs.ts`.
+- Lettering is laid out with the face's own fontkit layout (`builders/text.ts`), so the preview and the import share the same outlines and no DOM measurement is needed. A face is loaded only by its exact postscript name; `getFontOfPostscriptName` falling back to another face counts as unavailable.
+- The font picker lists `Default (<resolved family>)` and the families of `requestAvailableFontFamilies()`; picking a family uses its regular face. There is no style picker.
+- Layers: engrave `#ff7a45`, cut `#000000`, the stamp generator's colours. The discard question reuses `image_edit_panel.discard` / `keep_editing`, already translated in every language.
+- Focus: the first field (the checked shape radio, or the name) is focused after the dialog opens and on a second launch. Returning focus to the launcher on Cancel is left to antd: the drawer row that launched the dialog has already closed.
+
 ## Data contracts
 
 - Recipe ID `coaster` or `nameplate`. Coaster values are shape, sizeMm, motif, text and font reference. Nameplate values are widthMm, heightMm, holes (none/pair), text and font reference. Each owns immutable defaults. Input strings in progress remain in form state until validated for a successful import.
@@ -197,18 +207,18 @@ Load the recipe shell and its builder on demand. Use small FLUX-owned vector mot
 
 ## Rollout (PR plan)
 
-1. Deliver the coaster end to end, with the shell, default leaf, optional text, both entries, validation, undo, reset and cut review. Ship independently of nameplates. No migration of old generators.
-2. Qualify nameplates as a separate recipe. Add mounting-hole geometry, name fitting and localized sample text. Require G2 and the shared G3/G4 checks before showing its entry.
+1. Deliver the coaster end to end, with the shell, default leaf, optional text, both entries, validation, undo, reset and cut review. Ship independently of nameplates. No migration of old generators. **Built 2026-12-10.**
+2. Qualify nameplates as a separate recipe. Add mounting-hole geometry, name fitting and localized sample text. Require G2 and the shared G3/G4 checks before showing its entry. **Built 2026-12-10, entry visible**; the G2/G3/G4 browser checks are still to run before release.
 3. Review first-time sessions and topic demand before adding further subjects. Ask participants to produce a specified size without coaching, identify cutting versus engraving, then find the settings they would review. Record completion and failures by subject, language and device.
 
 ## Open decisions
 
-1. **Which topic gets the first release?** Coaster first or nameplate first. Recommend the coaster because it delivers a complete, font-independent default and tests the shell with fewer geometry dependencies. Ask the community/content owner to compare recent requests and Design Market subject counts, with period, denominator and duplicate rules recorded, before funding a second recipe. These signals have not been verified. Reversing priorities after shell work is modest. Reversing after media, translations and QA is more expensive.
-2. **Nameplate launch scope.** A flat plate with optional paired holes, or include free placement, custom fastener diameters and batch names. Recommend the fixed pair. Collect examples of actual mounting needs before expanding. Adding options later is possible without migrating saved projects because output is plain geometry.
+1. ~~**Which topic gets the first release?** Coaster first or nameplate first. Recommend the coaster because it delivers a complete, font-independent default and tests the shell with fewer geometry dependencies. Ask the community/content owner to compare recent requests and Design Market subject counts, with period, denominator and duplicate rules recorded, before funding a second recipe. These signals have not been verified. Reversing priorities after shell work is modest. Reversing after media, translations and QA is more expensive.~~ Built as recommended 2026-12-10; the product owner has not confirmed it yet. Both recipes were built in the same change, the coaster first.
+2. ~~**Nameplate launch scope.** A flat plate with optional paired holes, or include free placement, custom fastener diameters and batch names. Recommend the fixed pair. Collect examples of actual mounting needs before expanding. Adding options later is possible without migrating saved projects because output is plain geometry.~~ Built as recommended 2026-12-10; the product owner has not confirmed it yet.
 
 ## Risks & follow-ups
 
-Nominal dimensions describe artwork. Material, kerf and hardware fit vary. Validate the two physical samples with the intended machines and stock before publishing photos or suggesting hardware. Font outlines, tablet latency, real cut order and relative topic demand need verification. The Template catalog can supply ready-made designs for people who do not want to set dimensions. Add a generator for one of those subjects only when users repeatedly change a specific parameter.
+Still to verify outside unit tests (2026-12-10): the .beam save/reopen measurement and the job order in Path Preview, real-font coverage for CJK and combining-mark names (only Montserrat and fake faces were exercised), the 375/768 px layouts, and the 300 ms preview target. Nominal dimensions describe artwork. Material, kerf and hardware fit vary. Validate the two physical samples with the intended machines and stock before publishing photos or suggesting hardware. Font outlines, tablet latency, real cut order and relative topic demand need verification. The Template catalog can supply ready-made designs for people who do not want to set dimensions. Add a generator for one of those subjects only when users repeatedly change a specific parameter.
 
 ## Test plan
 
@@ -218,3 +228,5 @@ Nominal dimensions describe artwork. Material, kerf and hardware fit vary. Valid
 | G2 | Use short, long, accented, CJK, combining and unsupported-glyph names. Measure holes, clearance and lettering at min/max sizes, with holes on/off. Try unavailable font and canceled/failed import between successes. |
 | G3 | Exercise drawer, native Tools and web Tools, keyboard/Esc/IME, late font result, default/dirty reset and screen rotation. Run offline after app load and signed out at 375/768/1440 px in en/zh-TW. |
 | G4 | Seed existing same-name layers and selection, fail second-layer creation, undo/redo and review after rename/delete. Verify desktop and phone cut notice behavior, native menu enable/disable, 3D dev gate, and smoke all six existing generator entries in their supported modes. |
+
+Unit coverage (2026-12-10), all under `app/components/dialogs/RecipeGenerator/`: geometry of both recipes at defaults and limits in `builders/buildCoaster.spec.ts` / `builders/buildNameplate.spec.ts`; lettering, grapheme limit and missing glyphs with the bundled Montserrat in `builders/text.spec.ts`; font resolution and errors in `builders/buildRecipe.spec.ts`; input parsing in `recipes.spec.ts`; debounce, stale builds, reset and close in `useRecipeStore.spec.ts`; one undo step, layer order, rollback and repeated activation in `exportToCanvas.spec.ts`; the dialog (defaults, errors, work-area check, import, discard, reset, fonts) in `RecipeGenerator.spec.tsx`; remembered settings and second launch in `index.spec.tsx`; registry order, mobile and 3D gating in `Generators/generators.config.spec.tsx`; Tools menu dispatch in `app/actions/beambox/menuActions.spec.ts`.
