@@ -4,8 +4,13 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockData = {};
 
+const mockExportOptions = { compRadius: 0.1, joinOutput: false, textLabel: false };
+const mockSetExportOptions = jest.fn();
+
 jest.mock('@core/app/stores/boxgenStore', () => ({
-  useBoxgenStore: jest.fn((selector) => selector({ boxData: mockData })),
+  useBoxgenStore: jest.fn((selector) =>
+    selector({ boxData: mockData, exportOptions: mockExportOptions, setExportOptions: mockSetExportOptions }),
+  ),
 }));
 
 jest.mock('./useBoxgenWorkarea', () => () => ({
@@ -277,6 +282,8 @@ describe('test ExportButton', () => {
     expect(mockNewLayer2Label.setVisible).toHaveBeenCalledTimes(1);
     expect(mockNewLayer2Label.setVisible).toHaveBeenCalledWith(false, { addToHistory: false });
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    // the layout choices are remembered for the next import
+    expect(mockSetExportOptions).toHaveBeenCalledWith({ compRadius: 0.1, joinOutput: true, textLabel: true });
     // the shape layers of every page, in page order, without the label layers
     expect(mockShowCutSettingsNotice).toHaveBeenCalledTimes(1);
     expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([{ name: 'Box 3-1' }, { name: 'Box 3-2' }]);
@@ -292,6 +299,32 @@ describe('test ExportButton', () => {
 
     expect(mockImportSvgString).not.toHaveBeenCalled();
     expect(mockPlaceNewContent).not.toHaveBeenCalled();
+    expect(mockSetExportOptions).not.toHaveBeenCalled();
     expect(mockShowCutSettingsNotice).not.toHaveBeenCalled();
+  });
+
+  test('reopens with the layout choices of the last import, on page 1', async () => {
+    Object.assign(mockExportOptions, { compRadius: 0.2, textLabel: true });
+    mockGetLayouts.mockReturnValue({
+      pages: [
+        { label: [], shape: ['layer1'] },
+        { label: [], shape: ['layer2'] },
+      ],
+    });
+
+    try {
+      const { baseElement, container } = render(<ExportButton onClose={mockOnClose} />);
+
+      fireEvent.click(container.querySelector('button')!);
+      await waitFor(() => expect(baseElement.querySelector('.ant-modal-root')).toBeInTheDocument());
+      expect(mockGetLayouts).toHaveBeenLastCalledWith(300, 210, mockData, {
+        compRadius: 0.2,
+        joinOutput: false,
+        textLabel: true,
+      });
+      expect(baseElement.querySelector('.ant-pagination-item-1')).toHaveClass('ant-pagination-item-active');
+    } finally {
+      Object.assign(mockExportOptions, { compRadius: 0.1, textLabel: false });
+    }
   });
 });

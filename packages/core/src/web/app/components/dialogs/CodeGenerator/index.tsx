@@ -2,10 +2,18 @@ import type { RefObject } from 'react';
 import React, { useMemo, useRef, useState } from 'react';
 
 import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Button, ConfigProvider, Flex, Segmented, Switch } from 'antd';
+import { Button, ConfigProvider, Segmented, Switch } from 'antd';
+import type { Options } from 'jsbarcode';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
 import useBoxgenWorkarea from '@core/app/components/boxgen/useBoxgenWorkarea';
+import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import {
+  getRememberedSettings,
+  isSameSettings,
+  rememberSettings,
+} from '@core/app/components/Generators/rememberedSettings';
+import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
@@ -23,10 +31,12 @@ import { VariableTextType } from '@core/interfaces/ObjectPanel';
 
 import BarcodeGenerator from './BarcodeGenerator';
 import type { ArtworkSize, BarcodeRef } from './BarcodePreview';
+import { defaultOptions as defaultBarcodeOptions } from './BarcodePreview';
 import styles from './index.module.scss';
 import QRCodeGenerator from './QRCodeGenerator';
 import type { QRcodeRef } from './QRCodePreview';
-import { DEFAULT_QR_SIDE_LENGTH, isLengthInRange, MIN_QR_SIDE_LENGTH } from './sizeUtils';
+import type { ErrorLevel } from './sizeUtils';
+import { DEFAULT_ERROR_LEVEL, DEFAULT_QR_SIDE_LENGTH, isLengthInRange, MIN_QR_SIDE_LENGTH } from './sizeUtils';
 import { importBarcodeSvgElement, importQrCodeSvgElement } from './svgOperation';
 
 let svgCanvas: ISVGCanvas;
@@ -41,6 +51,18 @@ interface Props {
 
 type TabKey = 'barcode' | 'qrcode';
 
+/** What the dialog reopens with after a successful import (see rememberedSettings) */
+interface CodeSettings {
+  barcodeOptions: Options;
+  errorLevel: ErrorLevel;
+  isInvert: boolean;
+  sideLength: null | number;
+  tabKey: TabKey;
+  text: string;
+  vtOffset: number;
+  vtType: VariableTextType;
+}
+
 export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
   const {
     alert: tAlert,
@@ -52,25 +74,65 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
     code_generator: tCodeGenerator,
     generators: tGenerators,
   } = useI18n();
-  const [tabKey, setTabKey] = useState<TabKey>('qrcode');
-  const [isInvert, setIsInvert] = useState(false);
-  const [text, setText] = useState('');
-  const [vtType, setVtType] = useState(VariableTextType.NONE);
-  const [vtOffset, setVtOffset] = useState(0);
   const workarea = useWorkarea();
   const showVariableBlock = useMemo(isVariableTextSupported, [workarea]);
-  const isVTToggleOn = useMemo(() => vtType !== VariableTextType.NONE, [vtType]);
-  const generatorRef = useRef<BarcodeRef | QRcodeRef>(null);
   const {
     lengthUnit: { unit },
     workarea: { canvasHeight, canvasWidth },
   } = useBoxgenWorkarea();
   const isInch = unit === 'inch';
   const maxSideLength = Math.min(canvasWidth, canvasHeight);
-  const [sideLength, setSideLength] = useState<null | number>(() => Math.min(DEFAULT_QR_SIDE_LENGTH, maxSideLength));
+  const defaultSideLength = Math.min(DEFAULT_QR_SIDE_LENGTH, maxSideLength);
+  // the settings of the last import in this tab; the side length is checked against this work area below
+  const [initial] = useState<CodeSettings | undefined>(() => getRememberedSettings<CodeSettings>('code'));
+  const [tabKey, setTabKey] = useState<TabKey>(initial?.tabKey ?? 'qrcode');
+  const [isInvert, setIsInvert] = useState(initial?.isInvert ?? false);
+  const [text, setText] = useState(initial?.text ?? '');
+  const [vtType, setVtType] = useState(initial && showVariableBlock ? initial.vtType : VariableTextType.NONE);
+  const [vtOffset, setVtOffset] = useState(initial?.vtOffset ?? 0);
+  const [errorLevel, setErrorLevel] = useState<ErrorLevel>(initial?.errorLevel ?? DEFAULT_ERROR_LEVEL);
+  const [barcodeOptions, setBarcodeOptions] = useState<Options>(initial?.barcodeOptions ?? defaultBarcodeOptions);
+  // remounts the uncontrolled side length field when the settings are reset
+  const [fieldsKey, setFieldsKey] = useState(0);
+  const isVTToggleOn = useMemo(() => vtType !== VariableTextType.NONE, [vtType]);
+  const generatorRef = useRef<BarcodeRef | QRcodeRef>(null);
+  const [sideLength, setSideLength] = useState<null | number>(() => (initial ? initial.sideLength : defaultSideLength));
   const isSideLengthValid = isLengthInRange(sideLength, MIN_QR_SIDE_LENGTH, maxSideLength, isInch);
   const [artworkSize, setArtworkSize] = useState<ArtworkSize | null>(null);
   const canImport = Boolean(text) && (tabKey === 'qrcode' ? isSideLengthValid : artworkSize !== null);
+  const settings: CodeSettings = {
+    barcodeOptions,
+    errorLevel,
+    isInvert,
+    sideLength,
+    tabKey,
+    text,
+    vtOffset,
+    vtType,
+  };
+  // Reset keeps the tab and restores its factory values, with Content cleared and variable data off
+  const defaultSettings: CodeSettings = {
+    barcodeOptions: defaultBarcodeOptions,
+    errorLevel: DEFAULT_ERROR_LEVEL,
+    isInvert: false,
+    sideLength: defaultSideLength,
+    tabKey,
+    text: '',
+    vtOffset: 0,
+    vtType: VariableTextType.NONE,
+  };
+  const isDefault = isSameSettings(settings, defaultSettings);
+
+  const handleReset = () => {
+    setIsInvert(false);
+    setText('');
+    setVtType(VariableTextType.NONE);
+    setVtOffset(0);
+    setErrorLevel(DEFAULT_ERROR_LEVEL);
+    setBarcodeOptions(defaultBarcodeOptions);
+    setSideLength(defaultSideLength);
+    setFieldsKey((key) => key + 1);
+  };
 
   const handleOk = async () => {
     const svgElement = generatorRef.current?.getElem();
@@ -109,6 +171,8 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
 
     if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 
+    if (elem) rememberSettings('code', settings);
+
     svgElement.remove();
 
     if (elem) selectionManager.selectOnly([elem], true);
@@ -129,8 +193,11 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
       block
       className={styles['accent-segmented']}
       onChange={(value) => {
+        // each tab starts from its own factory options, as when it was a fresh form
         setTabKey(value);
         setIsInvert(false);
+        setErrorLevel(DEFAULT_ERROR_LEVEL);
+        setBarcodeOptions(defaultBarcodeOptions);
       }}
       options={tabOptions}
       value={tabKey}
@@ -153,10 +220,13 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
   const renderContent = () =>
     tabKey === 'qrcode' ? (
       <QRCodeGenerator
+        errorLevel={errorLevel}
         isInch={isInch}
         isInvert={isInvert}
         isSideLengthValid={isSideLengthValid}
+        key={fieldsKey}
         maxSideLength={maxSideLength}
+        onErrorLevelChange={setErrorLevel}
         onSideLengthChange={setSideLength}
         ref={generatorRef as RefObject<QRcodeRef>}
         setIsInvert={setIsInvert}
@@ -171,6 +241,8 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
         isInch={isInch}
         isInvert={isInvert}
         onArtworkSizeChange={setArtworkSize}
+        onOptionsChange={setBarcodeOptions}
+        options={barcodeOptions}
         ref={generatorRef as RefObject<BarcodeRef>}
         setIsInvert={setIsInvert}
         setText={setText}
@@ -183,12 +255,12 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
     <DraggableModal
       disableMobileDrag
       footer={
-        <Flex justify="space-between">
+        <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault} onReset={handleReset} />}>
           <Button onClick={onClose}>{tAlert.cancel}</Button>
           <Button disabled={!canImport} onClick={handleOk} type="primary">
             {tCodeGenerator.import}
           </Button>
-        </Flex>
+        </GeneratorFooter>
       }
       maskClosable={false}
       onCancel={onClose}

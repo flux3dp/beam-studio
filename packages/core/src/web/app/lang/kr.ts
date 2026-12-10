@@ -1830,6 +1830,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: '디자인 미리보기',
       exploded_view: '분해 보기',
       import_to_canvas: '캔버스로 가져오기',

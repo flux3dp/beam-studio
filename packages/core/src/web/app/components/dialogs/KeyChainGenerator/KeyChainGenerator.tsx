@@ -1,13 +1,16 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
 import { Button } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import { isSameSettings, rememberSettings } from '@core/app/components/Generators/rememberedSettings';
+import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import alertConstants from '@core/app/constants/alert-constants';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
 
-import { getCategoryById, getDefaultCategory, KEYCHAIN_CATEGORIES } from './categories';
+import { getCategoryById, getDefaultCategory, getStateForCategory, KEYCHAIN_CATEGORIES } from './categories';
 import CategorySelector from './components/CategorySelector';
 import OptionsPanel from './components/OptionsPanel';
 import Preview from './components/Preview';
@@ -27,6 +30,16 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
   const categoryId = useKeychainShapeStore((s) => s.state.categoryId);
   const isModified = useKeychainShapeStore((s) => s.isModified);
   const setCategoryState = useKeychainShapeStore((s) => s.setCategoryState);
+  const keychainState = useKeychainShapeStore((s) => s.state);
+  const isDefault = useMemo(
+    () =>
+      !keychainState || isSameSettings(keychainState, getStateForCategory(getCategoryById(keychainState.categoryId))),
+    [keychainState],
+  );
+
+  const handleReset = useCallback(() => {
+    setCategoryState(getCategoryById(categoryId));
+  }, [categoryId, setCategoryState]);
 
   const handleCategoryChange = useCallback(
     (newCategoryId: string) => {
@@ -57,6 +70,7 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
 
     try {
       await exportToCanvas();
+      rememberSettings('keychain', useKeychainShapeStore.getState().state);
       onClose();
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
@@ -72,14 +86,14 @@ const KeyChainGenerator = ({ onClose }: KeyChainGeneratorProps): React.JSX.Eleme
     <DraggableModal
       classNames={{ content: styles.modal }}
       footer={
-        <div className={styles.footer}>
+        <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || isExporting} onReset={handleReset} />}>
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
           <Button loading={isExporting} onClick={handleImport} type="primary">
             {tGenerators.general.import_to_canvas}
           </Button>
-        </div>
+        </GeneratorFooter>
       }
       maskClosable={false}
       onCancel={onClose}

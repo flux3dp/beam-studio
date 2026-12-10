@@ -1,7 +1,6 @@
 import React, { useId, useState } from 'react';
 
 import { InfoCircleOutlined } from '@ant-design/icons';
-import type { QRCodeProps } from 'antd';
 import { Flex, Input, Segmented, Switch } from 'antd';
 import { sprintf } from 'sprintf-js';
 
@@ -12,15 +11,19 @@ import browser from '@core/implementations/browser';
 import styles from './QRCodeGenerator.module.scss';
 import QRCodePreview from './QRCodePreview';
 import type { QRcodeRef } from './QRCodePreview';
-import { formatLength, MIN_QR_SIDE_LENGTH, parseLength } from './sizeUtils';
+import type { ErrorLevel } from './sizeUtils';
+import { DEFAULT_ERROR_LEVEL, formatLength, MIN_QR_SIDE_LENGTH, parseLength } from './sizeUtils';
 
 interface Props {
+  /** error correction level; kept by the caller when given */
+  errorLevel?: ErrorLevel;
   isInch?: boolean;
   isInvert: boolean;
   /** whether the side length (`sideLength`) is a number inside its range */
   isSideLengthValid?: boolean;
   /** longest side length in mm, the shorter side of the work area */
   maxSideLength?: number;
+  onErrorLevelChange?: (errorLevel: ErrorLevel) => void;
   /** called with the side length in mm while it is typed, or null when the text is not a number */
   onSideLengthChange?: (sideLength: null | number) => void;
   setIsInvert: (isInvert: boolean) => void;
@@ -31,8 +34,6 @@ interface Props {
   text: string;
 }
 
-type ErrorLevel = NonNullable<QRCodeProps['errorLevel']>;
-
 const errorOptions: Array<{ label: string; value: ErrorLevel }> = [
   { label: '7%', value: 'L' },
   { label: '15%', value: 'M' },
@@ -41,10 +42,12 @@ const errorOptions: Array<{ label: string; value: ErrorLevel }> = [
 ];
 
 const QRCodeGenerator = ({
+  errorLevel: controlledErrorLevel,
   isInch = false,
   isInvert,
   isSideLengthValid = true,
   maxSideLength = Number.MAX_SAFE_INTEGER,
+  onErrorLevelChange,
   onSideLengthChange,
   ref,
   setIsInvert,
@@ -54,7 +57,9 @@ const QRCodeGenerator = ({
   text,
 }: Props & { ref?: React.Ref<QRcodeRef> }) => {
   const { code_generator: tCode, qr_code_generator: t } = useI18n();
-  const [errorLevel, setErrorLevel] = React.useState<ErrorLevel>('M');
+  const [localErrorLevel, setLocalErrorLevel] = React.useState<ErrorLevel>(DEFAULT_ERROR_LEVEL);
+  const errorLevel = controlledErrorLevel ?? localErrorLevel;
+  const setErrorLevel = onErrorLevelChange ?? setLocalErrorLevel;
   const [isSideLengthTouched, setIsSideLengthTouched] = useState(false);
   const sideLengthId = useId();
   const unit = isInch ? 'in' : 'mm';

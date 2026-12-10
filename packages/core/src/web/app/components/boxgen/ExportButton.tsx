@@ -30,15 +30,14 @@ interface ExportDialogProps {
 const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): ReactNode => {
   const { boxgen: lang, generators: tGenerators } = useI18n();
   const boxData = useBoxgenStore((state) => state.boxData);
+  const rememberedOptions = useBoxgenStore((state) => state.exportOptions);
+  const setExportOptions = useBoxgenStore((state) => state.setExportOptions);
   const { lengthUnit, workarea } = useBoxgenWorkarea();
   const { decimal, unit, unitRatio } = lengthUnit;
   const isInch = useMemo(() => unit === 'inch', [unit]);
   const [page, setPage] = useState(1);
-  const [options, setOptions] = useState<IExportOptions>({
-    compRadius: 0.1,
-    joinOutput: false,
-    textLabel: false,
-  });
+  // the dialog is remounted on each opening: the choices of the last import (or the defaults after a reset), on page 1
+  const [options, setOptions] = useState<IExportOptions>(rememberedOptions);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   if (!visible) {
@@ -115,6 +114,7 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
     });
     layerManager.resync();
     undoManager.addCommandToHistory(batchCmd);
+    setExportOptions(options);
     setConfirmLoading(false);
     setVisible(false);
     onClose();
@@ -206,13 +206,20 @@ interface ExportButtonProps {
 const ExportButton = ({ onClose }: ExportButtonProps): React.JSX.Element => {
   const lang = useI18n().boxgen;
   const [visible, setVisible] = useState(false);
+  const [openCount, setOpenCount] = useState(0);
 
   return (
     <>
-      <Button onClick={() => setVisible(true)} type="primary">
+      <Button
+        onClick={() => {
+          setOpenCount((count) => count + 1);
+          setVisible(true);
+        }}
+        type="primary"
+      >
         {lang.continue_import}
       </Button>
-      <ExportDialog onClose={onClose} setVisible={setVisible} visible={visible} />
+      <ExportDialog key={openCount} onClose={onClose} setVisible={setVisible} visible={visible} />
     </>
   );
 };

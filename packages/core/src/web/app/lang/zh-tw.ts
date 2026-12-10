@@ -1830,6 +1830,7 @@ const lang: ILang = {
       stamp: '選擇印章範本，調整文字與邊框。',
     },
     general: {
+      confirm_reset: '要將目前設定還原為預設值嗎？',
       design_preview: '設計預覽',
       exploded_view: '分解檢視',
       import_to_canvas: '匯入至畫布',

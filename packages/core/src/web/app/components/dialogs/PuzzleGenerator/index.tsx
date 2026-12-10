@@ -6,6 +6,13 @@ import { ErrorBoundary } from 'react-error-boundary';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
+import {
+  getRememberedSettings,
+  isSameSettings,
+  rememberSettings,
+} from '@core/app/components/Generators/rememberedSettings';
+import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
 import alertConstants from '@core/app/constants/alert-constants';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
@@ -31,7 +38,14 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
   const isMobile = useIsMobile();
 
   const defaultType = getDefaultPuzzleType();
-  const [state, setState] = useState<PuzzleState>(() => getDefaultPuzzleStateById(defaultType.id));
+  // the settings of the last import in this tab, if its puzzle type still exists, in the initial view
+  const [state, setState] = useState<PuzzleState>(() => {
+    const remembered = getRememberedSettings<PuzzleState>('puzzle');
+
+    if (!remembered || !getPuzzleTypeById(remembered.typeId)) return getDefaultPuzzleStateById(defaultType.id);
+
+    return { ...remembered, viewMode: getDefaultPuzzleStateById(remembered.typeId).viewMode };
+  });
   const [isModified, setIsModified] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -70,6 +84,18 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
     [state.typeId, isModified, t.switch_type_warning],
   );
 
+  const isDefault = useMemo(() => {
+    const defaults = getDefaultPuzzleStateById(state.typeId);
+
+    // the view mode is how the preview is shown, not a setting
+    return isSameSettings({ ...state, viewMode: defaults.viewMode }, defaults);
+  }, [state]);
+
+  const handleReset = useCallback(() => {
+    setState((prev) => ({ ...getDefaultPuzzleStateById(prev.typeId), viewMode: prev.viewMode }));
+    setIsModified(false);
+  }, []);
+
   const handleStateChange = useCallback((updates: PuzzleStateUpdate) => {
     setState((prev) => ({ ...prev, ...updates }) as PuzzleState);
     setIsModified(true);
@@ -91,6 +117,7 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
     try {
       // Pass geometry from Preview to avoid recomputation
       await exportToCanvas(state, currentTypeConfig, geometryRef.current ?? undefined);
+      rememberSettings('puzzle', state);
       onClose();
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
@@ -105,14 +132,14 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
   return (
     <DraggableModal
       footer={
-        <div className={styles.footer}>
+        <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || isExporting} onReset={handleReset} />}>
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
           <Button loading={isExporting} onClick={handleImport} type="primary">
             {tGenerators.general.import_to_canvas}
           </Button>
-        </div>
+        </GeneratorFooter>
       }
       maskClosable={false}
       onCancel={onClose}

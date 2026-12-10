@@ -1830,6 +1830,7 @@ const lang: ILang = {
       stamp: 'Customize the text and border of a stamp template.',
     },
     general: {
+      confirm_reset: 'Reset the current settings to their defaults?',
       design_preview: 'Designforhåndsvisning',
       exploded_view: 'Eksplodert visning',
       import_to_canvas: 'Importer til lerret',

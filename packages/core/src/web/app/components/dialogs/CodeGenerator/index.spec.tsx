@@ -92,6 +92,12 @@ jest.mock('@core/app/svgedit/selection', () => ({
   selectOnly: (...args: unknown[]) => mockSelectOnly(...args),
 }));
 
+const mockPopUp = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
+
+import { forgetAllSettings } from '@core/app/components/Generators/rememberedSettings';
+
 import CodeGenerator from './index';
 
 describe('CodeGenerator', () => {
@@ -99,6 +105,7 @@ describe('CodeGenerator', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    forgetAllSettings();
     mockLengthUnit.unit = 'mm';
     mockImportQrCodeSvgElement.mockResolvedValue(imported);
     mockImportBarcodeSvgElement.mockResolvedValue(imported);
@@ -214,5 +221,44 @@ describe('CodeGenerator', () => {
     expect(mockSetSvgElemSize).not.toHaveBeenCalled();
     expect(mockPlaceNewContent).toHaveBeenCalledWith([imported], mockBatchCommand);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('reopens with the settings of the last import, not with cancelled edits', async () => {
+    const first = render(<CodeGenerator onClose={jest.fn()} />);
+
+    expect(mockGeneratorProps).toHaveBeenLastCalledWith(expect.objectContaining({ errorLevel: 'M', text: '' }));
+    fireEvent.click(first.getByText('set-text'));
+    fireEvent.click(first.getByText('set-one-inch'));
+    await act(async () => {
+      fireEvent.click(first.getByText('Import to Canvas'));
+    });
+    first.unmount();
+
+    const second = render(<CodeGenerator onClose={jest.fn()} />);
+
+    expect(mockGeneratorProps).toHaveBeenLastCalledWith(expect.objectContaining({ sideLength: 25.4, text: 'hello' }));
+    fireEvent.click(second.getByText('set-too-long'));
+    fireEvent.click(second.getByText('Cancel'));
+    second.unmount();
+
+    render(<CodeGenerator onClose={jest.fn()} />);
+    expect(mockGeneratorProps).toHaveBeenLastCalledWith(expect.objectContaining({ sideLength: 25.4, text: 'hello' }));
+  });
+
+  it('resets the tab to its factory values after confirmation', () => {
+    const { getByText } = render(<CodeGenerator onClose={jest.fn()} />);
+
+    expect(getByText('Reset to default').closest('button')).toBeDisabled();
+    fireEvent.click(getByText('set-text'));
+    fireEvent.click(getByText('set-one-inch'));
+    fireEvent.click(getByText('Reset to default'));
+
+    const [{ buttons }] = mockPopUp.mock.calls[0];
+
+    act(() => buttons[1].onClick());
+
+    expect(mockGeneratorProps).toHaveBeenLastCalledWith(expect.objectContaining({ sideLength: 30, text: '' }));
+    expect(getByText('Reset to default').closest('button')).toBeDisabled();
+    expect(mockImportQrCodeSvgElement).not.toHaveBeenCalled();
   });
 });

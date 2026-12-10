@@ -1,3 +1,10 @@
+import type { QRCodeProps } from 'antd';
+
+export type ErrorLevel = NonNullable<QRCodeProps['errorLevel']>;
+
+/** Error correction a new QR code starts with: M, 15% */
+export const DEFAULT_ERROR_LEVEL: ErrorLevel = 'M';
+
 /** Smallest side length of an imported QR code, in mm */
 export const MIN_QR_SIDE_LENGTH = 5;
 /** Side length of an imported QR code when the work area allows it, in mm */

@@ -1798,6 +1798,7 @@ export interface ILang {
       stamp: string;
     };
     general: {
+      confirm_reset: string;
       design_preview: string;
       exploded_view: string;
       import_to_canvas: string;

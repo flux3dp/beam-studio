@@ -207,8 +207,11 @@ const useStampStore = create(
         applyOptions();
       },
 
-      /** Enters the editor for a template: parses its SVG into paper and initializes user state. */
-      selectTemplate: async (templateId: string): Promise<void> => {
+      /**
+       * Enters the editor for a template: parses its SVG into paper and initializes user state, or
+       * restores `restoredState` (earlier settings of the same template) without counting it as a change.
+       */
+      selectTemplate: async (templateId: string, restoredState?: StampState): Promise<void> => {
         const template = getTemplateById(templateId);
 
         if (!template) return;
@@ -244,7 +247,7 @@ const useStampStore = create(
           pendingTemplateId: null,
           project,
           shape: null,
-          state: getDefaultState(template, defaultFont),
+          state: restoredState?.templateId === template.id ? restoredState : getDefaultState(template, defaultFont),
           template,
         });
         applyOptions();

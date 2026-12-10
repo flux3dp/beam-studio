@@ -8,6 +8,7 @@ import {
   ItalicOutlined,
 } from '@ant-design/icons';
 import { Button, ConfigProvider, Divider, Flex, Input, InputNumber, Radio, Switch } from 'antd';
+import type { Options } from 'jsbarcode';
 import { sprintf } from 'sprintf-js';
 
 import fontFuncs from '@core/app/actions/beambox/font-funcs';
@@ -27,6 +28,9 @@ interface Props {
   isInch?: boolean;
   isInvert: boolean;
   onArtworkSizeChange?: (size: ArtworkSize | null) => void;
+  onOptionsChange?: (options: Options) => void;
+  /** barcode options; kept by the caller when given */
+  options?: Options;
   setIsInvert: (isInvert: boolean) => void;
   setText: (text: string) => void;
   tabSlot?: React.ReactNode;
@@ -38,6 +42,8 @@ const BarcodeGenerator = ({
   isInch = false,
   isInvert,
   onArtworkSizeChange,
+  onOptionsChange,
+  options: controlledOptions,
   ref,
   setIsInvert,
   setText,
@@ -45,7 +51,9 @@ const BarcodeGenerator = ({
   text,
 }: Props & { ref?: React.Ref<BarcodeRef> }) => {
   const { barcode_generator: t, code_generator: tCode, qr_code_generator: tQr } = useI18n();
-  const [options, setOptions] = useState(defaultOptions);
+  const [localOptions, setLocalOptions] = useState(defaultOptions);
+  const options = controlledOptions ?? localOptions;
+  const setOptions = onOptionsChange ?? setLocalOptions;
   const [validFontStyles, setValidFontStyles] = useState<string[]>([]);
   const formatOptions = formats.map((value) => ({ label: value, value }));
   const fontFamilies = fontFuncs.requestAvailableFontFamilies();
