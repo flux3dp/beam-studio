@@ -63,6 +63,7 @@ import getExifRotationFlag from '@core/helpers/image/getExifRotationFlag';
 import ImageData from '@core/helpers/image-data';
 import isWeb from '@core/helpers/is-web';
 import Shortcuts, { isFocusingOnInputs } from '@core/helpers/shortcuts';
+import { notifySVGEditorInited } from '@core/helpers/svg-editor-helper';
 import { isMobile } from '@core/app/stores/screenStore';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type ISVGConfig from '@core/interfaces/ISVGConfig';
@@ -1013,6 +1014,9 @@ const svgEditor = (window['svgEditor'] = (function () {
       //     filter: 'url(#greyscaleFilter)'
       // });
     })();
+
+    // last: every module now holds this canvas, and a file waiting to open can load into it
+    notifySVGEditorInited();
   };
 
   return editor;

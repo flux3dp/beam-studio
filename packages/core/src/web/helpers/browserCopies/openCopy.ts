@@ -59,6 +59,10 @@ const showOpenFailed = ({
   });
 };
 
+// the open in progress: a second activation (Enter pressed twice on Restore) joins it instead of
+// loading the copy again on top of it
+let openInFlight: null | Promise<boolean> = null;
+
 /**
  * Load a draft (Restore) or a recent copy (Open copy) into this editor. A draft opens dirty with its
  * name or Untitled, a recent opens clean; neither binds a disk path or a cloud file, so the first
@@ -67,9 +71,24 @@ const showOpenFailed = ({
  *
  * @param options.askUnsaved false for a Welcome handoff, where the editor holds nothing yet
  */
-export const openBrowserCopy = async (
+export const openBrowserCopy = (
+  request: BrowserCopyRequest,
+  options: { askUnsaved?: boolean } = {},
+): Promise<boolean> => {
+  if (openInFlight) return openInFlight;
+
+  const opening = openCopyInEditor(request, options).finally(() => {
+    openInFlight = null;
+  });
+
+  openInFlight = opening;
+
+  return opening;
+};
+
+const openCopyInEditor = async (
   { id, kind }: BrowserCopyRequest,
-  { askUnsaved = true }: { askUnsaved?: boolean } = {},
+  { askUnsaved = true }: { askUnsaved?: boolean },
 ): Promise<boolean> => {
   const lang = i18n.lang;
   const listed = [...useBrowserCopiesStore.getState().drafts, ...useBrowserCopiesStore.getState().recents].find(

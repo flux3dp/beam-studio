@@ -4,7 +4,6 @@ import path from 'path';
 import { match } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
-import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import progressCaller from '@core/app/actions/progress-caller';
 import tabController from '@core/app/actions/tabController';
 import { TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
@@ -20,17 +19,11 @@ import type { ExampleFileKey } from '@core/helpers/menubar/exampleFiles';
 import { loadExampleFile } from '@core/helpers/menubar/exampleFiles';
 import { openTemplateInCurrentTab } from '@core/helpers/projectTemplates/openTemplate';
 import type { TemplateLaunchRequest } from '@core/helpers/projectTemplates/types';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { waitForSVGEditor } from '@core/helpers/svg-editor-helper';
 import communicator from '@core/implementations/communicator';
 import fileSystem from '@core/implementations/fileSystem';
 import recentMenuUpdater from '@core/implementations/recentMenuUpdater';
 import type { IFile } from '@core/interfaces/IMyCloud';
-
-let svgEditor: ISVGEditor;
-
-getSVGAsync((globalSVG) => {
-  svgEditor = globalSVG.Editor;
-});
 
 type FileMeta = {
   name: string;
@@ -119,6 +112,9 @@ export const setFileInAnotherTab = async (importingFile: FileData): Promise<void
 };
 
 export const importFileInCurrentTab = async (importingFile: FileData): Promise<void> => {
+  // the editor page has just mounted: load nothing until its canvas is built and every module holds it
+  const { Editor: svgEditor } = await waitForSVGEditor();
+
   // the tab exists to show this file: no empty canvas hint while it loads
   retireFreshDocument();
 

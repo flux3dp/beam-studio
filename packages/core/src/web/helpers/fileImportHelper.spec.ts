@@ -56,11 +56,10 @@ const mockEditor = {
   handleFile: jest.fn(),
 };
 
+const mockWaitForSVGEditor = jest.fn();
+
 jest.mock('@core/helpers/svg-editor-helper', () => ({
-  getSVGAsync: (callback) =>
-    callback({
-      Editor: mockEditor,
-    }),
+  waitForSVGEditor: (...args: unknown[]) => mockWaitForSVGEditor(...args),
 }));
 
 const mockSend = jest.fn();
@@ -197,6 +196,22 @@ describe('test fileImportHelper', () => {
   describe('importFileInCurrentTab', () => {
     beforeEach(() => {
       jest.resetAllMocks();
+      mockWaitForSVGEditor.mockResolvedValue({ Editor: mockEditor });
+    });
+
+    test('waits for the editor to finish its init before opening the file', async () => {
+      let markReady: (value: unknown) => void = () => {};
+
+      mockWaitForSVGEditor.mockReturnValue(new Promise((resolve) => (markReady = resolve)));
+
+      const opening = importFileInCurrentTab(mockFiles.normal);
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(mockEditor.handleFile).not.toHaveBeenCalled();
+
+      markReady({ Editor: mockEditor });
+      await opening;
+      expect(mockEditor.handleFile).toHaveBeenCalledWith(mockFiles.normal.data);
     });
 
     test('type is normal', async () => {
