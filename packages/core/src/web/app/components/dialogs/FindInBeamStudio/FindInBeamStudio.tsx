@@ -93,7 +93,7 @@ export const FindInBeamStudio = ({
   const [notice, setNotice] = useState<string | undefined>(initialNotice);
   // a result that stopped being available when chosen: kept, disabled, until the user moves on
   const [staleResult, setStaleResult] = useState<FindResult | undefined>();
-  const [location, setLocation] = useState<{ index: number; result: FindResult } | undefined>();
+  const [location, setLocation] = useState<undefined | { index: number; result: FindResult }>();
   const [announcement, setAnnouncement] = useState('');
   const [isComposing, setIsComposing] = useState(false);
   const inputRef = useRef<InputRef>(null);
@@ -132,7 +132,12 @@ export const FindInBeamStudio = ({
     () => (trimmedQuery ? searchResults(results, trimmedQuery) : getStartingPoints(results)),
     [results, trimmedQuery],
   );
-  const listed = staleResult ? [staleResult, ...matched.filter(({ id }) => id !== staleResult.id)] : matched;
+  const listed = staleResult
+    ? [
+        { ...staleResult, disabled: true, id: `stale:${staleResult.id}`, reason: notice },
+        ...matched.filter(({ id }) => id !== staleResult.id),
+      ]
+    : matched;
   // the Help Center's own search, below the local results, for the exact query
   const options = [
     ...listed.slice(0, shownCount),
@@ -205,7 +210,7 @@ export const FindInBeamStudio = ({
   const markUnavailable = (result: FindResult, failure: ValidationFailure) => {
     const reason = getFailureText(failure, t);
 
-    setStaleResult({ ...result, disabled: true, id: `stale:${result.id}`, reason });
+    setStaleResult(result);
     setNotice(reason);
     setActiveIndex(0);
   };

@@ -24,12 +24,9 @@ export const getMatchTier = (result: FindResult, query: string): number | undefi
 
   const labels = [result.label, result.enLabel].filter((label): label is string => Boolean(label)).map(normalize);
   const aliases = result.aliases.map(normalize);
-  const others = [
-    ...result.path,
-    ...(result.enPath ?? []),
-    result.device?.name ?? '',
-    result.deviceIdentity ?? '',
-  ].map(normalize);
+  const others = [...result.path, ...(result.enPath ?? []), result.device?.name ?? '', result.deviceIdentity ?? ''].map(
+    normalize,
+  );
   const inLabel = (token: string) => labels.some((label) => label.includes(token));
   const inAlias = (token: string) => aliases.some((alias) => alias.includes(token));
 

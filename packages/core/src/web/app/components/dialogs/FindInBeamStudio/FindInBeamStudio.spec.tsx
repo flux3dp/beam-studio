@@ -36,17 +36,50 @@ const lang = i18n.lang;
 const t = lang.find_in_beam_studio;
 const m = lang.topbar.menu;
 
-const studioA = { ipaddr: '192.168.1.23', model: 'fbb2' as const, name: 'Studio', serial: 'FAKESERIAL1', source: 'lan', uuid: 'uuid-a' };
+const studioA = {
+  ipaddr: '192.168.1.23',
+  model: 'fbb2' as const,
+  name: 'Studio',
+  serial: 'FAKESERIAL1',
+  source: 'lan',
+  uuid: 'uuid-a',
+};
 const studioB = { ...studioA, ipaddr: '192.168.1.24', serial: 'FAKESERIAL2', uuid: 'uuid-b' };
 
-const entry = (overrides: Partial<MenuEntry>): MenuEntry => ({ disabled: false, id: 'X', label: 'X', order: 0, path: [], ...overrides });
+const entry = (overrides: Partial<MenuEntry>): MenuEntry => ({
+  disabled: false,
+  id: 'X',
+  label: 'X',
+  order: 0,
+  path: [],
+  ...overrides,
+});
 
 const defaultEntries = (): MenuEntry[] => [
   entry({ id: 'PREFERENCE', label: m.preferences, order: 0, path: [m.file], shortcut: '⌘K' }),
   entry({ id: 'OFFSET', label: m.offset, order: 1, path: [m.edit, m.path] }),
-  entry({ device: studioA, id: 'CALIBRATE_BEAMBOX_CAMERA', label: m.calibrate_beambox_camera, order: 2, path: [m.machines, 'Studio', m.calibration] }),
-  entry({ device: studioB, id: 'CALIBRATE_BEAMBOX_CAMERA', label: m.calibrate_beambox_camera, order: 3, path: [m.machines, 'Studio', m.calibration], selected: true }),
-  entry({ device: studioB, id: 'UPDATE_MAINBOARD', label: m.update_mainboard, order: 4, path: [m.machines, 'Studio', 'Advanced'] }),
+  entry({
+    device: studioA,
+    id: 'CALIBRATE_BEAMBOX_CAMERA',
+    label: m.calibrate_beambox_camera,
+    order: 2,
+    path: [m.machines, 'Studio', m.calibration],
+  }),
+  entry({
+    device: studioB,
+    id: 'CALIBRATE_BEAMBOX_CAMERA',
+    label: m.calibrate_beambox_camera,
+    order: 3,
+    path: [m.machines, 'Studio', m.calibration],
+    selected: true,
+  }),
+  entry({
+    device: studioB,
+    id: 'UPDATE_MAINBOARD',
+    label: m.update_mainboard,
+    order: 4,
+    path: [m.machines, 'Studio', 'Advanced'],
+  }),
   entry({ disabled: true, id: 'ROTARY_SETUP', label: m.rotary_setup, order: 5, path: [m.edit] }),
   entry({ id: 'KEYBOARD_SHORTCUTS', label: m.keyboard_shortcuts, order: 6, path: [m.help] }),
   entry({ id: 'HELP_CENTER', label: m.help_center, order: 7, path: [m.help], url: 'https://example.com/hc' }),
@@ -71,7 +104,7 @@ const renderPalette = (props: { initialNotice?: string; initialQuery?: string } 
 const getInput = () => screen.getByRole('combobox');
 const getOptions = () => screen.queryAllByRole('option');
 const type = (text: string) => fireEvent.change(getInput(), { target: { value: text } });
-const press = (key: string, init: Partial<KeyboardEventInit> = {}) => fireEvent.keyDown(getInput(), { key, ...init });
+const press = (key: string, init: Record<string, unknown> = {}) => fireEvent.keyDown(getInput(), { key, ...init });
 
 /** antd calls afterClose once the closing animation is over; the palette hands what to run next to onClosed */
 const runAfterClose = async () => {
@@ -178,6 +211,19 @@ describe('FindInBeamStudio', () => {
     type('calibrate camer');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(getOptions().every((option) => !option.hasAttribute('aria-disabled'))).toBe(true);
+  });
+
+  test('a command that became unavailable is shown once, disabled, not twice', () => {
+    mockValidate.mockReturnValue('command');
+    renderPalette();
+    type('preferences');
+    press('Enter');
+
+    const rows = getOptions().filter((option) => option.querySelector('.label')?.textContent === m.preferences);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveAttribute('aria-disabled', 'true');
+    expect(rows[0]).toHaveTextContent(t.command_unavailable);
   });
 
   test('a machine that leaves while the palette closes reopens it with the query and the reason', async () => {

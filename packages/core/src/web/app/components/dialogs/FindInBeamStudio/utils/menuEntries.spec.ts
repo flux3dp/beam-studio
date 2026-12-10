@@ -34,7 +34,12 @@ describe('getWebMenuEntries', () => {
     {
       children: [
         { hotkey: 'preferences', id: 'PREFERENCE', type: 'item' },
-        { children: [{ id: 'HIDDEN_CHILD', label: 'Hidden child', type: 'item' }], label: 'Hidden', type: 'submenu', visible: false },
+        {
+          children: [{ id: 'HIDDEN_CHILD', label: 'Hidden child', type: 'item' }],
+          label: 'Hidden',
+          type: 'submenu',
+          visible: false,
+        },
         { id: 'HIDDEN_ITEM', label: 'Hidden item', type: 'item', visible: false },
         { disabled: true, id: 'EXPORT_TO', label: 'Export To', type: 'item' },
       ],
@@ -47,8 +52,20 @@ describe('getWebMenuEntries', () => {
           children: [
             {
               children: [
-                { device, disabled: true, id: 'CALIBRATE_BEAMBOX_CAMERA', label: sprintf(t.computer_only_label, t.calibrate_beambox_camera), type: 'item' },
-                { device, disabled: true, id: 'CALIBRATE_PRINTER_MODULE', label: t.calibrate_printer_module, type: 'item' },
+                {
+                  device,
+                  disabled: true,
+                  id: 'CALIBRATE_BEAMBOX_CAMERA',
+                  label: sprintf(t.computer_only_label, t.calibrate_beambox_camera),
+                  type: 'item',
+                },
+                {
+                  device,
+                  disabled: true,
+                  id: 'CALIBRATE_PRINTER_MODULE',
+                  label: t.calibrate_printer_module,
+                  type: 'item',
+                },
               ],
               id: 'CALIBRATION',
               label: t.calibration,
@@ -76,7 +93,11 @@ describe('getWebMenuEntries', () => {
       label: t.account,
       type: 'submenu',
     },
-    { children: [{ checked: true, id: 'SHOW_GRIDS', label: t.show_grids, type: 'checkbox' }], label: t.view, type: 'submenu' },
+    {
+      children: [{ checked: true, id: 'SHOW_GRIDS', label: t.show_grids, type: 'checkbox' }],
+      label: t.view,
+      type: 'submenu',
+    },
   ];
   const entries = getWebMenuEntries(tree, lang);
   const byId = (id: string) => entries.find((entry) => entry.id === id);

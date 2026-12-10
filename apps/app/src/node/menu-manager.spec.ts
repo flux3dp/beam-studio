@@ -358,7 +358,12 @@ describe('MenuManager Find in Beam Studio', () => {
 
     const [mac] = getHelpMenu(new MenuManager());
 
-    expect(mac).toMatchObject({ accelerator: 'Cmd+K', enabled: false, id: 'FIND_IN_BEAM_STUDIO', label: en.find_in_beam_studio.menu_item });
+    expect(mac).toMatchObject({
+      accelerator: 'Cmd+K',
+      enabled: false,
+      id: 'FIND_IN_BEAM_STUDIO',
+      label: en.find_in_beam_studio.menu_item,
+    });
 
     setPlatform('win32');
     expect(getHelpMenu(new MenuManager())[0].accelerator).toBe('Ctrl+K');
@@ -391,7 +396,10 @@ describe('MenuManager Find in Beam Studio', () => {
     manager.on('menu-click', onClick);
 
     find.click(find, undefined, { triggeredByAccelerator: true });
-    expect(onClick).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'FIND_IN_BEAM_STUDIO_SHORTCUT' }), expect.anything());
+    expect(onClick).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'FIND_IN_BEAM_STUDIO_SHORTCUT' }),
+      expect.anything(),
+    );
 
     find.click(find, undefined, { triggeredByAccelerator: false });
     expect(onClick).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'FIND_IN_BEAM_STUDIO' }), expect.anything());

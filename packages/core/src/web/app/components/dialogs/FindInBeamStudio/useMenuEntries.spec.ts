@@ -98,7 +98,9 @@ describe('useMenuEntries', () => {
   test('web: the published top bar tree, no request to anyone', () => {
     mockIsWeb.mockReturnValue(true);
     useFindMenuSnapshotStore.setState({
-      nodes: [{ children: [{ hotkey: 'preferences', id: 'PREFERENCE', type: 'item' }], label: 'File', type: 'submenu' }],
+      nodes: [
+        { children: [{ hotkey: 'preferences', id: 'PREFERENCE', type: 'item' }], label: 'File', type: 'submenu' },
+      ],
     });
 
     const { result } = renderHook(() => useMenuEntries());

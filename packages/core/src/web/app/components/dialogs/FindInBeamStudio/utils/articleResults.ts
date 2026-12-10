@@ -3,7 +3,7 @@ import { sprintf } from 'sprintf-js';
 import { helpArticleIdFor, helpArticleUrl, LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import { getMaintenanceHelpUrl } from '@core/app/constants/maintenance/meta';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
-import { workAreaSet, workareaConstants } from '@core/app/constants/workarea-constants';
+import { workareaConstants, workAreaSet } from '@core/app/constants/workarea-constants';
 import langEn from '@core/app/lang/en';
 import { getActiveLang } from '@core/helpers/i18n';
 import type { ILang } from '@core/interfaces/ILang';

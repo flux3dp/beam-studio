@@ -22,7 +22,9 @@ export const validateMenuResult = (
   if (activation.type !== 'menu') return undefined;
 
   const failure: ValidationFailure = activation.device ? 'machine' : 'command';
-  const entry = entries.find((candidate) => candidate.id === activation.id && isSameDevice(candidate.device, activation.device));
+  const entry = entries.find(
+    (candidate) => candidate.id === activation.id && isSameDevice(candidate.device, activation.device),
+  );
 
   if (!entry) return failure;
 

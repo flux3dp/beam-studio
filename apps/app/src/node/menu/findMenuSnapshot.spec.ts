@@ -30,7 +30,12 @@ const buildMenu = (): NativeMenuLike => ({
       id: '_file',
       label: 'File',
       submenu: submenu([
-        { enabled: false, id: 'RECENT', label: 'Open Recent', submenu: submenu([{ id: 'OPEN_RECENT_1', label: 'secret plan.beam' }]) },
+        {
+          enabled: false,
+          id: 'RECENT',
+          label: 'Open Recent',
+          submenu: submenu([{ id: 'OPEN_RECENT_1', label: 'secret plan.beam' }]),
+        },
         { accelerator: 'Shift+Cmd+S', id: 'SAVE_AS', label: 'Save As...' },
       ]),
     },
@@ -58,13 +63,21 @@ const buildMenu = (): NativeMenuLike => ({
           label: 'Studio (selected)',
           submenu: submenu([
             { id: 'MACHINE_INFO', label: 'Machine Info' },
-            { id: 'CALIBRATION', label: 'Calibration', submenu: submenu([{ id: 'CALIBRATE_BEAMBOX_CAMERA', label: 'Calibrate Camera' }]) },
+            {
+              id: 'CALIBRATION',
+              label: 'Calibration',
+              submenu: submenu([{ id: 'CALIBRATE_BEAMBOX_CAMERA', label: 'Calibrate Camera' }]),
+            },
             { id: 'CARTRIDGE_CHIP_SETTING', label: 'Cartridge Chip Setting' },
           ]),
         },
       ]),
     },
-    { id: '_account', label: 'Account', submenu: submenu([{ id: 'SIGN_OUT', label: 'Sign Out (fake-user@example.com)' }]) },
+    {
+      id: '_account',
+      label: 'Account',
+      submenu: submenu([{ id: 'SIGN_OUT', label: 'Sign Out (fake-user@example.com)' }]),
+    },
     {
       label: 'Window',
       role: 'window',
@@ -124,7 +137,12 @@ describe('projectNativeMenu', () => {
   });
 
   test('labels, paths and shortcuts as the menu shows them', () => {
-    expect(byId('PREFERENCE')).toMatchObject({ disabled: false, label: 'Preferences', path: ['Beam Studio'], shortcut: '⌘,' });
+    expect(byId('PREFERENCE')).toMatchObject({
+      disabled: false,
+      label: 'Preferences',
+      path: ['Beam Studio'],
+      shortcut: '⌘,',
+    });
     expect(byId('SAVE_AS')).toMatchObject({ path: ['File'], shortcut: '⇧⌘S' });
     expect(byId('RESET_LAYOUT')!.path).toEqual(['Window']);
   });
@@ -136,7 +154,14 @@ describe('projectNativeMenu', () => {
 
   test('machine entries carry the machine by source and uuid, with its name in the path', () => {
     expect(byId('CALIBRATE_BEAMBOX_CAMERA')).toMatchObject({
-      device: { ipaddr: '192.168.1.23', model: 'fbb2', name: 'Studio', serial: 'FAKESERIAL1', source: 'lan', uuid: 'uuid-1' },
+      device: {
+        ipaddr: '192.168.1.23',
+        model: 'fbb2',
+        name: 'Studio',
+        serial: 'FAKESERIAL1',
+        source: 'lan',
+        uuid: 'uuid-1',
+      },
       path: ['Machines', 'Studio', 'Calibration'],
       selected: true,
     });

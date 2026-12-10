@@ -40,14 +40,24 @@ describe('getCommandResults', () => {
 
     expect(preference).toMatchObject({ activation: { id: 'PREFERENCE', type: 'menu' }, kind: 'command' });
     expect(offset).toMatchObject({ activation: { type: 'location' }, kind: 'location' });
-    expect(mainboard).toMatchObject({ activation: { type: 'location' }, aliases: ['firmware', '韌體'], kind: 'location' });
+    expect(mainboard).toMatchObject({
+      activation: { type: 'location' },
+      aliases: ['firmware', '韌體'],
+      kind: 'location',
+    });
   });
 
   test('tells same-name machines apart by model and address, then by serial when those match too', () => {
     const results = getCommandResults(
       [
         makeEntry({ device: studioA, id: 'MACHINE_INFO', label: 'Machine Info', path: ['Machines', 'Studio'] }),
-        makeEntry({ device: studioB, id: 'MACHINE_INFO', label: 'Machine Info', order: 1, path: ['Machines', 'Studio'] }),
+        makeEntry({
+          device: studioB,
+          id: 'MACHINE_INFO',
+          label: 'Machine Info',
+          order: 1,
+          path: ['Machines', 'Studio'],
+        }),
         makeEntry({ device: { ...studioA, ipaddr: '10.55.0.1' }, id: 'LOG_NETWORK', label: 'Network', order: 2 }),
         makeEntry({ device: { ...studioB, ipaddr: '10.55.0.1' }, id: 'LOG_NETWORK', label: 'Network', order: 3 }),
       ],
@@ -72,7 +82,11 @@ describe('getCommandResults', () => {
     const [wifi] = getCommandResults(
       [
         makeEntry({ device: studioA, id: 'MACHINE_INFO', label: 'Machine Info' }),
-        makeEntry({ device: { ...studioA, source: 'h2h', uuid: 'uuid-usb' }, id: 'MACHINE_INFO', label: 'Machine Info' }),
+        makeEntry({
+          device: { ...studioA, source: 'h2h', uuid: 'uuid-usb' },
+          id: 'MACHINE_INFO',
+          label: 'Machine Info',
+        }),
       ],
       { isOnline: true, lang },
     );

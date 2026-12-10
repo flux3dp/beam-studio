@@ -63,7 +63,9 @@ export const useFindShortcut = (enabled: boolean): void => {
         if (!canOpenFindFromKeyboard(event)) return;
 
         event.preventDefault();
-        eventEmitterFactory.createEventEmitter('top-bar-menu').emit(MenuEvents.MenuClick, null, { id: FIND_COMMAND_ID });
+        eventEmitterFactory
+          .createEventEmitter('top-bar-menu')
+          .emit(MenuEvents.MenuClick, null, { id: FIND_COMMAND_ID });
       },
       { isPreventDefault: false },
     );

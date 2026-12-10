@@ -896,7 +896,10 @@ class MenuManager extends EventEmitter {
         accelerator: isMac ? DESKTOP_FIND_ACCELERATOR.mac : DESKTOP_FIND_ACCELERATOR.other,
         // the key goes through the renderer's focus checks; a click in the menu opens it as asked
         click: (item, _window, event) =>
-          callback({ ...item, id: event?.triggeredByAccelerator ? FIND_SHORTCUT_ACTION_ID : FIND_COMMAND_ID } as MenuData),
+          callback({
+            ...item,
+            id: event?.triggeredByAccelerator ? FIND_SHORTCUT_ACTION_ID : FIND_COMMAND_ID,
+          } as MenuData),
         // editor only: enabled by menu.attach() in the editor
         enabled: false,
         id: FIND_COMMAND_ID,

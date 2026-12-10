@@ -27,7 +27,10 @@ const entryB: MenuEntry = {
   path: [],
 };
 
-const live = (overrides: Partial<IDeviceInfo> = {}) => () => ({ ...machineB, ...overrides }) as IDeviceInfo;
+const live =
+  (overrides: Partial<IDeviceInfo> = {}) =>
+  () =>
+    ({ ...machineB, ...overrides }) as IDeviceInfo;
 
 describe('validateMenuResult', () => {
   test('passes when the command and its machine are still there', () => {
@@ -37,11 +40,13 @@ describe('validateMenuResult', () => {
   test('a command without a machine only needs to be in the menu and enabled', () => {
     const preference: FindResult = { ...calibrateB, activation: { id: 'PREFERENCE', type: 'menu' }, device: undefined };
 
-    expect(validateMenuResult(preference, [{ ...entryB, device: undefined, id: 'PREFERENCE' }], () => null)).toBeUndefined();
+    expect(
+      validateMenuResult(preference, [{ ...entryB, device: undefined, id: 'PREFERENCE' }], () => null),
+    ).toBeUndefined();
     expect(validateMenuResult(preference, [], () => null)).toBe('command');
-    expect(validateMenuResult(preference, [{ ...entryB, device: undefined, disabled: true, id: 'PREFERENCE' }], () => null)).toBe(
-      'command',
-    );
+    expect(
+      validateMenuResult(preference, [{ ...entryB, device: undefined, disabled: true, id: 'PREFERENCE' }], () => null),
+    ).toBe('command');
   });
 
   test('fails when the machine left the menu, even if a same-name machine took its place', () => {

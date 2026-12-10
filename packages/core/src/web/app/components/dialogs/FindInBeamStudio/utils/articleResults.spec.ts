@@ -27,9 +27,11 @@ describe('getArticleResults', () => {
       type: 'external',
       url: 'https://support.flux3dp.com/hc/en-us/articles/11289780652303',
     });
-    expect(results.every(({ external, kind, path }) => external && kind === 'article' && path[0] === lang.topbar.menu.help_center)).toBe(
-      true,
-    );
+    expect(
+      results.every(
+        ({ external, kind, path }) => external && kind === 'article' && path[0] === lang.topbar.menu.help_center,
+      ),
+    ).toBe(true);
   });
 
   test('a model without a Safety article or maintenance guide gets only Materials', () => {
@@ -67,7 +69,10 @@ describe('getSettingResults', () => {
     mockIsWeb.mockReturnValue(true);
 
     expect(getSettingResults({ isMobile: false, lang }).map(({ activation, path }) => [activation, path[1]])).toEqual([
-      [{ category: 'general', focusId: 'select-lang', rowId: 'select-lang-label', type: 'setting' }, lang.settings.groups.general],
+      [
+        { category: 'general', focusId: 'select-lang', rowId: 'select-lang-label', type: 'setting' },
+        lang.settings.groups.general,
+      ],
       [
         {
           category: 'camera',
@@ -78,10 +83,18 @@ describe('getSettingResults', () => {
         lang.settings.groups.camera,
       ],
       [
-        { category: 'camera', focusId: 'set-keep-preview-result', rowId: 'set-keep-preview-result-label', type: 'setting' },
+        {
+          category: 'camera',
+          focusId: 'set-keep-preview-result',
+          rowId: 'set-keep-preview-result-label',
+          type: 'setting',
+        },
         lang.settings.groups.camera,
       ],
-      [{ category: 'privacy', focusId: 'set-sentry', rowId: 'set-sentry-label', type: 'setting' }, lang.settings.groups.privacy],
+      [
+        { category: 'privacy', focusId: 'set-sentry', rowId: 'set-sentry-label', type: 'setting' },
+        lang.settings.groups.privacy,
+      ],
     ]);
   });
 

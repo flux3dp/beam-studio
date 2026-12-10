@@ -42,7 +42,9 @@ import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 
 import { canOpenFindFromKeyboard, canOpenFindNow, useFindShortcut, WEB_FIND_SHORTCUT } from './useFindShortcut';
 
-const keyEvent = (init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: '/', metaKey: true, ...init });
+type KeyInit = ConstructorParameters<typeof KeyboardEvent>[1];
+
+const keyEvent = (init: KeyInit = {}) => new KeyboardEvent('keydown', { key: '/', metaKey: true, ...init });
 
 describe('canOpenFindFromKeyboard', () => {
   beforeEach(() => {
@@ -64,7 +66,7 @@ describe('canOpenFindFromKeyboard', () => {
   test('never for auto-repeat or an IME composition', () => {
     expect(canOpenFindFromKeyboard(keyEvent({ repeat: true }))).toBe(false);
     expect(canOpenFindFromKeyboard(keyEvent({ isComposing: true }))).toBe(false);
-    expect(canOpenFindFromKeyboard(keyEvent({ keyCode: 229 } as KeyboardEventInit))).toBe(false);
+    expect(canOpenFindFromKeyboard(keyEvent({ keyCode: 229 } as KeyInit))).toBe(false);
   });
 
   test('not at phone width, outside the editor, or in another shortcut scope (a dialog)', () => {

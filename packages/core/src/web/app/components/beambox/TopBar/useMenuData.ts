@@ -832,7 +832,18 @@ const useMenuData = (email?: string): MenuNode[] => {
   };
 
   const menuData = applyDisabledKeys(
-    [findItem, divider, fileMenuForWorkarea, editMenu, viewMenu, machinesMenu, toolsMenu, accountMenu, windowMenu, helpMenu],
+    [
+      findItem,
+      divider,
+      fileMenuForWorkarea,
+      editMenu,
+      viewMenu,
+      machinesMenu,
+      toolsMenu,
+      accountMenu,
+      windowMenu,
+      helpMenu,
+    ],
     disabledKeys,
   );
 

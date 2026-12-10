@@ -90,7 +90,11 @@ describe('showFindInBeamStudio', () => {
 
   test('a setting opens Preferences at its row with the control focused', () => {
     showFindInBeamStudio();
-    getProps().actions.openSetting({ category: 'camera' as any, focusId: 'set-keep-preview-result', rowId: 'set-keep-preview-result-label' });
+    getProps().actions.openSetting({
+      category: 'camera' as any,
+      focusId: 'set-keep-preview-result',
+      rowId: 'set-keep-preview-result-label',
+    });
 
     expect(mockShowSettingsModal).toHaveBeenCalledWith('camera', 'set-keep-preview-result-label', undefined, {
       focusId: 'set-keep-preview-result',
