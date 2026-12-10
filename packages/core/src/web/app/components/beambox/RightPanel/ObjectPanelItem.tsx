@@ -171,7 +171,11 @@ const ObjectPanelNumber = ({
   };
   const NumberKeyboard = () => (
     <>
-      {hint && <div className={styles.hint}>{hint}</div>}
+      {hint && (
+        <div className={styles.hint} id={`${id}-hint`}>
+          {hint}
+        </div>
+      )}
       <div className={styles['input-keys']}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0'].map((key) => (
           <Button
@@ -226,6 +230,7 @@ const ObjectPanelNumber = ({
         autoClose={false}
         content={
           <Button
+            aria-describedby={hint ? `${id}-hint` : undefined}
             aria-label={accessibleName}
             className={styles['number-item']}
             fill="outline"
@@ -311,11 +316,17 @@ const ObjectPanelActionList = ({ actions, content, disabled, id, label }: Action
 };
 
 type SelectProps<T extends number | string> = {
+  /** Opt-in text above the first option while the list is open, read as the button's description */
+  description?: React.ReactNode;
   id: string;
   label?: string;
   onChange: (val: T, option: any) => Promise<void> | void;
   options: Array<
     | {
+        /** Opt-in second line under the label, e.g. why the option is disabled */
+        description?: React.ReactNode;
+        /** Opt-in: shown but cannot be chosen */
+        disabled?: boolean;
         label: React.ReactNode;
         value: T;
       }
@@ -329,6 +340,7 @@ type SelectProps<T extends number | string> = {
 };
 
 const ObjectPanelSelect = <T extends number | string>({
+  description,
   id,
   label,
   onChange,
@@ -341,6 +353,11 @@ const ObjectPanelSelect = <T extends number | string>({
   const ref = useRef(null);
   const SelectOptions = () => (
     <div className={styles['select-options']} id={`${id}-options`}>
+      {description && (
+        <div className={styles.description} id={`${id}-description`}>
+          {description}
+        </div>
+      )}
       {options.map((option, index) => {
         if ('type' in option) {
           if (option.type === 'divider') {
@@ -358,18 +375,31 @@ const ObjectPanelSelect = <T extends number | string>({
           return null;
         }
 
+        const descriptionId = option.description ? `${id}-option-${index}-description` : undefined;
+
         return (
           <div
+            aria-describedby={descriptionId}
+            aria-disabled={option.disabled || undefined}
             className={classNames(styles.option, {
               [styles.active]: selected?.value === option.value,
+              [styles.disabled]: option.disabled,
+              [styles['with-description']]: option.description,
             })}
             key={option.value}
             onClick={async () => {
+              if (option.disabled) return;
+
               await onChange(option.value, option);
               updateActiveKey(null);
             }}
           >
             <span>{option.label}</span>
+            {option.description && (
+              <span className={styles.description} id={descriptionId}>
+                {option.description}
+              </span>
+            )}
           </div>
         );
       })}
@@ -391,7 +421,13 @@ const ObjectPanelSelect = <T extends number | string>({
       <ObjectPanelItem
         autoClose={false}
         content={
-          <Button className={styles['select-button']} fill="outline" shape="rounded" size="mini">
+          <Button
+            aria-describedby={description ? `${id}-description` : undefined}
+            className={styles['select-button']}
+            fill="outline"
+            shape="rounded"
+            size="mini"
+          >
             <div className={styles['selected-content']}>
               {selected?.label || ''}
               <DownOutlined />

@@ -20,6 +20,7 @@ import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './DpiBlock.module.scss';
 import initState from './initState';
+import ParameterHelp from './ParameterHelp';
 import { applyDpiOverrides } from './sideEffects';
 
 const DpiBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }) => {
@@ -69,7 +70,10 @@ const DpiBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
-      <span className={styles.title}>{lang.resolution.title}</span>
+      <span className={styles.title}>
+        {lang.resolution.title}
+        <ParameterHelp description={lang.beambox.right_panel.laser_panel.dpi_desc} title={lang.resolution.title} />
+      </span>
       <Select
         className={styles.select}
         id="dpi-select"
@@ -83,6 +87,7 @@ const DpiBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
 
   return type === 'panel-item' ? (
     <ObjectPanelItem.Select
+      description={lang.beambox.right_panel.laser_panel.dpi_desc}
       id="dpi"
       label={lang.resolution.title}
       onChange={handleChange}

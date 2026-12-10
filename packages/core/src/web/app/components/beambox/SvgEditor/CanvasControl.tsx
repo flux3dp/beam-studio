@@ -117,6 +117,7 @@ const CanvasControl = (): ReactNode => {
         return (
           <ZoomBlock
             className={styles.zoomContent}
+            compact
             // scene units are 0.1mm, and ZoomBlock speaks in screen pixels per mm. Until the canvas
             // has measured itself it has published nothing, so the framing it is about to open at
             // stands in — the same number, one paint earlier
@@ -131,6 +132,7 @@ const CanvasControl = (): ReactNode => {
       return (
         <ZoomBlock
           className={styles.zoomContent}
+          compact
           ratioClassName={styles.ratio}
           resetView={workareaManager.resetView}
           setZoom={(zoom) => workareaManager.zoom(zoom / constant.dpmm)}

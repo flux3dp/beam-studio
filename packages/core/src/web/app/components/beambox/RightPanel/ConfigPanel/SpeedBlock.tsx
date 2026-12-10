@@ -1,7 +1,7 @@
 import React, { memo, use, useId, useMemo, useRef, useState } from 'react';
 
-import { ExclamationCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { Button as AntdButton, Tooltip } from 'antd';
+import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { Button as AntdButton } from 'antd';
 import { Button, Popover } from 'antd-mobile';
 import classNames from 'classnames';
 import { pick } from 'remeda';
@@ -40,6 +40,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import ParameterHelp, { ParameterDescription } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 
 const moduleSpeedLimit = 500; // for bm2
@@ -248,12 +249,19 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>
         {t.speed}
-        {isPromark && (
-          <Tooltip title={t.promark_speed_desc}>
-            <QuestionCircleOutlined className={styles.hint} />
-          </Tooltip>
+        {/* Promark keeps its own note as the only help; printing and UV layers move a print head */}
+        {type !== 'panel-item' && (
+          <ParameterHelp
+            description={isPromark ? t.promark_speed_desc : isLaser ? t.speed_desc : t.print_speed_desc}
+            title={t.speed}
+          />
         )}
       </span>
+      {type === 'panel-item' && (
+        <ParameterDescription id="speed-help-text">
+          {isPromark ? t.promark_speed_desc : isLaser ? t.speed_desc : t.print_speed_desc}
+        </ParameterDescription>
+      )}
       <ConfigValueDisplay
         ariaDescribedBy={describedBy}
         ariaLabel={t.speed}

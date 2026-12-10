@@ -193,7 +193,11 @@ const LayerList = ({
           />
           <div className={styles.row} data-layer={layerName} onDragEnter={() => onLayerCenterDragEnter(layerName)}>
             <Tooltip title={colorLabel}>
-              <div aria-label={colorLabel} className={styles.color} role={isFullColor ? 'img' : 'group'}>
+              <div
+                aria-label={colorLabel}
+                className={classNames(styles.color, { [styles.editable]: !isFullColor })}
+                role={isFullColor ? 'img' : 'group'}
+              >
                 {isFullColor ? (
                   <LayerPanelIcons.FullColor />
                 ) : (
@@ -201,6 +205,7 @@ const LayerList = ({
                     colorPresets={colorPresets}
                     initColor={color}
                     onChange={(color) => onLayerColorChange(layerName, color)}
+                    triggerButton={{ ariaLabel: sprintf(tLayers.color_for_layer, layerName) }}
                     triggerSize="small"
                   />
                 )}

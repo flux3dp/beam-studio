@@ -26,6 +26,7 @@ const AirAssistBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pa
       min={0}
       precision={0}
       title={t.air_assist}
+      tooltip={t.air_assist_desc}
       type={type}
       unit="%"
       warning={warning}

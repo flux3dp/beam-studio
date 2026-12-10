@@ -36,6 +36,9 @@ type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & 
   warningPercent?: number;
 };
 
+// a larger thumb, also on focus and while dragged (antd's hover size); the grab area around it is CSS
+const handleSizes = { handleSize: 16, handleSizeHover: 20 } as const;
+
 const ConfigSlider = ({
   ariaDescribedBy,
   decimal = 0,
@@ -195,6 +198,7 @@ const ConfigSlider = ({
             ? {
                 components: {
                   Slider: {
+                    ...handleSizes,
                     dotActiveBorderColor: '#494949',
                     handleActiveColor: '#494949',
                     handleColor: '#cecece',
@@ -209,7 +213,7 @@ const ConfigSlider = ({
                   colorPrimaryBorderHover: '#494949',
                 },
               }
-            : undefined
+            : { components: { Slider: handleSizes } }
         }
       >
         <Slider

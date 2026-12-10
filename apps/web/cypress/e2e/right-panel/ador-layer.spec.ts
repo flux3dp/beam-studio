@@ -5,7 +5,7 @@ describe('ador layer', () => {
   const change2PrintingModule = () => {
     cy.get(`div[class*="${moduleBlockPrefix}select"] > .ant-select-selector`).click();
     cy.contains('.ant-select-item-option-content', 'Printing').click();
-    cy.get('.ant-modal-title').should('have.text', 'Do you want to convert the Laser module into Printing module?');
+    cy.get('.ant-modal-title').should('have.text', 'Switch to Printing?');
     cy.contains('button.ant-btn', 'Confirm').click({ force: true });
     cy.get(`div[class*="${moduleBlockPrefix}select"] > .ant-select-selector`).should('have.text', 'Printing');
   };
@@ -59,8 +59,8 @@ describe('ador layer', () => {
       cy.contains('button.ant-btn', 'Confirm').click({ force: true });
     };
 
-    mergeLayer('Layer 3', 'Do you want to merge these layers into one Printing layer?');
-    mergeLayer('Layer 2', 'Do you want to merge these layers into one Laser layer?');
+    mergeLayer('Layer 3', 'Merge into “Layer 2”?');
+    mergeLayer('Layer 2', 'Merge into “Layer 1”?');
   });
 
   it('move to printing or laser layers', () => {

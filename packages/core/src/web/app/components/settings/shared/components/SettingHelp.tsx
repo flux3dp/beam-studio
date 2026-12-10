@@ -16,12 +16,25 @@ import { useSettingHelpStore } from './useSettingHelpStore';
 const HOVER_CLOSE_DELAY = 150;
 
 interface SettingHelpProps {
+  /** Opt-in accessible name of the button; defaults to "Help for <label>" */
+  ariaLabel?: string;
+  /**
+   * Opt-in: render the popover in document.body instead of inside the row, for rows inside a
+   * scrolling panel narrower than the popover (which would clip it). Only for help without a url.
+   */
+  inBody?: boolean;
   label: string;
   tooltip?: string;
   url?: string;
 }
 
-const SettingHelp = ({ label, tooltip, url }: SettingHelpProps): null | React.JSX.Element => {
+const SettingHelp = ({
+  ariaLabel,
+  inBody = false,
+  label,
+  tooltip,
+  url,
+}: SettingHelpProps): null | React.JSX.Element => {
   const lang = useI18n();
   const isMobile = useIsMobile();
   const reactId = useId();
@@ -77,7 +90,10 @@ const SettingHelp = ({ label, tooltip, url }: SettingHelpProps): null | React.JS
     if (!isOpen) return undefined;
 
     const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      if (!wrapperRef.current?.contains(e.target as Node)) close();
+      const target = e.target as Node;
+
+      // with inBody the popover is outside the wrapper
+      if (!wrapperRef.current?.contains(target) && !document.getElementById(popoverId)?.contains(target)) close();
     };
 
     document.addEventListener('mousedown', handlePointerDown);
@@ -164,7 +180,7 @@ const SettingHelp = ({ label, tooltip, url }: SettingHelpProps): null | React.JS
         autoAdjustOverflow
         content={content}
         // inside the row, so Tab goes help button -> link -> setting control
-        getPopupContainer={() => wrapperRef.current ?? document.body}
+        getPopupContainer={inBody ? undefined : () => wrapperRef.current ?? document.body}
         open={isOpen}
         overlayStyle={{ maxWidth: 'min(320px, calc(100vw - 32px))' }}
         placement="bottom"
@@ -174,7 +190,7 @@ const SettingHelp = ({ label, tooltip, url }: SettingHelpProps): null | React.JS
           aria-controls={isOpen ? popoverId : undefined}
           aria-describedby={tooltip ? textId : undefined}
           aria-expanded={isOpen}
-          aria-label={sprintf(lang.settings.help_for, { setting: label })}
+          aria-label={ariaLabel ?? sprintf(lang.settings.help_for, { setting: label })}
           className={isMobile ? styles['button-mobile'] : styles.button}
           icon={<QuestionCircleOutlined className={styles.icon} />}
           onClick={toggle}

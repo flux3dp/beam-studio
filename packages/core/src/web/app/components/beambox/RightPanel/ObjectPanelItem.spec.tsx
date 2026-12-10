@@ -78,9 +78,13 @@ const MockNumberItem = ({
 };
 
 const MockSelect = ({
+  description,
   options,
 }: {
+  description?: string;
   options: Array<{
+    description?: string;
+    disabled?: boolean;
     label: React.JSX.Element | string;
     value: number | string;
   }>;
@@ -91,6 +95,7 @@ const MockSelect = ({
     <ObjectPanelContextProvider>
       <ObjectPanelItem.Mask />
       <ObjectPanelItem.Select
+        description={description}
         id="mock-select"
         label="mock-label"
         onChange={(val) => {
@@ -498,6 +503,48 @@ describe('should render correctly', () => {
       expect(objectPanelItem).toHaveClass('active');
       expect(getByText('option-1').parentElement).not.toHaveClass('active');
       expect(getByText('option-2').parentElement).toHaveClass('active');
+    });
+
+    test('an opt-in description sits above the options and describes the button', () => {
+      const { baseElement, getByText } = render(
+        <MockSelect
+          description="mock description"
+          options={[
+            { label: 'option-1', value: 1 },
+            { label: 'option-2', value: 2 },
+          ]}
+        />,
+      );
+
+      fireEvent.click(baseElement.querySelector('div.object-panel-item'));
+
+      const description = getByText('mock description');
+
+      expect(description.nextElementSibling).toBe(getByText('option-1').parentElement);
+      expect(baseElement.querySelector('.select-button')).toHaveAttribute('aria-describedby', description.id);
+    });
+
+    test('a disabled option shows its reason and cannot be chosen', () => {
+      const { baseElement, getByText } = render(
+        <MockSelect
+          options={[
+            { label: 'option-1', value: 1 },
+            { description: 'mock reason', disabled: true, label: 'option-2', value: 2 },
+          ]}
+        />,
+      );
+
+      fireEvent.click(baseElement.querySelector('div.object-panel-item'));
+
+      const option = getByText('option-2').parentElement;
+      const reason = getByText('mock reason');
+
+      expect(option).toHaveAttribute('aria-disabled', 'true');
+      expect(option).toHaveAttribute('aria-describedby', reason.id);
+      expect(option).toHaveClass('disabled');
+      fireEvent.click(getByText('option-2'));
+      expect(mockUpdateValue).not.toHaveBeenCalled();
+      expect(getByText('option-1').parentElement).not.toHaveAttribute('aria-disabled');
     });
   });
 });

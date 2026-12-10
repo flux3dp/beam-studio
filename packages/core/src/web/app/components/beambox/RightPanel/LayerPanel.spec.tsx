@@ -40,11 +40,22 @@ jest.mock('@core/app/svgedit/history/HistoryCommandFactory', () => ({}));
 jest.mock('./AddLayerButton', () => () => null);
 jest.mock('./ConfigPanel/ConfigPanel', () => () => null);
 jest.mock('./DragImage', () => () => null);
-jest.mock('./LayerPanel/LayerContextMenu', () => () => null);
+jest.mock(
+  './LayerPanel/LayerContextMenu',
+  () =>
+    ({ children }: { children?: React.ReactNode }) =>
+      children ?? null,
+);
 jest.mock('./LayerPanel/LayerList', () => () => null);
 jest.mock('./ObjectPanelItem', () => ({ Mask: () => null }));
 jest.mock('./SelLayerBlock', () => () => null);
 jest.mock('@core/app/widgets/FloatingPanel', () => () => null);
+
+import React from 'react';
+
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import storage from '@core/implementations/storage';
 
 import LayerPanel from './LayerPanel';
 
@@ -97,5 +108,82 @@ describe('test LayerPanel renameLayer', () => {
     expect(onYes('Layer 1')).toBeUndefined();
     expect(mockPopUp).not.toHaveBeenCalled();
     expect(mockRenameCurrentLayer).not.toHaveBeenCalled();
+  });
+});
+
+describe('test LayerPanel split layout', () => {
+  const getListBox = () => document.querySelector('.list-box') as HTMLElement;
+  const setPanelHeight = (height: number) =>
+    jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.id === 'layer-and-laser-panel' ? height : 0;
+    });
+  let setSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    storage.removeAt('layer-panel-height');
+    setSpy = jest.spyOn(storage, 'set');
+  });
+
+  test('a first-time user gets a 200px layer list', () => {
+    render(<LayerPanel />);
+    expect(getListBox().style.height).toBe('200px');
+  });
+
+  test('a stored height wins, including 400', () => {
+    storage.set('layer-panel-height', 400);
+    render(<LayerPanel />);
+    expect(getListBox().style.height).toBe('400px');
+  });
+
+  test('closing without a resize stores nothing', () => {
+    const { unmount } = render(<LayerPanel />);
+
+    window.dispatchEvent(new Event('beforeunload'));
+    unmount();
+    expect(setSpy).not.toHaveBeenCalledWith('layer-panel-height', expect.anything());
+  });
+
+  test('the handle is a keyboard separator; ArrowDown adds 20px and is stored', () => {
+    setPanelHeight(700);
+    render(<LayerPanel />);
+
+    const separator = screen.getByRole('separator', { name: 'Layers' });
+
+    expect(separator).toHaveAttribute('aria-valuenow', '200');
+    expect(separator).toHaveAttribute('aria-valuemin', '100');
+    expect(separator).toHaveAttribute('aria-valuemax', '500');
+    fireEvent.keyDown(separator, { key: 'ArrowDown' });
+    expect(getListBox().style.height).toBe('220px');
+    expect(separator).toHaveAttribute('aria-valuenow', '220');
+    expect(setSpy).toHaveBeenLastCalledWith('layer-panel-height', 220);
+    fireEvent.keyDown(separator, { key: 'End' });
+    expect(getListBox().style.height).toBe('500px');
+    fireEvent.keyDown(separator, { key: 'Home' });
+    expect(getListBox().style.height).toBe('100px');
+  });
+
+  test('a short panel clamps what is shown, not the stored preference', () => {
+    storage.set('layer-panel-height', 400);
+    setSpy.mockClear();
+    setPanelHeight(500);
+    render(<LayerPanel />);
+    expect(getListBox().style.height).toBe('300px');
+    expect(document.querySelector('#layer-and-laser-panel')).toHaveClass('split');
+    expect(setSpy).not.toHaveBeenCalled();
+  });
+
+  test('below 300px the panel scrolls as one with a fixed 100px list and no handle', () => {
+    setPanelHeight(280);
+    render(<LayerPanel />);
+    expect(getListBox().style.height).toBe('100px');
+    expect(document.querySelector('#layer-and-laser-panel')).not.toHaveClass('split');
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  test('the list and the parameters are named regions', () => {
+    render(<LayerPanel />);
+    expect(screen.getByRole('region', { name: 'Layers' })).toHaveAttribute('id', 'layerlist_container');
+    expect(document.querySelector('[aria-labelledby="layer-parameters-title"]')).toHaveAttribute('role', 'region');
   });
 });

@@ -1,3 +1,4 @@
+@use '@core/styles/variables' as variables;
 @use './mixins' as mixins;
 
 .block {
@@ -12,6 +13,21 @@
 
 .hint-overlay {
   @include mixins.hint-overlay;
+}
+
+// parameter help text inside an open mobile editor
+.description {
+  font-size: 12px;
+  line-height: 20px;
+  color: variables.$primary-gray;
+  white-space: normal;
+}
+
+// a switch label and its help button, centred on the 16px switch row
+.switch-title {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
 }
 
 // secondary note under a control

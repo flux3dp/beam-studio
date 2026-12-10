@@ -1,9 +1,16 @@
+import { sprintf } from 'sprintf-js';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import initLayerConfigState from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
 import alertConstants from '@core/app/constants/alert-constants';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
-import { fullColorModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import {
+  fullColorModules,
+  laserModules,
+  LayerModule,
+  printingModules,
+} from '@core/app/constants/layer-module/layer-modules';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -18,6 +25,7 @@ import {
   moduleBaseConfig,
   writeDataLayer,
 } from '@core/helpers/layer/layer-config-helper';
+import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import presetHelper from '@core/helpers/presets/preset-helper';
 
 export const changeLayersModule = async (
@@ -29,12 +37,15 @@ export const changeLayersModule = async (
   const workarea = useDocumentStore.getState().workarea;
   const isCurrentPrinting = printingModules.has(oldValue);
   const isChangingToPrinting = printingModules.has(newValue);
+  const tNotification = i18n.lang.layer_module.notification;
+  // the destination as the module picker names it
+  const moduleName = getModulesTranslations()[newValue];
 
   if (isCurrentPrinting && !isChangingToPrinting && !alertConfig.read('skip-switch-to-printer-module')) {
     const res = await new Promise((resolve) => {
       alertCaller.popUp({
         buttonType: alertConstants.CONFIRM_CANCEL,
-        caption: i18n.lang.layer_module.notification.convertFromPrintingModuleTitle,
+        caption: sprintf(tNotification.convertFromPrintingModuleTitle, { module: moduleName }),
         checkbox: {
           callbacks: [
             () => {
@@ -46,7 +57,10 @@ export const changeLayersModule = async (
           text: i18n.lang.alert.dont_show_again,
         },
         id: 'switch-to-printer-module',
-        message: i18n.lang.layer_module.notification.convertFromPrintingModuleMsg,
+        // laser layers get preset or default power and speed; other modules keep their own settings
+        message: laserModules.has(newValue)
+          ? tNotification.convertFromPrintingModuleMsg
+          : sprintf(tNotification.convertToOtherModuleMsg, { module: moduleName }),
         messageIcon: 'notice',
         onCancel: () => resolve(false),
         onConfirm: () => resolve(true),
@@ -60,7 +74,7 @@ export const changeLayersModule = async (
     const res = await new Promise((resolve) => {
       alertCaller.popUp({
         buttonType: alertConstants.CONFIRM_CANCEL,
-        caption: i18n.lang.layer_module.notification.convertFromLaserModuleTitle,
+        caption: sprintf(tNotification.convertFromLaserModuleTitle, { module: moduleName }),
         checkbox: {
           callbacks: [
             () => {
@@ -72,7 +86,7 @@ export const changeLayersModule = async (
           text: i18n.lang.alert.dont_show_again,
         },
         id: 'switch-to-laser-module',
-        message: i18n.lang.layer_module.notification.convertFromLaserModuleMsg,
+        message: tNotification.convertFromLaserModuleMsg,
         messageIcon: 'notice',
         onCancel: () => resolve(false),
         onConfirm: () => resolve(true),

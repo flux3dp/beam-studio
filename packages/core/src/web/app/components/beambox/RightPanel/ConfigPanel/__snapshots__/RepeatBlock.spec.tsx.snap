@@ -29,6 +29,10 @@ exports[`test RepeatBlock should render correctly 1`] = `
       Pass Count
     </p>
     <p>
+      tooltip: 
+      How many times the machine processes this layer. A pass count of 2 runs it twice.
+    </p>
+    <p>
       type: 
       default
     </p>

@@ -20,6 +20,21 @@ $active-color: #0091ff;
     height: 24px;
     padding: 4px;
     margin-left: 6px;
+
+    // the whole cell is the swatch button (ColorPicker triggerButton), 30px on touch
+    &.editable {
+      padding: 0;
+
+      @include mixins.is-mobile {
+        width: 30px;
+        height: 30px;
+      }
+
+      @media (pointer: coarse) {
+        width: 30px;
+        height: 30px;
+      }
+    }
   }
 
   .item {

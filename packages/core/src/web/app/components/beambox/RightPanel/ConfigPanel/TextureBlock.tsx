@@ -16,6 +16,7 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './Block.module.scss';
 import initState from './initState';
 import NumberBlock from './NumberBlock';
+import ParameterHelp from './ParameterHelp';
 
 interface Props {
   type?: 'default' | 'modal' | 'panel-item';
@@ -62,9 +63,13 @@ const TextureBlock = ({ type = 'default' }: Props): React.JSX.Element => {
   return (
     <>
       <div className={classNames(styles.panel, styles.switch)}>
-        <label className={styles.title} htmlFor="texture">
-          {t.texture}
-        </label>
+        <span className={styles['switch-title']}>
+          <label className={styles.title} htmlFor="texture">
+            {t.texture}
+          </label>
+          {/* outside the label, so opening the help never toggles the switch */}
+          <ParameterHelp description={t.texture_desc} title={t.texture} />
+        </span>
         <Switch
           checked={texture.value}
           className={classNames(styles.switch, { [styles.partial]: texture.hasMultiValue })}

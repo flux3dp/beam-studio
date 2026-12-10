@@ -9,9 +9,53 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
       class="title"
     >
       Speed
+      <span
+        class="wrapper"
+      >
+        <button
+          aria-describedby="setting-help-_r_k_-text"
+          aria-expanded="false"
+          aria-label="About Speed"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+          type="button"
+        >
+          <span
+            class="ant-btn-icon"
+          >
+            <span
+              aria-label="question-circle"
+              class="anticon anticon-question-circle icon"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="question-circle"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                />
+                <path
+                  d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                />
+              </svg>
+            </span>
+          </span>
+        </button>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_k_-text"
+        >
+          How fast the laser moves across the material. Slower movement can engrave more deeply.
+        </span>
+      </span>
     </span>
     <div
-      aria-describedby="_r_a_"
+      aria-describedby="_r_i_"
       data-testid="mock-value-display"
     >
       MockConfigValueDisplay
@@ -118,7 +162,7 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
       <div>
         <div
           class="warning-text"
-          id="_r_a_"
+          id="_r_i_"
         >
           With Auto Feeder, vector cutting speed is capped at 30 mm/s. Fills and images use the layer’s speed setting.
         </div>
@@ -145,6 +189,50 @@ exports[`test SpeedBlock should render correctly when has curve engraving data 1
       class="title"
     >
       Speed
+      <span
+        class="wrapper"
+      >
+        <button
+          aria-describedby="setting-help-_r_g_-text"
+          aria-expanded="false"
+          aria-label="About Speed"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+          type="button"
+        >
+          <span
+            class="ant-btn-icon"
+          >
+            <span
+              aria-label="question-circle"
+              class="anticon anticon-question-circle icon"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="question-circle"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                />
+                <path
+                  d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                />
+              </svg>
+            </span>
+          </span>
+        </button>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_g_-text"
+        >
+          How fast the laser moves across the material. Slower movement can engrave more deeply.
+        </span>
+      </span>
     </span>
     <div
       data-testid="mock-value-display"
@@ -233,9 +321,53 @@ exports[`test SpeedBlock should render correctly when has low speed warning 1`] 
       class="title"
     >
       Speed
+      <span
+        class="wrapper"
+      >
+        <button
+          aria-describedby="setting-help-_r_o_-text"
+          aria-expanded="false"
+          aria-label="About Speed"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+          type="button"
+        >
+          <span
+            class="ant-btn-icon"
+          >
+            <span
+              aria-label="question-circle"
+              class="anticon anticon-question-circle icon"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="question-circle"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                />
+                <path
+                  d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                />
+              </svg>
+            </span>
+          </span>
+        </button>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_o_-text"
+        >
+          How fast the laser moves across the material. Slower movement can engrave more deeply.
+        </span>
+      </span>
     </span>
     <div
-      aria-describedby="_r_c_"
+      aria-describedby="_r_m_"
       data-testid="mock-value-display"
     >
       MockConfigValueDisplay
@@ -342,7 +474,7 @@ exports[`test SpeedBlock should render correctly when has low speed warning 1`] 
       <div>
         <div
           class="warning-text"
-          id="_r_c_"
+          id="_r_m_"
         >
           Low speed might cause burning of the material.
         </div>
@@ -361,9 +493,53 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
       class="title"
     >
       Speed
+      <span
+        class="wrapper"
+      >
+        <button
+          aria-describedby="setting-help-_r_c_-text"
+          aria-expanded="false"
+          aria-label="About Speed"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+          type="button"
+        >
+          <span
+            class="ant-btn-icon"
+          >
+            <span
+              aria-label="question-circle"
+              class="anticon anticon-question-circle icon"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="question-circle"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                />
+                <path
+                  d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                />
+              </svg>
+            </span>
+          </span>
+        </button>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_c_-text"
+        >
+          How fast the laser moves across the material. Slower movement can engrave more deeply.
+        </span>
+      </span>
     </span>
     <div
-      aria-describedby="_r_6_"
+      aria-describedby="_r_a_"
       data-testid="mock-value-display"
     >
       MockConfigValueDisplay
@@ -470,7 +646,7 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
       <div>
         <div
           class="warning-text"
-          id="_r_6_"
+          id="_r_a_"
         >
           Vector cutting speed is capped at 20 mm/s. Fills and images use the layer’s speed setting.
         </div>
@@ -497,6 +673,50 @@ exports[`test SpeedBlock should render correctly when module is 4C 1`] = `
       class="title"
     >
       Speed
+      <span
+        class="wrapper"
+      >
+        <button
+          aria-describedby="setting-help-_r_s_-text"
+          aria-expanded="false"
+          aria-label="About Speed"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+          type="button"
+        >
+          <span
+            class="ant-btn-icon"
+          >
+            <span
+              aria-label="question-circle"
+              class="anticon anticon-question-circle icon"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="question-circle"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                />
+                <path
+                  d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                />
+              </svg>
+            </span>
+          </span>
+        </button>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_s_-text"
+        >
+          How fast the print head moves across the material.
+        </span>
+      </span>
     </span>
     <div
       data-testid="mock-value-display"
@@ -617,6 +837,50 @@ exports[`test SpeedBlock should render correctly when unit is inches 1`] = `
       class="title"
     >
       Speed
+      <span
+        class="wrapper"
+      >
+        <button
+          aria-describedby="setting-help-_r_6_-text"
+          aria-expanded="false"
+          aria-label="About Speed"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+          type="button"
+        >
+          <span
+            class="ant-btn-icon"
+          >
+            <span
+              aria-label="question-circle"
+              class="anticon anticon-question-circle icon"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="question-circle"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                />
+                <path
+                  d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                />
+              </svg>
+            </span>
+          </span>
+        </button>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_6_-text"
+        >
+          How fast the laser moves across the material. Slower movement can engrave more deeply.
+        </span>
+      </span>
     </span>
     <div
       data-testid="mock-value-display"
@@ -705,6 +969,50 @@ exports[`test SpeedBlock should render correctly when unit is mm 1`] = `
       class="title"
     >
       Speed
+      <span
+        class="wrapper"
+      >
+        <button
+          aria-describedby="setting-help-_r_2_-text"
+          aria-expanded="false"
+          aria-label="About Speed"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+          type="button"
+        >
+          <span
+            class="ant-btn-icon"
+          >
+            <span
+              aria-label="question-circle"
+              class="anticon anticon-question-circle icon"
+              role="img"
+            >
+              <svg
+                aria-hidden="true"
+                data-icon="question-circle"
+                fill="currentColor"
+                focusable="false"
+                height="1em"
+                viewBox="64 64 896 896"
+                width="1em"
+              >
+                <path
+                  d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                />
+                <path
+                  d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                />
+              </svg>
+            </span>
+          </span>
+        </button>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_2_-text"
+        >
+          How fast the laser moves across the material. Slower movement can engrave more deeply.
+        </span>
+      </span>
     </span>
     <div
       data-testid="mock-value-display"

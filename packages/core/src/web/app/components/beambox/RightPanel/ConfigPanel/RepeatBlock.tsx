@@ -25,6 +25,7 @@ const RepeatBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel
       min={0}
       panelType="button"
       title={t.repeat}
+      tooltip={t.repeat_desc}
       type={type}
       unit={t.times}
       warning={isZeroPass ? t.zero_pass_hint : undefined}

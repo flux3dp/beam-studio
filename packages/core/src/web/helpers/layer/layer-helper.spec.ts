@@ -30,7 +30,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { moveSelectedToLayer } from '@core/helpers/layer/moveToLayer';
 
-import { getObjectLayer, moveToOtherLayer } from './layer-helper';
+import { getObjectLayer, moveToOtherLayer, showMergeAlert } from './layer-helper';
 
 describe('getObjectLayer', () => {
   beforeEach(() => {
@@ -149,5 +149,50 @@ describe('moveToOtherLayer', () => {
       'Move selected element to Print and convert it into printing element?',
     );
     expect(moveSelectedToLayer).not.toHaveBeenCalled();
+  });
+});
+
+describe('showMergeAlert', () => {
+  const layers: Record<string, Element> = {};
+  const addLayer = (name: string, module: number) => {
+    const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    layer.setAttribute('data-module', String(module));
+    layers[name] = layer;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetLayerElementByName.mockImplementation((name: string) => layers[name]);
+    addLayer('Laser <1>', LayerModule.LASER_UNIVERSAL);
+    addLayer('Print', LayerModule.PRINTER);
+    addLayer('Laser 2', LayerModule.LASER_20W_DIODE);
+  });
+
+  it('names the base layer and its module when merging into a printing layer', async () => {
+    const promise = showMergeAlert('Print', ['Laser <1>']);
+    const args = (alertCaller.popUp as jest.Mock).mock.calls[0][0];
+
+    expect(args.caption).toBe('Merge into “Print”?');
+    expect(args.message).toBe(
+      'The merged objects will use the settings of “Print” (Printing). The other layers will be removed.',
+    );
+    args.onConfirm();
+    await expect(promise).resolves.toBe(true);
+  });
+
+  it('names the base layer when merging into a laser layer and escapes it in the message', async () => {
+    const promise = showMergeAlert('Laser <1>', ['Print']);
+    const args = (alertCaller.popUp as jest.Mock).mock.calls[0][0];
+
+    expect(args.caption).toBe('Merge into “Laser <1>”?');
+    expect(args.message).toContain('“Laser &lt;1&gt;” (Laser)');
+    args.onCancel();
+    await expect(promise).resolves.toBe(false);
+  });
+
+  it('asks nothing when every layer is a laser layer', async () => {
+    await expect(showMergeAlert('Laser <1>', ['Laser 2'])).resolves.toBe(true);
+    expect(alertCaller.popUp).not.toHaveBeenCalled();
   });
 });

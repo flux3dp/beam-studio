@@ -172,4 +172,13 @@ describe('test ConfigSlider', () => {
       expect(mockPropOnChange).not.toHaveBeenCalled();
     });
   });
+
+  test('the thumb is 16px, 20px on hover, focus or drag, with and without the gradient', () => {
+    const { getByText, rerender } = render(<ConfigSlider max={100} min={0} onChange={mockPropOnChange} value={10} />);
+    const getTheme = () => JSON.parse(getByText(/^theme: /).textContent!.replace(/^theme: /, ''));
+
+    expect(getTheme().components.Slider).toEqual({ handleSize: 16, handleSizeHover: 20 });
+    rerender(<ConfigSlider isGradient max={100} min={0} onChange={mockPropOnChange} value={10} />);
+    expect(getTheme().components.Slider).toMatchObject({ handleColor: '#cecece', handleSize: 16, handleSizeHover: 20 });
+  });
 });

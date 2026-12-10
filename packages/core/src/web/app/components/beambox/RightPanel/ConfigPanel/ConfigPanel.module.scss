@@ -94,3 +94,27 @@
     width: 100%;
   }
 }
+
+// own line under the preset dropdown, its left edge on the dropdown's (15px, as the container)
+.generator-link {
+  display: block;
+  height: auto;
+  margin: 4px 15px 0;
+  padding: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+// an unavailable preset in the dropdown: the name, then why it is disabled (rendered in the popup)
+.preset-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 260px;
+  white-space: normal;
+
+  .preset-option-reason {
+    font-size: 12px;
+    line-height: 16px;
+  }
+}

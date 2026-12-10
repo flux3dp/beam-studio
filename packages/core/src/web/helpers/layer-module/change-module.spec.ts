@@ -232,4 +232,45 @@ describe('test changeLayersModule', () => {
     expect(mockForceUpdate).toHaveBeenCalledTimes(1);
     expect(mockTogglePresprayArea).toHaveBeenCalledTimes(2);
   });
+
+  describe('confirmation names the destination', () => {
+    test('laser to printing names the printing module', () => {
+      changeLayersModule([mockLayer], LayerModule.LASER_10W_DIODE, LayerModule.PRINTER);
+
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp.mock.calls[0][0]).toMatchObject({
+        caption: 'Switch to Printing?',
+        id: 'switch-to-laser-module',
+        message: expect.stringContaining('print speed, saturation and multi-pass'),
+      });
+    });
+
+    test('printing to a laser module names it and says power and speed reset', () => {
+      changeLayersModule([mockLayer], LayerModule.PRINTER, LayerModule.LASER_20W_DIODE);
+
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp.mock.calls[0][0]).toMatchObject({
+        caption: 'Switch to 20W Diode Laser?',
+        id: 'switch-to-printer-module',
+        message: expect.stringContaining('laser power and speed reset'),
+      });
+    });
+
+    test('printing to UV print asks to review the settings', () => {
+      changeLayersModule([mockLayer], LayerModule.PRINTER, LayerModule.UV_PRINT);
+
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp.mock.calls[0][0]).toMatchObject({
+        caption: 'Switch to UV Print?',
+        id: 'switch-to-printer-module',
+        message: 'Review the layer settings after switching to UV Print.',
+      });
+    });
+
+    test('laser to UV print shows no confirmation', async () => {
+      await changeLayersModule([mockLayer], LayerModule.LASER_UNIVERSAL, LayerModule.UV_PRINT);
+
+      expect(mockPopUp).not.toHaveBeenCalled();
+    });
+  });
 });

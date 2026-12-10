@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { setStorage } from '@mocks/@core/app/stores/storageStore';
@@ -504,6 +504,39 @@ describe('test SpeedBlock', () => {
 
       expect(container.querySelector('.warning')).toBeInTheDocument();
       expect(queryByRole('button', { name: 'Open Preferences' })).toBeNull();
+    });
+  });
+
+  describe('help', () => {
+    const getHelpButtons = () => screen.queryAllByRole('button', { name: 'About Speed' });
+
+    test('laser layers explain the laser speed', () => {
+      render(<SpeedBlock />);
+
+      expect(getHelpButtons()).toHaveLength(1);
+      expect(getHelpButtons()[0]).toHaveAccessibleDescription(expect.stringContaining('How fast the laser moves'));
+    });
+
+    test('printing layers explain the print head speed', () => {
+      mockUseConfigPanelStore.mockReturnValue({
+        change: mockChange,
+        module: { hasMultiValue: false, value: LayerModule.PRINTER },
+        speed: { hasMultiValue: false, value: 60 },
+      });
+      render(<SpeedBlock />);
+
+      expect(getHelpButtons()[0]).toHaveAccessibleDescription('How fast the print head moves across the material.');
+    });
+
+    test('Promark keeps its own note as the only help', () => {
+      mockUseWorkarea.mockReturnValue('fpm1');
+      render(<SpeedBlock />);
+
+      expect(getHelpButtons()).toHaveLength(1);
+      expect(getHelpButtons()[0]).toHaveAccessibleDescription(
+        'Speed parameters are not applicable to gradient images.',
+      );
+      expect(document.querySelectorAll('.anticon-question-circle')).toHaveLength(1);
     });
   });
 });

@@ -2,6 +2,7 @@ import React from 'react';
 
 import classNames from 'classnames';
 import { ResizableBox } from 'react-resizable';
+import { match } from 'ts-pattern';
 
 import Alert from '@core/app/actions/alert-caller';
 import Dialog from '@core/app/actions/dialog-caller';
@@ -41,6 +42,21 @@ getSVGAsync((globalSVG) => {
 
 const minLayerHeight = 100;
 const defaultLayerHeight = layoutConstants.layerListHeight;
+// the parameters always keep this much of the panel; below MIN_SPLIT_HEIGHT the panel scrolls as one
+const MIN_PARAMS_HEIGHT = 200;
+const MIN_SPLIT_HEIGHT = minLayerHeight + MIN_PARAMS_HEIGHT;
+const KEYBOARD_RESIZE_STEP = 20;
+// the parameter heading in ConfigPanel, which names the parameter scroll region
+const PARAMS_TITLE_ID = 'layer-parameters-title';
+
+interface ListLayout {
+  /** the panel is too short to split: a fixed 100px list and one scroll for the whole panel */
+  fallback: boolean;
+  /** the rendered list height, handle included */
+  height: number;
+  max: number;
+}
+
 const layerPanelEventEmitter = eventEmitterFactory.createEventEmitter('layer-panel');
 
 interface Props {
@@ -48,6 +64,8 @@ interface Props {
 }
 
 interface State {
+  /** inner height of the panel, null until measured */
+  availableHeight?: null | number;
   contextTargetLayers?: [string];
   disableScroll?: boolean;
   draggingDestIndex?: null | number;
@@ -57,10 +75,10 @@ interface State {
 const Handle = ({
   handleAxis: _,
   ref,
-  ...eventHandlers
+  ...props
 }: React.HTMLProps<HTMLDivElement> & { handleAxis?: string; ref?: React.Ref<HTMLDivElement> }) => {
   return (
-    <div className={styles.handle} ref={ref} {...eventHandlers}>
+    <div className={styles.handle} ref={ref} {...props}>
       <LayerPanelIcons.Handle />
     </div>
   );
@@ -74,6 +92,8 @@ class LayerPanel extends React.PureComponent<Props, State> {
   private draggingScrollTimer?: NodeJS.Timeout | null;
   private draggingScrollDirection = 0;
   private layerListContainerRef: React.RefObject<HTMLDivElement | null>;
+  private containerRef = React.createRef<HTMLDivElement>();
+  private resizeObserver?: ResizeObserver;
   private isDoingTutorial = false;
   private currentHeight = defaultLayerHeight;
   private oldHeight = defaultLayerHeight;
@@ -81,24 +101,73 @@ class LayerPanel extends React.PureComponent<Props, State> {
   constructor(props: Props) {
     super(props);
     this.state = {
+      availableHeight: null,
       draggingDestIndex: null,
     };
     this.layerListContainerRef = React.createRef();
     this.currentTouchID = null;
 
-    const initHeight = storage.get('layer-panel-height') || defaultLayerHeight;
+    const storedHeight = Number(storage.get('layer-panel-height'));
 
-    this.currentHeight = initHeight;
-    window.addEventListener('beforeunload', () => {
-      this.savePanelHeight();
-    });
+    // the user's preferred height; only an explicit resize changes it, a short window only clamps
+    // what is rendered
+    this.currentHeight = storedHeight > 0 ? storedHeight : defaultLayerHeight;
     layerPanelEventEmitter.on('startTutorial', this.startTutorial);
   }
 
+  componentDidMount(): void {
+    this.measureAvailableHeight();
+    window.addEventListener('resize', this.measureAvailableHeight);
+
+    if (typeof ResizeObserver !== 'undefined' && this.containerRef.current) {
+      this.resizeObserver = new ResizeObserver(() => this.measureAvailableHeight());
+      this.resizeObserver.observe(this.containerRef.current);
+    }
+  }
+
   componentWillUnmount(): void {
-    this.savePanelHeight();
+    window.removeEventListener('resize', this.measureAvailableHeight);
+    this.resizeObserver?.disconnect();
     layerPanelEventEmitter.off('startTutorial', this.startTutorial);
   }
+
+  measureAvailableHeight = (): void => {
+    // 0 while hidden or not laid out: keep the last known height
+    const height = this.containerRef.current?.clientHeight || null;
+
+    if (height !== null && height !== this.state.availableHeight) this.setState({ availableHeight: height });
+  };
+
+  getListLayout = (): ListLayout => {
+    const { availableHeight } = this.state;
+
+    if (!availableHeight) return { fallback: false, height: this.currentHeight, max: Number.POSITIVE_INFINITY };
+
+    if (availableHeight < MIN_SPLIT_HEIGHT) return { fallback: true, height: minLayerHeight, max: minLayerHeight };
+
+    const max = availableHeight - MIN_PARAMS_HEIGHT;
+
+    return { fallback: false, height: Math.max(minLayerHeight, Math.min(this.currentHeight, max)), max };
+  };
+
+  handleSeparatorKeyDown = (e: React.KeyboardEvent): void => {
+    if (this.isDoingTutorial) return;
+
+    const { height, max } = this.getListLayout();
+    const next = match(e.key)
+      .with('ArrowUp', () => height - KEYBOARD_RESIZE_STEP)
+      .with('ArrowDown', () => height + KEYBOARD_RESIZE_STEP)
+      .with('Home', () => minLayerHeight)
+      .with('End', () => max)
+      .otherwise(() => null);
+
+    if (next === null || !Number.isFinite(next)) return;
+
+    e.preventDefault();
+    this.currentHeight = Math.max(minLayerHeight, Math.min(next, max));
+    this.savePanelHeight();
+    this.forceUpdate();
+  };
 
   startTutorial = (): void => {
     this.isDoingTutorial = true;
@@ -114,6 +183,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
     this.forceUpdate();
   };
 
+  /** after an explicit resize (drag or keyboard) only, never just because the app closes */
   savePanelHeight = (): void => {
     storage.set('layer-panel-height', this.isDoingTutorial ? this.oldHeight : this.currentHeight);
   };
@@ -440,7 +510,13 @@ class LayerPanel extends React.PureComponent<Props, State> {
     return (
       <div className={styles['layer-panel']} id="layerpanel" onBlur={() => {}} onMouseOut={() => highlightLayer()}>
         <LayerContextMenu renameLayer={this.renameLayer} selectOnlyLayer={this.selectOnlyLayer}>
-          <div className={styles['layerlist-container']} id="layerlist_container" ref={this.layerListContainerRef}>
+          <div
+            aria-label={i18n.lang.beambox.right_panel.layer_panel.layers.layers}
+            className={styles['layerlist-container']}
+            id="layerlist_container"
+            ref={this.layerListContainerRef}
+            role="region"
+          >
             <LayerList
               draggingDestIndex={draggingDestIndex ?? null}
               highlightLayer={highlightLayer}
@@ -483,10 +559,19 @@ class LayerPanel extends React.PureComponent<Props, State> {
     const lang = i18n.lang.beambox.right_panel.layer_panel;
 
     const { hide } = this.props;
+    const mobile = isMobile();
+    const listLayout = this.getListLayout();
 
     return (
-      <div className={classNames(styles.container, { [styles.hide]: hide })} id="layer-and-laser-panel">
-        {isMobile() ? (
+      <div
+        className={classNames(styles.container, {
+          [styles.hide]: hide,
+          [styles.split]: !mobile && !listLayout.fallback,
+        })}
+        id="layer-and-laser-panel"
+        ref={this.containerRef}
+      >
+        {mobile ? (
           <>
             <FloatingPanel
               anchors={[0, 328, window.innerHeight * 0.6, window.innerHeight - layoutConstants.menubarHeight]}
@@ -508,19 +593,39 @@ class LayerPanel extends React.PureComponent<Props, State> {
           <>
             <ResizableBox
               axis="y"
-              handle={<Handle />}
-              height={this.currentHeight}
+              className={styles['list-box']}
+              handle={
+                <Handle
+                  aria-label={lang.layers.layers}
+                  aria-orientation="horizontal"
+                  aria-valuemax={Number.isFinite(listLayout.max) ? listLayout.max : undefined}
+                  aria-valuemin={minLayerHeight}
+                  aria-valuenow={listLayout.height}
+                  onKeyDown={this.handleSeparatorKeyDown}
+                  role="separator"
+                  tabIndex={0}
+                />
+              }
+              height={listLayout.height}
+              maxConstraints={[Number.POSITIVE_INFINITY, listLayout.max]}
               minConstraints={[Number.NaN, minLayerHeight]}
               onResize={(_, { size }) => {
                 if (!this.isDoingTutorial) {
                   this.currentHeight = size.height;
                 }
               }}
+              onResizeStop={() => {
+                if (!this.isDoingTutorial) this.savePanelHeight();
+              }}
+              // too short to split: a fixed list, no handle to drag or tab to
+              resizeHandles={listLayout.fallback ? [] : ['s']}
             >
               {this.renderLayerPanel()}
             </ResizableBox>
-            <SelLayerBlock />
-            <ConfigPanel />
+            <div aria-labelledby={PARAMS_TITLE_ID} className={styles['params-region']} role="region">
+              <SelLayerBlock />
+              <ConfigPanel />
+            </div>
           </>
         )}
       </div>

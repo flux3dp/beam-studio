@@ -30,4 +30,14 @@ describe('test ZoomBlock', () => {
     fireEvent.click(getByRole('button', { name: 'Zoom In' }));
     expect(mockSetZoom).toHaveBeenCalledTimes(2);
   });
+
+  it('marks the compact strip so touch targets fit it, and nothing else', () => {
+    const { container, rerender } = render(
+      <ZoomBlock getZoom={() => 0} resetView={mockResetView} setZoom={mockSetZoom} />,
+    );
+
+    expect(container.firstChild).not.toHaveClass('compact');
+    rerender(<ZoomBlock compact getZoom={() => 0} resetView={mockResetView} setZoom={mockSetZoom} />);
+    expect(container.firstChild).toHaveClass('compact');
+  });
 });

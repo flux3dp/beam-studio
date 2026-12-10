@@ -1,7 +1,6 @@
 import React, { memo, use, useCallback, useEffect, useId, useMemo, useState } from 'react';
 
-import { ExclamationCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { Tooltip } from 'antd';
+import { ExclamationCircleOutlined } from '@ant-design/icons';
 import { Button, Popover } from 'antd-mobile';
 import classNames from 'classnames';
 
@@ -29,6 +28,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import ParameterHelp, { ParameterDescription } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 
 interface Props {
@@ -75,6 +75,7 @@ const NumberBlock = ({
 }: Props): React.ReactNode => {
   const isPanelType = useMemo(() => type === 'panel-item', [type]);
   const warningId = useId();
+  const helpTextId = useId();
   const { activeKey } = use(ObjectPanelContext);
   const {
     change,
@@ -166,6 +167,7 @@ const NumberBlock = ({
       <ObjectPanelItem.Number
         decimal={displayPrecision}
         hasMultiValue={hasMultiValue}
+        hint={tooltip}
         id={id ?? key}
         label={title}
         max={max}
@@ -182,15 +184,15 @@ const NumberBlock = ({
     <div className={classNames(styles.panel, { [styles['without-drag']]: !hasSlider })}>
       <span className={classNames(styles.title, { [styles.light]: lightTitle })}>
         {title}
-        {tooltip && (
-          <Tooltip classNames={{ root: styles['hint-overlay'] }} title={tooltip}>
-            <QuestionCircleOutlined className={styles.hint} />
-          </Tooltip>
-        )}
+        {tooltip && !isPanelType && <ParameterHelp description={tooltip} title={title} />}
       </span>
+      {/* on mobile the help text sits in the open editor instead of behind a button */}
+      {tooltip && isPanelType && <ParameterDescription id={helpTextId}>{tooltip}</ParameterDescription>}
       <ConfigValueDisplay
         ariaDescribedBy={
-          [rangeNotice.describedBy, warning ? warningId : undefined].filter(Boolean).join(' ') || undefined
+          [tooltip && isPanelType ? helpTextId : undefined, rangeNotice.describedBy, warning ? warningId : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined
         }
         ariaLabel={title}
         decimal={displayPrecision}
