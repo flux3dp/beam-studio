@@ -126,7 +126,8 @@ class BeamboxInit {
     if (!isNewUser) {
       const lastInstalledVersion = storage.get('last-installed-version');
 
-      if (window.FLUX.version !== lastInstalledVersion) {
+      // no recorded version means a first run (e.g. an existing account on a new browser), not an update
+      if (lastInstalledVersion && window.FLUX.version !== lastInstalledVersion) {
         await this.showChangeLog();
       }
     }
