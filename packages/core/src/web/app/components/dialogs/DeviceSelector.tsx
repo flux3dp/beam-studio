@@ -8,6 +8,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import ConnectionTypeIcons from '@core/app/icons/connection-type/ConnectionTypeIcons';
 import { SEND_DEVICES_INTERVAL } from '@core/helpers/api/discover';
+import { getDeviceIdentityParts, getDeviceTransport, getFirmwareLabel } from '@core/helpers/device/deviceIdentity';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { hashMap } from '@core/helpers/hashHelper';
@@ -33,7 +34,7 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
   const devices = useDeviceList('device-selector', {
     // Re-render on live status/progress/connection changes, not just roster changes.
     signature: (device) =>
-      `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.ipaddr}`,
+      `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.ipaddr}|${device.model}|${device.version}`,
   });
 
   // Selected machine first, then alphabetical; recomputed only when devices or selection change.
@@ -112,31 +113,71 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
       deviceList.map((device: IDeviceInfo) => {
         const statusText = getMachineStatusText(device.st_id, lang);
         const statusColor = getMachineStatusColor(device.st_id);
-        const connectionType = ['10.55.0.1', '10.55.0.17'].includes(device.ipaddr) ? 'USB' : 'Wifi';
-        const Icon = ConnectionTypeIcons[connectionType];
+        const transport = getDeviceTransport(device);
+        const Icon = transport ? ConnectionTypeIcons[transport === 'usb' ? 'USB' : 'Wifi'] : null;
+        const { address, model } = getDeviceIdentityParts(device, lang);
+        const serial = device.serial?.trim();
+        const metaParts: Array<{ isAddress?: boolean; key: string; text: string }> = [];
         let progress = '';
 
         if (device.st_id === 16 && typeof device.st_prog === 'number') {
           progress = `${(device.st_prog * 100).toFixed(1)}%`;
         }
 
+        if (model) metaParts.push({ key: 'model', text: model });
+
+        if (address) metaParts.push({ isAddress: transport === 'network', key: 'address', text: address });
+
+        // without a usable IP the serial number is what tells two machines apart
+        if (transport !== 'network' && serial) {
+          metaParts.push({ key: 'serial', text: `${lang.device.serial_number} ${serial}` });
+        }
+
+        const firmware = getFirmwareLabel(device.version);
+
+        if (firmware) metaParts.push({ key: 'firmware', text: firmware });
+
+        const isSelected = selectedKey === device.serial;
+        const statusLabel = progress ? `${statusText} ${progress}` : statusText;
+        const ariaLabel = [device.name, statusLabel, metaParts.map(({ text }) => text).join(' · ')]
+          .filter(Boolean)
+          .join(', ');
+
         return (
-          <li
-            className={classNames({ [styles.selected]: selectedKey === device.serial })}
-            data-testid={device.serial}
-            key={device.uuid}
-            onClick={() => {
-              onSelect(device);
-              onClose();
-            }}
-          >
-            <label className={styles.name}>{device.name}</label>
-            <label className={classNames(styles.status, styles[statusColor])}>
-              {statusText} {progress}
-            </label>
-            <label className={styles['connection-type']}>
-              <Icon />
-            </label>
+          <li className={classNames({ [styles.selected]: isSelected })} key={device.uuid}>
+            <button
+              aria-current={isSelected ? 'true' : undefined}
+              aria-label={ariaLabel}
+              className={styles.row}
+              data-testid={device.serial}
+              onClick={() => {
+                onSelect(device);
+                onClose();
+              }}
+              type="button"
+            >
+              <span className={styles.line}>
+                <span className={styles.name}>{device.name}</span>
+                <span className={classNames(styles.status, styles[statusColor])}>
+                  {statusText} {progress}
+                </span>
+                {Icon && (
+                  <span aria-hidden className={styles['connection-type']}>
+                    <Icon />
+                  </span>
+                )}
+              </span>
+              {metaParts.length > 0 && (
+                <span className={styles.meta} data-testid="device-meta">
+                  {metaParts.map(({ isAddress, key, text }, index) => (
+                    <React.Fragment key={key}>
+                      {index > 0 && ' · '}
+                      <span className={isAddress ? styles.ip : undefined}>{text}</span>
+                    </React.Fragment>
+                  ))}
+                </span>
+              )}
+            </button>
           </li>
         );
       })

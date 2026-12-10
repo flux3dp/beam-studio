@@ -81,7 +81,7 @@ describe('should render correctly', () => {
       discoverListener([{ name: 'name', serial: 'serial', st_id: 0, uuid: 'uuid' }]);
     });
 
-    const status = getByTestId('serial').querySelector('label[class*="status"]');
+    const status = getByTestId('serial').querySelector('span[class*="status"]');
 
     expect(status).toHaveClass('green');
     expect(status).toHaveTextContent('Ready');
@@ -103,9 +103,97 @@ describe('should render correctly', () => {
       discoverListener([{ name: 'name', serial: 'serial', st_id: stId, uuid: 'uuid' }]);
     });
 
-    const status = getByTestId('serial').querySelector('label[class*="status"]');
+    const status = getByTestId('serial').querySelector('span[class*="status"]');
 
     expect(status).toHaveClass(color);
     expect(status).toHaveTextContent(text);
+  });
+
+  describe('second line: model, address, serial, firmware', () => {
+    const renderWith = (devices, selected = null) => {
+      mockGetSelectedDevice.mockReturnValue(selected);
+
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const utils = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+      const [, discoverListener] = mockRegister.mock.calls[0];
+
+      act(() => {
+        discoverListener(devices);
+      });
+
+      return { ...utils, onClose, onSelect };
+    };
+    const network = {
+      ipaddr: '192.0.2.10',
+      model: 'fbm2',
+      name: 'beamo II (Test)',
+      serial: 'SN-NET-1',
+      st_id: 0,
+      uuid: 'uuid-net',
+      version: '6.5.7',
+    };
+    const usb = {
+      ipaddr: '',
+      model: 'fpm1',
+      name: 'Promark (Test)',
+      serial: 'SN-USB-1',
+      st_id: 0,
+      uuid: 'uuid-usb',
+      version: '',
+    };
+
+    test('network machine: model · IP · firmware, Wi-Fi icon', () => {
+      const { baseElement, getByTestId } = renderWith([network]);
+      const row = getByTestId('SN-NET-1');
+
+      expect(row.querySelector('[data-testid="device-meta"]')).toHaveTextContent('beamo II · 192.0.2.10 · v6.5.7');
+      expect(row.querySelector('span[class*="connection-type"]')).toBeInTheDocument();
+      expect(row).toHaveAttribute('aria-label', 'beamo II (Test), Ready, beamo II · 192.0.2.10 · v6.5.7');
+      expect(baseElement).toMatchSnapshot();
+    });
+
+    test('firmware with a v prefix is not doubled', () => {
+      const { getByTestId } = renderWith([{ ...network, version: 'v6.5.7' }]);
+
+      expect(getByTestId('SN-NET-1')).toHaveTextContent('v6.5.7');
+      expect(getByTestId('SN-NET-1')).not.toHaveTextContent('vv6.5.7');
+    });
+
+    test('unknown model is left out', () => {
+      const { getByTestId } = renderWith([{ ...network, model: 'unknown-model' }]);
+
+      expect(getByTestId('device-meta')).toHaveTextContent(/^192\.0\.2\.10 · v6\.5\.7$/);
+    });
+
+    test('USB machine: USB and serial, empty firmware left out', () => {
+      const { getByTestId } = renderWith([usb]);
+
+      expect(getByTestId('device-meta')).toHaveTextContent(/^Promark · USB · Serial Number SN-USB-1$/);
+    });
+
+    test('no usable address: no connection icon', () => {
+      const { getByTestId } = renderWith([{ ...network, ipaddr: '', model: 'fbm2' }]);
+
+      expect(getByTestId('SN-NET-1').querySelector('span[class*="connection-type"]')).not.toBeInTheDocument();
+      expect(getByTestId('device-meta')).toHaveTextContent(/^beamo II · Serial Number SN-NET-1 · v6\.5\.7$/);
+    });
+
+    test('rows are native buttons; aria-current marks the selected machine; one activation selects once', () => {
+      const { getByTestId, onClose, onSelect } = renderWith([network, usb], network);
+      const selectedRow = getByTestId('SN-NET-1');
+      const otherRow = getByTestId('SN-USB-1');
+
+      expect(selectedRow.tagName).toBe('BUTTON');
+      expect(selectedRow).toHaveAttribute('type', 'button');
+      expect(selectedRow).toHaveAttribute('aria-current', 'true');
+      expect(otherRow).not.toHaveAttribute('aria-current');
+
+      // a native button turns Enter / Space into a single click
+      fireEvent.click(otherRow);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenLastCalledWith(usb);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 });

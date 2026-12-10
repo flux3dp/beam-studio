@@ -20,7 +20,7 @@ describe('test machine connection', () => {
     cy.contains('192.168.1.177').should('exist');
     cy.get('.ant-btn').contains('OK').click();
     cy.get('[data-testid="select-machine"]').click();
-    cy.get('label').contains('Ador (Cruz)').click();
+    cy.get('.ant-modal li button').contains('Ador (Cruz)').click();
     cy.get('.ant-btn').contains('Yes').click();
   });
 });

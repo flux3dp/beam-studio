@@ -47,3 +47,15 @@ export const getDeviceIdentityParts = (
 
   return parts;
 };
+
+/**
+ * Firmware version as shown to the user: "6.5.7" and "v6.5.7" both become "v6.5.7" (suffixes such as -beta are kept);
+ * empty values and placeholders without a digit are left out
+ */
+export const getFirmwareLabel = (version: string | undefined): string | undefined => {
+  const trimmed = version?.trim();
+
+  if (!trimmed || !/\d/.test(trimmed)) return undefined;
+
+  return /^\d/.test(trimmed) ? `v${trimmed}` : trimmed;
+};

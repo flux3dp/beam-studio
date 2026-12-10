@@ -1,4 +1,4 @@
-import { getDeviceIdentityParts, getDeviceTransport } from './deviceIdentity';
+import { getDeviceIdentityParts, getDeviceTransport, getFirmwareLabel } from './deviceIdentity';
 
 describe('test deviceIdentity', () => {
   test('a network machine of a known model', () => {
@@ -30,5 +30,18 @@ describe('test deviceIdentity', () => {
   test.each(['', '0.0.0.0', '::', 'port-1234', 'abc', undefined])('unusable address %p is left out', (ipaddr) => {
     expect(getDeviceIdentityParts({ ipaddr: ipaddr as string, model: 'fbm1' })).toEqual({ model: 'beamo' });
     expect(getDeviceTransport({ ipaddr: ipaddr as string, model: 'fbm1' })).toBeUndefined();
+  });
+});
+
+describe('test getFirmwareLabel', () => {
+  test.each([
+    ['6.5.7', 'v6.5.7'],
+    ['v6.5.7', 'v6.5.7'],
+    [' 6.5.7-beta ', 'v6.5.7-beta'],
+    ['', undefined],
+    ['unknown', undefined],
+    [undefined, undefined],
+  ])('%p -> %p', (version, expected) => {
+    expect(getFirmwareLabel(version)).toBe(expected);
   });
 });

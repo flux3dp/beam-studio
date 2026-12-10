@@ -133,24 +133,148 @@ exports[`should render correctly no devices 2`] = `
                   <ul>
                     <li
                       class=""
-                      data-testid="serial"
                     >
-                      <label
-                        class="name"
+                      <button
+                        aria-label="name, Initiating, Serial Number serial"
+                        class="row"
+                        data-testid="serial"
+                        type="button"
                       >
-                        name
-                      </label>
-                      <label
-                        class="status blue"
+                        <span
+                          class="line"
+                        >
+                          <span
+                            class="name"
+                          >
+                            name
+                          </span>
+                          <span
+                            class="status blue"
+                          >
+                            Initiating
+                             
+                          </span>
+                        </span>
+                        <span
+                          class="meta"
+                          data-testid="device-meta"
+                        >
+                          <span>
+                            Serial Number serial
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            style="width: 0px; height: 0px; overflow: hidden; outline: none;"
+            tabindex="0"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+`;
+
+exports[`should render correctly second line: model, address, serial, firmware network machine: model · IP · firmware, Wi-Fi icon 1`] = `
+<body>
+  <div />
+  <div>
+    <div
+      class="ant-modal-root css-dev-only-do-not-override-hash"
+    >
+      <div
+        class="ant-modal-mask"
+      />
+      <div
+        class="ant-modal-wrap ant-modal-centered"
+        tabindex="-1"
+      >
+        <div
+          aria-labelledby="test-id"
+          aria-modal="true"
+          class="ant-modal css-dev-only-do-not-override-hash ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
+          role="dialog"
+          style="width: 415px;"
+        >
+          <div
+            style="outline: none;"
+            tabindex="0"
+          >
+            <div
+              class="ant-modal-content"
+            >
+              <div
+                class="ant-modal-header"
+              >
+                <div
+                  class="ant-modal-title"
+                  id="test-id"
+                >
+                  Select a machine
+                </div>
+              </div>
+              <div
+                class="ant-modal-body"
+              >
+                <div
+                  class="device-list"
+                >
+                  <ul>
+                    <li
+                      class=""
+                    >
+                      <button
+                        aria-label="beamo II (Test), Ready, beamo II · 192.0.2.10 · v6.5.7"
+                        class="row"
+                        data-testid="SN-NET-1"
+                        type="button"
                       >
-                        Initiating
-                         
-                      </label>
-                      <label
-                        class="connection-type"
-                      >
-                        <svgr-url />
-                      </label>
+                        <span
+                          class="line"
+                        >
+                          <span
+                            class="name"
+                          >
+                            beamo II (Test)
+                          </span>
+                          <span
+                            class="status green"
+                          >
+                            Ready
+                             
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            class="connection-type"
+                          >
+                            <svgr-url />
+                          </span>
+                        </span>
+                        <span
+                          class="meta"
+                          data-testid="device-meta"
+                        >
+                          <span>
+                            beamo II
+                          </span>
+                           · 
+                          <span
+                            class="ip"
+                          >
+                            192.0.2.10
+                          </span>
+                           · 
+                          <span>
+                            v6.5.7
+                          </span>
+                        </span>
+                      </button>
                     </li>
                   </ul>
                 </div>
