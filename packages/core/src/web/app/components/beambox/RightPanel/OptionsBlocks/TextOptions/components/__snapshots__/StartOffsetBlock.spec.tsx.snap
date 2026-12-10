@@ -21,6 +21,10 @@ exports[`test StartOffsetBlock should render correctly 1`] = `
       <p>
         underline
       </p>
+      <p>
+        unit: 
+        %
+      </p>
       <input
         max="100"
         min="0"
@@ -51,6 +55,10 @@ exports[`test StartOffsetBlock should render correctly 2`] = `
       </p>
       <p>
         underline
+      </p>
+      <p>
+        unit: 
+        %
       </p>
       <input
         max="100"
@@ -83,6 +91,10 @@ exports[`test StartOffsetBlock should render correctly 3`] = `
       <p>
         underline
       </p>
+      <p>
+        unit: 
+        %
+      </p>
       <input
         max="100"
         min="0"
@@ -111,6 +123,7 @@ exports[`test StartOffsetBlock should render correctly in mobile 1`] = `
     value:
     0
     unit:
+    %
     hasMultiValue:
     false
     <input />
@@ -138,6 +151,10 @@ exports[`test StartOffsetBlock should render correctly with multiple values 1`] 
       </p>
       <p>
         underline
+      </p>
+      <p>
+        unit: 
+        %
       </p>
       <input
         max="100"
@@ -167,6 +184,7 @@ exports[`test StartOffsetBlock should render correctly with multiple values in m
     value:
     0
     unit:
+    %
     hasMultiValue:
     true
     <input />

@@ -25,7 +25,7 @@ export default function StartOffsetBlock({ hasMultiValue, onValueChange, value }
       label={LANG.start_offset}
       max={100}
       min={0}
-      unit=""
+      unit="%"
       updateValue={onValueChange}
       value={value}
     />
@@ -39,6 +39,7 @@ export default function StartOffsetBlock({ hasMultiValue, onValueChange, value }
         min={0}
         onChange={onValueChange}
         precision={0}
+        unit="%"
         value={value}
       />
     </div>

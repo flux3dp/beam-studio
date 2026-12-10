@@ -11,9 +11,11 @@ import StartOffsetBlock from './StartOffsetBlock';
 describe('test StartOffsetBlock', () => {
   test('should render correctly', () => {
     const onValueChange = jest.fn();
-    const { container } = render(<StartOffsetBlock onValueChange={onValueChange} value={0} />);
+    const { container, getByText } = render(<StartOffsetBlock onValueChange={onValueChange} value={0} />);
 
     expect(container).toMatchSnapshot();
+    // the offset is a percentage of the path length
+    expect(getByText('unit: %')).toBeInTheDocument();
 
     fireEvent.click(container.querySelector('div.option-block'));
     expect(container).toMatchSnapshot();
@@ -38,6 +40,7 @@ describe('test StartOffsetBlock', () => {
     const { container } = render(<StartOffsetBlock onValueChange={onValueChange} value={0} />);
 
     expect(container).toMatchSnapshot();
+    expect(container).toHaveTextContent('unit:%');
 
     fireEvent.change(container.querySelector('input'), { target: { value: 100 } });
     expect(onValueChange).toHaveBeenCalledTimes(1);
