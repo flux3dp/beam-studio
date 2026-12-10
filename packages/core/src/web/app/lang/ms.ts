@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Format fail ini tidak disokong',
     fileExistContinue: 'Fail sudah wujud, adakah anda mahu menggantikannya?',
     forceStop: 'Adakah anda mahu membatalkan tugas semasa?',
-    go: 'Mula',
+    go: 'Mulakan Kerja',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Sensor aliran udara mengesan anomali',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Bantuan Udara Di Bawah Tahap Selamat\nKerja ini mengandungi lapisan dengan bantuan udara di bawah 50%. Bantuan udara meniup asap dan mengekang api daripada membesar semasa memotong. Nilai bantuan udara yang lebih rendah meningkatkan risiko pembakaran berterusan, terutamanya pada bahan yang mudah terbakar. Jika anda mengesahkan penggunaan tetapan rendah, kekal berhampiran mesin sepanjang kerja dan sediakan alat pemadam api dalam jangkauan.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Bahagian bawah Dibuka. Tutup bahagian bawah untuk teruskan.',

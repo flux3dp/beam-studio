@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Det här filformatet stöds inte',
     fileExistContinue: 'Filen finns redan, vill du ersätta den?',
     forceStop: 'Vill du avbryta aktuell uppgift?',
-    go: 'Starta',
+    go: 'Börja arbeta',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Luftflödessensor avvikande',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Luftassistans under säkerhetsnivå\nDet här jobbet innehåller lager med luftassistans under 50 %. Luftassistansen blåser bort rök och dämpar uppbyggnaden av lågor vid skärning. Ett lägre luftassistansvärde ökar risken för ihållande brand, särskilt på brännbara material. Om du bekräftar att du vill använda en låg inställning, stanna vid maskinen under hela jobbet och ha en brandsläckare inom räckhåll.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Botten öppen. Stäng botten för att fortsätta.',

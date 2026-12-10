@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: '上传文件不支持此文件格式',
     fileExistContinue: '文件已存在，是否要覆盖？',
     forceStop: '是否强制停止现在工作?',
-    go: '开始',
+    go: '开始工作',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 气流检测异常',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 激光吹气辅助低于安全值\n本次工作包含吹气辅助低于 50% 的图层。吹气辅助能吹散烟尘，并在切割过程中抑制火焰累积。较低的吹气辅助值，会提高持续燃烧的风险，在易燃材料上尤其明显。若您确认使用低设定值，请于工作全程留在机器旁，并将灭火器放在随手可取之处。',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 底盖开启，将底盖关上以继续',

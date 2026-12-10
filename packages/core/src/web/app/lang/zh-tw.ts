@@ -2459,7 +2459,7 @@ const lang: ILang = {
     extensionNotSupported: '上傳檔案不支援此檔案格式',
     fileExistContinue: '檔案已存在，是否要覆蓋？',
     forceStop: '是否強制停止目前的工作？',
-    go: '開始',
+    go: '開始工作',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 氣流偵測異常',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 雷射吹氣輔助低於安全值\n本次工作包含吹氣輔助低於 50% 的圖層。吹氣輔助能吹散煙塵，並在切割過程中抑制火焰累積。較低的吹氣輔助值，會提高持續燃燒的風險，在易燃材料上尤其明顯。若您確認使用低設定值，請於工作全程留在機器旁，並將滅火器放在隨手可取之處。',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 底蓋已開啟，請關上底蓋後再繼續。',

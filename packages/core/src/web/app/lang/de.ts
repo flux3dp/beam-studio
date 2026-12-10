@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Dieses Dateiformat wird nicht unterstützt.',
     fileExistContinue: 'Datei existiert bereits, möchten Sie sie ersetzen?',
     forceStop: 'Möchtest du die laufende Aufgabe abbrechen?',
-    go: 'Start',
+    go: 'Arbeit beginnen',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Luftstromsensor anomal',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Luftunterstützung unter dem Sicherheitswert\nDieser Auftrag enthält Ebenen mit einer Luftunterstützung unter 50 %. Die Luftunterstützung bläst Rauch weg und unterdrückt beim Schneiden die Flammenbildung. Ein niedrigerer Wert der Luftunterstützung erhöht das Risiko eines anhaltenden Brandes, besonders bei entflammbaren Materialien. Wenn Sie die niedrige Einstellung bewusst verwenden, bleiben Sie während des gesamten Auftrags an der Maschine und halten Sie einen Feuerlöscher griffbereit.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Boden offen. Close the door to continue.',

@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Dit bestandsformaat wordt niet ondersteund',
     fileExistContinue: 'Het bestand bestaat al, wilt u het overschrijven?',
     forceStop: 'Wilt u de huidige taak afbreken?',
-    go: 'Start',
+    go: 'Begin met werken',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Luchtstroomsensor afwijkend',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Luchtondersteuning onder de veiligheidswaarde\nDeze taak bevat lagen met een luchtondersteuning van minder dan 50%. Luchtondersteuning blaast rook weg en onderdrukt vlamvorming tijdens het snijden. Een lagere luchtondersteuningswaarde vergroot het risico op aanhoudende verbranding, vooral bij ontvlambare materialen. Als u bewust een lage instelling gebruikt, blijf dan tijdens de hele taak bij de machine en houd een brandblusser binnen handbereik.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Onderkant geopend. Sluit de onderkant om door te gaan.',

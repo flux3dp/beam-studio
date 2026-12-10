@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Tento formát souboru není podporován',
     fileExistContinue: 'Soubor již existuje, přejete si ho nahradit?',
     forceStop: 'Přejete si zrušit současnou úlohu?',
-    go: 'Začít',
+    go: 'Zahájit práci',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Anomálie senzoru proudění vzduchu',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Asistence vzduchu pod bezpečnou úrovní\nTato úloha obsahuje vrstvy s asistencí vzduchu pod 50 %. Asistence vzduchu odfukuje kouř a potlačuje rozhoření plamene při řezání. Nižší hodnota asistence vzduchu zvyšuje riziko trvalého hoření, zejména u hořlavých materiálů. Pokud nízké nastavení potvrdíte, zůstaňte u stroje po celou dobu úlohy a mějte hasicí přístroj na dosah.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Spodní část otevřena. Pro pokračování prosím uzavřete spodní část.',

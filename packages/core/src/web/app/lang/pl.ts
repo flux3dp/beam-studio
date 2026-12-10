@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Ten format pliku nie jest obsługiwany',
     fileExistContinue: 'Plik już istnieje, czy chcesz go zastąpić?',
     forceStop: 'Czy chcesz przerwać bieżące zadanie?',
-    go: 'Rozpocznij',
+    go: 'Zacząć pracę',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Nieprawidłowość czujnika przepływu powietrza',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Wspomaganie powietrzem poniżej poziomu bezpieczeństwa\nTo zadanie zawiera warstwy ze wspomaganiem powietrzem poniżej 50%. Wspomaganie powietrzem wydmuchuje dym i tłumi narastanie płomieni podczas cięcia. Niższa wartość wspomagania powietrzem zwiększa ryzyko utrzymującego się spalania, zwłaszcza w przypadku materiałów łatwopalnych. Jeśli potwierdzasz użycie niskiego ustawienia, pozostań przy maszynie przez cały czas trwania zadania i miej gaśnicę w zasięgu ręki.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Dno otwarte. Zamknij dno, aby kontynuować.',

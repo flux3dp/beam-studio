@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Dette filformat understøttes ikke',
     fileExistContinue: 'Filen findes allerede. Vil du erstatte den?',
     forceStop: 'Ønsker du at afbryde den igangværende opgave?',
-    go: 'Start',
+    go: 'Start arbejde',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Luftstrømsensor unormal',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Luftassistance under sikkerhedsniveau\nDette job indeholder lag med luftassistance under 50 %. Luftassistance blæser røg væk og dæmper opbygningen af flammer under skæring. En lavere luftassistanceværdi øger risikoen for vedvarende brand, især på brændbare materialer. Hvis du bekræfter at bruge en lav indstilling, så bliv ved maskinen under hele jobbet, og hav en ildslukker inden for rækkevidde.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Bund åbnet. Luk bunden for at fortsætte.',

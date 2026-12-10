@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: '이 파일 형식은 지원되지 않습니다.',
     fileExistContinue: '파일이 이미 있습니다. 대체하시겠습니까?',
     forceStop: '현재 작업을 중단하시겠습니까?',
-    go: '시작',
+    go: '작업 시작',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 공기 흐름 센서 이상',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 에어 어시스트가 안전 수치보다 낮습니다\n이 작업에는 에어 어시스트가 50% 미만인 레이어가 포함되어 있습니다. 에어 어시스트는 연기를 날려 보내고 절단 중 불꽃이 커지는 것을 억제합니다. 에어 어시스트 값이 낮을수록 연소가 지속될 위험이 커지며, 특히 인화성 재료에서 두드러집니다. 낮은 설정값을 사용하시려면 작업이 끝날 때까지 기계 곁을 지키고, 소화기를 손이 닿는 곳에 두십시오.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 바닥이 열려 있습니다. 계속하려면 바닥을 닫으세요.',

@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Định dạng tệp không được hỗ trợ',
     fileExistContinue: 'Tệp đã tồn tại, bạn có muốn ghi đè không?',
     forceStop: 'Bạn có muốn hủy công việc hiện tại không?',
-    go: 'Bắt đầu',
+    go: 'Bắt đầu công việc',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: 'Cảm biến luồng khí bất thường',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Hỗ trợ khí dưới mức an toàn\nCông việc này có các lớp với hỗ trợ khí dưới 50%. Hỗ trợ khí thổi khói đi và hạn chế ngọn lửa bùng lên khi cắt. Giá trị hỗ trợ khí thấp hơn làm tăng nguy cơ cháy kéo dài, đặc biệt trên vật liệu dễ cháy. Nếu bạn xác nhận dùng mức cài đặt thấp, hãy ở cạnh máy trong suốt quá trình làm việc và để bình chữa cháy trong tầm tay.',
     HARDWARE_ERROR_BOTTOM_OPENED: 'Vui lòng đóng đáy để tiếp tục.',

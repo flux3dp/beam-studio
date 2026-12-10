@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Este formato de arquivo não é suportado',
     fileExistContinue: 'O arquivo já existe, deseja substituí-lo?',
     forceStop: 'Deseja cancelar a tarefa atual?',
-    go: 'Iniciar',
+    go: 'Começar o trabalho',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Sensor de fluxo de ar anômalo',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Ar assistido abaixo do valor de segurança\nEste trabalho inclui camadas com ar assistido abaixo de 50%. O ar assistido afasta o fumo e ajuda a suprimir a acumulação de chamas durante o corte. Um valor de ar assistido mais baixo aumenta o risco de combustão persistente, sobretudo em materiais inflamáveis. Se confirmar a utilização de um valor baixo, permaneça junto da máquina durante todo o trabalho e mantenha um extintor ao seu alcance.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Base aberta. Feche a base para continuar.',

@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Tätä tiedostomuotoa ei tueta',
     fileExistContinue: 'Tiedosto on jo olemassa, haluatko korvata sen?',
     forceStop: 'Haluatko keskeyttää nykyisen tehtävän?',
-    go: 'Aloita',
+    go: 'Aloita työ',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Ilmavirtausanturi poikkeava',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: '#938 Ilma-avustus alle turvallisen tason\nTämä työ sisältää tasoja, joissa ilma-avustus on alle 50 %. Ilma-avustus puhaltaa savun pois ja hillitsee liekkien kasvua leikkauksen aikana. Pienempi ilma-avustuksen arvo lisää jatkuvan palamisen riskiä erityisesti helposti syttyvillä materiaaleilla. Jos vahvistat käyttäväsi pientä asetusta, pysy koneen luona koko työn ajan ja pidä sammutin ulottuvilla.',
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Alaosa auki. Sulje jatkaaksesi',

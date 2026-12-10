@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: 'Formato file non supportato',
     fileExistContinue: 'Il file esiste già, sovrascrivere?',
     forceStop: "Interrompere l'attività corrente?",
-    go: 'Avvia',
+    go: 'Inizia il lavoro',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: '#913 Sensore flusso aria anomalo',
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: "#938 Assistenza aria sotto il livello di sicurezza\nQuesto lavoro include livelli con assistenza aria inferiore al 50%. L'assistenza aria allontana il fumo e contiene l'accumulo di fiamme durante il taglio. Un valore di assistenza aria più basso aumenta il rischio di combustione persistente, soprattutto su materiali infiammabili. Se confermi di usare un valore basso, resta vicino alla macchina per tutta la durata del lavoro e tieni un estintore a portata di mano.",
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Fondo aperto. Chiudere fondo per continuare.',

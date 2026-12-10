@@ -2458,7 +2458,7 @@ const lang: ILang = {
     extensionNotSupported: "Ce format de fichier n'est pas pris en charge",
     fileExistContinue: 'Le fichier existe déjà, voulez-vous le remplacer ?',
     forceStop: 'Voulez-vous annuler la tâche en cours ?',
-    go: 'Démarrer',
+    go: 'Commencer le travail',
     HARDWARE_ERROR_AIR_ASSIST_ABNORMAL: "#913 Débit d'air anormal",
     HARDWARE_ERROR_AIR_ASSIST_OUT_OF_RANGE: "#938 Air assisté en dessous du niveau de sécurité\nCette tâche comprend des calques avec un air assisté inférieur à 50 %. L'air assisté chasse la fumée et limite la formation de flammes pendant la découpe. Une valeur d'air assisté plus faible augmente le risque de combustion persistante, en particulier sur les matériaux inflammables. Si vous confirmez utiliser un réglage bas, restez auprès de la machine pendant toute la tâche et gardez un extincteur à portée de main.",
     HARDWARE_ERROR_BOTTOM_OPENED: '#903 Fond ouvert. Fermez le fond pour continuer.',
