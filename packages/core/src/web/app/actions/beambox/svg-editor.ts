@@ -36,6 +36,7 @@ import {
 import { deleteSelectedElements } from '@core/app/svgedit/operations/delete';
 import importBitmap from '@core/app/svgedit/operations/import/importBitmap';
 import importBvg from '@core/app/svgedit/operations/import/importBvg';
+import { getImportAccept, getImportFileType } from '@core/app/svgedit/operations/import/getImportFileType';
 import importDxf from '@core/app/svgedit/operations/import/importDxf';
 import { importDxfFromText, looksLikeDxfText } from '@core/app/svgedit/operations/import/importDxfFromClipboard';
 import importStl from '@core/app/svgedit/operations/import/importStl';
@@ -994,51 +995,7 @@ const svgEditor = (window['svgEditor'] = (function () {
         const lang = i18n.lang.beambox;
         const path = fileSystem.getPathForFile(file as File);
 
-        const fileType = (() => {
-          if (file.name.toLowerCase().endsWith('.beam')) {
-            return 'beam';
-          }
-
-          if (file.name.toLowerCase().endsWith('.bvg')) {
-            return 'bvg';
-          }
-
-          if (file.name.toLowerCase().endsWith('.dxf')) {
-            return 'dxf';
-          }
-
-          if (file.name.toLowerCase().endsWith('.stl')) {
-            return 'stl';
-          }
-
-          if (file.type.toLowerCase().includes('image')) {
-            if (file.type.toLowerCase().includes('svg')) {
-              return 'svg';
-            } else if (file.type.toLowerCase().endsWith('dxf')) {
-              return 'dxf';
-            } else {
-              return 'bitmap';
-            }
-          }
-
-          if (file.name.toLowerCase().endsWith('.json')) {
-            return 'json';
-          }
-
-          if (file.name.toLowerCase().endsWith('.js')) {
-            return 'js';
-          }
-
-          if (file.name.toLowerCase().endsWith('.pdf') || path?.toLowerCase().endsWith('.pdf')) {
-            return 'pdf';
-          }
-
-          if (file.name.toLowerCase().endsWith('.ai') || path?.toLowerCase().endsWith('.ai')) {
-            return 'ai';
-          }
-
-          return 'unknown';
-        })();
+        const fileType = getImportFileType(file, path);
 
         console.log('File type name:', fileType);
 
@@ -1161,7 +1118,7 @@ const svgEditor = (window['svgEditor'] = (function () {
       // Keep for e2e import image
       // enable beambox-global-interaction to click (data-file-input, trigger_file_input_click)
       var imgImport = $(
-        '<input type="file" accept=".svg,.bvg,.jpg,.png,.dxf,.js,.beam,.ai,.pdf,.stl" data-file-input="import_image">',
+        `<input type="file" accept="${getImportAccept()}" data-file-input="import_image">`,
       ).change(importImage);
 
       $('#tool_import').show().prepend(imgImport);
