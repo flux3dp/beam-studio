@@ -45,6 +45,12 @@ $header-height: 60px;
       padding: 0 12px;
     }
 
+    // Icon-only header button on phones: a finger-sized hit area
+    .touch-target {
+      width: 44px;
+      height: 44px;
+    }
+
     .logo {
       margin-right: auto;
       color: #ffffff;
