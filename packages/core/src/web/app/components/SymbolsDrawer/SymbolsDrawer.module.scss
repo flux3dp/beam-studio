@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 $border-color: #e8e8e8;
 $text-primary: #333333;
 $text-secondary: #666666;
@@ -16,7 +18,8 @@ $selected-border: #1677ff;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid $border-color;
 }
 
 .title {
@@ -26,20 +29,27 @@ $selected-border: #1677ff;
   color: $text-primary;
 }
 
-.tabs {
+.icon-button {
+  color: $text-secondary;
+
+  &:hover {
+    color: $text-primary;
+  }
+}
+
+.body {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 0 20px;
+  padding: 16px 20px 0;
+}
 
-  :global(.ant-tabs-content-holder),
-  :global(.ant-tabs-content),
-  :global(.ant-tabs-tabpane) {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
+.segmented {
+  margin-bottom: 16px;
+
+  :global(.ant-segmented-item-selected) {
+    outline: 1px solid variables.$primary-blue;
   }
 }
 

@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { CloseOutlined } from '@ant-design/icons';
-import { Button, Tabs } from 'antd';
+import { Button, ConfigProvider, Segmented } from 'antd';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import useI18n from '@core/helpers/useI18n';
@@ -22,18 +22,29 @@ const SymbolsDrawer = (): React.JSX.Element => {
     <div className={styles.container}>
       <div className={styles.header}>
         <h2 className={styles.title}>{t.symbols}</h2>
-        <Button icon={<CloseOutlined />} onClick={() => setDrawerMode('none')} shape="circle" type="text" />
+        <Button
+          className={styles['icon-button']}
+          icon={<CloseOutlined />}
+          onClick={() => setDrawerMode('none')}
+          shape="circle"
+          type="text"
+        />
       </div>
-      <Tabs
-        activeKey={tab}
-        className={styles.tabs}
-        destroyInactiveTabPane
-        items={[
-          { children: <FileSymbols />, key: 'file', label: t.this_file },
-          { children: <LibrarySymbols />, key: 'library', label: t.library },
-        ]}
-        onChange={(key) => useSymbolsDrawerStore.setState({ tab: key as SymbolsDrawerTab })}
-      />
+      <div className={styles.body}>
+        <ConfigProvider theme={{ components: { Segmented: { itemSelectedColor: '#1890ff' } } }}>
+          <Segmented<SymbolsDrawerTab>
+            block
+            className={styles.segmented}
+            onChange={(value) => useSymbolsDrawerStore.setState({ tab: value })}
+            options={[
+              { label: t.this_file, value: 'file' },
+              { label: t.library, value: 'library' },
+            ]}
+            value={tab}
+          />
+        </ConfigProvider>
+        {tab === 'file' ? <FileSymbols /> : <LibrarySymbols />}
+      </div>
     </div>
   );
 };

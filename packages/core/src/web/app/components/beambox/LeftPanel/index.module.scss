@@ -36,7 +36,7 @@ $icon-gap: 13px;
   }
 }
 
-// antd outlined icons are drawn edge to edge; this matches the 24px custom icons
+// antd outlined icons leave a margin inside their viewBox; this matches the custom icons' glyphs
 .antd-icon {
-  font-size: 20px;
+  font-size: 24px;
 }

@@ -39,7 +39,9 @@ const useMultiSelect = (ids: string[]) => {
 
           return next;
         });
-      } else setSelected(new Set([id]));
+      } else {
+        setSelected(new Set([id]));
+      }
     },
     [ids],
   );
