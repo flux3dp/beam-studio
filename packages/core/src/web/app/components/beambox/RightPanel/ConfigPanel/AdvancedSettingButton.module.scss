@@ -1,7 +1,12 @@
+@use '../mixins' as panelStyles;
 @use './mixins' as mixins;
 
 .panel {
   @include mixins.panel;
+  button {
+    @include panelStyles.secondary-button;
+    min-height: 32px;
+  }
 }
 
 .panel-icon {

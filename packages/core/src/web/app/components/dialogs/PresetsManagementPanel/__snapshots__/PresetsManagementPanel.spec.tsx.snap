@@ -180,9 +180,15 @@ exports[`test PresetsManagementPanel should render correctly 1`] = `
                           </svg>
                         </span>
                       </button>
-                      <svgr-url
-                        class="ant-dropdown-trigger icon"
-                      />
+                      <button
+                        aria-label="Show All"
+                        class="ant-dropdown-trigger"
+                        type="button"
+                      >
+                        <svgr-url
+                          class="icon"
+                        />
+                      </button>
                     </div>
                   </div>
                   <div
@@ -519,9 +525,15 @@ exports[`test PresetsManagementPanel should render correctly with print module 1
                           </svg>
                         </span>
                       </button>
-                      <svgr-url
-                        class="ant-dropdown-trigger icon"
-                      />
+                      <button
+                        aria-label="Show All"
+                        class="ant-dropdown-trigger"
+                        type="button"
+                      >
+                        <svgr-url
+                          class="icon"
+                        />
+                      </button>
                     </div>
                   </div>
                   <div

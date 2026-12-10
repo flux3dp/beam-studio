@@ -350,8 +350,8 @@ const ObjectPanelSelect = <T extends number | string>({
   const context = use(ObjectPanelContext);
   const { activeKey, updateActiveKey } = context;
   const isActive = activeKey === id;
-  const ref = useRef(null);
-  const SelectOptions = () => (
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const selectOptions = (
     <div className={styles['select-options']} id={`${id}-options`}>
       {description && (
         <div className={styles.description} id={`${id}-description`}>
@@ -407,17 +407,39 @@ const ObjectPanelSelect = <T extends number | string>({
   );
 
   useEffect(() => {
-    if (ref.current && isActive) {
-      const ele = document.querySelector(`#${id}-options .${styles.active}`) as HTMLElement;
+    if (!isActive) return;
 
-      if (ele && ele.parentElement) {
-        ele.parentElement.scrollTop = ele.offsetTop - 20;
-      }
-    }
-  }, [id, isActive, ref]);
+    const optionsList = document.getElementById(`${id}-options`);
+    const trigger = triggerRef.current;
+
+    if (!optionsList || !trigger) return;
+
+    const measure = () => {
+      const { bottom, top } = trigger.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const viewportBottom = viewportTop + (viewport?.height ?? window.innerHeight);
+
+      optionsList.style.setProperty('--available-height', `${Math.max(top - viewportTop, viewportBottom - bottom)}px`);
+    };
+
+    measure();
+
+    const active = optionsList.querySelector<HTMLElement>(`.${styles.active}`);
+
+    if (active) optionsList.scrollTop = active.offsetTop - 20;
+
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+    };
+  }, [id, isActive]);
 
   return (
-    <Popover className={styles.select} content={<SelectOptions />} ref={ref} visible={isActive}>
+    <Popover className={styles.select} content={selectOptions} visible={isActive}>
       <ObjectPanelItem
         autoClose={false}
         content={
@@ -437,6 +459,7 @@ const ObjectPanelSelect = <T extends number | string>({
         disabled={options.length <= 1}
         id={id}
         label={label}
+        ref={triggerRef}
       />
     </Popover>
   );

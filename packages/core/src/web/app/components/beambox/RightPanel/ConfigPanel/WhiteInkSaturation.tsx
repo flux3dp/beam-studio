@@ -8,6 +8,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
 
@@ -37,20 +38,22 @@ const WhiteInkSaturation = ({ hasMultiValue, onChange, value }: Props): React.JS
 
   return (
     <div className={classNames(styles.panel, styles['with-field'])}>
-      <span className={styles.title}>{t.ink_saturation}</span>
-      <ConfigValueDisplay
-        ariaDescribedBy={rangeNotice.describedBy}
-        ariaLabel={t.ink_saturation}
-        hasMultiValue={preview === null && hasMultiValue}
-        inputId="white-ink-input"
-        max={MAX_VALUE}
-        min={MIN_VALUE}
-        onChange={onChange}
-        options={sliderOptions}
-        type="modal"
-        value={preview ?? value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow>
+        <span className={styles.title}>{t.ink_saturation}</span>
+        <ConfigValueDisplay
+          ariaDescribedBy={rangeNotice.describedBy}
+          ariaLabel={t.ink_saturation}
+          hasMultiValue={preview === null && hasMultiValue}
+          inputId="white-ink-input"
+          max={MAX_VALUE}
+          min={MIN_VALUE}
+          onChange={onChange}
+          options={sliderOptions}
+          type="modal"
+          value={preview ?? value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       <ConfigSlider
         hasMultiValue={hasMultiValue}
         id="white-ink-slider"
@@ -59,6 +62,7 @@ const WhiteInkSaturation = ({ hasMultiValue, onChange, value }: Props): React.JS
         onChange={onChange}
         onPreview={setPreview}
         options={sliderOptions}
+        type="modal"
         value={value}
       />
       {rangeNotice.notice}

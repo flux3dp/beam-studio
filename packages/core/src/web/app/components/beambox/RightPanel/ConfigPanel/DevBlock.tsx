@@ -93,7 +93,11 @@ const DevBlock = ({ type = 'default' }: Props): React.ReactNode => {
         ghost
         items={[
           {
-            children: <div className={styles.panel}>{contents}</div>,
+            children: (
+              <div className={styles.panel} data-field-group>
+                {contents}
+              </div>
+            ),
             key: '1',
             label: 'Developer Settings',
           },

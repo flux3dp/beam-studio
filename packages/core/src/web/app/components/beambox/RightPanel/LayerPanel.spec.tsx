@@ -55,6 +55,8 @@ import React from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { useLayerStore } from '@core/app/stores/layer/layerStore';
+import type { Layer } from '@core/app/svgedit/layer/layer';
 import storage from '@core/implementations/storage';
 
 import LayerPanel from './LayerPanel';
@@ -179,6 +181,24 @@ describe('test LayerPanel split layout', () => {
     expect(getListBox().style.height).toBe('100px');
     expect(document.querySelector('#layer-and-laser-panel')).not.toHaveClass('split');
     expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  test.each([1, 2])('the toolbar shows the processing order hint starting at two layers (%i)', (count) => {
+    useLayerStore.setState({
+      layers: Array.from({ length: count }, (_, index) => ({ isVisible: () => index > 0 })) as Layer[],
+    });
+    render(<LayerPanel />);
+
+    const hint = screen.queryByText('Layers normally run from top to bottom');
+
+    if (count === 1) {
+      expect(hint).toBeNull();
+    } else {
+      expect(hint?.parentElement).toHaveClass('toolbar');
+      expect(hint?.compareDocumentPosition(screen.getByRole('region', { name: 'Layers' }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
   });
 
   test('the list and the parameters are named regions', () => {

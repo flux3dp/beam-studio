@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React, { useId, useLayoutEffect, useRef } from 'react';
 
 import type { ThemeConfig } from 'antd';
 
@@ -54,36 +54,84 @@ export const Input = ({
 
   if (isInch === undefined) isInch = unit?.includes('in');
 
+  const sampleRef = useRef<HTMLSpanElement>(null);
+  // Measure the widest legal formatted number, including a sign and all decimal places.
+  const bounds = [min, max].filter((bound): bound is number => bound !== undefined && Number.isFinite(bound));
+  const samples = bounds.map((bound) => (bound / (isInch ? 25.4 : 1)).toFixed(precision ?? 4));
+
+  useLayoutEffect(() => {
+    const sample = sampleRef.current;
+    const group = sample?.closest<HTMLElement>('[data-field-group], .ant-modal-body') ?? sample?.parentElement;
+
+    if (!sample || !group) return;
+
+    const measure = (exclude?: Element) => {
+      let numberWidth = 44;
+      let unitWidth = 32;
+
+      for (const entry of group.querySelectorAll(`.${styles.sample}`)) {
+        if (entry === exclude) continue;
+
+        numberWidth = Math.max(numberWidth, entry.firstElementChild!.getBoundingClientRect().width);
+        unitWidth = Math.max(unitWidth, entry.lastElementChild!.getBoundingClientRect().width);
+      }
+      group.style.setProperty('--number-slot', `${Math.ceil(numberWidth)}px`);
+      group.style.setProperty('--unit-slot', `${Math.ceil(unitWidth)}px`);
+    };
+
+    measure();
+
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => measure()) : undefined;
+
+    observer?.observe(sample.firstElementChild!);
+    observer?.observe(sample.lastElementChild!);
+
+    return () => {
+      observer?.disconnect();
+      measure(sample);
+    };
+  }, []);
+
   // the unit is announced as a description of the number, after any warning under the field
   const describedBy = [unit ? unitId : undefined, ariaDescribedBy].filter(Boolean).join(' ') || undefined;
 
   return (
-    <UnitInput
-      aria-describedby={describedBy}
-      aria-label={ariaLabel}
-      containerClassName={styles.input}
-      controls={false}
-      disabled={disabled}
-      displayMultiValue={hasMultiValue}
-      id={id}
-      isInch={isInch}
-      max={max}
-      min={min}
-      onChange={(val) => {
-        if (val !== null) onChange(val);
-      }}
-      onInput={onEdit}
-      onOutOfRange={onOutOfRange}
-      outOfRange={outOfRange}
-      precision={precision}
-      step={step}
-      theme={theme}
-      underline
-      unit={unit}
-      unitClassName={styles.unit}
-      unitId={unitId}
-      value={value}
-    />
+    <div className={styles.field}>
+      <span aria-hidden className={styles.sample} ref={sampleRef}>
+        <span>
+          {samples.map((bound, index) => (
+            <span key={index}>{bound}</span>
+          ))}
+        </span>
+        <span>{unit}</span>
+      </span>
+      <UnitInput
+        aria-describedby={describedBy}
+        aria-label={ariaLabel}
+        containerClassName={styles.input}
+        controls={false}
+        disabled={disabled}
+        displayMultiValue={hasMultiValue}
+        id={id}
+        isInch={isInch}
+        max={max}
+        min={min}
+        onChange={(val) => {
+          if (val !== null) onChange(val);
+        }}
+        onInput={onEdit}
+        onOutOfRange={onOutOfRange}
+        outOfRange={outOfRange}
+        precision={precision}
+        step={step}
+        theme={theme}
+        underline
+        unit={unit}
+        unitClassName={styles.unit}
+        unitId={unitId}
+        value={value}
+      />
+    </div>
   );
 };
 

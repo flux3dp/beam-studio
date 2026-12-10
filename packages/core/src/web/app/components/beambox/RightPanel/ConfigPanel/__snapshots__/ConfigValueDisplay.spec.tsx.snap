@@ -2,26 +2,47 @@
 
 exports[`test ConfigValueDisplay when type is not panel-item should render correctly 1`] = `
 <div>
-  <div>
-    UnitInput: 
-    mock-input-id
-    <p>
-      precision: 
-      2
-    </p>
-    <p>
-      underline
-    </p>
-    <p>
-      unit: 
-      mm
-    </p>
-    <input
-      id="mock-input-id"
-      max="100"
-      min="0"
-      value="5"
-    />
+  <div
+    class="field"
+    style="--number-slot: 44px; --unit-slot: 32px;"
+  >
+    <span
+      aria-hidden="true"
+      class="sample"
+    >
+      <span>
+        <span>
+          0.00
+        </span>
+        <span>
+          100.00
+        </span>
+      </span>
+      <span>
+        mm
+      </span>
+    </span>
+    <div>
+      UnitInput: 
+      mock-input-id
+      <p>
+        precision: 
+        2
+      </p>
+      <p>
+        underline
+      </p>
+      <p>
+        unit: 
+        mm
+      </p>
+      <input
+        id="mock-input-id"
+        max="100"
+        min="0"
+        value="5"
+      />
+    </div>
   </div>
 </div>
 `;

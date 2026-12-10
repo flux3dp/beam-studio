@@ -1,32 +1,96 @@
-// number and unit side by side: the field is at least 80px and grows only when the unit needs more
-// room, so the number always keeps at least 56px
-.input {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 80px;
-  width: auto;
-  padding: 0 4px;
-  float: right;
+@use '@core/styles/variables' as variables;
 
-  // a definite 56px, not auto: with auto the field shrink-wraps to the <input>'s intrinsic width
-  // (about 20 characters, 141px) instead of 80px
-  :global(.ant-input-number) {
-    flex: 1 0 56px;
-    min-width: 56px;
-    width: 56px;
+.field {
+  position: relative;
+  float: right;
+  display: grid;
+  width: fit-content;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+
+  > div.input {
+    display: inline-grid;
+    grid-template-columns: var(--number-slot, 44px) var(--unit-slot, 32px);
+    align-items: baseline;
+    align-content: center;
+    gap: 4px;
+    height: 32px;
+    box-sizing: border-box;
+    padding: 0 4px;
+    border: none;
+    box-shadow: inset 0 -1px #8c8c8c;
+
+    &:not(:focus-within):not(:has(input:disabled)):hover {
+      box-shadow: inset 0 -1px variables.$tertiary-gray;
+    }
+    &:focus-within {
+      box-shadow: inset 0 -2px variables.$focus-edge-color;
+    }
+    &:has(input:disabled) {
+      box-shadow: none;
+    }
+
+    @media (forced-colors: active) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        border-bottom: 1px solid CanvasText;
+      }
+
+      &:focus-within {
+        margin: 0;
+        border: none;
+        &::after {
+          border-bottom: 2px solid Highlight;
+        }
+      }
+    }
   }
 
-  // the number ends next to its unit
+  :global(.ant-input-number),
+  :global(.ant-input-number-input-wrap) {
+    width: 100%;
+    min-width: 0;
+  }
+
   :global(.ant-input-number-input) {
-    padding: 5px 0;
+    padding: 0;
+    height: 32px;
+    line-height: 20px;
     text-align: right;
+    font-variant-numeric: tabular-nums;
+    &:not(:disabled) {
+      color: variables.$primary-gray;
+    }
   }
 
   .unit {
     position: static;
-    flex: none;
     font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
     white-space: nowrap;
+  }
+}
+
+// Intrinsic text samples use the same font as the field, outside the row's layout.
+.sample {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+
+  > :first-child {
+    display: grid;
+  }
+  > :first-child > * {
+    grid-area: 1 / 1;
+  }
+  > :last-child {
+    font-size: 12px;
   }
 }

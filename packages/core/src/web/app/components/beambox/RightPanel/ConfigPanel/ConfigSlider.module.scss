@@ -1,75 +1,56 @@
-// touch: room for the 44px grab area above and below the rail, so it reaches no other row
-@mixin touch-target {
-  :global(.ant-slider),
-  :global(.ant-slider:hover) {
-    margin: 16px 0;
-  }
-
-  :global(.ant-slider) :global(.ant-slider-handle) {
-    &::before,
-    &:hover::before,
-    &:focus::before,
-    &:focus-visible::before,
-    &:active::before {
-      width: 44px;
-      height: 44px;
-    }
-  }
-}
+@use '@core/styles/variables' as variables;
 
 .container {
-  :global(.ant-slider),
-  :global(.ant-slider:hover) {
-    margin: 5px 0;
+  --hit: 24px;
+  @media (pointer: coarse), (max-width: 600px) {
+    --hit: 44px;
   }
 
-  &.gradient {
-    :global(.ant-slider),
-    :global(.ant-slider:hover) {
-      :global(.ant-slider-rail) {
-        background-blend-mode: overlay, normal;
-        background-image:
-          linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0.5)),
-          linear-gradient(to right, #89d307, #9ede05 59%, #fff600 71%, #c50101);
-      }
-    }
+  :global(.ant-slider-horizontal) {
+    height: var(--hit);
+    padding-block: calc((var(--hit) - 4px) / 2);
+    margin: 0;
+  }
 
-    &.limit {
-      :global(.ant-slider) {
-        :global(.ant-slider-rail) {
-          background-image:
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.5), rgba(0, 0, 0, 0.5)),
-            linear-gradient(to right, #89d307 0%, #fff600 var(--warning-percent), #c50101 100%);
-        }
-      }
+  &.gradient :global(.ant-slider-rail) {
+    background-image: linear-gradient(to right, #89d307, #9ede05 59%, #fff600 71%, #c50101);
+  }
+
+  &.gradient.limit :global(.ant-slider-rail) {
+    background-image: linear-gradient(to right, #89d307, #fff600 var(--warning-percent), #c50101);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      left: clamp(0px, calc(var(--warning-percent) - 1px), calc(100% - 2px));
+      width: 2px;
+      background: #494949;
+      pointer-events: none;
     }
   }
 
-  // the thumb's grab area: 24px (44px on touch) centred on it at every value, ends included,
-  // whatever size antd gives ::before on hover, focus or drag; pressing it grabs without a jump
-  :global(.ant-slider) :global(.ant-slider-handle) {
+  :global(.ant-slider-horizontal .ant-slider-handle) {
+    inset-block-start: calc(50% - 8px);
+
     &::before,
-    &:hover::before,
-    &:focus::before,
-    &:focus-visible::before,
-    &:active::before {
-      top: 50%;
+    &:is(:hover, :focus, :active)::before {
+      inset-block-start: 50%;
       inset-inline-start: 50%;
-      width: 24px;
-      height: 24px;
+      width: var(--hit);
+      height: var(--hit);
       transform: translate(-50%, -50%);
     }
+
+    &:focus-visible::after {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+      @media (forced-colors: active) {
+        outline-color: Highlight;
+      }
+    }
   }
 
-  @media screen and (max-width: 600px) {
-    @include touch-target;
-  }
-
-  @media (pointer: coarse) {
-    @include touch-target;
-  }
-
-  // selected layers disagree: an empty rail, no handle or fill, until the user presses on it
   &.mixed {
     :global(.ant-slider-handle),
     :global(.ant-slider-track) {

@@ -74,7 +74,8 @@ const ConfigValueDisplay = ({
   const handleSelect = useCallback(
     (val: number) => {
       // the select goes away once the layers agree: hand focus to the slider of the same block
-      const block = selectRef.current?.parentElement;
+      const row = selectRef.current?.parentElement;
+      const block = row?.hasAttribute('data-parameter-row') ? row.parentElement : row;
       const hadFocus = Boolean(selectRef.current?.contains(document.activeElement));
 
       onChange(val);
@@ -107,8 +108,8 @@ const ConfigValueDisplay = ({
     );
   }
 
-  if (selectedOption) {
-    return <span className={styles.value}>{hasMultiValue ? '-' : selectedOption.label || selectedOption.value}</span>;
+  if (selectedOption || (options && type !== 'panel-item')) {
+    return <span className={styles.value}>{hasMultiValue ? '-' : (selectedOption?.label ?? value)}</span>;
   }
 
   if (isInch === undefined) isInch = unit?.includes('in');

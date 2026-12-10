@@ -1,11 +1,5 @@
-.container {
-  height: 100%;
-  padding: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
+button.container {
+  --tool-icon-size: 18px;
 
   &.disabled {
     opacity: 0.3;

@@ -8,6 +8,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
 
@@ -37,20 +38,22 @@ const WhiteInkMultipass = ({ hasMultiValue, onChange, value }: Props): React.JSX
 
   return (
     <div className={classNames(styles.panel, styles['with-field'])}>
-      <span className={styles.title}>{t.print_multipass}</span>
-      <ConfigValueDisplay
-        ariaDescribedBy={rangeNotice.describedBy}
-        ariaLabel={t.print_multipass}
-        hasMultiValue={preview === null && hasMultiValue}
-        inputId="white-multipass-input"
-        max={MAX_VALUE}
-        min={MIN_VALUE}
-        onChange={onChange}
-        options={sliderOptions}
-        type="modal"
-        value={preview ?? value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow>
+        <span className={styles.title}>{t.print_multipass}</span>
+        <ConfigValueDisplay
+          ariaDescribedBy={rangeNotice.describedBy}
+          ariaLabel={t.print_multipass}
+          hasMultiValue={preview === null && hasMultiValue}
+          inputId="white-multipass-input"
+          max={MAX_VALUE}
+          min={MIN_VALUE}
+          onChange={onChange}
+          options={sliderOptions}
+          type="modal"
+          value={preview ?? value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       <ConfigSlider
         hasMultiValue={hasMultiValue}
         id="white-multipass-slider"
@@ -59,6 +62,7 @@ const WhiteInkMultipass = ({ hasMultiValue, onChange, value }: Props): React.JSX
         onChange={onChange}
         onPreview={setPreview}
         options={sliderOptions}
+        type="modal"
         value={value}
       />
       {rangeNotice.notice}

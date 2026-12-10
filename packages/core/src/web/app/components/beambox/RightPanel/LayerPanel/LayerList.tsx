@@ -28,7 +28,9 @@ import useLayerMenuItems from './useLayerMenuItems';
 
 interface Props {
   draggingDestIndex: null | number;
+  focusLayer?: SVGGElement;
   highlightLayer: (layerName?: string) => void;
+  onFocusNameMount?: React.RefCallback<HTMLDivElement>;
   onLayerCenterDragEnter: (layerName: string) => void;
   onLayerClick: (e: React.MouseEvent, layerName: string) => void;
   onLayerColorChange: (layerName: string, color: string) => void;
@@ -45,14 +47,16 @@ interface Props {
   unLockLayers: (layerName: string) => void;
 }
 
-// same compact menu theme as the right-click menu (widgets/ContextMenu), so both menus look identical
-const MENU_THEME = { components: { Dropdown: { controlHeight: 20, controlPaddingHorizontal: 16, fontSize: 12 } } };
-
-const renderDragBar = (): React.JSX.Element => <div className={styles['drag-bar']} key="drag-bar" />;
+const MENU_THEME = {
+  components: { Dropdown: { controlHeight: 28, controlPaddingHorizontal: 12, fontSize: 13, lineHeight: 20 / 13 } },
+  token: { colorError: '#cf1322' },
+};
 
 const LayerList = ({
   draggingDestIndex,
+  focusLayer,
   highlightLayer,
+  onFocusNameMount,
   onLayerCenterDragEnter,
   onLayerClick,
   onLayerColorChange,
@@ -103,18 +107,6 @@ const LayerList = ({
       ref.current.close();
     }
   }, [ref, draggingDestIndex, selectedLayers]);
-
-  if (layers.length >= 2) {
-    items.push(
-      <div className={styles['order-hint']} draggable={false} key="order-hint">
-        {lang.beambox.right_panel.layer_panel.processing_order_hint}
-      </div>,
-    );
-  }
-
-  if (draggingDestIndex === layers.length) {
-    items.push(renderDragBar());
-  }
 
   const shouldShowModuleIcon = supportedModules.length > 1;
 
@@ -192,7 +184,9 @@ const LayerList = ({
           }}
         >
           <div
-            className={styles['drag-sensor-area']}
+            className={classNames(styles['drag-sensor-area'], {
+              [styles.insert]: draggingDestIndex === i + 1 && i === layers.length - 1,
+            })}
             data-index={i + 1}
             onDragEnter={() => onSensorAreaDragEnter(i + 1)}
           />
@@ -223,38 +217,42 @@ const LayerList = ({
                 </div>
               </Tooltip>
             )}
-            <div
-              className={classNames(styles.name, {
-                [styles.hidden]: !isVisible,
-                [styles['with-module']]: shouldShowModuleIcon,
-              })}
-              id={`layerdoubleclick-${i}`}
-              onDoubleClick={(e: React.MouseEvent) => {
-                if (!isMobile && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
-                  onLayerDoubleClick();
-                }
-              }}
-            >
-              {layerName}
-            </div>
-            {isMobile && (
-              <Tooltip title={tLayers.unlock}>
-                <div
-                  aria-label={tLayers.unlock}
-                  className={styles.lock}
-                  id={`layerlock-${i}`}
-                  onClick={(e: React.MouseEvent) => {
-                    if (isLocked) {
+            <div className={styles['name-group']}>
+              <div
+                aria-label={layerName}
+                className={classNames(styles.name, {
+                  [styles.hidden]: !isVisible,
+                  [styles['with-module']]: shouldShowModuleIcon,
+                })}
+                id={`layerdoubleclick-${i}`}
+                onDoubleClick={(e: React.MouseEvent) => {
+                  if (!isMobile && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
+                    onLayerDoubleClick();
+                  }
+                }}
+                ref={focusLayer === layer ? onFocusNameMount : undefined}
+                tabIndex={-1}
+                title={layerName}
+              >
+                {layerName}
+              </div>
+              {isLocked && (
+                <Tooltip title={tLayers.unlock}>
+                  <button
+                    aria-label={tLayers.unlock}
+                    className={styles.lock}
+                    id={`layerlock-${i}`}
+                    onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       unLockLayers(layerName);
-                    }
-                  }}
-                  role="button"
-                >
-                  <img alt="" src="img/right-panel/icon-layerlock.svg" />
-                </div>
-              </Tooltip>
-            )}
+                    }}
+                    type="button"
+                  >
+                    <img alt="" src="img/right-panel/icon-layerlock.svg" />
+                  </button>
+                </Tooltip>
+              )}
+            </div>
             <Tooltip title={tLayers.toggle_visibility} trigger={['hover', 'focus']}>
               <button
                 aria-label={`${tLayers.toggle_visibility} ${layerName}`}
@@ -271,27 +269,9 @@ const LayerList = ({
               </button>
             </Tooltip>
             {isMobile && (
-              <div>
+              <div className={styles.move}>
                 <LayerPanelIcons.Move />
               </div>
-            )}
-            {!isMobile && (
-              <Tooltip title={tLayers.unlock}>
-                <div
-                  aria-label={tLayers.unlock}
-                  className={styles.lock}
-                  id={`layerlock-${i}`}
-                  onClick={(e: React.MouseEvent) => {
-                    if (isLocked) {
-                      e.stopPropagation();
-                      unLockLayers(layerName);
-                    }
-                  }}
-                  role="button"
-                >
-                  <img alt="" src="img/right-panel/icon-layerlock.svg" />
-                </div>
-              </Tooltip>
             )}
             {!isMobile && (
               <div
@@ -312,7 +292,7 @@ const LayerList = ({
                 <ConfigProvider theme={MENU_THEME}>
                   <Dropdown
                     autoFocus
-                    menu={{ items: menuItems }}
+                    menu={{ className: styles.commands, items: menuItems }}
                     onOpenChange={(open) => {
                       if (open && !selectedLayers.includes(layerName)) selectOnlyLayer(layerName);
 
@@ -339,7 +319,11 @@ const LayerList = ({
               </div>
             )}
           </div>
-          <div className={styles['drag-sensor-area']} data-index={i} onDragEnter={() => onSensorAreaDragEnter(i)} />
+          <div
+            className={classNames(styles['drag-sensor-area'], { [styles.insert]: draggingDestIndex === i })}
+            data-index={i}
+            onDragEnter={() => onSensorAreaDragEnter(i)}
+          />
         </div>
       );
 
@@ -382,10 +366,6 @@ const LayerList = ({
             {layerItem}
           </SwipeAction>,
         );
-      }
-
-      if (draggingDestIndex === i) {
-        items.push(renderDragBar());
       }
     }
   }

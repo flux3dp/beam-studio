@@ -40,7 +40,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
-import ParameterHelp, { ParameterDescription } from './ParameterHelp';
+import ParameterHelp, { ParameterDescription, ParameterLabel, ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 
 const moduleSpeedLimit = 500; // for bm2
@@ -247,36 +247,39 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
 
   const content = (
     <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
-      <span className={styles.title}>
-        {t.speed}
-        {/* Promark keeps its own note as the only help; printing and UV layers move a print head */}
-        {type !== 'panel-item' && (
-          <ParameterHelp
-            description={isPromark ? t.promark_speed_desc : isLaser ? t.speed_desc : t.print_speed_desc}
-            title={t.speed}
-          />
+      <ParameterRow pinned type={type}>
+        <span className={styles.title}>
+          <ParameterLabel title={t.speed}>
+            {/* Promark keeps its own note as the only help; printing and UV layers move a print head */}
+            {type !== 'panel-item' && (
+              <ParameterHelp
+                description={isPromark ? t.promark_speed_desc : isLaser ? t.speed_desc : t.print_speed_desc}
+                title={t.speed}
+              />
+            )}
+          </ParameterLabel>
+        </span>
+        {type === 'panel-item' && (
+          <ParameterDescription id="speed-help-text">
+            {isPromark ? t.promark_speed_desc : isLaser ? t.speed_desc : t.print_speed_desc}
+          </ParameterDescription>
         )}
-      </span>
-      {type === 'panel-item' && (
-        <ParameterDescription id="speed-help-text">
-          {isPromark ? t.promark_speed_desc : isLaser ? t.speed_desc : t.print_speed_desc}
-        </ParameterDescription>
-      )}
-      <ConfigValueDisplay
-        ariaDescribedBy={describedBy}
-        ariaLabel={t.speed}
-        decimal={decimal}
-        hasMultiValue={preview === null && hasMultiValue}
-        inputId="speed-input"
-        max={maxValue}
-        min={minValue}
-        onChange={handleChange}
-        options={sliderOptions}
-        type={type}
-        unit={displayUnit}
-        value={Math.min(Math.max(preview ?? value, minValue), maxValue)}
-        {...rangeNotice.inputProps}
-      />
+        <ConfigValueDisplay
+          ariaDescribedBy={describedBy}
+          ariaLabel={t.speed}
+          decimal={decimal}
+          hasMultiValue={preview === null && hasMultiValue}
+          inputId="speed-input"
+          max={maxValue}
+          min={minValue}
+          onChange={handleChange}
+          options={sliderOptions}
+          type={type}
+          unit={displayUnit}
+          value={Math.min(Math.max(preview ?? value, minValue), maxValue)}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       <ConfigSlider
         ariaDescribedBy={warningText ? warningId : undefined}
         decimal={decimal}
@@ -289,6 +292,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         onPreview={setPreview}
         options={sliderOptions}
         step={0.1}
+        type={type}
         unit={displayUnit}
         value={value}
         warningPercent={warningPercent}

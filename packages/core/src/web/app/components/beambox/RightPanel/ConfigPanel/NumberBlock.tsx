@@ -28,7 +28,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
-import ParameterHelp, { ParameterDescription } from './ParameterHelp';
+import ParameterHelp, { ParameterDescription, ParameterLabel, ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 
 interface Props {
@@ -187,32 +187,35 @@ const NumberBlock = ({
         [styles['without-drag']]: !hasSlider,
       })}
     >
-      <span className={classNames(styles.title, { [styles.light]: lightTitle })}>
-        {title}
-        {tooltip && !isPanelType && <ParameterHelp description={tooltip} title={title} />}
-      </span>
-      {/* on mobile the help text sits in the open editor instead of behind a button */}
-      {tooltip && isPanelType && <ParameterDescription id={helpTextId}>{tooltip}</ParameterDescription>}
-      <ConfigValueDisplay
-        ariaDescribedBy={
-          [tooltip && isPanelType ? helpTextId : undefined, rangeNotice.describedBy, warning ? warningId : undefined]
-            .filter(Boolean)
-            .join(' ') || undefined
-        }
-        ariaLabel={title}
-        decimal={displayPrecision}
-        hasMultiValue={preview === null && hasMultiValue}
-        inputId={id}
-        isInch={isInch}
-        max={max}
-        min={min}
-        onChange={handleChange}
-        step={step * (isInch ? 1.27 : 1)}
-        type={type}
-        unit={displayUnit}
-        value={preview ?? value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow type={type}>
+        <span className={classNames(styles.title, { [styles.light]: lightTitle })}>
+          <ParameterLabel title={title}>
+            {tooltip && !isPanelType && <ParameterHelp description={tooltip} title={title} />}
+          </ParameterLabel>
+        </span>
+        {/* on mobile the help text sits in the open editor instead of behind a button */}
+        {tooltip && isPanelType && <ParameterDescription id={helpTextId}>{tooltip}</ParameterDescription>}
+        <ConfigValueDisplay
+          ariaDescribedBy={
+            [tooltip && isPanelType ? helpTextId : undefined, rangeNotice.describedBy, warning ? warningId : undefined]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+          ariaLabel={title}
+          decimal={displayPrecision}
+          hasMultiValue={preview === null && hasMultiValue}
+          inputId={id}
+          isInch={isInch}
+          max={max}
+          min={min}
+          onChange={handleChange}
+          step={step * (isInch ? 1.27 : 1)}
+          type={type}
+          unit={displayUnit}
+          value={preview ?? value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       {hasSlider && (
         <ConfigSlider
           hasMultiValue={hasMultiValue}
@@ -222,6 +225,7 @@ const NumberBlock = ({
           onChange={handleChange}
           onPreview={setPreview}
           step={(sliderStep ?? step) * (isInch ? 1.27 : 1)}
+          type={type}
           value={value}
         />
       )}

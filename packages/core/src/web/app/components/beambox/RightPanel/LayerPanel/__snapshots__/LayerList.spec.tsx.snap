@@ -7,12 +7,6 @@ exports[`test LayerList should render correctly 1`] = `
     id="layerlist"
   >
     <div
-      class="order-hint"
-      draggable="false"
-    >
-      Layers normally run from top to bottom
-    </div>
-    <div
       class="layer-item item locked"
       data-layer="layer2"
       data-testid="layer2"
@@ -68,10 +62,28 @@ exports[`test LayerList should render correctly 1`] = `
           <svgr-url />
         </div>
         <div
-          class="name"
-          id="layerdoubleclick-1"
+          class="name-group"
         >
-          layer2
+          <div
+            aria-label="layer2"
+            class="name"
+            id="layerdoubleclick-1"
+            tabindex="-1"
+            title="layer2"
+          >
+            layer2
+          </div>
+          <button
+            aria-label="Unlock"
+            class="lock"
+            id="layerlock-1"
+            type="button"
+          >
+            <img
+              alt=""
+              src="img/right-panel/icon-layerlock.svg"
+            />
+          </button>
         </div>
         <button
           aria-label="Show/Hide layer layer2"
@@ -84,17 +96,6 @@ exports[`test LayerList should render correctly 1`] = `
             aria-hidden=""
           />
         </button>
-        <div
-          aria-label="Unlock"
-          class="lock"
-          id="layerlock-1"
-          role="button"
-        >
-          <img
-            alt=""
-            src="img/right-panel/icon-layerlock.svg"
-          />
-        </div>
         <div
           class="menu"
         >
@@ -193,10 +194,17 @@ exports[`test LayerList should render correctly 1`] = `
           <svgr-url />
         </div>
         <div
-          class="name hidden"
-          id="layerdoubleclick-0"
+          class="name-group"
         >
-          layer1
+          <div
+            aria-label="layer1"
+            class="name hidden"
+            id="layerdoubleclick-0"
+            tabindex="-1"
+            title="layer1"
+          >
+            layer1
+          </div>
         </div>
         <button
           aria-label="Show/Hide layer layer1"
@@ -209,17 +217,6 @@ exports[`test LayerList should render correctly 1`] = `
             aria-hidden=""
           />
         </button>
-        <div
-          aria-label="Unlock"
-          class="lock"
-          id="layerlock-0"
-          role="button"
-        >
-          <img
-            alt=""
-            src="img/right-panel/icon-layerlock.svg"
-          />
-        </div>
         <div
           class="menu"
         >
@@ -272,12 +269,6 @@ exports[`test LayerList should render correctly on mobile 1`] = `
     class="list"
     id="layerlist"
   >
-    <div
-      class="order-hint"
-      draggable="false"
-    >
-      Layers normally run from top to bottom
-    </div>
     <div
       class="adm-swipe-action"
     >
@@ -360,21 +351,28 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                   <svgr-url />
                 </div>
                 <div
-                  class="name"
-                  id="layerdoubleclick-1"
+                  class="name-group"
                 >
-                  layer2
-                </div>
-                <div
-                  aria-label="Unlock"
-                  class="lock"
-                  id="layerlock-1"
-                  role="button"
-                >
-                  <img
-                    alt=""
-                    src="img/right-panel/icon-layerlock.svg"
-                  />
+                  <div
+                    aria-label="layer2"
+                    class="name"
+                    id="layerdoubleclick-1"
+                    tabindex="-1"
+                    title="layer2"
+                  >
+                    layer2
+                  </div>
+                  <button
+                    aria-label="Unlock"
+                    class="lock"
+                    id="layerlock-1"
+                    type="button"
+                  >
+                    <img
+                      alt=""
+                      src="img/right-panel/icon-layerlock.svg"
+                    />
+                  </button>
                 </div>
                 <button
                   aria-label="Show/Hide layer layer2"
@@ -387,7 +385,9 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                     aria-hidden=""
                   />
                 </button>
-                <div>
+                <div
+                  class="move"
+                >
                   <svgr-url />
                 </div>
               </div>
@@ -495,21 +495,17 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                   <svgr-url />
                 </div>
                 <div
-                  class="name hidden"
-                  id="layerdoubleclick-0"
+                  class="name-group"
                 >
-                  layer1
-                </div>
-                <div
-                  aria-label="Unlock"
-                  class="lock"
-                  id="layerlock-0"
-                  role="button"
-                >
-                  <img
-                    alt=""
-                    src="img/right-panel/icon-layerlock.svg"
-                  />
+                  <div
+                    aria-label="layer1"
+                    class="name hidden"
+                    id="layerdoubleclick-0"
+                    tabindex="-1"
+                    title="layer1"
+                  >
+                    layer1
+                  </div>
                 </div>
                 <button
                   aria-label="Show/Hide layer layer1"
@@ -522,7 +518,9 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                     aria-hidden=""
                   />
                 </button>
-                <div>
+                <div
+                  class="move"
+                >
                   <svgr-url />
                 </div>
               </div>

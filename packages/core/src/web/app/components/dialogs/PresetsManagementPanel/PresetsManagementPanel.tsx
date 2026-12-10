@@ -491,10 +491,16 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
                   onClick: ({ key }) => setFilter(key as (typeof Filter)[keyof typeof Filter]),
                   selectable: true,
                 }}
+                trigger={['hover', 'click']}
               >
-                <ConfigPanelIcons.Filter
-                  className={classNames(styles.icon, { [styles.highlight]: filter !== Filter.ALL })}
-                />
+                <button
+                  aria-label={filter === Filter.ALL ? t.show_all : filter === Filter.LASER ? t.laser : t.print}
+                  type="button"
+                >
+                  <ConfigPanelIcons.Filter
+                    className={classNames(styles.icon, { [styles.highlight]: filter !== Filter.ALL })}
+                  />
+                </button>
               </Dropdown>
             )}
           </div>

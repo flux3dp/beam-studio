@@ -3,17 +3,17 @@
 
 .panel {
   @include mixins.panel;
-  padding: 20px;
+  padding: 12px 16px;
   margin: 0;
-  border: 1px solid #e0e0e0;
+  border: 1px solid variables.$panelBorderColor;
   border-width: 0 0 1px;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 4px 8px;
   align-items: center;
 
   .title {
-    color: variables.$tertiary-gray;
+    color: #333;
     font-size: 13px;
   }
 

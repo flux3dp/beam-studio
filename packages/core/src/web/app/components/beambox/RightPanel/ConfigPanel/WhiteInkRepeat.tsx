@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import useI18n from '@core/helpers/useI18n';
 
 import ConfigValueDisplay from './ConfigValueDisplay';
+import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 import styles from './WhiteInkSettingsModal.module.scss';
 
@@ -31,19 +32,21 @@ const WhiteInkRepeat = ({ hasMultiValue, onChange, value }: Props): React.JSX.El
 
   return (
     <div className={classNames(styles.panel, styles['with-field'])}>
-      <span className={styles.title}>{t.repeat}</span>
-      <ConfigValueDisplay
-        ariaDescribedBy={rangeNotice.describedBy}
-        ariaLabel={t.repeat}
-        hasMultiValue={hasMultiValue}
-        inputId="white-repeat-input"
-        max={MAX_VALUE}
-        min={MIN_VALUE}
-        onChange={onChange}
-        type="modal"
-        value={value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow>
+        <span className={styles.title}>{t.repeat}</span>
+        <ConfigValueDisplay
+          ariaDescribedBy={rangeNotice.describedBy}
+          ariaLabel={t.repeat}
+          hasMultiValue={hasMultiValue}
+          inputId="white-repeat-input"
+          max={MAX_VALUE}
+          min={MIN_VALUE}
+          onChange={onChange}
+          type="modal"
+          value={value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       {rangeNotice.notice}
     </div>
   );

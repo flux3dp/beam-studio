@@ -4,7 +4,7 @@
 .block {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .panel {
@@ -23,11 +23,48 @@
   white-space: normal;
 }
 
-// a switch label and its help button, centred on the 16px switch row
+// A switch label and its help share the control row.
 .switch-title {
   display: inline-flex;
   align-items: center;
-  height: 16px;
+  min-height: 32px;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+
+  > :first-child {
+    flex: 1 1 min-content;
+    max-width: 100%;
+  }
+  > :nth-child(2) {
+    flex: none;
+    max-width: 100%;
+    margin-inline-start: auto;
+  }
+
+  &.pinned {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.label-tail {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: flex-end;
+  gap: 4px;
+  vertical-align: middle;
+
+  > span:first-child {
+    align-self: center;
+    min-width: 0;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
 }
 
 // secondary note under a control
@@ -45,7 +82,13 @@ button.display-btn[class*='number-item'] {
 button.open-preferences {
   height: auto;
   margin-top: 4px;
-  margin-left: 8px;
+  color: #0958d9;
+  &:hover {
+    color: #003eb3;
+  }
+  &:active {
+    color: #002c8c;
+  }
   padding: 0;
   font-size: 12px;
   text-decoration: underline;

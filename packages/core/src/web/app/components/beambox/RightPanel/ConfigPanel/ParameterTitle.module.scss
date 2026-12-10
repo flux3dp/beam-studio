@@ -1,39 +1,44 @@
-@use '@core/styles/variables' as variables;
+@use '../mixins' as panel;
 
 .container {
-  margin: 6px 15px;
-  min-height: 20px;
+  min-height: 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
 
   .title {
-    font-weight: 700;
-    color: variables.$tertiary-gray;
-    font-size: 13px;
+    @include panel.panel-text;
+    min-width: 0;
+    overflow-wrap: break-word;
+    font-weight: 600;
+    color: #333;
   }
 
-  > div {
+  > :last-child {
     flex: none;
-    height: 20px;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    display: flex;
+    gap: 4px;
   }
 
   button {
-    height: 100%;
+    @include panel.tool-states;
+    width: 28px;
+    height: 28px;
     padding: 0;
-    background: none;
     border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #333;
     cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    color: variables.$primary-gray;
-    font-size: 20px;
+    display: grid;
+    place-items: center;
+    font-size: var(--tool-icon-size, 22px);
 
-    &:hover {
-      color: variables.$secondary-gray;
+    svg {
+      display: block;
+      width: 1em;
+      height: 1em;
     }
   }
 }

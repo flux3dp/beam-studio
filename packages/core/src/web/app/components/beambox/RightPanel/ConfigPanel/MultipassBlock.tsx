@@ -21,6 +21,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import { ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
 
 interface Props {
@@ -72,21 +73,23 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
 
   const content = (
     <div className={classNames(styles.panel, styles[type], { [styles['with-field']]: type !== 'panel-item' })}>
-      <span className={styles.title}>{t.print_multipass}</span>
-      <ConfigValueDisplay
-        ariaDescribedBy={rangeNotice.describedBy}
-        ariaLabel={t.print_multipass}
-        hasMultiValue={preview === null && hasMultiValue}
-        inputId="multipass-input"
-        max={MAX_VALUE}
-        min={MIN_VALUE}
-        onChange={handleChange}
-        options={sliderOptions}
-        type={type}
-        unit={t.times}
-        value={preview ?? value}
-        {...rangeNotice.inputProps}
-      />
+      <ParameterRow type={type}>
+        <span className={styles.title}>{t.print_multipass}</span>
+        <ConfigValueDisplay
+          ariaDescribedBy={rangeNotice.describedBy}
+          ariaLabel={t.print_multipass}
+          hasMultiValue={preview === null && hasMultiValue}
+          inputId="multipass-input"
+          max={MAX_VALUE}
+          min={MIN_VALUE}
+          onChange={handleChange}
+          options={sliderOptions}
+          type={type}
+          unit={t.times}
+          value={preview ?? value}
+          {...rangeNotice.inputProps}
+        />
+      </ParameterRow>
       <ConfigSlider
         hasMultiValue={hasMultiValue}
         id="multipass"
@@ -96,6 +99,7 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
         onPreview={setPreview}
         options={sliderOptions}
         step={1}
+        type={type}
         value={value}
       />
       {rangeNotice.notice}

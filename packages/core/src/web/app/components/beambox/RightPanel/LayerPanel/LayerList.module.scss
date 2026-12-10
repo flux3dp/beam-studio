@@ -1,284 +1,223 @@
-@use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
-
-$active-color: #0091ff;
+@use '../mixins' as panel;
 
 .list {
-  padding: 0;
-  width: 100%;
-  border-collapse: collapse;
-  background-color: #ffffff;
-  margin-left: 1px; // prevent left border of list item out of container
+  box-sizing: border-box;
+  inline-size: 100%;
+  background: white;
+  color: #333;
+  @include panel.panel-text;
+}
 
-  @include mixins.is-not-mobile {
-    // keep the last row's "⋯" button clear of the floating add-layer button
-    padding-bottom: 32px;
+.item {
+  --target: 24px;
+  --command: 28px;
+  --sensor: 4px;
+  --center: 32px;
+
+  &:not(.selected):hover {
+    background-color: rgba(0, 0, 0, 0.04);
   }
 
-  .color {
-    width: 24px;
-    height: 24px;
-    padding: 4px;
-    margin-left: 6px;
+  &:not(.selected):active {
+    background-color: rgba(0, 0, 0, 0.08);
+  }
 
-    // the whole cell is the swatch button (ColorPicker triggerButton), 30px on touch
-    &.editable {
-      padding: 0;
+  &.selected {
+    color: white;
+    background: #444;
 
-      @include mixins.is-mobile {
-        width: 30px;
-        height: 30px;
-      }
+    .module svg,
+    .vis svg,
+    .lock img {
+      filter: brightness(0) invert(1);
+    }
 
-      @media (pointer: coarse) {
-        width: 30px;
-        height: 30px;
-      }
+    .hidden {
+      color: rgba(255, 255, 255, 0.8);
     }
   }
 
-  .item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 40px;
-    border: 1px solid #ffffff;
-    border-width: 0 0 0 5px;
+  &.current {
+    box-shadow: inset 4px 0 variables.$focus-edge-color;
+  }
 
-    &:hover {
-      color: black;
-      background-color: #dddddd;
-      border-color: #dddddd;
-    }
+  @media (pointer: coarse), (max-width: 600px) {
+    --target: 44px;
+    --command: 44px;
+    --sensor: 2px;
+    --center: 44px;
+  }
 
-    .row {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      min-height: 30px;
-
-      @media screen and (max-width: 600px) {
-        width: 90%;
-      }
-    }
-
-    .drag-sensor-area {
-      width: 100%;
-      height: 5px;
-    }
-
-    .module {
-      height: 24px;
-      padding-left: 16px;
-      font-size: 24px;
-
-      svg {
-        stroke-width: 2px;
-      }
-    }
-
-    .name {
-      flex: 1;
-      padding: 3px 0px;
-      margin-left: 5px;
-      text-align: start;
-      cursor: pointer;
-      line-break: anywhere;
-
-      @media screen and (max-width: 600px) {
-        margin-left: 10px;
-        font-size: 15px;
-        font-weight: bold;
-        text-align: left;
-        flex-grow: 2;
-      }
-    }
-
-    .vis {
-      display: flex;
-      align-items: center;
-      font-size: 24px;
-      width: 24px;
-      height: 25px;
-      text-align: center;
-      margin: 0 0 0 5px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      cursor: pointer;
-
-      &:focus-visible {
-        outline: 2px solid $active-color;
-        outline-offset: 1px;
-      }
-
-      .icon {
-        filter: brightness(0);
-      }
-
-      @media screen and (max-width: 600px) {
-        font-size: 32px;
-        width: 32px;
-        margin: 0;
-        justify-content: center;
-      }
-    }
-
-    .lock {
-      width: 24px;
-      margin: 0 5px 0 0;
-      cursor: pointer;
-      > img {
-        display: none;
-        filter: brightness(0%);
-      }
-
-      @media screen and (max-width: 600px) {
-        display: flex;
-        justify-content: center;
-        width: 32px;
-        margin: 0;
-
-        > img {
-          min-width: 40px;
-          height: 32px;
-          object-fit: cover;
-        }
-      }
-    }
-
+  @media (max-width: 600px) {
     &.selected {
-      color: white;
-      background-color: #444444;
-      border-color: #444444;
-      font-weight: normal;
-
-      &:hover:not(.current) {
-        color: white;
-        background-color: #444;
-        border-color: #444444;
-      }
-
-      @media screen and (max-width: 600px) {
-        background-color: $active-color;
-        border-color: $active-color;
-
-        &:hover:not(.current) {
-          background-color: $active-color;
-          border-color: $active-color;
-        }
-      }
-
-      &.current {
-        border-color: $active-color;
-      }
-
-      .module {
-        filter: brightness(0) invert(1);
-      }
-
-      .vis {
-        filter: brightness(0) invert(1);
-      }
-
-      .lock {
-        > img {
-          filter: brightness(0%) invert(100%);
-        }
+      background: #0958d9;
+      button:focus-visible {
+        outline-color: white;
       }
     }
 
-    &.locked .lock {
-      img {
-        display: block;
-      }
+    &.current {
+      box-shadow: none;
     }
-
-    // "⋯" menu button: the slot is always reserved so the name and eye never shift
-    .menu {
-      display: flex;
-      flex-shrink: 0;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      visibility: hidden;
-
-      .menu-button {
-        width: 28px;
-        height: 28px;
-        color: inherit;
-        font-size: 16px;
-      }
-
-      @media (hover: none) {
-        visibility: visible;
-      }
+    .name {
+      font-size: 14px;
+      font-weight: 600;
     }
-
-    &.current .menu,
-    &.menu-open .menu,
-    &:hover .menu,
-    &:focus-within .menu {
-      visibility: visible;
-    }
-
-    // hidden layer: mute only the name, also on hover and touch press
-    .row .name.hidden {
-      color: variables.$primary-gray;
-      opacity: 0.75;
-    }
-
-    &.selected .row .name.hidden {
-      color: white;
-      opacity: 0.8;
-
-      @media screen and (max-width: 600px) {
-        opacity: 1;
-      }
+    .vis {
+      font-size: 32px;
     }
   }
 }
 
-.order-hint {
-  padding: 4px 12px;
-  color: variables.$tertiary-gray;
-  font-size: 12px;
-  font-weight: normal;
+.row {
+  display: grid;
+  grid-template-columns: var(--target) 24px minmax(0, 1fr) var(--target) var(--command);
+  gap: 4px;
+  align-items: center;
+  height: var(--center);
+  padding-inline: 8px;
+
+  &:not(:has(.module)) {
+    grid-template-columns: var(--target) minmax(0, 1fr) var(--target) var(--command);
+  }
 }
 
-.drag-bar {
-  width: 100%;
-  height: 2px;
-  background-color: $active-color;
+.drag-sensor-area {
+  position: relative;
+  height: var(--sensor);
+
+  &.insert::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    pointer-events: none;
+    background: variables.$focus-edge-color;
+  }
+
+  &:last-child::after {
+    top: auto;
+    bottom: 0;
+  }
 }
 
-@media screen and (max-width: 600px) {
-  .list {
-    .row {
-      display: flex;
-      .name {
-        font-size: 15px;
-        font-weight: bold;
-        text-align: left;
-        flex-grow: 2;
-      }
+.color,
+.vis,
+.lock,
+.module,
+.move {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
 
-      &:active,
-      &:hover {
-        .name {
-          color: white;
-        }
-      }
+  svg {
+    display: block;
+  }
+}
 
-      .color {
-        margin-right: 10px;
-      }
+.color.editable {
+  display: block;
+}
 
-      .vis {
-        margin-right: 5px;
-      }
-    }
+.color > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.module {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+
+  svg {
+    stroke-width: 2px;
+  }
+}
+
+.name-group {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.name {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.hidden {
+  color: #595959;
+}
+
+.vis,
+.lock {
+  flex: none;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.locked .lock img {
+  display: block;
+  width: 24px;
+  height: 24px;
+  filter: brightness(0);
+}
+
+.menu {
+  visibility: hidden;
+  width: var(--command);
+  height: var(--command);
+
+  .menu-button {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    color: inherit;
+    font-size: 16px;
+  }
+
+  @media (hover: none) {
+    visibility: visible;
+  }
+}
+
+.current,
+.menu-open,
+.item:hover,
+.item:focus-within {
+  .menu {
+    visibility: visible;
+  }
+}
+
+.row button {
+  @include panel.tool-states;
+}
+
+.commands:global(.ant-dropdown-menu) {
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+
+  > :global(.ant-dropdown-menu-item) {
+    min-height: 28px;
+    padding: 4px 12px;
+    line-height: 20px;
+  }
+
+  > :global(.ant-dropdown-menu-item:not(.ant-dropdown-menu-item-danger, .ant-dropdown-menu-item-disabled)):active {
+    background: rgba(0, 0, 0, 0.08);
   }
 }
