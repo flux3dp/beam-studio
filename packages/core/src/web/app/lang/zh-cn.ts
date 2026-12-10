@@ -1624,6 +1624,7 @@ const lang: ILang = {
     water_tank_note: 'beamo / beamo II 首次使用无需此步骤。',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: '登录后可使用云存储、AI 点数和 Design Market 设计文件。不登录也能正常切割和雕刻。',
     connection_fail: '#847 无法连接至 FLUX 会员中心。',
     continue_with_facebook: '使用 Facebook 帐号继续',

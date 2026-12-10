@@ -1625,6 +1625,7 @@ const lang: ILang = {
     water_tank_note: 'Không cần thiết khi dùng beamo / beamo II lần đầu.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Đăng nhập để dùng lưu trữ đám mây, tín dụng AI và các tệp Design Market. Bạn vẫn có thể cắt và khắc mà không cần tài khoản.',
     connection_fail: '#847 Lỗi kết nối dịch vụ thành viên FLUX.',
     continue_with_facebook: 'Tiếp tục với Facebook',

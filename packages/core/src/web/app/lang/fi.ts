@@ -1625,6 +1625,7 @@ const lang: ILang = {
     water_tank_note: 'Ei tarvita beamo / beamo II:n ensimmäisellä käyttökerralla.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Kirjaudu sisään, niin saat käyttöösi pilvitallennustilan, AI-krediitit ja Design Market -tiedostot. Voit leikata ja kaivertaa myös ilman tiliä.',
     connection_fail: '#847 Yhteyden muodostaminen FLUX-jäsenyyteen epäonnistui.',
     continue_with_facebook: 'Jatka Facebook-tilillä',

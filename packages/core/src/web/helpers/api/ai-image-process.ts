@@ -12,6 +12,8 @@ import i18n from '@core/helpers/i18n';
 interface AiRequestOptions {
   cost: number;
   endpoint: string;
+  /** Name of the tool the user pressed; the login dialog says this tool needs the account */
+  featureName?: string;
   formData?: Record<string, string>;
   /** Milliseconds; 3 minutes by default. */
   timeout?: number;
@@ -39,13 +41,17 @@ const readBlobAsJson = <T>(blob: Blob): Promise<T> =>
  */
 const sendAiRequest = async (
   imageBlob: Blob,
-  { cost, endpoint, formData = {}, timeout = 1000 * 60 * 3, warning }: AiRequestOptions,
+  { cost, endpoint, featureName, formData = {}, timeout = 1000 * 60 * 3, warning }: AiRequestOptions,
   responseType: 'blob' | 'json',
 ): Promise<null | { response: ResponseWithError; showBalanceAlert: () => void }> => {
   const user = getCurrentUser();
 
   if (!user) {
-    dialogCaller.showLoginDialog();
+    dialogCaller.showLoginDialog(
+      undefined,
+      false,
+      featureName ? { context: sprintf(i18n.lang.flux_id_login.ai_image_sign_in, featureName) } : undefined,
+    );
 
     return null;
   }

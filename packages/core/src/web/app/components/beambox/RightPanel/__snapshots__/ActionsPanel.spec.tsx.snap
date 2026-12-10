@@ -982,9 +982,9 @@ exports[`should render correctly image 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Sign in to your FLUX account to use Background Removal, an AI image tool."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="bg-removal"
-            title="Background Removal"
             type="button"
           >
             <span
@@ -1003,9 +1003,9 @@ exports[`should render correctly image 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Sign in to your FLUX account to use Generative Upscale, an AI image tool."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="upscale"
-            title="Generative Upscale"
             type="button"
           >
             <span

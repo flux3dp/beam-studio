@@ -1624,6 +1624,7 @@ const lang: ILang = {
     water_tank_note: 'Niet nodig bij het eerste gebruik van beamo / beamo II.',
   },
   flux_id_login: {
+    ai_image_sign_in: 'Sign in to your FLUX account to use %s, an AI image tool.',
     benefits: 'Log in voor cloudopslag, AI-credits en Design Market-bestanden. Snijden en graveren kan ook zonder account.',
     connection_fail: '#847 Verbinding met FLUX-lidservice mislukt.',
     continue_with_facebook: 'Doorgaan met Facebook',

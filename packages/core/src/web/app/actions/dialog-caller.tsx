@@ -99,7 +99,12 @@ const getPromptId = (): string => {
   return id;
 };
 
-const showLoginDialog = (callback?: () => void, silent = false): void => {
+interface LoginDialogOptions {
+  /** One line under the title saying what needs the account; only for this invocation */
+  context?: string;
+}
+
+const showLoginDialog = (callback?: () => void, silent = false, { context }: LoginDialogOptions = {}): void => {
   if (isIdExist('flux-id-login')) {
     return;
   }
@@ -110,6 +115,7 @@ const showLoginDialog = (callback?: () => void, silent = false): void => {
   addDialogComponent(
     'flux-id-login',
     <FluxIdLogin
+      context={context}
       onClose={() => {
         popDialogById('flux-id-login');
         callback?.();

@@ -92,7 +92,12 @@ export const showUpscaleModal = async (elem?: SVGImageElement): Promise<void> =>
   }
 
   if (!getCurrentUser()) {
-    dialogCaller.showLoginDialog();
+    dialogCaller.showLoginDialog(undefined, false, {
+      context: sprintf(
+        i18n.lang.flux_id_login.ai_image_sign_in,
+        i18n.lang.beambox.right_panel.object_panel.actions_panel.ai_upscale,
+      ),
+    });
 
     return;
   }

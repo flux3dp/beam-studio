@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, getAllByText, render } from '@testing-library/react';
 
+import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import i18n from '@core/helpers/i18n';
 import { VariableTextType } from '@core/interfaces/ObjectPanel';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -398,6 +399,56 @@ describe('should render correctly', () => {
         await new Promise((resolve) => setTimeout(resolve, 200));
       });
     };
+
+    describe('AI image tools', () => {
+      const signInHint = (label: string) => `Sign in to your FLUX account to use ${label}, an AI image tool.`;
+
+      test.each([
+        ['bg-removal', 'ai_bg_removal'],
+        ['upscale', 'ai_upscale'],
+      ] as const)('signed out, %s says it needs a FLUX account', async (id, key) => {
+        (getCurrentUser as jest.Mock).mockReturnValue(null);
+        document.body.innerHTML = '<image id="svg_1" />';
+
+        const { container, findByText } = render(
+          <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+        );
+        const button = container.querySelector(`button#${id}`) as Element;
+
+        expect(button).toHaveAttribute('aria-description', signInHint(tActionPanel[key]));
+        await hover(button);
+        expect(await findByText(signInHint(tActionPanel[key]))).toBeInTheDocument();
+      });
+
+      test('signed in, the AI tools have no sign-in hint', () => {
+        (getCurrentUser as jest.Mock).mockReturnValue({ email: 'a@b.c', info: {} });
+        document.body.innerHTML = '<image id="svg_1" />';
+
+        const { container } = render(<ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />);
+
+        expect(container.querySelector('button#bg-removal')).not.toHaveAttribute('aria-description');
+        expect(container.querySelector('button#upscale')).not.toHaveAttribute('aria-description');
+        expect(container.querySelector('button#upscale')).toHaveAttribute('title', tActionPanel.ai_upscale);
+      });
+
+      test('the hint goes away when the user signs in', () => {
+        (getCurrentUser as jest.Mock).mockReturnValue(null);
+        document.body.innerHTML = '<image id="svg_1" />';
+
+        const { container, unmount } = render(
+          <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+        );
+        const onUpdateUser = (fluxIDEvents.on as jest.Mock).mock.calls.find(([event]) => event === 'update-user')?.[1];
+
+        expect(container.querySelector('button#upscale')).toHaveAttribute('aria-description');
+        (getCurrentUser as jest.Mock).mockReturnValue({ email: 'a@b.c', info: {} });
+        act(() => onUpdateUser());
+        expect(container.querySelector('button#upscale')).not.toHaveAttribute('aria-description');
+
+        unmount();
+        expect(fluxIDEvents.off).toHaveBeenCalledWith('update-user', onUpdateUser);
+      });
+    });
 
     test('an enabled Offset button explains what it does instead of repeating its label', async () => {
       document.body.innerHTML = '<path id="svg_1" />';

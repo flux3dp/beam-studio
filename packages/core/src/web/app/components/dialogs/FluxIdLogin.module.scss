@@ -27,6 +27,11 @@
     font-size: 13px;
     line-height: 1.5;
     color: #595959;
+
+    // What needs the account, right above the general benefits line
+    &.context {
+      margin-bottom: 4px;
+    }
   }
 
   .title {

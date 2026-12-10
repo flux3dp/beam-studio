@@ -1592,6 +1592,7 @@ export interface ILang {
     water_tank_note: string;
   };
   flux_id_login: {
+    ai_image_sign_in: string;
     benefits: string;
     connection_fail: string;
     continue_with_facebook: string;

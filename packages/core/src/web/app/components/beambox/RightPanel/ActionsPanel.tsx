@@ -2,6 +2,7 @@ import React, { useCallback, useEffect } from 'react';
 
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match, P } from 'ts-pattern';
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
@@ -26,6 +27,7 @@ import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import selectionManager from '@core/app/svgedit/selection';
 import textEdit from '@core/app/svgedit/text/textedit';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
+import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { convertSvgToImage } from '@core/helpers/convertToImage';
 import { isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/singleLineFont';
@@ -279,6 +281,9 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
 
   const renderImageActions = (): Section[] => {
     const isShading = elem.getAttribute('data-shading') === 'true';
+    // Signed out, the AI tools open the sign-in dialog first; say so before the click
+    const aiSignInHint = (label: string) =>
+      getCurrentUser() ? undefined : sprintf(i18n.flux_id_login.ai_image_sign_in, label);
     const content = {
       array: renderArrayButton(),
       autoFit: renderAutoFitButton(),
@@ -288,7 +293,12 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => imageEdit.removeBackground(elem as SVGImageElement),
         <ActionPanelIcons.BackgroundRemoval />,
         <ActionPanelIcons.BackgroundRemovalMobile />,
-        { isFullLine: true, mobileLabel: lang.ai_bg_removal_short, supportedIn3D: true },
+        {
+          description: aiSignInHint(lang.ai_bg_removal),
+          isFullLine: true,
+          mobileLabel: lang.ai_bg_removal_short,
+          supportedIn3D: true,
+        },
       ),
       crop: renderButtons(
         'crop',
@@ -383,7 +393,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         () => showUpscaleModal(elem as SVGImageElement),
         <ActionPanelIcons.Upscale />,
         <ActionPanelIcons.Upscale />,
-        { isFullLine: true, mobileLabel: lang.ai_upscale_short },
+        { description: aiSignInHint(lang.ai_upscale), isFullLine: true, mobileLabel: lang.ai_upscale_short },
       ),
     };
 
@@ -818,6 +828,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
 
     return () => observer.disconnect(); // Cleanup
   }, [elem, forceUpdate]);
+
+  // The AI image tools' sign-in hint depends on the account
+  useEffect(() => {
+    fluxIDEvents.on('update-user', forceUpdate);
+
+    return () => {
+      fluxIDEvents.off('update-user', forceUpdate);
+    };
+  }, [forceUpdate]);
 
   if (isMobile()) {
     const content = sections?.flatMap((s) => s.buttons) ?? null;
