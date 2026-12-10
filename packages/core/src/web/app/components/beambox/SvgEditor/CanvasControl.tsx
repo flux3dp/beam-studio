@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { AimOutlined, ArrowsAltOutlined, DownOutlined, EyeOutlined } from '@ant-design/icons';
+import { AimOutlined, DownOutlined, EyeOutlined } from '@ant-design/icons';
 import { Dropdown } from 'antd';
 import type { MenuProps } from 'antd';
 
@@ -47,7 +47,7 @@ const CanvasControl = (): ReactNode => {
   const menuItems: MenuProps['items'] = useMemo(() => {
     const items: MenuProps['items'] = [
       {
-        icon: <ArrowsAltOutlined />,
+        icon: <WorkareaIcons.Zoom />,
         key: 'zoom',
         label: lang.canvas_zoom,
       },
@@ -140,7 +140,7 @@ const CanvasControl = (): ReactNode => {
 
     if (activeMode === 'innerEngravingView') return <EyeOutlined className={styles.icon} />;
 
-    return <ArrowsAltOutlined className={styles.icon} />;
+    return <WorkareaIcons.Zoom className={styles.icon} />;
   };
 
   return (

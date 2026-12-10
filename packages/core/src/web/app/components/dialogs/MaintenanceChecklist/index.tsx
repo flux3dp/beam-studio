@@ -1,8 +1,8 @@
 import React from 'react';
 
-import { ToolOutlined } from '@ant-design/icons';
 import { ConfigProvider, Divider } from 'antd';
 
+import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import useI18n from '@core/helpers/useI18n';
 
@@ -30,7 +30,7 @@ const MaintenanceChecklist = ({ onClose }: Props): React.JSX.Element => {
         open
         title={
           <span className={styles.title}>
-            <ToolOutlined />
+            <TopBarIcons.Maintenance aria-hidden="true" height="1.65em" width="1.65em" />
             {t.title}
           </span>
         }
