@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
-import { Button, ConfigProvider, Tooltip } from 'antd';
+import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { match, P } from 'ts-pattern';
 
@@ -47,6 +47,7 @@ import { VariableTextType } from '@core/interfaces/ObjectPanel';
 
 import styles from './ActionsPanel.module.scss';
 import ObjectPanelController from './contexts/ObjectPanelController';
+import HintTooltip from './HintTooltip';
 import ObjectPanelItem from './ObjectPanelItem';
 
 let svgCanvas: ISVGCanvas;
@@ -70,6 +71,8 @@ interface ButtonOpts {
   isDisabled?: boolean;
   isFullLine?: boolean;
   mobileLabel?: string;
+  /** Put the full command name above the description in the tooltip */
+  nameInTooltip?: boolean;
   supportedIn3D?: boolean;
   tooltipIfDisabled?: string;
 }
@@ -114,6 +117,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
         isDisabled,
         isFullLine,
         mobileLabel,
+        nameInTooltip = false,
         supportedIn3D = false,
         tooltipIfDisabled,
       }: ButtonOpts = {},
@@ -131,21 +135,35 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           onClick={onClick}
         />
       ) : (
-        <Tooltip key={label} title={disabled ? tooltipIfDisabled : description}>
-          <div className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}>
-            <Button
-              block
-              className={styles.btn}
-              disabled={disabled}
-              icon={icon}
-              id={id}
-              onClick={onClick}
-              title={description ? undefined : label}
-            >
-              <span className={styles.label}>{label}</span>
-            </Button>
-          </div>
-        </Tooltip>
+        <HintTooltip
+          className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}
+          key={label}
+          title={
+            disabled ? (
+              tooltipIfDisabled
+            ) : description && nameInTooltip ? (
+              <>
+                <div>{label}</div>
+                <div>{description}</div>
+              </>
+            ) : (
+              description
+            )
+          }
+        >
+          <Button
+            aria-description={disabled ? undefined : description}
+            block
+            className={styles.btn}
+            disabled={disabled}
+            icon={icon}
+            id={id}
+            onClick={onClick}
+            title={description ? undefined : label}
+          >
+            <span className={styles.label}>{label}</span>
+          </Button>
+        </HintTooltip>
       );
     },
     [is3d],
@@ -511,6 +529,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => svgCanvas.decomposePath(),
           <ActionPanelIcons.Decompose />,
           <ActionPanelIcons.DecomposeMobile />,
+          { description: lang.decompose_path_desc, nameInTooltip: true },
         ),
       ],
       title: sectionTitle.actions,
@@ -527,7 +546,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => svgCanvas.simplifyPath(),
           <ActionPanelIcons.Simplify />,
           <ActionPanelIcons.SimplifyMobile />,
-          { isFullLine: true },
+          { description: lang.simplify_desc, isFullLine: true, nameInTooltip: true },
         ),
         renderSmartNestButton(),
         renderAutoFitButton({ isFullLine: false }),
@@ -571,7 +590,13 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             () => disassembleUse(),
             <ActionPanelIcons.Disassemble />,
             <ActionPanelIcons.DisassembleMobile />,
-            { isDisabled: isVariableText, isFullLine: true, tooltipIfDisabled },
+            {
+              description: lang.disassemble_use_desc,
+              isDisabled: isVariableText,
+              isFullLine: true,
+              nameInTooltip: true,
+              tooltipIfDisabled,
+            },
           ),
         ],
         title: sectionTitle.actions,
@@ -630,7 +655,13 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => disassembleUse(),
           <ActionPanelIcons.Disassemble />,
           <ActionPanelIcons.DisassembleMobile />,
-          { isDisabled: isDisassembleDisabled, isFullLine: true, tooltipIfDisabled: lang.disabled_by_variable_text },
+          {
+            description: lang.disassemble_use_desc,
+            isDisabled: isDisassembleDisabled,
+            isFullLine: true,
+            nameInTooltip: true,
+            tooltipIfDisabled: lang.disabled_by_variable_text,
+          },
         ),
       );
     }
@@ -729,7 +760,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
           () => svgCanvas.simplifyPath(),
           <ActionPanelIcons.Simplify />,
           <ActionPanelIcons.SimplifyMobile />,
-          { isFullLine: true },
+          { description: lang.simplify_desc, isFullLine: true, nameInTooltip: true },
         ),
       );
     }

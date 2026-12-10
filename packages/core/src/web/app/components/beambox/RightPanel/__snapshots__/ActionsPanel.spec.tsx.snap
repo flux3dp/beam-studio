@@ -22,6 +22,7 @@ exports[`should render correctly ellipse 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -135,6 +136,7 @@ exports[`should render correctly ellipse 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -155,6 +157,7 @@ exports[`should render correctly ellipse 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -175,6 +178,7 @@ exports[`should render correctly ellipse 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Leave small uncut bridges so parts don't fall out"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
             type="button"
@@ -219,6 +223,7 @@ exports[`should render correctly g multiple selection 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -311,6 +316,7 @@ exports[`should render correctly g multiple selection 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -331,6 +337,7 @@ exports[`should render correctly g multiple selection 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -375,6 +382,7 @@ exports[`should render correctly g multiple selection with use 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -416,9 +424,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Break an imported object into parts you can edit separately."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="disassemble_use"
-            title="Disassemble"
             type="button"
           >
             <span
@@ -488,6 +496,7 @@ exports[`should render correctly g multiple selection with use 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -508,6 +517,7 @@ exports[`should render correctly g multiple selection with use 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -552,6 +562,7 @@ exports[`should render correctly g single selection 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -644,6 +655,7 @@ exports[`should render correctly g single selection 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -664,6 +676,7 @@ exports[`should render correctly g single selection 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -729,6 +742,7 @@ exports[`should render correctly image 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -2471,6 +2485,7 @@ exports[`should render correctly line 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -2584,6 +2599,7 @@ exports[`should render correctly line 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -2604,6 +2620,7 @@ exports[`should render correctly line 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -2624,6 +2641,7 @@ exports[`should render correctly line 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Leave small uncut bridges so parts don't fall out"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
             type="button"
@@ -2676,6 +2694,7 @@ exports[`should render correctly path 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -2738,9 +2757,9 @@ exports[`should render correctly path 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Split a compound path so each subpath can be edited separately."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="decompose_path"
-            title="Decompose"
             type="button"
           >
             <span
@@ -2810,9 +2829,9 @@ exports[`should render correctly path 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Reduce the number of nodes along the path. Its shape may change slightly."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="simplify"
-            title="Simplify"
             type="button"
           >
             <span
@@ -2831,6 +2850,7 @@ exports[`should render correctly path 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -2851,6 +2871,7 @@ exports[`should render correctly path 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -2871,6 +2892,7 @@ exports[`should render correctly path 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Leave small uncut bridges so parts don't fall out"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
             type="button"
@@ -2915,6 +2937,7 @@ exports[`should render correctly polygon 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -3028,6 +3051,7 @@ exports[`should render correctly polygon 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -3048,6 +3072,7 @@ exports[`should render correctly polygon 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -3068,6 +3093,7 @@ exports[`should render correctly polygon 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Leave small uncut bridges so parts don't fall out"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
             type="button"
@@ -3112,6 +3138,7 @@ exports[`should render correctly rect 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -3225,6 +3252,7 @@ exports[`should render correctly rect 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -3245,6 +3273,7 @@ exports[`should render correctly rect 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -3265,6 +3294,7 @@ exports[`should render correctly rect 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Leave small uncut bridges so parts don't fall out"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
             type="button"
@@ -3309,6 +3339,7 @@ exports[`should render correctly text 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -3443,6 +3474,7 @@ exports[`should render correctly text 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -3463,6 +3495,7 @@ exports[`should render correctly text 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -3483,6 +3516,7 @@ exports[`should render correctly text 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Leave small uncut bridges so parts don't fall out"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
             type="button"
@@ -3527,6 +3561,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -3664,6 +3699,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -3684,6 +3720,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -3749,6 +3786,7 @@ exports[`should render correctly use 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -3790,9 +3828,9 @@ exports[`should render correctly use 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Break an imported object into parts you can edit separately."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="disassemble_use"
-            title="Disassemble"
             type="button"
           >
             <span
@@ -3862,6 +3900,7 @@ exports[`should render correctly use 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -3882,6 +3921,7 @@ exports[`should render correctly use 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"
@@ -3902,6 +3942,7 @@ exports[`should render correctly use 1`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Leave small uncut bridges so parts don't fall out"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
             type="button"
@@ -3946,6 +3987,7 @@ exports[`should render correctly use 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Create an outline larger or smaller than the shape"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="offset"
             type="button"
@@ -3990,7 +4032,6 @@ exports[`should render correctly use 2`] = `
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="disassemble_use"
-            title="Disassemble"
             type="button"
           >
             <span
@@ -4061,6 +4102,7 @@ exports[`should render correctly use 2`] = `
           class="btn-container"
         >
           <button
+            aria-description="Arrange objects to save material"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
             type="button"
@@ -4081,6 +4123,7 @@ exports[`should render correctly use 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Align the design to your material using the camera preview"
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
             type="button"

@@ -866,6 +866,7 @@ export interface ILang {
           create_textpath_short: string;
           crop: string;
           decompose_path: string;
+          decompose_path_desc: string;
           detach_path: string;
           detach_path_short: string;
           disabled_by_gradient: string;
@@ -875,6 +876,7 @@ export interface ILang {
           disabled_by_single_line_font: string;
           disabled_by_variable_text: string;
           disassemble_use: string;
+          disassemble_use_desc: string;
           disassembling: string;
           edit_path: string;
           fetching_web_font: string;
@@ -887,6 +889,7 @@ export interface ILang {
           replace_with_short: string;
           sharpen: string;
           simplify: string;
+          simplify_desc: string;
           smart_nest: string;
           smart_nest_desc: string;
           tab_desc: string;

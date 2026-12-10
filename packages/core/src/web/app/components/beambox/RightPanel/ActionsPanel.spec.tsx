@@ -434,6 +434,81 @@ describe('should render correctly', () => {
       expect(queryByText(tActionPanel.tab_desc)).not.toBeInTheDocument();
     });
 
+    test('Decompose shows its full name and what it does', async () => {
+      document.body.innerHTML = '<path id="svg_1" />';
+
+      const { container, findByRole } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#decompose_path') as Element;
+
+      expect(button).not.toHaveAttribute('title');
+      expect(button).toHaveAttribute('aria-description', tActionPanel.decompose_path_desc);
+      await hover(button);
+
+      const tooltip = await findByRole('tooltip');
+
+      expect(tooltip).toHaveTextContent(tActionPanel.decompose_path);
+      expect(tooltip).toHaveTextContent(tActionPanel.decompose_path_desc);
+    });
+
+    test('the tooltip also opens on keyboard focus', async () => {
+      document.body.innerHTML = '<path id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+
+      await act(async () => {
+        fireEvent.focus(container.querySelector('button#decompose_path') as Element);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+      expect(await findByText(tActionPanel.decompose_path_desc)).toBeInTheDocument();
+    });
+
+    test.each([
+      ['one path', '<path id="svg_1" />'],
+      ['several paths', '<svg><g id="svg_1" data-tempgroup="true"><path id="svg_2" /><path id="svg_3" /></g></svg>'],
+    ])('Simplify on %s explains what it does', async (_, html) => {
+      document.body.innerHTML = html;
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#simplify') as Element;
+
+      expect(button).not.toHaveAttribute('title');
+      await hover(button);
+      expect(await findByText(tActionPanel.simplify_desc)).toBeInTheDocument();
+    });
+
+    test('Disassemble explains what it does', async () => {
+      document.body.innerHTML = '<use id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+
+      await hover(container.querySelector('button#disassemble_use') as Element);
+      expect(await findByText(tActionPanel.disassemble_use_desc)).toBeInTheDocument();
+    });
+
+    test('a Disassemble button disabled by variable text shows the reason instead', async () => {
+      document.body.innerHTML = '<use id="svg_1" />';
+      mockGetVariableTextType.mockReturnValue(VariableTextType.NUMBER);
+
+      const { container, findByText, queryByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#disassemble_use') as Element;
+
+      expect(button).toBeDisabled();
+      expect(button).not.toHaveAttribute('aria-description');
+      await hover(button);
+      expect(await findByText(tActionPanel.disabled_by_variable_text)).toBeInTheDocument();
+      expect(queryByText(tActionPanel.disassemble_use_desc)).not.toBeInTheDocument();
+    });
+
     test('buttons without a description keep their label as title and their disabled tooltip', async () => {
       document.body.innerHTML = '<path id="svg_1" data-np="1" />';
 
