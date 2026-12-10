@@ -15,7 +15,7 @@ exports[`test SearchBar should render search bar and handle search correctly 1`]
           class="ant-input ant-input-sm css-dev-only-do-not-override-hash"
           id="element-panel-search-input"
           maxlength="50"
-          placeholder="Category name or English keyword"
+          placeholder="Keyword or category, e.g. flower"
           tabindex="-1"
           type="search"
           value=""

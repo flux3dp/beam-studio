@@ -10,6 +10,12 @@ import { ElementPanelContext, ElementPanelProvider } from './ElementPanelContext
 
 let mockActiveLang = 'en';
 
+// A German table, for the Latin-script cases; the real one is still empty
+jest.mock('@core/app/constants/elementSearchKeywords/de', () => ({
+  __esModule: true,
+  default: { cat: ['katze'], flower: ['star', 'stern'] },
+}));
+
 jest.mock('@core/helpers/i18n', () => ({
   __esModule: true,
   default: {
@@ -35,6 +41,7 @@ const SearchProbe = ({ term }: { term: string }) => {
         search
       </button>
       <div data-testid="term">{contents[0]?.term}</div>
+      <div data-testid="label">{contents[0]?.label}</div>
       <div data-testid="builtin-count">{contents[0]?.fileNames?.length ?? 0}</div>
       <div data-testid="np-count">{contents[0]?.npIcons?.length ?? 0}</div>
       <div data-testid="file-names">{contents[0]?.fileNames?.join(',')}</div>
@@ -259,7 +266,7 @@ describe('ElementPanelContext search by category name', () => {
   });
 
   test('other non-English text shows the explanation instead of results', () => {
-    const { getByTestId } = search('花');
+    const { getByTestId } = search('量子');
 
     expect(getByTestId('builtin-count')).toHaveTextContent('0');
     expect(getByTestId('notice')).toHaveTextContent('invalid_characters');
@@ -332,6 +339,123 @@ describe('ElementPanelContext search by category name', () => {
 
     expect(getByTestId('term')).toHaveTextContent('角落');
     expect(getByTestId('np-count')).toHaveTextContent('0');
+  });
+});
+
+describe('ElementPanelContext search by keyword in the interface language', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    mockActiveLang = 'zh-tw';
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    mockActiveLang = 'en';
+  });
+
+  const fileNamesOf = (getByTestId: (id: string) => HTMLElement) =>
+    getByTestId('file-names').textContent!.split(',').filter(Boolean);
+
+  test.each([
+    ['花', 'flower'],
+    ['  貓咪 ', 'cat'],
+    ['耶誕', 'christmas'],
+    ['V形', 'chevron'],
+  ])('signed out, "%s" finds the built-in icons of "%s"', (word, key) => {
+    const { getByTestId } = search(word);
+
+    expect(fileNamesOf(getByTestId)).toEqual(getSearchMapPaths(key));
+    expect(getByTestId('term')).toHaveTextContent(key);
+    expect(getByTestId('label')).toHaveTextContent(word.trim());
+    expect(getByTestId('notice')).toBeEmptyDOMElement();
+    expect(getNPIconsByTerm).not.toHaveBeenCalled();
+  });
+
+  test('signed in, the Noun Project is searched with the English keyword', async () => {
+    (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@flux3dp.com' });
+
+    search('花');
+    await act(async () => {});
+
+    expect(getNPIconsByTerm).toHaveBeenCalledTimes(1);
+    expect(getNPIconsByTerm).toHaveBeenCalledWith('flower', undefined);
+  });
+
+  test('a keyword that is an English category name also adds that category', () => {
+    const { getByTestId } = search('邊角');
+    const fileNames = fileNamesOf(getByTestId);
+
+    expect(fileNames).toEqual(expect.arrayContaining(getSubTypePaths('decor', 'corner')));
+    expect(getByTestId('term')).toHaveTextContent('corner');
+  });
+
+  test('a category name in the interface language wins over the same word in the table', async () => {
+    (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@flux3dp.com' });
+
+    // 動物 is both the Animal category and the keyword for "animal"
+    const { getByTestId } = search('動物');
+
+    await act(async () => {});
+
+    expect(getByTestId('term')).toHaveTextContent('動物');
+    expect(getByTestId('label')).toBeEmptyDOMElement();
+    expect(getNPIconsByTerm).not.toHaveBeenCalled();
+  });
+
+  test('a word that is not in the table explains instead of searching', () => {
+    const { getByTestId } = search('量子');
+
+    expect(getByTestId('notice')).toHaveTextContent('invalid_characters');
+    expect(getByTestId('term')).toHaveTextContent('量子');
+  });
+
+  test('a table word only counts as a whole input, as English keywords do', () => {
+    const { getByTestId } = search('花 貓');
+
+    expect(getByTestId('notice')).toHaveTextContent('invalid_characters');
+  });
+
+  test('another language does not use the zh-TW table', () => {
+    mockActiveLang = 'ja';
+
+    const { getByTestId } = search('花');
+
+    expect(getByTestId('notice')).toHaveTextContent('invalid_characters');
+  });
+
+  describe('in a Latin-script language', () => {
+    beforeEach(() => {
+      mockActiveLang = 'de';
+    });
+
+    test('a table word is found whatever its case, and searched in English when signed in', async () => {
+      (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@flux3dp.com' });
+
+      const { getByTestId } = search('KATZE');
+
+      await act(async () => {});
+
+      expect(fileNamesOf(getByTestId)).toEqual(getSearchMapPaths('cat'));
+      expect(getNPIconsByTerm).toHaveBeenCalledWith('cat', undefined);
+    });
+
+    test('an English keyword wins over the same word in the table', () => {
+      const { getByTestId } = search('star');
+
+      expect(fileNamesOf(getByTestId)).toEqual(getSearchMapPaths('star'));
+      expect(getByTestId('label')).toBeEmptyDOMElement();
+    });
+
+    test('other Latin text is still sent to the Noun Project as typed', async () => {
+      (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@flux3dp.com' });
+
+      search('Schule');
+      await act(async () => {});
+
+      expect(getNPIconsByTerm).toHaveBeenCalledWith('Schule', undefined);
+    });
   });
 });
 

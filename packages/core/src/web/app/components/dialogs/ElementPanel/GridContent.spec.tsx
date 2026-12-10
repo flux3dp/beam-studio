@@ -204,6 +204,7 @@ describe('test GridContent', () => {
     ['a browse section', { subType: 'corner', term: 'corner' }, ContentType.MainType, 'Corner'],
     ['a sub-category page', { term: 'corner decoration' }, ContentType.SubType, 'Corner'],
     ['search results', { term: 'flower' }, ContentType.Search, 'flower'],
+    ['search results for a word in the interface language', { label: '花', term: 'flower' }, ContentType.Search, '花'],
   ])('names the tile grid of %s', (_, content, contentType, name) => {
     const { getByRole } = render(
       <ElementPanelContext value={{ activeSubType: 'corner', contentType, hasLogin: true } as any}>

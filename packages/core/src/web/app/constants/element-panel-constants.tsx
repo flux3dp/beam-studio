@@ -1160,7 +1160,8 @@ export interface CategoryMatch {
   subType?: SubType;
 }
 
-const toLocaleLower = (text: string, locale?: string): string => {
+/** Lower-cases by the rules of the given language, or by the default rules when it is no valid tag */
+export const toLocaleLower = (text: string, locale?: string): string => {
   try {
     return text.toLocaleLowerCase(locale);
   } catch {

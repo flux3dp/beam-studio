@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import React, { createContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { MainType, SubType } from '@core/app/constants/element-panel-constants';
+import type { CategoryMatch, MainType, SubType } from '@core/app/constants/element-panel-constants';
 import Elements, {
   ContentType,
   generateFileNameArray,
@@ -12,8 +12,10 @@ import Elements, {
   matchCategoryLabels,
   NPTypes,
   resolveSearchKey,
+  SearchMap,
   SubTypeSearchKeyMap,
 } from '@core/app/constants/element-panel-constants';
+import { findLocalizedSearchKey } from '@core/app/constants/elementSearchKeywords';
 import LangEn from '@core/app/lang/en';
 import { setStorage, useStorageStore } from '@core/app/stores/storageStore';
 import { getCurrentUser, getNPIconsByTerm } from '@core/helpers/api/flux-id';
@@ -36,6 +38,11 @@ export interface Content {
    */
   fileNames?: string[];
   /**
+   * What the user typed, when it was a word of the interface language's keyword table and `term` is
+   * the English keyword it stands for. Shown in place of `term`.
+   */
+  label?: string;
+  /**
    * Whether Noun Project icons are being fetched and a loading skeleton should be displayed.
    */
   loading?: boolean;
@@ -54,8 +61,8 @@ export interface Content {
    */
   nextPage?: string;
   /**
-   * Message shown in place of results: the query is no category name and not English
-   * (`invalid_characters`), or the matched category has no built-in icons (`category_empty`).
+   * Message shown in place of results: the query is no category name, no word of the keyword table and
+   * not English (`invalid_characters`), or the matched category has no built-in icons (`category_empty`).
    */
   notice?: { label?: string; type: 'category_empty' | 'invalid_characters' };
   /**
@@ -363,6 +370,39 @@ export const ElementPanelProvider = ({
   // eslint-disable-next-line hooks/exhaustive-deps
   useEffect(updateSubTypeContents, [activeSubType]);
 
+  const matchEnglishCategories = (query: string) =>
+    matchCategoryLabels(query, LangEn.beambox.elements_panel as unknown as Record<string, string>, allTypes, 'en');
+
+  /**
+   * Shows the built-in icons of an English keyword plus those of the matched categories, and searches
+   * the Noun Project for the keyword when signed in. `label` is the word typed, when it is not the
+   * keyword itself.
+   */
+  const showKeywordResults = (term: string, categoryMatches: CategoryMatch[], label?: string) => {
+    const content: Content = label ? { label, term } : { term };
+    const key = resolveSearchKey(term);
+
+    if (cacheRef.current[ContentType.Search][key]) {
+      const { fileNames } = cacheRef.current[ContentType.Search][key];
+
+      content.fileNames = fileNames;
+    } else {
+      const searchMapPaths = getSearchMapPaths(key);
+      const categoryPaths = getCategoryPaths(categoryMatches);
+
+      if (categoryPaths.length > 0) {
+        content.fileNames = [...new Set([...(searchMapPaths ?? []), ...categoryPaths])];
+      } else if (searchMapPaths) {
+        content.fileNames = searchMapPaths;
+      }
+    }
+
+    // Overwrite cache to clear old search results
+    cacheRef.current[ContentType.Search][key] = content;
+    updateContent([content]);
+    getNPIcons(cacheRef.current[ContentType.Search][key]);
+  };
+
   const updateSearchContents = (term = searchKey) => {
     if (contentType !== ContentType.Search) return;
 
@@ -393,14 +433,9 @@ export const ElementPanelProvider = ({
       allTypes,
       i18n.getActiveLang(),
     );
-    const englishMatches = matchCategoryLabels(
-      query,
-      LangEn.beambox.elements_panel as unknown as Record<string, string>,
-      allTypes,
-      'en',
-    );
+    const englishMatches = matchEnglishCategories(query);
 
-    // A category name in the interface language that is not also its English name: built-ins only
+    // 1. A category name in the interface language that is not also its English name: built-ins only
     if (labelMatches.length > 0 && englishMatches.length === 0) {
       const fileNames = getCategoryPaths(labelMatches);
       const content: Content =
@@ -413,34 +448,27 @@ export const ElementPanelProvider = ({
       return;
     }
 
-    if (!englishKeywordRegex.test(query)) {
+    const isEnglishText = englishKeywordRegex.test(query);
+    // 2. An English keyword or English category name searches as typed (step 5), before any table word
+    const isEnglishKeyword = isEnglishText && (!!SearchMap[resolveSearchKey(query)] || englishMatches.length > 0);
+    // 3. A word of the interface language's keyword table searches as the English key it stands for
+    const localizedKey = isEnglishKeyword ? undefined : findLocalizedSearchKey(query, i18n.getActiveLang());
+
+    if (localizedKey) {
+      showKeywordResults(localizedKey, matchEnglishCategories(localizedKey), query);
+
+      return;
+    }
+
+    // 4. Other text that neither the built-in keywords nor the Noun Project can search: explain inline
+    if (!isEnglishText) {
       updateContent([{ localOnly: true, notice: { type: 'invalid_characters' }, term: query }]);
 
       return;
     }
 
-    const content: Content = { term: query };
-    const key = resolveSearchKey(query);
-
-    if (cacheRef.current[contentType][key]) {
-      const { fileNames } = cacheRef.current[contentType][key];
-
-      content.fileNames = fileNames;
-    } else {
-      const searchMapPaths = getSearchMapPaths(key);
-      const categoryPaths = getCategoryPaths([...labelMatches, ...englishMatches]);
-
-      if (categoryPaths.length > 0) {
-        content.fileNames = [...new Set([...(searchMapPaths ?? []), ...categoryPaths])];
-      } else if (searchMapPaths) {
-        content.fileNames = searchMapPaths;
-      }
-    }
-
-    // Overwrite cache to clear old search results
-    cacheRef.current[contentType][key] = content;
-    updateContent([content]);
-    getNPIcons(cacheRef.current[contentType][key]);
+    // 5. Any other English text: built-in keywords, and the Noun Project when signed in
+    showKeywordResults(query, [...labelMatches, ...englishMatches]);
   };
 
   useEffect(() => {

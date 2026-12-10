@@ -132,7 +132,7 @@ exports[`test MainContent should render search hint correctly 1`] = `
         id="element-panel-search-hints"
       >
         <li>
-          Enter a full category name to find built-in icons, or search by English keyword.
+          Search by keyword or full category name. English keywords work in every language.
         </li>
         <li>
           Examples:
@@ -221,7 +221,7 @@ exports[`test MainContent should render search hint correctly when no result 1`]
         id="element-panel-search-hints"
       >
         <li>
-          Enter a full category name to find built-in icons, or search by English keyword.
+          Search by keyword or full category name. English keywords work in every language.
         </li>
         <li>
           Examples:

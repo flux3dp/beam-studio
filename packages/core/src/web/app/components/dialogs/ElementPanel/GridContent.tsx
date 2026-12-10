@@ -22,9 +22,9 @@ interface Props {
 const GridContent = ({ content }: Props): ReactNode => {
   const { activeSubType, contentType, getNPIcons, hasLogin, setActiveSubType } = use(ElementPanelContext);
   const lang = useI18n().beambox.elements_panel;
-  // what the tiles are shown under: the sub-category, or the search term
+  // what the tiles are shown under: the sub-category, or the search term as typed
   const subType = content.subType ?? (contentType === ContentType.SubType ? activeSubType : undefined);
-  const label = subType ? lang[subType] : content.term;
+  const label = subType ? lang[subType] : (content.label ?? content.term);
   const items: TileGridItem[] = [
     ...(content.fileNames ?? []).map((fileName) => ({
       key: content.mainType ? `${content.mainType}/${fileName}` : fileName,
