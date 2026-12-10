@@ -46,6 +46,11 @@ interface AlignState {
   detectedMarkCenters: null | Point[];
   /** Whether the align step's capture + align flow is running; blocks navigation */
   isProcessing: boolean;
+  /**
+   * The marks were located but not found again on their close-up retakes: the transform comes from the
+   * first, less precise pass
+   */
+  isRefineFailed: boolean;
 }
 
 export type ContourSource = 'layer' | 'outline';
@@ -151,6 +156,7 @@ const initialState: State = {
   gridRows: 1,
   isPrintingContentsChanged: false,
   isProcessing: false,
+  isRefineFailed: false,
   isResume: false,
   markPositions: [],
   markType: 'dot',
@@ -242,6 +248,7 @@ export const usePrintAndCutStore = create(
     setGrid: (grid: Partial<Pick<State, 'gridColumns' | 'gridGapMm' | 'gridRows'>>): void =>
       set((state) => withFullBBox(state, grid)),
     setIsProcessing: (isProcessing: boolean): void => set({ isProcessing }),
+    setIsRefineFailed: (isRefineFailed: boolean): void => set({ isRefineFailed }),
     // the footprint differs by type, so the marks move
     setMarkType: (markType: MarkType): void => set((state) => withFullBBox(state, { markType })),
     // the marks do not move with the distance itself: they follow the re-traced

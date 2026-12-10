@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: 'Er zijn niet genoeg uitlijnmarkeringen gedetecteerd. Maak opnieuw een cameravoorvertoning en probeer het nogmaals.',
       fit_error: 'Pasfout (X / Y)',
       no_preview: 'Geen cameravoorvertoning gevonden. Voer eerst de cameravoorvertoning uit om het bedrukte materiaal vast te leggen.',
+      refine_failed: 'De controle van de markeringen van dichtbij kon niet worden voltooid, waardoor de uitlijning minder nauwkeurig kan zijn. Voer de voorvertoning opnieuw uit als de snijlijnen niet overeenkomen met de afdruk.',
       rotation: 'Rotatie',
       scale: 'Schaal',
       success: 'Uitlijning voltooid!',

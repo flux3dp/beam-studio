@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: 'Nie wykryto wystarczającej liczby znaczników wyrównania. Wykonaj ponownie podgląd kamery i spróbuj jeszcze raz.',
       fit_error: 'Błąd dopasowania (X / Y)',
       no_preview: 'Nie znaleziono obrazu z podglądu kamery. Najpierw uruchom podgląd kamery, aby zarejestrować zadrukowany materiał.',
+      refine_failed: 'Nie udało się ukończyć sprawdzania znaczników z bliska, więc wyrównanie może być mniej dokładne. Uruchom podgląd ponownie, jeśli linie cięcia nie pokrywają się z wydrukiem.',
       rotation: 'Obrót',
       scale: 'Skala',
       success: 'Wyrównanie zakończone!',

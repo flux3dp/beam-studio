@@ -92,13 +92,14 @@ const logRunContext = (expected: Point[]): void => {
  */
 export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<null | RigidTransform> => {
   const t = i18n.lang.print_and_cut.alignment;
-  const { markPositions, markType, setAlignmentFit, setCameraImageUrl, setDetectedMarkCenters } =
+  const { markPositions, markType, setAlignmentFit, setCameraImageUrl, setDetectedMarkCenters, setIsRefineFailed } =
     usePrintAndCutStore.getState();
   const expected: Point[] = markPositions.map(({ cx, cy }) => ({ x: cx, y: cy }));
 
   if (expected.length === 0) return null;
 
   logRunContext(expected);
+  setIsRefineFailed(false);
 
   // read the machine's stored offset before the capture: the control socket is
   // still free here, while preview mode may hold it in raw mode
@@ -133,6 +134,7 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
 
     // 2. refine each mark up close, then redetect on the patched image
     let transform: null | RigidTransform = null;
+    let isRefineFailed = false;
 
     if (await refineMarkPatches(markCenters, markType, setCameraImageUrl)) {
       // reported after `refine` so the tail phases stay in ascending order
@@ -143,17 +145,30 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
       setCameraImageUrl(refined.url);
       transform = refined.transform;
 
-      if (!transform) logAlign('refined-detect-failed', { closestFit: refined.closest && fitSummary(refined.closest) });
+      if (!transform) {
+        logAlign('refined-detect-failed', { closestFit: refined.closest && fitSummary(refined.closest) });
+        isRefineFailed = true;
+        // the readout shows the redetection that was turned down: the fallback below fits the located marks
+        // onto themselves, an error of 0 that says nothing
+        setAlignmentFit(refined.closest);
+      }
     }
 
     // 3. fit: the redetected marks, else the located ones as they are
     transform ??= fitRigidTransform(expected, markCenters);
-    setAlignmentFit(transform);
+
+    if (!isRefineFailed) setAlignmentFit(transform);
+
+    setIsRefineFailed(isRefineFailed);
 
     if (offset) transform = correctByCalibration(transform, offset);
 
     logAlignmentResult(expected, transform);
-    MessageCaller.openMessage({ content: t.success, duration: 3, level: MessageLevel.SUCCESS });
+
+    // a failed refine is reported by the step's own warning, which stays; a success toast would contradict it
+    if (!isRefineFailed) {
+      MessageCaller.openMessage({ content: t.success, duration: 3, level: MessageLevel.SUCCESS });
+    }
 
     return transform;
   } catch (error) {

@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: 'Der blev ikke registreret nok justeringsmærker. Tag kameraforhåndsvisningen igen, og prøv på ny.',
       fit_error: 'Tilpasningsfejl (X / Y)',
       no_preview: 'Der blev ikke fundet noget kameraforhåndsvisningsbillede. Kør først kameraforhåndsvisningen for at tage et billede af det printede materiale.',
+      refine_failed: 'Nærkontrollen af mærkerne kunne ikke fuldføres, så justeringen kan være mindre nøjagtig. Kør forhåndsvisningen igen, hvis skærelinjerne ikke passer til udskriften.',
       rotation: 'Rotation',
       scale: 'Skalering',
       success: 'Justering fuldført!',

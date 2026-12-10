@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: 'Tanda penjajaran yang dikesan tidak mencukupi. Ulang pratonton kamera dan cuba lagi.',
       fit_error: 'Ralat padanan (X / Y)',
       no_preview: 'Tiada imej pratonton kamera ditemui. Jalankan pratonton kamera terlebih dahulu untuk menangkap bahan yang telah dicetak.',
+      refine_failed: 'Semakan jarak dekat pada tanda tidak dapat diselesaikan, jadi penjajaran mungkin kurang tepat. Jalankan pratonton sekali lagi jika garisan potong tidak sepadan dengan cetakan.',
       rotation: 'Putaran',
       scale: 'Skala',
       success: 'Penjajaran selesai!',

@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: 'Det gick inte att identifiera tillräckligt många justeringsmarkeringar. Gör om kameraförhandsgranskningen och försök igen.',
       fit_error: 'Passningsfel (X / Y)',
       no_preview: 'Ingen bild från kameraförhandsgranskningen hittades. Kör först kameraförhandsgranskningen för att fotografera det utskrivna materialet.',
+      refine_failed: 'Närkontrollen av märkena kunde inte slutföras, så justeringen kan vara mindre exakt. Kör förhandsgranskningen igen om skärlinjerna inte stämmer med utskriften.',
       rotation: 'Rotation',
       scale: 'Skala',
       success: 'Justeringen är klar!',

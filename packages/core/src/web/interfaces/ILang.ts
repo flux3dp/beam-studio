@@ -2447,6 +2447,7 @@ export interface ILang {
       detect_failed: string;
       fit_error: string;
       no_preview: string;
+      refine_failed: string;
       rotation: string;
       scale: string;
       success: string;

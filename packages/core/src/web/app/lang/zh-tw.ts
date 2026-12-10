@@ -2550,6 +2550,7 @@ const lang: ILang = {
       detect_failed: '偵測到的定位標記不足，請重新執行相機預覽後再試一次。',
       fit_error: '誤差 (X / Y)',
       no_preview: '找不到相機預覽影像，請先執行相機預覽拍攝列印好的材料。',
+      refine_failed: '標記的近拍確認未能完成，對位精度可能較低。若切割線與印刷內容不吻合，請重新預覽。',
       rotation: '旋轉',
       scale: '縮放',
       success: '對位完成！',

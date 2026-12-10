@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: 'Tanda penyelarasan yang terdeteksi tidak mencukupi. Ulangi pratinjau kamera dan coba lagi.',
       fit_error: 'Kesalahan penyesuaian (X / Y)',
       no_preview: 'Gambar pratinjau kamera tidak ditemukan. Jalankan pratinjau kamera terlebih dahulu untuk mengambil gambar material yang sudah dicetak.',
+      refine_failed: 'Pemeriksaan jarak dekat pada tanda tidak dapat diselesaikan, sehingga penyelarasan mungkin kurang akurat. Jalankan pratinjau lagi jika garis potong tidak sesuai dengan cetakan.',
       rotation: 'Rotasi',
       scale: 'Skala',
       success: 'Penyelarasan selesai!',

@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: '检测到的定位标记不足，请重新执行相机预览后再试一次。',
       fit_error: '误差 (X / Y)',
       no_preview: '找不到相机预览图像，请先执行相机预览拍摄打印好的材料。',
+      refine_failed: '标记的近拍确认未能完成，对位精度可能较低。若切割线与印刷内容不吻合，请重新预览。',
       rotation: '旋转',
       scale: '缩放',
       success: '对位完成！',

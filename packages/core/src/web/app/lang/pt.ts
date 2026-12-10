@@ -2549,6 +2549,7 @@ const lang: ILang = {
       detect_failed: 'Não foram detectadas marcas de alinhamento suficientes. Refaça a visualização da câmera e tente novamente.',
       fit_error: 'Erro de ajuste (X / Y)',
       no_preview: 'Nenhuma imagem de visualização da câmera encontrada. Execute primeiro a visualização da câmera para capturar o material impresso.',
+      refine_failed: 'Não foi possível concluir a verificação de perto das marcas, pelo que o alinhamento pode ser menos preciso. Execute a pré-visualização novamente se as linhas de corte não coincidirem com a impressão.',
       rotation: 'Rotação',
       scale: 'Escala',
       success: 'Alinhamento concluído!',

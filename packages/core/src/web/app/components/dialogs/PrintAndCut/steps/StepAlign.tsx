@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { AimOutlined, CloseCircleFilled } from '@ant-design/icons';
-import { Button, Progress } from 'antd';
+import { Alert, Button, Progress } from 'antd';
 import classNames from 'classnames';
 import { match } from 'ts-pattern';
 
@@ -42,6 +42,7 @@ const StepAlign = (): React.JSX.Element => {
   const alignmentFit = usePrintAndCutStore((state) => state.alignmentFit);
   const alignProgress = usePrintAndCutStore((state) => state.alignProgress);
   const isProcessing = usePrintAndCutStore((state) => state.isProcessing);
+  const isRefineFailed = usePrintAndCutStore((state) => state.isRefineFailed);
   const markPositions = usePrintAndCutStore((state) => state.markPositions);
   const setAlignmentFit = usePrintAndCutStore((state) => state.setAlignmentFit);
   const setAlignmentTransform = usePrintAndCutStore((state) => state.setAlignmentTransform);
@@ -97,6 +98,9 @@ const StepAlign = (): React.JSX.Element => {
             {(alignmentFit.residualX / dpmm).toFixed(2)} mm / {(alignmentFit.residualY / dpmm).toFixed(2)} mm
           </span>
         </div>
+      )}
+      {isRefineFailed && !alignProgress && (
+        <Alert className={styles.alert} message={t.alignment.refine_failed} showIcon type="warning" />
       )}
       {alignProgress && (
         <div className={styles.alignProgress}>
