@@ -52,6 +52,13 @@ export const formatBound = (
   return unit === '%' ? `${shown}%` : `${shown} ${unit}`;
 };
 
+/** a range as the field shows it: '0–100%', '1–300 mm/s' */
+export const formatRange = (
+  min: number,
+  max: number,
+  { decimal = 0, isInch, unit }: { decimal?: number; isInch?: boolean; unit?: string },
+): string => `${formatBound(min, { decimal, isInch })}–${formatBound(max, { decimal, isInch, unit })}`;
+
 /**
  * Explains a typed value that was outside the field's range or not a number. The note stays until the
  * next edit of the field, or until the selection, the value, the unit or the workarea changes.
@@ -86,16 +93,18 @@ const useRangeNotice = ({
   const onOutOfRange = useCallback(
     ({ kind, limit }: OutOfRangeInfo) => {
       const t = lang.unit_input;
-      const format = (val: number) => formatBound(val, { decimal, isInch: shownInInch, unit });
-      const text = match(kind)
-        .with('invalid', () => sprintf(t.invalid, { field }))
-        .with('max', () => sprintf(t.adjusted_to_maximum, { value: format(limit ?? max) }))
-        .with('min', () => sprintf(t.adjusted_to_minimum, { value: format(limit ?? min) }))
+      const unitOptions = { decimal, isInch: shownInInch, unit };
+      const format = (val: number) => formatBound(val, unitOptions);
+      const text = match({ kind, mode })
+        .with({ kind: 'invalid' }, () => sprintf(t.invalid, { field }))
+        .with({ mode: 'reject' }, () => sprintf(t.rejected_range, { field, range: formatRange(min, max, unitOptions) }))
+        .with({ kind: 'max' }, () => sprintf(t.adjusted_to_maximum, { value: format(limit ?? max) }))
+        .with({ kind: 'min' }, () => sprintf(t.adjusted_to_minimum, { value: format(limit ?? min) }))
         .exhaustive();
 
       setNotice({ text });
     },
-    [lang, decimal, shownInInch, unit, field, max, min],
+    [lang, decimal, shownInInch, unit, field, max, min, mode],
   );
 
   const onEdit = useCallback(() => setNotice(null), []);

@@ -3575,6 +3575,7 @@ const lang: ILang = {
     adjusted_to_maximum: '已設為最大值 %(value)s。',
     adjusted_to_minimum: '已設為最小值 %(value)s。',
     invalid: '「%(field)s」未變更。請輸入數字。',
+    rejected_range: '「%(field)s」未變更。請輸入 %(range)s 範圍內的數值。',
   },
   update: {
     cannot_reach_internet: '#823 無法連線到伺服器<br/>請確認網路連線',

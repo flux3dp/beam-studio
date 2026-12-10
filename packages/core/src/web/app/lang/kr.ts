@@ -3574,6 +3574,7 @@ const lang: ILang = {
     adjusted_to_maximum: 'Set to the maximum, %(value)s.',
     adjusted_to_minimum: 'Set to the minimum, %(value)s.',
     invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요',

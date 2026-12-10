@@ -37,6 +37,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import useRangeNotice from './useRangeNotice';
 
 const moduleSpeedLimit = 500; // for bm2
 
@@ -180,6 +181,18 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   }, [isPrinting, hasVector, vectorSpeedLimit, minValue, maxValue, hasCurveEngraving, workarea, maxAngle]);
 
   const [preview, setPreview] = useState<null | number>(null);
+  // a mistyped speed is refused, not clamped; advisories such as the vector limit are not bounds
+  const rangeNotice = useRangeNotice({
+    decimal,
+    field: t.speed,
+    hasMultiValue,
+    isInch,
+    max: maxValue,
+    min: minValue,
+    mode: 'reject',
+    unit: displayUnit,
+    value,
+  });
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
@@ -192,6 +205,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
+        ariaDescribedBy={rangeNotice.describedBy}
         ariaLabel={t.speed}
         decimal={decimal}
         hasMultiValue={preview === null && hasMultiValue}
@@ -203,6 +217,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         type={type}
         unit={displayUnit}
         value={Math.min(Math.max(preview ?? value, minValue), maxValue)}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
         decimal={decimal}
@@ -226,6 +241,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
           <div className={styles['warning-text']}>{warningText}</div>
         </div>
       ) : null}
+      {rangeNotice.notice}
     </div>
   );
 

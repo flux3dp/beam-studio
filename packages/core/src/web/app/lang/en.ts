@@ -3575,6 +3575,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     adjusted_to_maximum: 'Set to the maximum, %(value)s.',
     adjusted_to_minimum: 'Set to the minimum, %(value)s.',
     invalid: '%(field)s unchanged. Enter a number.',
+    rejected_range: '%(field)s unchanged. Enter a value within %(range)s.',
   },
   update: {
     cannot_reach_internet: '#823 Server is unreachable<br/>Please check your internet connection.',

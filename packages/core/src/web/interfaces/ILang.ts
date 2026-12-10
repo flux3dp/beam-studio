@@ -3467,6 +3467,7 @@ export interface ILang {
     adjusted_to_maximum: string;
     adjusted_to_minimum: string;
     invalid: string;
+    rejected_range: string;
   };
   update: {
     cannot_reach_internet: string;

@@ -37,6 +37,7 @@ import { useHighPowerWarning } from './highPowerWarning';
 import initState from './initState';
 import { clearMinPower } from './sideEffects';
 import usePromarkLimit, { useIsPromarkUV } from './usePromarkLimit';
+import useRangeNotice from './useRangeNotice';
 
 const MAX_VALUE = 100;
 const MIN_VALUE = 0;
@@ -136,6 +137,19 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       : null;
   const warningId = useId();
   const [preview, setPreview] = useState<null | number>(null);
+  // a mistyped power is refused, not clamped: 250 must not become 100%
+  const rangeNotice = useRangeNotice({
+    decimal: 1,
+    field: t.strength,
+    hasMultiValue: power.hasMultiValue,
+    max,
+    min,
+    mode: 'reject',
+    unit: '%',
+    value: power.value,
+  });
+  const describedBy =
+    [warningText ? warningId : undefined, rangeNotice.describedBy].filter(Boolean).join(' ') || undefined;
 
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
@@ -148,7 +162,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
-        ariaDescribedBy={warningText ? warningId : undefined}
+        ariaDescribedBy={describedBy}
         ariaLabel={t.strength}
         decimal={1}
         hasMultiValue={preview === null && power.hasMultiValue}
@@ -159,6 +173,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         type={type}
         unit="%"
         value={preview ?? power.value}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
         ariaDescribedBy={warningText ? warningId : undefined}
@@ -182,6 +197,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
           </div>
         )}
       </div>
+      {rangeNotice.notice}
     </div>
   );
 
