@@ -37,6 +37,7 @@ export const getStorageKeys: () => StorageKey[] = () => [
   'maintenance-records',
   'new-user',
   'notification',
+  'pnc-mark-base',
   'poke-ip-addr',
   'presets',
   'printer-is-ready',
