@@ -5,6 +5,7 @@ import classNames from 'classnames';
 
 import { getCompatColor } from '@core/helpers/designTokens';
 import isWeb from '@core/helpers/is-web';
+import { hasTaskRecords } from '@core/helpers/maintenance/essentialCounts';
 import useI18n from '@core/helpers/useI18n';
 
 import { useAllClearEdge } from '../useAllClearEdge';
@@ -39,18 +40,23 @@ const Header = (): React.JSX.Element => {
     <div className={styles.header}>
       <div className={styles['top-row']}>
         <MachineSelect />
-        <div className={styles.health}>
-          <div className={classNames(styles.ring, { [styles['ring-done']]: pulse })}>
-            <Progress
-              format={() => `${health.ok}/${health.total}`}
-              percent={health.total ? Math.round((health.ok / health.total) * 100) : 0}
-              size={48}
-              strokeColor={getCompatColor(health.allOk ? 'status-normal' : 'primary-blue')}
-              type="circle"
-            />
+        {/* nothing marked yet: a 0/N score would read as an unhealthy machine, so say how tracking starts */}
+        {hasTaskRecords(record) ? (
+          <div className={styles.health}>
+            <div className={classNames(styles.ring, { [styles['ring-done']]: pulse })}>
+              <Progress
+                format={() => `${health.ok}/${health.total}`}
+                percent={health.total ? Math.round((health.ok / health.total) * 100) : 0}
+                size={48}
+                strokeColor={getCompatColor(health.allOk ? 'status-normal' : 'primary-blue')}
+                type="circle"
+              />
+            </div>
+            <div className={styles.caption}>{t.essential_health}</div>
           </div>
-          <div className={styles.caption}>{t.essential_health}</div>
-        </div>
+        ) : (
+          <div className={styles['first-use']}>{t.first_use}</div>
+        )}
       </div>
       <UsageSummary />
       <div className={styles.legend}>

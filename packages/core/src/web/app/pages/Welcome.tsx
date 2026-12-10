@@ -62,6 +62,40 @@ type MenuKey = 'beamy' | 'dmkt' | 'flux-101' | 'follow' | 'help-center' | 'my-cl
 /** `select-tab` (MenuKey): the Help menu's FLUX 101 item switches to the embedded tab instead of opening the window. */
 const welcomeEvents = eventEmitterFactory.createEventEmitter('welcome');
 
+/**
+ * The tab last chosen in this session, restored when the page is shown again (on the web, Home reloads
+ * the page). Kept in sessionStorage rather than the URL: `isAtPage('welcome')` compares the whole hash,
+ * so a `?tab=` query would make every caller think the app is elsewhere.
+ */
+const LAST_TAB_KEY = 'welcome-last-tab';
+const RESTORABLE_TABS: readonly MenuKey[] = [
+  'beamy',
+  'flux-101',
+  'follow',
+  'help-center',
+  'my-cloud',
+  'recent-files',
+  'templates',
+];
+
+const getLastTab = (): MenuKey | null => {
+  try {
+    const key = sessionStorage.getItem(LAST_TAB_KEY);
+
+    return RESTORABLE_TABS.find((tab) => tab === key) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const rememberTab = (key: MenuKey): void => {
+  try {
+    sessionStorage.setItem(LAST_TAB_KEY, key);
+  } catch {
+    // storage unavailable: the page then opens on its default tab, as before
+  }
+};
+
 interface MenuItem {
   icon: ReactNode;
   /** Leaves the app for a website instead of switching the tab */
@@ -101,6 +135,20 @@ const Welcome = (): ReactNode => {
   const setUser = useCallback((user: IUser | null) => setCurrentUser(user ? { ...user } : user), []);
   const isDesktopMac = useMemo(() => !isWeb() && isMac(), []);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  // A tab chosen earlier in this session comes back. Otherwise the web lands on My Cloud unless there is
+  // a draft or copies are kept (useBrowserCopiesLanding); the desktop lands on Recent Files.
+  const [lastTab] = useState(getLastTab);
+  const [activeKey, setActiveKey] = useState<MenuKey>(lastTab ?? (isWeb() ? 'my-cloud' : 'recent-files'));
+
+  useBrowserCopiesLanding(() => {
+    if (!lastTab) setActiveKey((key) => (key === 'my-cloud' ? 'recent-files' : key));
+  });
+
+  // Every choice of a tab (the sidebar, the Help menu, the course card) is remembered; the landing above is not
+  const selectTab = useCallback((key: MenuKey) => {
+    setActiveKey(key);
+    rememberTab(key);
+  }, []);
   const defaultShopBanner = useMemo(() => {
     if (localeHelper.isTw) return twBanner;
     else if (localeHelper.isNorthAmerica) return naBanner;
@@ -147,7 +195,7 @@ const Welcome = (): ReactNode => {
       communicator.on(MiscEvents.WindowFullscreen, onFullScreenChange);
       communicator.on(MenuEvents.NewAppMenu, beamboxGlobalInteraction.attach);
       beamboxGlobalInteraction.attach();
-      welcomeEvents.on('select-tab', setActiveKey);
+      welcomeEvents.on('select-tab', selectTab);
       window.homePage = hashMap.welcome;
       setIsLoading(false);
       communicator.send(MiscEvents.FrontendReady);
@@ -161,7 +209,7 @@ const Welcome = (): ReactNode => {
       }
 
       return () => {
-        welcomeEvents.off('select-tab', setActiveKey);
+        welcomeEvents.off('select-tab', selectTab);
         beamboxGlobalInteraction.detach();
         communicator.off(MenuEvents.NewAppMenu, beamboxGlobalInteraction.attach);
         communicator.off(MiscEvents.WindowFullscreen, onFullScreenChange);
@@ -225,10 +273,6 @@ const Welcome = (): ReactNode => {
       label: 'Design Market',
     },
   ].filter(Boolean) as MenuItem[];
-  // The web lands on My Cloud unless there is a draft or copies are kept (useBrowserCopiesLanding)
-  const [activeKey, setActiveKey] = useState<MenuKey>(isWeb() ? 'my-cloud' : menuItems[0].key);
-
-  useBrowserCopiesLanding(() => setActiveKey((key) => (key === 'my-cloud' ? 'recent-files' : key)));
 
   // Once opened, Beamy stays mounted (hidden) so switching tabs does not reload the chat and lose the conversation
   const [hasOpenedBeamy, setHasOpenedBeamy] = useState(false);
@@ -241,7 +285,7 @@ const Welcome = (): ReactNode => {
     } else if (key === 'shop') {
       browser.open(defaultShopBanner!.url);
     } else {
-      setActiveKey(key);
+      selectTab(key);
     }
   };
 
@@ -412,7 +456,7 @@ const Welcome = (): ReactNode => {
           {!isFullTab && (
             <div className={styles.start}>
               {isWeb() && <WelcomeNotice isRecentFilesOpen={activeKey === 'recent-files'} />}
-              <StartSection onOpenCourse={() => setActiveKey('flux-101')} />
+              <StartSection onOpenCourse={() => selectTab('flux-101')} />
             </div>
           )}
           {showsBanners && !isMobile && <Banners banners={banners} />}

@@ -1,6 +1,6 @@
 import { getScheduleForModel } from '@core/app/constants/maintenance';
 
-import { essentialCounts, usageTriggeredEssentials } from './essentialCounts';
+import { essentialCounts, hasTaskRecords, usageTriggeredEssentials } from './essentialCounts';
 import type { MachineMaintenanceRecord } from './records';
 import { newUsage } from './usageRecord';
 
@@ -42,5 +42,19 @@ describe('usageTriggeredEssentials', () => {
     expect(usageTriggeredEssentials(schedule, record, 'paper')).toEqual([]);
     // still overdue in the checklist and the badge
     expect(essentialCounts(schedule, record, 'paper').overdue).toBe(2);
+  });
+});
+
+describe('hasTaskRecords', () => {
+  it('is false without a record, with usage only, or with baselines but no mark', () => {
+    expect(hasTaskRecords(undefined)).toBe(false);
+    expect(hasTaskRecords({ machineKey: 'K', model: 'fbb2', tasks: {}, usage })).toBe(false);
+    expect(hasTaskRecords({ machineKey: 'K', model: 'fbb2', tasks: { chassis: { usage: { jobsBaseline: 0 } } } })).toBe(
+      false,
+    );
+  });
+
+  it('is true once any task has been marked', () => {
+    expect(hasTaskRecords({ machineKey: 'K', model: 'fbb2', tasks: { chassis: servicedAt(0) } })).toBe(true);
   });
 });

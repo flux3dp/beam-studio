@@ -13,11 +13,6 @@
   @include mixins.modal-block;
   margin: 18px 0;
 
-  // the % beside the min and max power: 11px here, the shared modal-block mixin keeps its 10px
-  .header .input .unit {
-    font-size: 11px;
-  }
-
   .one-side-slider {
     :global(.ant-slider-handle-2) {
       pointer-events: none;

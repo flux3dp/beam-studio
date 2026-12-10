@@ -4,6 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import storage from '@core/implementations/storage';
 
 jest.mock('@core/app/stores/globalPreferenceStore');
@@ -100,6 +101,7 @@ import Welcome from './Welcome';
 describe('test Welcome', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    sessionStorage.clear();
     useScreenStore.setState({ isMobile: false });
     mockGetIsWelcomeTab.mockReturnValue(true);
   });
@@ -251,6 +253,72 @@ describe('test Welcome', () => {
       fireEvent.click(getByText('Help Center'));
       act(() => mockLandingSelect!());
       expect(container.querySelector('mock-tab-help-center')).not.toBeNull();
+    });
+  });
+
+  // 10-10: coming back to the page (the web reloads it on Home) restores the tab picked in this session
+  describe('the last tab picked in this session', () => {
+    it.each([
+      ['web', true, 'mock-tab-my-cloud'],
+      ['desktop', false, 'mock-tab-recent-files'],
+    ])('%s: a first visit opens the default tab', (_, web, defaultTab) => {
+      mockIsWeb.mockReturnValue(web);
+
+      const { container } = render(<Welcome />);
+
+      expect(container.querySelector(defaultTab)).not.toBeNull();
+    });
+
+    it('comes back when the page is shown again, and the Recent Files landing does not override it', () => {
+      mockIsWeb.mockReturnValue(true);
+
+      const { getByText, unmount } = render(<Welcome />);
+
+      fireEvent.click(getByText('Help Center'));
+      unmount();
+
+      const { container } = render(<Welcome />);
+
+      expect(container.querySelector('mock-tab-help-center')).not.toBeNull();
+      act(() => mockLandingSelect!());
+      expect(container.querySelector('mock-tab-help-center')).not.toBeNull();
+      expect(container.querySelector('mock-browser-recent-files')).toBeNull();
+    });
+
+    it('the default tab and the Recent Files landing are not remembered', () => {
+      mockIsWeb.mockReturnValue(true);
+
+      const { unmount } = render(<Welcome />);
+
+      act(() => mockLandingSelect!());
+      unmount();
+      expect(sessionStorage.getItem('welcome-last-tab')).toBeNull();
+    });
+
+    it('a request to open a tab (Help > FLUX 101) wins and is remembered', () => {
+      mockIsWeb.mockReturnValue(false);
+
+      const { getByText, unmount } = render(<Welcome />);
+
+      fireEvent.click(getByText('Help Center'));
+      unmount();
+
+      const { container } = render(<Welcome />);
+
+      act(() => {
+        eventEmitterFactory.createEventEmitter('welcome').emit('select-tab', 'flux-101');
+      });
+      expect(container.querySelector('mock-tab-flux-101')).not.toBeNull();
+      expect(sessionStorage.getItem('welcome-last-tab')).toBe('flux-101');
+    });
+
+    it('ignores a stored value that is not a tab of the page', () => {
+      sessionStorage.setItem('welcome-last-tab', 'dmkt');
+      mockIsWeb.mockReturnValue(true);
+
+      const { container } = render(<Welcome />);
+
+      expect(container.querySelector('mock-tab-my-cloud')).not.toBeNull();
     });
   });
 

@@ -2741,6 +2741,7 @@ export interface ILang {
       fail_warning: string;
       passed: string;
     };
+    first_use: string;
     footer_tip: string;
     history_hint: string;
     intro: string;
