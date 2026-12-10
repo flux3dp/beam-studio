@@ -43,7 +43,7 @@ import {
 import VersionChecker from '@core/helpers/version-checker';
 import dialog from '@core/implementations/dialog';
 
-import formatPreviewDuration from './formatPreviewDuration';
+import formatPreviewDuration, { formatPreviewClock, splitPreviewDuration } from './formatPreviewDuration';
 import { parseFcode } from './parseFcode';
 import styles from './PathPreview.module.scss';
 import PlayControls from './PlayControls';
@@ -1270,35 +1270,7 @@ class PathPreview extends React.Component<Props, State> {
       return formatPreviewDuration(time * this.timeDisplayRatio);
     }
 
-    let h = 0;
-    let m = 0;
-    let s = 0;
-    let restTime = time * this.timeDisplayRatio;
-
-    if (restTime > 60) {
-      h = Math.floor(restTime / 60);
-      restTime %= 60;
-    }
-
-    if (restTime > 1) {
-      m = Math.floor(restTime);
-      s = Math.floor((restTime - m) * 60);
-    } else {
-      s = Math.round(restTime * 60);
-    }
-
-    let str = '';
-
-    if (h) {
-      str += `${h}:`;
-    }
-
-    const padLeftZero = (num: number) => (num >= 10 ? num.toString() : `0${num}`);
-
-    str += `${str.length > 0 ? padLeftZero(m) : m}:`;
-    str += padLeftZero(s);
-
-    return str;
+    return formatPreviewClock(time * this.timeDisplayRatio * 60);
   };
 
   private setScale = (scale: number) => {
@@ -2039,6 +2011,13 @@ class PathPreview extends React.Component<Props, State> {
   render(): React.JSX.Element {
     const { height, isInverting, playState, speedLevel, width, workspace } = this.state;
     const LANG = i18n.lang.beambox.path_preview;
+    const { g0TimeReal, g1TimeReal } = this.gcodePreview;
+    const cutShare = g1TimeReal / (g0TimeReal + g1TimeReal);
+    // Cut + travel are split from the displayed total so the three values always add up.
+    const durations = splitPreviewDuration(
+      this.simTimeMax * this.timeDisplayRatio * 60,
+      Number.isFinite(cutShare) ? cutShare : 0,
+    );
 
     return (
       <div className={styles.container}>
@@ -2125,13 +2104,13 @@ class PathPreview extends React.Component<Props, State> {
         <SidePanel
           currentPosition={this.renderPosition()}
           cutDist={`${Math.round(this.gcodePreview.g1DistReal)} mm`}
-          estTime={this.transferTime(this.simTimeMax)}
+          estTime={durations.total}
           handleStartHere={this.handleStartHere}
           isLoaded={this.isTaskLoaded}
           isStartHereEnabled={playState !== PlayState.PLAY}
-          lightTime={this.transferTime(this.gcodePreview.g1TimeReal)}
+          lightTime={durations.cut}
           rapidDist={`${Math.round(this.gcodePreview.g0DistReal)} mm`}
-          rapidTime={this.transferTime(this.gcodePreview.g0TimeReal)}
+          rapidTime={durations.travel}
           size={this.renderSize()}
         />
       </div>

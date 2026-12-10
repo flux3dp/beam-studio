@@ -25,7 +25,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          100 x 100 mm
+          100 x 100 mm
         </div>
       </div>
       <div
@@ -39,7 +39,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          60 s
+          60 s
         </div>
       </div>
       <div
@@ -53,7 +53,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          30 s
+          30 s
         </div>
       </div>
       <div
@@ -67,7 +67,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          10 s
+          10 s
         </div>
       </div>
       <div
@@ -81,7 +81,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          50 mm
+          50 mm
         </div>
       </div>
       <div
@@ -95,7 +95,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          30 mm
+          30 mm
         </div>
       </div>
       <div
@@ -109,7 +109,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
         <div
           class="value"
         >
-          50, 50 mm
+          50, 50 mm
         </div>
       </div>
     </div>
@@ -159,7 +159,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          100 x 100 mm
+          100 x 100 mm
         </div>
       </div>
       <div
@@ -173,7 +173,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          60 s
+          60 s
         </div>
       </div>
       <div
@@ -187,7 +187,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          30 s
+          30 s
         </div>
       </div>
       <div
@@ -201,7 +201,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          10 s
+          10 s
         </div>
       </div>
       <div
@@ -215,7 +215,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          50 mm
+          50 mm
         </div>
       </div>
       <div
@@ -229,7 +229,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          30 mm
+          30 mm
         </div>
       </div>
       <div
@@ -243,7 +243,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
         <div
           class="value"
         >
-          50, 50 mm
+          50, 50 mm
         </div>
       </div>
     </div>
@@ -302,7 +302,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          100 x 100 mm
+          100 x 100 mm
         </div>
       </div>
       <div
@@ -316,7 +316,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          60 s
+          60 s
         </div>
       </div>
       <div
@@ -330,7 +330,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          30 s
+          30 s
         </div>
       </div>
       <div
@@ -344,7 +344,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          10 s
+          10 s
         </div>
       </div>
       <div
@@ -358,7 +358,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          50 mm
+          50 mm
         </div>
       </div>
       <div
@@ -372,7 +372,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          30 mm
+          30 mm
         </div>
       </div>
       <div
@@ -386,7 +386,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
         <div
           class="value"
         >
-          50, 50 mm
+          50, 50 mm
         </div>
       </div>
     </div>

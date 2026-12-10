@@ -14,6 +14,12 @@ import styles from './SidePanel.module.scss';
 
 const PLACEHOLDER = '—';
 
+/**
+ * Joins each number to the unit after it with a non-breaking space so a wrapped value never
+ * splits "27 s" or "50 mm"; the "x" between the sides of a size stays breakable.
+ */
+const keepUnitsTogether = (value: string): string => value.replace(/(\d) (?!x )(?=[^\d\s])/g, '$1\u00A0');
+
 interface Props {
   currentPosition: string;
   cutDist: string;
@@ -45,7 +51,9 @@ function SidePanel({
   const renderDataBlock = (label: string, value: string, showValue: boolean): React.JSX.Element => (
     <div className={styles['data-block']}>
       <div className={styles.item}>{label}</div>
-      <div className={styles.value}>{showValue ? value : PLACEHOLDER}</div>
+      <div className={classNames(styles.value, { [styles.placeholder]: !showValue })}>
+        {showValue ? keepUnitsTogether(value) : PLACEHOLDER}
+      </div>
     </div>
   );
 

@@ -50,7 +50,7 @@ const enterPathPreview = () => {
 /** Read the side-panel "Current Position" as `[x, y]` mm (NaN-safe). */
 const readCurrentPosition = (): Cypress.Chainable<[number, number]> =>
   cy.get('#path-preview-side-panel').then(($p) => {
-    const m = $p.text().match(/Current Position(-?[0-9]+), (-?[0-9]+) mm/);
+    const m = $p.text().match(/Current Position(-?[0-9]+), (-?[0-9]+)\s+mm/);
 
     expect(m, 'current position matches "x, y mm"').to.not.be.null;
 

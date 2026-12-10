@@ -46,21 +46,32 @@
   .data-block {
     display: flex;
     flex-direction: row;
-    height: 36px;
+    min-height: 36px;
 
     div {
       font-size: 12px;
-      line-height: 12px;
+      line-height: 16px;
+      white-space: normal;
     }
 
     .item {
       flex: 9;
-      padding: 12px;
+      padding: 10px 12px;
+      font-weight: 400;
+      color: variables.$tertiary-gray;
     }
 
     .value {
       flex: 8;
-      padding: 12px 0;
+      padding: 10px 0;
+      font-weight: 600;
+      color: variables.$primary-gray;
+      font-variant-numeric: tabular-nums;
+
+      &.placeholder {
+        font-weight: 400;
+        color: variables.$tertiary-gray;
+      }
     }
   }
 
