@@ -7,6 +7,12 @@ exports[`test LayerList should render correctly 1`] = `
     id="layerlist"
   >
     <div
+      class="order-hint"
+      draggable="false"
+    >
+      Layers normally run from top to bottom
+    </div>
+    <div
       class="layer-item item locked"
       data-layer="layer2"
       data-testid="layer2"
@@ -180,6 +186,12 @@ exports[`test LayerList should render correctly on mobile 1`] = `
     class="list"
     id="layerlist"
   >
+    <div
+      class="order-hint"
+      draggable="false"
+    >
+      Layers normally run from top to bottom
+    </div>
     <div
       class="adm-swipe-action"
     >

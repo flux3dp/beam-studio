@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: '请注意，如果您完成此操作，展开的图层将无法重新合并。',
           splitColorTitle: '您是否要将所选图层展开为 CMYK 图层？',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

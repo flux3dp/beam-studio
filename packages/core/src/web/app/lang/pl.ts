@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'Należy pamiętać, że wykonanie tej procedury nie umożliwi przywrócenia pełnej warstwy koloru.',
           splitColorTitle: 'Rozwinąć wybraną warstwę na warstwy CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

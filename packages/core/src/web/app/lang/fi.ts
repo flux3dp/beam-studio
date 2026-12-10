@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'Huomioi, että jos jatkat tätä toimintoa, et voi palata alkuperäisiin väritasoihin.',
           splitColorTitle: 'Haluatko laajentaa valitun tason CMYK-tasoiksi?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

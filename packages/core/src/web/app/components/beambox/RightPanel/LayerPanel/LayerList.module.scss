@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 $active-color: #0091ff;
 
 .list {
@@ -163,6 +165,13 @@ $active-color: #0091ff;
       }
     }
   }
+}
+
+.order-hint {
+  padding: 4px 12px;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  font-weight: normal;
 }
 
 .drag-bar {

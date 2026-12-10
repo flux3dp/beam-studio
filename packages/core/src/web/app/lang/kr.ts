@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: '이 작업을 계속하면 원래의 색상 레이어로 돌아갈 수 없게 됩니다.',
           splitColorTitle: '선택한 레이어를 CMYK 레이어로 확장하시겠습니까?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

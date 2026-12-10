@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'Pozor: Pokud budete s touto operací pokračovat, nebudete se moci vrátit k původním barevným vrstvám.',
           splitColorTitle: 'Přejete si rozšířit vybranou vrstvu do vrstev CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

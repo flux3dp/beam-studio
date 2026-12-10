@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'Observera att om du fortsätter med den här åtgärden kan du inte återgå till de ursprungliga färgskikten.',
           splitColorTitle: 'Vill du expandera det valda lagret till CMYK-lager?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

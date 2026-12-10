@@ -431,4 +431,48 @@ describe('test LayerList', () => {
 
     expect(getByRole('img', { name: 'Reference Layer' })).toBeInTheDocument();
   });
+  describe('processing order hint', () => {
+    const renderList = (count: number) => {
+      const layerObjects = Array.from({ length: count }, (_, i) => ({
+        getGroup: () => ({ getAttribute: () => 'false' }),
+        getName: () => `layer${i + 1}`,
+        isVisible: () => i !== 0,
+      }));
+
+      useLayerStore.setState({ layers: layerObjects as unknown as Layer[], selectedLayers: [] });
+
+      return render(
+        <LayerList
+          draggingDestIndex={null}
+          highlightLayer={mockHighlightLayer}
+          onLayerCenterDragEnter={mockOnLayerCenterDragEnter}
+          onLayerClick={mockOnLayerClick}
+          onLayerColorChange={mockOnLayerColorChange}
+          onLayerDoubleClick={mockOnLayerDoubleClick}
+          onLayerDragEnd={mockOnLayerDragEnd}
+          onLayerDragStart={mockOnLayerDragStart}
+          onLayerTouchEnd={mockOnLayerTouchEnd}
+          onLayerTouchMove={mockOnLayerTouchMove}
+          onLayerTouchStart={mockOnLayerTouchStart}
+          onSensorAreaDragEnter={mockOnSensorAreaDragEnter}
+          setLayerVisibility={mockSetLayerVisibility}
+          unLockLayers={mockUnLockLayers}
+        />,
+      );
+    };
+
+    it('is not shown for a single layer', () => {
+      const { queryByText } = renderList(1);
+
+      expect(queryByText('Layers normally run from top to bottom')).not.toBeInTheDocument();
+    });
+
+    it('is shown before the first row when there are two layers, hidden ones included', () => {
+      const { container, getByText } = renderList(2);
+      const hint = getByText('Layers normally run from top to bottom');
+
+      expect(container.querySelector('#layerlist')?.firstElementChild).toBe(hint);
+      expect(hint).toHaveAttribute('draggable', 'false');
+    });
+  });
 });

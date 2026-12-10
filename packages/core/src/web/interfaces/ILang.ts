@@ -848,6 +848,7 @@ export interface ILang {
           splitColorMsg: string;
           splitColorTitle: string;
         };
+        processing_order_hint: string;
       };
       object_panel: {
         actions_panel: {

@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'Vær oppmerksom på at hvis du fortsetter med denne operasjonen, vil du ikke kunne gå tilbake til de opprinnelige fargelagene.',
           splitColorTitle: 'Vil du utvide det valgte laget til CMYK-lag?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

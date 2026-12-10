@@ -79,6 +79,14 @@ const LayerList = ({
     }
   }, [ref, draggingDestIndex, selectedLayers]);
 
+  if (layers.length >= 2) {
+    items.push(
+      <div className={styles['order-hint']} draggable={false} key="order-hint">
+        {lang.beambox.right_panel.layer_panel.processing_order_hint}
+      </div>,
+    );
+  }
+
   if (draggingDestIndex === layers.length) {
     items.push(renderDragBar());
   }

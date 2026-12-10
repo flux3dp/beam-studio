@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'Si us plau, tingues en compte que si continues amb aquesta operació, no podràs tornar a les capes de color originals.',
           splitColorTitle: 'Vols expandir la capa seleccionada en capes CMYK?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

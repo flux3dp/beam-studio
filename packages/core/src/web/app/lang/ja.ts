@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'この操作を続行すると、元のカラーレイヤに戻ることはできなくなります。',
           splitColorTitle: '選択したレイヤーを CMYK レイヤーに展開しますか？',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

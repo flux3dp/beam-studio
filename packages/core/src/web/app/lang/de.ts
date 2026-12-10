@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: 'Bitte beachten Sie, dass Sie nach Fortsetzung dieser Operation nicht mehr zu den ursprünglichen Farbschichten zurückkehren können.',
           splitColorTitle: 'Die ausgewählte Ebene in CMYK-Ebenen erweitern?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {

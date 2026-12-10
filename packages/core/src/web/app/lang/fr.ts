@@ -846,6 +846,7 @@ const lang: ILang = {
           splitColorMsg: "Veuillez noter que si vous poursuivez cette opération, vous ne pourrez pas revenir aux calques de couleur d'origine.",
           splitColorTitle: 'Voulez-vous décomposer le calque sélectionné en calques CMJN ?',
         },
+        processing_order_hint: 'Layers normally run from top to bottom',
       },
       object_panel: {
         actions_panel: {
