@@ -63,7 +63,8 @@ const FileSymbols = (): React.JSX.Element => {
   const ids = useMemo(() => rows.map(({ id }) => id), [rows]);
   const { onItemClick, selectAll, selected } = useMultiSelect(ids);
 
-  // follow the document: definitions in the defs, instance counts in the canvas
+  // follow the document: definitions in the defs, instance counts in the canvas. Unlinking (and its
+  // undo) only changes the link attributes, and renaming only the name, so those are watched too
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const observer = new MutationObserver(() => {
@@ -71,10 +72,15 @@ const FileSymbols = (): React.JSX.Element => {
       timer = setTimeout(refresh, 300);
     });
     const svgcontent = document.getElementById('svgcontent');
+    const options: Parameters<MutationObserver['observe']>[1] = {
+      attributeFilter: [SymbolAttr.instance, SymbolAttr.name, SymbolAttr.ref],
+      childList: true,
+      subtree: true,
+    };
 
-    observer.observe(findDefs(), { childList: true, subtree: true });
+    observer.observe(findDefs(), options);
 
-    if (svgcontent) observer.observe(svgcontent, { childList: true, subtree: true });
+    if (svgcontent) observer.observe(svgcontent, options);
 
     return () => {
       clearTimeout(timer);
