@@ -56,6 +56,13 @@ $content-height: 60;
   > div:first-child {
     font-weight: 700;
   }
+
+  &.load-failed {
+    gap: 16px;
+    padding: 0 24px;
+    font-size: 16px;
+    text-align: center;
+  }
 }
 
 .panel div[class*='scroll-content'] {

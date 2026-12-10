@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Đổi tên',
     },
     file_limit: 'Tệp miễn phí',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Đang tải...',
     no_file_subtitle: 'Vào Menu > "Tệp" > "Lưu lên đám mây"',
     no_file_title: 'Lưu tệp lên Đám mây của tôi để bắt đầu.',

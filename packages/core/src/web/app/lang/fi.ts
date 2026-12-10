@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Nimeä uudelleen',
     },
     file_limit: 'Ilmainen tiedosto',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Ladataan...',
     no_file_subtitle: 'Siirry valikkoon > "Tiedosto" > "Tallenna pilvipalveluun"',
     no_file_title: 'Aloita tallentamalla tiedostoja pilveen.',

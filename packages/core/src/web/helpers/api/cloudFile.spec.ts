@@ -478,7 +478,7 @@ describe('helpers/api/cloudFile', () => {
       expect(result.data).toBe(files);
     });
 
-    test('failed checkResp returns empty array', async () => {
+    test('failed checkResp returns no data, so it cannot be read as an empty cloud', async () => {
       mockGet.mockResolvedValueOnce({
         error: { response: { data: { info: 'OTHER', message: 'boom' }, status: 400 } },
         status: 400,
@@ -487,16 +487,27 @@ describe('helpers/api/cloudFile', () => {
       const result = await list();
 
       expect(result.res).toBe(false);
-      expect(result.data).toEqual([]);
+      expect(result.data).toBeNull();
+      expect(mockPopUpError).toHaveBeenCalledTimes(1);
     });
 
-    test('thrown error returns empty array with res false', async () => {
+    test('silent failure raises no popup', async () => {
+      mockGet.mockResolvedValueOnce({ error: {}, status: 0 });
+
+      const result = await list({ silent: true });
+
+      expect(result.res).toBe(false);
+      expect(result.data).toBeNull();
+      expect(mockPopUpError).not.toHaveBeenCalled();
+    });
+
+    test('thrown error returns no data with res false', async () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
       mockGet.mockRejectedValueOnce(new Error('fail'));
 
       const result = await list();
 
-      expect(result).toEqual({ data: [], res: false });
+      expect(result).toEqual({ data: null, res: false });
     });
   });
 });

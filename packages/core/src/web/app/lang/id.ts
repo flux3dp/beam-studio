@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Ubah Nama',
     },
     file_limit: 'File gratis',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Memuat...',
     no_file_subtitle: 'Buka Menu > "Berkas" > "Simpan ke Awan"',
     no_file_title: 'Simpan berkas ke Awan Saya untuk memulai.',

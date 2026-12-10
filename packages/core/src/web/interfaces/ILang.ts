@@ -2431,6 +2431,7 @@ export interface ILang {
       rename: string;
     };
     file_limit: string;
+    load_failed: string;
     loading_file: string;
     no_file_subtitle: string;
     no_file_title: string;

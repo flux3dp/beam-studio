@@ -15,7 +15,11 @@ interface MyCloudContextType {
     rename: (file: IFile, newName: string) => Promise<void>;
   };
   files: IFile[] | undefined;
+  /** The first load failed: there is no list to show, which is not the same as having no files */
+  isLoadFailed: boolean;
   onClose: () => void;
+  /** Loads the list again, e.g. from the retry button of the failed state */
+  refresh: () => Promise<void>;
   selectedId: null | string;
   setEditingId: Dispatch<SetStateAction<null | string>>;
   setSelectedId: Dispatch<SetStateAction<null | string>>;
@@ -33,7 +37,9 @@ export const MyCloudContext = createContext<MyCloudContextType>({
     rename: async () => {},
   },
   files: [],
+  isLoadFailed: false,
   onClose: () => {},
+  refresh: async () => {},
   selectedId: null,
   setEditingId: () => {},
   setSelectedId: () => {},
@@ -54,6 +60,7 @@ export function MyCloudProvider({
 }: MyCloudProviderProps): React.JSX.Element {
   const [sortBy, setSortBy] = useState('recent');
   const [files, setFiles] = useState<IFile[] | undefined>(undefined);
+  const [isLoadFailed, setIsLoadFailed] = useState(false);
   const [editingId, setEditingId] = useState<null | string>(null);
   const [selectedId, setSelectedId] = useState<null | string>(null);
 
@@ -114,7 +121,8 @@ export function MyCloudProvider({
   };
 
   const getFileList = async (): Promise<IFile[] | undefined> => {
-    const { data, shouldCloseModal } = await cloudFile.list();
+    // Without a list on screen the failure is shown in its place; with one, it stays and a popup explains
+    const { data, res, shouldCloseModal } = await cloudFile.list({ silent: files === undefined });
 
     if (shouldCloseModal) {
       onClose();
@@ -122,10 +130,14 @@ export function MyCloudProvider({
       return [];
     }
 
+    setIsLoadFailed(!res);
+
     return data ?? undefined;
   };
 
   const refresh = async () => {
+    setIsLoadFailed(false);
+
     const newFiles = await getFileList();
 
     sortAndSetFiles(newFiles);
@@ -211,7 +223,9 @@ export function MyCloudProvider({
           rename: renameFile,
         },
         files,
+        isLoadFailed,
         onClose,
+        refresh,
         selectedId,
         setEditingId,
         setSelectedId,

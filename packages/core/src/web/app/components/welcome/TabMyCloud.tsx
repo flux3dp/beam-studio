@@ -16,8 +16,9 @@ interface Props {
 }
 
 const MyCloudContent = ({ user }: Props) => {
-  const { files, setSelectedId } = use(MyCloudContext);
+  const { files, isLoadFailed, refresh, setSelectedId } = use(MyCloudContext);
   const {
+    alert: tAlert,
     my_cloud: t,
     topbar: { menu: tMenu },
   } = useI18n();
@@ -30,6 +31,14 @@ const MyCloudContent = ({ user }: Props) => {
             action={{ label: tMenu.login_or_register, onClick: () => dialogCaller.showLoginDialog() }}
             placeholder={t.not_login_title}
           />
+        </div>
+      );
+    }
+
+    if (files === undefined && isLoadFailed) {
+      return (
+        <div className={styles.grids}>
+          <GridPlaceholder action={{ label: tAlert.retry, onClick: refresh }} placeholder={t.load_failed} />
         </div>
       );
     }
@@ -53,7 +62,7 @@ const MyCloudContent = ({ user }: Props) => {
         ))}
       </div>
     );
-  }, [files, user, t, tMenu]);
+  }, [files, isLoadFailed, refresh, user, t, tAlert, tMenu]);
 
   return (
     <div>

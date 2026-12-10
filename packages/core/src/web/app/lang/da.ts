@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Omdøb',
     },
     file_limit: 'Gratis fil',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Indlæser...',
     no_file_subtitle: 'Gå til Menu > "Fil" > "Gem i skyen"',
     no_file_title: 'Gem filer til Min sky for at komme i gang.',

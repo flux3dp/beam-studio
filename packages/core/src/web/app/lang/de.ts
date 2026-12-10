@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Umbenennen',
     },
     file_limit: 'Kostenlose Datei',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Lädt...',
     no_file_subtitle: 'Gehen Sie zum Menü > "Datei" > "In die Cloud speichern"',
     no_file_title: 'Speichern Sie Dateien in Meine Cloud, um loszulegen.',

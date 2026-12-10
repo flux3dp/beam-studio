@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Byt namn',
     },
     file_limit: 'Gratis fil',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Laddar...',
     no_file_subtitle: 'Gå till Meny > "Arkiv" > "Spara till molnet"',
     no_file_title: 'Spara filer till Mitt moln för att komma igång.',

@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: '이름 바꾸기',
     },
     file_limit: '무료 파일',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: '로딩 중...',
     no_file_subtitle: '메뉴 > "파일" > "클라우드에 저장"',
     no_file_title: '파일을 내 클라우드에 저장하여 시작하세요.',

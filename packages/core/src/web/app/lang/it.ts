@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Rinomina',
     },
     file_limit: 'File gratuito',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Caricamento...',
     no_file_subtitle: 'Vai al Menu > "File" > "Salva sul cloud"',
     no_file_title: 'Salva i file nel cloud per iniziare.',

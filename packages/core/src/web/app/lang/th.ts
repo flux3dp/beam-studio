@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'เปลี่ยนชื่อ',
     },
     file_limit: 'ไฟล์ฟรี',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'กําลังโหลด...',
     no_file_subtitle: 'ไปที่เมนู > "ไฟล์" > "บันทึกไปยังคลาวด์"',
     no_file_title: 'บันทึกไฟล์ไปยัง คลาวด์ของฉัน เพื่อเริ่มต้น',

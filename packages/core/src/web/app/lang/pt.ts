@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Renomear',
     },
     file_limit: 'Arquivo gratuito',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Carregando...',
     no_file_subtitle: 'Vá para Menu > "Arquivo" > "Salvar na nuvem"',
     no_file_title: 'Salve arquivos em Minha nuvem para começar.',

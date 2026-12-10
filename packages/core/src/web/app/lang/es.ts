@@ -2532,6 +2532,7 @@ const lang: ILang = {
       rename: 'Renombrar',
     },
     file_limit: 'Archivo gratuito',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Cargando...',
     no_file_subtitle: 'Vaya a Menú > "Archivo" > "Guardar en la nube"',
     no_file_title: 'Guarde los archivos en Mi Nube para empezar.',

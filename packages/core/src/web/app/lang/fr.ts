@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Renommer',
     },
     file_limit: 'Fichier gratuit',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Chargement...',
     no_file_subtitle: 'Accédez au menu > "Fichier" > "Enregistrer dans le cloud"',
     no_file_title: 'Enregistrez des fichiers dans Mon cloud pour commencer.',

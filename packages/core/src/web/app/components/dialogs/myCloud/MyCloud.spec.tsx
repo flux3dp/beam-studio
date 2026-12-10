@@ -28,6 +28,7 @@ const mockFiles: IFile[] = [
 ];
 
 jest.mock('@core/helpers/useI18n', () => () => ({
+  alert: { retry: 'Retry' },
   flux_id_login: {
     flux_plus: {
       website_url: 'https://website_url',
@@ -35,6 +36,7 @@ jest.mock('@core/helpers/useI18n', () => () => ({
   },
   my_cloud: {
     file_limit: 'Free file',
+    load_failed: "Couldn't load your cloud files.",
     loading_file: 'Loading...',
     no_file_subtitle: 'Go to Menu > "File" > "Save to Cloud"',
     no_file_title: 'Save files to My Cloud to get started.',
@@ -59,6 +61,8 @@ jest.mock('@core/helpers/api/flux-id', () => ({
 }));
 
 const open = jest.fn();
+const mockRefresh = jest.fn();
+let mockContextOverride: Record<string, unknown> = {};
 
 jest.mock('@core/implementations/browser', () => ({
   open: (...args) => open(...args),
@@ -67,7 +71,9 @@ jest.mock('@core/implementations/browser', () => ({
 jest.mock('@core/app/contexts/MyCloudContext', () => ({
   MyCloudContext: React.createContext({}),
   MyCloudProvider: ({ children, onClose }: any) => (
-    <MyCloudContext value={{ files: mockFiles, onClose } as any}>{children}</MyCloudContext>
+    <MyCloudContext value={{ files: mockFiles, onClose, refresh: mockRefresh, ...mockContextOverride } as any}>
+      {children}
+    </MyCloudContext>
   ),
 }));
 
@@ -83,6 +89,19 @@ import MyCloud from './MyCloud';
 describe('test MyCloud', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockContextOverride = {};
+  });
+
+  test('should offer a retry when the list could not be loaded', () => {
+    getCurrentUser.mockReturnValue(mockUser);
+    mockContextOverride = { files: undefined, isLoadFailed: true };
+
+    const { getByText, queryByText } = render(<MyCloud onClose={mockOnClose} />);
+
+    expect(getByText("Couldn't load your cloud files.")).toBeInTheDocument();
+    expect(queryByText('Save files to My Cloud to get started.')).not.toBeInTheDocument();
+    fireEvent.click(getByText('Retry'));
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
   test('should rendered correctly', () => {

@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: '重命名',
     },
     file_limit: '免费文件',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: '正在加载...',
     no_file_subtitle: '转到菜单 > "档案" > "保存到云端"',
     no_file_title: '保存文件到我的云端开始使用',

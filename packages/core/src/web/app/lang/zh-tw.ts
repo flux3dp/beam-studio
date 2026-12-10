@@ -2534,6 +2534,7 @@ const lang: ILang = {
       rename: '重新命名',
     },
     file_limit: '免費檔案',
+    load_failed: '無法載入雲端檔案，請檢查網路連線後再試一次。',
     loading_file: '載入中…',
     no_file_subtitle: '從選單的「檔案」>「儲存到雲端」開始',
     no_file_title: '儲存檔案到我的雲端開始使用。',

@@ -30,11 +30,22 @@ interface CheckResponseResult {
   status?: number;
 }
 
-export const checkResp = async (resp: ResponseWithError): Promise<CheckResponseResult> => {
+interface CheckResponseOptions {
+  /** The caller shows the failure itself, so no error popup. Sign-in and subscription prompts still appear. */
+  silent?: boolean;
+}
+
+export const checkResp = async (
+  resp: ResponseWithError,
+  { silent = false }: CheckResponseOptions = {},
+): Promise<CheckResponseResult> => {
   const { lang } = i18n;
+  const popUpError = (args: Parameters<typeof alertCaller.popUpError>[0]) => {
+    if (!silent) alertCaller.popUpError(args);
+  };
 
   if (!resp) {
-    alertCaller.popUpError({ message: lang.flux_id_login.connection_fail });
+    popUpError({ message: lang.flux_id_login.connection_fail });
 
     return { res: false };
   }
@@ -43,7 +54,7 @@ export const checkResp = async (resp: ResponseWithError): Promise<CheckResponseR
 
   if (error) {
     if (!error.response) {
-      alertCaller.popUpError({ message: lang.flux_id_login.connection_fail });
+      popUpError({ message: lang.flux_id_login.connection_fail });
 
       return { res: false, status: statusCode };
     }
@@ -69,7 +80,7 @@ export const checkResp = async (resp: ResponseWithError): Promise<CheckResponseR
 
     const errorMessage = `${status}: ${[info, message, detail].filter(Boolean).join(' ')}`;
 
-    alertCaller.popUpError({ message: errorMessage });
+    popUpError({ message: errorMessage });
 
     return { info, message, res: false, status: statusCode };
   }
@@ -92,7 +103,7 @@ export const checkResp = async (resp: ResponseWithError): Promise<CheckResponseR
     return { info, message, res: false, shouldCloseModal: true, status: statusCode };
   }
 
-  alertCaller.popUpError({ caption: info, message });
+  popUpError({ caption: info, message });
 
   return { info, message, res: false, status: statusCode };
 };
@@ -262,20 +273,24 @@ export const deleteFile = async (uuid: string): Promise<OperationResult> => {
   }
 };
 
-export const list = async (): Promise<OperationResult<IFile[]>> => {
+/**
+ * `data` is null when the list could not be loaded: an empty array would read as "you have no files".
+ * With `silent` the caller shows the failure in place of the list, so no error popup is raised.
+ */
+export const list = async ({ silent = false }: CheckResponseOptions = {}): Promise<OperationResult<IFile[]>> => {
   try {
     const resp = await axiosFluxId.get('/api/beam-studio/cloud/list', { withCredentials: true });
-    const checkRespResult = await checkResp(resp);
+    const checkRespResult = await checkResp(resp, { silent });
 
     if (checkRespResult.res) {
       return { ...checkRespResult, data: resp.data.data.files };
     }
 
-    return { ...checkRespResult, data: [] };
+    return { ...checkRespResult, data: null };
   } catch (e) {
     console.error(e);
 
-    return { data: [], res: false };
+    return { data: null, res: false };
   }
 };
 

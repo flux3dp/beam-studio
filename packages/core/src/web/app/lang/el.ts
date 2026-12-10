@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Μετονομασία',
     },
     file_limit: 'δωρεάν αρχείο',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Φόρτωση...',
     no_file_subtitle: 'Μεταβείτε στο Μενού > "Αρχείο" > "Αποθήκευση στο Cloud"',
     no_file_title: 'Αποθηκεύστε αρχεία στο My Cloud για να ξεκινήσετε.',

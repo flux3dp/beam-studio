@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Hernoemen',
     },
     file_limit: 'Gratis bestand',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Bezig met laden...',
     no_file_subtitle: 'Ga naar Menu > "Bestand" > "Opslaan in cloud"',
     no_file_title: 'Sla bestanden op in Mijn cloud om te beginnen.',

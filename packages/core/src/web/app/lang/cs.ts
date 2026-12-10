@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Přejmenovat',
     },
     file_limit: 'Soubor zdarma',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Načítám...',
     no_file_subtitle: 'Klikněte na Menu > "Soubor" > "Uložit do cloudu"',
     no_file_title: 'Pro zahájení uložte soubory do Mého cloudu',

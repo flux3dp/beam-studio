@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Gi nytt navn',
     },
     file_limit: 'Gratis fil',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Laster inn...',
     no_file_subtitle: 'Gå til Meny > "Fil" > "Lagre til skyen"',
     no_file_title: 'Lagre filer til Min sky for å komme i gang.',

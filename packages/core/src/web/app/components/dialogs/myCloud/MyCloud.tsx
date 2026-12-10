@@ -1,6 +1,7 @@
 import React, { use, useMemo } from 'react';
 
 import { Button, Modal, Space } from 'antd';
+import classNames from 'classnames';
 
 import layoutConstants from '@core/app/constants/layout-constants';
 import { MyCloudContext, MyCloudProvider } from '@core/app/contexts/MyCloudContext';
@@ -25,10 +26,19 @@ const MyCloudModal = (): React.JSX.Element => {
   const LANG = useI18n();
   const lang = LANG.my_cloud;
   const isMobile = useIsMobile();
-  const { files, onClose, setSelectedId } = use(MyCloudContext);
+  const { files, isLoadFailed, onClose, refresh, setSelectedId } = use(MyCloudContext);
   const anchors = [0, window.innerHeight - layoutConstants.menubarHeight];
 
   const content = useMemo(() => {
+    if (files === undefined && isLoadFailed) {
+      return (
+        <div className={classNames(styles.placeholder, styles['load-failed'])}>
+          <div>{lang.load_failed}</div>
+          <Button onClick={refresh}>{LANG.alert.retry}</Button>
+        </div>
+      );
+    }
+
     if (files === undefined) {
       return <div className={styles.placeholder}>{lang.loading_file}</div>;
     }
@@ -50,7 +60,7 @@ const MyCloudModal = (): React.JSX.Element => {
       </div>
     );
     // eslint-disable-next-line hooks/exhaustive-deps
-  }, [files]);
+  }, [files, isLoadFailed]);
 
   const title = (
     <Space

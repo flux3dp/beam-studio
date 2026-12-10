@@ -44,6 +44,18 @@ describe('test TabMyCloud', () => {
     expect(container).toMatchSnapshot();
   });
 
+  it('should offer a retry instead of the empty state when the list could not be loaded', () => {
+    mockContext.value.isLoadFailed = true;
+
+    const { container } = render(<TabMyCloud user={mockUser} />);
+
+    expect(container.querySelector('mock-grid-placeholder')).toHaveAttribute(
+      'placeholder',
+      "Couldn't load your cloud files. Check your connection and try again.",
+    );
+    expect(container).toMatchSnapshot();
+  });
+
   it('should render correctly when no saved files', () => {
     mockContext.value.files = [];
 

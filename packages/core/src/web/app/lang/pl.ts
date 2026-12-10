@@ -2533,6 +2533,7 @@ const lang: ILang = {
       rename: 'Zmień nazwę',
     },
     file_limit: 'Bezpłatny plik',
+    load_failed: "Couldn't load your cloud files. Check your connection and try again.",
     loading_file: 'Ładowanie...',
     no_file_subtitle: 'Przejdź do Menu > "Plik" > "Zapisz w chmurze"',
     no_file_title: 'Zapisz pliki w Mojej chmurze, aby rozpocząć.',
