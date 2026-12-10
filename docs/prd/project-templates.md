@@ -1,0 +1,207 @@
+# Project templates
+
+| Field | Value |
+| --- | --- |
+| Status | Draft, awaiting product-owner review |
+| Author | Product design (Codex, UI/UX designer role) |
+| Created | 2026-12-10 |
+| Target product | Beam Studio Welcome and 2D editor, Electron and web including phone |
+| Owner area | Welcome, Elements and FLUX design content, with application engineering and machine QA |
+| Related code | `packages/core/src/web/app/pages/Welcome.tsx`, `packages/core/src/web/app/components/welcome/StartSection.tsx`, `packages/core/src/web/helpers/menubar/exampleFiles.ts`, `packages/core/src/web/app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, `apps/app/public/examples/` |
+| Source finding(s) | [40-M1, Elements](../../uiux_analytics/40-elements-library.md), [10-M1, Welcome](../../uiux_analytics/10-welcome-page.md), [21-6, menus](../../uiux_analytics/21-main-menu-and-shortcuts.md), [81-4(a), opportunities](../../uiux_analytics/81-missing-features-and-opportunities.md), [implementation index](../../uiux_analytics/00-all-findings.md) |
+| Companion PRDs | [Beginner generators](beginner-generators.md) for parameterized artwork, [Favorites and My Assets](favorites-and-my-assets.md) for personal artwork in the same drawer |
+| External repos | None for a bundled catalog. Content design and physical validation are release dependencies. |
+
+## Summary
+
+A person who wants to make a bookmark should see its finished size, material and layer operations before opening it. Offer one machine-filtered project catalog in Welcome and the editor's Elements drawer. A template opens a separate editable project. Ship a gallery of existing machine examples first, then two FLUX-authored templates as their material and machine combinations pass review.
+
+## Background & current state
+
+Code references were checked at `5e5168a7e` on `r5/prd`. Core paths below are relative to `packages/core/src/web/`.
+
+| Finding | What the branch currently does | What this design adds |
+| --- | --- | --- |
+| 40-M1 (confidence 60, cost L) | `app/components/dialogs/ElementPanel/GridContent.tsx` builds icon tiles. `app/components/dialogs/ElementPanel/utils/importElement.tsx` inserts a shape in the current drawing. The index leaves project templates for content production. | A complete project, including scale, separate layers and a reviewed material configuration. Clicking a template never inserts a thumbnail as artwork. |
+| 10-M1 | Since `96a851ae1`, `app/components/welcome/StartSection.tsx:43` resolves one starter for the preference model and offers **Open an Example**. `helpers/menubar/exampleFiles.ts:41` explicitly omits unsupported models/sources. | Preserve the one-action starter. Welcome > Templates is the place to compare projects and see materials. |
+| 21-6 | Since `a28fee0b0`, `app/components/beambox/TopBar/useMenuData.ts` filters the web examples tree by work area. `helpers/menubar/exampleList.ts` holds file mappings and some blank paths. The File menu still includes tests and machine-specific submenus. | Give projects a short visual route while leaving service, calibration and material-test commands at their familiar addresses. |
+| 81-4(a) | `app/pages/Welcome.tsx` has the starter, My Cloud, FLUX 101 and an external Design Market link, without a Templates tab. The index groups the starter part with 10-M1. | Use the same catalog on both surfaces. The first increment can ship independently of new artwork. 81-4(b), a marketplace and entitlement system, is separate. |
+
+In `apps/app/public/examples/badge.bvg` the actual layer titles are Cutting and Engraving. In `apps/app/public/examples/beambox_2_example.bvg` they are Cut, Text Engrave and Path Engrave. Both contain power and speed data. A layer name and a number in a legacy file establish neither a tested material nor a physical result. Label those cards **Machine example** until someone qualifies them as a template.
+
+`helpers/menubar/exampleFiles.ts` reads bundled examples in Electron and uses an S3 URL on web. For .bvg it localizes certain layer names, and for certain Promark files it applies source-specific settings. It clears previous document identity after import. `helpers/fileImportHelper.ts` supports an example key across Welcome/editor navigation. Catalog cards can therefore launch existing examples through the same route.
+
+## Goals & non-goals
+
+- Let a beginner open an editable design with a physical outcome, understand its size and stock, and identify the cutting and engraving layers before normal machine setup.
+- Publish an authored variant only for the model, module and material combination someone actually validated. Make an unsupported model an understandable empty state.
+- Defer a searchable marketplace, paid files, uploaded templates, personalization forms, ratings and a 20–30 item content commitment. A small catalog can fit in one list, and the launch depends on actual production capacity.
+
+## Scenarios
+
+| ID | Situation |
+| --- | --- |
+| P1 | A teacher with a beamo wants a bookmark for a class. They have selected the machine model but the machine is off. |
+| P2 | A Beambox II owner is editing a customer's order and wants to try the geometric gift tag without disturbing that order. |
+| P3 | A tablet user skipped connection setup. They want to browse, understand an unsupported model or open a project while offline. |
+| P4 | A content designer changes a contour or a material instruction. QA must be able to tell exactly which files can appear as tested templates. |
+
+## Acceptance criteria
+
+**P1 — Welcome to an editable project**
+
+1. With a qualified beamo variant installed, open Welcome > Templates signed out. Find **Leaf bookmark** with 120 × 30 mm and 3 mm plywood on the card. Select the card. The detail shows both operations, the same dimensions, model and stock, and one Open action.
+2. Open the project. Measure the 120 × 30 mm cutting outline and select the engraved leaf design independently. The work area is beamo. The document has a localized name and no previous disk or cloud destination. Changing the pattern and saving makes a personal file.
+3. Reopen the template. It has the original geometry and reviewed parameters. No task runs. The existing Welcome starter still opens its original example in one activation.
+4. In an examples-only build, find the machine example, open it and compare it with File > Examples. It has the same artwork and parameters. The card makes no tested-stock claim.
+
+**P2 — browse from a work in progress**
+
+1. Open a modified Beambox II project. Choose Elements > Templates > Geometric gift tag. Back out once. The original selection, drawing, dirty state and undo history are intact.
+2. Reopen details and activate **Open in new tab** twice quickly. One new native editor tab or browser tab opens with a 70 × 40 mm tag, a hanging hole and an engraving layer. Return to the original tab and undo the most recent customer edit successfully.
+3. Try with desktop at its tab limit or the browser preventing a new tab. Show the reason and retain the detail view. Never replace the active order as a fallback. If a project file fails validation, keep the original intact and offer Retry or Back.
+4. Open More icons from a stamp slot. The browser still selects an icon into the slot and closes. It has no project actions.
+
+**P3 — model, connectivity and small screens**
+
+1. At 375 and 768 px with no connected device, choose Templates. Use the configured model if available. With no known model, choose beamo from **Machine model**. Browsing a model changes only the catalog filter.
+2. Select a model with no authored entries. If a valid starter exists, offer it in Machine examples and explain the empty Templates section. With neither, offer Choose another model. Show zero false-compatible designs.
+3. Load the web catalog online, then disconnect. Open a packaged template whose bytes are available locally. If only the manifest/preview is available, keep the detail and offer Retry after reconnecting. On Electron the installed authored templates work offline. Account state has no effect.
+4. Switch models while details are loading. A previous response cannot replace the new model's results. Open a supported starter for the second model. Verify its name and work area in the destination, then return to the original project and verify its machine, bed and settings.
+
+**P4 — publish and retire content**
+
+1. Present QA with a candidate file for just beamo. Compare dimensions in the card, detail and canvas. Check the actual cut and engraved sample against the approved stock, machine/module, layer settings and preview.
+2. Mark that variant approved. It appears for beamo only. A draft, missing thumbnail, missing source, duplicate ID, unsupported operation or geometry mismatch fails the catalog build for authored content.
+3. Change the source bytes after approval. The old sign-off cannot publish the new bytes. Remove a variant in an update. Existing user-saved .beam copies open with their own contents.
+
+## Must not change
+
+| Planned existing shared touchpoint | Caller — regression contract |
+| --- | --- |
+| `app/pages/Welcome.tsx`, add a menu key and content | `app/router.tsx` — preserve current platform-specific landing choice, Open/New, the model-specific starter, embedded FLUX 101 and retained Beamy state. |
+| `app/components/dialogs/ElementPanel/ElementPanel.tsx`, enable catalog navigation for the canvas | `app/components/beambox/SvgEditor/SvgEditor.tsx` — ordinary icon selection, insertion, close/focus policy and the 3D icon flow keep their current behavior. |
+| `app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, optional canvas sections | `ElementPanel.tsx` — default to Icons. Search, categories, close, keyboard grid and phone sheet still work without visiting Templates. |
+| Same content component | `app/widgets/ElementPicker/index.tsx` — the right-side generator browser remains icon-only and returns a shape key to its caller. |
+| `helpers/fileImportHelper.ts`, add ID-only template request to its dispatch | `app/components/beambox/SvgEditor/SvgEditor.tsx` — an explicit Welcome open is consumed once, including ordinary file and example requests. |
+| Same request dispatch | `app/actions/tabController.ts` — native tab IPC still imports one requested file after the target view opens. |
+| Same helper, tab handoff | `app/pages/Welcome.tsx` — a file drop still opens the dropped file. |
+| Same helper, tab handoff | `app/components/welcome/GridFileLocal.tsx` — opening a path from desktop recents keeps the existing recent-menu update behavior. |
+| Same helper, tab handoff | `app/actions/beambox/svgeditor-function-wrapper.ts` — Open still honors the picker and tab limit. |
+| Same helper, tab handoff | `helpers/api/cloudFile.ts` — a cloud open keeps its UUID and subsequent Save destination. |
+| Same helper, tab handoff | `helpers/menubar/exampleFiles.ts` — the starter and File menu retain their per-model selection, download retry and existing names. |
+| Same helper, tab handoff | `apps/app/src/main.ts` — an OS file-open request still opens a native editor tab for that path. |
+| `app/components/beambox/SvgEditor/SvgEditor.tsx`, consume explicit gallery launch on fresh web entry | `app/pages/Beambox.tsx` — ordinary editor startup, explicit file handoff and reload recovery keep their precedence. Consume a gallery launch once after initialization. |
+| `helpers/fileImportHelper.ts`, tab handoff | `apps/app/src/implementations/recentMenuUpdater.ts` — an existing desktop recent opened from Welcome still reaches another tab. |
+| `interfaces/ILang.ts` and `app/lang/*.ts` | `app/lang/createI18n.ts` — existing menu and example labels resolve in all supported locales. |
+
+For web startup, evaluate an explicit gallery request alongside the existing pending-file handoff. A valid explicit request takes precedence over a draft suggestion, and a stale request never deletes a draft.
+
+The catalog supplies its own metadata, loading and UI. Reuse `getStarterExampleKey`, `getExampleLabel` and the ordinary scene reader as consumers. No changes are required to legacy source files, native File menus, machine dispatch or the generator dialogs.
+
+## Design
+
+### Choose a project
+
+Welcome has a **Templates** tab beside the work-oriented destinations. In the standalone Elements drawer the first-level sections are **Icons**, **Templates**, and **My Assets** when shipped. Tabs appear only for delivered sections. On a phone the same sections sit above the list in its sheet. Scope icon search and category controls to Icons. The picker embedded by generators never renders these tabs.
+
+```text
+Templates                          Machine model [beamo v]
+Project templates
+[leaf preview] Leaf bookmark        120 × 30 mm
+               3 mm plywood        Cut + Engrave
+Machine examples
+[badge preview] Example of beamo    [View example]
+```
+
+The card opens details in the current space. On desktop Welcome use a reading-width detail pane. The drawer and phone replace their list with the same detail and a Back button. Restore list scroll, filter and card focus on Back. Show the actual reviewed design, including its engraving and any holes. The caption supplies the dimensions without relying on image scale.
+
+```text
+[Back]  Leaf bookmark
+[finished bookmark preview]
+Finished size        120 × 30 mm
+Material             3 mm plywood
+Machine model        beamo
+Layers               Engrave · Cut
+Check the material and layer settings before starting a job.
+                                           [Open project]
+```
+
+1. First visit uses the current 2D document work area in the editor, or the preference model on Welcome. If unknown, prompt to choose. Offer the Beam Studio model list, including models without a current item, and allow a return to the actual document model. Browsing a different model never switches an open project's work area.
+2. For legacy content show the starter returned for the selected model/platform/source. If the model differs from the current project, show **This project opens in the %s work area.** The Open action accepts that destination. Show no starter for unknown or unsupported source configurations. Use the starter mapping to exclude probes, printing tests and MOPA test swatches even when the base example map contains a path.
+3. For new authored templates, Open project from Welcome creates a project in the web editor or a fresh desktop tab. From an editor always say Open in new tab. On web, launch a same-origin editor on the user's activation with an allowlisted catalog ID/variant. Consume the launch once and remove the launch parameter before enabling editing so existing exact-hash editor checks and Reload continue to work. On Electron use the tab handoff with the tab-count guard. Web examples opened from the drawer use a fresh tab with their allowed example key and matching model as well.
+4. Initialize the fresh destination document to the selected work area before calling the example loader, which resolves filenames against the target document. Use the document-local work area contract in `app/svgedit/operations/changeWorkarea.ts` and `app/stores/documentStore.ts`. The originating canvas, global preference model and physical machine selection stay intact. For authored files validate bytes, revision and variant before setting project identity. If embedded work area and manifest disagree, show the load error. Keep ordinary importer compatibility prompts for the machine features that need them. After success initialize as a fresh, named local copy with no original path, remote UUID or cloud binding. Treat it like a newly opened example until edited.
+5. Show the saved layers and settings in the normal editor. The gallery never starts a job. A user can still use the approved file as a design starting point with different stock, after reviewing its settings.
+
+### Launch content brief
+
+| Proposed item | Deliverable for content design | Release evidence |
+| --- | --- | --- |
+| Leaf bookmark | 120 × 30 mm rounded outline and engraved leaf motif, flat 3 mm plywood. No separate text font needed. | One named variant per tested model, cut separates cleanly, engraving visible, one closed cut boundary, preview matches finished sample. |
+| Geometric gift tag | 70 × 40 mm outline, internal 4 mm hanging hole and geometric engraving on 3 mm plywood. | Outer/hole paths cut once each, hole opens, artwork is editable, no duplicate path or hidden job layer. |
+
+Target beamo and Beambox II first. The dimensions and stock specify the design brief. Each physical result still needs verification. QA and content design supply measured results, module and approved parameters per model. Published variants may be fewer than four. Use project-native geometry, independent named engraving and cutting layers, and a tested execution order. No universal power/speed promise.
+
+### States, accessibility and bilingual copy
+
+| English | Traditional Chinese |
+| --- | --- |
+| Elements / Icons / Templates / My Assets | 元素／圖示／範本／我的素材 |
+| Project templates / Machine examples / Machine example | 專案範本／機型範例／機型範例 |
+| Machine model / Choose a machine model / Choose another model | 機型／選擇機型／選擇其他機型 |
+| Leaf bookmark / Geometric gift tag | 葉紋書籤／幾何吊牌 |
+| Finished size / Material / Layers | 成品尺寸／材質／圖層 |
+| 3 mm plywood / Engrave / Cut / Cut + Engrave | 3 mm 合板／雕刻／切割／切割與雕刻 |
+| View example / Open example / Open project / Open in new tab | 查看範例／開啟範例／開啟專案／在新分頁開啟 |
+| Check the material and layer settings before starting a job. | 開始工作前，請確認材質與圖層參數。 |
+| No project templates for %s yet. / This project opens in the %s work area. | 目前沒有適用於 %s 的專案範本。／此專案將在 %s 的工作範圍中開啟。 |
+| Loading projects… / Opening project… | 正在載入專案⋯／正在開啟專案⋯ |
+| Preview unavailable / This project isn't available offline yet. | 無法顯示預覽／此專案尚無法離線開啟。 |
+| Couldn't open this project. / Allow a new tab to open this project. | 無法開啟此專案。／請允許開啟新分頁以開啟此專案。 |
+| Tab count limit reached / Example of beamo | 已達開啟分頁上限／beamo 範例 |
+| Back / Retry / Close | 返回／重試／關閉 |
+
+Localize existing example names via `helpers/menubar/exampleLabels.ts`. Give each card one focusable button named for the project, with size, stock and type as its description. Decorative previews have empty alt text when the card supplies the same information. Tabs support arrows/Home/End, buttons Enter/Space. On drill-down, focus the title. Esc returns to the list before closing the drawer. Announce loading and completion once. Keep Back active on failure. Wrap action rows at 375 px, keep primary action visible above the phone safe area and retain focus when rotating the tablet.
+
+Loading shows reserved rows. Missing preview for a legacy example shows its name and a generic file icon. A failed load retains the selected item and offers Retry. A signed-out or disconnected user sees the full locally eligible catalog. In an inner-engraving canvas omit Templates. Welcome can still start a separate 2D project. Marketplace links and generator shortcuts stay at their existing entries to keep this list about whole projects.
+
+## Data contracts
+
+| Manifest field (proposed) | Authoring/publishing rule |
+| --- | --- |
+| id, revision, kind | Stable item ID, integer content revision, machine example or authored template. Existing example entries reference an allowlisted example key. |
+| titleKey, thumbnail, summaryKey | Localized title, static preview and concise description, with the same ID on both surfaces. No HTML or arbitrary launch URLs. |
+| widthMm, heightMm, stock, thicknessMm, operations | Finished geometry bounds in mm, stock key and thickness, ordered layer operations. Required for an authored variant. Omit unknown values on legacy examples. |
+| variants | Explicit work area/model, module, scene asset, content checksum, layer-role mapping and reviewed settings for that combination. Publish only approved combinations. |
+| content record | Maintainer, artwork provenance/reuse permission, sample and QA sign-off tied to the scene checksum, stock and module. Internal sign-off stays out of the customer UI. |
+| launch request | Item ID + revision + variant ID, or eligible existing example key. Destination resolves local manifest again. Unknown/retired requests fail closed with Back. |
+
+Bundle authored vector scenes without external fonts/images, scripts, cloud references, machine IDs or saved task state. Each user project contains its geometry and settings and can outlive its template version. Never update users' copies from the catalog.
+
+## Performance / packaging
+
+Use the shared assets copy already configured in `apps/app/webpack.config.js` and `apps/web/webpack.config.js` for the pilot. Load only manifest and visible card thumbnails when browsing, and one scene on Open. Budget 2 MiB for the pilot’s compressed scenes and thumbnails combined, with 100 KiB per thumbnail. Check actual build outputs and web precache impact (`apps/web/webpack.prod.js`). Desktop assets ship in the release. A web install can use available cached assets. First-time web access requires the app and catalog bytes. Legacy web examples retain their existing download path.
+
+## Rollout (PR plan)
+
+1. Welcome gallery for existing model starters with preview cards and accurate **Machine example** labeling. Ship without waiting for material validation. Keep the existing starter card.
+2. Ship the first approved authored variant, shared detail view, independent project launch and Elements entry together. Prove copy/save/undo isolation before enabling the drawer entry.
+3. Add the second subject and qualified machine variants in content-only revisions. Collect observed first-project completion time and where users stop in a moderated trial before committing to a larger catalog.
+
+## Open decisions
+
+1. **Content capacity.** Fund two pilot subjects on beamo/Beambox II, or commission the audit's 20–30 at once. Recommend two, adding only combinations with signed-off samples. A late expansion affects localization, previews, physical tests and release size.
+2. **Publication owner.** Give FLUX content design responsibility for the manifest and require machine QA sign-off per variant, or give one team both duties. Recommend named content and QA owners. Delaying assignment leaves no one accountable for retesting revised stock or files.
+
+## Risks & follow-ups
+
+No cut, stock, module compatibility, content rights, staffing or live example URL was verified for the proposed items. A store integration would separately need catalog/search, entitlement verification, licensed download and revocation from Design Market. There is no such dependency in this release. If trial participants need a size or name field before opening the file, route that evidence to the beginner generator brief.
+
+## Test plan
+
+| Criteria | Verification |
+| --- | --- |
+| P1 | Compare legacy starter from Welcome card, gallery and menu. Compare every new variant with its signed-off dimensions, layers and stock. Save/edit/reopen twice. |
+| P2 | Modified local and cloud-bound originals, new/blocked/max tabs, double activation, read failure, canceled mode switch, ordinary Elements insert and embedded keychain/stamp picker. Compare original identity, selection and undo stack. |
+| P3 | No connected device, skipped setup, model changed mid-read, unsupported model/Promark source, published/unpublished variants, cold and warm offline web, offline desktop. Check keyboard and screen-reader navigation at 375/768/1440 px in en/zh-TW. |
+| P4 | Build fixtures with ambiguous model, missing artwork, bad checksum and incorrect bounds. Retest physical samples per revision. Open an earlier saved user copy after removing its source from the new catalog. |

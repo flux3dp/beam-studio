@@ -1,0 +1,221 @@
+# PRD: Make your first project
+
+| | |
+|---|---|
+| **Status** | Draft, awaiting product-owner review |
+| **Author** | Product design (Codex, UI/UX designer role) |
+| **Created** | 2026-12-10 |
+| **Target product** | Beam Studio desktop and web editor. Reading on phones. Proposed first physical project on beamo. |
+| **Owner area** | Onboarding, editor learning content, hardware education |
+| **Related code** | `packages/core/src/web/app/actions/beambox/tutorials.ts`, `packages/core/src/web/app/constants/tutorial-constants.tsx`, `packages/core/src/web/app/components/tutorials/InterfaceTour.tsx`, `packages/core/src/web/app/components/welcome/StartSection.tsx`, `packages/core/src/web/helpers/menubar/exampleFiles.ts`, `packages/core/src/web/app/actions/beambox/export/GoButton/handleExportClick.ts`, `packages/core/src/web/app/components/monitor/MonitorControl.tsx` |
+| **Source finding(s)** | [81-3 and 81-15(a), first project and first-use safety](../../uiux_analytics/81-missing-features-and-opportunities.md), [20-2, first editor visit](../../uiux_analytics/20-editor-layout-and-topbar.md), [52-2, machine checklist](../../uiux_analytics/52-machine-menu-and-maintenance.md), [audit disposition](../../uiux_analytics/00-all-findings.md) |
+| **Companion PRD** | [Machine newcomer checklist](machine-newcomer-checklist.md) owns discovery, local per-machine decisions and startup prompts. [FLUX 101](flux-101/flux-101.md) owns course progress. |
+| **External repos / owners** | No new backend, firmware or cloud endpoint. Hardware education supplies and tests the starter, material specification and model-specific focus directions. Product and safety approve the physical workflow and bilingual safety copy. |
+
+## 1. Summary
+
+Guide a new owner from an empty canvas to an engraved piece they can hold. Start with one model, one material and one project. The proposed pilot engraves a small leaf on a prepared wooden blank. The operator places and focuses the material, positions the artwork in Camera Preview, prepares the job in Beam Studio and starts it in the Dashboard. After inspecting the piece they can mark that machine's test engraving done.
+
+This guide opens by choice. Its safety page is the first page of the activity. It adds no startup or setup-completion dialog.
+
+## 2. Background & current state
+
+Short paths below are relative to `packages/core/src/web/`.
+
+- Audit 81-3 (P1, confidence 70, M–L) infers a gap between connecting a machine and making something. The report describes code inspection, not a witnessed finished job. The index assigns starter-file production to other teams. Audit 81-15(a) places a first-use safety page here; repeat pre-send checks in 81-15(c) need a separate policy decision.
+- After first successful setup, `app/pages/InitializeMachine/utils/exitSetup.ts::completeSetup` opens the web editor or sets a one-shot desktop flag consumed in `app/pages/Welcome.tsx:151`. Skipping setup takes a different route. Do not put another screen in front of Start Creating.
+- The current **Getting Started Tutorial** is already a machine exercise. `app/actions/beambox/tutorials.ts` waits up to three seconds, offers connection/retry/skip, and asks for a device. `app/constants/tutorial-constants.tsx:43` generates the preview, rectangle, circle, layer and material steps, including focus media for beamo II. The EN and zh-TW copy is under `tutorial.newUser` in `app/lang/en.ts` and `app/lang/zh-tw.ts`. The guide removes the need to draw the job from scratch.
+- The **Interface Tour** is distinct. `generateInterfaceTutorial` in the same constants file names editor targets; `app/components/tutorials/InterfaceTour.tsx` supports Back, Next, Skip and missing targets. It needs no machine. Help still offers these activities on larger screens in `app/components/beambox/TopBar/useMenuData.ts:747`.
+- The **FLUX 101** course has lessons, progress and a player. `app/components/welcome/TabFlux101.tsx` renders the embedded course; `app/components/welcome/StartSection.tsx` offers the next lesson. In `app/components/dialogs/Flux101/catalog.ts`, lessons 1-2 and 1-3 already describe safety and material compatibility and supply help-article IDs. Reading this guide earns no course credit.
+- Commit `96a851ae1` added **Open an Example** to Welcome. `helpers/menubar/exampleFiles.ts:40–58` maps machine models to example keys with explicit exclusions. `helpers/menubar/exampleList.ts:66` maps beamo to `examples/badge.bvg`; the file in `apps/app/public/examples/badge.bvg:142` contains multiple layers with stored parameters. Its suitability for a particular blank has **not been verified**. An example appearing for a model is insufficient evidence to offer it as a first physical job.
+- `helpers/menubar/exampleFiles.ts:96–176` starts an XHR, uses a remote host on web, and checks unsaved changes in the editor. Returning from `loadExampleFile` does not establish that the artwork loaded. `app/actions/beambox/export/GoButton/handleExportClick.ts:87` advances the legacy tutorial's send step **before** device selection and export blockers. In contrast, `app/components/monitor/MonitorControl.tsx` runs Start Job and `MonitorTask.tsx:154` distinguishes completed from aborted. Physical quality is known to the operator.
+- `app/svgedit/freshDocumentStore.ts` already distinguishes an untouched new project from an empty-looking saved or edited one. `app/svgedit/currentFileManager.ts` retires that state on edits, naming and file opens. Read that state before offering to load the starter. `helpers/layer/checkContent.ts::isCanvasEmpty` can clear selection and show a toast and would be inappropriate for a passive readiness check.
+- The Camera Preview control in `app/components/beambox/LeftPanel/components/DrawingToolButtonGroup.tsx:136–144` owns its disabled state and calls `handlePreviewClick`. `app/components/beambox/TopBar/GoButton.tsx` owns Prepare Job File and F2. Focusing those controls lets the user continue in the working editor without registering a second hardware shortcut.
+- Audit 20-2 and 52-2 cover the entry interruptions. The [checklist PRD](machine-newcomer-checklist.md) documents the partial fixes (`29f2e254e`, `92193637d`, `69ed78d4b`, `d00b46b79`) and the common one-prompt contract. This feature does not introduce another welcome offer.
+
+## 3. Goals & non-goals
+
+A first-time user should be able to name the required material before touching the machine, recognize the expected finished piece, find where a job actually starts, and recover after a failed attempt. Success for this activity is an **operator-confirmed physical result**.
+
+Drawing instruction stays in Getting Started Tutorial, UI orientation in Interface Tour, and video learning in FLUX 101. Template browsing, account rewards, mandatory safety certification, automatic calibration, fleet-wide activation analytics and recurring pre-send attestations are outside this release.
+
+## 4. Scenarios
+
+| ID | Situation |
+|---|---|
+| S1 | A teacher has connected a beamo and has the specified blank. She wants to demonstrate one successful engraving to a class without creating geometry. |
+| S2 | A hobbyist explores from a signed-out tablet with no reachable machine. Later they read the steps on a phone. |
+| S3 | A shop owner already has an unsaved customer's design open, uses a Beambox II for batches, and has access to a beamo for training. |
+| S4 | A novice's camera disconnects during placement, or the job aborts. They need to inspect the machine and continue when ready. |
+
+## 5. Acceptance criteria
+
+- **AC1 (S1), enter by choice.** Complete first-run beamo setup. After at most the unanswered consent question, draw immediately or choose Machine checklist → Focus and make a test engraving → Make your first project. The guide first names the machine, the finished piece, the required stock, the preparation and the safety conditions. Opening it does not import, take a photo or move a machine.
+- **AC2 (S1), make one piece.** On a supported, idle beamo with the approved blank, explicitly confirm preparation, open the starter on a fresh canvas and see a single engraving layer. Use the normal Camera Preview to place it on the blank. Proceed through material/placement review, Prepare Job File and the Dashboard's Start Job. Verify only the last deliberate action starts the job. When finished, inspect the piece and press **I made this piece**. See the success panel and one completed test-engraving row for the original machine.
+- **AC3 (S2), reading before connecting.** Enter Help → Machine checklist without a machine and use **Read the first project guide**. Read all four steps in sequence without signing in. No acknowledgment or completion is stored. With the app shell loaded offline, bundled instructions are readable; a missing starter cannot be loaded. At 375 px and 200% text zoom read every line, exit and find the same place in the editor. The phone offers no guided machine controls.
+- **AC4 (S3), existing work and model mismatch.** With an unsaved customer drawing, launch the guide. It may be read. Attempt to open the starter and get a request for a new project. Cancel the editor's ordinary save/discard interaction and verify the original file name, layers, cloud association and undo history. On Beambox II, offer reading and its ordinary examples. Do not load a beamo job. Return to the named beamo and a pristine new project to start the pilot.
+- **AC5 (S4), interruption.** Cancel loading, disconnect the camera, choose a different machine, cancel job preparation, abort a job or close the Dashboard. None of these actions marks a piece complete or sends it again. Reconnect and re-check material, focus and placement before trying again. Refreshing the editor never restarts a hardware operation. If the piece was completed outside this guide, **Already done** in the checklist remains available.
+- **AC6 (S1, S4), completion and exit.** Exit at any step with Escape or End guide. Keep an already loaded starter as a normal editable document. Returning to the guide after leaving starts a fresh review without discarding it. Opening FLUX 101 is an explicit choice after completion. Course progress, consent and the other checklist rows have their prior values.
+
+## 6. Must not change
+
+The guide adds its own panel, reviewed asset loader and manifest. It can ship with no new event inside job preparation, monitor, camera or tutorial code. Reach existing controls by returning focus to the editor or Dashboard. Use a checklist-owned completion call for one task.
+
+| Shared integration seam | Caller — regression contract |
+|---|---|
+| Checklist panel specified in 52-2, test-engraving row | Selected-machine menu — pass the captured machine identity; keep the fallback reading panel, manual acknowledgment and skip/undo for other models. |
+| Same panel, Help entry | Editor Help — show the reading link even with no selected machine. Reading does not create a per-machine record. |
+| `app/pages/Beambox.tsx` (host a guide rail inside the CanvasProvider) | Editor route — desktop docks, mobile canvas, file-open routing, top bar, first-entry initialization and document focus remain usable. No mount-time launch. |
+| `interfaces/ILang.ts` and additive keys in `app/lang/*.ts` | `app/lang/index.ts` — every shipped language pack meets the same contract; existing tutorial, menu, monitor and course strings keep their meanings. |
+
+Dependencies used without changing their behavior:
+
+| Existing entry point | Caller — regression contract |
+|---|---|
+| `helpers/menubar/exampleFiles.ts::loadExampleFile` | Welcome StartSection — Open an Example still opens the ordinary example for the configured model. |
+| Same entry point | `helpers/menubar/AbstractMenu.ts` — File → Examples retains its model availability, file names and unsaved-change behavior. |
+| Same entry point | `helpers/fileImportHelper.ts::importFileInCurrentTab` — ordinary example handoff between tabs remains independent. |
+| `handleExportClick` | `TopBar/GoButton.tsx` click and F2 — keep empty-canvas, machine, serial, compatibility, warning, busy and duplicate-start guards. |
+| Same handler | Promark hardware-button registration in `GoButton.tsx` — keep hardware initiation and cleanup. |
+| Same handler | `app/components/dialogs/FramingModal/FramingModal.promark.tsx` — retain the framing-to-job action. |
+| `app/actions/beambox/menuActions.ts` | Existing Help entries — Getting Started Tutorial, Interface Tour, touch gestures and FLUX 101 still open explicitly without starting the project guide. |
+
+## 7. Design
+
+### Entry, workspace and project
+
+Use the checklist as the single invitation after connection. On supported models the test-engraving row offers **Make your first project**. Its Help/no-machine state has **Read the first project guide**. For other models keep the checklist's ordinary test-engraving instructions and a secondary reading link labeled with the pilot model. Welcome's Open an Example and FLUX 101 retain distinct meanings; a fifth startup decision would repeat the machine menu invitation.
+
+The proposed starter is a **leaf badge** on a **pre-cut 50 × 50 mm, 3 mm untreated basswood blank**, engraved only. These are design inputs for the hardware team's trial. Release the physical path only with a matched, approved stock description, actual artwork and settings. Supply a small outline engraving of a leaf with no text or fonts and enough clear margin for placement. The user should recognize a leaf on the surface and an intact edge. Specific power, speed and focus settings come from the reviewed asset and model instructions.
+
+On desktop and tablet use a compact, nonmodal editor rail. Place the step heading and **End guide** first, with a collapse control while drawing or positioning. Existing device dialogs take focus above it. The rail itself never captures camera images or sends a job. On phone use a reading sheet. Every screen below uses the same header, counts and Back control. Steps 1–4 are available in read-only mode.
+
+```text
+Make your first project                            [End guide]
+Lab A · beamo                              Step 1 of 4 · Safety
+Leaf badge
+You will engrave a leaf on a pre-cut wooden blank.
+Material: 50 × 50 mm untreated basswood, 3 mm thick.
+Use the specified material. Never process PVC or unidentified stock.
+Use the exhaust system. Stay with the machine throughout the job.
+[ ] I have the specified material and can supervise the machine.
+                                           [Next]
+
+Lab A · beamo                             Step 2 of 4 · Prepare
+Place the blank and focus the machine following the beamo guide.
+[Focus instructions]                [Open starter project]
+After loading: Leaf badge · 1 engraving layer
+[Back]                              [Next]
+
+Lab A · beamo                               Step 3 of 4 · Place
+In Camera Preview, position the entire leaf inside the blank.
+[Show Camera Preview control]                 [Collapse guide]
+[Back]                              [Placement checked]
+
+Lab A · beamo                              Step 4 of 4 · Review
+Leaf badge · Engraving only
+Check the machine, material and artwork position.
+Choose Prepare Job File. In the Dashboard, check the job and
+choose Start Job when ready.
+[Back]                              [Show Prepare Job File control]
+
+After the run
+Has the job ended, and can you see the leaf on your blank?
+[Not yet]                           [I made this piece]
+
+Your leaf badge is ready
+Test engraving marked done for Lab A.
+[Back to checklist]                 [Open FLUX 101]
+```
+
+1. **Safety.** The concise proposed copy covers ventilation, attendance and unsuitable stock. Only the physical path requires the unchecked acknowledgment. It is per attempt, in memory, and does not replace device interlocks, the machine manual or any existing warning. Reading mode displays the copy and Next with no checkbox. Product/safety must review the exact wording and applicability before publishing even the reading edition.
+2. **Prepare.** Focus instructions open the approved beamo directions. Bundle the necessary focus text in the pilot so a link failure does not strand an offline desktop user. Loading is deliberate. Only load into a pristine, unnamed, unlinked, empty project with no undoable content. Otherwise ask the user to save their work and start a new project through Beam Studio's normal New Project flow. Keep the current document on cancel. Recheck machine, target tab and document immediately before import. Changes made during loading invalidate the request. Show Next only after import and validation succeed.
+3. **Place.** **Show Camera Preview control** returns focus to the ordinary control without clicking it. Keep the machine's normal motion notice, calibration flow and preview controls. Show the guide collapsed during capture. Returning users can expand it and affirm placement after seeing the artwork within the blank. If they cannot verify placement, offer Back or End guide. Provide no default coordinates or automatic start.
+4. **Review and make.** Display the bound identity, stock and operation before handoff. **Show Prepare Job File control** focuses the actual editor command. It leaves the rail on a brief instruction to return after the run. Job preparation and actual start are two separate user actions in Beam Studio. An ordinary device picker may offer another target; tell the operator to cancel if it differs. Observed changes to machine, document or workarea invalidate this guided attempt and remove its completion action. The normal editor remains independently operable.
+5. **Inspect.** On returning to the rail, ask the physical-result question. Only a deliberate Yes for this attempt and machine earns completion. **Not yet** returns to Review with no automatic retry. Closing the Dashboard, a job-start event and a 100% progress bar are insufficient. This narrow release accepts operator attestation and makes no claim to have correlated a backend task ID. If status is unknown, tell the user to check the Dashboard before any further operation.
+
+The reading edition keeps the same four headings and instructional text, with Back and Next in place of actions on the machine. Its final button is **Back to checklist**. In the physical edition, **Focus instructions** expands the reviewed directions in the rail. Focus the heading and keep Back available. A companion article is optional. Before that model's directions exist, keep the physical edition unavailable.
+
+### States, input and words
+
+```text
+Read the first project guide                         [Close]
+Example machine: beamo                         Step 1 of 4
+You can read all four steps here. Connect a supported machine
+on a computer or tablet to make the project.           [Next]
+
+Open a new project to load the starter
+Save your work, then choose New Project and reopen this guide.
+                                             [Back to checklist]
+```
+
+| English | Traditional Chinese |
+|---|---|
+| Make your first project / Read the first project guide | 製作第一件作品／閱讀首件作品指南 |
+| Leaf badge / You will engrave a leaf on a pre-cut wooden blank. | 葉片徽章／您將在裁好的木片上雕刻一片葉子。 |
+| Material: 50 × 50 mm untreated basswood, 3 mm thick. | 材料：50 × 50 毫米、厚 3 毫米的未經處理椴木片。 |
+| Use the specified material. Never process PVC or unidentified stock. | 請使用指定材質。切勿加工 PVC 或材質不明的材料。 |
+| Use the exhaust system. Stay with the machine throughout the job. | 請啟用排煙設備，加工期間請全程在場看顧機器。 |
+| I have the specified material and can supervise the machine. | 我已備妥指定材料，並能全程看顧機器。 |
+| Step %(step)d of %(total)d / Safety / Prepare / Place / Review | 第 %(step)d 步，共 %(total)d 步／安全須知／準備／擺放圖案／確認工作 |
+| Place the blank and focus the machine following the beamo guide. | 放入木片，並依照 beamo 說明調整焦距。 |
+| Focus instructions / Open starter project / Loading starter project… | 對焦說明／開啟入門專案／正在載入入門專案⋯ |
+| 1 engraving layer / Engraving only | 1 個雕刻圖層／僅雕刻 |
+| In Camera Preview, position the entire leaf inside the blank. | 在「相機預覽」中移動圖案，讓整片葉子都在木片範圍內。 |
+| Show Camera Preview control / Placement checked | 前往相機預覽按鈕／已確認圖案位置 |
+| Check the machine, material and artwork position. | 請確認機器、材質與圖案位置。 |
+| Choose Prepare Job File. In the Dashboard, check the job and choose Start Job when ready. | 選擇「準備工作檔」。在儀表板確認工作內容，準備好後再選擇「開始工作」。 |
+| Show Prepare Job File control / After the run | 前往準備工作檔按鈕／加工結束後 |
+| Return here after the job ends. If the machine name differs, cancel. | 工作結束後請回到這裡。若顯示的機器名稱不同，請取消。 |
+| Has the job ended, and can you see the leaf on your blank? / Not yet / I made this piece | 工作已結束，而且木片上看得到葉片圖案了嗎？／還沒有／我已完成這件作品 |
+| Your leaf badge is ready / Test engraving marked done for %(machine)s. | 您的葉片徽章完成了／「%(machine)s」的試雕已標為完成。 |
+| Back / Next / End guide / Close / Collapse guide / Resume guide | 上一步／下一步／結束指南／關閉／收合指南／繼續指南 |
+| Back to checklist / Open FLUX 101 | 返回入門清單／開啟 FLUX 101 |
+| Example machine: beamo / You can read all four steps here. Connect a supported machine on a computer or tablet to make the project. | 範例機型：beamo／您可以在這裡閱讀全部四個步驟。若要製作作品，請使用電腦或平板連線支援的機器。 |
+| Open a new project to load the starter / Save your work, then choose New Project and reopen this guide. | 請開啟新專案以載入入門作品／請先儲存目前作品，再選擇「新增專案」並重新開啟指南。 |
+| This project is available for beamo. / Read steps | 此入門專案適用於 beamo。／閱讀步驟 |
+| The starter could not be loaded. / Retry | 無法載入入門專案。／重試 |
+| Cancel / The guide is paused. Your project is still open. | 取消／指南已暫停，您的專案仍然開啟。 |
+| Reconnect %(machine)s to continue. / Check the Dashboard before trying again. | 請重新連線「%(machine)s」以繼續。／請先查看儀表板，再決定是否重試。 |
+| The machine or project changed. Review the steps again. | 機器或專案已變更，請重新確認步驟。 |
+
+**Loading, error, offline.** Disable repeat activation while loading, show countable load progress if available, otherwise a changing busy indicator with Cancel. Stage and validate the asset before opening it, keep a failed or superseded import out of the working scene, and recover a clean blank after partial import. A recoverable disconnect pauses physical steps; on reconnect return to Prepare and clear physical acknowledgments. Discovery and internet availability are independent. A LAN-connected machine and a locally available starter may work without internet. A disconnected machine can always use reading mode. Signed-out users have the complete pilot experience.
+
+**Keyboard and screen reader.** Give the rail a labeled region, focus its heading on explicit open, announce the step count on navigation, and associate checkbox and reason with Next. Keep Tab free to leave a nonmodal rail. Escape closes the topmost dialog first, then a focused rail, without sending a command. A return link in the editor restores the current step. Keep focus clear of Start Job when dismissing the guide. On a reading sheet trap focus until Close, then restore the opener. Completion is announced as text; celebration needs no sound, animation or network.
+
+## 8. Data contracts
+
+- The pilot manifest specifies stable project ID, revision, supported exact model and standard configuration, material name and thickness, blank size, artwork dimensions, expected visible layers and operation, asset path and checksum, localized focus/safety copy and approved review revision. No match or unapproved revision yields reading mode. No nearest-model or firmware-version guesses.
+- Proposed artwork contract: one visible, named engraving layer, no cut path, external image, font, print, rotary or accessory dependency. Hardware education delivers the source asset, matching EN/zh-TW instructions, expected appearance and test sign-off. Read the manifest and verified bytes together. A stock description change requires a new review revision.
+- Per-attempt renderer state holds the bound checklist identity, target editor/document instance, manifest revision, step, acknowledgment and whether this attempt loaded and reviewed the starter. Layout collapse is ephemeral. Only positioning the approved artwork is part of the guide; edits to layers, parameters, scale or artwork invalidate review and require a fresh starter for a guided run. Ordinary editing remains available after exit.
+- The only durable result is a call to the checklist's `test-engraving` completion for that physical key, source `first-project`. A repeated click is idempotent. No course credit, uploaded job record, serial in analytics or new protocol is required. If storage fails, show the physical success heading with the checklist's save-error message and Retry. Withhold “marked done” until the write succeeds.
+
+## 9. Performance / packaging
+
+Bundle a small vector and text with the app and the web guide's static resources. Load them on request. Verify actual packaged paths and offline availability; the existing examples' XHR host is documented above. Reading does not poll machines, fetch course videos or require a new service. Existing focus and preview operations keep their own progress and cancellation.
+
+## 10. Rollout
+
+1. Ship voluntary, offline-readable steps and model-specific preparation text through the checklist after content review. They help an operator prepare before their machine is connected. Offer reading only, with no claim that a starter is ready.
+2. Release the beamo physical guide after hardware education and safety sign off, bundled asset/locale checks pass, and the checklist's first-entry policy is live. Rolling back a manifest entry restores reading and the ordinary checklist row.
+3. Add a Beambox II pack only after a separate real-material trial. Further models require matching machine instructions, artwork and a passed run. Promark, rotary, print modules and open-lid jobs each need their own workflow assessment.
+
+## 11. Open decisions
+
+1. **Pilot model and material supply.** Validate the proposed beamo basswood badge, or pilot on Beambox II with stock the product team can reliably supply. Recommend beamo and a single engraving layer. A late change replaces the asset, focus copy, translations and hardware trial.
+2. **Safety wording and ownership.** Publish the reviewed embedded safety page, or keep the physical guide unpublished pending revised language. Recommend product and hardware safety jointly approve the wording and material for each supported revision. Late sign-off delays publication; keep ordinary examples and tutorials available.
+3. **What counts for product reporting?** Accept local operator confirmation for checklist progress, or commission job-correlated activation measurement. Recommend the former. Delaying telemetry leaves the seven-day activation baseline unknown; adding it later needs consent, task correlation and a separate data contract.
+
+## 12. Risks & follow-ups
+
+No hardware run, sample stock, starter parameters, safety approval, current activation baseline or measured time-to-first-piece was verified. The existing badge is a candidate reference only. Observe whether a newcomer can distinguish Prepare Job File from Start Job, recognize an unsuitable material and find their way back after aborting. Expansion criteria are successful supervised trials and clear recovery, not the number of example files available.
+
+## 13. Test plan
+
+| Coverage | Verification |
+|---|---|
+| AC1, AC3 | Clean profile with/without consent, completed/skipped setup, signed out, touch phone and tablet. Count unsolicited prompts. Read all steps without network or machine and verify zero device calls. |
+| AC2 | Supervised real beamo trial with signed-off stock and packaged starter. Read step labels aloud in both languages. Observe correct placement, prepare, Dashboard start and the visible physical result. Verify one local row only after confirmation. |
+| AC4 | Dirty local and cloud files, an empty-looking named file, wrong model, unexpected workarea, changing selection while loading, malformed or unavailable asset. Verify cancellation, no document loss and recoverable retry. |
+| AC5 | Busy or missing machine, dismissed calibration, camera error, canceled preparation, abort, reload, close/reopen and change of target. Compare machine call count before/after returning to the guide. Never replay a job. |
+| AC6 | Keyboard-only and screen-reader walkthrough at wide, 768 px and 375 px widths. Test focused control handoff, persistent ordinary project, repeated confirmation, failed local write, and explicit navigation to the existing FLUX 101 course. |
