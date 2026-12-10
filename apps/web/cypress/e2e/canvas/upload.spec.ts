@@ -58,9 +58,7 @@ describe('upload tools', () => {
     cy.get('@module').should('have.text', '20W Diode Laser');
     cy.get(`div[class*="${moduleBlockPrefix}select"] > .ant-select-selector`).click();
     cy.get('.ant-select-item-option-content').contains('Printing').click();
-    cy.get('.ant-modal-title')
-      .contains('Do you want to convert the Laser module into Printing module?')
-      .should('exist');
+    cy.get('.ant-modal-title').contains('Switch to Printing?').should('exist');
     cy.get('button.ant-btn').contains('Confirm').should('exist').click();
     cy.get('@module').should('have.text', 'Printing');
     cy.uploadFile('laser.beam');

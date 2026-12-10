@@ -662,6 +662,8 @@ export interface ILang {
         custom_preset: string;
         cut: string;
         diode: string;
+        diode_required_document: string;
+        diode_required_layer: string;
         do_not_adjust_default_para: string;
         dottingTime: string;
         dropdown: {
@@ -890,10 +892,8 @@ export interface ILang {
           enterNewLayerName: string;
           enterUniqueLayerName: string;
           layerHasThatName: string;
-          mergeLaserLayerToPrintingLayerMsg: string;
-          mergeLaserLayerToPrintingLayerTitle: string;
-          mergePrintingLayerToLaserLayerMsg: string;
-          mergePrintingLayerToLaserLayerTitle: string;
+          mergeIntoLayerMsg: string;
+          mergeIntoLayerTitle: string;
           moveElemFromPrintingLayerMsg: string;
           moveElemFromPrintingLayerTitle: string;
           moveElemToPrintingLayerMsg: string;
@@ -2182,6 +2182,7 @@ export interface ILang {
       convertFromLaserModuleTitle: string;
       convertFromPrintingModuleMsg: string;
       convertFromPrintingModuleTitle: string;
+      convertToOtherModuleMsg: string;
       importedDocumentContainsPrinting: string;
       importedDocumentContainsPrinting4C: string;
       performIRCaliMsg: string;

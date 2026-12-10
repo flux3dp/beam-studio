@@ -81,6 +81,8 @@ const MockSelect = ({
   options,
 }: {
   options: Array<{
+    description?: string;
+    disabled?: boolean;
     label: React.JSX.Element | string;
     value: number | string;
   }>;
@@ -498,6 +500,29 @@ describe('should render correctly', () => {
       expect(objectPanelItem).toHaveClass('active');
       expect(getByText('option-1').parentElement).not.toHaveClass('active');
       expect(getByText('option-2').parentElement).toHaveClass('active');
+    });
+
+    test('a disabled option shows its reason and cannot be chosen', () => {
+      const { baseElement, getByText } = render(
+        <MockSelect
+          options={[
+            { label: 'option-1', value: 1 },
+            { description: 'mock reason', disabled: true, label: 'option-2', value: 2 },
+          ]}
+        />,
+      );
+
+      fireEvent.click(baseElement.querySelector('div.object-panel-item'));
+
+      const option = getByText('option-2').parentElement;
+      const reason = getByText('mock reason');
+
+      expect(option).toHaveAttribute('aria-disabled', 'true');
+      expect(option).toHaveAttribute('aria-describedby', reason.id);
+      expect(option).toHaveClass('disabled');
+      fireEvent.click(getByText('option-2'));
+      expect(mockUpdateValue).not.toHaveBeenCalled();
+      expect(getByText('option-1').parentElement).not.toHaveAttribute('aria-disabled');
     });
   });
 });

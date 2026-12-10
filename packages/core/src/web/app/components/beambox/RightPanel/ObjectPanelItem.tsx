@@ -300,6 +300,10 @@ type SelectProps<T extends number | string> = {
   onChange: (val: T, option: any) => Promise<void> | void;
   options: Array<
     | {
+        /** Opt-in second line under the label, e.g. why the option is disabled */
+        description?: React.ReactNode;
+        /** Opt-in: shown but cannot be chosen */
+        disabled?: boolean;
         label: React.ReactNode;
         value: T;
       }
@@ -342,18 +346,31 @@ const ObjectPanelSelect = <T extends number | string>({
           return null;
         }
 
+        const descriptionId = option.description ? `${id}-option-${index}-description` : undefined;
+
         return (
           <div
+            aria-describedby={descriptionId}
+            aria-disabled={option.disabled || undefined}
             className={classNames(styles.option, {
               [styles.active]: selected?.value === option.value,
+              [styles.disabled]: option.disabled,
+              [styles['with-description']]: option.description,
             })}
             key={option.value}
             onClick={async () => {
+              if (option.disabled) return;
+
               await onChange(option.value, option);
               updateActiveKey(null);
             }}
           >
             <span>{option.label}</span>
+            {option.description && (
+              <span className={styles.description} id={descriptionId}>
+                {option.description}
+              </span>
+            )}
           </div>
         );
       })}

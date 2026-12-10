@@ -16,9 +16,11 @@ import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
+import { escapeHtml } from '@core/helpers/device-error-handler';
 import i18n from '@core/helpers/i18n';
 import { cloneLayerConfig, getData, initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import { moveSelectedToLayer } from '@core/helpers/layer/moveToLayer';
+import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
 import randomColor from '@core/helpers/randomColor';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { HistoryActionOptions, IBatchCommand, ICommand } from '@core/interfaces/IHistory';
@@ -269,13 +271,15 @@ export const showMergeAlert = async (baseLayerName: string, layerNames: string[]
 
   if (shouldShowAlert) {
     const t = i18n.lang.beambox.right_panel.layer_panel.notification;
+    const module = getModulesTranslations()[targetModule];
 
     return new Promise<boolean>((resolve) => {
       alertCaller.popUp({
         buttonType: alertConstants.CONFIRM_CANCEL,
-        caption: isPrinting ? t.mergeLaserLayerToPrintingLayerTitle : t.mergePrintingLayerToLaserLayerTitle,
+        // the caption is rendered as text, the message as HTML: the layer name is the user's own text
+        caption: sprintf(t.mergeIntoLayerTitle, { layer: baseLayerName }),
         id: 'merge-layers',
-        message: isPrinting ? t.mergeLaserLayerToPrintingLayerMsg : t.mergePrintingLayerToLaserLayerMsg,
+        message: sprintf(t.mergeIntoLayerMsg, { layer: escapeHtml(baseLayerName), module }),
         messageIcon: 'notice',
         onCancel: () => resolve(false),
         onConfirm: () => resolve(true),

@@ -168,6 +168,22 @@ div.divider {
       max-height: 20px;
       min-height: 16px;
     }
+    &.with-description {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 4px;
+      max-width: 260px;
+    }
+    &.disabled {
+      color: rgba(0, 0, 0, 0.25);
+    }
+    .description {
+      font-size: 12px;
+      line-height: 16px;
+      white-space: normal;
+      color: rgba(0, 0, 0, 0.65);
+    }
   }
   .option-label {
     margin-left: 12px;

@@ -19,6 +19,7 @@ import { getWorkarea } from '@core/app/constants/workarea-constants';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -72,6 +73,7 @@ import MultipassBlock from './MultipassBlock';
 import NumberBlock from './NumberBlock';
 import ParameterTitle, { PRESET_TITLE_ID } from './ParameterTitle';
 import PowerBlock from './PowerBlock';
+import { getPresetUnavailableReason } from './presetAvailability';
 import PulseWidthBlock from './PulseWidthBlock';
 import RepeatBlock from './RepeatBlock';
 import { applyDpiOverrides, applyFullColor, clearMinPower } from './sideEffects';
@@ -117,6 +119,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
   const supportedModules = useSupportedModules(workarea);
   const state = getState();
   const watt = useCanvasStore((s) => s.watt);
+  const isDiodeEnabled = useDocumentStore((s) => !!s['enable-diode']);
 
   // fhx2rf presets depend on the machine watt, which is set in Document Settings
   useEffect(() => {
@@ -236,6 +239,16 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       return;
     }
 
+    // a picker left open, the keyboard or a touch may still pick a disabled preset: write nothing
+    if (
+      getPresetUnavailableReason(preset, {
+        diode: getState().diode,
+        isDiodeEnabled: !!useDocumentStore.getState()['enable-diode'],
+      })
+    ) {
+      return;
+    }
+
     const changedKeys = getConfigKeys(module.value);
     const defaultConfig = getDefaultConfig();
     const payload: Record<string, boolean | number | string> = {};
@@ -309,11 +322,31 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
     }
   };
 
-  const dropdownOptions = presetList.map((e) => ({
-    key: e.key || e.name,
-    label: e.name,
-    value: e.key || e.name,
-  })) as Array<{ key: string; label: string; value: string }>;
+  const dropdownOptions = presetList.map((e) => {
+    const reason = getPresetUnavailableReason(e, { diode: state.diode, isDiodeEnabled });
+
+    return {
+      key: e.key || e.name,
+      label: e.name,
+      value: e.key || e.name,
+      // stays listed, with the reason on a second line; a layer already using it keeps it
+      ...(reason && {
+        'aria-disabled': true,
+        'aria-label': `${e.name}, ${reason}`,
+        description: reason,
+        disabled: true,
+      }),
+    };
+  }) as Array<{ description?: string; disabled?: boolean; key: string; label: string; value: string }>;
+  const renderPresetOption = ({ data, label }: { data: { description?: string }; label?: React.ReactNode }) =>
+    data.description ? (
+      <div className={styles['preset-option']}>
+        <span>{label}</span>
+        <span className={styles['preset-option-reason']}>{data.description}</span>
+      </div>
+    ) : (
+      label
+    );
   const displayName = selectedLayers.length === 1 ? selectedLayers[0] : lang.multi_layer;
 
   const commonContent = (
@@ -405,6 +438,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                       className={styles['preset-dropdown']}
                       id="laser-config-dropdown"
                       onChange={handleSelectPresets}
+                      optionRender={renderPresetOption}
                       options={[
                         ...hiddenOptions.filter((option) => option.value === dropdownValue),
                         ...dropdownOptions,
@@ -572,6 +606,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                     className={styles.select}
                     id="laser-config-dropdown"
                     onChange={handleSelectPresets}
+                    optionRender={renderPresetOption}
                     options={[...dropdownOptions, ...hiddenOptions.filter((option) => option.value === dropdownValue)]}
                     value={dropdownValue}
                   />

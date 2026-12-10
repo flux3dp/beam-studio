@@ -94,3 +94,17 @@
     width: 100%;
   }
 }
+
+// an unavailable preset in the dropdown: the name, then why it is disabled (rendered in the popup)
+.preset-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 260px;
+  white-space: normal;
+
+  .preset-option-reason {
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
