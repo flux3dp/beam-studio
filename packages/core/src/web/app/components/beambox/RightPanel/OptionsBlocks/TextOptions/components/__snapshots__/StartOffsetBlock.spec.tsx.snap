@@ -11,25 +11,29 @@ exports[`test StartOffsetBlock should render correctly 1`] = `
       Text Offset
     </div>
     <div
-      class="input"
+      style="width: 40px;"
     >
-      UnitInput: 
-      <p>
-        precision: 
-        0
-      </p>
-      <p>
-        underline
-      </p>
-      <p>
-        unit: 
-        %
-      </p>
-      <input
-        max="100"
-        min="0"
-        value="0"
-      />
+      <div
+        class="input"
+      >
+        UnitInput: 
+        <p>
+          precision: 
+          0
+        </p>
+        <p>
+          underline
+        </p>
+        <p>
+          unit: 
+          %
+        </p>
+        <input
+          max="100"
+          min="0"
+          value="0"
+        />
+      </div>
     </div>
   </div>
 </div>
@@ -46,25 +50,29 @@ exports[`test StartOffsetBlock should render correctly 2`] = `
       Text Offset
     </div>
     <div
-      class="input"
+      style="width: 40px;"
     >
-      UnitInput: 
-      <p>
-        precision: 
-        0
-      </p>
-      <p>
-        underline
-      </p>
-      <p>
-        unit: 
-        %
-      </p>
-      <input
-        max="100"
-        min="0"
-        value="0"
-      />
+      <div
+        class="input"
+      >
+        UnitInput: 
+        <p>
+          precision: 
+          0
+        </p>
+        <p>
+          underline
+        </p>
+        <p>
+          unit: 
+          %
+        </p>
+        <input
+          max="100"
+          min="0"
+          value="0"
+        />
+      </div>
     </div>
   </div>
 </div>
@@ -81,25 +89,29 @@ exports[`test StartOffsetBlock should render correctly 3`] = `
       Text Offset
     </div>
     <div
-      class="input"
+      style="width: 40px;"
     >
-      UnitInput: 
-      <p>
-        precision: 
-        0
-      </p>
-      <p>
-        underline
-      </p>
-      <p>
-        unit: 
-        %
-      </p>
-      <input
-        max="100"
-        min="0"
-        value="0"
-      />
+      <div
+        class="input"
+      >
+        UnitInput: 
+        <p>
+          precision: 
+          0
+        </p>
+        <p>
+          underline
+        </p>
+        <p>
+          unit: 
+          %
+        </p>
+        <input
+          max="100"
+          min="0"
+          value="0"
+        />
+      </div>
     </div>
   </div>
 </div>
@@ -142,25 +154,29 @@ exports[`test StartOffsetBlock should render correctly with multiple values 1`] 
       Text Offset
     </div>
     <div
-      class="input"
+      style="width: 40px;"
     >
-      UnitInput: 
-      <p>
-        precision: 
-        0
-      </p>
-      <p>
-        underline
-      </p>
-      <p>
-        unit: 
-        %
-      </p>
-      <input
-        max="100"
-        min="0"
-        value="0"
-      />
+      <div
+        class="input"
+      >
+        UnitInput: 
+        <p>
+          precision: 
+          0
+        </p>
+        <p>
+          underline
+        </p>
+        <p>
+          unit: 
+          %
+        </p>
+        <input
+          max="100"
+          min="0"
+          value="0"
+        />
+      </div>
     </div>
   </div>
 </div>

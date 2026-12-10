@@ -1,25 +1,46 @@
 @use '@core/styles/variables' as variables;
 
-$active-color: variables.$focus-edge-color;
+$active-color: #0958d9;
 .object-panel-item {
-  min-width: 36px;
-  min-height: 44px;
+  min-width: 44px;
+  width: max-content;
+  min-height: 48px;
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   &[id='lock'] {
-    min-width: auto;
+    justify-content: center;
     .main {
-      font-size: 14px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      font-size: 24px;
+      border-radius: 4px;
+      color: #494949;
+    }
+    &[aria-pressed='true'] .main {
+      color: $active-color;
+      background: variables.$light-blue;
+      box-shadow: inset 0 0 0 1px #1677ff;
+    }
+  }
+  &:focus-visible,
+  :focus-visible {
+    outline: 2px solid var(--focus-edge-color, #{variables.$focus-edge-color});
+    outline-offset: 1px;
+    @media (forced-colors: active) {
+      outline-color: Highlight;
     }
   }
   &.active {
     color: $active-color;
+    .label { color: $active-color; }
     .number-item,
     .select-button {
       color: $active-color;
-      --border-color: #0091ff;
+      --border-color: #{$active-color};
     }
   }
   .number-item,
@@ -47,9 +68,10 @@ $active-color: variables.$focus-edge-color;
   }
   .label {
     flex-grow: 1;
-    margin-top: 2px;
+    margin-top: 0;
     line-height: 16px;
     font-size: 12px;
+    font-weight: 400;
     color: variables.$tertiary-gray;
     white-space: nowrap;
   }
@@ -58,10 +80,12 @@ div.divider {
   height: 40px;
   margin: auto 0;
   &:first-child {
-    margin-left: 10px;
+    margin-left: 8px;
+    margin-right: 4px;
   }
   &:last-child {
-    margin-right: 10px;
+    margin-right: 8px;
+    margin-left: 4px;
   }
 }
 .number-keyboard {
@@ -162,7 +186,7 @@ div.divider {
     min-height: 44px;
     padding: 8px 16px;
     &.active {
-      background-color: #0958d9;
+      background-color: $active-color;
       color: white;
       img {
         filter: invert(1) brightness(1.1);

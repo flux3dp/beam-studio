@@ -104,6 +104,7 @@ const SizeInput = ({ disabled = false, onBlur, onChange, type, value }: Props): 
         // rx / ry fields show the full width / height
         aria-label={type === 'w' || type === 'rx' ? lang.width : lang.height}
         className={styles.input}
+        containerClassName={styles.field}
         controls={false}
         disabled={disabled}
         id={`${type}_size`}

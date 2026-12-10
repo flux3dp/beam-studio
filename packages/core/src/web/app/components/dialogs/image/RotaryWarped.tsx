@@ -13,6 +13,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
+import CompareButton from './CompareButton';
 import styles from './RotaryWarped.module.scss';
 
 let svgEditor;
@@ -323,12 +324,21 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
       <svg>
         <line className={styles.gray} x1={`${l}%`} x2={`${r}%`} y1={`${aTop}%`} y2={`${bTop}%`} />
         <line className={styles.gray} x1={`${l}%`} x2={`${r}%`} y1={`${aBottom}%`} y2={`${bBottom}%`} />
-        <ellipse className={styles.blue} cx={`${l}%`} cy={`${aTop}%`} rx="4" ry="4" />
-        <ellipse className={styles.blue} cx={`${l}%`} cy={`${aBottom}%`} rx="4" ry="4" />
-        <line className={styles.blue} x1={`${l}%`} x2={`${l}%`} y1={`${aTop}%`} y2={`${aBottom}%`} />
-        <ellipse className={styles.orange} cx={`${r}%`} cy={`${bTop}%`} rx="4" ry="4" />
-        <ellipse className={styles.orange} cx={`${r}%`} cy={`${bBottom}%`} rx="4" ry="4" />
-        <line className={styles.orange} x1={`${r}%`} x2={`${r}%`} y1={`${bTop}%`} y2={`${bBottom}%`} />
+        {[
+          { bottom: aBottom, color: styles.blue, top: aTop, x: l },
+          { bottom: bBottom, color: styles.orange, top: bTop, x: r },
+        ].map(({ bottom, color, top, x }) => (
+          <g key={color}>
+            <line className={styles.underlay} x1={`${x}%`} x2={`${x}%`} y1={`${top}%`} y2={`${bottom}%`} />
+            <line className={color} x1={`${x}%`} x2={`${x}%`} y1={`${top}%`} y2={`${bottom}%`} />
+            {[top, bottom].map((y, index) => (
+              <g key={index}>
+                <circle className={styles.halo} cx={`${x}%`} cy={`${y}%`} r="4" />
+                <circle className={color} cx={`${x}%`} cy={`${y}%`} r="4" />
+              </g>
+            ))}
+          </g>
+        ))}
       </svg>
     );
   };
@@ -336,16 +346,11 @@ const RotaryWarped = ({ elem, onClose }: Props): React.JSX.Element => {
   return (
     <Modal
       centered
+      className={styles.modal}
       footer={
         <div className={styles.footer}>
           <div>
-            <Button
-              onMouseDown={() => setShowOriginal(true)}
-              onMouseLeave={() => setShowOriginal(false)}
-              onMouseUp={() => setShowOriginal(false)}
-            >
-              {t.compare}
-            </Button>
+            <CompareButton onChange={setShowOriginal} pressed={showOriginal} />
           </div>
           <div>
             <Button onClick={onClose}>{tGlobal.cancel}</Button>

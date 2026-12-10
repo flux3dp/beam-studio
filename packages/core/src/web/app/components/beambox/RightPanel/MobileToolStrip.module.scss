@@ -1,0 +1,33 @@
+@use './mixins' as mixins;
+
+.strip {
+  position: relative;
+  min-width: 0;
+  &::before,
+  &::after {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    width: 12px;
+    pointer-events: none;
+  }
+  &[data-start='true']::before {
+    content: '';
+    left: 0;
+    background: linear-gradient(to right, #f8f8f8, transparent);
+  }
+  &[data-end='true']::after {
+    content: '';
+    right: 0;
+    background: linear-gradient(to left, #f8f8f8, transparent);
+  }
+}
+
+.scroll {
+  @include mixins.bottom-bar;
+}
+.content {
+  display: flex;
+  width: max-content;
+  flex: none;
+}

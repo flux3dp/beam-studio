@@ -20,6 +20,8 @@ const RatioLock = ({ isLocked, onClick }: Props): React.JSX.Element => {
   if (isMobile) {
     return (
       <ObjectPanelItem.Item
+        ariaLabel={isLocked ? t.unlock_aspect : t.lock_aspect}
+        ariaPressed={isLocked}
         content={isLocked ? <DimensionPanelIcons.Locked /> : <DimensionPanelIcons.Unlocked />}
         id="lock"
         onClick={onClick}
@@ -29,6 +31,7 @@ const RatioLock = ({ isLocked, onClick }: Props): React.JSX.Element => {
 
   return (
     <Button
+      aria-pressed={isLocked}
       icon={isLocked ? <DimensionPanelIcons.Locked /> : <DimensionPanelIcons.Unlocked />}
       id="lock"
       onClick={onClick}

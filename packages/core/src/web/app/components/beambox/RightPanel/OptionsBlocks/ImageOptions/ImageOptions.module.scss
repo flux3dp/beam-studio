@@ -35,7 +35,10 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: 1px solid variables.$primary-blue;
+    outline: 2px solid var(--focus-edge-color, #{variables.$focus-edge-color});
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+    }
     outline-offset: 1px;
     border-radius: 2px;
   }
@@ -72,4 +75,8 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.threshold :global(.ant-slider-handle)::after {
+  outline: 1px solid #494949;
 }

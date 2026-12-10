@@ -80,7 +80,7 @@ const InFillBlock = ({ elems, id = 'infill', label }: Props): React.ReactNode =>
     layerManager.checkVector();
   };
 
-  const isPartiallyFilled = elems[0].tagName === 'g' && isAnyFilled && !isAllFilled;
+  const isPartiallyFilled = isAnyFilled && !isAllFilled;
 
   return isMobile ? (
     <ObjectPanelItem.Item
@@ -109,7 +109,7 @@ const InFillBlock = ({ elems, id = 'infill', label }: Props): React.ReactNode =>
           aria-description={lang.fill_desc}
           aria-label={lang.fill}
           aria-pressed={isPartiallyFilled ? 'mixed' : isAllFilled}
-          className={classNames({ [styles.filled]: isAllFilled })}
+          className={classNames({ [styles.filled]: isAllFilled, [styles.mixed]: isPartiallyFilled })}
           icon={isPartiallyFilled ? <OptionPanelIcons.InfillPartial /> : <OptionPanelIcons.Infill />}
           id={id}
           onClick={onClick}

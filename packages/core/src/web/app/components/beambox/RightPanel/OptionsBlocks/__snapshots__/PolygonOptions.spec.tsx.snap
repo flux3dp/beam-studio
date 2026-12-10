@@ -13,22 +13,26 @@ exports[`test PolygonOptions should render correctly 1`] = `
         <svgr-url />
       </div>
       <div
-        class="input"
+        style="width: 88px;"
       >
-        UnitInput: 
-        polygon-sides
-        <p>
-          precision: 
-          0
-        </p>
-        <p>
-          underline
-        </p>
-        <input
-          id="polygon-sides"
-          min="3"
-          value="5"
-        />
+        <div
+          class="input"
+        >
+          UnitInput: 
+          polygon-sides
+          <p>
+            precision: 
+            0
+          </p>
+          <p>
+            underline
+          </p>
+          <input
+            id="polygon-sides"
+            min="3"
+            value="5"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -48,22 +52,26 @@ exports[`test PolygonOptions should render correctly 2`] = `
         <svgr-url />
       </div>
       <div
-        class="input"
+        style="width: 88px;"
       >
-        UnitInput: 
-        polygon-sides
-        <p>
-          precision: 
-          0
-        </p>
-        <p>
-          underline
-        </p>
-        <input
-          id="polygon-sides"
-          min="3"
-          value="5"
-        />
+        <div
+          class="input"
+        >
+          UnitInput: 
+          polygon-sides
+          <p>
+            precision: 
+            0
+          </p>
+          <p>
+            underline
+          </p>
+          <input
+            id="polygon-sides"
+            min="3"
+            value="5"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -83,22 +91,26 @@ exports[`test PolygonOptions should render correctly 3`] = `
         <svgr-url />
       </div>
       <div
-        class="input"
+        style="width: 88px;"
       >
-        UnitInput: 
-        polygon-sides
-        <p>
-          precision: 
-          0
-        </p>
-        <p>
-          underline
-        </p>
-        <input
-          id="polygon-sides"
-          min="3"
-          value="8"
-        />
+        <div
+          class="input"
+        >
+          UnitInput: 
+          polygon-sides
+          <p>
+            precision: 
+            0
+          </p>
+          <p>
+            underline
+          </p>
+          <input
+            id="polygon-sides"
+            min="3"
+            value="8"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -118,22 +130,26 @@ exports[`test PolygonOptions should render correctly 4`] = `
         <svgr-url />
       </div>
       <div
-        class="input"
+        style="width: 88px;"
       >
-        UnitInput: 
-        polygon-sides
-        <p>
-          precision: 
-          0
-        </p>
-        <p>
-          underline
-        </p>
-        <input
-          id="polygon-sides"
-          min="3"
-          value="5"
-        />
+        <div
+          class="input"
+        >
+          UnitInput: 
+          polygon-sides
+          <p>
+            precision: 
+            0
+          </p>
+          <p>
+            underline
+          </p>
+          <input
+            id="polygon-sides"
+            min="3"
+            value="5"
+          />
+        </div>
       </div>
     </div>
   </div>

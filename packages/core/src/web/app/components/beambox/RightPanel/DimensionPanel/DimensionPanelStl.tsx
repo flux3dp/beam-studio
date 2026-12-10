@@ -286,6 +286,7 @@ const DimensionPanelStl = ({ id }: Props): null | React.JSX.Element => {
           <>
             <Tooltip title={ratioLocked ? tObject.unlock_aspect : tObject.lock_aspect}>
               <Button
+                aria-pressed={ratioLocked}
                 icon={ratioLocked ? <DimensionPanelIcons.Locked /> : <DimensionPanelIcons.Unlocked />}
                 id="stl-ratio-lock"
                 onClick={toggleRatioLocked}

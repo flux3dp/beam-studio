@@ -30,6 +30,7 @@ import DimensionPanel from './DimensionPanel/DimensionPanel';
 import DimensionPanelStl from './DimensionPanel/DimensionPanelStl';
 import DimensionPanelStlMulti from './DimensionPanel/DimensionPanelStlMulti';
 import HintTooltip from './HintTooltip';
+import MobileToolStrip from './MobileToolStrip';
 import ObjectLayerRow from './ObjectLayerRow';
 import styles from './ObjectPanel.module.scss';
 import ObjectPanelItem from './ObjectPanelItem';
@@ -108,7 +109,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
     onClick: () => void,
     id: string,
   ): React.JSX.Element => (
-    <HintTooltip className={styles['tool-btn']} inline title={label}>
+    <HintTooltip className={styles['tool-btn']} inline panelEdge title={label}>
       <Button aria-label={label} disabled={disabled} icon={icon} id={id} onClick={onClick} type="text" />
     </HintTooltip>
   );
@@ -403,7 +404,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
       id="object-panel"
       role="complementary"
     >
-      {elem ? contents : null}
+      {isMobile ? <MobileToolStrip>{elem && contents}</MobileToolStrip> : elem && contents}
       {/* node editing clears the selection, so the hint would show under the path edit panel */}
       {!elem && !isMobile && !isPathEditing && <p className={styles['empty-hint']}>{tObjectPanel.empty_hint}</p>}
     </div>

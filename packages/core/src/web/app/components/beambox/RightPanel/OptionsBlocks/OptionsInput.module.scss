@@ -1,9 +1,8 @@
-@use '@core/styles/variables' as variables;
+@use '../mixins' as mixins;
 
-.input {
-  :global(.ant-input-number-input) {
-    padding: 1px;
-    border-radius: 4px;
-    height: var(--height);
-  }
+.field {
+  @include mixins.compact-value;
+  width: 100%;
+
+  .input { min-width: 0; }
 }

@@ -62,8 +62,29 @@ const mockOnClose = jest.fn();
 import CropPanel from './CropPanel';
 
 describe('test CropPanel', () => {
+  const initialViewport = { height: window.innerHeight, width: window.innerWidth };
+  let hostHeight = 320;
+  let hostWidth = 480;
+
   beforeEach(() => {
     jest.resetAllMocks();
+    hostWidth = 480;
+    hostHeight = 320;
+    jest.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('stage') ? hostWidth : 0;
+    });
+    jest.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
+      return this.classList.contains('stage') ? hostHeight : 0;
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    window.innerHeight = initialViewport.height;
+    window.innerWidth = initialViewport.width;
+  });
+
+  beforeEach(() => {
     global.URL.revokeObjectURL = mockRevokeObjectURL;
     mockImage.getAttribute.mockImplementation((key) => {
       if (key === 'data-shading') {
@@ -193,6 +214,10 @@ describe('test CropPanel', () => {
   });
 
   it('should render correctly in mobile', async () => {
+    window.innerWidth = 375;
+    window.innerHeight = 812;
+    hostWidth = 327;
+    hostHeight = 508;
     useScreenStore.setState({ isMobile: true });
     mockPreprocessByUrl.mockResolvedValue({
       blobUrl: 'mock-url-1',
@@ -535,6 +560,50 @@ describe('test CropPanel', () => {
     return { ...rendered, img, mockCropperInstance };
   };
 
+  test('resizing a staged crop restores the unrounded box and ratio without adding history', async () => {
+    mockPreprocessByUrl.mockResolvedValue({
+      blobUrl: 'mock-url-1',
+      dimension: { height: 100, width: 100, x: 0, y: 0 },
+      originalHeight: 200,
+      originalWidth: 200,
+    });
+
+    const { baseElement, getByRole, getByText, img, mockCropperInstance } = await setupLoadedPanel();
+    const naturalWidth = jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
+    const naturalHeight = jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
+
+    mockCropperInstance.getData.mockReturnValue({ height: 80, width: 80, x: 10, y: 10 });
+    act(() => mockCropper.mock.lastCall[1].cropend());
+    mockCropImage.mockResolvedValueOnce('mock-url-2');
+    fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
+    await waitFor(() => expect(img).toHaveAttribute('src', 'mock-base64-2'));
+    naturalWidth.mockReturnValue(80);
+    naturalHeight.mockReturnValue(80);
+    fireEvent.load(img);
+    fireEvent.mouseDown(baseElement.querySelector('.ant-select-selector'));
+    fireEvent.click(getByText('4:3'));
+
+    const box = { height: 30.375, width: 40.5, x: 11.25, y: 8.5 };
+
+    mockCropperInstance.getData.mockReturnValue(box);
+    act(() => mockCropper.mock.lastCall[1].ready());
+
+    const resized = { destroy: jest.fn(), getData: jest.fn(() => box), setData: jest.fn() };
+
+    mockCropper.mockImplementation(() => resized);
+    hostWidth = 320;
+    hostHeight = 200;
+    fireEvent(window, new Event('resize'));
+    await waitFor(() => expect(mockCropper).toHaveBeenCalledTimes(4));
+    expect(mockCropper.mock.lastCall[1].aspectRatio).toBe(4 / 3);
+    act(() => mockCropper.mock.lastCall[1].ready());
+    expect(resized.setData).toHaveBeenCalledWith(box);
+    expect(getByRole('button', { name: 'Undo Crop' })).toBeEnabled();
+    expect(mockCropImage).toHaveBeenCalledTimes(1);
+    fireEvent.click(getByRole('button', { name: 'OK' }));
+    await waitFor(() => expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 42, 38, 82, 60));
+  });
+
   test('desktop layout has crop actions above the image and only Cancel and OK in the footer', async () => {
     useScreenStore.setState({ isMobile: false });
     mockPreprocessByUrl.mockResolvedValue({
@@ -549,7 +618,7 @@ describe('test CropPanel', () => {
     const footer = baseElement.querySelector('.ant-modal-footer');
 
     expect(topButtons).toHaveTextContent('Undo CropCrop and Continue');
-    expect(topButtons.nextElementSibling.tagName).toBe('IMG');
+    expect(topButtons.nextElementSibling.querySelector('img')).toBeInTheDocument();
     expect(Array.from(footer.querySelectorAll('button')).map((btn) => btn.textContent)).toEqual(['Cancel', 'OK']);
     expect(getByRole('button', { name: 'Undo Crop' })).toBeDisabled();
     // the whole image is selected until the box changes

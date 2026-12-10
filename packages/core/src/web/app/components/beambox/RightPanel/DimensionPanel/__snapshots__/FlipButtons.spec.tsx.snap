@@ -22,7 +22,7 @@ exports[`test FlipButtons should render correctly when in mobile 1`] = `
 exports[`test FlipButtons should render correctly when not in mobile 1`] = `
 <div>
   <div
-    class="container"
+    class="container flips"
   >
     <button
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"

@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 
-import { Flex, Form, Switch } from 'antd';
+import { Button, Flex, Form, Switch } from 'antd';
 
 import UnitInput from '@core/app/widgets/UnitInput';
 import useI18n from '@core/helpers/useI18n';
@@ -25,9 +25,9 @@ export default function Content(): React.JSX.Element {
   return (
     <div className={styles.wrapper}>
       <Form layout="horizontal">
-        <div className={styles.link} onClick={() => browser.open(stamp_maker_panel.how_to.url)}>
+        <Button className={styles.link} onClick={() => browser.open(stamp_maker_panel.how_to.url)} type="link">
           {stamp_maker_panel.how_to.text}
-        </div>
+        </Button>
         <Form.Item label={stamp_maker_panel.invert}>
           <Flex align="center" gap={8}>
             <Switch checked={isInverted()} onChange={toggleInvert} />

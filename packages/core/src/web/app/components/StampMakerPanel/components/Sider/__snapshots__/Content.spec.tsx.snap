@@ -8,11 +8,14 @@ exports[`test Content should render correctly 1`] = `
     <form
       class="ant-form ant-form-horizontal css-dev-only-do-not-override-hash"
     >
-      <div
-        class="link"
+      <button
+        class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link link"
+        type="button"
       >
-        How to make a stamp?
-      </div>
+        <span>
+          How to make a stamp?
+        </span>
+      </button>
       <div
         class="ant-form-item css-dev-only-do-not-override-hash"
       >

@@ -357,8 +357,8 @@ exports[`should render correctly with multiple elements (fillable) 1`] = `
     <button
       aria-description="For laser work, turn on infill to engrave the interior, or turn it off to follow the outline."
       aria-label="Infill"
-      aria-pressed="false"
-      class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+      aria-pressed="mixed"
+      class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only mixed"
       id="infill"
       type="button"
     >

@@ -1,8 +1,11 @@
 @use '@core/styles/variables' as variables;
 
+@use '../mixins' as mixins;
+
 .panel {
-  padding: 10px 16px 16px;
-  border-bottom: 1px solid #e0e0e0;
+  @include mixins.compact-icon;
+  padding: 8px;
+  border-bottom: 1px solid variables.$panelBorderColor;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -23,44 +26,42 @@
 
   .title {
     font-size: 12px;
-    font-weight: bold;
+    font-weight: 600;
+    line-height: 16px;
     color: variables.$tertiary-gray;
     text-transform: uppercase;
-    // the title yields first when the panel is narrow, the controls next to it must stay clickable
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .actions {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
     flex: 0 0 auto;
+    button[aria-pressed='true'] {
+      @include mixins.selected-tool;
+    }
   }
 }
 
-/**
- * One axis per row rather than three inputs side by side: the panel can be dragged down to 260px,
- * where three number inputs would each be under 70px and unusable. The row carries the axis label,
- * the value, and the narrow "adjust from the current value" field.
- */
 .axes {
   display: grid;
-  // axis label, value, adjust-from-current.
-  grid-template-columns: 12px minmax(140px, 2fr) 1fr;
+  grid-template-columns: 16px 88px 88px;
   align-items: center;
-  column-gap: 6px;
-  row-gap: 4px;
+  gap: 4px 8px;
 }
 
-/**
- * antd gives InputNumber a fixed default width (90px), which ignores the grid column it sits in —
- * at 260px the value field would overflow its cell and the adjust field would be wider than the
- * 56px reserved for it. Both have to be told to fill their column instead.
- */
 .field {
   width: 100%;
+  min-width: 0;
+  :global(.ant-input-number-input) {
+    height: 22px;
+    line-height: 20px;
+    padding-block: 1px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
 
   :global(.ant-input-number-group-wrapper) {
     width: 100%;

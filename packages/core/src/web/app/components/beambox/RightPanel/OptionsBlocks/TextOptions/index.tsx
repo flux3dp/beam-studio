@@ -525,6 +525,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
           </>
         )}
         filterOption={fontFamilySelectFilterOption}
+        listHeight={256}
         onChange={(value, option) => handleFontFamilyChange(value, option as FontOption)}
         onKeyDown={(e) => e.stopPropagation()}
         options={

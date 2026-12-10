@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .enhancer {
   &.button {
     display: flex;
@@ -5,7 +7,13 @@
     width: fit-content;
     gap: 4px;
     margin: 12px;
-    color: #7c7c7c;
+    color: variables.$tertiary-gray;
+    &:enabled:hover {
+      color: #333;
+    }
+    &:enabled:active {
+      color: variables.$primary-gray;
+    }
     font-size: 14px;
 
     svg {

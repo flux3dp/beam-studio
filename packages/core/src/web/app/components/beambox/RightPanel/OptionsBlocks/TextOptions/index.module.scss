@@ -3,33 +3,32 @@
 
 .font-family-dropdown {
   :global(.ant-select-item) {
-    padding-right: 4px;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 2px 8px;
+    display: flex;
+    align-items: center;
   }
 
   [title='normal'] {
     display: none;
-    min-height: 0;
-    border-bottom: 1px solid #cecece;
-    border-radius: 0;
-    margin-bottom: 2px;
   }
-
-  [title='history'] ~ [title='normal'] {
-    display: block;
+  [title='history'] ~ [title='normal'] + :global(.ant-select-item-option) {
+    box-shadow: inset 0 1px variables.$panelBorderColor;
   }
 }
 
 .panel {
   :global(.ant-select) {
-    padding: 5px 0 1px 0;
+    padding-block: 0;
     :global(.ant-select-selector) {
       border-width: 0 0 1px 0 !important;
     }
 
     // focus edge, as on the number fields (UnitInput): 1 px border + 1 px inset shadow = 2 px inside the face
     &:global(.ant-select-focused:not(.ant-select-disabled)) :global(.ant-select-selector) {
-      border-color: variables.$focus-edge-color !important;
-      box-shadow: inset 0 -1px 0 variables.$focus-edge-color !important;
+      border-color: var(--focus-edge-color, #{variables.$focus-edge-color}) !important;
+      box-shadow: inset 0 -1px 0 var(--focus-edge-color, #{variables.$focus-edge-color}) !important;
 
       // box shadows are dropped in forced colours
       @media (forced-colors: active) {
@@ -40,12 +39,23 @@
 
   .row {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
+    min-height: 28px;
     margin-top: 4px;
   }
 
   .font-family {
     width: 100%;
+    :global(.ant-select-selection-item) > div {
+      height: 20px;
+      line-height: 20px;
+
+      img {
+        min-height: 0;
+        max-height: 14px;
+        object-fit: contain;
+      }
+    }
     .family-option > svg {
       display: none;
     }
@@ -78,8 +88,8 @@
     margin-left: auto;
     margin-right: 4px;
 
-    &.active > span {
-      color: #1890ff;
+    &.active {
+      @include mixins.selected-tool;
     }
   }
 }

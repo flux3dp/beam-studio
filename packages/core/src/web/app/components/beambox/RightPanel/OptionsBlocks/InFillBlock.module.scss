@@ -1,7 +1,19 @@
 @use '../_mixins.scss' as mixins;
 
-.filled > span {
-  color: #1890ff;
+@use '@core/styles/variables' as variables;
+
+.tooltip-wrapper .filled {
+  @include mixins.selected-tool;
+}
+.tooltip-wrapper .mixed {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px dashed variables.$tertiary-gray;
+    border-radius: inherit;
+  }
 }
 
 // the tooltip wrapper adds no line box around the control

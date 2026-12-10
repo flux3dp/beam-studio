@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 
 import { Button } from 'antd';
+import classNames from 'classnames';
 
 import DimensionPanelIcons from '@core/app/icons/dimension-panel/DimensionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -9,6 +10,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import ObjectPanelItem from '../ObjectPanelItem';
 
+import dimensionStyles from './DimensionPanel.module.scss';
 import styles from './FlipButtons.module.scss';
 
 const FlipButtons = (): React.JSX.Element => {
@@ -38,7 +40,7 @@ const FlipButtons = (): React.JSX.Element => {
   }
 
   return (
-    <div className={styles.container}>
+    <div className={classNames(styles.container, dimensionStyles.flips)}>
       <Button
         icon={<DimensionPanelIcons.HFlip />}
         id="horizontal_flip"

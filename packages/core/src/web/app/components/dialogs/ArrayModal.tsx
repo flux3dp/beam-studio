@@ -439,7 +439,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     const errorId = `array-${key}-error`;
 
     return (
-      <div className={styles['field-container']} key={key}>
+      <div className={classNames(styles['field-container'], { [styles['last-center']]: key === 'center-y' })} key={key}>
         <div className={styles.field}>
           <label className={styles.label} htmlFor={`array-${key}`}>
             {label}
@@ -609,11 +609,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
         </>
       )}
       <div aria-live="polite" className={styles.status} data-testid="array-status" id="array-status">
-        {totalSize && (
-          <div className={classNames(styles['total-size'], { [styles.error]: totalSize.isOutside })}>
-            {totalSize.text}
-          </div>
-        )}
+        {totalSize && <div className={styles['total-size']}>{totalSize.text}</div>}
         {totalSize?.isOutside && <div className={styles.error}>{t.array_outside_workarea}</div>}
         {volume === 'confirm' && <div className={styles.hint}>{t.array_preview_limit}</div>}
         {volume === 'blocked' && <div className={styles.error}>{t.array_copy_limit}</div>}

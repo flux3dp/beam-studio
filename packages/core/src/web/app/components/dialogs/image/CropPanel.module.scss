@@ -1,34 +1,201 @@
+@use '@core/styles/variables' as variables;
+
+.dialog:global(.ant-modal) {
+  padding-bottom: 0;
+
+  :global(.ant-modal-content) {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 20px 24px;
+  }
+
+  :global(.ant-modal-header) {
+    display: grid;
+    align-items: center;
+    min-height: 32px;
+    margin: 0;
+  }
+
+  :global(.ant-modal-content > .ant-modal-close) {
+    top: 20px;
+    inset-inline-end: 24px;
+
+    &:hover {
+      background: variables.$backgroundColor;
+    }
+    &:active {
+      background: #d9d9d9;
+    }
+  }
+
+  :global(.ant-modal-body) {
+    display: grid;
+    grid-template-rows: auto minmax(120px, 1fr) auto;
+    min-height: 0;
+    gap: 12px;
+    overflow: auto;
+  }
+
+  :global(.ant-modal-footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 0;
+
+    > :global(.ant-btn) + :global(.ant-btn) {
+      margin: 0;
+    }
+  }
+
+  :global(.ant-btn) {
+    min-height: 32px;
+    height: auto;
+    padding-inline: 12px;
+    line-height: 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 .top-buttons {
   display: flex;
-  justify-content: space-between;
-  column-gap: 8px;
-  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 
-  // let long translated labels wrap instead of overflowing on narrow screens
-  :global(.ant-btn) {
-    height: auto;
-    min-height: 32px;
-    white-space: normal;
+.stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 120px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stage,
+.host :global(.cropper-bg) {
+  background: repeating-conic-gradient(variables.$panelBorderColor 0 25%, #f7f7f7 0 50%) 0 0 / 20px 20px;
+}
+
+.host {
+  position: absolute;
+
+  > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
+  &[data-pixelated='true'] img {
+    image-rendering: pixelated;
+  }
+
+  :global(.cropper-view-box) {
+    outline: 1px solid #1677ff;
+  }
+  :global(.cropper-line) {
+    background: transparent;
+  }
+
+  :global(.cropper-crop-box .cropper-point) {
+    --x: 50%;
+    --y: 50%;
+    background: transparent;
+    opacity: 1;
+    margin: 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      width: 8px;
+      height: 8px;
+      box-sizing: border-box;
+      background: white;
+      border: 1px solid #1677ff;
+      pointer-events: none;
+    }
+  }
+
+  // Cropper offsets the hit areas by 3px and enlarges the SE one on touch screens.
+  :global(.cropper-point.point-e),
+  :global(.cropper-point.point-ne),
+  :global(.cropper-point.point-se) {
+    --x: calc(100% - 3px);
+  }
+  :global(.cropper-point.point-w),
+  :global(.cropper-point.point-nw),
+  :global(.cropper-point.point-sw) {
+    --x: 3px;
+  }
+  :global(.cropper-point.point-n),
+  :global(.cropper-point.point-ne),
+  :global(.cropper-point.point-nw) {
+    --y: 3px;
+  }
+  :global(.cropper-point.point-s),
+  :global(.cropper-point.point-se),
+  :global(.cropper-point.point-sw) {
+    --y: calc(100% - 3px);
+  }
+  :global(.cropper-point.point-e),
+  :global(.cropper-point.point-w) {
+    height: 8px;
+    margin-top: -4px;
+  }
+  :global(.cropper-point.point-n),
+  :global(.cropper-point.point-s) {
+    width: 8px;
+    margin-left: -4px;
+  }
+}
+
+.properties {
+  display: grid;
+  gap: 8px;
 }
 .field {
+  --value-width: 160px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--value-width);
+  gap: 12px;
+  align-items: center;
+  min-height: 24px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.select {
+  width: 100%;
+}
+
+.field:has(output) {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  column-gap: 12px;
-  margin-top: 8px;
+  flex-wrap: wrap;
   .label {
-    white-space: nowrap;
-    font-weight: bold;
-  }
-  .select {
-    width: 100%;
-    border-radius: 50px;
-  }
-  .size {
-    font-variant-numeric: tabular-nums;
+    flex: 1 0 calc(100% - var(--value-width) - 12px);
   }
 }
+
+.size {
+  max-width: 100%;
+  margin-inline-start: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  span {
+    white-space: nowrap;
+  }
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -36,4 +203,36 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  :global(.ant-modal-root) .dialog:global(.ant-modal) {
+    max-width: calc(100vw - 16px) !important;
+  }
+  .dialog:global(.ant-modal) {
+    :global(.ant-modal-content) {
+      padding: 16px;
+    }
+    :global(.ant-modal-content > .ant-modal-close) {
+      top: 16px;
+      inset-inline-end: 16px;
+      width: 44px;
+      height: 44px;
+    }
+    :global(.ant-modal-header),
+    :global(.ant-btn),
+    .select {
+      min-height: 44px;
+    }
+    :global(.ant-modal-close ~ .ant-modal-header .ant-modal-title) {
+      padding-inline-end: 44px;
+    }
+  }
+  .top-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .field {
+    --value-width: 144px;
+  }
 }

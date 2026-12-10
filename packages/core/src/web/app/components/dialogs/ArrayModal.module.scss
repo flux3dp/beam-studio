@@ -12,6 +12,9 @@
 
   .field-container {
     margin-bottom: 8px;
+    &.last-center {
+      margin-bottom: 4px;
+    }
   }
 
   .field {
@@ -25,14 +28,45 @@
 
     .input {
       width: 120px;
+      :global(.ant-input-number-group) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 40px;
+        :global(.ant-input-number) {
+          width: 100%;
+          min-width: 0;
+        }
+        :global(.ant-input-number-group-addon) {
+          display: grid;
+          place-items: center;
+          width: 40px;
+          padding-inline: 0;
+        }
+      }
     }
   }
 
   .error {
-    color: #ff4d4f;
+    font-size: 14px;
+    line-height: 20px;
+    color: #cf1322;
   }
 
   .mode {
+    min-height: 32px;
+    padding-block: 2px;
+    :global(.ant-segmented-group) {
+      align-items: stretch;
+    }
+    :global(.ant-segmented-item) {
+      display: grid;
+      align-items: center;
+      min-width: 0;
+    }
+    :global(.ant-segmented-item-label) {
+      min-height: 28px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     margin-bottom: 12px;
   }
 
@@ -40,14 +74,20 @@
   .pick {
     display: flex;
     justify-content: flex-end;
-    margin: -4px 0 8px;
+    margin: 0 0 12px;
 
     .pick-button {
       height: auto;
+      min-height: 24px;
       padding: 0;
+      white-space: normal;
+      text-align: end;
+      overflow-wrap: anywhere;
 
+      &:hover,
       &.active {
-        text-decoration: underline;
+        text-decoration: underline 1px;
+        text-underline-offset: 2px;
       }
     }
   }
@@ -63,9 +103,13 @@
   }
 
   .status {
+    display: grid;
+    gap: 4px;
     margin-top: 12px;
 
     .total-size {
+      color: #333;
+      font-variant-numeric: tabular-nums;
       font-weight: 600;
     }
 
