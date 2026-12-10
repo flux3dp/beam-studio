@@ -45,6 +45,8 @@ const DisabledReasonTooltip = ({ actionName, children, reason }: DisabledReasonT
   return (
     <>
       <Tooltip
+        align={{ overflow: { adjustY: true, shiftX: true, shiftY: true } }}
+        classNames={{ body: styles.body, root: styles.tooltip }}
         getPopupContainer={() => document.body}
         onOpenChange={setOpen}
         open={isDisabled && open}
@@ -52,7 +54,7 @@ const DisabledReasonTooltip = ({ actionName, children, reason }: DisabledReasonT
         title={
           isDisabled ? (
             <>
-              <div>{actionName}</div>
+              <div className={styles.action}>{actionName}</div>
               <div>{reason}</div>
             </>
           ) : null

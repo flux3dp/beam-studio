@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { CheckOutlined, CloseOutlined, ExportOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { CheckOutlined, CloseOutlined, ExportOutlined, LeftOutlined } from '@ant-design/icons';
 import { Drawer } from 'antd';
 
 import { MenuEvents } from '@core/app/constants/ipcEvents';
@@ -12,6 +12,8 @@ import communicator from '@core/implementations/communicator';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import styles from './DrawerMenu.module.scss';
+import Brand from './menu-brand.svg';
+import Chevron from './menu-chevron.svg';
 import type { MenuNode } from './useMenuData';
 import useMenuData from './useMenuData';
 
@@ -157,7 +159,7 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
         title={menuCms.main_menu}
         type="button"
       >
-        <img alt="" className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
+        <Brand aria-hidden="true" className={styles['trigger-logo']} />
         <span aria-hidden className={styles['trigger-hamburger']}>
           <span />
           <span />
@@ -179,14 +181,14 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
                 {currentTitle}
               </button>
             ) : (
-              <span className={styles.title}>{currentTitle}</span>
+              <span>{currentTitle}</span>
             )}
             <button aria-label={lang.alert.close} className={styles['close-button']} onClick={close} type="button">
               <CloseOutlined />
             </button>
           </div>
         }
-        width={320}
+        width="min(320px, 100vw)"
       >
         <span hidden id={externalDescriptionId}>
           {menuCms.opens_in_new_tab_or_window}
@@ -222,7 +224,12 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
                     )}
                     {label}
                   </span>
-                  {isSubmenu && <RightOutlined aria-hidden className={styles['arrow-icon']} />}
+                  {depth === 0 && node.hint && (
+                    <span aria-hidden className={styles.shortcut}>
+                      {node.hint}
+                    </span>
+                  )}
+                  {isSubmenu && <Chevron aria-hidden className={styles['arrow-icon']} />}
                   {isExternal && <ExportOutlined aria-hidden className={styles['external-icon']} />}
                 </button>
               </li>

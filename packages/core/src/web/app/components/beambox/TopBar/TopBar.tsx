@@ -46,8 +46,9 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
     [],
   );
   const standard = useGlobalPreferenceStore((state) => state.standard_toolbar);
-  const layout = getToolbarLayout(isWeb, standard, useIsMobile());
-  const webLayout = useWebToolbarLayout(layout === 'web');
+  const phone = useIsMobile();
+  const layout = getToolbarLayout(isWeb, standard, phone);
+  const webLayout = useWebToolbarLayout(isWeb, phone, layout);
   const isTablet = useIsTabletOrMobile();
   const editorLabel = useI18n().settings.groups.editor;
 
@@ -96,17 +97,20 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
     >
       <div
         className={classNames(styles['top-bar'], {
-          [styles.compat]: layout === 'web',
           [styles.draggable]: isDragRegion,
           [styles.web]: isWeb,
         })}
+        data-compact={webLayout.compact}
+        data-machine-icon={webLayout.machineWidth === 0}
         onClick={() => ObjectPanelController.updateActiveKey(null)}
         ref={webLayout.bar}
+        style={webLayout.style}
       >
         <div
           className={classNames(styles.controls, styles.left, {
             [styles.space]: (isDragRegion && !isFullScreen) || isWeb,
           })}
+          ref={webLayout.left}
         >
           {layout === 'web' ? (
             <StandardToolbar dirty={hasUnsavedChange} layout={layout} level={webLayout.level} webDocument={isWeb} />
@@ -120,17 +124,20 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
             <Tabs />
           )}
         </div>
-        {/* between the two groups: on web the bar lays the three out as columns (TopBar.module.scss) */}
-        {isWeb && <FileName hasUnsavedChange={hasUnsavedChange} />}
+        {isWeb && <FileName fitted={webLayout.fitted} hasUnsavedChange={hasUnsavedChange} />}
         <div className={classNames(styles.controls, styles.right)} ref={webLayout.machines}>
           <SelectMachineButton />
-          <MaintenanceButton />
-          <DocumentButton />
-          <AutoFocusButton />
-          <FrameButton />
-          <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
-          <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
-          <JobActionsButton />
+          <div className={styles.tools}>
+            <MaintenanceButton />
+            <DocumentButton />
+            <AutoFocusButton />
+            <FrameButton />
+            <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
+          </div>
+          <div className={styles.job}>
+            <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
+            <JobActionsButton compact={webLayout.compact} />
+          </div>
         </div>
       </div>
       {layout === 'desktop' && <StandardToolbar dirty={hasUnsavedChange} layout={layout} webDocument={isWeb} />}
@@ -138,7 +145,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
         <TopBarHints />
       </TopBarHintsContextProvider>
       {isWeb && (
-        <div className={classNames(styles['top-bar-menu-container'], styles.menu)} data-testid="top-bar-menu">
+        <div className={styles['top-bar-menu-container']} data-testid="top-bar-menu">
           {isTablet ? <DrawerMenu email={currentUser?.email} /> : <Menu email={currentUser?.email} />}
         </div>
       )}

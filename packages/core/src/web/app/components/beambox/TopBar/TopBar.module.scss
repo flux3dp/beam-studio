@@ -1,7 +1,6 @@
 @use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
-// the banner landmark around the bar, its hints and the web menu trigger; it draws no box of its own
 .banner {
   display: contents;
 }
@@ -11,40 +10,62 @@
 }
 
 .top-bar {
-  flex: 0 0 auto;
+  --edge: 8px;
+  --section-gap: 12px;
+  --divider-gap: 8px;
+  --brand-width: 56px;
+  --brand-gap: 8px;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
   width: 100%;
   height: variables.$topBarHeight;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #333333;
-  color: #ffffff;
+  padding-inline-end: var(--edge);
+  background: variables.$editor-chrome-bg;
+  color: white;
   font-size: 30px;
-  overflow: hidden;
 
-  @include mixins.is-mobile {
-    @include mixins.is-web {
+  &.web {
+    padding-inline-start: var(--edge);
+  }
+
+  @media (max-width: 1024px) {
+    --brand-width: 60px;
+  }
+
+  &[data-compact='true'] {
+    --edge: 4px;
+    --section-gap: 4px;
+    --brand-gap: 4px;
+    --tool-width: 24px;
+    --tool-gap: 2px;
+    --divider-gap: 4px;
+  }
+
+  @media (max-width: 600px) {
+    &.web {
+      --edge: 4px;
+      --tool-gap: 8px;
+      --section-gap: 8px;
       height: variables.$topBarHeightWebMobile;
       padding-bottom: variables.$topBarHeightWebMobile - variables.$topBarHeight;
     }
-  }
-
-  // Web shows the file name between the two groups. Equal side columns keep it centred in the
-  // window while it fits; once the right group needs more than its half, the name moves over and
-  // then shortens instead of being printed over "Select Machine". The right group never gives way,
-  // the left one still does when the window is too narrow for both, as before.
-  @include mixins.is-not-mobile {
-    @include mixins.is-web {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    .home-divider {
+      display: none;
+    }
+    .job {
+      margin-inline-start: calc(12px - var(--section-gap));
     }
   }
-
-  // Web 601-799 px: both button groups keep their real width and the file name gets what is left
-  // (the machine button is icon-only here, SelectMachineButton.module.scss)
-  @media screen and (min-width: 601px) and (max-width: 799px) {
-    @include mixins.is-web {
-      grid-template-columns: max-content minmax(0, 1fr) max-content;
+  @media (max-width: 367px) {
+    &.web {
+      --brand-width: 40px;
+      --brand-gap: 4px;
+      --tool-gap: 4px;
+      --section-gap: 4px;
     }
   }
 
@@ -53,128 +74,79 @@
       -webkit-app-region: drag;
     }
   }
+}
 
-  .controls {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: variables.$topBarHeight;
+.controls,
+.tools,
+.job {
+  display: flex;
+  align-items: center;
+}
 
-    // Phones on web: 40px buttons 8px apart, 4px under 368px. At 320px with Autofocus:
-    // 4 + menu 40 + 4 + Home 40 | Machine, Maintenance, Autofocus, Framing 4 × 40 + 3 × 4 + 12 + Start 40 + 4 = 316.
-    @include mixins.is-mobile {
-      @include mixins.is-web {
-        gap: 8px;
-      }
-    }
-    @media screen and (max-width: 367px) {
-      @include mixins.is-web {
-        gap: 4px;
-      }
-    }
+.controls {
+  height: variables.$topBarHeight;
+}
 
-    // Web 601-799 px, with the grid above
-    @media screen and (min-width: 601px) and (max-width: 799px) {
-      @include mixins.is-web {
-        gap: 8px;
-      }
-    }
+.left {
+  min-width: 0;
+  flex: 1;
+  margin-inline-end: 16px;
+
+  &.space {
+    margin-inline-start: variables.$windowControlsWidth;
   }
-
-  .left {
-    flex: 0 1 auto;
-    overflow: hidden;
-
-    &.space {
-      margin-left: 80px;
-
-      @media screen and (max-width: 600px) {
-        width: 72px;
-      }
-
-      // Phones on web: clear of the menu button on the left (4px inset + its width + the gap);
-      // the group is Home alone, any spare width goes to the right of it.
-      @include mixins.is-mobile {
-        @include mixins.is-web {
-          width: auto;
-          margin-left: 80px; // 4 + 68 + 8
-        }
-      }
-      @media screen and (max-width: 367px) {
-        @include mixins.is-web {
-          margin-left: 48px; // 4 + 40 + 4
-        }
-      }
-    }
-  }
-
-  .home-divider {
-    display: none;
-  }
-
-  @media screen and (min-width: 601px) {
-    &.web .left.space {
-      margin-left: 72px;
-      gap: 0;
-    }
-    .home-divider {
-      display: block;
-      flex: none;
-      width: 1px;
-      height: 20px;
-      margin: 0 8px;
-      background: #666;
-    }
-    &.compat {
-      grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
-
-      .right {
-        justify-self: end;
-        width: max-content;
-      }
-    }
-  }
-
-  .right {
-    flex: 1 0 auto;
-    padding-right: 8px;
-    overflow: hidden;
-    justify-content: flex-end;
-
-    @include mixins.is-mobile {
-      @include mixins.is-web {
-        padding-right: 4px;
-      }
-    }
-
-    .drag-area {
-      padding-left: 8px;
-      flex: 1 0 auto;
-      height: variables.$topBarHeight;
-    }
+  .web & {
+    flex: none;
+    margin-inline: calc(var(--brand-width) + var(--brand-gap)) 0;
   }
 }
 
-// The global keyboard focus ring (base/_global.scss) in white on the dark bar, drawn inside the control:
-// the button groups clip anything outside them (overflow: hidden).
-.top-bar,
-.top-bar-menu-container {
-  :focus-visible:where(:not(input, textarea, [contenteditable='true'])) {
-    outline-color: #ffffff;
-    outline-offset: -2px;
-  }
+.home-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin-inline: var(--divider-gap);
+  background: #666;
 }
 
-.menu {
-  font-size: 10pt;
+.right {
+  flex: none;
+  gap: var(--section-gap);
+  margin-inline-start: auto;
+}
+
+.tools {
+  gap: var(--tool-gap, 4px);
+}
+
+.job {
+  display: inline-flex;
+  flex: none;
+  gap: 0;
+
+  &:has(> button[aria-disabled='true']:not([aria-busy='true'])) {
+    --job-surface: #404040;
+    --job-ink: #c2c2c2;
+    --job-hover: #484848;
+    --job-pressed: #525252;
+    --job-interactive-ink: white;
+    --job-seam: #777;
+    --job-focus-shadow: none;
+  }
 }
 
 .top-bar-menu-container {
+  display: flex;
+  align-items: center;
   position: absolute;
-  cursor: pointer;
+  margin: 4px 0 0 8px;
+  font-size: 13px;
 
-  // Phones: 4px from the window's left edge, like the 4px on the right
-  @include mixins.is-mobile {
-    margin-left: 4px;
+  .top-bar[data-compact='true'] ~ & {
+    margin-inline-start: 4px;
+  }
+
+  @media (max-width: 600px) {
+    margin: 0 0 0 4px;
   }
 }

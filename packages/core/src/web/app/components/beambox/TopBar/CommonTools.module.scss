@@ -1,16 +1,12 @@
-@use '@core/styles/variables' as variables;
-@use './_mixins.scss' as mixins;
+@use './mixins';
 
 .common-tools-container {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--tool-gap, 4px);
 
   .button {
+    @include mixins.button-reset();
     @include mixins.button();
-
-    background: none;
-    padding: 0;
-    border: none;
   }
 }

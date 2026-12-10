@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import { usePreparingJob } from '@core/app/actions/beambox/export/GoButton/preparingJob';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -202,6 +203,20 @@ describe('test GoButton', () => {
     fireEvent.click(button);
     expect(mockExport).toHaveBeenCalledTimes(1);
     expect(mockExport).toHaveBeenCalledWith();
+  });
+
+  test('shows ongoing preparation until cleanup, then restores the current disabled reason', () => {
+    const { getByRole } = renderGoButton(false);
+    const button = getByRole('button', { name: 'Go' });
+
+    act(() => usePreparingJob.setState(true));
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button.querySelector('.spinner')).toBeInTheDocument();
+    expect(button).toHaveTextContent(/^Go$/);
+    act(() => usePreparingJob.setState(false));
+    expect(button).toHaveAttribute('aria-busy', 'false');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button.querySelector('.spinner')).not.toBeInTheDocument();
   });
 
   test('F2 when a machine is discovered', () => {

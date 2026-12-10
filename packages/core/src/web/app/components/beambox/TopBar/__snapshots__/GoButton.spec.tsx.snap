@@ -3,6 +3,7 @@
 exports[`test GoButton should render correctly 1`] = `
 <div>
   <button
+    aria-busy="false"
     aria-describedby="_r_0_"
     aria-disabled="true"
     aria-label="Go"

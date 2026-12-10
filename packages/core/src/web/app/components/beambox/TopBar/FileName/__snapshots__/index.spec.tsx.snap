@@ -3,14 +3,23 @@
 exports[`test FileName should render correctly 1`] = `
 <div>
   <div
+    aria-label="abc*"
     class="file-name"
+    data-document-name="abc"
+    role="group"
+    title="abc"
   >
     <span
       class="name"
+      data-title-text=""
     >
       abc
     </span>
-    *
+    <span
+      class="star"
+    >
+      *
+    </span>
   </div>
 </div>
 `;
@@ -18,10 +27,15 @@ exports[`test FileName should render correctly 1`] = `
 exports[`test FileName should render correctly 2`] = `
 <div>
   <div
+    aria-label="Untitled"
     class="file-name"
+    data-document-name="Untitled"
+    role="group"
+    title="Untitled"
   >
     <span
       class="name"
+      data-title-text=""
     >
       Untitled
     </span>
@@ -42,17 +56,28 @@ exports[`test FileName should render correctly 3`] = `
 exports[`test FileName should render correctly with cloud file 1`] = `
 <div>
   <div
+    aria-label="abc*"
     class="file-name"
+    data-document-name="abc"
+    role="group"
+    title="abc"
   >
-    <svgr-url
+    <span
       class="cloud"
-    />
+    >
+      <svgr-url />
+    </span>
     <span
       class="name"
+      data-title-text=""
     >
       abc
     </span>
-    *
+    <span
+      class="star"
+    >
+      *
+    </span>
   </div>
 </div>
 `;
@@ -60,13 +85,20 @@ exports[`test FileName should render correctly with cloud file 1`] = `
 exports[`test FileName should render correctly with cloud file 2`] = `
 <div>
   <div
+    aria-label="Untitled"
     class="file-name"
+    data-document-name="Untitled"
+    role="group"
+    title="Untitled"
   >
-    <svgr-url
+    <span
       class="cloud"
-    />
+    >
+      <svgr-url />
+    </span>
     <span
       class="name"
+      data-title-text=""
     >
       Untitled
     </span>
@@ -79,9 +111,11 @@ exports[`test FileName should render correctly with cloud file 3`] = `
   <div
     class="title"
   >
-    <svgr-url
+    <span
       class="cloud"
-    />
+    >
+      <svgr-url />
+    </span>
     Untitled
   </div>
 </div>

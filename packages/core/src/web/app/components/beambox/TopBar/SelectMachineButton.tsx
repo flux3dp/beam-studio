@@ -272,8 +272,10 @@ function SelectMachineButton(): React.JSX.Element {
       title={title}
       type="button"
     >
-      <span className={styles['icon-wrap']}>
-        <TopBarIcons.SelectMachine />
+      <span className={styles.symbol}>
+        <span className={styles['icon-wrap']}>
+          <TopBarIcons.SelectMachine />
+        </span>
         {dot}
       </span>
       {!isMobile && (
@@ -300,6 +302,7 @@ function SelectMachineButton(): React.JSX.Element {
 
   return (
     <Dropdown
+      align={{ offset: [0, 4] }}
       dropdownRender={(menu) => (
         <div className={styles['machine-menu']} ref={menuRef}>
           <div className={styles.summary} data-testid="machine-menu-summary">

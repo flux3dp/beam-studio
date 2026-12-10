@@ -208,7 +208,8 @@ describe('test Tabs', () => {
       mockOnTabsUpdated.mock.calls[0][0]();
     });
 
-    expect(container.querySelector('.name')!.textContent).toBe('new title*');
+    expect(container.querySelector('.name')).toHaveTextContent(/^new title$/);
+    expect(container.querySelector('.name + .asterisk')).toHaveTextContent('*');
   });
 
   test('rename local tab', async () => {

@@ -10,11 +10,12 @@ import TopBarController from '../contexts/TopBarController';
 import styles from './index.module.scss';
 
 interface Props {
+  fitted?: { full: string; visible: string };
   hasUnsavedChange: boolean;
   isTitle?: boolean;
 }
 
-function FileName({ hasUnsavedChange, isTitle = false }: Props): React.JSX.Element {
+function FileName({ fitted, hasUnsavedChange, isTitle = false }: Props): React.JSX.Element {
   const forceUpdate = useForceUpdate();
 
   useEffect(() => {
@@ -29,7 +30,11 @@ function FileName({ hasUnsavedChange, isTitle = false }: Props): React.JSX.Eleme
   const { isCloudFile } = currentFileManager;
   const fileName = currentFileManager.getName() || lang.untitled;
 
-  const cloudIcon = isCloudFile && <TopBarIcons.CloudFile className={styles.cloud} />;
+  const cloudIcon = isCloudFile && (
+    <span className={styles.cloud}>
+      <TopBarIcons.CloudFile />
+    </span>
+  );
 
   // the Windows title bar takes this as static markup and has no width limit to deal with
   if (isTitle) {
@@ -42,11 +47,19 @@ function FileName({ hasUnsavedChange, isTitle = false }: Props): React.JSX.Eleme
   }
 
   return (
-    <div className={styles['file-name']}>
+    <div
+      aria-label={fileName + (hasUnsavedChange ? '*' : '')}
+      className={styles['file-name']}
+      data-document-name={fileName}
+      role="group"
+      title={fileName}
+    >
       {cloudIcon}
       {/* its own element so that it alone shortens when the top bar runs out of room */}
-      <span className={styles.name}>{fileName}</span>
-      {hasUnsavedChange && '*'}
+      <span className={styles.name} data-title-text="">
+        {fitted?.full === fileName ? fitted.visible : fileName}
+      </span>
+      {hasUnsavedChange && <span className={styles.star}>*</span>}
     </div>
   );
 }

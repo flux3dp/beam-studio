@@ -7,3 +7,25 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+// Include the viewport gutter in the box Ant uses to shift the popup. The arrow still tracks the button.
+.tooltip:global(.ant-tooltip) {
+  max-width: min(336px, 100vw);
+  padding-inline: 8px;
+  :global(.ant-tooltip-arrow) {
+    // Ant supplies an inline left position for the arrow.
+    left: clamp(20px, var(--arrow-x), calc(100% - 20px)) !important;
+  }
+
+  .body {
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+  .action {
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+}

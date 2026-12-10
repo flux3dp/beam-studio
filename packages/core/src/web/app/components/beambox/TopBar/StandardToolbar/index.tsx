@@ -11,9 +11,11 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { keepFocusDuring } from '@core/app/stores/selectedElementStore';
 import useI18n from '@core/helpers/useI18n';
 
+import { useMenuKeyboard } from '../useMenuKeyboard';
+
 import type { Tool } from './availability';
 import { getCommands, menus, type MenuTool } from './commands';
-import type { ToolbarLayout } from './layout';
+import { getFileEditGroups, type ToolbarLayout } from './layout';
 import styles from './StandardToolbar.module.scss';
 import { useToolbarState } from './useToolbarState';
 
@@ -32,6 +34,7 @@ const arrangeTools: Tool[][] = [
 const isMenuTool = (tool: Tool): tool is MenuTool => tool in menus;
 
 export default function StandardToolbar({ dirty, layout, level = 0, webDocument }: StandardToolbarProps) {
+  const { events, keyboard } = useMenuKeyboard();
   const lang = useI18n();
   const labels = getToolbarLabels(lang);
   const arrange = useGlobalPreferenceStore((state) => state.arrange_buttons);
@@ -41,12 +44,7 @@ export default function StandardToolbar({ dirty, layout, level = 0, webDocument 
   const [current, setCurrent] = useState<Tool>(web ? 'home' : 'open');
   const toolbar = useRef<HTMLDivElement>(null);
   const hadFocus = useRef(false);
-  const left: Tool[][] = [
-    ...(web ? [['home'] as Tool[]] : []),
-    level >= 2 ? ['file', 'save'] : ['open', 'save', 'import'],
-    ['undo', 'redo'],
-    level >= 1 ? ['more'] : ['copy', 'cut', 'paste', 'delete'],
-  ];
+  const left = getFileEditGroups(web, level);
   const right = !web && arrange ? arrangeTools : [];
   const enabled = [...left, ...right].flat().filter((tool) => available[tool]);
   const active = enabled.includes(current) ? current : enabled[0];
@@ -135,7 +133,7 @@ export default function StandardToolbar({ dirty, layout, level = 0, webDocument 
         gap={web ? 9 : 6}
         key={tool}
         menuButton={({ open }) => button(open)}
-        menuClassName={classNames(styles.menu, { [styles.align]: tool === 'align' })}
+        menuClassName={classNames(styles.menu, { [styles.align]: tool === 'align', [styles.keyboard]: keyboard })}
         portal
       >
         {menus[tool].map((key) => {
@@ -156,7 +154,7 @@ export default function StandardToolbar({ dirty, layout, level = 0, webDocument 
               }
             >
               <ItemIcon aria-hidden="true" />
-              {entry.label}
+              <span className={styles.action}>{entry.label}</span>
               {entry.shortcut && <span className={styles.shortcut}>{entry.shortcut}</span>}
             </MenuItem>
           );
@@ -174,7 +172,9 @@ export default function StandardToolbar({ dirty, layout, level = 0, webDocument 
       {groups.map((tools, index) => (
         <React.Fragment key={tools.includes('save') ? 'file-actions' : tools[0]}>
           {index > 0 && <span aria-hidden className={styles.divider} />}
-          <div className={styles.group}>{tools.map(renderTool)}</div>
+          <div className={styles.group} data-toolbar-group="">
+            {tools.map(renderTool)}
+          </div>
         </React.Fragment>
       ))}
     </div>
@@ -213,6 +213,7 @@ export default function StandardToolbar({ dirty, layout, level = 0, webDocument 
       trigger={['contextMenu']}
     >
       <div
+        {...events}
         aria-label={labels.standard}
         className={classNames(styles.toolbar, web ? styles.web : styles.desktop)}
         onBlur={(event) => {

@@ -1,69 +1,51 @@
-@use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
-.title {
+.title,
+.file-name {
   display: flex;
   align-items: center;
 }
 
 .cloud {
-  font-size: 32px;
-  color: #ababab;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 4px;
+  font-size: 20px;
+  color: #c2c2c2;
 }
 
-// The middle column of the top bar on web (see TopBar.module.scss), which can be narrower than the
-// name; on mobile a strip of its own under the bar.
 .file-name {
-  // The two button groups take about 600px between them (220 + 372 with the default buttons);
-  // the name only gets what the window has beyond that, so it never pushes the left tools out.
-  max-width: calc(100vw - 600px);
-  min-width: 0;
-  height: variables.$topBarHeight;
-  // Breathing room from the buttons on either side, given up first when there is none to spare
-  padding: 0 clamp(0px, calc(50vw - 300px), 12px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  font-size: 14px;
-  letter-spacing: 1.03px;
-  white-space: nowrap;
-  color: #ffffff;
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translate(var(--title-x, 0px), -50%);
+  width: max-content;
   pointer-events: none;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: white;
 
-  // Only the name shortens: the unsaved mark after it has to stay readable
+  &,
   .name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
-  .cloud {
-    flex-shrink: 0;
+  @media (max-width: 600px) {
+    top: calc(#{variables.$topBarHeight} + 10px);
+    inset-inline-start: 50%;
+    transform: translate(-50%, -50%);
+    background: variables.$editor-chrome-bg;
   }
+}
 
-  // 1024 px and wider the Prepare Job File button shows its label (GoButton.module.scss), up to about
-  // 160px more in the longest translation, so the name gives that much more way
-  @media screen and (min-width: 1024px) {
-    max-width: calc(100vw - 760px);
-  }
-
-  // Web 601-799 px: the grid column already holds the name between the two button groups
-  @media screen and (min-width: 601px) and (max-width: 799px) {
-    @include mixins.is-web {
-      max-width: none;
-      padding: 0 4px;
-    }
-  }
-
-  @media screen and (max-width: 600px) {
-    position: absolute;
-    top: variables.$topBarHeight;
-    width: 100%;
-    max-width: none;
-    height: 20px;
-    padding: 0;
-    background-color: #333;
-    z-index: 1;
-  }
+.star {
+  flex: none;
+  margin-inline-start: 2px;
 }

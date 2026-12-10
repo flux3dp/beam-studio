@@ -1,6 +1,32 @@
-@use '@core/styles/mixins' as coreMixins;
 @use '@core/styles/variables' as variables;
-@use './_mixins.scss' as mixins;
+@use './mixins';
+
+@mixin icon-only {
+  width: auto;
+  padding: 0;
+  gap: 0;
+
+  .symbol {
+    position: relative;
+    display: flex;
+    height: 100%;
+  }
+  .icon-wrap {
+    width: 32px;
+  }
+  .text {
+    display: none;
+  }
+  .dot {
+    position: absolute;
+    top: 4px;
+    right: 2px;
+    box-shadow: 0 0 0 2px var(--button-surface);
+  }
+  .progress {
+    margin-inline: 4px;
+  }
+}
 
 .button {
   @include mixins.button-reset();
@@ -8,107 +34,108 @@
 
   & {
     position: relative;
-    display: flex;
-    align-items: center;
+    width: auto;
+    padding-inline: 8px;
     gap: 4px;
   }
 
-  @include mixins.mobile-web-hit-area();
-
-  // icon and status dot; on narrow windows the dot becomes a badge on the icon's top-right corner
+  .symbol {
+    display: contents;
+  }
   .icon-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .text {
-    font-size: 12px;
-    font-style: normal;
-    font-weight: 500;
-    line-height: 22px;
-    margin-right: 4px;
-    min-width: var(--toolbar-machine-name, 126px);
-    max-width: var(--toolbar-machine-name, none);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &.dimmed {
-      opacity: 0.5;
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 24px;
+    height: 100%;
+    svg {
+      width: 30px;
+      height: 30px;
     }
   }
 
-  .progress {
-    margin-right: 4px;
-    font-size: 12px;
+  .text {
+    min-width: 0;
+    max-width: var(--machine-name-width, 200px);
+    font-size: 13px;
     font-weight: 500;
-    line-height: 22px;
+    line-height: 20px;
+    text-align: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  // Live status of the selected machine, colours as in the device picker (DeviceSelector.module.scss)
+  .progress {
+    width: 4ch;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
   .dot {
-    flex: 0 0 auto;
+    flex: none;
     box-sizing: border-box;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: variables.$secondary-gray;
+    background: variables.$secondary-gray;
 
     &.blue {
-      background-color: variables.$primary-blue;
-    }
-    &.grey {
-      background-color: variables.$secondary-gray;
+      background: variables.$primary-blue;
     }
     &.orange {
-      background-color: variables.$status-warning;
+      background: variables.$status-warning;
     }
     &.red {
-      background-color: variables.$status-critical;
+      background: variables.$status-critical;
     }
     &.green {
-      background-color: variables.$status-normal;
+      background: variables.$status-normal;
     }
     &.offline {
-      border: 1px solid variables.$secondary-gray;
-      background-color: transparent;
-    }
-
-    // icon only on mobile: the dot becomes a badge on the icon's top-right corner
-    @include coreMixins.is-mobile {
-      position: absolute;
-      top: 3px;
-      right: 0;
+      border: 1.5px solid currentColor;
+      background: transparent;
     }
   }
+  .offline,
+  .dimmed {
+    color: #a6a6a6;
+  }
+  @media (hover: hover) {
+    &:hover :is(.offline, .dimmed) {
+      color: white;
+    }
+  }
+  &:is(:active, [aria-expanded='true']) :is(.offline, .dimmed) {
+    color: white;
+  }
 
-  // Web windows 601-799 px wide: the file name needs the room, so the machine name gives way to the icon,
-  // the status dot as a badge, and the job percentage
-  @media screen and (min-width: 601px) and (max-width: 799px) {
-    @include coreMixins.is-web {
-      .text {
-        display: none;
-      }
+  [data-machine-icon='true'] & {
+    @include icon-only;
+  }
 
-      .dot {
-        position: absolute;
-        top: 3px;
-        right: 0;
+  @media (max-width: 600px) {
+    &,
+    [data-machine-icon='true'] & {
+      @include icon-only;
+      height: 40px;
+      .icon-wrap {
+        width: 40px;
       }
     }
   }
 }
 
-// The machine menu (rendered in document.body): a summary of the machine above Dashboard / Machine Info / Select
 .machine-menu {
-  max-width: calc(100vw - 16px);
+  min-width: min(224px, calc(100vw - 16px));
+  max-width: min(320px, calc(100vw - 16px));
   border-radius: 8px;
-  background-color: #ffffff;
+  background: white;
   box-shadow:
-    0 6px 16px 0 rgba(0, 0, 0, 0.08),
+    0 6px 16px rgba(0, 0, 0, 0.08),
     0 3px 6px -4px rgba(0, 0, 0, 0.12),
     0 9px 28px 8px rgba(0, 0, 0, 0.05);
 
@@ -117,14 +144,12 @@
     border-bottom: 1px solid variables.$panelBorderColor;
     overflow-wrap: anywhere;
   }
-
   .summary-name {
     color: variables.$primary-gray;
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
   }
-
   .summary-status {
     color: variables.$tertiary-gray;
     font-size: 12px;
@@ -134,16 +159,17 @@
   :global(.ant-dropdown-menu) {
     box-shadow: none;
   }
-
   :global(.ant-dropdown-menu-title-content) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-
-  @include coreMixins.is-mobile {
-    :global(.ant-dropdown-menu-item) {
-      display: flex;
-      align-items: center;
+  :global(.ant-dropdown-menu-item) {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    font-size: 14px;
+    line-height: 20px;
+    @media (pointer: coarse) {
       min-height: 44px;
     }
   }

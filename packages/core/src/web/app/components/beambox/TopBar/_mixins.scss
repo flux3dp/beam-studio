@@ -1,58 +1,98 @@
 @use '@core/styles/mixins' as coreMixins;
+@use '@core/styles/variables' as variables;
 
-// Strips the native <button> look so a control converted from a <div> renders as it did. `display: flex`
-// keeps the content at the top-left: a block-level <button> would centre its content vertically instead.
-// Include it first in a rule: `font: inherit` resets any font-size or line-height set before it.
 @mixin button-reset() {
-  display: flex;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
+  border: 0;
+  background: transparent;
   font: inherit;
 }
 
-// Container-level concerns: sizing, cursor, drag region. Kept separate from opacity so callers with
-// an overlay (e.g. a badge) can dim the glyph alone and leave the overlay opaque.
-@mixin button-container() {
-  height: 30px;
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-  &.disabled {
-    pointer-events: none;
-  }
-}
+@mixin dark-button-states() {
+  opacity: 1;
+  color: #c2c2c2;
+  --button-surface: #{variables.$editor-chrome-bg};
 
-// Dimming behavior: idle 0.7, full on hover, faded when disabled.
-@mixin button-opacity() {
-  opacity: 0.7;
-  &.disabled {
-    opacity: 0.2;
-  }
-  &:hover:not(.disabled) {
-    opacity: 1;
-  }
-  @media screen and (max-width: 600px) {
-    &:hover:not(.disabled) {
-      opacity: 0.7;
+  @media (hover: hover) {
+    &:where(:hover:not(:disabled, [aria-disabled='true'], .disabled)) {
+      --button-surface: #484848;
+      background: var(--button-surface);
+      color: white;
     }
+  }
+
+  &:where(:active:not(:disabled, [aria-disabled='true'], .disabled), [aria-expanded='true']) {
+    --button-surface: #525252;
+    background: var(--button-surface);
+    color: white;
+  }
+
+  &:is(:disabled, [aria-disabled='true'], .disabled) {
+    color: variables.$disabled-gray;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
   }
 }
 
 @mixin button() {
-  @include button-container();
-  @include button-opacity();
+  @include dark-button-states();
+
+  & {
+    flex: none;
+    width: var(--tool-width, 32px);
+    height: 32px;
+    border-radius: variables.$default-button-border-radius;
+    font-size: 30px;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+  }
+
+  > svg {
+    flex: none;
+    width: 30px;
+    height: 30px;
+  }
 }
 
-// Phones on web (600px and narrower): a 40×40 hit area, the glyph centred at its usual size. Include it
-// last in the button's rule so it overrides the 30px height of button-container().
 @mixin mobile-web-hit-area() {
   @include coreMixins.is-mobile {
     @include coreMixins.is-web {
       width: 40px;
       height: 40px;
-      justify-content: center;
-      align-items: center;
     }
+  }
+}
+
+@mixin job-segment() {
+  @include button-reset();
+  flex: none;
+  height: 32px;
+  color: var(--job-ink, #{variables.$primary-gray});
+  background: var(--job-surface, #{variables.$job-button-yellow});
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+
+  @media (hover: hover) {
+    &:hover:where(:not([aria-disabled='true'], [aria-busy='true'])) {
+      background: var(--job-hover, #ffd45c);
+      color: var(--job-interactive-ink, #{variables.$primary-gray});
+    }
+  }
+  &:is(:active, [aria-expanded='true']):where(:not([aria-disabled='true'], [aria-busy='true'])) {
+    background: var(--job-pressed, #dba517);
+    color: var(--job-interactive-ink, #{variables.$primary-gray});
+  }
+  &:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
+    box-shadow: var(--job-focus-shadow, inset 0 0 0 4px #{variables.$primary-gray});
   }
 }
