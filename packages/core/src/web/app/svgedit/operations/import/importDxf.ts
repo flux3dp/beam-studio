@@ -64,13 +64,14 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
       const parsed = Dxf2Svg.parseString(evt.target?.result);
       const unit = String(parsed.header?.insunits);
 
+      // millimetres per drawing unit for each $INSUNITS code: 1 in, 2 ft, 4 mm, 5 cm, 6 m
       const defaultDpiValue =
         {
           1: 25.4,
           2: 304.8,
           4: 1,
           5: 10,
-          6: 100,
+          6: 1000,
         }[unit] ?? 1;
 
       resolve({ defaultDpiValue, parsed });
