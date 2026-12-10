@@ -1,0 +1,185 @@
+@use '@core/styles/variables' as variables;
+
+// over the canvas, clear of the left toolbar and the right panel; under every antd modal (1000),
+// so the machine's own dialogs and the Dashboard take focus above it
+$rail-z-index: 999;
+$rail-offset-left: 60px;
+$rail-offset-bottom: 40px;
+
+.rail,
+.resume {
+  position: fixed;
+  z-index: $rail-z-index;
+  left: $rail-offset-left;
+  bottom: $rail-offset-bottom;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+
+.rail {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: calc(100vw - #{$rail-offset-left * 2});
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.resume {
+  padding: 8px 16px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 20px;
+  background: #fff;
+  color: variables.$primary-gray;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    color: variables.$primary-blue;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  color: variables.$primary-gray;
+  font-size: 14px;
+  line-height: 20px;
+
+  p,
+  ul,
+  ol {
+    margin: 0;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.icon-button,
+.end {
+  flex-shrink: 0;
+}
+
+.identity {
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+}
+
+.step {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+}
+
+.notices:empty {
+  display: none;
+}
+
+.notice {
+  padding: 8px;
+  border-radius: 4px;
+  background: rgba(variables.$status-warning, 0.12);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.project,
+.question {
+  font-weight: 600;
+}
+
+.safety,
+.summary,
+.focus-steps {
+  padding-left: 20px;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.links-label {
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+}
+
+.link {
+  height: auto;
+  padding: 0;
+  white-space: normal;
+  text-align: left;
+}
+
+.starter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.sheet {
+  .panel {
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+}
+
+// rings the editor control the guide just handed focus to (utils/focusControl.ts)
+:global(.first-project-guide-highlight) {
+  outline: 2px solid variables.$focus-edge-color;
+  outline-offset: 2px;
+}

@@ -10,6 +10,7 @@ import SvgEditor from '@core/app/components/beambox/SvgEditor';
 import RealSvgEditor from '@core/app/components/beambox/SvgEditor/RealSvgEditor';
 import TopBar from '@core/app/components/beambox/TopBar';
 import ImageTracePanel from '@core/app/components/dialogs/ImageTracePanel/ImageTracePanel';
+import FirstProjectGuide from '@core/app/components/FirstProjectGuide';
 import CanvasTabBar from '@core/app/components/mobile/CanvasTabBar';
 import { MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
 import { CanvasProvider } from '@core/app/contexts/CanvasContext';
@@ -96,6 +97,8 @@ const Beambox = (): React.JSX.Element => {
         </ObjectPanelContextProvider>
       </div>
       <ImageTracePanel />
+      {/* opened only from the machine checklist (openFirstProjectGuide); nothing while closed */}
+      <FirstProjectGuide />
     </CanvasProvider>
   );
 };

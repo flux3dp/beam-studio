@@ -1,0 +1,137 @@
+import React, { use, useEffect, useId, useRef, useState } from 'react';
+
+import { Drawer } from 'antd';
+
+import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { useIsMobile } from '@core/app/stores/screenStore';
+import { discoverManager } from '@core/helpers/api/discover';
+import useI18n from '@core/helpers/useI18n';
+
+import styles from './FirstProjectGuide.module.scss';
+import GuidePanel from './GuidePanel';
+import { useFirstProjectGuideStore } from './store';
+import useStepLabel from './useStepLabel';
+import { GO_BUTTON_ID } from './utils/focusControl';
+import { isSameMachine } from './utils/machine';
+
+/**
+ * Physical edition: tells the store whether the bound machine is still the editor's target, i.e.
+ * the selected machine and still discovered. Listens to the existing discovery, adds no polling.
+ */
+const useTargetSync = (): void => {
+  const { selectedDevice } = use(CanvasContext);
+  const isOpen = useFirstProjectGuideStore((state) => state.isOpen);
+  const machine = useFirstProjectGuideStore((state) => state.machine);
+  const mode = useFirstProjectGuideStore((state) => state.mode);
+  const setTargetLive = useFirstProjectGuideStore((state) => state.setTargetLive);
+  const isWatching = isOpen && mode === 'physical';
+  const [isDiscovered, setIsDiscovered] = useState(true);
+
+  useEffect(() => {
+    if (!isWatching) return undefined;
+
+    setIsDiscovered(true);
+
+    return discoverManager.register('first-project-guide', (devices) =>
+      setIsDiscovered(devices.some((device) => isSameMachine(machine, device))),
+    );
+  }, [isWatching, machine]);
+
+  useEffect(() => {
+    if (isWatching) setTargetLive(isSameMachine(machine, selectedDevice) && isDiscovered);
+  }, [isDiscovered, isWatching, machine, selectedDevice, setTargetLive]);
+};
+
+/** When the guide closes, focus goes back where it was before it opened, never to the Go button */
+const useRestoreFocus = (isOpen: boolean): void => {
+  const wasOpenRef = useRef(isOpen);
+
+  useEffect(() => {
+    if (wasOpenRef.current && !isOpen) {
+      const { opener } = useFirstProjectGuideStore.getState();
+
+      if (opener?.isConnected && opener.id !== GO_BUTTON_ID) opener.focus({ preventScroll: true });
+    }
+
+    wasOpenRef.current = isOpen;
+  }, [isOpen]);
+};
+
+/** Desktop and tablet: a nonmodal rail over the canvas; Tab leaves it freely, Escape inside it ends the guide */
+const GuideRail = (): React.JSX.Element => {
+  const { first_project_guide: t } = useI18n();
+  const titleId = useId();
+  const isCollapsed = useFirstProjectGuideStore((state) => state.isCollapsed);
+  const close = useFirstProjectGuideStore((state) => state.close);
+  const setCollapsed = useFirstProjectGuideStore((state) => state.setCollapsed);
+  const stepLabel = useStepLabel();
+
+  if (isCollapsed) {
+    return (
+      <button className={styles.resume} onClick={() => setCollapsed(false)} type="button">
+        {`${t.resume} · ${stepLabel}`}
+      </button>
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className={styles.rail}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+
+        // the rail only: no editor shortcut sees this Escape
+        event.stopPropagation();
+        event.preventDefault();
+        close();
+      }}
+    >
+      <GuidePanel titleId={titleId} variant="rail" />
+    </section>
+  );
+};
+
+/** Phones: a full-height reading sheet that keeps focus until it is closed */
+const GuideSheet = (): React.JSX.Element => {
+  const titleId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const close = useFirstProjectGuideStore((state) => state.close);
+
+  return (
+    <Drawer
+      // the drawer focuses its own panel once open; the step heading takes it back
+      afterOpenChange={(isOpened) => {
+        if (isOpened) headingRef.current?.focus();
+      }}
+      aria-labelledby={titleId}
+      closable={false}
+      height="100%"
+      onClose={close}
+      open
+      placement="bottom"
+      rootClassName={styles.sheet}
+      styles={{ body: { padding: 0 } }}
+    >
+      <GuidePanel headingRef={headingRef} titleId={titleId} variant="sheet" />
+    </Drawer>
+  );
+};
+
+/**
+ * The first project guide (docs/prd/first-project-guide.md), hosted by the editor page and opened
+ * only by `openFirstProjectGuide`. Renders nothing while closed.
+ */
+const FirstProjectGuide = (): React.ReactNode => {
+  const isOpen = useFirstProjectGuideStore((state) => state.isOpen);
+  const isMobile = useIsMobile();
+
+  useTargetSync();
+  useRestoreFocus(isOpen);
+
+  if (!isOpen) return null;
+
+  return isMobile ? <GuideSheet /> : <GuideRail />;
+};
+
+export default FirstProjectGuide;

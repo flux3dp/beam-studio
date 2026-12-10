@@ -1,0 +1,369 @@
+import type { StarterPack } from './types';
+
+const mockGetApprovedPack = jest.fn();
+const mockIsPristineDocument = jest.fn();
+const mockIsStarterDocument = jest.fn();
+const mockLoadStarter = jest.fn();
+
+jest.mock('./utils/packs', () => ({
+  getApprovedPack: (...args: any[]) => mockGetApprovedPack(...args),
+}));
+
+jest.mock('./utils/document', () => ({
+  isPristineDocument: () => mockIsPristineDocument(),
+  isStarterDocument: (...args: any[]) => mockIsStarterDocument(...args),
+}));
+
+jest.mock('./utils/loadStarter', () => ({
+  loadStarter: (...args: any[]) => mockLoadStarter(...args),
+}));
+
+import { useFirstProjectGuideStore } from './store';
+import { StarterTargetChangedError } from './utils/errors';
+
+const copy = {
+  acknowledgment: 'ack',
+  description: 'desc',
+  focusSteps: [],
+  material: 'mat',
+  name: 'Fake leaf',
+  safety: [],
+};
+const pack: StarterPack = {
+  approvedReview: 'fake-review-1',
+  asset: { path: 'starters/fake-leaf.bvg', sha256: 'abc' },
+  copy: { en: copy },
+  id: 'fake-leaf',
+  layers: ['Engraving'],
+  model: 'fbm1',
+  revision: 1,
+};
+const machine = { model: 'fbm1' as const, name: 'Lab A', serial: 'FAKE000001', uuid: 'fake-uuid-a' };
+const store = () => useFirstProjectGuideStore.getState();
+
+const openPhysical = (options = {}) => {
+  mockGetApprovedPack.mockReturnValue(pack);
+  store().open({ machine, ...options }, { isMobile: false, opener: null });
+};
+
+/** physical attempt that reached `step` with the starter loaded */
+const reachPhysical = async (step: 'inspect' | 'place' | 'prepare' | 'review', options = {}) => {
+  openPhysical(options);
+  store().setAcknowledged(true);
+  store().next();
+
+  if (step === 'prepare') return;
+
+  await store().openStarter();
+  store().next();
+
+  if (step === 'place') return;
+
+  store().confirmPlacement();
+
+  if (step === 'review') return;
+
+  store().startRun();
+};
+
+describe('useFirstProjectGuideStore', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetApprovedPack.mockReturnValue(null);
+    mockIsPristineDocument.mockReturnValue(true);
+    mockIsStarterDocument.mockReturnValue(true);
+    mockLoadStarter.mockResolvedValue('Fake leaf');
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  describe('opening', () => {
+    test('without a machine it reads, and asks for no pack', () => {
+      store().open({}, { isMobile: false, opener: null });
+
+      expect(store()).toMatchObject({ isOpen: true, machine: null, mode: 'reading', step: 'safety' });
+      expect(mockGetApprovedPack).not.toHaveBeenCalled();
+    });
+
+    test('a machine without an approved pack reads', () => {
+      store().open({ machine: { ...machine, model: 'fbb2' } }, { isMobile: false, opener: null });
+
+      expect(mockGetApprovedPack).toHaveBeenCalledWith('fbb2');
+      expect(store()).toMatchObject({ mode: 'reading', pack: null });
+    });
+
+    test('a machine with an approved pack gets the physical edition, but never on a phone', () => {
+      openPhysical();
+      expect(store()).toMatchObject({ mode: 'physical', pack });
+
+      store().open({ machine }, { isMobile: true, opener: null });
+      expect(store()).toMatchObject({ mode: 'reading', pack: null });
+    });
+
+    test('opening again starts a fresh attempt', async () => {
+      await reachPhysical('review');
+
+      const { attempt } = store();
+
+      openPhysical();
+      expect(store()).toMatchObject({
+        attempt: attempt + 1,
+        isAcknowledged: false,
+        starter: 'idle',
+        starterName: null,
+        step: 'safety',
+      });
+    });
+  });
+
+  describe('reading edition', () => {
+    test('goes through the four steps with Next and Back and stores nothing', () => {
+      store().open({}, { isMobile: false, opener: null });
+
+      store().next();
+      expect(store().step).toBe('prepare');
+      store().next();
+      expect(store().step).toBe('place');
+      store().next();
+      expect(store().step).toBe('review');
+      // Review is the last page; its button goes back to the checklist
+      store().next();
+      expect(store().step).toBe('review');
+      store().back();
+      expect(store().step).toBe('place');
+      expect(mockLoadStarter).not.toHaveBeenCalled();
+    });
+
+    test('machine actions do nothing', async () => {
+      store().open({}, { isMobile: false, opener: null });
+      await store().openStarter();
+      store().next();
+      store().next();
+      store().confirmPlacement();
+      store().next();
+
+      expect(store().startRun()).toBe(false);
+      await store().confirmMade();
+      expect(store().step).toBe('review');
+      expect(mockLoadStarter).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('physical edition', () => {
+    test('Safety needs the acknowledgment', () => {
+      openPhysical();
+      store().next();
+      expect(store().step).toBe('safety');
+      store().setAcknowledged(true);
+      store().next();
+      expect(store().step).toBe('prepare');
+    });
+
+    test('Prepare moves on only after the starter loaded', async () => {
+      await reachPhysical('prepare');
+      store().next();
+      expect(store().step).toBe('prepare');
+
+      await store().openStarter();
+      expect(mockLoadStarter).toHaveBeenCalledWith(pack, expect.objectContaining({ signal: expect.any(AbortSignal) }));
+      expect(store()).toMatchObject({ starter: 'loaded', starterName: 'Fake leaf' });
+      store().next();
+      expect(store().step).toBe('place');
+    });
+
+    test('work in the editor is never replaced: a new project is asked for instead', async () => {
+      await reachPhysical('prepare');
+      mockIsPristineDocument.mockReturnValue(false);
+
+      await store().openStarter();
+      expect(store().starter).toBe('needs-new-project');
+      expect(mockLoadStarter).not.toHaveBeenCalled();
+    });
+
+    test('the import is allowed only while the attempt, machine and new project still hold', async () => {
+      await reachPhysical('prepare');
+
+      const answers: boolean[] = [];
+
+      mockLoadStarter.mockImplementation(async (_, { canImport }: { canImport: () => boolean }) => {
+        answers.push(canImport());
+        // a drawing started while loading
+        mockIsPristineDocument.mockReturnValue(false);
+        answers.push(canImport());
+        mockIsPristineDocument.mockReturnValue(true);
+        // another machine selected while loading
+        store().setTargetLive(false);
+        answers.push(canImport());
+
+        return 'Fake leaf';
+      });
+      await store().openStarter();
+
+      expect(answers).toEqual([true, false, false]);
+    });
+
+    test('loading can be canceled, fails visibly and can be retried', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      await reachPhysical('prepare');
+
+      let rejectLoad: (error: unknown) => void = () => {};
+
+      mockLoadStarter.mockImplementation(
+        (_, { signal }: { signal: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            rejectLoad = reject;
+            signal.addEventListener('abort', () => reject(new DOMException('canceled', 'AbortError')));
+          }),
+      );
+
+      const loading = store().openStarter();
+
+      expect(store().starter).toBe('loading');
+      // a second press while loading does nothing
+      await store().openStarter();
+      expect(mockLoadStarter).toHaveBeenCalledTimes(1);
+
+      store().cancelStarter();
+      await loading;
+      expect(store().starter).toBe('idle');
+
+      const failing = store().openStarter();
+
+      rejectLoad(new Error('checksum'));
+      await failing;
+      expect(store().starter).toBe('failed');
+
+      mockLoadStarter.mockResolvedValue('Fake leaf');
+      await store().openStarter();
+      expect(store().starter).toBe('loaded');
+    });
+
+    test('a change during loading invalidates the request', async () => {
+      await reachPhysical('prepare');
+      mockLoadStarter.mockRejectedValue(new StarterTargetChangedError());
+
+      await store().openStarter();
+      expect(store()).toMatchObject({ notice: 'changed', starter: 'idle' });
+    });
+
+    test('a load that finishes after the guide closed is dropped', async () => {
+      await reachPhysical('prepare');
+
+      let resolveLoad: (name: string) => void = () => {};
+
+      mockLoadStarter.mockImplementation(() => new Promise((resolve) => (resolveLoad = resolve)));
+
+      const loading = store().openStarter();
+
+      store().close();
+      resolveLoad('Fake leaf');
+      await loading;
+      expect(store()).toMatchObject({ isOpen: false, starterName: null });
+      expect(store().starter).not.toBe('loaded');
+    });
+
+    test('Placement checked and the run need the starter document unchanged', async () => {
+      await reachPhysical('place');
+      mockIsStarterDocument.mockReturnValue(false);
+
+      store().confirmPlacement();
+      expect(store()).toMatchObject({ notice: 'changed', starter: 'idle', starterName: null, step: 'prepare' });
+
+      mockIsStarterDocument.mockReturnValue(true);
+      await reachPhysical('review');
+      mockIsStarterDocument.mockReturnValue(false);
+      expect(store().startRun()).toBe(false);
+      expect(store().step).toBe('prepare');
+    });
+
+    test('the run hands over and then asks about the physical result', async () => {
+      await reachPhysical('review');
+
+      expect(store().startRun()).toBe(true);
+      expect(store().step).toBe('inspect');
+
+      store().notYet();
+      expect(store().step).toBe('review');
+    });
+
+    test('I made this piece records the test engraving once confirmed', async () => {
+      const onComplete = jest.fn().mockResolvedValue(undefined);
+
+      await reachPhysical('inspect', { onComplete });
+      expect(onComplete).not.toHaveBeenCalled();
+
+      await store().confirmMade();
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      expect(store()).toMatchObject({ completion: 'saved', step: 'success' });
+    });
+
+    test('a failed save shows the success page without "marked done", and Retry saves again', async () => {
+      const onComplete = jest.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce(undefined);
+
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      await reachPhysical('inspect', { onComplete });
+
+      await store().confirmMade();
+      expect(store()).toMatchObject({ completion: 'failed', step: 'success' });
+
+      await store().retryCompletion();
+      expect(onComplete).toHaveBeenCalledTimes(2);
+      expect(store().completion).toBe('saved');
+    });
+
+    test('a changed document removes the completion action', async () => {
+      const onComplete = jest.fn();
+
+      await reachPhysical('inspect', { onComplete });
+      mockIsStarterDocument.mockReturnValue(false);
+
+      await store().confirmMade();
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(store()).toMatchObject({ notice: 'changed', step: 'prepare' });
+    });
+
+    test('losing the machine pauses every machine step; on return Prepare is checked again', async () => {
+      const onComplete = jest.fn();
+
+      await reachPhysical('inspect', { onComplete });
+      store().setTargetLive(false);
+      expect(store().isPaused).toBe(true);
+
+      await store().confirmMade();
+      expect(onComplete).not.toHaveBeenCalled();
+
+      store().setTargetLive(true);
+      expect(store()).toMatchObject({
+        isAcknowledged: false,
+        isPaused: false,
+        notice: 'changed',
+        starter: 'loaded',
+        step: 'prepare',
+      });
+    });
+
+    test('a pause before anything was checked resumes quietly', () => {
+      openPhysical();
+      store().setTargetLive(false);
+      store().setTargetLive(true);
+
+      expect(store()).toMatchObject({ isPaused: false, notice: null, step: 'safety' });
+    });
+
+    test('the target is not watched in the reading edition', () => {
+      store().open({ machine }, { isMobile: false, opener: null });
+      store().setTargetLive(false);
+
+      expect(store().isPaused).toBe(false);
+    });
+  });
+
+  test('closing ends the attempt', () => {
+    store().open({}, { isMobile: false, opener: null });
+
+    const { attempt } = store();
+
+    store().close();
+    expect(store()).toMatchObject({ attempt: attempt + 1, isOpen: false });
+  });
+});
