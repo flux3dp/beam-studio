@@ -19,6 +19,12 @@ jest.mock('react-router', () => ({
   useSearchParams: () => mockUseSearchParams(),
 }));
 
+const mockOpen = jest.fn();
+
+jest.mock('@core/implementations/browser', () => ({
+  open: (url: string) => mockOpen(url),
+}));
+
 const mockExitSetup = jest.fn();
 
 jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
@@ -58,6 +64,19 @@ describe('test ConnectWiFi', () => {
 
     fireEvent.click(getByText('Set Up Later'));
     expect(mockExitSetup).toHaveBeenCalledTimes(1);
+  });
+
+  test('offers a way to reach FLUX Support in the answers that send the user there', () => {
+    const { getByText } = render(<ConnectWifi />);
+    const { connect_wifi } = i18n.lang.initialize;
+
+    fireEvent.click(getByText(connect_wifi.what_if_2));
+
+    const link = getByText('Contact Us');
+
+    expect(link.tagName).toBe('A');
+    fireEvent.click(link);
+    expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/requests/new');
   });
 
   describe('model-specific rendering', () => {

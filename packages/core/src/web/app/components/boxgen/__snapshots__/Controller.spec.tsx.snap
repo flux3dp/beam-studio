@@ -38,11 +38,7 @@ exports[`test Controller should render correctly 1`] = `
         <span
           class="dimensions"
         >
-          (300 × 210 mm
-          <sup>
-            2
-          </sup>
-          )
+          (300 × 210 mm)
         </span>
       </span>
     </div>
@@ -61,9 +57,9 @@ exports[`test Controller should render correctly 1`] = `
             <label
               class=""
               for="volume"
-              title="Volume"
+              title="Dimensions"
             >
-              Volume
+              Dimensions
             </label>
           </div>
           <div
@@ -97,7 +93,7 @@ exports[`test Controller should render correctly 1`] = `
                       />
                     </span>
                     <span>
-                      Outer
+                      Outside
                     </span>
                   </label>
                   <label
@@ -117,7 +113,7 @@ exports[`test Controller should render correctly 1`] = `
                       />
                     </span>
                     <span>
-                      Inner
+                      Inside
                     </span>
                   </label>
                 </div>
@@ -700,9 +696,9 @@ exports[`test Controller should render correctly 1`] = `
                       </span>
                       <span
                         class="ant-select-selection-item"
-                        title="Finger"
+                        title="Finger joint"
                       >
-                        Finger
+                        Finger joint
                       </span>
                     </span>
                   </div>
@@ -750,9 +746,9 @@ exports[`test Controller should render correctly 1`] = `
             <label
               class=""
               for="teethLength"
-              title="Finger"
+              title="Finger length"
             >
-              Finger
+              Finger length
             </label>
           </div>
           <div
@@ -922,9 +918,9 @@ exports[`test Controller should render correctly 1`] = `
             <label
               class=""
               for="tSlotCount"
-              title="T Count"
+              title="Number of T-slots"
             >
-              T Count
+              Number of T-slots
               <span
                 aria-label="question-circle"
                 class="anticon anticon-question-circle ant-form-item-tooltip"
@@ -1002,9 +998,9 @@ exports[`test Controller should render correctly 1`] = `
             <label
               class=""
               for="tSlotDiameter"
-              title="T Diameter"
+              title="Screw size"
             >
-              T Diameter
+              Screw size
             </label>
           </div>
           <div
@@ -1097,9 +1093,9 @@ exports[`test Controller should render correctly 1`] = `
             <label
               class=""
               for="tSlotLength"
-              title="T Length"
+              title="Screw length"
             >
-              T Length
+              Screw length
             </label>
           </div>
           <div

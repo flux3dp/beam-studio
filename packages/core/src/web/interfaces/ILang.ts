@@ -1270,6 +1270,7 @@ export interface ILang {
     depth: string;
     edge: string;
     finger: string;
+    finger_length: string;
     finger_warning: string;
     import: string;
     inner: string;
@@ -1789,6 +1790,7 @@ export interface ILang {
     prompt_message: string;
     sent: string;
     sent_automatically: string;
+    setting_description: string;
     setting_label: string;
   };
   find_in_beam_studio: {
@@ -3767,6 +3769,7 @@ export interface ILang {
     reset_now: string;
     segmented_engraving: string;
     share_with_flux: string;
+    share_with_flux_description: string;
     show_banners: string;
     simplify_clipper_path: string;
     simplify_clipper_path_description: string;

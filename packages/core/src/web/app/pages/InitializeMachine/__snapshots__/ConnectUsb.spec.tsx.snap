@@ -165,7 +165,7 @@ exports[`test ConnectUsb should render correctly 1`] = `
                   </span>
                    
                   <span>
-                    Click 'Next' after the startup process is complete and you have entered the main screen.
+                    Wait until the machine has started up and shows the main screen, then click "Next".
                   </span>
                 </li>
               </ol>

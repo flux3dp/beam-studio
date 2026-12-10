@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { Button, Divider, Form, InputNumber, Radio, Slider, Space, Switch, Tooltip } from 'antd';
@@ -16,6 +16,7 @@ import {
 } from '@core/app/constants/boxgen-constants';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
 import Select from '@core/app/widgets/AntdSelect';
+import { formatBound } from '@core/helpers/formatRange';
 import useI18n from '@core/helpers/useI18n';
 import type { IController } from '@core/interfaces/IBoxgen';
 
@@ -40,16 +41,48 @@ const LengthInputItem = ({
   name: string;
   step?: number;
 }) => {
+  const { unit_input: tUnitInput } = useI18n();
   const { decimal, unit, unitRatio } = lengthUnit;
+  // the number last typed, in mm: InputNumber pulls an out-of-range value back into range on blur without a word
+  const typed = useRef<null | number>(null);
+  const [notice, setNotice] = useState<string | undefined>(undefined);
+
+  const explainClamp = () => {
+    const value = typed.current;
+
+    typed.current = null;
+
+    if (value === null || Number.isNaN(value)) return;
+
+    const format = (limit: number) => formatBound(limit, { decimal, isInch: unit === 'inch', unit });
+
+    if (max !== undefined && value > max) {
+      setNotice(sprintf(tUnitInput.adjusted_to_maximum, { value: format(max) }));
+    } else if (value < min) {
+      setNotice(sprintf(tUnitInput.adjusted_to_minimum, { value: format(min) }));
+    }
+  };
 
   return (
-    <Form.Item hidden={hidden} label={label} name={name}>
+    <Form.Item
+      help={notice}
+      hidden={hidden}
+      label={label}
+      name={name}
+      validateStatus={notice ? 'warning' : undefined}
+    >
       <InputNumber
         addonAfter={unit}
         className={styles['number-input']}
         formatter={(v, { input, userTyping }) => (userTyping ? input : ((v as number) / unitRatio).toFixed(decimal))}
         max={max}
         min={min}
+        onBlur={explainClamp}
+        onInput={(text) => {
+          setNotice(undefined);
+          typed.current = text.trim() === '' ? null : Number(text) * unitRatio;
+        }}
+        onPressEnter={explainClamp}
         parser={(v) => Number(v) * unitRatio}
         step={step * unitRatio}
         type="number"
@@ -194,8 +227,7 @@ const Controller = (): React.JSX.Element => {
         <span>
           {lang.workarea} : {workarea.label}{' '}
           <span className={styles.dimensions}>
-            {`(${width} × ${height}\u00A0${unit}`}
-            <sup>2</sup>)
+            {`(${width} × ${height}\u00A0${unit})`}
           </span>
         </span>
       </div>
@@ -268,7 +300,7 @@ const Controller = (): React.JSX.Element => {
           />
         </Form.Item>
 
-        <Form.Item hidden={boxData.joint !== 'finger'} htmlFor="teethLength" label={lang.finger}>
+        <Form.Item hidden={boxData.joint !== 'finger'} htmlFor="teethLength" label={lang.finger_length}>
           <div className={styles.teethLengthControls}>
             <Form.Item name="teethLength" noStyle>
               <Slider

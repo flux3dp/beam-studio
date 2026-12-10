@@ -75,7 +75,7 @@ const ConnectWired = (): React.JSX.Element => {
             accordion
             items={[
               {
-                children: <GuideAnswer text={lang.connect_wired.what_if_1_content} />,
+                children: <GuideAnswer contactSupport text={lang.connect_wired.what_if_1_content} />,
                 key: '1',
                 label: lang.connect_wired.what_if_1,
               },
