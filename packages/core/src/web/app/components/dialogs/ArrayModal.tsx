@@ -10,6 +10,8 @@ import { useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { generateSelectedElementArray } from '@core/app/svgedit/operations/clipboard';
+import selectionManager from '@core/app/svgedit/selection';
+import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -31,6 +33,44 @@ interface ArrayData {
 // Distances are stored in the unit active at save time; discarded if the unit changes.
 let sessionConfig: null | { data: ArrayData; unit: DisplayUnit } = null;
 
+/** Space left between neighbouring copies by the default spacing, in mm */
+const DEFAULT_GAP_MM = 2;
+
+/**
+ * Default origin-to-origin spacing for one axis: the selection's size plus a small gap, so the first preview
+ * never overlaps. Falls back to the fixed default when the size cannot be measured.
+ */
+const getDefaultSpacing = (sizeInPx: number, unit: DisplayUnit, fallback: number): number => {
+  if (!Number.isFinite(sizeInPx) || sizeInPx < 0) return fallback;
+
+  const value = units.convertUnit(sizeInPx / constant.dpmm + DEFAULT_GAP_MM, unit, 'mm');
+
+  // round up to the next 0.01 only when there are more than two decimals
+  return Math.ceil(value * 100 - 1e-9) / 100;
+};
+
+/** Union bbox of the selection in canvas coordinates, transforms and rotation included */
+const measureSelection = (): { height: number; width: number } => {
+  try {
+    const elems = selectionManager.getSelectedElements(true) as SVGGraphicsElement[];
+
+    if (!elems?.length) return { height: Number.NaN, width: Number.NaN };
+
+    const { height, width } = getBBoxFromElements(elems, { ignoreRotation: false });
+
+    return { height, width };
+  } catch (error) {
+    console.error('Failed to measure the selection for the array defaults', error);
+
+    return { height: Number.NaN, width: Number.NaN };
+  }
+};
+
+/** Forget the remembered values, as a page reload does. Exposed for tests. */
+export const resetArraySessionConfig = (): void => {
+  sessionConfig = null;
+};
+
 const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
   const {
     beambox: { tool_panels: t },
@@ -51,11 +91,18 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     [unit],
   );
 
-  const [data, setData] = useState<ArrayData>(() =>
-    sessionConfig?.unit === unit
-      ? { ...sessionConfig.data }
-      : { column: 3, dx: config.default, dy: config.default, row: 3 },
-  );
+  const [data, setData] = useState<ArrayData>(() => {
+    if (sessionConfig?.unit === unit) return { ...sessionConfig.data };
+
+    const { height, width } = measureSelection();
+
+    return {
+      column: 3,
+      dx: getDefaultSpacing(width, unit, config.default),
+      dy: getDefaultSpacing(height, unit, config.default),
+      row: 3,
+    };
+  });
 
   // Save config to in-memory store on change
   useEffect(() => {
@@ -124,11 +171,14 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     addon?: string,
   ) => (
     <div className={styles.field} key={key}>
-      <span className={styles.label}>{label}</span>
+      <label className={styles.label} htmlFor={`array-${key}`}>
+        {label}
+      </label>
       <UnitInput
         addonAfter={addon}
         className={styles.input}
         data-testid={key}
+        id={`array-${key}`}
         min={min}
         onChange={updateValue(key)}
         precision={precision}
