@@ -3251,6 +3251,7 @@ export interface ILang {
     current_machine_tooltip: string;
     frame_task: string;
     hint: {
+      landscape_tools: string;
       pen: string;
       pen_touch: string;
       polygon: string;

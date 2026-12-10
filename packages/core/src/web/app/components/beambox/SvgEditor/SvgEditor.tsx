@@ -31,6 +31,7 @@ import CanvasControl from './CanvasControl';
 import DpiInfo from './DpiInfo';
 import ElementTitle from './ElementTitle';
 import FileDropOverlay from './FileDropOverlay';
+import LandscapeHint from './LandscapeHint';
 import PreviewFloatingBar from './PreviewFloatingBar';
 import Ruler from './Ruler';
 import styles from './SvgEditor.module.scss';
@@ -72,6 +73,7 @@ const SvgEditor = (): ReactNode => {
         style={mode === CanvasMode.PathPreview ? { maxWidth: 0, visibility: 'hidden' } : {}}
       >
         <Banner />
+        <LandscapeHint />
         <div className={styles['workarea-container']} id="workarea-container">
           <ElementTitle />
           {!innerEngraving && <Ruler />}
