@@ -13,6 +13,7 @@ import { Mode } from '@core/app/constants/monitor-constants';
 import { setVariableTextState, useVariableTextState } from '@core/app/stores/variableText';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
+import { getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
@@ -136,6 +137,10 @@ interface State {
   };
   /** The last status poll failed and the connection is being re-established; cleared by the next report. */
   isConnectionLost: boolean;
+  /** The job notification offer is showing; kept here so it survives the Job tab remounting. */
+  isNotificationOfferShown: boolean;
+  /** Estimate in seconds of the last new run this Dashboard started (not a resume, not a failed start). */
+  lastRunEstimate: null | number;
   /** Files in the folder the File tab currently shows, for actions on the selected file. */
   listedFiles: string[];
   mode: Mode;
@@ -165,6 +170,7 @@ interface Context extends State {
   onStop: () => Promise<void>;
   setListedFiles: (files: string[]) => void;
   setMonitorMode: (value: Mode) => void;
+  setNotificationOfferShown: (shown: boolean) => void;
   setShouldUpdateFileList: (val: boolean) => void;
   showUploadDialog: () => Promise<void>;
   uploadFile: (file: File) => Promise<void>;
@@ -209,6 +215,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       filePreviewTarget: null,
       highlightedItem: {},
       isConnectionLost: false,
+      isNotificationOfferShown: false,
+      lastRunEstimate: null,
       listedFiles: [],
       mode,
       previewTask,
@@ -1035,6 +1043,16 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     }
   };
 
+  /** A new run started: what its notifications say (name, elapsed time) and what the notification offer reads. */
+  private recordNewRun = (fileName: string | undefined, estimate: number): void => {
+    setJobRunInfo(this.props.device.uuid, { fileName, startedAt: Date.now() });
+    this.setState({ lastRunEstimate: estimate });
+  };
+
+  setNotificationOfferShown = (shown: boolean): void => {
+    this.setState({ isNotificationOfferShown: shown });
+  };
+
   onPlay = async (forceResend = false): Promise<null | number> => {
     const { device } = this.props;
     const { filePreviewTarget, mode, report } = this.state;
@@ -1106,9 +1124,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           // nothing started: no PLAY / JobStarted, which the usage tracker counts as a real run
           return null;
         }
+
+        this.recordNewRun(previewTask?.fileName, totalTaskTime);
       } else if (startsMachineFile) {
         // nothing started: no PLAY / JobStarted, and never a fallback to the canvas job or a restart
         if (!(await this.startFilePreviewTarget())) return null;
+
+        this.recordNewRun(filePreviewTarget?.fileName, totalTaskTime);
       }
     } else if (MonitorStatus.isAbortedOrCompleted(report)) {
       try {
@@ -1121,6 +1143,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         return null;
       }
+
+      // the same job again: keep its name, start the clock anew
+      this.recordNewRun(getJobRunInfo(device.uuid)?.fileName, totalTaskTime);
     } else {
       // PAUSED
       DeviceMaster.resume();
@@ -1160,6 +1185,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       onStop,
       setListedFiles,
       setMonitorMode,
+      setNotificationOfferShown,
       setShouldUpdateFileList,
       showUploadDialog,
       uploadFile,
@@ -1181,6 +1207,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           onStop,
           setListedFiles,
           setMonitorMode,
+          setNotificationOfferShown,
           setShouldUpdateFileList,
           showUploadDialog,
           uploadFile,

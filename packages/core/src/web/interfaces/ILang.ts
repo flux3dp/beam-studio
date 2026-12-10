@@ -1551,6 +1551,7 @@ export interface ILang {
     IP: string;
     model_name: string;
     model_name_with_code: string;
+    notification_elapsed: string;
     occupied: string;
     pause: string;
     paused: string;
@@ -2582,6 +2583,14 @@ export interface ILang {
     monitor: string;
     NO_RESPONSE: string;
     no_task_info: string;
+    notification_offer: {
+      decline: string;
+      description: string;
+      enable: string;
+      enabled: string;
+      still_off: string;
+      title: string;
+    };
     pause: string;
     processing: string;
     record: string;

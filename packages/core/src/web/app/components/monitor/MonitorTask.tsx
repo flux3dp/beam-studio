@@ -18,6 +18,7 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import MonitorControl from './MonitorControl';
 import styles from './MonitorTask.module.scss';
+import NotificationOffer from './NotificationOffer';
 
 const defaultImage = 'core-img/ph_l.png';
 
@@ -239,6 +240,7 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
               </div>
             </Col>
           </Row>
+          <NotificationOffer />
         </>
       ) : (
         <div>{tMonitor.no_task_info}</div>

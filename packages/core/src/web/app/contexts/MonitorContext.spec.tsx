@@ -1,6 +1,7 @@
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { ItemType, Mode } from '@core/app/constants/monitor-constants';
+import { clearJobRunInfo, getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import { MonitorContextProvider } from './MonitorContext';
@@ -373,6 +374,64 @@ describe('test MonitorContextProvider onPlay', () => {
     expect(mockGo).not.toHaveBeenCalled();
     expect(mockPopUp).toHaveBeenCalledTimes(1);
     expect(onMonitorPlay).not.toHaveBeenCalled();
+  });
+
+  describe('run details for job notifications', () => {
+    beforeEach(() => {
+      clearJobRunInfo('uuid');
+      jest.spyOn(Date, 'now').mockReturnValue(5000);
+    });
+
+    afterEach(() => {
+      jest.mocked(Date.now).mockRestore();
+    });
+
+    it('records the canvas job name, start time and estimate on a successful start', async () => {
+      const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+      mockGo.mockResolvedValue(null);
+      await provider.onPlay();
+
+      expect(getJobRunInfo('uuid')).toEqual({ fileName: 'canvas job', startedAt: 5000 });
+      expect(provider.state.lastRunEstimate).toBe(120);
+    });
+
+    it('records the machine file name on a successful file start', async () => {
+      const provider = await openFile(['SD']);
+
+      mockGoFromFile.mockResolvedValue({ status: 'ok' });
+      await provider.onPlay();
+
+      expect(getJobRunInfo('uuid')).toEqual({ fileName: 'A.fc', startedAt: 5000 });
+      expect(provider.state.lastRunEstimate).toBe(60);
+    });
+
+    it('records nothing when the start fails', async () => {
+      const provider = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+      mockGo.mockRejectedValue(new Error('refused'));
+      await provider.onPlay();
+
+      expect(getJobRunInfo('uuid')).toBeUndefined();
+      expect(provider.state.lastRunEstimate).toBeNull();
+    });
+
+    it('keeps the name with a fresh start time on restart, and leaves a resume alone', async () => {
+      setJobRunInfo('uuid', { fileName: 'Sign', startedAt: 1000 });
+
+      const resumed = createPlayProvider({ mode: Mode.WORKING, report: { st_id: PAUSED_FROM_RUNNING } });
+
+      await resumed.onPlay();
+      expect(getJobRunInfo('uuid')).toEqual({ fileName: 'Sign', startedAt: 1000 });
+      expect(resumed.state.lastRunEstimate).toBeNull();
+
+      const restarted = createPlayProvider({ mode: Mode.WORKING, report: { st_id: COMPLETED }, totalTaskTime: 400 });
+
+      mockRestart.mockResolvedValue({});
+      await restarted.onPlay();
+      expect(getJobRunInfo('uuid')).toEqual({ fileName: 'Sign', startedAt: 5000 });
+      expect(restarted.state.lastRunEstimate).toBe(400);
+    });
   });
 
   it('shows the opened file again, not the canvas job, when a job ends', async () => {

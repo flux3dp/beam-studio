@@ -71,6 +71,7 @@ import type { Option } from '@core/interfaces/WebSocket';
 
 import Control from './api/control';
 import deviceMaster from './device-master';
+import { clearJobRunInfo, getJobRunInfo, setJobRunInfo } from './device/jobRunInfo';
 
 describe('deviceMaster log downloads share the control queue', () => {
   let control: Control;
@@ -701,6 +702,96 @@ describe('deviceMaster job notifications', () => {
     storage.set('notification', false);
     finishJob('notify-off');
     expect(mockNotification).not.toHaveBeenCalled();
+  });
+
+  describe('with run details', () => {
+    const scan = (uuid: string, st_id: number, extra: Record<string, unknown> = {}) => {
+      const devices = [{ error_label: '', name: 'machine', st_id, uuid, ...extra }];
+
+      (deviceMaster as any).discoveredDevices = devices;
+      deviceMaster.scanDeviceError(devices as any);
+    };
+    const runAndEnd = (uuid: string, endStatus: number, extra: Record<string, unknown> = {}) => {
+      scan(uuid, DeviceConstants.status.RUNNING);
+      scan(uuid, endStatus, extra);
+    };
+    let originalFlux: typeof window.FLUX;
+
+    beforeEach(() => {
+      originalFlux = window.FLUX;
+      jest.spyOn(Date, 'now').mockReturnValue(1_000_000 + 252_000);
+    });
+
+    afterEach(() => {
+      window.FLUX = originalFlux;
+      jest.restoreAllMocks();
+    });
+
+    test('says status, elapsed time and file name, then forgets the finished run', () => {
+      setJobRunInfo('run-completed', { fileName: 'Sign', startedAt: 1_000_000 });
+      runAndEnd('run-completed', DeviceConstants.status.COMPLETED);
+
+      expect(mockNotification).toHaveBeenCalledWith('machine', {
+        body: 'Completed · 4 m 12 s elapsed · Sign',
+        icon: 'img/icon-home-s.png',
+      });
+      expect(getJobRunInfo('run-completed')).toBeUndefined();
+    });
+
+    test('uses the untitled name it was given and forgets an aborted run', () => {
+      setJobRunInfo('run-aborted', { fileName: i18n.lang.topbar.untitled, startedAt: 1_000_000 });
+      runAndEnd('run-aborted', DeviceConstants.status.ABORTED);
+
+      expect(mockNotification).toHaveBeenCalledWith('machine', {
+        body: `Aborted · 4 m 12 s elapsed · ${i18n.lang.topbar.untitled}`,
+        icon: 'img/icon-home-s.png',
+      });
+      expect(getJobRunInfo('run-aborted')).toBeUndefined();
+    });
+
+    test('says only the status for a job started elsewhere', () => {
+      clearJobRunInfo('run-elsewhere');
+      runAndEnd('run-elsewhere', DeviceConstants.status.COMPLETED);
+
+      expect(mockNotification).toHaveBeenCalledWith('machine', { body: 'Completed', icon: 'img/icon-home-s.png' });
+    });
+
+    test('keeps the run details over a pause from an error', () => {
+      setJobRunInfo('run-paused', { startedAt: 1_000_000 });
+      runAndEnd('run-paused', DeviceConstants.status.PAUSED_FROM_RUNNING, { error_label: 'LID_OPENED' });
+
+      expect(mockNotification).toHaveBeenCalledWith('machine', {
+        body: 'Paused from error · 4 m 12 s elapsed',
+        icon: 'img/icon-home-s.png',
+      });
+      expect(getJobRunInfo('run-paused')).toEqual({ startedAt: 1_000_000 });
+    });
+
+    test('forgets a finished run even when no notification is shown', () => {
+      storage.set('notification', false);
+      setJobRunInfo('run-silent', { fileName: 'Sign', startedAt: 1_000_000 });
+      runAndEnd('run-silent', DeviceConstants.status.COMPLETED);
+
+      expect(mockNotification).not.toHaveBeenCalled();
+      expect(getJobRunInfo('run-silent')).toBeUndefined();
+    });
+
+    test('uses the web icon in the web app', () => {
+      window.FLUX = { ...originalFlux, version: 'web' } as typeof window.FLUX;
+      runAndEnd('run-web', DeviceConstants.status.COMPLETED);
+
+      expect(mockNotification).toHaveBeenCalledWith('machine', { body: 'Completed', icon: 'img/icon.png' });
+    });
+
+    test('a throwing Notification constructor does not stop the scan', () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      mockNotification.mockImplementationOnce(() => {
+        throw new TypeError('Illegal constructor');
+      });
+
+      expect(() => runAndEnd('run-throws', DeviceConstants.status.COMPLETED)).not.toThrow();
+      expect(console.warn).toHaveBeenCalled();
+    });
   });
 });
 
