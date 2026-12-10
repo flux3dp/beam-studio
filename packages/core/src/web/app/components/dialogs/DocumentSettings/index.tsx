@@ -88,6 +88,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
     beambox: { document_panel: tDocument },
     device: tDevice,
     global: tGlobal,
+    pass_through: tPassThrough,
     resolution: tResolution,
   } = useI18n();
   const {
@@ -554,16 +555,26 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
             />
             <div className={classNames(styles.sub)}>
               <div className={classNames(styles.desc, autoFeeder ? styles.left : styles.right)}>
-                {autoFeeder
-                  ? `Y: ${lengthDisplay(Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight))}, ${tDocument.scale}: ${autoFeederScale}`
-                  : `Y: ${lengthDisplay(Math.max(passThroughHeight ?? minHeight, minHeight))}`}
-                <SettingFilled
+                {`${tPassThrough.object_length}: `}
+                <span className={styles.value}>
+                  {autoFeeder
+                    ? lengthDisplay(
+                        Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight),
+                      )
+                    : lengthDisplay(Math.max(passThroughHeight ?? minHeight, minHeight))}
+                </span>
+                {autoFeeder && `, ${tDocument.scale}: ${autoFeederScale}`}
+                <Button
+                  aria-label={tPassThrough.title}
                   className={styles.icon}
+                  icon={<SettingFilled />}
                   onClick={() =>
                     autoFeeder
                       ? showPassthroughSettings({ workarea })
                       : showPassthroughSettings({ isManualMode: true, workarea })
                   }
+                  size="small"
+                  type="text"
                 />
               </div>
             </div>

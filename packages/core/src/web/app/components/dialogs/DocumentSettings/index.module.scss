@@ -71,9 +71,16 @@
           }
 
           .desc {
+            // spans both columns so a translated label is not cut at half width; .left / .right keep the side
+            grid-column: 1 / -1;
             font-style: italic;
             color: #6a6a6a;
             font-size: 12px;
+            white-space: normal;
+
+            .value {
+              white-space: nowrap;
+            }
           }
 
           .icon {

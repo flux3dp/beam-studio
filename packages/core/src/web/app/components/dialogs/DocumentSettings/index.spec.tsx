@@ -454,14 +454,45 @@ describe('test DocumentSettings', () => {
     it('should translate the auto feeder scale label', () => {
       mockGetState.mockReturnValue({ ...mockDocumentState, workarea: 'ado1' });
 
-      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+      const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
 
       act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
       fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo 300 × 210 mm"]'));
       fireEvent.click(baseElement.querySelector('button#openBottomMaster'));
       fireEvent.click(baseElement.querySelector('button#passthroughMaster'));
-      expect(getByText('Y: 320 mm, 倍率: 1')).toBeInTheDocument();
+      expect(baseElement.querySelector('.desc').textContent).toBe('Object Length: 320 mm, 倍率: 1');
       expect(baseElement.textContent).not.toContain('Scale:');
+    });
+  });
+
+  describe('add-on summary lines', () => {
+    it('names the chuck object diameter and makes the gear a Rotary Setup button', () => {
+      const { baseElement, getByRole, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect'));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="Ador 430 × 300 mm"]'));
+      fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
+      fireEvent.click(getByText('Chuck'));
+
+      expect(baseElement.querySelector('.desc').textContent).toBe('Object Diameter: 50 mm, Scale: 1');
+      expect(baseElement.textContent).not.toContain('Φ');
+      expect(getByRole('button', { name: 'Rotary Setup' })).toBeInTheDocument();
+    });
+
+    it('names the passthrough object length and makes the gear a Passthrough Mode button', () => {
+      mockGetState.mockReturnValue({ ...mockDocumentState, workarea: 'ado1' });
+
+      const { baseElement, getByRole, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+      fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo 300 × 210 mm"]'));
+      fireEvent.click(baseElement.querySelector('button#openBottomMaster'));
+      fireEvent.click(baseElement.querySelector('button#passthroughMaster'));
+      expect(baseElement.querySelector('.desc').textContent).toBe('Object Length: 320 mm, Scale: 1');
+      fireEvent.click(getByText('Manual'));
+      expect(baseElement.querySelector('.desc').textContent).toBe('Object Length: 320 mm');
+      expect(baseElement.textContent).not.toContain('Y:');
+      expect(getByRole('button', { name: 'Passthrough Mode' })).toBeInTheDocument();
     });
   });
 
