@@ -1,0 +1,169 @@
+@use '@core/styles/variables' as variables;
+
+.wrap {
+  :global(.ant-modal) {
+    max-width: calc(100vw - 32px);
+  }
+}
+
+// phones: a full-height sheet, the search field pinned and the results scrolling above the keyboard
+.sheet {
+  :global(.ant-modal) {
+    top: 0;
+    max-width: 100vw;
+    margin: 0;
+    padding-bottom: 0;
+  }
+
+  :global(.ant-modal-content) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  :global(.ant-modal-body) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .list {
+    flex: 1;
+    max-height: none;
+  }
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.clear {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: variables.$secondary-gray;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid variables.$primary-blue;
+    outline-offset: 2px;
+  }
+}
+
+.list {
+  max-height: 60vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.option {
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+
+  &.active {
+    background: rgba(variables.$primary-blue, 0.1);
+  }
+
+  &.disabled {
+    cursor: default;
+
+    .label {
+      color: variables.$secondary-gray;
+    }
+  }
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  min-width: 0;
+  color: variables.$primary-gray;
+  overflow-wrap: anywhere;
+}
+
+.kind,
+.details {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: variables.$secondary-gray;
+  white-space: nowrap;
+}
+
+.path {
+  min-width: 0;
+  font-size: 12px;
+  color: variables.$secondary-gray;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: 12px;
+  color: variables.$primary-blue;
+}
+
+.reason {
+  font-size: 12px;
+  color: variables.$secondary-gray;
+}
+
+.notice {
+  font-size: 13px;
+  color: variables.$status-critical;
+}
+
+.message {
+  font-size: 13px;
+  color: variables.$secondary-gray;
+}
+
+.more {
+  align-self: flex-start;
+  padding: 0;
+}
+
+.location {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+
+  p {
+    margin: 0;
+  }
+}
+
+.location-title {
+  font-weight: 600;
+}
+
+.location-path {
+  overflow-wrap: anywhere;
+}
+
+// Read by screen readers only
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

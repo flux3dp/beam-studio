@@ -4,6 +4,7 @@ import classNames from 'classnames';
 import { pipe } from 'remeda';
 
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
+import { useFindShortcut } from '@core/app/components/dialogs/FindInBeamStudio/useFindShortcut';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
@@ -48,6 +49,9 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
   const webLayout = useWebToolbarLayout(layout === 'web');
   const isTablet = useIsTabletOrMobile();
   const editorLabel = useI18n().settings.groups.editor;
+
+  // web only: the desktop app opens Find from its native Help menu accelerator
+  useFindShortcut(isWeb);
 
   const mode = useCanvasStore((state) => state.mode);
   const { currentUser, hasUnsavedChange, setSelectedDevice } = use(CanvasContext);

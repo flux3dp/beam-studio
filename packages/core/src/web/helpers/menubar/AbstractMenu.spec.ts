@@ -6,9 +6,11 @@ jest.mock('@core/implementations/menuEventListenerFactory', () => ({
 
 const mockDelete = jest.fn();
 const mockKeyboardShortcuts = jest.fn();
+const mockFind = jest.fn();
 
 jest.mock('@core/app/actions/beambox/menuActions', () => ({
   DELETE: () => mockDelete(),
+  FIND_IN_BEAM_STUDIO: () => mockFind(),
   KEYBOARD_SHORTCUTS: () => mockKeyboardShortcuts(),
 }));
 jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({}));
@@ -22,6 +24,7 @@ jest.mock('@core/helpers/exclusiveModes', () => ({
 jest.mock('@core/helpers/menubar/exampleFiles', () => ({ loadExampleFile: jest.fn() }));
 jest.mock('@core/implementations/customMenuActionProvider', () => ({ getCustomMenuActions: () => ({}) }));
 
+import { setFindInBeamStudioOpen } from '@core/app/components/dialogs/FindInBeamStudio/openState';
 import { setKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 
@@ -47,6 +50,7 @@ describe('AbstractMenu menu clicks', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setKeyboardShortcutsOpen(false);
+    setFindInBeamStudioOpen(false);
   });
 
   test('run the command', () => {
@@ -63,5 +67,20 @@ describe('AbstractMenu menu clicks', () => {
 
     onMenuClick(null, { id: 'KEYBOARD_SHORTCUTS' });
     expect(mockKeyboardShortcuts).toHaveBeenCalledTimes(1);
+  });
+
+  test('run nothing but Find itself while Find in Beam Studio is open', () => {
+    setFindInBeamStudioOpen(true);
+
+    // e.g. a native Delete or Undo accelerator pressed in the search field
+    onMenuClick(null, { id: 'DELETE' });
+    expect(mockDelete).not.toHaveBeenCalled();
+
+    onMenuClick(null, { id: 'FIND_IN_BEAM_STUDIO' });
+    expect(mockFind).toHaveBeenCalledTimes(1);
+
+    setFindInBeamStudioOpen(false);
+    onMenuClick(null, { id: 'DELETE' });
+    expect(mockDelete).toHaveBeenCalledTimes(1);
   });
 });

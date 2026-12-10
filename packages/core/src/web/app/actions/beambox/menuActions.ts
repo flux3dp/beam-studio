@@ -9,6 +9,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
+import { showFindInBeamStudio } from '@core/app/components/dialogs/FindInBeamStudio';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showKeyboardShortcuts } from '@core/app/components/dialogs/KeyboardShortcuts';
@@ -175,6 +176,8 @@ export default {
     await exportAsSVG();
   },
   EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
+  // asked for explicitly (menu entry or its opener key), never as a fallback
+  FIND_IN_BEAM_STUDIO: (): void => showFindInBeamStudio(),
   FITS_TO_WINDOW: (): void => workareaManager.resetView(),
   FOLLOW_US: (): void => Dialog.showSocialMedia(),
   GENERATOR_BOX: (): void => openGenerator('box'),
