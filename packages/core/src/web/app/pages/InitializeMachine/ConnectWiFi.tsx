@@ -76,13 +76,14 @@ const ConnectWiFi = (): React.JSX.Element => {
             accordion
             items={[
               {
-                children: <GuideAnswer text={lang.connect_wifi.what_if_1_content} />,
+                children: <GuideAnswer contactSupport text={lang.connect_wifi.what_if_1_content} />,
                 key: '1',
                 label: lang.connect_wifi.what_if_1,
               },
               {
                 children: (
                   <GuideAnswer
+                    contactSupport
                     text={isAdor ? lang.connect_wifi.what_if_2_content_ador : lang.connect_wifi.what_if_2_content}
                   />
                 ),

@@ -2174,7 +2174,7 @@ const lang: ILang = {
       tutorial2_a_href_mac: 'https://support.flux3dp.com/hc/en-us/articles/360001517076',
       tutorial2_a_href_win: 'https://support.flux3dp.com/hc/en-us/articles/360001507715',
       tutorial2_a_text: 'this guide',
-      tutorial3: '3. Click Next.',
+      tutorial3: '3. Click "Next".',
     },
     connect_machine_ip: {
       alert: {
@@ -2232,8 +2232,8 @@ const lang: ILang = {
       turn_off_machine: 'Turn off the machine.',
       turn_on_machine: 'Turn on the machine.',
       tutorial1: 'Connect the machine to your computer with a USB cable.',
-      tutorial2: "Click 'Next'.",
-      wait_for_turning_on: "Click 'Next' after the startup process is complete and you have entered the main screen.",
+      tutorial2: 'Click "Next".',
+      wait_for_turning_on: 'Wait until the machine has started up and shows the main screen, then click "Next".',
     },
     connect_wifi: {
       title: 'Connecting to Wi-Fi',
@@ -2242,7 +2242,7 @@ const lang: ILang = {
       tutorial2: '2. Select and connect your preferred Wi-Fi.',
       tutorial3: `3. Return to "Network" and note the Wi-Fi IP address. You can enter it on the next screen if your machine isn't listed.`,
       what_if_1: "What if I don't see my Wi-Fi?",
-      what_if_1_content: '1. The Wi-Fi encryption mode should be WPA2 or no password.\n2. The encryption mode can be set in the Wi-Fi router administration interface. If the router doesn’t support WPA2 and you need help picking out the right router, please contact FLUX Support.\n3. Use a 2.4 GHz network. 5 GHz is not supported.',
+      what_if_1_content: '1. The Wi-Fi encryption mode should be WPA2 or no password.\n2. The encryption mode can be set in the Wi-Fi router administration interface. If the router doesn’t support WPA2, or you aren’t sure, contact FLUX Support for help checking it or choosing the right router.\n3. Use a 2.4 GHz network. 5 GHz is not supported.',
       what_if_2: "What if I don't see any Wi-Fi?",
       what_if_2_content: '1. Make sure the Wi-Fi dongle is fully plugged in.\n2. If there is no MAC Address of the wireless network on the touchscreen, please contact FLUX Support.',
       what_if_2_content_ador: 'If the touch panel shows no MAC Address for the wireless network, please contact FLUX Support.',
