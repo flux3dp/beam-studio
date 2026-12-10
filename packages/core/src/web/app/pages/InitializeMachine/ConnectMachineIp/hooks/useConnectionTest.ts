@@ -173,7 +173,8 @@ export const useConnectionTest = (
     // The check has no short timeout of its own; after a while, say that it does not block finishing
     cameraSlowTimer.current = setTimeout(() => updateTestState({ isCameraSlow: true }), CAMERA_SLOW_HINT_DELAY * 1000);
 
-    const { success } = await checkCamera(device);
+    // the page shows the camera check itself: no global connecting overlay over its list
+    const { success } = await checkCamera(device, { showProgress: false });
 
     clearTimeout(cameraSlowTimer.current);
 
