@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: '範例：',
       search_invalid_characters: '目前僅支援英文關鍵字，請改用英文搜尋（例如 flower）。',
       search_no_results: '找不到「%s」的結果，請試試其他關鍵字。',
+      search_placeholder: '輸入英文關鍵字，例如 flower',
       search_with_english: '僅允許輸入英文、數字、逗號與空白格。',
       shape: '形狀',
       sign_in: '登入即可取得 10,000+ 個免費圖示',

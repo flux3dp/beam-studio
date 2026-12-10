@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Contoh:',
       search_invalid_characters: 'Pencarian hanya mendukung kata kunci bahasa Inggris. Coba kata seperti "flower".',
       search_no_results: 'Tidak ada hasil untuk "%s". Coba kata kunci lain.',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: 'Hanya huruf Inggris, angka, koma, dan spasi yang diperbolehkan.',
       shape: 'Bentuk',
       sign_in: 'Masuk untuk mendapatkan lebih dari 10.000 ikon gratis',

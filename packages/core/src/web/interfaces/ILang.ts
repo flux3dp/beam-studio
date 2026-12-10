@@ -296,6 +296,7 @@ export interface ILang {
       search_examples: string;
       search_invalid_characters: string;
       search_no_results: string;
+      search_placeholder: string;
       search_with_english: string;
       shape: string;
       sign_in: string;

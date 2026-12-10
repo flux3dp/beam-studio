@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Eksempler:',
       search_invalid_characters: 'Søket støtter bare engelske søkeord. Prøv et ord som "flower".',
       search_no_results: 'Ingen resultater for "%s". Prøv et annet søkeord.',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: 'Kun engelske bokstaver, tall, komma og mellomrom er tillatt.',
       shape: 'Form',
       sign_in: 'Logg inn for å få over 10 000 gratis ikoner',

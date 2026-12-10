@@ -40,6 +40,7 @@ const SearchBar = (): ReactNode => {
         }}
         onClear={() => handleSearch('')}
         onPressEnter={() => handleSearch(searchKey || '')}
+        placeholder={lang.search_placeholder}
         ref={inputRef}
         size="small"
         status={error ? 'error' : undefined}

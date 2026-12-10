@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Voorbeeld',
       search_invalid_characters: 'Zoeken ondersteunt alleen Engelse trefwoorden. Probeer een woord als "flower".',
       search_no_results: 'Geen resultaten voor "%s". Probeer een ander trefwoord.',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: "Alleen Engelse letters, cijfers, komma's en spaties zijn toegestaan.",
       shape: 'Vorm',
       sign_in: 'Log in om meer dan 10.000 gratis iconen te krijgen',

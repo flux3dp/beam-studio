@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Ejemplos:',
       search_invalid_characters: 'La búsqueda solo admite palabras clave en inglés. Pruebe con una palabra como "flower".',
       search_no_results: 'No hay resultados para "%s". Pruebe con otra palabra clave.',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: 'Solo se permiten letras en inglés, números, comas y espacios.',
       shape: 'Formas',
       sign_in: 'Inicia sesión para obtener más de 10.000 iconos gratis',

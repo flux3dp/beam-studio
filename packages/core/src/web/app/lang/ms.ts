@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Contoh:',
       search_invalid_characters: 'Carian hanya menyokong kata kunci bahasa Inggeris. Cuba perkataan seperti "flower".',
       search_no_results: 'Tiada hasil untuk "%s". Cuba kata kunci lain.',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: 'Hanya huruf Inggeris, nombor, koma dan ruang dibenarkan.',
       shape: 'Bentuk',
       sign_in: 'Log masuk untuk mendapatkan lebih daripada 10,000 ikon percuma',

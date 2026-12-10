@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Esimerkkejä:',
       search_invalid_characters: 'Haku tukee vain englanninkielisiä hakusanoja. Kokeile esimerkiksi sanaa "flower".',
       search_no_results: 'Ei tuloksia haulle "%s". Kokeile toista hakusanaa.',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: 'Vain englannin kirjaimet, numerot, pilkut ja välilyönnit ovat sallittuja.',
       shape: 'Muoto',
       sign_in: 'Kirjaudu sisään saadaksesi yli 10 000 ilmaista kuvaketta',

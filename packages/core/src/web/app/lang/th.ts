@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'ตัวอย่าง:',
       search_invalid_characters: 'การค้นหารองรับเฉพาะคำสำคัญภาษาอังกฤษ ลองใช้คำเช่น "flower"',
       search_no_results: 'ไม่พบผลลัพธ์สำหรับ "%s" ลองใช้คำสำคัญอื่น',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: 'อนุญาตเฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข เครื่องหมายจุลภาค และเว้นวรรคเท่านั้น',
       shape: 'รูปร่าง',
       sign_in: 'ลงชื่อเข้าใช้เพื่อรับไอคอนฟรีกว่า 10,000 รายการ',

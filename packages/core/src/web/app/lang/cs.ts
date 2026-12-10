@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Příklady:',
       search_invalid_characters: 'Vyhledávání podporuje pouze anglická klíčová slova. Zkuste například "flower".',
       search_no_results: 'Pro "%s" nebyly nalezeny žádné výsledky. Zkuste jiné klíčové slovo.',
+      search_placeholder: 'Search in English, e.g. flower',
       search_with_english: 'Povoleny jsou pouze anglické znaky, čísla, čárky a mezery.',
       shape: 'Tvar',
       sign_in: 'Přihlaste se a získejte více než 10 000 ikon zdarma',
