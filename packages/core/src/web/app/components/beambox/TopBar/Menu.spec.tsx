@@ -541,6 +541,31 @@ describe('should render correctly', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('View > Toolbars carries the layer colour bar switch, checked until the bar is turned off', () => {
+    const { container, getByRole, getByText, rerender } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('View'));
+    fireEvent.click(getByText('Toolbars'));
+
+    const colorBar = getByRole('menuitemcheckbox', { name: 'Layer Color Bar' });
+
+    // not in the stored preferences yet: on
+    expect(colorBar).toHaveAttribute('aria-checked', 'true');
+    expect(colorBar).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(colorBar);
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'LAYER_COLOR_BAR' });
+
+    Object.assign(mockGlobalPreference, { layer_color_bar: false });
+    rerender(<Menu />);
+    expect(colorBar).toHaveAttribute('aria-checked', 'false');
+    Object.assign(mockGlobalPreference, { layer_color_bar: true });
+    rerender(<Menu />);
+    expect(colorBar).toHaveAttribute('aria-checked', 'true');
+    // leave the shared fixture as the other tests expect it
+    delete (mockGlobalPreference as Record<string, unknown>).layer_color_bar;
+  });
+
   test('View > Toolbars reflects the preference and Edit exposes both size actions', () => {
     const { container, getByRole, getByText, rerender } = render(<Menu />);
 

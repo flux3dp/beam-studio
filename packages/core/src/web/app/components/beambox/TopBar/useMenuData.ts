@@ -8,6 +8,7 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import type { MenuItemKey } from '@core/app/constants/menuItems';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
+import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
 import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -84,6 +85,7 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const standardToolbar = useGlobalPreferenceStore((state) => state.standard_toolbar);
   const arrangeButtons = useGlobalPreferenceStore((state) => state.arrange_buttons);
+  const layerColorBar = useGlobalPreferenceStore((state) => state.layer_color_bar);
   const shouldShowRulers = useGlobalPreferenceStore((state) => state.show_rulers);
   const shouldShowGrids = useGlobalPreferenceStore((state) => state.show_grids);
   const shouldUseLayerColor = useGlobalPreferenceStore((state) => state.use_layer_color);
@@ -646,6 +648,13 @@ const useMenuData = (email?: string): MenuNode[] => {
             disabled: !standardToolbar,
             id: 'ARRANGE_BUTTONS',
             label: toolbar.arrange_buttons,
+            type: 'checkbox',
+          },
+          divider,
+          {
+            checked: layerColorBar !== false,
+            id: 'LAYER_COLOR_BAR',
+            label: getLayerColorBarLabels(lang).title,
             type: 'checkbox',
           },
         ],

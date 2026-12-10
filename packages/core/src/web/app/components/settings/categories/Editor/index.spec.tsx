@@ -153,6 +153,7 @@ describe('settings/Editor', () => {
       'guide_x0',
       'guide_y0',
       'arrange_buttons',
+      'layer_color_bar',
       'auto-switch-tab',
       'continuous_drawing',
       'enable-custom-backlash',
@@ -253,6 +254,12 @@ describe('settings/Editor', () => {
     expect(mockSetPreference).toHaveBeenCalledWith('standard_toolbar', true);
     mockSetPreference.mockClear();
 
+    // layer_color_bar: the mocked store answers false, so the switch is off and turns on
+    fireEvent.click(container.querySelector('#layer-color-bar-switch'));
+    expect(mockSetPreference).toHaveBeenCalledTimes(1);
+    expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'layer_color_bar', true);
+    mockSetPreference.mockClear();
+
     // show_guides (starts as true, toggle to false)
     fireEvent.click(switchControls[0]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
@@ -260,67 +267,67 @@ describe('settings/Editor', () => {
     mockSetPreference.mockClear();
 
     // auto-switch-tab
-    fireEvent.click(switchControls[3]);
+    fireEvent.click(switchControls[4]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'auto-switch-tab', true);
     mockSetPreference.mockClear();
 
     // continuous_drawing
-    fireEvent.click(switchControls[4]);
+    fireEvent.click(switchControls[5]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'continuous_drawing', true);
     mockSetPreference.mockClear();
 
     // enable-custom-backlash
-    fireEvent.click(switchControls[5]);
+    fireEvent.click(switchControls[6]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'enable-custom-backlash', true);
     mockSetPreference.mockClear();
 
     // enable-uv-print-file
-    fireEvent.click(switchControls[6]);
+    fireEvent.click(switchControls[7]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'enable-uv-print-file', true);
     mockSetPreference.mockClear();
 
     // print-advanced-mode
-    fireEvent.click(switchControls[7]);
+    fireEvent.click(switchControls[8]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'print-advanced-mode', true);
     mockSetPreference.mockClear();
 
     // use-real-boundary
-    fireEvent.click(switchControls[8]);
+    fireEvent.click(switchControls[9]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'use-real-boundary', true);
     mockSetPreference.mockClear();
 
     // crop-task-thumbnail
-    fireEvent.click(switchControls[9]);
+    fireEvent.click(switchControls[10]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'crop-task-thumbnail', true);
     mockSetPreference.mockClear();
 
     // font-substitute
-    fireEvent.click(switchControls[10]);
+    fireEvent.click(switchControls[11]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'font-substitute', true);
     mockSetPreference.mockClear();
 
     // anti-aliasing
-    fireEvent.click(switchControls[11]);
+    fireEvent.click(switchControls[12]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'anti-aliasing', true);
     mockSetPreference.mockClear();
 
     // simplify_clipper_path
-    fireEvent.click(switchControls[12]);
+    fireEvent.click(switchControls[13]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'simplify_clipper_path', true);
     mockSetPreference.mockClear();
 
     // path-engine (switch, not select - toggles between 'swiftray' and 'fluxghost')
-    fireEvent.click(switchControls[13]);
+    fireEvent.click(switchControls[14]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'path-engine', 'fluxghost');
     mockSetPreference.mockClear();
@@ -335,6 +342,26 @@ describe('settings/Editor', () => {
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'guide_y0', 2);
     mockSetPreference.mockClear();
+  });
+
+  test('the layer colour bar switch is on until the bar is turned off', () => {
+    const defaults = mockGetPreference.getMockImplementation()!;
+    const renderEditor = () => render(<Editor unitInputProps={{ isInch: false, precision: 2, step: 1, unit: 'mm' }} />);
+
+    // never stored: the bar is on
+    mockGetPreference.mockImplementation((key) => (key === 'layer_color_bar' ? undefined : defaults(key)));
+
+    const unset = renderEditor();
+    const control = unset.container.querySelector('#layer-color-bar-switch');
+
+    expect(unset.container).toHaveTextContent('id:layer-color-bar-switchlabel:Layer Color Bar');
+    expect(control).toBeChecked();
+    fireEvent.click(control);
+    expect(mockSetPreference).toHaveBeenCalledWith('layer_color_bar', false);
+    unset.unmount();
+
+    mockGetPreference.mockImplementation((key) => (key === 'layer_color_bar' ? false : defaults(key)));
+    expect(renderEditor().container.querySelector('#layer-color-bar-switch')).not.toBeChecked();
   });
 
   test('bitmap quality and text converter options say what they are', () => {
