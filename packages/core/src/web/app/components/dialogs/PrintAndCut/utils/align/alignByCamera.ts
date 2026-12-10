@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { dpmm } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import workareaManager from '@core/app/svgedit/workarea';
+import { checkOpenCvSupport } from '@core/helpers/api/open-cv';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 
@@ -97,6 +98,14 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
   const expected: Point[] = markPositions.map(({ cx, cy }) => ({ x: cx, y: cy }));
 
   if (expected.length === 0) return null;
+
+  // a sheet saved with tags, resumed on a backend that cannot read them: say so before the camera runs,
+  // not with the "marks not found" a failed detection would end in
+  if (markType === 'aruco' && !(await checkOpenCvSupport('detectTags'))) {
+    alertCaller.popUpError({ message: i18n.lang.print_and_cut.mark_type_unsupported });
+
+    return null;
+  }
 
   logRunContext(expected);
   setIsRefineFailed(false);
