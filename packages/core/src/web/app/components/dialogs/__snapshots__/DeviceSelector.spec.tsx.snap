@@ -131,7 +131,7 @@ exports[`should render correctly no devices 1`] = `
                     type="button"
                   >
                     <span>
-                      Machine Setup
+                      Add or Set Up a Machine
                     </span>
                   </button>
                 </div>
@@ -276,7 +276,7 @@ exports[`should render correctly no devices 2`] = `
                     type="button"
                   >
                     <span>
-                      Machine Setup
+                      Add or Set Up a Machine
                     </span>
                   </button>
                 </div>
@@ -437,7 +437,7 @@ exports[`should render correctly second line: model, address, serial, firmware n
                     type="button"
                   >
                     <span>
-                      Machine Setup
+                      Add or Set Up a Machine
                     </span>
                   </button>
                 </div>
