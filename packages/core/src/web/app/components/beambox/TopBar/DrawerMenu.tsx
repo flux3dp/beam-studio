@@ -24,7 +24,9 @@ const ROOT_TITLE = 'Beam Studio';
 export default function DrawerMenu({ email }: Props): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const menuData = useMenuData(email);
-  const menuCms = useI18n().topbar.menu;
+  const lang = useI18n();
+  const menuCms = lang.topbar.menu;
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [navStack, setNavStack] = useState<number[]>([]);
   const pendingAction = useRef<null | { device?: IDeviceInfo; id: string }>(null);
 
@@ -61,6 +63,8 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
     if (opened) return;
 
     setNavStack([]);
+    // back to where the user opened the menu from, before any chosen action moves focus on
+    triggerRef.current?.focus();
 
     if (!pendingAction.current) return;
 
@@ -117,9 +121,19 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
 
   return (
     <>
-      <button className={styles.trigger} data-testid="drawer-menu-trigger" onClick={open} type="button">
-        <img className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
-        <span className={styles['trigger-hamburger']}>
+      <button
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        aria-label={menuCms.main_menu}
+        className={styles.trigger}
+        data-testid="drawer-menu-trigger"
+        onClick={open}
+        ref={triggerRef}
+        title={menuCms.main_menu}
+        type="button"
+      >
+        <img alt="" className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
+        <span aria-hidden className={styles['trigger-hamburger']}>
           <span />
           <span />
           <span />
@@ -136,13 +150,13 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
           <div className={styles.header}>
             {navStack.length > 0 ? (
               <button className={styles['back-button']} onClick={handleBack} type="button">
-                <LeftOutlined />
+                <LeftOutlined aria-hidden />
                 {currentTitle}
               </button>
             ) : (
               <span className={styles.title}>{currentTitle}</span>
             )}
-            <button className={styles['close-button']} onClick={close} type="button">
+            <button aria-label={lang.alert.close} className={styles['close-button']} onClick={close} type="button">
               <CloseOutlined />
             </button>
           </div>
@@ -162,20 +176,24 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
             const isSubmenu = node.type === 'submenu';
 
             return (
-              <li
-                className={`${styles['menu-item']}${node.disabled ? ` ${styles.disabled}` : ''}`}
-                key={node.id ?? `item-${index}`}
-                onClick={() => handleNodeClick(node, index)}
-              >
-                <span className={styles['menu-item-label']}>
-                  {hasCheckbox && (
-                    <span className={styles['check-icon']}>
-                      {isCheckbox && node.checked ? <CheckOutlined /> : null}
-                    </span>
-                  )}
-                  {label}
-                </span>
-                {isSubmenu && <RightOutlined className={styles['arrow-icon']} />}
+              <li key={node.id ?? `item-${index}`}>
+                <button
+                  aria-pressed={isCheckbox ? Boolean(node.checked) : undefined}
+                  className={`${styles['menu-item']}${node.disabled ? ` ${styles.disabled}` : ''}`}
+                  disabled={node.disabled}
+                  onClick={() => handleNodeClick(node, index)}
+                  type="button"
+                >
+                  <span className={styles['menu-item-label']}>
+                    {hasCheckbox && (
+                      <span aria-hidden className={styles['check-icon']}>
+                        {isCheckbox && node.checked ? <CheckOutlined /> : null}
+                      </span>
+                    )}
+                    {label}
+                  </span>
+                  {isSubmenu && <RightOutlined aria-hidden className={styles['arrow-icon']} />}
+                </button>
               </li>
             );
           })}
