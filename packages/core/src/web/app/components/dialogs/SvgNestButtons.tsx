@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { CaretRightOutlined, CloseOutlined, LoadingOutlined } from '@ant-design/icons';
+import { CaretRightOutlined, CheckOutlined, LoadingOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 
@@ -43,7 +43,10 @@ interface SvgNestButtonsProps {
 
 const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => {
   const [isWorking, setIsWorking] = useState(false);
-  const lang = useI18n().beambox.tool_panels;
+  const {
+    beambox: { tool_panels: lang },
+    buttons: tButtons,
+  } = useI18n();
 
   const undoNestChangesRef = useRef<any[]>([]);
   const nestedElementsRef = useRef<any[]>([]);
@@ -281,8 +284,8 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
   const content = (
     <div className={className}>
       {renderStartButton()}
-      <Button icon={<CloseOutlined />} onClick={close} shape="round">
-        {lang._nest.end}
+      <Button icon={<CheckOutlined aria-hidden />} onClick={close} shape="round">
+        {tButtons.done}
       </Button>
     </div>
   );
