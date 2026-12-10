@@ -28,11 +28,13 @@ interface Props {
   /** How to open the options, shown under the tooltip and given as the button's description. */
   hint?: string;
   id: string;
+  /** Accessible name of the options menu; defaults to the first option's label. */
+  menuLabel?: string;
   options: ToolOption[];
   shortcut?: string;
 }
 
-function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: Props): React.JSX.Element {
+function LeftPanelButtonGroup({ active = false, hint, id, menuLabel, options, shortcut }: Props): React.JSX.Element {
   // Keep only the id: the options' onClick closures change with the parent's state (e.g. inner
   // engraving mode), so the option itself must be read from the latest props.
   const [selectedId, setSelectedId] = useState(options[0]?.id);
@@ -52,6 +54,7 @@ function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: P
   // Set when the menu is opened from the keyboard, so the remembered row takes focus once it renders.
   const focusOnOpenRef = useRef(false);
   const hintId = useId();
+  const menuId = useId();
 
   // Opening the options dismisses the tooltip, so it does not come back when they close.
   useEffect(() => {
@@ -172,8 +175,9 @@ function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: P
     (e: React.KeyboardEvent) => {
       onTooltipKeyDown(e);
 
-      if (e.key === 'ArrowDown') {
-        // Keep the canvas from nudging the selection.
+      // Shift+F10 and the Menu key arrive as a contextmenu event instead.
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        // Keep the canvas from nudging the selection; Alt+Down is covered by the same key.
         e.preventDefault();
         e.stopPropagation();
         openMenuFromKeyboard();
@@ -197,9 +201,11 @@ function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: P
     [selectedOption, closeTooltip],
   );
 
+  // Right-click, Shift+F10 and the Menu key: open with focus on the remembered row.
   const handleContextMenu = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    focusOnOpenRef.current = true;
     setPopoverOpen(true);
   }, []);
 
@@ -221,6 +227,8 @@ function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: P
       match(e.key)
         .with('ArrowDown', () => moveFocus(1))
         .with('ArrowUp', () => moveFocus(-1))
+        .with('Home', () => moveFocus(-index))
+        .with('End', () => moveFocus(options.length - 1 - index))
         .with('Enter', ' ', () => {
           e.preventDefault();
           handleOptionSelect(option);
@@ -243,7 +251,7 @@ function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: P
   );
 
   const content = (
-    <div aria-label={options[0]?.label} role="menu">
+    <div aria-label={menuLabel ?? options[0]?.label} id={menuId} role="menu">
       {options.map((option) => (
         <div
           aria-checked={option.id === selectedId}
@@ -311,6 +319,7 @@ function LeftPanelButtonGroup({ active = false, hint, id, options, shortcut }: P
           }
         >
           <button
+            aria-controls={popoverOpen ? menuId : undefined}
             aria-describedby={hint ? hintId : undefined}
             aria-expanded={popoverOpen}
             aria-haspopup="menu"

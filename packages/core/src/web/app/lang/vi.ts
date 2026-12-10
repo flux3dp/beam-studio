@@ -383,6 +383,7 @@ const lang: ILang = {
         qr_code: 'Mã QR',
         rect: 'Hình chữ nhật',
         text: 'Văn bản',
+        text_tools: 'Text tools',
         trace: 'Truy tìm Hình ảnh',
       },
       text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',

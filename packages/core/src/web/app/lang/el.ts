@@ -383,6 +383,7 @@ const lang: ILang = {
         qr_code: 'Κωδικός QR',
         rect: 'Ορθογώνιο',
         text: 'Κείμενο',
+        text_tools: 'Text tools',
         trace: 'Ιχνηλάτηση εικόνας',
       },
       text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',

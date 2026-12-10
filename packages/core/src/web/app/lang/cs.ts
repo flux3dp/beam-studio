@@ -383,6 +383,7 @@ const lang: ILang = {
         qr_code: 'QR kód',
         rect: 'Obdélník',
         text: 'Text',
+        text_tools: 'Text tools',
         trace: 'Obkreslit obrázek',
       },
       text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',

@@ -383,6 +383,7 @@ const lang: ILang = {
         qr_code: 'QR 코드',
         rect: '사각형',
         text: '텍스트',
+        text_tools: 'Text tools',
         trace: '이미지 추적',
       },
       text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',

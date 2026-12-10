@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 .wrapper {
   position: relative;
 }
@@ -32,9 +34,15 @@
   font-size: 12px;
   user-select: none;
 
-  &:hover {
+  &:hover,
+  &:focus {
     background: #e8e8e8;
     color: #000000;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$primary-blue;
+    outline-offset: -2px;
   }
 
   .optionLabel {

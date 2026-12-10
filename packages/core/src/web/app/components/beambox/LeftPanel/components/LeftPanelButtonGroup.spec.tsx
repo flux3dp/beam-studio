@@ -241,4 +241,79 @@ describe('test LeftPanelButtonGroup', () => {
       jest.useRealTimers();
     });
   });
+
+  describe('menu-button openers', () => {
+    const renderGroup = (onText = jest.fn(), onFitText = jest.fn()) => {
+      const utils = render(
+        <LeftPanelButtonGroup
+          id="left-Text"
+          menuLabel="Text tools"
+          options={makeOptions(onText, onFitText)}
+          shortcut="T"
+        />,
+      );
+
+      return { ...utils, button: utils.getByRole('button', { name: 'Text (T)' }) };
+    };
+
+    it.each([
+      ['Right Arrow', { key: 'ArrowRight' }],
+      ['Alt+Down Arrow', { altKey: true, key: 'ArrowDown' }],
+    ])('%s opens the named menu on the checked row without running a tool', async (_, init) => {
+      const onText = jest.fn();
+      const windowKeyDown = jest.fn();
+
+      window.addEventListener('keydown', windowKeyDown);
+
+      const { button, getAllByRole, getByRole } = renderGroup(onText);
+
+      act(() => button.focus());
+      fireEvent.keyDown(button, init);
+
+      const menu = await waitFor(() => getByRole('menu', { name: 'Text tools' }));
+
+      await waitFor(() => expect(getAllByRole('menuitemradio')[0]).toHaveFocus());
+      expect(button).toHaveAttribute('aria-controls', menu.id);
+      expect(onText).not.toHaveBeenCalled();
+      expect(windowKeyDown).not.toHaveBeenCalled();
+      window.removeEventListener('keydown', windowKeyDown);
+    });
+
+    it('Shift+F10 / the Menu key (contextmenu) focus the checked row', async () => {
+      const { button, getAllByRole } = renderGroup();
+
+      act(() => button.focus());
+      fireEvent.contextMenu(button);
+      await waitFor(() => expect(getAllByRole('menuitemradio')[0]).toHaveFocus());
+    });
+
+    it('moves with Home / End and picks with Space once, returning focus to the trigger', async () => {
+      const onText = jest.fn();
+      const onFitText = jest.fn();
+      const { button, getAllByRole, getByRole } = renderGroup(onText, onFitText);
+
+      act(() => button.focus());
+      fireEvent.keyDown(button, { key: 'ArrowRight' });
+      await waitFor(() => expect(getAllByRole('menuitemradio')[0]).toHaveFocus());
+      fireEvent.keyDown(getAllByRole('menuitemradio')[0], { key: 'End' });
+      expect(getAllByRole('menuitemradio')[1]).toHaveFocus();
+      fireEvent.keyDown(getAllByRole('menuitemradio')[1], { key: 'Home' });
+      expect(getAllByRole('menuitemradio')[0]).toHaveFocus();
+      fireEvent.keyDown(getAllByRole('menuitemradio')[0], { key: 'ArrowDown' });
+      fireEvent.keyDown(getAllByRole('menuitemradio')[1], { key: ' ' });
+
+      expect(onFitText).toHaveBeenCalledTimes(1);
+      expect(onText).not.toHaveBeenCalled();
+
+      const trigger = getByRole('button', { name: 'Fit Text (T)' });
+
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).not.toHaveAttribute('aria-controls');
+
+      // Enter on the closed trigger still runs the current option
+      fireEvent.click(trigger, { detail: 0 });
+      expect(onFitText).toHaveBeenCalledTimes(2);
+    });
+  });
 });

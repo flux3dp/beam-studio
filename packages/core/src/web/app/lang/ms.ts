@@ -383,6 +383,7 @@ const lang: ILang = {
         qr_code: 'Kod QR',
         rect: 'Segi empat tepat',
         text: 'Teks',
+        text_tools: 'Text tools',
         trace: 'Imej Rentas',
       },
       text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',

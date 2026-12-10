@@ -385,6 +385,7 @@ export interface ILang {
         qr_code: string;
         rect: string;
         text: string;
+        text_tools: string;
         trace: string;
       };
       text_tool_options_hint: string;

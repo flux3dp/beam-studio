@@ -383,6 +383,7 @@ const lang: ILang = {
         qr_code: 'QR Code',
         rect: '方塊',
         text: '文字',
+        text_tools: '文字工具',
         trace: '影像描圖',
       },
       text_tool_options_hint: '長按或按向下方向鍵，可選擇文字或文字方塊。',

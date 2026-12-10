@@ -155,6 +155,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         active={activeButton === 'Text' || activeButton === 'FitText'}
         hint={t.text_tool_options_hint}
         id="left-Text"
+        menuLabel={t.label.text_tools}
         options={[
           {
             icon: <LeftPanelIcons.Text />,

@@ -383,6 +383,7 @@ const lang: ILang = {
         qr_code: 'Codi QR',
         rect: 'Rectangle',
         text: 'Text',
+        text_tools: 'Text tools',
         trace: 'Traçar imatge',
       },
       text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
