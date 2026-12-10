@@ -19,6 +19,30 @@ $layer-background: white;
   }
 }
 
+// desktop, tall enough: the layer list and the parameters scroll on their own, no outer scroll
+.container.split {
+  @include mixins.is-not-mobile {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .list-box {
+    flex: 0 0 auto;
+  }
+
+  .params-region {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+.handle:focus-visible {
+  outline: 2px solid variables.$primary-blue;
+  outline-offset: -2px;
+}
+
 .floating-panel [class*='scroll-content'] {
   // scrolling is handled by layerlist_container
   overflow-y: auto;

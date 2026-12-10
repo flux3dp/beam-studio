@@ -4,7 +4,7 @@ import isWeb from '@core/helpers/is-web';
 const osName = getOS();
 
 export default {
-  layerListHeight: 400, // px
+  layerListHeight: 200, // px, the handle included
   leftPanelWidth: 50, // px
   menubarHeight: osName === 'Windows' && !isWeb() ? 30 : 40, // px
   rightPanelScrollBarWidth: osName !== 'MacOS' ? 16 : 0, // px

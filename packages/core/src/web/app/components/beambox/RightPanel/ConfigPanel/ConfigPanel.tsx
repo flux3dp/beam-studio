@@ -435,7 +435,8 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
     if (UIType === 'default') {
       return (
         <div className={styles['config-panel']} id="laser-panel">
-          <div className={classNames(styles.layername, 'hidden-mobile')}>
+          {/* names the parameter scroll region in LayerPanel */}
+          <div className={classNames(styles.layername, 'hidden-mobile')} id="layer-parameters-title">
             {selectedLayers.length >= 2
               ? sprintf(lang.parameters_for_layers, { count: selectedLayers.length })
               : sprintf(lang.preset_setting, displayName)}
