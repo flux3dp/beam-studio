@@ -1032,6 +1032,8 @@ const lang: ILang = {
     },
   },
   beamy: {
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy kan ta feil. Dobbeltsjekk viktig informasjon.',
   },
   boxgen: {

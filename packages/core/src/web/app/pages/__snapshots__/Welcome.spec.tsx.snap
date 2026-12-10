@@ -201,7 +201,7 @@ exports[`test Welcome should render correctly 1`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"
@@ -564,7 +564,7 @@ exports[`test Welcome should render correctly 2`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"
@@ -958,7 +958,7 @@ exports[`test Welcome should render correctly in mobile 1`] = `
                       class="beamy-icon"
                     />
                      
-                    Beamy
+                    Ask Beamy
                   </div>
                 </div>
               </div>
@@ -1376,7 +1376,7 @@ exports[`test Welcome should render correctly in mobile 2`] = `
                       class="beamy-icon"
                     />
                      
-                    Beamy
+                    Ask Beamy
                   </div>
                 </div>
               </div>
@@ -1752,7 +1752,7 @@ exports[`test Welcome should render correctly in web 1`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"
@@ -2112,7 +2112,7 @@ exports[`test Welcome should render correctly in web 2`] = `
               class="beamy-icon"
             />
              
-            Beamy
+            Ask Beamy
           </button>
           <button
             class="menu-item"

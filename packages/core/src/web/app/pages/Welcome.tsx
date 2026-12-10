@@ -79,6 +79,7 @@ const naBanner: IBanner = {
 
 const Welcome = (): ReactNode => {
   const {
+    beamy: tBeamy,
     flux_101: tFlux101,
     my_cloud: tMyCloud,
     topbar: { menu: tMenu },
@@ -188,7 +189,7 @@ const Welcome = (): ReactNode => {
     {
       icon: <LeftPanelIcons.Beamy className={styles['beamy-icon']} />,
       key: 'beamy',
-      label: 'Beamy',
+      label: tBeamy.ask,
     },
     {
       icon: <LikeOutlined />,

@@ -283,6 +283,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         expanded: drawerMode === 'ai-chat',
         icon: <LeftPanelIcons.Beamy />,
         id: 'Beamy',
+        label: lang.beamy.ask_assistant,
         onClick: () => toggleDrawerMode('ai-chat'),
         supportedIn3D: true,
       })}

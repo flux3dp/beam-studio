@@ -221,7 +221,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     </button>
     <button
       aria-expanded="false"
-      aria-label="Beamy"
+      aria-label="Ask Beamy (AI assistant)"
       class="container beamy"
       id="left-Beamy"
       type="button"
@@ -469,7 +469,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     </button>
     <button
       aria-expanded="false"
-      aria-label="Beamy"
+      aria-label="Ask Beamy (AI assistant)"
       class="container beamy"
       id="left-Beamy"
       type="button"

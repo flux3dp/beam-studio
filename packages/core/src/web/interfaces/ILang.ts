@@ -1034,6 +1034,8 @@ export interface ILang {
     };
   };
   beamy: {
+    ask: string;
+    ask_assistant: string;
     disclaimer: string;
   };
   boxgen: {

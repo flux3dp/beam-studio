@@ -142,6 +142,7 @@ describe('test DrawingToolButtonGroup', () => {
     mockDrawerMode = 'ai-chat';
     ({ container } = render(<DrawingToolButtonGroup className="flux" />));
     expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-label', 'Ask Beamy (AI assistant)');
     expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'false');
   });
 

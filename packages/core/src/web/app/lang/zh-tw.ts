@@ -1032,6 +1032,8 @@ const lang: ILang = {
     },
   },
   beamy: {
+    ask: '問 Beamy',
+    ask_assistant: '問 Beamy（AI 助理）',
     disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
   },
   boxgen: {
