@@ -467,7 +467,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
                   { type: 'divider' },
                   ...options,
                 ]
-              : [...options, { type: 'divider' }]
+              : options
           }
           selected={
             fontFamily.hasMultiValue ? { label: '-', value: '' } : { label: fontFamily.value, value: fontFamily.value }
@@ -498,10 +498,14 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
         filterOption={fontFamilySelectFilterOption}
         onChange={(value, option) => handleFontFamilyChange(value, option as FontOption)}
         onKeyDown={(e) => e.stopPropagation()}
-        options={[
-          { label: langOptionPanel.recently_used, options: historyFontFamilies, title: 'history' },
-          { label: null, options, title: 'normal' },
-        ]}
+        options={
+          historyFontFamilies.length > 0
+            ? [
+                { label: langOptionPanel.recently_used, options: historyFontFamilies, title: 'history' },
+                { label: null, options, title: 'normal' },
+              ]
+            : options
+        }
         placement="bottomRight"
         popupClassName={styles['font-family-dropdown']}
         popupMatchSelectWidth={false}

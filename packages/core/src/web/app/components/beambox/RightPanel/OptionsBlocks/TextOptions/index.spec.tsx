@@ -75,19 +75,23 @@ const mockStyleOptions = [
   { label: 'Bold', value: 'Bold' },
 ];
 
+let mockFontHistory: string[] = ['Arial', 'Times New Roman'];
+const mockMobileSelectOptions: Record<string, any[]> = {};
+const mockDesktopSelectOptions: Record<string, any[]> = {};
+
 jest.mock('@core/app/stores/storageStore', () => ({
   getStorage: jest.fn((key: string) => {
     if (key === 'active-lang') return 'en';
 
-    if (key === 'font-history') return ['Arial', 'Times New Roman'];
+    if (key === 'font-history') return mockFontHistory;
 
     return null;
   }),
   setStorage: jest.fn(),
   useStorageStore: Object.assign(
-    jest.fn((selector) => selector({ 'font-history': ['Arial', 'Times New Roman'] })),
+    jest.fn((selector) => selector({ 'font-history': mockFontHistory })),
     {
-      getState: jest.fn(() => ({ 'font-history': ['Arial', 'Times New Roman'] })),
+      getState: jest.fn(() => ({ 'font-history': mockFontHistory })),
       subscribe: jest.fn(() => jest.fn()), // Return unsubscribe function
     },
   ),
@@ -292,6 +296,8 @@ jest.mock('../VariableTextBlock', () => ({ elems, id, withDivider }: any) => (
 ));
 
 jest.mock('@core/app/widgets/AntdSelect', () => ({ className, onChange, options, title, value }: any) => {
+  mockDesktopSelectOptions[title] = options;
+
   // Handle grouped options properly
   const renderOptions = () => {
     if (Array.isArray(options)) {
@@ -364,21 +370,25 @@ jest.mock('@core/app/components/beambox/RightPanel/ObjectPanelItem', () => ({
       <input onChange={(e) => updateValue(+e.target.value)} />
     </div>
   ),
-  Select: ({ id, label, onChange, options }: any) => (
-    <div>
-      mock-object-panel-select id:{id} label:{label}
-      <select onChange={(e) => onChange(e.target.value)}>
-        {options.map(
-          (o: any) =>
-            o.value && (
-              <option key={o.value} value={o.value}>
-                {o.label || o.value}
-              </option>
-            ),
-        )}
-      </select>
-    </div>
-  ),
+  Select: ({ id, label, onChange, options }: any) => {
+    mockMobileSelectOptions[id] = options;
+
+    return (
+      <div>
+        mock-object-panel-select id:{id} label:{label}
+        <select onChange={(e) => onChange(e.target.value)}>
+          {options.map(
+            (o: any) =>
+              o.value && (
+                <option key={o.value} value={o.value}>
+                  {o.label || o.value}
+                </option>
+              ),
+          )}
+        </select>
+      </div>
+    );
+  },
 }));
 
 import TextOptions from './index';
@@ -390,6 +400,7 @@ describe('TextOptions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
+    mockFontHistory = ['Arial', 'Times New Roman'];
     mockElem.setAttribute('id', 'test-elem');
     mockTextElement.setAttribute('font-family', 'Arial');
 
@@ -466,6 +477,27 @@ describe('TextOptions', () => {
   });
 
   describe('Desktop view', () => {
+    test('should list recently used fonts first when there is a font history', () => {
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const options = mockDesktopSelectOptions.Font;
+
+      expect(options).toHaveLength(2);
+      expect(options[0]).toMatchObject({ label: 'Recently Used', title: 'history' });
+      expect(options[0].options.map((o: any) => o.value)).toEqual(['history-Arial', 'history-Times New Roman']);
+      expect(options[1].options.map((o: any) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
+    });
+
+    test('should not pass an empty recently used group without font history', () => {
+      mockFontHistory = [];
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const options = mockDesktopSelectOptions.Font;
+
+      expect(options.some((o: any) => o.options || o.label === 'Recently Used')).toBe(false);
+      expect(options.map((o: any) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
+    });
+
     test('should render correctly for multi-line text', () => {
       const { container } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
 
@@ -596,6 +628,26 @@ describe('TextOptions', () => {
   describe('Mobile view', () => {
     beforeEach(() => {
       useScreenStore.setState({ isMobile: true });
+    });
+
+    test('should put recently used fonts and a divider before the font list', () => {
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const types = mockMobileSelectOptions.font_family.map((o) => o.type ?? 'option');
+
+      expect(types[0]).toBe('group');
+      expect(types.indexOf('divider')).toBe(3);
+      expect(types.filter((type) => type === 'divider')).toHaveLength(1);
+    });
+
+    test('should not add a divider without font history', () => {
+      mockFontHistory = [];
+      render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      const options = mockMobileSelectOptions.font_family;
+
+      expect(options.every((o) => o.type === undefined)).toBe(true);
+      expect(options.map((o) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
     });
 
     test('should render correctly for multi-line text in mobile', () => {

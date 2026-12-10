@@ -1,4 +1,5 @@
-import React from 'react';
+/* eslint-disable reactRefresh/only-export-components */
+import React, { useState } from 'react';
 
 import fontFuncs from '@core/app/actions/beambox/font-funcs';
 import FluxIcons from '@core/app/icons/flux/FluxIcons';
@@ -12,20 +13,44 @@ export type FontOption = {
   value: string;
 };
 
+const FontNameText = ({ displayName, family }: { displayName: string; family: string }): React.JSX.Element => (
+  <div style={{ fontFamily: `'${family}'` }}>{displayName}</div>
+);
+
+interface FontPreviewLabelProps {
+  displayName: string;
+  family: string;
+  src: string;
+}
+
+/** Preview image of a web font; shows the font name as text when the image cannot be loaded */
+const FontPreviewLabel = ({ displayName, family, src }: FontPreviewLabelProps): React.JSX.Element => {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className={styles.option}>
+      {failed ? (
+        <FontNameText displayName={displayName} family={family} />
+      ) : (
+        <div className={styles['img-container']}>
+          <img alt={displayName} draggable="false" onError={() => setFailed(true)} src={src} />
+        </div>
+      )}
+      {src.includes('monotype') && <FluxIcons.FluxPlus />}
+    </div>
+  );
+};
+
 export const renderTextOptions = (family: string, isHistory = false): FontOption => {
   const fontName = fontFuncs.fontNameMap.get(family);
   const displayName = fontName ?? family;
   const src = fontHelper.getWebFontPreviewUrl(family);
 
+  // Keyed by src so a new preview image gets a fresh attempt
   const label = src ? (
-    <div className={styles.option}>
-      <div className={styles['img-container']}>
-        <img alt={displayName} draggable="false" src={src} />
-      </div>
-      {src.includes('monotype') && <FluxIcons.FluxPlus />}
-    </div>
+    <FontPreviewLabel displayName={displayName} family={family} key={src} src={src} />
   ) : (
-    <div style={{ fontFamily: `'${family}'` }}>{displayName}</div>
+    <FontNameText displayName={displayName} family={family} />
   );
 
   return isHistory ? { family, label, value: `history-${family}` } : { label, value: family };
