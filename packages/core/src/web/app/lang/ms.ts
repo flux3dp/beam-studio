@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Memasuki mod semak garisan...',
     enteringRawMode: 'Memasuki Mod Kawalan Mesin...',
     enteringRedLaserMeasureMode: 'Memasuki mod pengukuran laser merah...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Keluar dari mod putaran...',
     getProbePosition: 'Mendapatkan Kedudukan Probe...',
     gettingLaserSpeed: 'Membaca kelajuan kepala laser...',

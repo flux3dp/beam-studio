@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'ラインチェックモードへ移行中...',
     enteringRawMode: 'マシン制御モードへ移行中...',
     enteringRedLaserMeasureMode: '赤色レーザー測定モードへ移行中...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'ロータリーモードを終了中…',
     getProbePosition: 'プローブ位置の取得中...',
     gettingLaserSpeed: 'レーザーヘッド速度の読み取り中…',

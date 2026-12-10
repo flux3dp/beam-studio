@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Đang vào chế độ kiểm tra đường...',
     enteringRawMode: 'Đang vào chế độ điều khiển máy...',
     enteringRedLaserMeasureMode: 'Đang vào chế độ đo laser đỏ...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Đang thoát chế độ xoay...',
     getProbePosition: 'Đang lấy vị trí đầu dò...',
     gettingLaserSpeed: 'Đang đọc tốc độ đầu laser...',

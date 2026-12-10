@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: '라인 체크 모드로 진입 중...',
     enteringRawMode: '기계 제어 모드로 진입 중...',
     enteringRedLaserMeasureMode: '빨간 레이저 측정 모드로 전환 중...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: '로터리 모드에서 빠져나나옵니다...',
     getProbePosition: '프로브 위치 가져오는 중...',
     gettingLaserSpeed: '레이저 헤드 속도를 읽고 있습니다...',

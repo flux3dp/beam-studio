@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Indtaster linjetjektilstand...',
     enteringRawMode: 'Indtaster maskinstyringtilstand...',
     enteringRedLaserMeasureMode: 'Indtastning af rødt laser-målemodus...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Forlader drejetilstand...',
     getProbePosition: 'Henter probe position...',
     gettingLaserSpeed: 'Læser lasers hovedhastighed...',

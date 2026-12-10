@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Accès au mode de vérification de ligne...',
     enteringRawMode: 'Entrée en mode de contrôle machine...',
     enteringRedLaserMeasureMode: 'Entrée en mode de mesure au laser rouge...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Sortie du mode rotatif...',
     getProbePosition: 'Obtention de la position de la sonde...',
     gettingLaserSpeed: 'Lecture de la vitesse de la tête laser...',

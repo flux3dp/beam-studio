@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Går in i linjekontrolläge...',
     enteringRawMode: 'Går in i maskinkontrollläge...',
     enteringRedLaserMeasureMode: 'Går in i rött laser-mätningsläge...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Avslutar roterande läge...',
     getProbePosition: 'Hämtar sondposition...',
     gettingLaserSpeed: 'Läser laserhuvudhastighet...',

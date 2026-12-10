@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Lijncontrolemodus openen...',
     enteringRawMode: 'Machinebesturingsmodus starten...',
     enteringRedLaserMeasureMode: 'Rood-laser meetmodus wordt ingeschakeld...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Rotatiemodus sluiten...',
     getProbePosition: 'Probe-positie ophalen...',
     gettingLaserSpeed: 'Lasersnelheid lezen...',

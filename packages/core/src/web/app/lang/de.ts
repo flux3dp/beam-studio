@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Aufrufen des Leitungsprüfmodus...',
     enteringRawMode: 'Maschinensteuerungsmodus starten...',
     enteringRedLaserMeasureMode: 'Roter Lasermessmodus wird gestartet...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Rotationsmodus verlassen...',
     getProbePosition: 'Sondenposition wird abgerufen...',
     gettingLaserSpeed: 'Laserkopfgeschwindigkeit ablesen...',

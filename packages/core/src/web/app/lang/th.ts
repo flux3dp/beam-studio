@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'กําลังเข้าสู่โหมดตรวจสอบเส้น...',
     enteringRawMode: 'กำลังเข้าสู่โหมดควบคุมเครื่อง...',
     enteringRedLaserMeasureMode: 'กำลังเข้าสู่โหมดวัดด้วยเลเซอร์สีแดง...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'ออกจากโหมดหมุน...',
     getProbePosition: 'กําลังรับค่าตําแหน่งของโปรบ...',
     gettingLaserSpeed: 'อ่านความเร็วหัวเลเซอร์...',

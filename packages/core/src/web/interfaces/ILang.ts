@@ -2305,6 +2305,7 @@ export interface ILang {
     enteringLineCheckMode: string;
     enteringRawMode: string;
     enteringRedLaserMeasureMode: string;
+    example_download_failed: string;
     exitingRotaryMode: string;
     getProbePosition: string;
     gettingLaserSpeed: string;

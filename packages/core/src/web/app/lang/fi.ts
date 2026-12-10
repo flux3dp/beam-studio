@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Siirrytään linjantarkistustilaan...',
     enteringRawMode: 'Siirrytään koneen ohjaustilaan...',
     enteringRedLaserMeasureMode: 'Siirrytään punaisen lasermittauksen tilaan...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Poistutaan pyörintätilasta...',
     getProbePosition: 'Haetaan anturin sijaintia...',
     gettingLaserSpeed: 'Luetaan laserpään nopeutta...',

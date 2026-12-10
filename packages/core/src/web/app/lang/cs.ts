@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Otevírám mód kontroly linek...',
     enteringRawMode: 'Vstupuji do režimu ovládání stroje...',
     enteringRedLaserMeasureMode: 'Vstup do režimu měření červeným laserem...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Ukončuji rotační mód...',
     getProbePosition: 'Získávám pozici sondy...',
     gettingLaserSpeed: 'Zjišťuji rychlost laserové hlavice...',

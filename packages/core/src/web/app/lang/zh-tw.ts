@@ -2408,6 +2408,7 @@ const lang: ILang = {
     enteringLineCheckMode: '正在進入可靠傳輸模式…',
     enteringRawMode: '正在進入機器控制模式…',
     enteringRedLaserMeasureMode: '正在進入紅光測量模式…',
+    example_download_failed: '範例下載失敗，請檢查網路後再試一次。',
     exitingRotaryMode: '正在結束旋轉軸模式…',
     getProbePosition: '取得探針位置中…',
     gettingLaserSpeed: '正在取得雷射頭移動速度…',

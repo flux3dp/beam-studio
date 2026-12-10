@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: '正在进入可靠传输模式...',
     enteringRawMode: '正在进入机器控制模式...',
     enteringRedLaserMeasureMode: '正在进入红色激光测量模式...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: '正在结束旋转轴模式...',
     getProbePosition: '获取探针位置中...',
     gettingLaserSpeed: '正在获取激光头移动速度...',

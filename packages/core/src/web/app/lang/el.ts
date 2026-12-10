@@ -2407,6 +2407,7 @@ const lang: ILang = {
     enteringLineCheckMode: 'Είσοδος σε λειτουργία ελέγχου γραμμής...',
     enteringRawMode: 'Είσοδος σε λειτουργία ελέγχου μηχανήματος...',
     enteringRedLaserMeasureMode: 'Είσοδος σε λειτουργία μέτρησης με κόκκινο λέιζερ...',
+    example_download_failed: "Couldn't download the example. Check your connection and try again.",
     exitingRotaryMode: 'Έξοδος από τη λειτουργία περιστροφής...',
     getProbePosition: 'Λήψη θέσης Αισθητήρα...',
     gettingLaserSpeed: 'Ανάγνωση ταχύτητας κεφαλής λέιζερ...',
