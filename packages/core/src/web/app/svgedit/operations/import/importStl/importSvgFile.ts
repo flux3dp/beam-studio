@@ -97,14 +97,14 @@ const getImageRect = (elem: SVGImageElement): Rect => ({
  * artwork. The two keep their real size and are centred on the engravable area like every other
  * import; when they do not fit, shrinking them together is offered, as for an STL model.
  */
-const importSvgFileAsStl = async (file: Blob): Promise<void> => {
+const importSvgFileAsStl = async (file: Blob): Promise<boolean> => {
   const { lang } = i18n;
 
-  if (!(await performSvgPreChecks(file, lang)).proceed) return;
+  if (!(await performSvgPreChecks(file, lang)).proceed) return false;
 
   const outputData = await uploadAndDivideSvg(file, 'nolayer', lang);
 
-  if (!outputData) return;
+  if (!outputData) return false;
 
   const progressId = 'import-svg-3d';
 
@@ -136,7 +136,7 @@ const importSvgFileAsStl = async (file: Blob): Promise<void> => {
 
     const rects = [united?.bounds, photo?.rect].filter((rect): rect is Rect => Boolean(rect));
 
-    if (rects.length === 0) return;
+    if (rects.length === 0) return false;
 
     // canvas units are scene units (0.1mm); the scene's Y points the other way from the canvas's
     const group = unionRect(rects);
@@ -188,10 +188,12 @@ const importSvgFileAsStl = async (file: Blob): Promise<void> => {
       selectedId ??= photo.elem.id;
     }
 
-    if (!selectedId) return;
+    if (!selectedId) return false;
 
     undoManager.addCommandToHistory(batchCmd);
     selectStlObject(selectedId);
+
+    return true;
   } finally {
     progressCaller.popById(progressId);
   }

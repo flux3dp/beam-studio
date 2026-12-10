@@ -20,8 +20,8 @@ describe('disassemable', () => {
     cy.connectMachine(beamSeriesName);
     cy.uploadFile('svg.svg', 'image/svg+xml');
     cy.get('div[class*="src-web-app-components-dialogs-AlertAndProgress-module__nonstop--"').should('exist');
-    cy.contains('.ant-modal-content', 'Select layering style:').as('modal');
-    cy.get('@modal').contains('Layer').click();
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('modal');
+    cy.get('@modal').contains('By source layer').click();
     cy.get('@modal').contains('OK').click();
     cy.get('div[class*="src-web-app-components-dialogs-AlertAndProgress-module__nonstop--"', {
       timeout: 10000,

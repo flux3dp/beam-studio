@@ -590,6 +590,22 @@ export interface ILang {
         title: string;
       };
       failed_to_load_svg: string;
+      import_dxf: {
+        check_unit: string;
+        cm: string;
+        custom: string;
+        custom_scale: string;
+        drawing_unit: string;
+        empty: string;
+        ft: string;
+        in: string;
+        invalid_scale: string;
+        m: string;
+        mm: string;
+        parse_error: string;
+        size: string;
+        title: string;
+      };
       import_file_contain_invalid_path: string;
       import_stl: {
         advice_message: string;
@@ -604,6 +620,8 @@ export interface ILang {
       import_svg: {
         advice_message: string;
         advice_message_2: string;
+        by_color_hint: string;
+        by_layer_hint: string;
         confirmation_message: string;
         element_count_warning: string;
         export_guide: string;
@@ -616,6 +634,7 @@ export interface ILang {
         intro_message: string;
         parse_error: string;
         path_d_command_count_warning: string;
+        single_layer_hint: string;
         title: string;
       };
       layer_by_color: string;
@@ -2551,7 +2570,6 @@ export interface ILang {
     need_password: string;
     object_detection_failed: string;
     objects_detected: string;
-    please_enter_dpi: string;
     preparing_job: string;
     preview: {
       adjust: string;
@@ -3685,8 +3703,8 @@ export interface ILang {
     cannot_reach_internet: string;
     download: string;
     firmware: {
-      board_file_error: string;
       awaiting_result: string;
+      board_file_error: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;

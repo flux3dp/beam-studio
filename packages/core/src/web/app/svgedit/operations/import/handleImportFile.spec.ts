@@ -115,6 +115,7 @@ jest.mock('@core/implementations/pdfHelper', () => ({
 
 import AlertConstants from '@core/app/constants/alert-constants';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { isFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 
 import { handleImportFile } from './handleImportFile';
 
@@ -216,6 +217,79 @@ describe('handleImportFile', () => {
     });
   });
 
+  describe('naming the document after the added artwork', () => {
+    const useElement = () => document.createElementNS('http://www.w3.org/2000/svg', 'use');
+
+    it.each([
+      ['the SVG layering dialog is cancelled', 'logo.svg', () => mockImportSvg.mockResolvedValue(undefined)],
+      ['the SVG import adds no element', 'logo.svg', () => mockImportSvg.mockResolvedValue([])],
+      ['the DXF unit dialog is cancelled', 'plan.dxf', () => mockImportDxf.mockResolvedValue('cancelled')],
+      ['the DXF cannot be read', 'plan.dxf', () => mockImportDxf.mockResolvedValue('failed')],
+      [
+        'the PDF layering dialog is cancelled',
+        'drawing.pdf',
+        () => {
+          mockPdfToSvgBlob.mockResolvedValue({ blob: new Blob(['<svg/>']) });
+          mockImportSvg.mockResolvedValue(undefined);
+        },
+      ],
+      [
+        'the AI file cannot be converted',
+        'drawing.ai',
+        () => mockPdfToSvgBlob.mockResolvedValue({ blob: null, errorMessage: 'failed' }),
+      ],
+    ])('leaves a fresh document as it was when %s', async (_, name, arrange) => {
+      arrange();
+
+      await handleImportFile(makeFile(name, name.endsWith('.svg') ? 'image/svg+xml' : ''));
+
+      expect(currentFileManager.getName()).toBeNull();
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+      expect(isFreshDocument()).toBe(true);
+    });
+
+    it('leaves a named document clean when the SVG as 3D import adds nothing', async () => {
+      mockIsInnerEngravingActive.mockReturnValue(true);
+      mockImportSvgFileAsStl.mockResolvedValue(false);
+      currentFileManager.setFileName('my work');
+
+      await handleImportFile(makeFile('logo.svg', 'image/svg+xml'));
+
+      expect(mockImportSvgFileAsStl).toHaveBeenCalledTimes(1);
+      expect(currentFileManager.getName()).toBe('my work');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+    });
+
+    it.each([
+      ['plan.dxf', 'plan', () => mockImportDxf.mockResolvedValue('imported')],
+      ['logo.svg', 'logo', () => mockImportSvg.mockResolvedValue([useElement()])],
+      [
+        'drawing.pdf',
+        'drawing',
+        () => {
+          mockPdfToSvgBlob.mockResolvedValue({ blob: new Blob(['<svg/>']) });
+          mockImportSvg.mockResolvedValue([useElement()]);
+        },
+      ],
+      [
+        'drawing.ai',
+        'drawing',
+        () => {
+          mockPdfToSvgBlob.mockResolvedValue({ blob: new Blob(['<svg/>']) });
+          mockImportSvg.mockResolvedValue([useElement()]);
+        },
+      ],
+    ])('names an unnamed document after %s once its artwork is added', async (fileName, expected, arrange) => {
+      arrange();
+
+      await handleImportFile(makeFile(fileName, fileName.endsWith('.svg') ? 'image/svg+xml' : ''));
+
+      expect(currentFileManager.getName()).toBe(expected);
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+      expect(isFreshDocument()).toBe(false);
+    });
+  });
+
   describe('File > Import (additiveOnly)', () => {
     const expectUseOpenAlert = () => {
       expect(mockPopUp).toHaveBeenCalledTimes(1);
@@ -264,6 +338,7 @@ describe('handleImportFile', () => {
 
     it('adds an SVG to the current canvas', async () => {
       currentFileManager.setFileName('my work');
+      mockImportSvg.mockResolvedValue([document.createElementNS('http://www.w3.org/2000/svg', 'use')]);
 
       const file = makeFile('logo.svg', 'image/svg+xml');
 

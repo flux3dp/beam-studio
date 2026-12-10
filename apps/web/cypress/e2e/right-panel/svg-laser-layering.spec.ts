@@ -67,11 +67,11 @@ describe('svg import laser-module layering (Ador)', () => {
     selectModule('Laser');
 
     // For a laser module the layering popup offers all three options.
-    cy.contains('.ant-modal-content', 'Select layering style:').as('layeringModal');
-    cy.get('@layeringModal').contains('Layer').should('exist');
-    cy.get('@layeringModal').contains('Color').should('exist');
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
+    cy.get('@layeringModal').contains('By source layer').should('exist');
+    cy.get('@layeringModal').contains('By color').should('exist');
     cy.get('@layeringModal').contains('Single Layer').should('exist');
-    cy.get('@layeringModal').contains('Layer').click();
+    cy.get('@layeringModal').contains('By source layer').click();
     cy.get('@layeringModal').contains('OK').click();
     waitImportDone();
 
@@ -97,8 +97,8 @@ describe('svg import laser-module layering (Ador)', () => {
 
     selectModule('Laser');
 
-    cy.contains('.ant-modal-content', 'Select layering style:').as('layeringModal');
-    cy.get('@layeringModal').contains('Color').click();
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
+    cy.get('@layeringModal').contains('By color').click();
     cy.get('@layeringModal').contains('OK').click();
     waitImportDone();
 
@@ -115,7 +115,7 @@ describe('svg import laser-module layering (Ador)', () => {
 
     selectModule('Laser');
 
-    cy.contains('.ant-modal-content', 'Select layering style:').as('layeringModal');
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
     cy.get('@layeringModal').contains('Single Layer').click();
     cy.get('@layeringModal').contains('OK').click();
     waitImportDone();
