@@ -56,6 +56,13 @@
   text-align: center;
 }
 
+.mobile-modal-footer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
 .mobile-modal-footer {
   display: flex;
   justify-content: space-between;

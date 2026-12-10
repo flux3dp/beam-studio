@@ -2818,6 +2818,7 @@ export interface ILang {
     calculation_optimization: string;
     cancel: string;
     caption: string;
+    check_ip_addresses: string;
     check_updates: string;
     close: string;
     confirm_remove_default: string;
@@ -2902,6 +2903,8 @@ export interface ILang {
     image_downsampling: string;
     image_downsampling_description: string;
     ip: string;
+    ip_machine_identity: string;
+    ip_row_label: string;
     keep_preview_result: string;
     language: string;
     loop_compensation: string;

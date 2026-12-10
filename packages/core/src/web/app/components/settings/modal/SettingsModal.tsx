@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Button } from 'antd';
+import { Button, theme } from 'antd';
+import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
@@ -14,6 +15,7 @@ import storage from '@core/implementations/storage';
 import type { AutoSaveConfig } from '@core/interfaces/AutoSaveConfig';
 import type { ILang } from '@core/interfaces/ILang';
 
+import { hasIpWarning } from '../categories/Connection/ipWarnings';
 import type { SettingUnitInputProps } from '../shared';
 import { useSettingStore } from '../shared';
 
@@ -40,7 +42,8 @@ const SettingsModal = ({
   const [warnings, setWarnings] = useState<Record<string, string>>({});
   const previousActiveLang = useMemo(() => i18n.getActiveLang(), []);
 
-  const { getConfig, resetChanges, updateToStorage } = useSettingStore();
+  const { getConfig, resetChanges, setIpDraft, updateToStorage } = useSettingStore();
+  const { token } = theme.useToken();
   const defaultUnit = getConfig('default-units');
 
   const unitInputProps: Partial<SettingUnitInputProps> = useMemo(() => {
@@ -59,6 +62,12 @@ const SettingsModal = ({
     [lang, isMobile],
   );
   const currentCategoryConfig = categoryConfigs.find((c) => c.key === selectedCategory);
+
+  // the IP list draft starts again from storage in each opening
+  useEffect(() => {
+    setIpDraft(null);
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, []);
 
   const changeActiveLang = useCallback((value: string): void => {
     i18n.setActiveLang(value);
@@ -118,16 +127,27 @@ const SettingsModal = ({
     [changeActiveLang, editingAutosaveConfig, unitInputProps, warnings],
   );
 
-  const footer = (
-    <div className={styles.footer}>
-      <div className={styles['left-buttons']}>
-        <Button onClick={handleReset}>{lang.settings.reset_now}</Button>
+  // an invalid IP keeps Apply disabled; say where it is when another category is shown
+  const footerNotice =
+    selectedCategory !== SettingCategory.CONNECTION && hasIpWarning(warnings) ? (
+      <div className={styles['footer-notice']} style={{ color: token.colorError }}>
+        {sprintf(lang.settings.check_ip_addresses, { category: lang.settings.groups.connection })}
       </div>
-      <div className={styles['right-buttons']}>
-        <Button onClick={handleCancel}>{lang.settings.cancel}</Button>
-        <Button disabled={hasWarnings} onClick={handleApply} type="primary">
-          {lang.settings.done}
-        </Button>
+    ) : null;
+
+  const footer = (
+    <div className={styles['footer-wrap']}>
+      {footerNotice}
+      <div className={styles.footer}>
+        <div className={styles['left-buttons']}>
+          <Button onClick={handleReset}>{lang.settings.reset_now}</Button>
+        </div>
+        <div className={styles['right-buttons']}>
+          <Button onClick={handleCancel}>{lang.settings.cancel}</Button>
+          <Button disabled={hasWarnings} onClick={handleApply} type="primary">
+            {lang.settings.done}
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -138,6 +158,7 @@ const SettingsModal = ({
         categoryConfigs={categoryConfigs}
         commonProps={commonProps}
         currentCategoryConfig={currentCategoryConfig}
+        footerNotice={footerNotice}
         isAllValid={!hasWarnings}
         onApply={handleApply}
         onCancel={handleCancel}

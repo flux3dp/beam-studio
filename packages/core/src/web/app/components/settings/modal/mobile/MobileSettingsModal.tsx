@@ -15,6 +15,8 @@ interface Props {
   categoryConfigs: SettingCategoryConfig[];
   commonProps: CommonSettingProps;
   currentCategoryConfig: SettingCategoryConfig | undefined;
+  /** Shown above the footer buttons */
+  footerNotice?: React.ReactNode;
   isAllValid: boolean;
   onApply: () => void;
   onCancel: () => void;
@@ -28,6 +30,7 @@ const MobileSettingsPanel = memo(
     categoryConfigs,
     commonProps,
     currentCategoryConfig,
+    footerNotice,
     isAllValid,
     onApply,
     onCancel,
@@ -41,11 +44,14 @@ const MobileSettingsPanel = memo(
     return (
       <DraggableModal
         footer={
-          <div className={styles['mobile-modal-footer']}>
-            <Button onClick={onCancel}>{lang.settings.cancel}</Button>
-            <Button disabled={!isAllValid} onClick={onApply} type="primary">
-              {lang.settings.done}
-            </Button>
+          <div className={styles['mobile-modal-footer-wrap']}>
+            {footerNotice}
+            <div className={styles['mobile-modal-footer']}>
+              <Button onClick={onCancel}>{lang.settings.cancel}</Button>
+              <Button disabled={!isAllValid} onClick={onApply} type="primary">
+                {lang.settings.done}
+              </Button>
+            </div>
           </div>
         }
         maskClosable={false}

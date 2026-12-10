@@ -36,8 +36,10 @@ const mockLang = {
   settings: {
     cancel: 'Cancel',
     caption: 'Settings',
+    check_ip_addresses: 'Check the IP addresses in %(category)s.',
     confirm_reset: 'Reset Beam Studio?\nThis clears everything.\nThis cannot be undone.',
     done: 'Apply',
+    groups: { connection: 'Connection' },
     reset_now: 'Reset Beam Studio',
   },
   topbar: { menu: { preferences: 'Preferences' } },
@@ -58,8 +60,16 @@ const mockClearAllExceptIP = jest.fn();
 jest.mock('@core/implementations/storage', () => ({
   clearAllExceptIP: (...args: any[]) => mockClearAllExceptIP(...args),
 }));
+
+const mockSetIpDraft = jest.fn();
+
 jest.mock('../shared', () => ({
-  useSettingStore: () => ({ getConfig: jest.fn(), resetChanges: jest.fn(), updateToStorage: jest.fn() }),
+  useSettingStore: () => ({
+    getConfig: jest.fn(),
+    resetChanges: jest.fn(),
+    setIpDraft: mockSetIpDraft,
+    updateToStorage: jest.fn(),
+  }),
 }));
 jest.mock('./constants', () => ({ getCategoryConfigs: () => [] }));
 jest.mock('./desktop/SettingsSidebar', () => () => <div>mock-sidebar</div>);
@@ -68,7 +78,11 @@ jest.mock('./mobile/MobileSettingsModal', () => ({ onReset }: any) => (
     mock-mobile-reset
   </button>
 ));
-jest.mock('./SettingsContent', () => () => <div>mock-content</div>);
+jest.mock('./SettingsContent', () => ({ commonProps }: any) => (
+  <button onClick={() => commonProps.setWarnings({ 'ip-row': 'Invalid IP address format' })} type="button">
+    mock-content
+  </button>
+));
 jest.mock('./mobile/MobileCategoryTabs', () => () => <div>mock-mobile-tabs</div>);
 
 import SettingsModal from './SettingsModal';
@@ -152,5 +166,34 @@ describe('test SettingsModal title', () => {
     );
 
     expect(getByTestId('modal-title')).toHaveTextContent('Settings');
+  });
+});
+
+describe('test SettingsModal invalid IP reminder', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseIsMobile.mockReturnValue(false);
+  });
+
+  test('starts a fresh IP draft on open', () => {
+    render(<SettingsModal onClose={jest.fn()} />);
+    expect(mockSetIpDraft).toHaveBeenCalledWith(null);
+  });
+
+  test('says where the invalid IP is when another category is shown', () => {
+    const { getByText } = render(<SettingsModal initialCategory={'general' as any} onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('mock-content'));
+    expect(getByText('Check the IP addresses in Connection.')).toBeInTheDocument();
+    expect(getByText('Apply').closest('button')).toBeDisabled();
+  });
+
+  test('no reminder inside the Connection category', () => {
+    const { getByText, queryByText } = render(
+      <SettingsModal initialCategory={'connection' as any} onClose={jest.fn()} />,
+    );
+
+    fireEvent.click(getByText('mock-content'));
+    expect(queryByText('Check the IP addresses in Connection.')).toBeNull();
   });
 });

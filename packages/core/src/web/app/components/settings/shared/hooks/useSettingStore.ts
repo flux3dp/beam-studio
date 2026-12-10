@@ -8,9 +8,19 @@ import storage from '@core/implementations/storage';
 import type { StorageKey } from '@core/interfaces/IStorage';
 import type { GlobalPreference, GlobalPreferenceKey } from '@core/interfaces/Preference';
 
+/** One row of the machine IP list as typed, kept while Preferences is open */
+export type IpDraftItem = {
+  /** Shown under the field after blur or Enter when the text is not an IP address */
+  error: boolean;
+  id: string;
+  value: string;
+};
+
 export type State = {
   beamboxPreferenceChanges: Partial<GlobalPreference>;
   configChanges: Partial<Record<StorageKey, any>>;
+  /** null until the Connection category first shows the list in this opening of Preferences */
+  ipDraft: IpDraftItem[] | null;
 };
 
 export type Action = {
@@ -18,6 +28,7 @@ export type Action = {
   getPreference: <Key extends GlobalPreferenceKey>(key: Key) => GlobalPreference[Key];
   resetChanges: () => void;
   setConfig: (key: StorageKey, value: any) => void;
+  setIpDraft: (ipDraft: IpDraftItem[] | null) => void;
   setPreference: <Key extends GlobalPreferenceKey>(key: Key, value: GlobalPreference[Key]) => void;
   updateToStorage: () => void;
 };
@@ -54,7 +65,11 @@ const configMigrateList = [
 
 export const useSettingStore = create<Action & State>(
   combine(
-    { beamboxPreferenceChanges: {} as State['beamboxPreferenceChanges'], configChanges: {} as State['configChanges'] },
+    {
+      beamboxPreferenceChanges: {} as State['beamboxPreferenceChanges'],
+      configChanges: {} as State['configChanges'],
+      ipDraft: null as State['ipDraft'],
+    },
     (set, get) => ({
       getConfig: (key) => {
         const { configChanges } = get();
@@ -90,8 +105,9 @@ export const useSettingStore = create<Action & State>(
           ? beamboxPreferenceChanges[key]!
           : (useGlobalPreferenceStore.getState() as GlobalPreference)[key];
       },
-      resetChanges: () => set({ beamboxPreferenceChanges: {}, configChanges: {} }),
+      resetChanges: () => set({ beamboxPreferenceChanges: {}, configChanges: {}, ipDraft: null }),
       setConfig: (key, value) => set(() => ({ configChanges: { ...get().configChanges, [key]: value } })),
+      setIpDraft: (ipDraft) => set({ ipDraft }),
       setPreference: (key, value) =>
         set(() => ({ beamboxPreferenceChanges: { ...get().beamboxPreferenceChanges, [key]: value } })),
       updateToStorage: () =>
