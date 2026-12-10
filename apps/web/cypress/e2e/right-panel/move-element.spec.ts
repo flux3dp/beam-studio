@@ -48,7 +48,7 @@ describe('move element to another layer', () => {
 
     moveToLayer('#svg_1', 'Layer 2');
 
-    cy.get('#svg_1').should('have.attr', 'fill', '#3F51B5');
+    cy.get('#svg_1').should('have.attr', 'fill', '#215CB6');
     verifyInputValues({ strength: '50', speed: '100', repeat: '5' });
   });
 
@@ -77,7 +77,7 @@ describe('move element to another layer', () => {
     verifyInputValues({ strength: '50', speed: '100', repeat: '5' });
 
     ['#svg_1', '#svg_2', '#svg_3'].forEach((id) => {
-      cy.get(id).should('exist').should('have.attr', 'fill', '#3F51B5');
+      cy.get(id).should('exist').should('have.attr', 'fill', '#215CB6');
     });
   });
 });
