@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'Νέο έργο',
     not_login_placeholder: 'Λάβετε δωρεάν πιστώσεις AI από εμάς όταν εγγραφείτε για έναν λογαριασμό FLUX!',
     recent_files: 'Πρόσφατα αρχεία',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Κατάστημα',
     shop_products: 'Αγορά προϊόντων FLUX',
     start: {

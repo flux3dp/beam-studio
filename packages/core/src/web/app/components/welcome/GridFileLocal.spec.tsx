@@ -51,6 +51,27 @@ describe('test GridFileLocal', () => {
     expect(mockSetFileInAnotherTab).toHaveBeenCalledTimes(1);
   });
 
+  it('should show the last folders of the path, with the full path as tooltip', () => {
+    const { getByText, rerender } = render(
+      <GridFileLocal
+        file={{ ...mockFile, uuid: '/Users/me/Orders/2026-12/final.beam' }}
+        selectedId={null}
+        setSelectedId={mockSetSelectedId}
+      />,
+    );
+
+    expect(getByText('…/Orders/2026-12')).toHaveAttribute('title', '/Users/me/Orders/2026-12/final.beam');
+
+    rerender(
+      <GridFileLocal
+        file={{ ...mockFile, uuid: 'D:\\Jobs\\final.beam' }}
+        selectedId={null}
+        setSelectedId={mockSetSelectedId}
+      />,
+    );
+    expect(getByText('D:\\Jobs')).toBeInTheDocument();
+  });
+
   it('should render correctly if selected', () => {
     const { container } = render(
       <GridFileLocal file={mockFile} selectedId="mock-path" setSelectedId={mockSetSelectedId} />,

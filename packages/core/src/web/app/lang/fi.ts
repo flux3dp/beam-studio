@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'Uusi projekti',
     not_login_placeholder: 'Saat ilmaisia tekoälykrediittejä meiltä, kun rekisteröidyt FLUX-tilille!',
     recent_files: 'Viimeaikaiset tiedostot',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Kauppa',
     shop_products: 'Osta FLUX-tuotteita',
     start: {

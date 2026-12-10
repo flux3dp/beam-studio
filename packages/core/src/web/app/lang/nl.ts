@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'Nieuw project',
     not_login_placeholder: 'Ontvang gratis AI-tegoed van ons wanneer u zich aanmeldt voor een FLUX-account!',
     recent_files: 'Recente bestanden',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Winkel',
     shop_products: 'FLUX-producten kopen',
     start: {

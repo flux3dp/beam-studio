@@ -3560,6 +3560,7 @@ const lang: ILang = {
     new_project: 'Nuevo proyecto',
     not_login_placeholder: '¡Consiga créditos gratis de IA al registrarse en una cuenta de FLUX!',
     recent_files: 'Archivos recientes',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Tienda',
     shop_products: 'Comprar productos FLUX',
     start: {

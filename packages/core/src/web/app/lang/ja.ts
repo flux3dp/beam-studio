@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: '新規プロジェクト',
     not_login_placeholder: 'FLUXアカウントに登録すると、AIクレジットを無料でゲット！',
     recent_files: '最近のファイル',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'ショップ',
     shop_products: 'FLUX製品を購入',
     start: {

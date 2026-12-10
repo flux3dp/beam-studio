@@ -41,6 +41,13 @@ const GridFileLocal = ({ file, selectedId, setSelectedId }: Props): React.JSX.El
   const workarea = getWorkarea(file.workarea as WorkAreaModel);
   const isSelected = useMemo(() => selectedId === file.uuid, [selectedId, file]);
   const is3d = isInnerEngravingFile(file);
+  // The last two folders of the path tell files of the same name apart; the full path is in the tooltip
+  const folder = useMemo(() => {
+    const separator = file.uuid.includes('\\') ? '\\' : '/';
+    const folders = file.uuid.split(separator).slice(0, -1).filter(Boolean);
+
+    return (folders.length > 2 ? `…${separator}` : '') + folders.slice(-2).join(separator);
+  }, [file.uuid]);
 
   // One click opens the file, like every other card on the home page. `detail` counts the clicks of a
   // multi-click, so a double click from habit still opens it once.
@@ -67,6 +74,11 @@ const GridFileLocal = ({ file, selectedId, setSelectedId }: Props): React.JSX.El
         </div>
       </div>
       <div className={styles.info}>
+        {folder && (
+          <div className={styles.folder} title={file.uuid}>
+            {folder}
+          </div>
+        )}
         <div>
           {workarea?.label} &bull; {getFileSize(file.size)}
         </div>

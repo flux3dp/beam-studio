@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'Neues Projekt',
     not_login_placeholder: 'Erhalten Sie kostenlose KI-Guthaben von uns, wenn Sie ein FLUX-Konto erstellen!',
     recent_files: 'Kürzliche Dateien',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Shop',
     shop_products: 'FLUX-Produkte kaufen',
     start: {

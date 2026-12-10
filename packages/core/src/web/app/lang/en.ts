@@ -3562,6 +3562,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     new_project: 'New Project',
     not_login_placeholder: 'Sign up for a FLUX account and get free AI credits.',
     recent_files: 'Recent Files',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Shop',
     shop_products: 'Shop FLUX Products',
     start: {

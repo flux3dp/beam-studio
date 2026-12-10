@@ -49,11 +49,46 @@ jest.mock('@core/implementations/storage', () => ({
 
 jest.mock('@core/app/components/welcome/GridFileLocal', () => 'mock-grid-file');
 jest.mock('@core/app/components/welcome/GridNew', () => 'mock-grid-new');
+jest.mock('@core/app/components/welcome/GridPlaceholder', () => 'mock-grid-placeholder');
 
 import TabRecentFiles from './TabRecentFiles';
 import { TabEvents } from '@core/app/constants/ipcEvents';
 
 describe('test TabRecentFiles', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should say what the list is for when there is no recent file', async () => {
+    mockGet.mockReturnValue([]);
+
+    const { container } = render(<TabRecentFiles />);
+
+    await waitFor(() => {
+      expect(container.querySelector('mock-grid-placeholder')).toHaveAttribute(
+        'placeholder',
+        'Beam Studio files you open or save will show up here.',
+      );
+    });
+    expect(container.querySelectorAll('mock-grid-file')).toHaveLength(0);
+  });
+
+  it('should keep files of the same name from different folders apart', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    mockGet.mockReturnValue(['a/final.beam', 'b/final.beam']);
+
+    const { container } = render(<TabRecentFiles />);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll('mock-grid-file')).toHaveLength(2);
+    });
+    // React reports two children with one key through console.error
+    expect(consoleError).not.toHaveBeenCalled();
+    expect(container.querySelector('mock-grid-placeholder')).not.toBeInTheDocument();
+    consoleError.mockRestore();
+  });
+
   it('should render correctly', async () => {
     mockGet.mockReturnValue(['file1.beam', 'file2.beam']);
 

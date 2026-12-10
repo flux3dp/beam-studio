@@ -5,6 +5,7 @@ import { FolderOpenOutlined } from '@ant-design/icons';
 import tabController from '@core/app/actions/tabController';
 import GridFile from '@core/app/components/welcome/GridFileLocal';
 import GridNew from '@core/app/components/welcome/GridNew';
+import GridPlaceholder from '@core/app/components/welcome/GridPlaceholder';
 import { TabEvents } from '@core/app/constants/ipcEvents';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import beamFileHelper from '@core/helpers/beam-file-helper';
@@ -20,7 +21,10 @@ const TabRecentFiles = () => {
   const { welcome_page: t } = useI18n();
   const [recentFiles, setRecentFiles] = useState<IFile[]>([]);
   const [selectedId, setSelectedId] = useState<null | string>(null);
+  // false until the first pass over the list is done: an empty list is only "no files" after that
+  const [isLoaded, setIsLoaded] = useState(false);
   const needUpdate = useRef(true);
+  const isFirstLoad = useRef(true);
 
   const getRecentFiles = async () => {
     if (!needUpdate.current) return;
@@ -70,10 +74,16 @@ const TabRecentFiles = () => {
             uuid: filePath,
             workarea,
           });
+
+          // Every file is read whole for its thumbnail: on the first pass show each card as it is ready,
+          // not all of them after the last one. A later refresh swaps the list in one go instead.
+          if (isFirstLoad.current) setRecentFiles([...fileInfos]);
         }
       }
     }
+    isFirstLoad.current = false;
     setRecentFiles(fileInfos);
+    setIsLoaded(true);
   };
 
   useEffect(() => {
@@ -98,9 +108,11 @@ const TabRecentFiles = () => {
       </div>
       <div className={styles.content}>
         <GridNew />
+        {/* keyed by path: two folders can each hold a "final.beam" */}
         {recentFiles.map((file) => (
-          <GridFile file={file} key={file.name} selectedId={selectedId} setSelectedId={setSelectedId} />
+          <GridFile file={file} key={file.uuid} selectedId={selectedId} setSelectedId={setSelectedId} />
         ))}
+        {isLoaded && recentFiles.length === 0 && <GridPlaceholder placeholder={t.recent_files_empty} />}
       </div>
     </div>
   );

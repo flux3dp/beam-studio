@@ -3454,6 +3454,7 @@ export interface ILang {
     new_project: string;
     not_login_placeholder: string;
     recent_files: string;
+    recent_files_empty: string;
     shop: string;
     shop_products: string;
     start: {

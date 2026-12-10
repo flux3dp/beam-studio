@@ -99,9 +99,17 @@
     }
   }
   .info {
+    max-width: min(myCloudVariables.$grid-width, 100%);
     font-size: 11px;
     text-align: center;
     line-height: 14px;
+
+    .folder {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #8c8c8c;
+    }
   }
 
   &.selected {

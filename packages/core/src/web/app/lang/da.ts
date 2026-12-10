@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'Nyt projekt',
     not_login_placeholder: 'Få gratis AI-kreditter fra os, når du opretter en FLUX-konto!',
     recent_files: 'Seneste filer',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Butik',
     shop_products: 'Køb FLUX-produkter',
     start: {

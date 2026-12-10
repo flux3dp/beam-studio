@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'โปรเจกต์ใหม่',
     not_login_placeholder: 'รับเครดิต AI ฟรีจากเราทันทีเมื่อคุณสมัครบัญชี FLUX!',
     recent_files: 'ไฟล์ล่าสุด',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'ร้านค้า',
     shop_products: 'ซื้อสินค้า FLUX',
     start: {

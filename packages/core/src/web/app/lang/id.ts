@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'Proyek Baru',
     not_login_placeholder: 'Dapatkan kredit AI gratis dari kami saat Anda mendaftar akun FLUX!',
     recent_files: 'File terbaru',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Toko',
     shop_products: 'Beli produk FLUX',
     start: {

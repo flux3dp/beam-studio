@@ -3561,6 +3561,7 @@ const lang: ILang = {
     new_project: 'Dự án mới',
     not_login_placeholder: 'Nhận tín dụng AI miễn phí từ chúng tôi khi bạn đăng ký tài khoản FLUX!',
     recent_files: 'Tệp gần đây',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Cửa hàng',
     shop_products: 'Mua sản phẩm FLUX',
     start: {

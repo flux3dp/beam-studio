@@ -3561,6 +3561,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     new_project: 'Nou projecte',
     not_login_placeholder: 'Aconsegueix crèdits IA gratuïts quan et registris per a un compte FLUX!',
     recent_files: 'Fitxers recents',
+    recent_files_empty: 'Beam Studio files you open or save will show up here.',
     shop: 'Botiga',
     shop_products: 'Comprar productes FLUX',
     start: {

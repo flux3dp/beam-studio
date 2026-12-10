@@ -3562,6 +3562,7 @@ const lang: ILang = {
     new_project: '新增專案',
     not_login_placeholder: '註冊 FLUX 帳號即可免費獲得 AI 點數！',
     recent_files: '最近的檔案',
+    recent_files_empty: '您開啟或儲存過的 Beam Studio 檔案會出現在這裡。',
     shop: '商城',
     shop_products: '選購 FLUX 商品',
     start: {
