@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import Prompt from './Prompt';
 
@@ -111,5 +111,45 @@ describe('test Prompt', () => {
     fireEvent.click(getByText('Cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('should keep the prompt open when onYes returns false', () => {
+    onYes.mockReturnValue(false);
+
+    const { baseElement, getByText } = render(
+      <Prompt caption="Rename" defaultValue="" onCancel={onCancel} onClose={onClose} onYes={onYes} />,
+    );
+
+    baseElement.querySelector('input').value = 'taken';
+    fireEvent.click(getByText('OK'));
+    expect(onYes).toHaveBeenLastCalledWith('taken');
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(baseElement.querySelector('input'), { key: 'Enter' });
+    expect(onYes).toHaveBeenCalledTimes(2);
+    expect(onClose).not.toHaveBeenCalled();
+
+    onYes.mockReturnValue(undefined);
+    fireEvent.click(getByText('OK'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('should focus the input and select the default value with selectOnOpen', async () => {
+    const { baseElement } = render(
+      <Prompt caption="Rename" defaultValue="Layer 1" onClose={onClose} onYes={onYes} selectOnOpen />,
+    );
+    const input = baseElement.querySelector('input') as HTMLInputElement;
+
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe('Layer 1'.length);
+  });
+
+  it('should focus the input without selecting by default', async () => {
+    const { baseElement } = render(<Prompt caption="Rename" defaultValue="Layer 1" onClose={onClose} onYes={onYes} />);
+    const input = baseElement.querySelector('input') as HTMLInputElement;
+
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(input.selectionEnd - input.selectionStart).toBe(0);
   });
 });

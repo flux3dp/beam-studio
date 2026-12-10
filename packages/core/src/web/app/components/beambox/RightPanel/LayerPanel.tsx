@@ -135,7 +135,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
     const lang = i18n.lang.beambox.right_panel.layer_panel;
 
     Dialog.promptDialog({
-      caption: lang.notification.newName,
+      caption: lang.layers.rename,
       defaultValue: oldName,
       onYes: (newName?: string) => {
         if (!newName || oldName === newName) {
@@ -148,13 +148,15 @@ class LayerPanel extends React.PureComponent<Props, State> {
             message: lang.notification.enterUniqueLayerName,
           });
 
-          return;
+          // keep the prompt open with the typed name so it can be corrected
+          return false;
         }
 
         svgCanvas.renameCurrentLayer(newName);
         cloneLayerConfig(oldName, newName);
         layerManager.setSelectedLayers([newName]);
       },
+      selectOnOpen: true,
     });
   };
 

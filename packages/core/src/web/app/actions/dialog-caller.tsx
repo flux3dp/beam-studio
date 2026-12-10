@@ -174,6 +174,7 @@ const promptDialog = (args: IPrompt): void => {
       onCancel={args.onCancel}
       onClose={() => popDialogById(id)}
       onYes={args.onYes!}
+      selectOnOpen={args.selectOnOpen}
     />,
   );
 };
