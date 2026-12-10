@@ -1,0 +1,8 @@
+<!-- Drawn to match the generator icon set: 1.4 px lines, the shared four-point sparkle top-right. A plate with two mounting holes and a name. -->
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M15.5,11H6.5A2,2 0 0 0 4.5,13V23A2,2 0 0 0 6.5,25H22.5A2,2 0 0 0 24.5,23V17" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+  <circle cx="8" cy="18" r="1.2" stroke="currentColor" stroke-width="1.2" />
+  <circle cx="21" cy="18" r="1.2" stroke="currentColor" stroke-width="1.2" />
+  <path d="M11.5,18H17.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+  <path d="M17.46,10.94l1.27,0.55c0.93,0.41 1.67,1.15 2.08,2.08l0.56,1.27c0.11,0.26 0.36,0.42 0.64,0.42c0.28,0 0.53,-0.16 0.64,-0.42l0.55,-1.27c0.41,-0.93 1.15,-1.67 2.08,-2.08l1.27,-0.55c0.26,-0.11 0.42,-0.36 0.42,-0.64c0,-0.28 -0.16,-0.53 -0.42,-0.64l-1.27,-0.55c-0.93,-0.41 -1.67,-1.15 -2.08,-2.08l-0.56,-1.27c-0.11,-0.25 -0.36,-0.42 -0.64,-0.42c-0.28,0 -0.53,0.16 -0.64,0.42l-0.55,1.27c-0.41,0.93 -1.15,1.67 -2.08,2.08l-1.27,0.55c-0.25,0.11 -0.42,0.36 -0.42,0.64c0,0.28 0.17,0.53 0.42,0.64zM19.48,10.3c1.1,-0.53 1.99,-1.42 2.52,-2.52c0.54,1.1 1.42,1.99 2.52,2.52c-1.1,0.53 -1.99,1.42 -2.52,2.52c-0.53,-1.1 -1.42,-1.99 -2.52,-2.52z" fill="currentColor" />
+</svg>

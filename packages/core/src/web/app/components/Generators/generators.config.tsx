@@ -8,6 +8,7 @@ import type { KeysWithType } from '@core/interfaces/utils';
 
 import { showKeyChainGenerator } from '../dialogs/KeyChainGenerator';
 import { showPuzzleGenerator } from '../dialogs/PuzzleGenerator';
+import openRecipeGenerator from '../dialogs/RecipeGenerator/open';
 import { showStampGenerator } from '../dialogs/StampGenerator';
 
 import showMaterialTestGenerator from './showMaterialTestGenerator';
@@ -80,6 +81,20 @@ export const getGenerators = ({
       id: 'stamp',
       onClick: () => showStampGenerator(),
       titleKey: 'stamp_generator',
+    } as const,
+    {
+      descriptionKey: 'coaster',
+      icon: <GeneratorIcons.Coaster />,
+      id: 'coaster',
+      onClick: () => void openRecipeGenerator('coaster'),
+      titleKey: 'coaster_generator',
+    } as const,
+    {
+      descriptionKey: 'nameplate',
+      icon: <GeneratorIcons.Nameplate />,
+      id: 'nameplate',
+      onClick: () => void openRecipeGenerator('nameplate'),
+      titleKey: 'nameplate_generator',
     } as const,
     {
       descriptionKey: 'material_test',
