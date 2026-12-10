@@ -112,6 +112,12 @@ describe('My Assets store: built-in favorites', () => {
     window.dispatchEvent(new Event('focus'));
 
     expect(useMyAssetsStore.getState().favorites).toHaveLength(1);
+
+    // and when its tab comes back to the front
+    localStorage.removeItem(FAVORITES_STORAGE_KEY);
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(useMyAssetsStore.getState().favorites).toHaveLength(0);
   });
 
   test('storage that cannot be read is reported, and Retry reads again', () => {

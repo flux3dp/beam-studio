@@ -73,6 +73,10 @@ const startSync = (): void => {
   window.addEventListener('focus', () => {
     if (useMyAssetsStore.getState().loaded) loadLibrary();
   });
+  // a desktop tab or a browser tab coming back to the front
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && useMyAssetsStore.getState().loaded) loadLibrary();
+  });
   eventEmitterFactory.createEventEmitter('flux-id').on('update-user', () => {
     if (useMyAssetsStore.getState().loaded) loadLibrary();
   });
