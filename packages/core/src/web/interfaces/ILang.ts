@@ -2449,6 +2449,7 @@ export interface ILang {
   material_test_generator: Record<
     | 'block_settings'
     | 'columns'
+    | 'columns_x'
     | 'count'
     | 'cut'
     | 'engrave'
@@ -2461,6 +2462,7 @@ export interface ILang {
     | 'parameter'
     // table setting form
     | 'rows'
+    | 'rows_y'
     | 'scaled_block_size'
     | 'scaled_block_spacing'
     | 'size'
@@ -2471,10 +2473,6 @@ export interface ILang {
     | 'title',
     string
   >;
-  material_test_generator: {
-    columns_x: string;
-    rows_y: string;
-  };
   menu: {
     inches: string;
     mm: string;
