@@ -564,12 +564,14 @@ class LayerPanel extends React.PureComponent<Props, State> {
 
     return (
       <div
+        aria-label={i18n.lang.topbar.menu.tab_layers}
         className={classNames(styles.container, {
           [styles.hide]: hide,
           [styles.split]: !mobile && !listLayout.fallback,
         })}
         id="layer-and-laser-panel"
         ref={this.containerRef}
+        role="complementary"
       >
         {mobile ? (
           <>

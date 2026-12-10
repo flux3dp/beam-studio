@@ -97,6 +97,13 @@ export interface ILang {
     text_margin: string;
   };
   beambox: {
+    accessibility: {
+      canvas: string;
+      document_title: string;
+      selected_in_layer: string;
+      selected_object: string;
+      selected_objects: string;
+    };
     ai_generate: {
       dimensions: {
         more: string;
@@ -1143,6 +1150,8 @@ export interface ILang {
     svg_editor: {
       drop_first_file_only: string;
       drop_one_file: string;
+      keyboard_shape_hint: string;
+      shape_layer_unavailable: string;
       unable_to_fetch_clipboard_img: string;
       unnsupported_file_type: string;
       use_open_for_file: string;

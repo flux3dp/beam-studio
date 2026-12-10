@@ -21,6 +21,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import workareaManager from '@core/app/svgedit/workarea';
+import { createPointerFocusGuard } from '@core/helpers/a11y/pointerFocusGuard';
 import { getSpinningAxis } from '@core/helpers/addOn/rotary';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { checkBlockedSerial } from '@core/helpers/device/checkBlockedSerial';
@@ -72,6 +73,8 @@ const SIM_TIME_MS = units.convertTimeUnit(SIM_TIME, 'ms');
 const speedRatio = [0.5, 1, 2, 4, 8];
 
 const canvasEventEmitter = eventEmitterFactory.createEventEmitter('canvas');
+// the preview drawing is a keyboard stop that a mouse or touch press never leaves focused
+const pointerFocusGuard = createPointerFocusGuard();
 const zoomBlockEventEmitter = eventEmitterFactory.createEventEmitter('zoom-block');
 
 //
@@ -2099,13 +2102,18 @@ class PathPreview extends React.Component<Props, State> {
       <div className={styles.container}>
         <div className={styles.main} id="path-preview-panel" style={{ touchAction: 'none', userSelect: 'none' }}>
           <Pointable
+            aria-label={i18n.lang.topbar.task_preview}
+            className={styles.surface}
             onPointerCancel={this.onPointerCancel}
             onPointerDown={this.onPointerDown}
             onPointerMove={this.onPointerMove}
             onPointerUp={this.onPointerUp}
             onWheel={this.wheel}
+            role="main"
             style={{ height, width }}
+            tabIndex={0}
             touchAction="none"
+            {...pointerFocusGuard}
           >
             <canvas
               height={Math.round(height * window.devicePixelRatio)}

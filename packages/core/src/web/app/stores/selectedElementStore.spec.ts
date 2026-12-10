@@ -9,7 +9,7 @@ jest.mock('@core/app/svgedit/text/textedit/getters', () => ({
 import type { StlObject } from '@core/app/stores/stlStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 
-import { getDerivedData, useSelectedElementStore } from './selectedElementStore';
+import { getDerivedData, keepFocusDuring, useSelectedElementStore } from './selectedElementStore';
 
 const makeElem = (tagName: string, attrs: Record<string, string> = {}): Element => {
   const ns = 'http://www.w3.org/2000/svg';
@@ -226,6 +226,38 @@ describe('selectedElementStore', () => {
 
       expect(blurSpy).toHaveBeenCalledTimes(1);
 
+      input.remove();
+    });
+
+    it('should leave focus where it is for a change made in keepFocusDuring, and only for that one', () => {
+      const canvas = document.createElement('div');
+
+      canvas.tabIndex = 0;
+      document.body.appendChild(canvas);
+      canvas.focus();
+
+      keepFocusDuring(() => useSelectedElementStore.getState().setSelectedElement(makeElem('rect')));
+      expect(document.activeElement).toBe(canvas);
+
+      useSelectedElementStore.getState().setSelectedElement(makeElem('ellipse'));
+      expect(document.activeElement).not.toBe(canvas);
+
+      canvas.remove();
+    });
+
+    it('should stop keeping focus even when the change throws', () => {
+      expect(() =>
+        keepFocusDuring(() => {
+          throw new Error('failed');
+        }),
+      ).toThrow('failed');
+
+      const input = document.createElement('input');
+
+      document.body.appendChild(input);
+      input.focus();
+      useSelectedElementStore.getState().setSelectedElement(makeElem('rect'));
+      expect(document.activeElement).not.toBe(input);
       input.remove();
     });
   });

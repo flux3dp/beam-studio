@@ -97,3 +97,8 @@
     }
   }
 }
+
+// the mobile complementary landmark around the floating panel; it draws no box of its own
+.landmark {
+  display: contents;
+}

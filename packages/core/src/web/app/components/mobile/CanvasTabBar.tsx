@@ -251,7 +251,8 @@ const CanvasTabBar = (): React.ReactNode => {
       className={styles.container}
       id="mobile-tab-bar"
       onClick={() => ObjectPanelController.updateActiveKey(null)}
-      role="group"
+      // a named landmark (72-7) as well as the group that holds the tools and the pinned Undo / Redo
+      role="region"
     >
       <div className={styles['tools-area']}>
         <div

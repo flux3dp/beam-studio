@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/shallow';
 
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import { menuItems } from '@core/app/constants/menuItems';
+import { handleCanvasKeyDown } from '@core/app/stores/canvas/utils/registerCanvasShortcuts';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
@@ -13,6 +14,7 @@ import { cloneSelectedElements, pasteElements } from '@core/app/svgedit/operatio
 import { flipSelectedElements } from '@core/app/svgedit/operations/flip';
 import selectionManager from '@core/app/svgedit/selection';
 import ContextMenu from '@core/app/widgets/ContextMenu';
+import { createPointerFocusGuard } from '@core/helpers/a11y/pointerFocusGuard';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { useSetState } from '@core/helpers/hooks/useSetState';
 import { getObjectLayer, moveToOtherLayer } from '@core/helpers/layer/layer-helper';
@@ -21,6 +23,7 @@ import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { KEYBOARD_SHAPE_HINT_ID } from './KeyboardShapeHint';
 import styles from './Workarea.module.scss';
 
 let svgCanvas: ISVGCanvas;
@@ -83,13 +86,22 @@ const getShortcut = (key: ShortcutKey): null | { aria: string; label: string } =
   return { aria, label: item.representation };
 };
 
+// a keyboard stop for the canvas that a mouse or touch press never leaves focused
+const pointerFocusGuard = createPointerFocusGuard();
+
 interface State {
   menuDisabled: boolean;
   paste: boolean;
   select: boolean;
 }
 
-const Workarea = memo(({ className }: { className: string }) => {
+interface WorkareaProps {
+  className: string;
+  /** false while another surface (the 3D canvas) stands in for it: it is then no landmark and no stop */
+  isActiveSurface?: boolean;
+}
+
+const Workarea = memo(({ className, isActiveSurface = true }: WorkareaProps) => {
   const [{ menuDisabled, paste, select }, setState] = useSetState<State>({
     menuDisabled: false,
     paste: false,
@@ -206,7 +218,18 @@ const Workarea = memo(({ className }: { className: string }) => {
 
   return (
     <ContextMenu disabled={menuDisabled} items={getMenuItems()} rootClassName={styles['context-menu']}>
-      <div className={className} id="workarea">
+      <div
+        className={className}
+        id="workarea"
+        {...(isActiveSurface && {
+          'aria-describedby': KEYBOARD_SHAPE_HINT_ID,
+          'aria-label': lang.accessibility.canvas,
+          onKeyDown: handleCanvasKeyDown,
+          role: 'main',
+          tabIndex: 0,
+          ...pointerFocusGuard,
+        })}
+      >
         <div
           id="svgcanvas"
           style={{

@@ -376,7 +376,12 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
   );
 
   return (
-    <div className={classNames(styles.container, { [styles.hide]: hide })} id="object-panel">
+    <div
+      aria-label={lang.topbar.menu.tab_objects}
+      className={classNames(styles.container, { [styles.hide]: hide })}
+      id="object-panel"
+      role="complementary"
+    >
       {elem ? contents : null}
       {/* node editing clears the selection, so the hint would show under the path edit panel */}
       {!elem && !isMobile && !isPathEditing && <p className={styles['empty-hint']}>{tObjectPanel.empty_hint}</p>}

@@ -17,7 +17,9 @@ import { useStlStore } from '@core/app/stores/stlStore';
 import selectionManager from '@core/app/svgedit/selection';
 import { watchStalePhotoTo3d } from '@core/app/svgedit/stl/photoTo3d';
 import workareaManager from '@core/app/svgedit/workarea';
+import { createPointerFocusGuard } from '@core/helpers/a11y/pointerFocusGuard';
 import { setupPreviewMode } from '@core/helpers/device/camera/previewMode';
+import useI18n from '@core/helpers/useI18n';
 
 import {
   AXIS_COLORS,
@@ -332,6 +334,9 @@ const Scene = () => {
   );
 };
 
+// a keyboard stop for the canvas that a mouse or touch press never leaves focused
+const pointerFocusGuard = createPointerFocusGuard();
+
 /**
  * The 3D canvas shown in place of the SVG canvas while inner engraving mode is on.
  *
@@ -342,6 +347,7 @@ const InnerEngravingCanvas = (): React.JSX.Element => {
   const { height, width } = workareaManager;
   const spaceKey = useCanvasStore((state) => state.spaceKey);
   const mouseMode = useCanvasStore((state) => state.mouseMode);
+  const canvasLabel = useI18n().beambox.accessibility.canvas;
   // read once rather than subscribed: this only seeds the first frame, after which the camera
   // belongs to OrbitControls and re-seeding it would yank the view out from under the user
   const materialHeight = useMemo(() => {
@@ -366,10 +372,14 @@ const InnerEngravingCanvas = (): React.JSX.Element => {
 
   return (
     <div
+      aria-label={canvasLabel}
       className={classNames(styles.container, { [styles.panning]: spaceKey })}
       id="inner-engraving-canvas"
       // a drag whose click never came must not swallow the next real click
       onPointerDown={resetGizmoDragged}
+      role="main"
+      tabIndex={0}
+      {...pointerFocusGuard}
     >
       <Canvas
         camera={{

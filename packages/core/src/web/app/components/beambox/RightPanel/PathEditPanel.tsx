@@ -233,16 +233,19 @@ function PathEditPanel(): React.ReactNode {
   const title = useI18n().topbar.menu.tab_path_edit;
 
   return isMobile ? (
-    <FloatingPanel
-      anchors={[0, 300]}
-      className={styles.panel}
-      onClose={() => svgCanvas?.pathActions.toSelectMode(svgedit?.path.path.elem)}
-      title={title}
-    >
-      <PanelContent isMobile />
-    </FloatingPanel>
+    // a box-less wrapper: the floating panel takes no props of its own for the landmark
+    <div aria-label={title} className={styles.landmark} role="complementary">
+      <FloatingPanel
+        anchors={[0, 300]}
+        className={styles.panel}
+        onClose={() => svgCanvas?.pathActions.toSelectMode(svgedit?.path.path.elem)}
+        title={title}
+      >
+        <PanelContent isMobile />
+      </FloatingPanel>
+    </div>
   ) : (
-    <div className={styles.panel} id="pathedit-panel">
+    <div aria-label={title} className={styles.panel} id="pathedit-panel" role="complementary">
       <PanelContent />
     </div>
   );

@@ -13,7 +13,9 @@ exports[`test LeftPanel in curve engraving mode 1`] = `
 exports[`test LeftPanel in path previewing 1`] = `
 <div>
   <div
+    aria-label="Tools"
     class="rail"
+    role="region"
   >
     <div
       class="container"

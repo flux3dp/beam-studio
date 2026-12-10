@@ -9,6 +9,11 @@
   position: relative;
   overflow: hidden;
 
+  // the preview drawing is a keyboard stop: its ring is drawn inside the edge
+  .surface:focus-visible {
+    outline-offset: -2px;
+  }
+
   .tools-panel {
     height: 100px;
     padding: 40px 20px 0;

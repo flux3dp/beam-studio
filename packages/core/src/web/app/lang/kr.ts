@@ -95,6 +95,13 @@ const lang: ILang = {
     text_margin: '텍스트 여백',
   },
   beambox: {
+    accessibility: {
+      canvas: 'Canvas',
+      document_title: '%s - Beam Studio',
+      selected_in_layer: '%1$s selected in layer %2$s.',
+      selected_object: '%s selected.',
+      selected_objects: '%d objects selected.',
+    },
     ai_generate: {
       dimensions: {
         more: '더 보기',
@@ -1141,6 +1148,8 @@ const lang: ILang = {
     svg_editor: {
       drop_first_file_only: 'Only the first file will be used',
       drop_one_file: 'Drop one file here',
+      keyboard_shape_hint: 'M for Rectangle, C for Oval. Press Enter to add the shape.',
+      shape_layer_unavailable: 'Select a visible, unlocked layer to add a shape.',
       unable_to_fetch_clipboard_img: '클립보드에서 이미지를 가져올 수 없습니다.',
       unnsupported_file_type: '해당 파일 유형은 직접 지원되지 않습니다. 파일을 SVG 또는 비트맵으로 변환하십시오.',
       use_open_for_file: "This file can't be added to the current canvas. Use File > Open to open it.",

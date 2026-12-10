@@ -13,6 +13,7 @@ import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './EmptyCanvasHint.module.scss';
+import { useKeyboardShapeHintStore } from './keyboardShapeHintStore';
 
 /** Dialog ids of the guided tutorials (app/constants/tutorial-constants.tsx) */
 const TUTORIAL_DIALOG_IDS = ['NEW_USER_TUTORIAL', 'INTERFACE_TUTORIAL'];
@@ -34,6 +35,8 @@ const EmptyCanvasHint = (): React.ReactNode => {
   const showRulers = useGlobalPreferenceStore((state) => state.show_rulers);
   const { dialogComponents } = use(DialogContext);
   const isTutorialRunning = dialogComponents.some(({ id }) => TUTORIAL_DIALOG_IDS.includes(id));
+  // the keyboard shape hint takes this spot while the canvas has keyboard focus (72-9); hidden, not retired
+  const isKeyboardHintShown = useKeyboardShapeHintStore((state) => state.isShown);
 
   if (
     !isFresh ||
@@ -42,7 +45,8 @@ const EmptyCanvasHint = (): React.ReactNode => {
     mode !== CanvasMode.Draw ||
     mouseMode !== 'select' ||
     drawerMode !== 'none' ||
-    isTutorialRunning
+    isTutorialRunning ||
+    isKeyboardHintShown
   ) {
     return null;
   }

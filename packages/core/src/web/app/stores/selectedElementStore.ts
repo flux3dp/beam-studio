@@ -126,7 +126,26 @@ export const useSelectedElementStore = create(
   })),
 );
 
+let isFocusKept = false;
+
+/**
+ * Run a selection change that must leave keyboard focus where it is: a shape added from the
+ * keyboard on the canvas stays selected with focus on the canvas. Any other selection change still
+ * takes focus away from the control that had it.
+ */
+export const keepFocusDuring = (change: () => void): void => {
+  isFocusKept = true;
+
+  try {
+    change();
+  } finally {
+    isFocusKept = false;
+  }
+};
+
 useSelectedElementStore.subscribe(
   (state) => state.selectedElement,
-  () => (document.activeElement as HTMLElement).blur(),
+  () => {
+    if (!isFocusKept) (document.activeElement as HTMLElement).blur();
+  },
 );

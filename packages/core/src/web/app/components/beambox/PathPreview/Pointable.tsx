@@ -22,17 +22,24 @@ const pointerEventMap = {
 const pointerEventProps = Object.keys(pointerEventMap);
 
 interface PointableProps {
+  'aria-label'?: string;
   children?: React.ReactNode;
+  className?: string;
+  onFocus?: (e: React.FocusEvent<HTMLElement>) => void;
   onPointerCancel?: any;
   onPointerDown?: any;
+  onPointerDownCapture?: () => void;
   onPointerEnter?: any;
   onPointerLeave?: any;
   onPointerMove?: any;
   onPointerOut?: any;
   onPointerOver?: any;
   onPointerUp?: any;
+  onPointerUpCapture?: () => void;
   onWheel?: any;
+  role?: string;
   style?: any;
+  tabIndex?: number;
   touchAction: 'auto' | 'manipulation' | 'none' | 'pan-x' | 'pan-y';
 }
 

@@ -86,9 +86,9 @@ describe('CanvasTabBar', () => {
     expect(container.querySelectorAll('.adm-tab-bar-item')).toHaveLength(11);
   });
 
-  test('pins Undo and Redo outside the scrolling tools, inside a group named Tools', () => {
+  test('pins Undo and Redo outside the scrolling tools, inside the region named Tools', () => {
     const { getByRole, getByTestId } = renderTabBar();
-    const group = getByRole('group', { name: 'Tools' });
+    const group = getByRole('region', { name: 'Tools' });
     const undo = getByRole('button', { name: 'Undo' });
     const redo = getByRole('button', { name: 'Redo' });
 

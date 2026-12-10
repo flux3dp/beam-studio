@@ -19,6 +19,7 @@ import workareaManager from '@core/app/svgedit/workarea';
 import DockViewLayout from '@core/app/widgets/dockable/DockViewLayout';
 import ToolBarDrawerContainer from '@core/app/widgets/dockable/ToolBarDrawerContainer';
 import { hashMap } from '@core/helpers/hashHelper';
+import useWebDocumentTitle from '@core/helpers/hooks/useWebDocumentTitle';
 import isWeb from '@core/helpers/is-web';
 import sentryHelper from '@core/helpers/sentry-helper';
 import BeamboxInit from '@core/implementations/beamboxInit';
@@ -34,6 +35,8 @@ const beamboxInit = new BeamboxInit();
 
 const Beambox = (): React.JSX.Element => {
   const isMobile = useIsMobile();
+
+  useWebDocumentTitle();
 
   useEffect(() => {
     window.homePage = hashMap.editor;

@@ -88,6 +88,12 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   moveToOtherLayer: (...args: any[]) => mockMoveToOtherLayer(...args),
 }));
 
+const mockHandleCanvasKeyDown = jest.fn();
+
+jest.mock('@core/app/stores/canvas/utils/registerCanvasShortcuts', () => ({
+  handleCanvasKeyDown: (...args: any[]) => mockHandleCanvasKeyDown(...args),
+}));
+
 import { useScreenStore } from '@core/app/stores/screenStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
@@ -269,5 +275,45 @@ describe('test workarea', () => {
 
     await openMenu(container);
     expect(baseElement.querySelector('.ant-dropdown')).toHaveClass('context-menu');
+  });
+
+  test('is the Canvas landmark and one keyboard stop', () => {
+    const { getByRole } = render(<Workarea className="mac" />);
+    const workarea = getByRole('main', { name: 'Canvas' });
+
+    expect(workarea.id).toBe('workarea');
+    expect(workarea).toHaveAttribute('tabindex', '0');
+  });
+
+  test('is no landmark and no stop while another surface stands in for it', () => {
+    const { container, queryByRole } = render(<Workarea className="mac" isActiveSurface={false} />);
+    const workarea = container.querySelector('#workarea')!;
+
+    expect(queryByRole('main')).toBeNull();
+    expect(workarea).not.toHaveAttribute('tabindex');
+    expect(workarea).not.toHaveAttribute('aria-label');
+  });
+
+  test('takes its keys and its keyboard hint only as the active surface', () => {
+    const { getByRole, rerender } = render(<Workarea className="mac" />);
+    const workarea = getByRole('main', { name: 'Canvas' });
+
+    expect(workarea).toHaveAttribute('aria-describedby', 'keyboard-shape-hint');
+    fireEvent.keyDown(workarea, { key: 'Enter' });
+    expect(mockHandleCanvasKeyDown).toHaveBeenCalledTimes(1);
+
+    rerender(<Workarea className="mac" isActiveSurface={false} />);
+    expect(workarea).not.toHaveAttribute('aria-describedby');
+    fireEvent.keyDown(workarea, { key: 'Enter' });
+    expect(mockHandleCanvasKeyDown).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not keep focus from a mouse press', () => {
+    const { getByRole } = render(<Workarea className="mac" />);
+    const workarea = getByRole('main', { name: 'Canvas' });
+
+    fireEvent.pointerDown(workarea);
+    workarea.focus();
+    expect(document.activeElement).toBe(document.body);
   });
 });
