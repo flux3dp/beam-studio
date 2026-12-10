@@ -99,7 +99,7 @@ jest.mock('./mobile/MobileCategoryTabs', () => () => <div>mock-mobile-tabs</div>
 
 import { useApplyGuardStore } from '../shared/hooks/useApplyGuardStore';
 
-import SettingsModal from './SettingsModal';
+import SettingsModal, { showSettingsModal, showVectorSpeedConstraintSetting } from './SettingsModal';
 
 describe('test SettingsModal reset', () => {
   const mockOnClose = jest.fn();
@@ -332,5 +332,53 @@ describe('test SettingsModal close and apply', () => {
     fireEvent.click(apply);
     expect(mockUpdateToStorage).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('test showSettingsModal', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('focuses a control after scrolling to it, without toggling it', () => {
+    const { addDialogComponent } = jest.requireMock('@core/app/actions/dialog-controller');
+    const row = document.createElement('div');
+    const toggle = document.createElement('button');
+    const onToggle = jest.fn();
+
+    row.id = 'set-vector-speed-constraint-label';
+    row.scrollIntoView = jest.fn();
+    toggle.id = 'set-vector-speed-constraint';
+    toggle.addEventListener('click', onToggle);
+    row.appendChild(toggle);
+    document.body.appendChild(row);
+
+    showVectorSpeedConstraintSetting();
+    expect(addDialogComponent).toHaveBeenCalledWith('settings-modal', expect.anything());
+    expect(addDialogComponent.mock.calls.at(-1)[1].props.initialCategory).toBe('path');
+    expect(toggle).not.toHaveFocus();
+
+    jest.advanceTimersByTime(300);
+    expect(row.scrollIntoView).toHaveBeenCalled();
+    expect(toggle).toHaveFocus();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  test('without a focus target nothing is focused', () => {
+    const target = document.createElement('button');
+
+    target.id = 'set-enable-uv-print-file';
+    target.scrollIntoView = jest.fn();
+    document.body.appendChild(target);
+
+    showSettingsModal(undefined, 'set-enable-uv-print-file');
+    jest.advanceTimersByTime(300);
+    expect(target.scrollIntoView).toHaveBeenCalled();
+    expect(target).not.toHaveFocus();
   });
 });

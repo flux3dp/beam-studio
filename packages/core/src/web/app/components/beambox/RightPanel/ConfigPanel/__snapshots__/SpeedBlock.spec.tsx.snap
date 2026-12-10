@@ -11,6 +11,7 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
       Speed
     </span>
     <div
+      aria-describedby="_r_a_"
       data-testid="mock-value-display"
     >
       MockConfigValueDisplay
@@ -82,9 +83,13 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
       value="87"
     />
     <div
+      aria-live="polite"
+    />
+    <div
       class="warning"
     >
       <div
+        aria-hidden="true"
         class="warning-icon"
       >
         <span
@@ -110,15 +115,23 @@ exports[`test SpeedBlock should render correctly when has auto feeder vector spe
           </svg>
         </span>
       </div>
-      <div
-        class="warning-text"
-      >
-        The cutting speed of Auto Feeder objects will be constrained to 30 mm/s. You can remove this limit in Preferences.
+      <div>
+        <div
+          class="warning-text"
+          id="_r_a_"
+        >
+          With Auto Feeder, vector cutting speed is capped at 30 mm/s. Fills and images use the layer’s speed setting.
+        </div>
+        <button
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm open-preferences"
+          type="button"
+        >
+          <span>
+            Open Preferences
+          </span>
+        </button>
       </div>
     </div>
-    <div
-      aria-live="polite"
-    />
   </div>
 </div>
 `;
@@ -222,6 +235,7 @@ exports[`test SpeedBlock should render correctly when has low speed warning 1`] 
       Speed
     </span>
     <div
+      aria-describedby="_r_c_"
       data-testid="mock-value-display"
     >
       MockConfigValueDisplay
@@ -293,9 +307,13 @@ exports[`test SpeedBlock should render correctly when has low speed warning 1`] 
       value="1"
     />
     <div
+      aria-live="polite"
+    />
+    <div
       class="warning"
     >
       <div
+        aria-hidden="true"
         class="warning-icon"
       >
         <span
@@ -321,15 +339,15 @@ exports[`test SpeedBlock should render correctly when has low speed warning 1`] 
           </svg>
         </span>
       </div>
-      <div
-        class="warning-text"
-      >
-        Low speed might cause burning of the material.
+      <div>
+        <div
+          class="warning-text"
+          id="_r_c_"
+        >
+          Low speed might cause burning of the material.
+        </div>
       </div>
     </div>
-    <div
-      aria-live="polite"
-    />
   </div>
 </div>
 `;
@@ -345,6 +363,7 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
       Speed
     </span>
     <div
+      aria-describedby="_r_6_"
       data-testid="mock-value-display"
     >
       MockConfigValueDisplay
@@ -416,9 +435,13 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
       value="87"
     />
     <div
+      aria-live="polite"
+    />
+    <div
       class="warning"
     >
       <div
+        aria-hidden="true"
         class="warning-icon"
       >
         <span
@@ -444,15 +467,23 @@ exports[`test SpeedBlock should render correctly when has vector warning 1`] = `
           </svg>
         </span>
       </div>
-      <div
-        class="warning-text"
-      >
-        The cutting speed of vector path objects will be constrained to 20 mm/s. You can remove this limit in Preferences.
+      <div>
+        <div
+          class="warning-text"
+          id="_r_6_"
+        >
+          Vector cutting speed is capped at 20 mm/s. Fills and images use the layer’s speed setting.
+        </div>
+        <button
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm open-preferences"
+          type="button"
+        >
+          <span>
+            Open Preferences
+          </span>
+        </button>
       </div>
     </div>
-    <div
-      aria-live="polite"
-    />
   </div>
 </div>
 `;

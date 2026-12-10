@@ -292,11 +292,13 @@ const SettingsModal = ({
 /**
  * @param onClosed called after the dialog is removed, e.g. to return focus to the button that opened it
  * (the dialog is unmounted directly, so antd's own focus return does not run)
+ * @param options.focusId a control to focus once it is scrolled into view; focusing it does not toggle it
  */
 export const showSettingsModal = (
   initialCategory?: SettingCategory,
   scrollToId?: string,
   onClosed?: () => void,
+  { focusId }: { focusId?: string } = {},
 ): void => {
   if (!isIdExist('settings-modal')) {
     addDialogComponent(
@@ -310,13 +312,27 @@ export const showSettingsModal = (
       />,
     );
 
-    if (scrollToId) {
-      // let the modal mount before scrolling the option into view
+    if (scrollToId || focusId) {
+      // let the modal mount before scrolling the option into view; by then the key that opened
+      // Preferences is released, so it cannot reach the focused control
       setTimeout(() => {
-        document.getElementById(scrollToId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (scrollToId) {
+          document.getElementById(scrollToId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
       }, 300);
     }
   }
 };
+
+/**
+ * Opens Cutting & Paths with the Limit Cutting Speed switch focused (not toggled), from the warnings
+ * about that limit
+ */
+export const showVectorSpeedConstraintSetting = (onClosed?: () => void): void =>
+  showSettingsModal(SettingCategory.PATH, 'set-vector-speed-constraint-label', onClosed, {
+    focusId: 'set-vector-speed-constraint',
+  });
 
 export default SettingsModal;
