@@ -64,6 +64,8 @@ describe('upload tools', () => {
     cy.get('button.ant-btn').contains('Confirm').should('exist').click();
     cy.get('@module').should('have.text', 'Printing');
     cy.uploadFile('laser.beam');
+    // the module change is an unsaved edit, so opening a scene asks first
+    cy.contains('button span', "Don't Save").click();
     cy.get(`div[class*="${layerListPrefix}row"]`).should('have.attr', 'data-layer', '預設圖層');
     cy.get('@module').should('have.text', '20W Diode Laser');
   });

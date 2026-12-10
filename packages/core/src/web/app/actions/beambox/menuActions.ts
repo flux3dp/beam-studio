@@ -108,6 +108,7 @@ export default {
   IMAGE_SHARPEN: (): Promise<void> | void => showSharpenPanel(),
   IMAGE_STAMP: (): void => Dialog.showStampMakerPanel(),
   IMAGE_VECTORIZE: (): Promise<void> => imageEdit.traceImage(),
+  IMPORT: (): void => void FnWrapper.importArtwork(),
   LAYER_COLOR_CONFIG: (): void => Dialog.showLayerColorConfig(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),

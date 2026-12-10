@@ -1,0 +1,34 @@
+jest.mock('electron', () => ({ ipcMain: { on: jest.fn() }, Menu: {}, MenuItem: jest.fn() }));
+jest.mock('electron-store', () => jest.fn());
+jest.mock('../helpers/i18n', () => ({ lang: { beambox: { left_panel: { label: { my_cloud: 'My Cloud' } } } } }));
+jest.mock('../helpers/tabHelper', () => ({ getFocusedView: jest.fn(), getTabManager: jest.fn() }));
+
+import type { ILang } from '@core/interfaces/ILang';
+
+import { buildFileMenu } from './fileMenu';
+
+const r = { import: 'Import', open: 'Open', recent: 'Open Recent' } as unknown as ILang['topbar']['menu'];
+
+describe('buildFileMenu', () => {
+  it('puts Import with its accelerator right after Open, before Open Recent', () => {
+    const callback = jest.fn();
+    const { submenu } = buildFileMenu('Cmd', r, callback);
+    const openIndex = submenu.findIndex((item) => item.id === 'OPEN');
+
+    expect(submenu[openIndex]).toMatchObject({ accelerator: 'Cmd+O' });
+    expect(submenu[openIndex + 1]).toMatchObject({
+      accelerator: 'Cmd+I',
+      click: callback,
+      enabled: false,
+      id: 'IMPORT',
+      label: 'Import',
+    });
+    expect(submenu[openIndex + 2]).toMatchObject({ id: 'RECENT' });
+  });
+
+  it('uses Ctrl on Windows and Linux', () => {
+    const { submenu } = buildFileMenu('Ctrl', r, jest.fn());
+
+    expect(submenu.find((item) => item.id === 'IMPORT')).toMatchObject({ accelerator: 'Ctrl+I' });
+  });
+});

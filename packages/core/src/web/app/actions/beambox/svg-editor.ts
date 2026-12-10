@@ -33,15 +33,11 @@ import {
   pasteWithDefaultPosition,
 } from '@core/app/svgedit/operations/clipboard';
 import { deleteSelectedElements } from '@core/app/svgedit/operations/delete';
-import importBitmap from '@core/app/svgedit/operations/import/importBitmap';
-import importBvg from '@core/app/svgedit/operations/import/importBvg';
-import { getImportAccept, getImportFileType } from '@core/app/svgedit/operations/import/getImportFileType';
-import importDxf from '@core/app/svgedit/operations/import/importDxf';
+import { getImportAccept } from '@core/app/svgedit/operations/import/getImportFileType';
 import { importDxfFromText, looksLikeDxfText } from '@core/app/svgedit/operations/import/importDxfFromClipboard';
-import importStl from '@core/app/svgedit/operations/import/importStl';
-import importSvgFileAsStl from '@core/app/svgedit/operations/import/importStl/importSvgFile';
-import importSvg from '@core/app/svgedit/operations/import/importSvg';
 import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
+import type { HandleImportFileOptions } from '@core/app/svgedit/operations/import/handleImportFile';
+import { handleImportFile } from '@core/app/svgedit/operations/import/handleImportFile';
 import { moveSelectedElements } from '@core/app/svgedit/operations/move';
 import { moveStlObjectsByCanvasDelta } from '@core/app/svgedit/stl/clipboard';
 import { changeExtrusionPolygonSides } from '@core/app/svgedit/stl/extrusionSource';
@@ -58,28 +54,21 @@ import {
   handleFileDragOver,
 } from '@core/app/components/beambox/SvgEditor/useFileDragStore';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
-import BeamFileHelper from '@core/helpers/beam-file-helper';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
-import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import i18n from '@core/helpers/i18n';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import getExifRotationFlag from '@core/helpers/image/getExifRotationFlag';
 import ImageData from '@core/helpers/image-data';
 import isWeb from '@core/helpers/is-web';
-import { importPresets } from '@core/helpers/presets/preset-helper';
 import Shortcuts, { isFocusingOnInputs } from '@core/helpers/shortcuts';
 import { isMobile } from '@core/app/stores/screenStore';
-import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type ISVGConfig from '@core/interfaces/ISVGConfig';
-
-import { pdfHelper } from '@core/implementations/pdfHelper';
 
 import Alert from '../alert-caller';
 import Progress from '../progress-caller';
 
-import fileSystem from '@core/implementations/fileSystem';
 import { FileData } from '@core/helpers/fileImportHelper';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getStorage } from '@core/app/stores/storageStore';
@@ -139,7 +128,7 @@ export interface ISVGEditor {
   curConfig: ISVGConfig;
   cutSelected: () => void;
   deleteSelected: () => void;
-  handleFile: (file: any) => Promise<void>;
+  handleFile: (file: any, opts?: HandleImportFileOptions) => Promise<void>;
   init: () => void;
   readSVG: (blob: any, type: any, layerName: any) => Promise<unknown>;
   replaceBitmap: any;
@@ -949,19 +938,6 @@ const svgEditor = (window['svgEditor'] = (function () {
 
       editor.replaceBitmap = replaceBitmap;
 
-      const importJsScript = async (file) => {
-        Progress.popById('loading_image');
-
-        const reader = new FileReader();
-
-        reader.onloadend = (evt) => {
-          const script = evt.target.result as string;
-
-          Function(script)();
-        };
-        reader.readAsText(file);
-      };
-
       var importImage = function (e) {
         // Remove the drop outline before any unsaved-changes prompt, progress or error appears
         clearFileDrag();
@@ -980,128 +956,7 @@ const svgEditor = (window['svgEditor'] = (function () {
         $(this).attr('value', '');
       };
 
-      /**
-       * Whether each canvas-content file type requires inner engraving mode to be on. SVG is not
-       * gated: in 3D it is extruded (importSvgFileAsStl).
-       */
-      const MODE_GATED_TYPES: Record<string, boolean> = {
-        ai: false,
-        dxf: false,
-        pdf: false,
-        stl: true,
-      };
-
-      const handleFile = async (file: File) => {
-        const lang = i18n.lang.beambox;
-        const path = fileSystem.getPathForFile(file as File);
-
-        const fileType = getImportFileType(file, path);
-
-        console.log('File type name:', fileType);
-
-        // AI / PDF / DXF have nowhere to go in an inner engraving document, and an STL has nowhere
-        // to go in a 2D one, so both directions are gated — with an offer to switch mode rather
-        // than a dead end. Bitmap and SVG are intentionally not gated: in 3D a bitmap becomes a
-        // zero-thickness photo plane and an SVG is extruded. .beam / .bvg carry the mode in the file
-        // itself and are resolved inside importBvgString; the rest (js / json) are not canvas
-        // content and are not gated at all.
-        // Asked before the spinner goes up: a question behind "loading, please wait" reads as a bug.
-        if (fileType in MODE_GATED_TYPES && !(await ensureModeForImport(MODE_GATED_TYPES[fileType]))) {
-          return;
-        }
-
-        await Progress.openNonstopProgress({
-          caption: lang.popup.loading_image,
-          id: 'loading_image',
-        });
-        selectionManager.clearSelection();
-
-        switch (fileType) {
-          case 'bvg':
-            await importBvg(file);
-            Progress.popById('loading_image');
-            break;
-          case 'beam':
-            BeamFileHelper.readBeam(file);
-            break;
-          case 'svg':
-            await webNeedConnectionWrapper(async () => {
-              if (isInnerEngravingActive()) await importSvgFileAsStl(file);
-              else await importSvg(file);
-            });
-            // remove the loading toast if loaded or no machine connection
-            Progress.popById('loading_image');
-            break;
-          case 'bitmap':
-            await importBitmap(file);
-            Progress.popById('loading_image');
-            break;
-          case 'dxf':
-            await importDxf(file);
-            Progress.popById('loading_image');
-            break;
-          case 'stl':
-            // STL imports currently assume millimetres and Z-up; Blender commonly exports Y-up.
-            // importStl runs its own pre-checks and progress, so the generic spinner goes first
-            Progress.popById('loading_image');
-            await importStl(file);
-            break;
-          case 'pdf':
-          case 'ai':
-            const { blob, errorMessage } = await pdfHelper.pdfToSvgBlob(file);
-
-            if (blob) {
-              Object.assign(blob, { name: file.name });
-              await importSvg(blob as File, { skipByLayer: true });
-              Progress.popById('loading_image');
-            } else {
-              Progress.popById('loading_image');
-              Alert.popUp({ message: errorMessage!, type: AlertConstants.SHOW_POPUP_ERROR });
-            }
-
-            break;
-          case 'js':
-            importJsScript(file);
-            break;
-          case 'json':
-            Progress.popById('loading_image');
-            await importPresets(file);
-            layerManager.resync();
-            break;
-          case 'unknown':
-            Progress.popById('loading_image');
-            Alert.popUp({
-              id: 'import_unknown',
-              message: lang.svg_editor.unnsupported_file_type,
-              type: AlertConstants.SHOW_POPUP_WARNING,
-            });
-            break;
-        }
-        switch (fileType) {
-          case 'bvg':
-          case 'beam':
-            if (path) {
-              currentFileManager.setLocalFile(path);
-              updateRecentFiles(path);
-            } else {
-              currentFileManager.setFileName(file.name, { extractFromPath: true });
-            }
-
-            currentFileManager.setHasUnsavedChanges(false);
-            break;
-          case 'dxf':
-          case 'svg':
-          case 'bitmap':
-          case 'ai':
-            if (!currentFileManager.getName()) {
-              currentFileManager.setFileName(file.name, { extractFromPath: true });
-            }
-
-            currentFileManager.setHasUnsavedChanges(true);
-            break;
-        }
-        canvasEvents.addImage();
-      };
+      const handleFile = handleImportFile;
 
       editor.handleFile = handleFile;
 

@@ -1,0 +1,208 @@
+import Alert from '@core/app/actions/alert-caller';
+import canvasEvents from '@core/app/actions/canvas/canvasEvents';
+import Progress from '@core/app/actions/progress-caller';
+import AlertConstants from '@core/app/constants/alert-constants';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
+import layerManager from '@core/app/svgedit/layer/layerManager';
+import type { ImportFileType } from '@core/app/svgedit/operations/import/getImportFileType';
+import { getImportFileType } from '@core/app/svgedit/operations/import/getImportFileType';
+import importBitmap from '@core/app/svgedit/operations/import/importBitmap';
+import importBvg from '@core/app/svgedit/operations/import/importBvg';
+import importDxf from '@core/app/svgedit/operations/import/importDxf';
+import importStl from '@core/app/svgedit/operations/import/importStl';
+import importSvgFileAsStl from '@core/app/svgedit/operations/import/importStl/importSvgFile';
+import importSvg from '@core/app/svgedit/operations/import/importSvg';
+import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
+import selectionManager from '@core/app/svgedit/selection';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import BeamFileHelper from '@core/helpers/beam-file-helper';
+import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
+import { updateRecentFiles } from '@core/helpers/file/recentFiles';
+import i18n from '@core/helpers/i18n';
+import { importPresets } from '@core/helpers/presets/preset-helper';
+import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
+import fileSystem from '@core/implementations/fileSystem';
+import { pdfHelper } from '@core/implementations/pdfHelper';
+
+export interface HandleImportFileOptions {
+  /**
+   * File > Import: the file may only add artwork to the current canvas. A file that would replace
+   * the document (.beam / .bvg), is not artwork (presets, scripts) or would need the other canvas
+   * mode is turned away with a pointer to File > Open, leaving the document as it is.
+   */
+  additiveOnly?: boolean;
+}
+
+/**
+ * Whether each canvas-content file type requires inner engraving mode to be on. SVG is not
+ * gated: in 3D it is extruded (importSvgFileAsStl).
+ */
+const MODE_GATED_TYPES: Partial<Record<ImportFileType, boolean>> = {
+  ai: false,
+  dxf: false,
+  pdf: false,
+  stl: true,
+};
+
+/** Types that open a document or carry no artwork, so File > Import never takes them */
+const NOT_ADDITIVE_TYPES = new Set<ImportFileType>(['beam', 'bvg', 'js', 'json']);
+
+const isSceneFile = (fileType: ImportFileType): boolean => fileType === 'beam' || fileType === 'bvg';
+
+const importJsScript = async (file: File) => {
+  Progress.popById('loading_image');
+
+  const reader = new FileReader();
+
+  reader.onloadend = (evt) => {
+    const script = evt.target!.result as string;
+
+    Function(script)();
+  };
+  reader.readAsText(file);
+};
+
+const canAddToCurrentCanvas = (fileType: ImportFileType): boolean => {
+  if (NOT_ADDITIVE_TYPES.has(fileType)) return false;
+
+  const requiredMode = MODE_GATED_TYPES[fileType];
+
+  return requiredMode === undefined || requiredMode === isInnerEngravingActive();
+};
+
+/**
+ * Open or import a file picked, dropped or pasted on the editor. Scene files (.beam / .bvg)
+ * replace the document, after the unsaved changes prompt; everything else is added to it.
+ */
+export const handleImportFile = async (file: File, { additiveOnly = false }: HandleImportFileOptions = {}) => {
+  const lang = i18n.lang.beambox;
+  const path = fileSystem.getPathForFile(file as File);
+
+  const fileType = getImportFileType(file, path);
+
+  console.log('File type name:', fileType);
+
+  // Checked before anything else, so the canvas, selection, history and dirty state stay as they are
+  if (additiveOnly && !canAddToCurrentCanvas(fileType)) {
+    Alert.popUp({
+      id: 'import_use_open',
+      message: lang.svg_editor.use_open_for_file,
+      type: AlertConstants.SHOW_POPUP_WARNING,
+    });
+
+    return;
+  }
+
+  // AI / PDF / DXF have nowhere to go in an inner engraving document, and an STL has nowhere
+  // to go in a 2D one, so both directions are gated — with an offer to switch mode rather
+  // than a dead end. Bitmap and SVG are intentionally not gated: in 3D a bitmap becomes a
+  // zero-thickness photo plane and an SVG is extruded. .beam / .bvg carry the mode in the file
+  // itself and are resolved inside importBvgString; the rest (js / json) are not canvas
+  // content and are not gated at all.
+  // Asked before the spinner goes up: a question behind "loading, please wait" reads as a bug.
+  if (fileType in MODE_GATED_TYPES && !(await ensureModeForImport(MODE_GATED_TYPES[fileType]!))) {
+    return;
+  }
+
+  // A scene file replaces the document: ask about unsaved work before anything changes
+  if (isSceneFile(fileType) && !(await toggleUnsavedChangedDialog())) {
+    return;
+  }
+
+  await Progress.openNonstopProgress({
+    caption: lang.popup.loading_image,
+    id: 'loading_image',
+  });
+  selectionManager.clearSelection();
+
+  switch (fileType) {
+    case 'bvg':
+      await importBvg(file);
+      Progress.popById('loading_image');
+      break;
+    case 'beam':
+      BeamFileHelper.readBeam(file);
+      break;
+    case 'svg':
+      await webNeedConnectionWrapper(async () => {
+        if (isInnerEngravingActive()) await importSvgFileAsStl(file);
+        else await importSvg(file);
+      });
+      // remove the loading toast if loaded or no machine connection
+      Progress.popById('loading_image');
+      break;
+    case 'bitmap':
+      await importBitmap(file);
+      Progress.popById('loading_image');
+      break;
+    case 'dxf':
+      await importDxf(file);
+      Progress.popById('loading_image');
+      break;
+    case 'stl':
+      // STL imports currently assume millimetres and Z-up; Blender commonly exports Y-up.
+      // importStl runs its own pre-checks and progress, so the generic spinner goes first
+      Progress.popById('loading_image');
+      await importStl(file);
+      break;
+    case 'pdf':
+    case 'ai': {
+      const { blob, errorMessage } = await pdfHelper.pdfToSvgBlob(file);
+
+      if (blob) {
+        Object.assign(blob, { name: file.name });
+        await importSvg(blob as File, { skipByLayer: true });
+        Progress.popById('loading_image');
+      } else {
+        Progress.popById('loading_image');
+        Alert.popUp({ message: errorMessage!, type: AlertConstants.SHOW_POPUP_ERROR });
+      }
+
+      break;
+    }
+    case 'js':
+      importJsScript(file);
+      break;
+    case 'json':
+      Progress.popById('loading_image');
+      await importPresets(file);
+      layerManager.resync();
+      break;
+    case 'unknown':
+      Progress.popById('loading_image');
+      Alert.popUp({
+        id: 'import_unknown',
+        message: lang.svg_editor.unnsupported_file_type,
+        type: AlertConstants.SHOW_POPUP_WARNING,
+      });
+      break;
+  }
+  switch (fileType) {
+    case 'bvg':
+    case 'beam':
+      if (path) {
+        currentFileManager.setLocalFile(path);
+        updateRecentFiles(path);
+      } else {
+        // a new document: drop the identity of the previous one (a cloud file's uuid included)
+        currentFileManager.clear();
+        currentFileManager.setFileName(file.name, { extractFromPath: true });
+      }
+
+      currentFileManager.setHasUnsavedChanges(false);
+      break;
+    case 'dxf':
+    case 'svg':
+    case 'bitmap':
+    case 'ai':
+      if (!currentFileManager.getName()) {
+        currentFileManager.setFileName(file.name, { extractFromPath: true });
+      }
+
+      currentFileManager.setHasUnsavedChanges(true);
+      break;
+  }
+  canvasEvents.addImage();
+};
+
+export default handleImportFile;

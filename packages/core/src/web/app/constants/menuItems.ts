@@ -52,6 +52,8 @@ export const menuItems: Partial<Record<MenuItemKey, MenuItem>> = {
   duplicate: createShortcut('DUPLICATE', ['Fnkey+d']),
   export_flux_task: createShortcut('EXPORT_FLUX_TASK', ['Fnkey+e']),
   group: createShortcut('GROUP', ['Fnkey+g']),
+  import: createShortcut('IMPORT', ['Fnkey+i']),
+  open: createShortcut('OPEN', ['Fnkey+o']),
   paste: createShortcut('PASTE', ['Fnkey+v']),
   paste_in_place: createShortcut('PASTE_IN_PLACE', ['Shift+Fnkey+v']),
   preferences: createShortcut('PREFERENCE', ['Fnkey+k']),

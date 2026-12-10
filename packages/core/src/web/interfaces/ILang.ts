@@ -1035,6 +1035,7 @@ export interface ILang {
       drop_one_file: string;
       unable_to_fetch_clipboard_img: string;
       unnsupported_file_type: string;
+      use_open_for_file: string;
     };
     tag: {
       g: string;
@@ -3235,6 +3236,7 @@ export interface ILang {
       image_sharpen: string;
       image_stamp: string;
       image_vectorize: string;
+      import: string;
       import_acrylic_focus_probe: string;
       import_ador_laser_example: string;
       import_ador_printing_example_full: string;
@@ -3400,6 +3402,7 @@ export interface ILang {
       export_bvg: string;
       fcode_files: string;
       import: string;
+      importable_artwork: string;
       jpg_files: string;
       label: string;
       path_not_exit: string;
@@ -3411,6 +3414,7 @@ export interface ILang {
       save_scene: string;
       save_svg: string;
       scene_files: string;
+      supported_files: string;
       svg_files: string;
     };
     version: string;

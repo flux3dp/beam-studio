@@ -1,6 +1,7 @@
 const FILE_MENU_ITEMS = [
   'CLEAR_SCENE',
   'OPEN',
+  'IMPORT',
   'RECENT',
   'SHOW_MY_CLOUD',
   'SAVE_AS',
