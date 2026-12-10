@@ -884,30 +884,29 @@ export const writeUvPowerFrequency = (
   }
 };
 
-export const applyPreset = (
-  layer: Element,
+/**
+ * The values a preset writes to a layer, before any write: the overrides for the layer's dpi on
+ * top of the base values, a default for each forced key the preset leaves out, and the speed
+ * clamped to the document's workarea. Keys the preset omits and that are not forced are absent, so
+ * the layer keeps them. One calculation for applyPreset, the panel's staged payload and the
+ * material picker's review, so what is shown is what is written.
+ */
+export const resolvePresetConfig = (
   preset: Preset,
-  opts: { applyName?: boolean; batchCmd?: IBatchCommand } = {},
-): void => {
-  console.warn('Applying preset:', preset);
-
-  const workarea = useDocumentStore.getState().workarea;
-  const { maxSpeed, minSpeed } = getWorkarea(workarea);
-  const { applyName = true, batchCmd } = opts;
-  // Resolve dpi-specific overrides against the target layer's current dpi, then strip the
-  // dpiOverrides map so it never leaks into a data-* attribute.
-  const dpi = getData(layer, 'dpi')!;
+  { dpi, module }: { dpi: string | undefined; module: LayerModuleType },
+): Partial<ConfigKeyTypeMap> => {
+  const { maxSpeed, minSpeed } = getWorkarea(useDocumentStore.getState().workarea);
+  // the dpiOverrides map itself never leaks into a data-* attribute
   const { dpiOverrides, ...base } = preset;
-  const resolved: Preset = { ...base, ...dpiOverrides?.[dpi] };
-  const { module = LayerModule.LASER_UNIVERSAL } = resolved;
-  const keys = getConfigKeys(module as LayerModuleType);
+  const resolved: Preset = { ...base, ...(dpi ? dpiOverrides?.[dpi as keyof typeof dpiOverrides] : undefined) };
   const defaultConfig = getDefaultConfig();
+  const result: Partial<ConfigKeyTypeMap> = {};
 
-  for (const key of keys) {
+  for (const key of getConfigKeys(module)) {
     let value = resolved[key];
 
     if (value === undefined) {
-      if (!forcedKeys.includes(key)) continue;
+      if (!forcedKeys.includes(key as (typeof forcedKeys)[number])) continue;
 
       value = defaultConfig[key];
     }
@@ -918,6 +917,28 @@ export const applyPreset = (
       value = Math.max(minSpeed, Math.min(value as number, maxSpeed));
     }
 
+    (result as Record<ConfigKey, unknown>)[key] = value;
+  }
+
+  return result;
+};
+
+export const applyPreset = (
+  layer: Element,
+  preset: Preset,
+  opts: { applyName?: boolean; batchCmd?: IBatchCommand } = {},
+): void => {
+  console.warn('Applying preset:', preset);
+
+  const { applyName = true, batchCmd } = opts;
+  // Resolve dpi-specific overrides against the target layer's current dpi
+  const dpi = getData(layer, 'dpi')!;
+  const { dpiOverrides, ...base } = preset;
+  const resolved: Preset = { ...base, ...dpiOverrides?.[dpi] };
+  const { module = LayerModule.LASER_UNIVERSAL } = resolved;
+  const values = resolvePresetConfig(preset, { dpi, module: module as LayerModuleType });
+
+  for (const [key, value] of Object.entries(values) as Array<[ConfigKey, ConfigKeyTypeMap[ConfigKey]]>) {
     writeDataLayer(layer, key, value, { applyPrinting: printingModules.has(module), batchCmd });
   }
 
@@ -930,7 +951,10 @@ export const applyPreset = (
   }
 
   if (applyName) {
-    writeDataLayer(layer, 'configName', (preset.isDefault ? preset.key : preset.name) || CUSTOM_PRESET_CONSTANT);
+    // in the same batch as the values: one undo restores the preset name with the numbers
+    writeDataLayer(layer, 'configName', (preset.isDefault ? preset.key : preset.name) || CUSTOM_PRESET_CONSTANT, {
+      batchCmd,
+    });
   }
 };
 

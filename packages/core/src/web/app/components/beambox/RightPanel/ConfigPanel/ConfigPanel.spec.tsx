@@ -43,16 +43,15 @@ const mockBatchCommand = jest.fn();
 jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: mockBatchCommand }));
 
 const mockApplyPreset = jest.fn();
+const mockResolvePresetConfig = jest.fn();
 
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   applyPreset: (...args: any[]) => mockApplyPreset(...args),
   CUSTOM_PRESET_CONSTANT: ' ',
-  forcedKeys: [],
-  getConfigKeys: () => ['power', 'speed'],
   getData: jest.fn(),
-  getDefaultConfig: () => ({}),
   objectConfig: [],
   postPresetChange: jest.fn(),
+  resolvePresetConfig: (...args: any[]) => mockResolvePresetConfig(...args),
   writeDataLayer: jest.fn(),
 }));
 jest.mock('@core/helpers/layer/layer-helper', () => ({ moveToOtherLayer: jest.fn() }));
@@ -134,6 +133,10 @@ const openDropdown = () => {
 };
 const getDiodeOption = () =>
   document.querySelector('.ant-select-item-option[title="Metal - Engraving (Diode Laser)"]') as HTMLElement;
+
+beforeEach(() => {
+  mockResolvePresetConfig.mockImplementation(({ power, speed }: any) => ({ power, speed }));
+});
 
 describe('ConfigPanel preset dropdown: the diode preset', () => {
   beforeEach(() => {

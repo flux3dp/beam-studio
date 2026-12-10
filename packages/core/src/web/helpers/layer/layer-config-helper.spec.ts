@@ -40,6 +40,7 @@ import {
   initLayerConfig,
   innerEngravingConfigKeys,
   postPresetChange,
+  resolvePresetConfig,
   toggleModuleAfterWorkareaChange,
   writeData,
   writeDataLayer,
@@ -599,6 +600,93 @@ describe('test layer-config-helper', () => {
     handler(selector({ 'multipass-compensation': false }));
     expect(baseConfig.ink).toEqual(1);
     expect(baseConfig.wInk).toEqual(-4);
+  });
+});
+
+describe('preset resolution shared by applyPreset, the panel and the material picker', () => {
+  const { BatchCommand } = jest.requireActual('@core/app/svgedit/history/history');
+  const createLayer = (attrs: Record<string, string>) => {
+    const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    Object.entries(attrs).forEach(([key, value]) => layer.setAttribute(key, value));
+
+    return layer;
+  };
+
+  beforeEach(() => {
+    useDocumentStore.setState({ workarea: 'fbm1' });
+  });
+
+  test('resolves the dpi overrides, defaults the forced keys and clamps the speed', () => {
+    const preset = {
+      dpiOverrides: { high: { power: 14 } },
+      isDefault: true,
+      key: 'wood_engraving',
+      power: 30,
+      speed: 6000,
+    };
+
+    expect(resolvePresetConfig(preset, { dpi: 'medium', module: LayerModule.LASER_UNIVERSAL })).toEqual({
+      power: 30,
+      repeat: baseConfig.repeat,
+      speed: 300,
+    });
+    expect(resolvePresetConfig(preset, { dpi: 'high', module: LayerModule.LASER_UNIVERSAL })).toEqual({
+      power: 14,
+      repeat: baseConfig.repeat,
+      speed: 300,
+    });
+  });
+
+  test('keeps keys the preset carries and leaves out the ones it omits', () => {
+    expect(
+      resolvePresetConfig(
+        { focus: 2, name: 'Friday acrylic', power: 40, repeat: 3, speed: 8 },
+        {
+          dpi: undefined,
+          module: LayerModule.LASER_UNIVERSAL,
+        },
+      ),
+    ).toEqual({ focus: 2, power: 40, repeat: 3, speed: 8 });
+  });
+
+  test('applyPreset writes the preset name in the same undo step as the values', () => {
+    const layer = createLayer({ 'data-configName': 'old preset', 'data-speed': '20', 'data-strength': '10' });
+    const batchCmd = new BatchCommand('Change layer preset');
+
+    applyPreset(layer, { isDefault: true, key: 'wood_3mm_cutting', power: 45, speed: 5 }, { batchCmd });
+    expect(layer.getAttribute('data-configName')).toBe('wood_3mm_cutting');
+    expect(layer.getAttribute('data-strength')).toBe('45');
+    expect(layer.getAttribute('data-speed')).toBe('5');
+    expect(layer.getAttribute('data-repeat')).toBe('1');
+
+    // what one undo puts back: the old values and the old preset name
+    const restored = Object.assign({}, ...batchCmd.stack.map((cmd: any) => cmd.oldValues));
+
+    expect(restored).toEqual({
+      'data-configName': 'old preset',
+      'data-repeat': null,
+      'data-speed': '20',
+      'data-strength': '10',
+    });
+  });
+
+  test("applyPreset resolves the overrides for each layer's own dpi", () => {
+    const preset = {
+      dpiOverrides: { high: { power: 14 } },
+      isDefault: true,
+      key: 'wood_engraving',
+      power: 30,
+      speed: 600,
+    };
+    const base = createLayer({ 'data-dpi': 'medium' });
+    const high = createLayer({ 'data-dpi': 'high' });
+
+    applyPreset(base, preset);
+    applyPreset(high, preset);
+    expect(base.getAttribute('data-strength')).toBe('30');
+    expect(high.getAttribute('data-strength')).toBe('14');
+    expect(high.hasAttribute('data-dpiOverrides')).toBe(false);
   });
 });
 

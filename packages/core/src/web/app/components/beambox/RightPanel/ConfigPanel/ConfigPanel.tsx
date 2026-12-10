@@ -17,7 +17,6 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import { laserModules, LayerModule, UVModules } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import tutorialConstants from '@core/app/constants/tutorial-constants';
-import { getWorkarea } from '@core/app/constants/workarea-constants';
 import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -36,12 +35,10 @@ import { doesLayerContainFill, isCutPreset, showCutLayerFillAlert } from '@core/
 import {
   applyPreset,
   CUSTOM_PRESET_CONSTANT,
-  forcedKeys,
-  getConfigKeys,
   getData,
-  getDefaultConfig,
   objectConfig,
   postPresetChange,
+  resolvePresetConfig,
   writeDataLayer,
 } from '@core/helpers/layer/layer-config-helper';
 import { moveToOtherLayer } from '@core/helpers/layer/layer-helper';
@@ -253,32 +250,10 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       return;
     }
 
-    const changedKeys = getConfigKeys(module.value);
-    const defaultConfig = getDefaultConfig();
-    const payload: Record<string, boolean | number | string> = {};
-
-    payload.configName = value;
-
-    const { maxSpeed, minSpeed } = getWorkarea(workarea);
-    const { dpiOverrides, ...base } = preset;
-    const dpi = state.dpi.value;
-    const resolvedPreset = { ...base, ...dpiOverrides?.[dpi] };
-
-    for (const key of changedKeys) {
-      let val = resolvedPreset[key];
-
-      if (val === undefined) {
-        if (!forcedKeys.includes(key)) continue;
-
-        val = defaultConfig[key];
-      }
-
-      if (key === 'speed') {
-        val = Math.max(minSpeed, Math.min(val as number, maxSpeed));
-      }
-
-      payload[key] = val! as any;
-    }
+    const payload = {
+      ...resolvePresetConfig(preset, { dpi: state.dpi.value, module: module.value }),
+      configName: value,
+    };
 
     timeEstimationButtonEventEmitter.emit('SET_ESTIMATED_TIME', null);
     change(payload);
