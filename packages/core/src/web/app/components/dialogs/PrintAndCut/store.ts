@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
 
-import type { PaperSelection, PrintAndCutStep } from './constants';
+import type { MarkType, PaperSelection, PrintAndCutStep } from './constants';
 import { printAndCutSteps } from './constants';
 import type { ResumeConfig } from './resumeConfigStore';
 import type { AlignProgress } from './utils/align/alignProgress';
@@ -79,6 +79,12 @@ export interface SheetSetupState extends ContourState {
   /** Number of grid copies vertically */
   gridRows: number;
   markPositions: MarkPosition[];
+  /**
+   * What the marks are. Saved with the sheet, unlike the base color: a printed
+   * sheet can only be found by the detector of its own mark type. A config
+   * saved before the field existed resumes as 'dot' (initialState).
+   */
+  markType: MarkType;
   /** Offset distance of the generated contour, in mm */
   offsetDistance: number;
   orientation: 'landscape' | 'portrait';
@@ -145,6 +151,7 @@ const initialState: State = {
   isProcessing: false,
   isResume: false,
   markPositions: [],
+  markType: 'dot',
   offsetDistance: 2,
   orientation: 'portrait',
   paperKey: 'fit',
@@ -221,6 +228,8 @@ export const usePrintAndCutStore = create(
     setGrid: (grid: Partial<Pick<State, 'gridColumns' | 'gridGapMm' | 'gridRows'>>): void =>
       set((state) => withFullBBox(state, grid)),
     setIsProcessing: (isProcessing: boolean): void => set({ isProcessing }),
+    // the footprint differs by type, so the marks move
+    setMarkType: (markType: MarkType): void => set((state) => withFullBBox(state, { markType })),
     // the marks do not move with the distance itself: they follow the re-traced
     // path, which arrives through setContourPathD; until then the old path is stale
     // (contourPathOffset no longer matches) and setup cannot be left

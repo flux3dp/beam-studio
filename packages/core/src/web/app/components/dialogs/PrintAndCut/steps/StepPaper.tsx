@@ -20,6 +20,7 @@ const StepPaper = (): React.JSX.Element => {
   const gridGapMm = usePrintAndCutStore((state) => state.gridGapMm);
   const gridRows = usePrintAndCutStore((state) => state.gridRows);
   const markPositions = usePrintAndCutStore((state) => state.markPositions);
+  const markType = usePrintAndCutStore((state) => state.markType);
   const orientation = usePrintAndCutStore((state) => state.orientation);
   const paperKey = usePrintAndCutStore((state) => state.paperKey);
   const setGrid = usePrintAndCutStore((state) => state.setGrid);
@@ -27,19 +28,19 @@ const StepPaper = (): React.JSX.Element => {
   const setPaperKey = usePrintAndCutStore((state) => state.setPaperKey);
 
   const isPaperTooSmall = useMemo(() => {
-    const contentBBox = getContentBBoxFromState({ fullBBox, markPositions });
+    const contentBBox = getContentBBoxFromState({ fullBBox, markPositions, markType });
 
     if (!contentBBox) return false;
 
-    const { heightMm, widthMm } = getPaperDimensionsMm({ fullBBox, markPositions, orientation, paperKey });
+    const { heightMm, widthMm } = getPaperDimensionsMm({ fullBBox, markPositions, markType, orientation, paperKey });
     const margin = 2 * PRINT_MARGIN_MM;
 
     return contentBBox.width / dpmm + margin > widthMm || contentBBox.height / dpmm + margin > heightMm;
-  }, [fullBBox, markPositions, orientation, paperKey]);
+  }, [fullBBox, markPositions, markType, orientation, paperKey]);
 
   const fitDimensions = useMemo(
-    () => getPaperDimensionsMm({ fullBBox, markPositions, orientation, paperKey: 'fit' }),
-    [fullBBox, markPositions, orientation],
+    () => getPaperDimensionsMm({ fullBBox, markPositions, markType, orientation, paperKey: 'fit' }),
+    [fullBBox, markPositions, markType, orientation],
   );
 
   return (

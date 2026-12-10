@@ -46,6 +46,26 @@ export const MARK_BASE_DIAMETER_MM = 12;
 export const markRadiusPx = (MARK_DIAMETER_MM / 2) * dpmm;
 export const markBaseRadiusPx = (MARK_BASE_DIAMETER_MM / 2) * dpmm;
 
+/** What is printed at each mark position: a black dot, or an ArUco tag whose id tells which corner it is */
+export type MarkType = 'aruco' | 'dot';
+
+/** Width of an ArUco mark, in mm: TAG_CELLS cells of helpers/device/promark/calibration-tags */
+export const TAG_SIZE_MM = 12;
+/**
+ * Clear band around an ArUco mark, in mm (one cell). The detector finds a tag by
+ * the contrast around its black border, so the band is reserved whether or not
+ * the base is printed.
+ */
+export const TAG_QUIET_ZONE_MM = 2;
+
+/**
+ * Half of the footprint a mark reserves on the sheet (the dot's base disc, the
+ * tag plus its quiet zone), in canvas px: how far the marks sit from the layout
+ * and how far the content reaches beyond their centers
+ */
+export const getMarkHalfSizePx = (markType: MarkType): number =>
+  markType === 'aruco' ? (TAG_SIZE_MM / 2 + TAG_QUIET_ZONE_MM) * dpmm : markBaseRadiusPx;
+
 /**
  * Side length of the background patch kept from a mark-centered retake, 2× the
  * mark diameter: the rest of the retaken tile is rolled back so its imprecise
