@@ -13,6 +13,14 @@ const lang: ILang = {
     web_build: 'Web build %s',
     web_edition: 'Web edition',
   },
+  add_machine: {
+    busy: 'Finish the current machine operation, then retry.',
+    connection_changed: 'The connection changed. Test it again.',
+    identity_changed: 'The machine at this address has changed. Choose the machine again.',
+    use_machine: 'Use %s',
+    use_machine_question: 'Use %s?',
+    workarea_mismatch: 'This document uses the %s work area.',
+  },
   alert: {
     abort: 'Abort',
     buy: 'Buy',

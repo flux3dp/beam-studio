@@ -4,6 +4,8 @@ import { fireEvent, render } from '@testing-library/react';
 
 import storage from '@core/implementations/storage';
 
+import type { EditorSetupFlow } from './flow/SetupFlowContext';
+import { SetupFlowContext } from './flow/SetupFlowContext';
 import ConnectEthernet from './ConnectEthernet';
 import { __setMockOS } from '@mocks/@core/helpers/getOS';
 import i18n from '@mocks/@core/helpers/i18n';
@@ -101,6 +103,36 @@ describe('test ConnectEthernet', () => {
       render(<ConnectEthernet />);
 
       expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+  });
+  describe('over the editor', () => {
+    const flow = {
+      cancel: jest.fn(),
+      continueInRoutedSetup: jest.fn(),
+      navigate: jest.fn(),
+      review: jest.fn(),
+      search: 'model=fbm2',
+      setTypedIp: jest.fn(),
+      typedIp: '',
+    } satisfies EditorSetupFlow;
+
+    test('reads its model from the dialog step, moves the dialog, and saves no first-run progress', () => {
+      window.location.hash = '#/studio/beambox';
+
+      const { getByText } = render(
+        <SetupFlowContext value={flow}>
+          <ConnectEthernet />
+        </SetupFlowContext>,
+      );
+
+      fireEvent.click(getByText('Next'));
+      expect(flow.navigate).toHaveBeenLastCalledWith(
+        '#/initialize/connect/connect-machine-ip?model=fbm2&via=ethernet&wired=1',
+      );
+      fireEvent.click(getByText('Back'));
+      expect(flow.navigate).toHaveBeenLastCalledWith('#/initialize/connect/select-connection-type?model=fbm2');
+      expect(storage.get('setup-last-route')).toBeUndefined();
+      expect(window.location.hash).toBe('#/studio/beambox');
     });
   });
 });

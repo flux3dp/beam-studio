@@ -70,6 +70,16 @@ describe('test TestInfo', () => {
     expect(row).not.toHaveTextContent('IP');
   });
 
+  it('takes the model and USB from its props where the page has no setup URL (the dialog over the editor)', () => {
+    window.location.hash = '#/studio/beambox';
+
+    const { container } = render(
+      <TestInfo connectionCountDown={0} isUsb model="ado1" testState={TestState.IP_UNREACHABLE} />,
+    );
+
+    expect(container.querySelector('#ip-test-info')).toHaveTextContent('No machine found on USB');
+  });
+
   describe('on web, where an address cannot be verified', () => {
     beforeEach(() => {
       mockIsWeb.mockReturnValue(true);

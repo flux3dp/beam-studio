@@ -6,6 +6,8 @@ import { useInitializeMachineStore } from '@core/app/pages/InitializeMachine/sto
 import { decodeWorkareaAnnotation, encodeWorkareaAnnotation } from '@core/helpers/device/workarea-annotation';
 import storage from '@core/implementations/storage';
 
+import { useEditorSetupFlow } from '../flow/SetupFlowContext';
+
 // Not from exitSetup: finishWithDevice uses this file, and exitSetup pulls in the dialogs
 import { isFirstRun } from './firstRun';
 
@@ -88,10 +90,13 @@ export const restoreModelAnnotation = (model: AnnotatedWorkareaModel | string): 
 /**
  * Remember the current first-run setup page so the first-run Home page can offer to continue there.
  * `model` is the base model from the URL; the variant is taken from the setup store.
+ * A machine added from the editor is never a first-run step to resume.
  */
 export const useSaveSetupProgress = (model: null | string, route: string, connection?: SetupConnection): void => {
+  const isInEditor = Boolean(useEditorSetupFlow());
+
   useEffect(() => {
-    if (!model || !isFirstRun() || !isKnownModel(model)) return;
+    if (isInEditor || !model || !isFirstRun() || !isKnownModel(model)) return;
 
     restoreModelAnnotation(model);
 
@@ -99,5 +104,5 @@ export const useSaveSetupProgress = (model: null | string, route: string, connec
     const annotatedModel = encodeWorkareaAnnotation(model as WorkAreaModel, modelAnnotation);
 
     saveSetupProgress({ connection, model: annotatedModel, route });
-  }, [model, route, connection]);
+  }, [isInEditor, model, route, connection]);
 };

@@ -6,6 +6,8 @@ import storage from '@core/implementations/storage';
 
 import i18n from '@core/helpers/i18n';
 
+import type { EditorSetupFlow } from './flow/SetupFlowContext';
+import { SetupFlowContext } from './flow/SetupFlowContext';
 import ConnectWifi from './ConnectWiFi';
 
 const mockSearchParams = new URLSearchParams('model=ado1');
@@ -134,6 +136,35 @@ describe('test ConnectWiFi', () => {
       render(<ConnectWifi />);
 
       expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+  });
+  describe('over the editor', () => {
+    const flow = {
+      cancel: jest.fn(),
+      continueInRoutedSetup: jest.fn(),
+      navigate: jest.fn(),
+      review: jest.fn(),
+      search: 'model=ado1',
+      setTypedIp: jest.fn(),
+      typedIp: '',
+    } satisfies EditorSetupFlow;
+
+    test('moves the dialog to the test and back to the connection types', () => {
+      window.location.hash = '#/studio/beambox';
+
+      const { getByText } = render(
+        <SetupFlowContext value={flow}>
+          <ConnectWifi />
+        </SetupFlowContext>,
+      );
+
+      fireEvent.click(getByText('Next'));
+      expect(flow.navigate).toHaveBeenLastCalledWith(
+        '#/initialize/connect/connect-machine-ip?model=ado1&via=wi-fi&wired=0',
+      );
+      fireEvent.click(getByText('Back'));
+      expect(flow.navigate).toHaveBeenLastCalledWith('#/initialize/connect/select-connection-type?model=ado1');
+      expect(window.location.hash).toBe('#/studio/beambox');
     });
   });
 });

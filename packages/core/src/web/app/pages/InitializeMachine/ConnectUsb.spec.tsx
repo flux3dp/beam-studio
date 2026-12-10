@@ -4,6 +4,8 @@ import { fireEvent, render } from '@testing-library/react';
 
 import storage from '@core/implementations/storage';
 
+import type { EditorSetupFlow } from './flow/SetupFlowContext';
+import { SetupFlowContext } from './flow/SetupFlowContext';
 import ConnectUsb from './ConnectUsb';
 
 const mockSearchParams = new URLSearchParams('model=ado1');
@@ -140,6 +142,33 @@ describe('test ConnectUsb', () => {
       render(<ConnectUsb />);
 
       expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+  });
+  describe('over the editor', () => {
+    const flow = {
+      cancel: jest.fn(),
+      continueInRoutedSetup: jest.fn(),
+      navigate: jest.fn(),
+      review: jest.fn(),
+      search: 'model=ado1',
+      setTypedIp: jest.fn(),
+      typedIp: '',
+    } satisfies EditorSetupFlow;
+
+    test('moves the dialog to the test', () => {
+      window.location.hash = '#/studio/beambox';
+
+      const { getByText } = render(
+        <SetupFlowContext value={flow}>
+          <ConnectUsb />
+        </SetupFlowContext>,
+      );
+
+      fireEvent.click(getByText('Next'));
+      expect(flow.navigate).toHaveBeenLastCalledWith(
+        '#/initialize/connect/connect-machine-ip?model=ado1&usb=1&via=usb',
+      );
+      expect(window.location.hash).toBe('#/studio/beambox');
     });
   });
 });

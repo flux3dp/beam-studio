@@ -24,6 +24,7 @@ import PanelImage, {
 import SetupPageLayout from '../Components/SetupPageLayout';
 import UsbConnectionImage from '../Components/UsbConnectionImage';
 import styles from '../ConnectionPage.module.scss';
+import { getSetupQuery, useEditorSetupFlow, useSetupNavigate } from '../flow/SetupFlowContext';
 import { useInitializeMachineStore } from '../store';
 import { backToGuide } from '../utils/navigation';
 import type { SetupConnection } from '../utils/setupProgress';
@@ -46,10 +47,9 @@ const viaConnections: Partial<Record<string, SetupConnection>> = {
  * Where setup resumes from this page: the page itself without the typed IP or any test state, or, over USB,
  * the USB guide, so that resuming never starts a test.
  */
-const getResumeRoute = (model: string, isUsb: boolean): string => {
+const getResumeRoute = (model: string, isUsb: boolean, urlParams: URLSearchParams): string => {
   if (isUsb) return `#/initialize/connect/connect-usb?${new URLSearchParams({ model })}`;
 
-  const urlParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
   const resumeParams = new URLSearchParams();
 
   ['model', 'via', 'wired'].forEach((key) => {
@@ -64,9 +64,11 @@ const getResumeRoute = (model: string, isUsb: boolean): string => {
 const ConnectMachineIp = (): null | React.JSX.Element => {
   const lang = useI18n();
   const t = lang.initialize.connect_machine_ip;
-  const { isAdor, isFound, isNx, isUsb, isWired, model, via } = useMemo(() => {
-    const queryString = window.location.hash.split('?')[1] || '';
-    const urlParams = new URLSearchParams(queryString);
+  // Shown over the editor: the verified machine goes to the dialog's review step instead of finishing setup
+  const editorFlow = useEditorSetupFlow();
+  const navigate = useSetupNavigate();
+  const { isAdor, isFound, isNx, isUsb, isWired, model, urlParams, via } = useMemo(() => {
+    const urlParams = getSetupQuery(editorFlow);
     const modelValue = urlParams.get('model')!;
 
     return {
@@ -77,16 +79,19 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
       isUsb: urlParams.get('usb') === '1',
       isWired: urlParams.get('wired') === '1',
       model: modelValue,
+      urlParams,
       via: urlParams.get('via'),
     };
+    // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
   // Read once: the store is cleared on leaving, and a reload or deep link has none (then back to the picker)
   const [pickedDevice] = useState(() => (isFound ? useInitializeMachineStore.getState().pickedDevice : null));
   const isMissingPick = isFound && !pickedDevice;
-  const [ipValue, setIpValue] = useState(pickedDevice?.ipaddr ?? '');
+  // over the editor an address typed earlier in the same attempt is still there after going Back
+  const [ipValue, setIpValue] = useState(pickedDevice?.ipaddr ?? editorFlow?.typedIp ?? '');
   // Editing the address after a failed test makes it a manual test, open to any machine at that address
   const [isIpEdited, setIsIpEdited] = useState(false);
-  const resumeRoute = useMemo(() => getResumeRoute(model, isUsb), [model, isUsb]);
+  const resumeRoute = useMemo(() => getResumeRoute(model, isUsb, urlParams), [model, isUsb, urlParams]);
 
   // A picked machine is not a step to resume: its address comes from discovery, not from a guide
   useSaveSetupProgress(isFound ? null : model, resumeRoute, isUsb ? 'usb' : viaConnections[via ?? '']);
@@ -94,9 +99,16 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
   useEffect(() => {
     if (!isFound) return undefined;
 
-    if (isMissingPick) window.location.replace(hashMap.machineSetup);
+    if (isMissingPick) {
+      if (editorFlow) navigate(hashMap.machineSetup);
+      else window.location.replace(hashMap.machineSetup);
+    }
+
+    // the editor's dialog comes back here from its review step; it forgets the pick when it closes
+    if (editorFlow) return undefined;
 
     return () => useInitializeMachineStore.getState().set('pickedDevice', null);
+    // eslint-disable-next-line hooks/exhaustive-deps
   }, [isFound, isMissingPick]);
 
   const { handleStartTest, handleStopTest, isPromark, onFinish, state } = useConnectionTest(
@@ -104,21 +116,34 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
     isUsb,
     ipValue,
     setIpValue,
-    { expectedUuid: pickedDevice && !isIpEdited ? pickedDevice.uuid : undefined },
+    {
+      expectedUuid: pickedDevice && !isIpEdited ? pickedDevice.uuid : undefined,
+      ...(editorFlow && {
+        // the tab keeps its backend until the machine is confirmed: the web app asks the address itself
+        explicitHost: true,
+        // a picked machine that is gone from its address is said at once, not after the whole wait
+        failOnOtherMachine: true,
+        // the camera check selects the machine, which over the editor waits for the explicit switch
+        skipCameraTest: true,
+      }),
+    },
   );
-  const { countDownDisplay, device, isCameraSlow, testState } = state;
+  const { countDownDisplay, device, identityChanged, isCameraSlow, testState } = state;
   // The format error is about the value that was tested; it goes away as soon as that value is edited
   const [testedIp, setTestedIp] = useState('');
   const startTest = () => {
     setTestedIp(ipValue);
     handleStartTest();
   };
+  // the machine that answered is not the one picked: testing it again cannot help, choosing again can
+  const isPickGone = Boolean(identityChanged) && !isIpEdited;
   const nextButton = useNextButtonConfig({
-    canStart: isUsb || ipValue !== '',
+    canStart: (isUsb || ipValue !== '') && !isPickGone,
+    finishLabel: editorFlow ? lang.initialize.next : undefined,
     handleStartTest: startTest,
     handleStopTest,
     isPromark,
-    onFinish,
+    onFinish: editorFlow ? () => device && editorFlow.review(device) : onFinish,
     testState,
   });
 
@@ -174,8 +199,10 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
   // (not for a picked machine: discovery does not say which transport it answered over)
   const showLinkLocalHint = ipValue.startsWith('169.254.') && !isConnected && via !== 'ethernet' && !isFound;
 
-  // A connected Promark still has its laser source and lens parameters to set, so it is not "done" yet
+  // A connected Promark still has its laser source and lens parameters to set, so it is not "done" yet.
+  // Over the editor the machine is confirmed on the next step.
   const connectedStep = isPromark ? 'promark' : 'done';
+  const shownStep = isConnected && !editorFlow ? connectedStep : 'connect';
 
   const title = (() => {
     if (isConnected && device) return sprintf(t.connected_to, device.name);
@@ -191,10 +218,11 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
     <SetupPageLayout
       buttons={[nextButton]}
       hasPromarkStep={isPromark}
-      onBack={() => backToGuide(model, via)}
-      // Once the machine is found, the only sensible way forward is to finish
-      showExit={!isConnected}
-      step={isConnected ? connectedStep : 'connect'}
+      onBack={() => backToGuide(model, via, navigate)}
+      // Once the machine is found, the only sensible way forward in setup is to finish; over the editor
+      // nothing changes until the machine is confirmed, so leaving stays open
+      showExit={!isConnected || Boolean(editorFlow)}
+      step={shownStep}
     >
       {isUsb && <UsbConnectionImage />}
       {!isUsb && !isFound && <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />}
@@ -215,7 +243,10 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
               id="ip-input"
               inputMode="decimal"
               onChange={(e) => {
-                setIpValue(normalizeIpInput(e.currentTarget.value));
+                const value = normalizeIpInput(e.currentTarget.value);
+
+                setIpValue(value);
+                editorFlow?.setTypedIp(value);
                 setIsIpEdited(true);
               }}
               onKeyDown={(e) => {
@@ -233,6 +264,11 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
               </p>
             )}
             {showLinkLocalHint && <p className={styles.warning}>{t.ip_169254_hint}</p>}
+            {isPickGone && (
+              <p className={styles.error} role="alert">
+                {lang.add_machine.identity_changed}
+              </p>
+            )}
             {!isBusy && !isConnected && <DiscoveredMachines onSelect={handleSelectFound} />}
           </>
         )}
@@ -240,6 +276,8 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
           connectionCountDown={countDownDisplay}
           firmwareVersion={device?.version}
           isCameraSlow={isCameraSlow}
+          isUsb={isUsb}
+          model={model}
           testState={testState}
         />
         {isConnected && !isPromark && <AccountCard />}

@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import i18n from '@core/helpers/i18n';
+
 const mockExitSetup = jest.fn();
 const mockIsFirstRun = jest.fn();
 
@@ -9,6 +11,9 @@ jest.mock('@core/app/pages/InitializeMachine/utils/exitSetup', () => ({
   exitSetup: (...args: any[]) => mockExitSetup(...args),
   isFirstRun: () => mockIsFirstRun(),
 }));
+
+import type { EditorSetupFlow } from '../flow/SetupFlowContext';
+import { SetupFlowContext } from '../flow/SetupFlowContext';
 
 import SetupPageLayout from './SetupPageLayout';
 
@@ -268,5 +273,65 @@ describe('test SetupPageLayout', () => {
 
     fireEvent.click(getByText('Close'));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+  describe('as a step of the setup dialog over the editor', () => {
+    const flow = {
+      cancel: jest.fn(),
+      continueInRoutedSetup: jest.fn(),
+      navigate: jest.fn(),
+      review: jest.fn(),
+      search: '',
+      setTypedIp: jest.fn(),
+      typedIp: '',
+    } satisfies EditorSetupFlow;
+
+    const renderStep = () => {
+      const opener = document.createElement('button');
+
+      document.body.appendChild(opener);
+      opener.focus();
+
+      const result = render(
+        <SetupFlowContext value={flow}>
+          <SetupPageLayout buttons={[{ label: 'Next', onClick: jest.fn(), primary: true }]} showExit step="machine">
+            <h1>Title</h1>
+          </SetupPageLayout>
+        </SetupFlowContext>,
+      );
+
+      return { ...result, opener };
+    };
+
+    test('is the named modal dialog, bounded, without the window bar of the full page', () => {
+      const { container, getByRole } = renderStep();
+      // named after the menu command that opened it
+      const dialog = getByRole('dialog', { name: i18n.lang.topbar.menu.add_new_machine });
+
+      expect(dialog).toHaveAttribute('aria-modal', 'true');
+      expect(dialog).toHaveClass('bounded');
+      expect(container.querySelector('.container .container')).not.toBeInTheDocument();
+    });
+
+    test('Cancel, even on first run, and Escape close it instead of leaving setup', () => {
+      mockIsFirstRun.mockReturnValue(true);
+
+      const { getByRole, getByText, queryByText } = renderStep();
+
+      expect(queryByText('Set Up Later')).not.toBeInTheDocument();
+      fireEvent.click(getByText('Cancel'));
+      fireEvent.keyDown(getByRole('dialog'), { key: 'Escape' });
+      expect(flow.cancel).toHaveBeenCalledTimes(2);
+      expect(mockExitSetup).not.toHaveBeenCalled();
+    });
+
+    test('starts at the step heading and leaves handing focus back to the dialog that holds the steps', () => {
+      const { getByRole, opener, unmount } = renderStep();
+
+      expect(document.activeElement).toBe(getByRole('heading', { name: 'Title' }));
+      unmount();
+      // the next step takes focus, or the dialog returns it once it closes: not each step in between
+      expect(document.activeElement).not.toBe(opener);
+      opener.remove();
+    });
   });
 });

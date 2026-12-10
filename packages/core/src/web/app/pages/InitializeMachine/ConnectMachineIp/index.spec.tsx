@@ -70,6 +70,8 @@ jest.mock('@core/helpers/api/discover', () => ({
   },
 }));
 
+import type { EditorSetupFlow } from '../flow/SetupFlowContext';
+import { SetupFlowContext } from '../flow/SetupFlowContext';
 import { useInitializeMachineStore } from '../store';
 
 import ConnectMachineIp from './index';
@@ -435,6 +437,94 @@ describe('test ConnectMachineIp', () => {
       render(<ConnectMachineIp />);
 
       expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+  });
+  describe('over the editor (Machines → Add Machine…)', () => {
+    const editorOptions = { explicitHost: true, failOnOtherMachine: true, skipCameraTest: true };
+    let flow: EditorSetupFlow;
+    const renderInEditor = (search = 'model=fbb2&via=wi-fi&wired=0', typedIp = '') => {
+      flow = {
+        cancel: jest.fn(),
+        continueInRoutedSetup: jest.fn(),
+        navigate: jest.fn(),
+        review: jest.fn(),
+        search,
+        setTypedIp: jest.fn(),
+        typedIp,
+      };
+
+      return render(
+        <SetupFlowContext value={flow}>
+          <ConnectMachineIp />
+        </SetupFlowContext>,
+      );
+    };
+
+    beforeEach(() => {
+      window.location.hash = '#/studio/beambox';
+    });
+
+    test('tests without making the address the backend or checking the camera, and keeps no resume point', () => {
+      const { container } = renderInEditor();
+
+      fireEvent.change(getInput(container), { target: { value: '192.168.1.34' } });
+      expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, '192.168.1.34', expect.any(Function), {
+        expectedUuid: undefined,
+        ...editorOptions,
+      });
+      expect(flow.setTypedIp).toHaveBeenLastCalledWith('192.168.1.34');
+      expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+
+    test('a verified machine goes on to the review, not to the end of setup', () => {
+      setState({ device, testState: TestState.TEST_COMPLETED });
+
+      const { getByRole, getByText } = renderInEditor();
+
+      fireEvent.click(getByRole('button', { name: t.next }));
+      expect(flow.review).toHaveBeenCalledWith(device);
+      expect(mockOnFinish).not.toHaveBeenCalled();
+      // nothing has changed yet, so leaving stays open
+      fireEvent.click(getByText(t.cancel));
+      expect(flow.cancel).toHaveBeenCalledTimes(1);
+      expect(mockExitSetup).not.toHaveBeenCalled();
+    });
+
+    test('Back moves the dialog to the guide; the address typed before is still there', () => {
+      const { container, getByText } = renderInEditor('model=fbb2&via=wi-fi&wired=0', '192.168.1.34');
+
+      expect(getInput(container)).toHaveValue('192.168.1.34');
+      fireEvent.click(getByText(t.back));
+      expect(flow.navigate).toHaveBeenCalledWith('#/initialize/connect/connect-wi-fi?model=fbb2');
+      expect(window.location.hash).toBe('#/studio/beambox');
+    });
+
+    test('says when another machine now answers at the address of the picked one, and asks for a new choice', () => {
+      useInitializeMachineStore.setState({ pickedDevice: { ipaddr: device.ipaddr, uuid: device.uuid } });
+      mockHandleStartTest.mockImplementation(() => {});
+      setState({ identityChanged: true, testState: TestState.CONNECTION_TEST_FAILED });
+
+      const { getByRole, unmount } = renderInEditor('model=fbb2&via=found');
+
+      expect(getByRole('alert')).toHaveTextContent(i18n.lang.add_machine.identity_changed);
+      expect(getByRole('button', { name: t.retry })).toBeDisabled();
+      expect(mockUseConnectionTest).toHaveBeenLastCalledWith('fbb2', false, device.ipaddr, expect.any(Function), {
+        expectedUuid: device.uuid,
+        ...editorOptions,
+      });
+
+      // the dialog may come back to this step from its review: the pick stays until the dialog closes
+      unmount();
+      expect(useInitializeMachineStore.getState().pickedDevice).not.toBeNull();
+      useInitializeMachineStore.setState({ pickedDevice: null });
+    });
+
+    test('without a pick goes back to the chooser inside the dialog', () => {
+      useInitializeMachineStore.setState({ pickedDevice: null });
+      renderInEditor('model=fbb2&via=found');
+
+      expect(flow.navigate).toHaveBeenCalledWith('#/initialize/connect/select-machine-model');
+      expect(window.location.hash).toBe('#/studio/beambox');
     });
   });
 });

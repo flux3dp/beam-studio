@@ -4,6 +4,8 @@ import { fireEvent, render } from '@testing-library/react';
 
 import storage from '@core/implementations/storage';
 
+import type { EditorSetupFlow } from './flow/SetupFlowContext';
+import { SetupFlowContext } from './flow/SetupFlowContext';
 import SelectConnectionType from './SelectConnectionType';
 
 const mockUseSearchParams = jest.fn(() => [new URLSearchParams('model=ado1'), jest.fn()]);
@@ -89,6 +91,49 @@ describe('test SelectConnectionType', () => {
       render(<SelectConnectionType />);
 
       expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+  });
+  describe('over the editor', () => {
+    const flow = {
+      cancel: jest.fn(),
+      continueInRoutedSetup: jest.fn(),
+      navigate: jest.fn(),
+      review: jest.fn(),
+      search: 'model=ado1',
+      setTypedIp: jest.fn(),
+      typedIp: '',
+    } satisfies EditorSetupFlow;
+
+    test('moves the dialog to the guide and back, leaving the page where it is', () => {
+      window.location.hash = '#/studio/beambox';
+
+      const { getByText } = render(
+        <SetupFlowContext value={flow}>
+          <SelectConnectionType />
+        </SetupFlowContext>,
+      );
+
+      fireEvent.click(getByText('Wi-Fi'));
+      expect(flow.navigate).toHaveBeenLastCalledWith('#/initialize/connect/connect-wi-fi?model=ado1');
+      fireEvent.click(getByText('Back'));
+      expect(flow.navigate).toHaveBeenLastCalledWith('#/initialize/connect/select-machine-model');
+      fireEvent.click(getByText('Cancel'));
+      expect(flow.cancel).toHaveBeenCalledTimes(1);
+      expect(mockExitSetup).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe('#/studio/beambox');
+    });
+
+    test('without a known model goes back to the chooser inside the dialog', () => {
+      mockUseSearchParams.mockReturnValueOnce([new URLSearchParams('model=nope'), jest.fn()]);
+      window.location.hash = '#/studio/beambox';
+      render(
+        <SetupFlowContext value={flow}>
+          <SelectConnectionType />
+        </SetupFlowContext>,
+      );
+
+      expect(flow.navigate).toHaveBeenCalledWith('#/initialize/connect/select-machine-model');
+      expect(window.location.hash).toBe('#/studio/beambox');
     });
   });
 });

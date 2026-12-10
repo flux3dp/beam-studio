@@ -37,6 +37,8 @@ jest.mock('@core/helpers/api/discover', () => ({
   },
 }));
 
+import type { EditorSetupFlow } from './flow/SetupFlowContext';
+import { SetupFlowContext } from './flow/SetupFlowContext';
 import { useInitializeMachineStore } from './store';
 import SelectMachineModel from './SelectMachineModel';
 
@@ -197,5 +199,74 @@ describe('test SelectMachineModel', () => {
 
     fireEvent.click(getByText('Set Up Later'));
     expect(mockExitSetup).toHaveBeenCalledTimes(1);
+  });
+  describe('over the editor (Machines → Add Machine…)', () => {
+    const flow = {
+      cancel: jest.fn(),
+      continueInRoutedSetup: jest.fn(),
+      navigate: jest.fn(),
+      review: jest.fn(),
+      search: '',
+      setTypedIp: jest.fn(),
+      typedIp: '',
+    } satisfies EditorSetupFlow;
+    const renderInEditor = () =>
+      render(
+        <SetupFlowContext value={flow}>
+          <SelectMachineModel />
+        </SetupFlowContext>,
+      );
+
+    beforeEach(() => {
+      mockIsFirstRun.mockReturnValue(false);
+      mockDiscoverCallback = () => {};
+    });
+
+    test('offers the machines found on the desktop above the models, and picking one tests it in the dialog', () => {
+      const { getByRole } = renderInEditor();
+
+      act(() => mockDiscoverCallback([found]));
+      fireEvent.click(getByRole('button', { name: `${found.name} ${found.ipaddr}` }));
+
+      expect(useInitializeMachineStore.getState().pickedDevice).toEqual({ ipaddr: found.ipaddr, uuid: found.uuid });
+      expect(flow.navigate).toHaveBeenCalledWith('#/initialize/connect/connect-machine-ip?model=fbb2&via=found');
+      expect(window.location.hash).toBe('');
+    });
+
+    test('the web app starts with the models and the address', () => {
+      mockIsWeb.mockReturnValue(true);
+      renderInEditor();
+      expect(mockRegister).not.toHaveBeenCalled();
+    });
+
+    test('a model card moves the dialog on, Cancel closes it, and there is nothing to go back to', () => {
+      mockIsFirstRun.mockReturnValue(true);
+
+      const { getByText, queryByText } = renderInEditor();
+
+      fireEvent.click(getByText('Beambox II'));
+      expect(flow.navigate).toHaveBeenCalledWith('#/initialize/connect/select-connection-type?model=fbb2');
+      expect(queryByText('Back')).not.toBeInTheDocument();
+
+      fireEvent.click(getByText('Cancel'));
+      expect(flow.cancel).toHaveBeenCalledTimes(1);
+      expect(mockExitSetup).not.toHaveBeenCalled();
+      expect(window.location.hash).toBe('');
+    });
+
+    test('a Promark continues in the full-page setup, whose steps the dialog does not have yet', () => {
+      const { getByText } = renderInEditor();
+
+      fireEvent.click(getByText('Promark (Safe+)'));
+      expect(flow.continueInRoutedSetup).toHaveBeenCalledWith('#/initialize/connect/connect-usb?model=fpm1');
+      expect(flow.navigate).not.toHaveBeenCalled();
+      expect(useInitializeMachineStore.getState().modelAnnotation).toEqual({ fpm1: { safe: true } });
+    });
+
+    test('leaves a first-run setup in progress alone', () => {
+      storage.set('setup-last-route', { model: 'fbm2', route: '#/initialize/connect/connect-wi-fi?model=fbm2' });
+      renderInEditor();
+      expect(storage.get('setup-last-route')).toBeDefined();
+    });
   });
 });
