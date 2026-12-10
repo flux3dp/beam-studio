@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | Draft — design under review, nothing implemented |
+| **Status** | Shipped — dot and coded-square (ArUco) marks; found on beamo II full-area shots and beamo regional sweeps. Open: decode rate on the other machines, repeatability against dots (§9), and the follow-ups in §10 |
 | **Author** | Software team (with Claude Code) |
 | **Created** | 2026-12-09 |
 | **Target product** | Beam Studio desktop and web (web needs a fluxghost with `detect_tags`) |
 | **Owner area** | Print and Cut dialog, fluxghost `/ws/opencv` |
-| **Related code** | `packages/core/src/web/app/components/dialogs/PrintAndCut/` (`constants.ts`, `store.ts`, `utils/layout.ts`, `utils/exportPdf.ts`, `CanvasManager.ts`, `utils/markBase.ts`, `utils/align/detectMarks.ts`, `utils/align/smartMarkSweep.ts`, `utils/align/refineMarkPatches.ts`, `steps/StepPaper.tsx`), `packages/core/src/web/helpers/api/open-cv.ts`, `packages/core/src/web/helpers/device/promark/calibration-tags.ts` |
-| **External repos** | `../fluxghost` (`fluxghost/api/opencv.py`, `fluxghost/utils/camera/auto_pnp.py`, `docs/api/opencv.md`, `tools/ws_smoke.py`) |
+| **Related code** | `packages/core/src/web/app/components/dialogs/PrintAndCut/` (`constants.ts`, `store.ts`, `utils/layout.ts`, `utils/markSvg.ts`, `utils/exportPdf.ts`, `CanvasManager.ts`, `utils/markBase.ts`, `utils/align/detectMarks.ts`, `utils/align/smartMarkSweep.ts`, `utils/align/refineMarkPatches.ts`, `steps/StepPaper.tsx`), `packages/core/src/web/helpers/api/open-cv.ts`, `packages/core/src/web/helpers/device/promark/calibration-tags.ts`, `packages/core/src/web/app/svgedit/autoAlign/imageContourDetection.ts` |
+| **External repos** | `../fluxghost` #132 (`fluxghost/api/opencv.py`, `fluxghost/utils/camera/auto_pnp.py`, `docs/api/opencv.md`, `tools/ws_smoke.py`) |
 | **Depends on** | beam-studio #1086 (mark base color in app storage, `utils/markBase.ts`) |
 
 ---
@@ -132,6 +132,8 @@ Decisions already made (2026-12-09): ArUco only, no AprilTag; start with a 12 mm
 | `interfaces/ILang.ts` + 23 lang files | additive keys only |
 | `ResumeConfig` (`.beam` miscData `pnc`) | files saved before this feature — resume with dots; the shape only gains an optional-by-default field |
 | Print and Cut with `markType: 'dot'` | every existing flow — mark positions, PDF, preview, detection window, sweep, refine patch size and tolerances identical to today |
+| `svgedit/autoAlign/imageContourDetection.ts` (gains `setPaused`) | `autoAlign/index.ts` — snap-to-object reads `contours` / `isEnabled()` as before; outside a Print and Cut dialog the detection still runs whenever a preview batch ends, the preview is cleared, or the preference is switched on. While a dialog holds the store nothing runs; one run follows when it lets go, and only if the preview changed |
+| `PrintAndCut/store.ts` `init` / `initFromConfig` / `reset` | every dialog entry (fresh run, resume, offset calibration) — pauses on entry, resumes on `reset`; a dialog that never resets would leave snap-to-object without new contours |
 | `calibration/` (offset calibration) | `exportCalibrationPdf.ts`, `alignByCamera({ applyCalibration: false })` — vernier sheet keeps 6 mm dots and dot detection |
 
 ---
@@ -172,49 +174,56 @@ Unlike the base color, the mark type belongs to the sheet: a printed sheet can o
 One builder replaces the two hand-written circle pairs:
 
 ```ts
-/** SVG markup of one mark (base, then mark) centred on (cx, cy), in canvas px */
-export const buildMarkSvg = (markType, { cx, cy }, index, baseColor: null | string): string
+/** SVG markup of a sheet's marks (base, then mark), in canvas px */
+export const buildMarksSvg = (marks: MarkPosition[], markType: MarkType, baseColor: null | string): string
 ```
 
 - dot: the two `<circle>`s of today.
 - aruco: optional base `<rect>` (16 mm), then `<path d={TAG_PATHS[index]} fill="#000">` with `translate(cx - 6 mm, cy - 6 mm) scale(2 mm)`. The white cells are simply not drawn: they show the base, or the paper.
 
-`exportPdf.ts` concatenates the strings; `CanvasManager.setMarks` assigns them to `marksGroup.innerHTML`. The mark index is the tag id.
+`exportPdf.ts` embeds the string; `CanvasManager.setMarks` assigns it to `marksGroup.innerHTML`. The mark index is the tag id.
 
 White cells showing the base means a dark base lowers the tag's contrast exactly as it does for a dot, so the existing luma warning needs no change.
 
 ### 6.4 UI
 
-A *Mark type* row (Dot / ArUco) in **step 2 (paper)**, not next to the base switch in step 3: the type changes the footprint, and step 2 is where the paper-fit warning lives. Changing it in step 3 could push the layout off a paper the user already confirmed.
+A *Mark type* row in **step 2 (paper)**, not next to the base switch in step 3: the type changes the footprint, and step 2 is where the paper-fit warning lives. Changing it in step 3 could push the layout off a paper the user already confirmed.
 
-The ArUco option is enabled by `checkOpenCvSupport('detectTags')`, probed when step 2 mounts.
+The options read *Dot* and *Coded Square* (zh-tw 圓點 / 定位方塊): "ArUco" means nothing to a user who has not met it, so the name says what it looks like and what it is for.
+
+The coded-square option is enabled by `checkOpenCvSupport('detectTags')`, probed when step 2 mounts. A sheet already saved with tags keeps the option selected on a backend without the command, so resuming it does not silently turn it into dots.
 
 ### 6.5 fluxghost: `detect_tags`
 
 New one-shot command on `/ws/opencv`, same upload flow as `detect_blobs`:
 
 ```
-→ detect_tags 152833
+→ detect_tags 152833 {"tag_size": 120}
 ← {"status": "continue"}
 → <binary>
 ← {"status": "ok", "tags": [{"id": 0, "corners": [[x, y], [x, y], [x, y], [x, y]]}, ...]}
 ```
 
 - Image decoded like `detect_blobs` (PIL → RGB → BGR). Dictionary DICT_4X4_50, normal polarity, `CORNER_REFINE_SUBPIX`, no undistortion: corners are in the uploaded image's own px, clockwise from the tag's own top-left.
+- Optional json params: `tag_size`, the tag's side in px of the uploaded image. With it the adaptive threshold windows run from one to three cells in three passes. OpenCV's defaults (3 / 13 / 23 px) are smaller than the 20 px cell of a 120 px tag: on a beamo II refined shot the mottled black of two tags broke up and no quad was found; with `tag_size` the same image gives all four, also scaled down to 0.35.
 - Every tag found is returned, repeated ids included; filtering is the client's job (same contract as `auto_pnp.detect_tags`).
 - Implementation: split the detector call out of `auto_pnp.detect_tags` into a helper that returns raw corners, parameterised by polarity and ignored margin; `auto_pnp.detect_tags` keeps its signature and adds the undistortion on top. The Promark value `TAG_IGNORED_MARGIN = 0.33` is there for burn spread and is not carried over: printed tags use the OpenCV default.
 
 ### 6.6 beam-studio: detection and matching
 
-`open-cv.ts`: `detectTags(blob)` and `'detectTags'` in `ProbeableCommand`.
+`open-cv.ts`: `detectTags(blob, { tag_size })` and `'detectTags'` in `ProbeableCommand`; the three upload commands share one private `uploadCommand`.
 
 `utils/align/detectMarks.ts`:
 
-- `detectMarkTags(blob)` → `{ id, center }[]`, centre = mean of the four corners (the preview image is rectified, so the mean is the centre).
+- `detectMarkPoints(blob, ratio, markType)` → `DetectedMark[]` (`Point` plus an optional `id`) for both types. Tags: `tag_size = TAG_SIZE_MM × dpmm × ratio`, ids above 3 dropped, centre = mean of the four corners (the preview image is rectified, so the mean is the centre).
 - Matching by id: expected mark *i* ↔ tag id *i*. All four present exactly once → one `fitRigidTransform` call, checked against the same tolerance. Anything else → no fit; `detectedCount` is the number of expected ids seen.
 - `detectFromBackground` branches on `markType`; its return type (`MarkSearch`) is unchanged, so `capture.ts` and `alignByCamera.ts` need no new branches beyond passing the type down.
 
 `smartMarkSweep.ts`: the hypothesis machinery stays. With tags each point comes with its mark index, so the pair lock only considers the pair the two ids name, and the single anchor skips its priority list. Rotation limits (`MAX_SMART_ANGLE_RAD`) no longer apply to an id-matched fit.
+
+A tag only decodes whole, and on a small tile (beamo: about 45 mm) it often lies across two. For tags each tile is searched together with a tag's width (`2 × markReachPx`) of what its neighbours already stamped; dots keep the tile-only search, a blob cut by the tile edge being filtered as before.
+
+The sweep stamps one tile at a time and the snap-to-object detection took each for a finished batch (a "detecting objects" toast per tile). The store pauses it for as long as a dialog is open (§5).
 
 `alignLog`: `run` records `markType`; `detect` records the ids seen.
 
@@ -223,7 +232,7 @@ New one-shot command on `/ws/opencv`, same upload flow as `detect_blobs`:
 ## 7. Data contracts
 
 - **`.beam` miscData `pnc`** (`ResumeConfig`): `+ markType: 'aruco' | 'dot'`. Absent = `'dot'`.
-- **fluxghost `/ws/opencv`**: `+ detect_tags <file_length>` → `{status: 'ok', tags: [{id: number, corners: [[number, number] × 4]}]}`. Documented in `../fluxghost/docs/api/opencv.md`; covered by `tools/ws_smoke.py`.
+- **fluxghost `/ws/opencv`**: `+ detect_tags <file_length> [<json_params>]` (`tag_size`, optional) → `{status: 'ok', tags: [{id: number, corners: [[number, number] × 4]}]}`. Documented in `../fluxghost/docs/api/opencv.md`; covered by `tools/ws_smoke.py`.
 - **Tag ↔ mark mapping**: id 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right — the index into `markPositions`. Fixed; a printed sheet depends on it.
 - **i18n**: `print_and_cut.mark_type`, `mark_type_dot`, `mark_type_aruco`, `mark_type_unsupported`.
 
@@ -231,21 +240,18 @@ New one-shot command on `/ws/opencv`, same upload flow as `detect_blobs`:
 
 ## 8. Rollout — PR plan
 
-1. **fluxghost** — `detect_tags` command, the shared detector helper, `docs/api/opencv.md`, a `ws_smoke.py` check with a generated tag image. Version bump decides the minimum backend.
-2. **beam-studio, layout and drawing** — `markType` in the store, footprint by type, `buildMarkSvg`, the step 2 selector (ArUco gated by the probe). After this PR tags print but do not align; the option stays hidden behind the probe plus a dev flag until PR 3.
-3. **beam-studio, detection** — `detectTags` client, id matching, sweep changes, refine patch size, log fields, skill update (`.agents/skills/print-and-cut/SKILL.md`: marks, store shape, fluxghost commands).
-
-PRs 2 and 3 may be one PR reviewed in chunks if the split costs more than it saves.
+1. **fluxghost #132** — `detect_tags` command with `tag_size`, the shared `find_tags` helper, `docs/api/opencv.md`, a `ws_smoke.py` check with a generated tag sheet. Its release decides the minimum backend.
+2. **beam-studio** — one PR, reviewed commit by commit: layout by mark type, drawing and the step 2 selector, detection and id matching, `tag_size`, the padded tile search, the detection pause, skill update (`.agents/skills/print-and-cut/SKILL.md`).
 
 ---
 
 ## 9. Open decisions
 
-1. **Tag size.** 12 mm (2 mm cells) is the starting point. To confirm on hardware: decode rate on a regional preview and on a full-area shot at the bed corners, per supported machine. If full-area shots fail, either grow the tag or rely on the existing dual-mode fallback to the regional sweep.
-2. **Where the selector goes.** Proposed: step 2 (§6.4). Alternative: step 3 beside the base switch, with the paper-fit warning repeated there.
+1. **Tag size.** 12 mm (2 mm cells). Measured 2026-12-10: all four tags found on a beamo II full-area shot and on a beamo regional sweep (tags about 119–120 px wide at 10 px/mm). Still to confirm: decode rate on a regional preview and on a full-area shot at the bed corners, per supported machine. If full-area shots fail, either grow the tag or rely on the existing dual-mode fallback to the regional sweep.
+2. ~~**Where the selector goes.**~~ Step 2 (§6.4), named *Coded Square* / 定位方塊 (2026-12-10).
 3. **Remember the last mark type.** Proposed: no — default `dot` every fresh run. A user who always needs tags would pick it every time; storing the last choice in app storage (like the base) is a small follow-up if asked for.
 4. **Centre vs corners.** Proposed: fit on the four tag centres, so tolerance and the fit readout mean the same for both types. Whether tag centres are as repeatable as blob centroids at 12 mm is unmeasured; compare against the offset-calibration repeatability before calling ArUco equal in accuracy.
-5. **Detector parameters.** OpenCV defaults for the adaptive threshold windows are tuned for tags that fill a fair share of the frame; a 12 mm tag in a full-bed image is small. May need `adaptiveThreshWinSizeMin/Max` or `minMarkerPerimeterRate` adjusted — decide from decision 1's test images. The Promark cell margin (`perspectiveRemoveIgnoredMarginPerCell = 0.33`) is deliberately not carried over (agreed 2026-12-10): it compensates for burn spread, and on a 2 mm cell it would leave too few pixels to read. `find_tags` keeps it as a parameter; it is the first thing to try if a printer's ink bleed lowers the decode rate.
+5. ~~**Detector parameters.**~~ Threshold windows follow `tag_size` (§6.5, 2026-12-10); the defaults failed the other way round from what was expected: too small for a 120 px tag, not too large. The Promark cell margin (`perspectiveRemoveIgnoredMarginPerCell = 0.33`) is deliberately not carried over (agreed 2026-12-10): it compensates for burn spread, and on a 2 mm cell it would leave too few pixels to read. `find_tags` keeps it as a parameter; it is the first thing to try if a printer's ink bleed lowers the decode rate.
 
 ---
 
@@ -256,6 +262,13 @@ PRs 2 and 3 may be one PR reviewed in chunks if the split costs more than it sav
 - **Follow-up: pose from one tag.** A single tag's corners give position and rotation, which could place all other marks after the first sweep tile. Not in this scope: the sweep already locks on after two marks.
 - **Follow-up: 16-point fit.** Using all corners averages camera noise further; changes what the residual means, so it needs its own tolerance review.
 - **Follow-up: tags on the offset calibration sheet.**
+- **Open: a failed second detection reads as a perfect fit.** After the refine patches are retaken the marks are detected again; if that fails, `alignByCamera` falls back to a fit of the expected marks onto the first centres, whose residual is 0 by construction, and the step reports success. Seen on beamo II before `tag_size` (two of four tags lost in the patches). Pre-existing for dots; to be changed to a failure or a visible warning.
+- **Open: resuming a tag sheet on a backend without `detect_tags`** ends in the generic "marks not found" instead of the backend hint.
+- **A stored Print and Cut offset moves the overlay off the photo by design.** It shows where the laser will land. On machines that keep the offset in app storage (beamo), a stale value looks exactly like a detection error: all four marks off by the same amount; the `calibration-offset` log line tells them apart.
+- **Follow-up: half-pixel conventions (both mark types, not part of this feature).** Two constant offsets were measured while testing the tags, each from mixing OpenCV's pixel-centre coordinates with a canvas that counts from the pixel's corner. They point in opposite directions and must be fixed together, in their own PR:
+  - *Mark detection*: `detectMarkPoints` (`utils/align/detectMarks.ts`) uses the centre fluxghost returns as a canvas coordinate, so every mark sits 0.5 px (0.05 mm at 10 px/mm) up and left of where the image shows it. A tag drawn on pixels 200–320 is reported with its centre at 259.5.
+  - *Fisheye dewarp*: `build_grid_map` (fluxghost `utils/camera/corner_detection/apply_points.py`) puts bed position x mm on output pixel index x × 5, and the preview draws that image from canvas (0, 0), so the full-area and region previews of fisheye machines sit about 0.1 mm right and down. Measured with a synthetic pinhole camera and an area-sampled square: +0.08 mm in x, +0.10 mm in y, size unchanged. Not measured with real fisheye parameters. Machines whose preview is a photo centred on the camera position (beamo, Beambox) are not affected: their camera calibration absorbs a constant.
+  - On a fisheye machine the two partly cancel (about 0.05 mm right and down); fixing only the detection would double it. The Print and Cut offset calibration and a hand-tuned camera offset both absorb whatever is there today, so a fix shifts every calibrated machine by the same amount and needs a release note asking for a recalibration. Nudging the overlay by 0.05 mm on a beamo sheet was barely visible (2026-12-10), so this waits for its own PR.
 
 ---
 
@@ -263,7 +276,7 @@ PRs 2 and 3 may be one PR reviewed in chunks if the split costs more than it sav
 
 Maps onto §4.1.
 
-- **Unit (beam-studio)**: `computeMarkPositions` / `getContentBBox` per mark type; `buildMarkSvg` per type and base state; id matching (all four, one missing, duplicate id, foreign ids ignored, 180° placement); `initFromConfig` with a config lacking `markType`; existing dot specs unchanged.
+- **Unit (beam-studio)**: `computeMarkPositions` / `getContentBBox` per mark type; `buildMarksSvg` per type and base state; id matching (all four, one missing, duplicate id, foreign ids ignored, 180° placement); `initFromConfig` with a config lacking `markType`; existing dot specs unchanged.
 - **fluxghost**: `ws_smoke.py` — generated image with tags 0–3 returns four ids with corners within 1 px; an image with no tag returns an empty list; `ALL PASS`. Promark `auto_pnp_tags` fixtures give identical output before and after the helper split.
 - **Manual**: S1–S5 on one regional machine and one full-area machine; printed size check with a ruler; base on / off / gray; grid 2 × 2; paper *fit* and A4 at the fit boundary.
 - **Hardware matrix for decision 1**: decode rate of 12 mm tags per machine and preview mode, recorded in this PRD when measured.
