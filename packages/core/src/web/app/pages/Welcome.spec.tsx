@@ -138,9 +138,12 @@ describe('test Welcome', () => {
   it('should render correctly in mobile', () => {
     useScreenStore.setState({ isMobile: true });
 
-    const { container, getByText } = render(<Welcome />);
+    const { container, getByRole, getByText } = render(<Welcome />);
 
     expect(container).toMatchSnapshot();
+    // the header buttons are icon-only on mobile, so they carry their names as labels
+    expect(getByRole('button', { name: 'Open' })).toHaveAttribute('title', 'Open');
+    expect(getByRole('button', { name: 'New Project' })).toHaveAttribute('title', 'New Project');
     expect(window.homePage).toBe('#/studio/welcome');
 
     fireEvent.click(getByText('Beamy'));

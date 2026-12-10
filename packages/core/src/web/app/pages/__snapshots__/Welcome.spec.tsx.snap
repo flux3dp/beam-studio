@@ -743,7 +743,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
         <svgr-url />
       </div>
       <button
+        aria-label="Open"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        title="Open"
         type="button"
       >
         <span
@@ -771,7 +773,9 @@ exports[`test Welcome should render correctly in mobile 1`] = `
         </span>
       </button>
       <button
+        aria-label="New Project"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only yellow"
+        title="New Project"
         type="button"
       >
         <span
@@ -1161,7 +1165,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
         <svgr-url />
       </div>
       <button
+        aria-label="Open"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only ant-btn-background-ghost white"
+        title="Open"
         type="button"
       >
         <span
@@ -1189,7 +1195,9 @@ exports[`test Welcome should render correctly in mobile 2`] = `
         </span>
       </button>
       <button
+        aria-label="New Project"
         class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid ant-btn-icon-only yellow"
+        title="New Project"
         type="button"
       >
         <span

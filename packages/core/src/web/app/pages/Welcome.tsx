@@ -294,10 +294,24 @@ const Welcome = (): ReactNode => {
             />
           </Tooltip>
         )}
-        <ThemedButton ghost icon={<FolderOpenOutlined />} onClick={funcs.importImage} theme="white">
+        {/* icon-only on mobile: name them there; on desktop the visible text is the name */}
+        <ThemedButton
+          aria-label={isMobile ? tMenu.open : undefined}
+          ghost
+          icon={<FolderOpenOutlined />}
+          onClick={funcs.importImage}
+          theme="white"
+          title={isMobile ? tMenu.open : undefined}
+        >
           {!isMobile && tMenu.open}
         </ThemedButton>
-        <ThemedButton icon={<PlusOutlined />} onClick={funcs.clearScene} theme="yellow">
+        <ThemedButton
+          aria-label={isMobile ? t.new_project : undefined}
+          icon={<PlusOutlined />}
+          onClick={funcs.clearScene}
+          theme="yellow"
+          title={isMobile ? t.new_project : undefined}
+        >
           {!isMobile && t.new_project}
         </ThemedButton>
       </div>
