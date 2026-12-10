@@ -52,6 +52,22 @@ V1 的實例只在單一圖層；資料模型從一開始就以圖層分組，�
 | 完整的 symbol | `symbolPackage` | 定義加上它用到的圖層參數；symbol 檔、常用庫項目與跨分頁剪貼簿的內容 |
 | Symbol 檔 | `symbolFile` | 匯入匯出用的單一 symbol 檔案，內容是一個完整的 symbol（6.3 節） |
 
+### 1.2 圖示與畫布標記（待設計定案）
+
+Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後一併交給設計定案。定案後替換檔案或元件，並更新本表。
+
+| 位置 | 用途 | 目前來源 | 狀態 |
+|---|---|---|---|
+| 左側面板「Symbols」按鈕 | 開關 Symbols 抽屜 | antd `BlockOutlined`（`LeftPanel/components/DrawingToolButtonGroup.tsx`）。字型尺寸 24px（`LeftPanel/index.module.scss` 的 `.antd-icon`），補償 antd 圖示在 viewBox 內的留白 | 暫代；需要與其他左側工具同風格的自繪圖示 |
+| Actions →「轉換為 Symbol」 | 選取內容轉為 symbol | 新繪 `icons/action-panel/symbol.svg`（`ActionPanelIcons.ConvertToSymbol`）：實線方框與虛線方框以斜線相連。桌面與手機版共用同一個 | 暫代；需要定稿，手機版另需一個（其他 Actions 圖示都有 `*Mobile` 版本） |
+| Actions →「編輯 Symbol」（實例） | 進入編輯模式 | 借用 `ActionPanelIcons.EditPath`／`EditPathMobile`（編輯路徑） | 借用；與「編輯路徑」同圖可能混淆 |
+| Actions →「解除連結」（實例） | 實例變回一般群組 | 借用 `ActionPanelIcons.Disassemble`／`DisassembleMobile`（拆解 `<use>`） | 借用；語意接近，可考慮保留 |
+| Actions →「加入常用庫」（實例） | 複製到常用庫 | 借用 `ActionPanelIcons.Replace`／`ReplaceMobile`（取代） | 借用；語意不符，需要新圖示 |
+| Symbols 抽屜項目右上角「…」 | 開啟項目選單（hover 出現，觸控螢幕常駐） | antd `EllipsisOutlined`，白色膠囊加陰影，樣式比照 My Cloud（`SymbolsDrawer/SymbolGrid.tsx`、`SymbolsDrawer.module.scss` 的 `.more-button`） | 沿用既有慣例；確認即可 |
+| Symbols 抽屜項目（無縮圖時） | 縮圖產生失敗時的佔位 | 淺灰方塊（`SymbolsDrawer.module.scss` 的 `.placeholder`） | 暫代；可換成佔位圖示 |
+| Symbols 抽屜標題列 | 關閉抽屜 | antd `CloseOutlined` | 沿用既有慣例 |
+| 編輯模式畫布 | 基準點十字 | 程式繪製：橘色 `#ff7a00`、線寬 1.5（不隨縮放）、每臂 60 文件單位（`svgedit/symbolDef/editMode/session.ts` 的 `drawBasePoint`） | 暫代；顏色、大小與形狀待定（例如加圓圈或改用固定螢幕尺寸） |
+
 ## 2. 背景與現況
 
 ### 2.1 既有的 `<symbol>`／`<use>`（匯入 SVG）
@@ -587,6 +603,7 @@ V2：跨圖層實例（各圖層群組、選取擴充、群組限制、鎖定圖
 18. ~~跨圖層實例~~：V2；V1 預留資料模型（2026-12-09）。
 19. ~~Offset~~：V1 不支援實例的 Offset，主因是匯入的 SVG 無法 offset（2026-12-09）。
 20. ~~重置 Beam Studio~~：不影響常用庫（2026-12-09）。
+21. 圖示與畫布標記：1.2 節列出的暫代與借用圖示，交給設計定案後替換。
 
 ## 10. 風險與後續
 
