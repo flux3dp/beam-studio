@@ -51,7 +51,7 @@ const AlertsAndProgress = (): React.JSX.Element => {
         return <NonStopProgress data={data} isTopmost={isTopmost} key={`${data.key}-${data.id}`} />;
       }
 
-      return <Progress data={data} key={`${data.key}-${data.id}`} />;
+      return <Progress data={data} isTopmost={isTopmost} key={`${data.key}-${data.id}`} />;
     }
 
     return <Alert data={data} key={`${data.key}-${data.id}`} />;
