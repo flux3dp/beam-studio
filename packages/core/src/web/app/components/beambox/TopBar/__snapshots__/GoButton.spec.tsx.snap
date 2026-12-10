@@ -3,10 +3,10 @@
 exports[`test GoButton should render correctly 1`] = `
 <div>
   <button
-    aria-label="Start Job"
+    aria-label="Prepare Job File"
     class="button disabled"
     disabled=""
-    title="Start Job (F2)"
+    title="Prepare Job File (F2)"
     type="button"
   >
     <svgr-url />

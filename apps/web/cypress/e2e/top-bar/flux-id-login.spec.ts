@@ -59,7 +59,7 @@ describe('FLUX ID login', { testIsolation: false }, () => {
   const waitEditorReady = () => {
     cy.get('#root').should('exist');
     cy.get('.studio-container', { timeout: 30000 }).should('be.visible');
-    cy.get('[aria-label="Start Job"]', { timeout: 30000 }).should('exist');
+    cy.get('[aria-label="Prepare Job File"]', { timeout: 30000 }).should('exist');
     cy.window().its('svgCanvas', { timeout: 10000 }).should('exist');
   };
 

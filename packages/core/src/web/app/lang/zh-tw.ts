@@ -3744,7 +3744,7 @@ const lang: ILang = {
       preview_job: '「工作預覽」會顯示加工路徑和預估時間。',
       skip: '跳過介面導覽',
       skipped: '已跳過介面導覽。您可以從「%(help)s」>「%(tour)s」重新開始。',
-      start_work: '開始工作',
+      start_work: '準備工作檔',
     },
     newUser: {
       add_new_layer: '新增圖層',

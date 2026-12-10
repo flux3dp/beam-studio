@@ -37,9 +37,9 @@ describe('verify top bar behaviors under device disconnection', () => {
   }
 
   it('GO button is disabled', () => {
-    cy.getTopBar('[aria-label="Start Job"]').should('exist');
-    cy.getTopBar('[aria-label="Start Job"]').invoke('attr', 'class').should('contain', 'disabled');
-    cy.getTopBar('[aria-label="Start Job"]').should('have.css', 'pointer-events', 'none');
+    cy.getTopBar('[aria-label="Prepare Job File"]').should('exist');
+    cy.getTopBar('[aria-label="Prepare Job File"]').invoke('attr', 'class').should('contain', 'disabled');
+    cy.getTopBar('[aria-label="Prepare Job File"]').should('have.css', 'pointer-events', 'none');
   });
 
   it('toturial is unable to start', () => {

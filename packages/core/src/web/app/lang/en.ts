@@ -3744,7 +3744,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
       preview_job: 'Path Preview shows the job path and estimated time.',
       skip: 'Skip tour',
       skipped: 'Tour skipped. Restart it from %(help)s > %(tour)s.',
-      start_work: 'Start Job',
+      start_work: 'Prepare Job File',
     },
     newUser: {
       add_new_layer: 'Add a New Layer',

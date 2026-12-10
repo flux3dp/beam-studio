@@ -147,7 +147,7 @@ describe('test GoButton', () => {
     expect(mockSetDevice).toHaveBeenCalledWith(mockDevice);
 
     // Without a discovered machine the button is disabled and ignores clicks
-    const button = getByRole('button', { name: 'Start Job' });
+    const button = getByRole('button', { name: 'Prepare Job File' });
 
     expect(button).toBeDisabled();
     fireEvent.click(button);
@@ -164,9 +164,9 @@ describe('test GoButton', () => {
         <GoButton hasDiscoverdMachine />
       </CanvasContext>,
     );
-    const button = getByRole('button', { name: 'Start Job' });
+    const button = getByRole('button', { name: 'Prepare Job File' });
 
-    expect(button).toHaveAttribute('title', 'Start Job (F2)');
+    expect(button).toHaveAttribute('title', 'Prepare Job File (F2)');
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(mockExport).toHaveBeenCalledTimes(1);
