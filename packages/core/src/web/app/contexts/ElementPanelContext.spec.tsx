@@ -10,7 +10,7 @@ import { ElementPanelContext, ElementPanelProvider } from './ElementPanelContext
 
 let mockActiveLang = 'en';
 
-// A German table, for the Latin-script cases; the real one is still empty
+// A small German table for the Latin-script cases, so they do not depend on the words of the real one
 jest.mock('@core/app/constants/elementSearchKeywords/de', () => ({
   __esModule: true,
   default: { cat: ['katze'], flower: ['star', 'stern'], ring: ['ring'] },
@@ -418,7 +418,7 @@ describe('ElementPanelContext search by keyword in the interface language', () =
   });
 
   test('another language does not use the zh-TW table', () => {
-    mockActiveLang = 'ja';
+    mockActiveLang = 'kr';
 
     const { getByTestId } = search('花');
 
