@@ -12,6 +12,8 @@ $icon-margin: 8px;
 .message-container {
   display: flex;
   justify-content: space-between;
+  // keeps the icon level with the first line when the message wraps
+  align-items: flex-start;
 
   .icon {
     width: $icon-size;
@@ -38,6 +40,16 @@ $icon-margin: 8px;
       font-size: inherit;
     }
   }
+}
+
+// Read by screen readers only
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .container {

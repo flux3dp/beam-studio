@@ -7,10 +7,11 @@ import React, { use, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons';
 import { Button, Checkbox, Modal } from 'antd';
 import classNames from 'classnames';
+import { match } from 'ts-pattern';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
-import { CONNECTION_ISSUE_ERROR_CODES } from '@core/app/constants/alert-constants';
+import AlertConstants, { CONNECTION_ISSUE_ERROR_CODES } from '@core/app/constants/alert-constants';
 import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
 import AlertIcons from '@core/app/icons/alerts/AlertIcons';
 import { getHelpCenterURL } from '@core/helpers/help-center';
@@ -28,15 +29,31 @@ const renderIcon = (url?: string): ReactNode => {
   return <img className={styles.icon} src={url} />;
 };
 
+// The glyph is decoration: the caption (or the hidden severity word) says what it means
 const messageIconMap: Record<MessageIcon, (props: any) => ReactNode> = {
-  error: () => <CloseCircleFilled style={{ color: '#fe4348', fontSize: 28 }} />,
-  info: () => <InfoCircleFilled style={{ color: '#1890ff', fontSize: 28 }} />,
-  notice: () => <ExclamationCircleFilled style={{ color: '#faa22d', fontSize: 28 }} />,
-  success: () => <CheckCircleFilled style={{ color: '#4fbb30', fontSize: 28 }} />,
-  warning: () => <ExclamationCircleFilled style={{ color: '#faa22d', fontSize: 28 }} />,
+  error: () => <CloseCircleFilled aria-hidden style={{ color: '#fe4348', fontSize: 28 }} />,
+  info: () => <InfoCircleFilled aria-hidden style={{ color: '#1890ff', fontSize: 28 }} />,
+  notice: () => <ExclamationCircleFilled aria-hidden style={{ color: '#faa22d', fontSize: 28 }} />,
+  success: () => <CheckCircleFilled aria-hidden style={{ color: '#4fbb30', fontSize: 28 }} />,
+  warning: () => <ExclamationCircleFilled aria-hidden style={{ color: '#faa22d', fontSize: 28 }} />,
 };
 
-const renderMessage = (message: ReactNode | string, messageIcon?: MessageIcon, describedById?: string): ReactNode => {
+type SeverityIcon = 'error' | 'info' | 'warning';
+
+/** The severity icon an Error, Warning or Notice alert gets when the caller chose none. */
+const getAutoIcon = (type?: string): null | SeverityIcon =>
+  match(type)
+    .with(AlertConstants.SHOW_POPUP_ERROR, () => 'error' as const)
+    .with(AlertConstants.SHOW_POPUP_WARNING, () => 'warning' as const)
+    .with(AlertConstants.SHOW_POPUP_INFO, () => 'info' as const)
+    .otherwise(() => null);
+
+const renderMessage = (
+  message: ReactNode | string,
+  messageIcon?: MessageIcon,
+  describedById?: string,
+  severityLabel?: string,
+): ReactNode => {
   if (!message) {
     return null;
   }
@@ -62,6 +79,7 @@ const renderMessage = (message: ReactNode | string, messageIcon?: MessageIcon, d
 
   return (
     <div className={styles['message-container']} id={describedById} ref={describeDialog}>
+      {severityLabel && <span className={styles['visually-hidden']}>{severityLabel}</span>}
       {IconComponent && <IconComponent className={styles.icon} />}
       {content}
     </div>
@@ -89,6 +107,7 @@ const Alert = ({
     messageIcon,
     onClose,
     reverse = false,
+    type,
     width = undefined,
   },
 }: Props): React.JSX.Element => {
@@ -99,6 +118,12 @@ const Alert = ({
   const messageId = useId();
   const isStackBelow600 = footerLayout === 'stack-below-600';
   const autoFocusButtonRef = useRef<HTMLButtonElement>(null);
+  // An explicit icon wins; a picture or animation of the caller's own replaces the automatic one
+  const autoIcon = messageIcon || iconUrl || animationSrcs?.length ? null : getAutoIcon(type);
+  const effectiveIcon = messageIcon ?? autoIcon ?? undefined;
+  // Announce the severity once: a default caption ("Error") already says it
+  const severityLabel = autoIcon && caption !== lang[autoIcon] ? lang[autoIcon] : undefined;
+  const describedById = isStackBelow600 || severityLabel ? messageId : undefined;
 
   // After the Modal has opened (and moved focus into itself), put focus on the autoFocus button;
   // the plain autoFocus attribute fires before the portal is attached
@@ -275,7 +300,7 @@ const Alert = ({
       width={width}
     >
       {renderIcon(iconUrl)}
-      {renderMessage(message, messageIcon, isStackBelow600 ? messageId : undefined)}
+      {renderMessage(message, effectiveIcon, describedById, severityLabel)}
       {animation}
       {renderLink()}
       {renderCheckbox()}

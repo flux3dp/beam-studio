@@ -240,4 +240,81 @@ describe('test Alert', () => {
       expect(baseElement.querySelector('.message-container')).not.toHaveAttribute('id');
     });
   });
+
+  describe('severity icon', () => {
+    const plain: IAlert = { buttons: [{ label: 'OK' }], caption: 'Error', message: 'Something failed' };
+    const icon = (baseElement: HTMLElement, name: string) =>
+      baseElement.querySelector(`.message-container .anticon-${name}`);
+    const anyIcon = (baseElement: HTMLElement) => baseElement.querySelector('.message-container .anticon');
+
+    it.each([
+      ['SHOW_POPUP_ERROR', 'close-circle', 'Error'],
+      ['SHOW_POPUP_WARNING', 'exclamation-circle', 'Warning'],
+      ['SHOW_POPUP_INFO', 'info-circle', 'Notice'],
+    ])('shows the %s icon for string and ReactNode messages', (type, name, caption) => {
+      const { baseElement, unmount } = render(<Alert data={{ ...plain, caption, type }} />);
+
+      expect(icon(baseElement, name)).toBeInTheDocument();
+      expect(icon(baseElement, name)).toHaveAttribute('aria-hidden', 'true');
+      // default caption: the severity is not announced twice
+      expect(baseElement.querySelector('.visually-hidden')).not.toBeInTheDocument();
+      expect(baseElement.querySelector('[role="dialog"]')).not.toHaveAttribute('aria-describedby');
+      unmount();
+
+      const { baseElement: el2 } = render(<Alert data={{ ...plain, caption, message: <b>rich</b>, type }} />);
+
+      expect(icon(el2, name)).toBeInTheDocument();
+    });
+
+    it('announces the severity once when the caption is not the default one', () => {
+      const { baseElement, getByRole } = render(
+        <Alert data={{ ...plain, caption: 'Connection lost', type: 'SHOW_POPUP_ERROR' }} />,
+      );
+      const hidden = baseElement.querySelector('.visually-hidden');
+
+      expect(hidden).toHaveTextContent('Error');
+
+      const describedBy = getByRole('dialog').getAttribute('aria-describedby');
+
+      expect(document.getElementById(describedBy!)).toHaveTextContent('ErrorSomething failed');
+    });
+
+    it.each([['SHOW_POPUP_INSTRUCTION'], [undefined], ['YES_NO']])('shows no icon for type %s', (type) => {
+      const { baseElement } = render(<Alert data={{ ...plain, type }} />);
+
+      expect(anyIcon(baseElement)).not.toBeInTheDocument();
+    });
+
+    it('shows nothing without a message', () => {
+      const { baseElement } = render(<Alert data={{ ...plain, message: '', type: 'SHOW_POPUP_ERROR' }} />);
+
+      expect(anyIcon(baseElement)).not.toBeInTheDocument();
+      expect(baseElement.querySelector('.message-container')).not.toBeInTheDocument();
+    });
+
+    it('leaves alerts with their own picture or animation alone', () => {
+      const { baseElement, unmount } = render(
+        <Alert data={{ ...plain, iconUrl: 'https://x/icon.svg', type: 'SHOW_POPUP_ERROR' }} />,
+      );
+
+      expect(anyIcon(baseElement)).not.toBeInTheDocument();
+      unmount();
+
+      const { baseElement: el2 } = render(
+        <Alert data={{ ...plain, animationSrcs: [{ src: 'a.webm', type: 'video/webm' }], type: 'SHOW_POPUP_ERROR' }} />,
+      );
+
+      expect(anyIcon(el2)).not.toBeInTheDocument();
+    });
+
+    it('keeps an explicit icon and shows only that one', () => {
+      const { baseElement } = render(
+        <Alert data={{ ...plain, iconUrl: 'https://x/icon.svg', messageIcon: 'success', type: 'SHOW_POPUP_ERROR' }} />,
+      );
+
+      expect(baseElement.querySelectorAll('.message-container .anticon')).toHaveLength(1);
+      expect(icon(baseElement, 'check-circle')).toBeInTheDocument();
+      expect(baseElement.querySelector('.visually-hidden')).not.toBeInTheDocument();
+    });
+  });
 });
