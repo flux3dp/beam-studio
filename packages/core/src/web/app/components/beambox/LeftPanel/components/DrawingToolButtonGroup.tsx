@@ -7,6 +7,7 @@ import { match } from 'ts-pattern';
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import LeftPanelButton from '@core/app/components/beambox/LeftPanel/components/LeftPanelButton';
 import LeftPanelButtonGroup from '@core/app/components/beambox/LeftPanel/components/LeftPanelButtonGroup';
+import ToolbarRail from '@core/app/components/beambox/LeftPanel/components/ToolbarRail';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import { completedCount, useFlux101Bucket } from '@core/app/components/dialogs/Flux101/progress';
@@ -126,7 +127,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     );
 
   return (
-    <div className={className}>
+    <ToolbarRail className={className}>
       {renderToolButton({
         disabled: isDrawing || isStarting,
         icon: <LeftPanelIcons.Camera />,
@@ -293,7 +294,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         onClick: () => toggleDrawerMode('ai-chat'),
         supportedIn3D: true,
       })}
-    </div>
+    </ToolbarRail>
   );
 };
 

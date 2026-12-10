@@ -1,6 +1,37 @@
 @use '@core/styles/variables' as variables;
 
 $icon-gap: 13px;
+$scroll-shadow-depth: 16px;
+
+// Non-scrolling wrapper of the scrolling .container, so the edge shadows stay put while it scrolls.
+.rail {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+
+  @media screen and (max-width: 600px) {
+    display: none;
+  }
+}
+
+.shadowTop,
+.shadowBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: $scroll-shadow-depth;
+  pointer-events: none;
+}
+
+.shadowTop {
+  top: 0;
+  background: linear-gradient(to bottom, rgba(variables.$primary-gray, 0.2), transparent);
+}
+
+.shadowBottom {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(variables.$primary-gray, 0.2), transparent);
+}
 
 .container {
   flex: 0 0 auto;
@@ -38,6 +69,16 @@ $icon-gap: 13px;
     min-height: 1px;
     margin: calc(-1 * ($icon-gap + 1px) / 2) 0;
     background: variables.$panelBorderColor;
+  }
+
+  // Short windows: tighter spacing brings FLUX 101 and Beamy back into view on common laptops.
+  @media screen and (max-height: 720px) {
+    gap: 8px;
+    padding: 8px 0;
+
+    .groupDivider {
+      margin: -4px 0;
+    }
   }
 }
 
