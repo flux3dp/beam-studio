@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'A versão atual do firmware da sua máquina é v%s.\nSe desejar usar a versão online do Beam Studio, atualize o firmware da máquina para a versão mais recente.',
       update_fail: '#822 Falha na atualização',
       update_success: 'Firmware atualizado com sucesso',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Carregar firmware (*.fxfw)',
       upload_mainboard_title: 'Carregar firmware da placa-mãe (*.bin)',
       upload_printer_board_title: 'Carregar firmware da placa da impressora (*.bin)',

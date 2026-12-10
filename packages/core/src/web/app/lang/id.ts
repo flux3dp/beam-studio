@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Versi firmware mesin Anda saat ini adalah v%s.\nJika Anda ingin menggunakan versi online dari Beam Studio, harap perbarui firmware mesin ke versi terbaru.',
       update_fail: '#822 Pembaruan Gagal',
       update_success: 'Pembaruan firmware berhasil diunggah',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Firmware upload (*.fxfw)',
       upload_mainboard_title: 'Unggah firmware motherboard (*.bin)',
       upload_printer_board_title: 'Unggah firmware papan printer (*.bin)',

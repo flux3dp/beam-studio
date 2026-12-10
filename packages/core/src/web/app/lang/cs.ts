@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Současná verze firmwaru vašeho přístroje je v%s.\nPokud chcete použít online verzi Beam Studia, aktualizujte prosím firmware přístroje na nejaktuálnější verzi.',
       update_fail: '#822 Selhání při aktualizaci',
       update_success: 'Aktualizace firmwaru úspěšně nahrána',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Upload firmwaru (*.fxfw)',
       upload_mainboard_title: 'Nahrání firmwaru základní desky (*.bin)',
       upload_printer_board_title: 'Nahrání firmwaru tiskové desky (*.bin)',

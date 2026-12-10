@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Versi perisian peranti mesin semasa anda ialah v%s.\nJika anda mahu menggunakan versi atas talian Studio Beam, sila kemaskini perisian peranti mesin ke versi terkini.',
       update_fail: '#822 Kemaskini Gagal',
       update_success: 'Kemaskini perisian peranti berjaya dimuat naik',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Muat naik perisian peranti (*.fxfw)',
       upload_mainboard_title: 'Muat naik firmware papan induk (*.bin)',
       upload_printer_board_title: 'Muat naik firmware papan pencetak (*.bin)',

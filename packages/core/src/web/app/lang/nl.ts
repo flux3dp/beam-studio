@@ -3685,6 +3685,7 @@ const lang: ILang = {
       too_old_for_web: 'Uw huidige machinefirmwareversie is v%s.\nAls u de online versie van Beam Studio wilt gebruiken, werk dan de machinefirmware bij naar de nieuwste versie.',
       update_fail: '#822 Update mislukt',
       update_success: 'Firmware-update succesvol geüpload',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Firmware uploaden (*.fxfw)',
       upload_mainboard_title: 'Firmware uploaden naar moederbord (*.bin)',
       upload_printer_board_title: 'Firmware uploaden naar printerbord (*.bin)',

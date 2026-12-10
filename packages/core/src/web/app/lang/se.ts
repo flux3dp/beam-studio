@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Din nuvarande version av maskinvarans programvara är v%s.\nOm du vill använda Beam Studios onlineversion, uppdatera maskinvarans programvara till den senaste versionen.',
       update_fail: '#822 Uppdateringen misslyckades',
       update_success: 'Maskinvarans programvara har uppdaterats',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Ladda upp maskinvara (*.fxfw)',
       upload_mainboard_title: 'Ladda upp firmware till moderkort (*.bin)',
       upload_printer_board_title: 'Ladda upp firmware till printerkort (*.bin)',

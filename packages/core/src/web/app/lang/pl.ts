@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Bieżąca wersja oprogramowania układowego urządzenia to v%s.\nIf you want to use the online version of the Beam Studio, please update the machine firmware to the latest version.',
       update_fail: 'Aktualizacja nieudana #822',
       update_success: 'Pomyślnie przesłano aktualizację oprogramowania układowego',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Przesyłanie oprogramowania układowego (*.fxfw)',
       upload_mainboard_title: 'Wgrywanie firmware płyty głównej (*.bin)',
       upload_printer_board_title: 'Wgrywanie firmware płyty drukarki (*.bin)',

@@ -3685,6 +3685,7 @@ const lang: ILang = {
       too_old_for_web: '現在のファームウェアバージョンはv%sです。\nオンライン版Beam Studioを使用されたい場合、最新バージョンに更新してください。',
       update_fail: '#822 アップデート失敗',
       update_success: 'ファームウェアアップデートが正常にアップロードされました',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'ファームウェアのアップロード（*.bin / *.fxfw）',
       upload_mainboard_title: 'メインボードファームウェアのアップロード (*.bin)',
       upload_printer_board_title: 'プリンターボードファームウェアのアップロード (*.bin)',

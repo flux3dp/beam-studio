@@ -3578,6 +3578,7 @@ export interface ILang {
       too_old_for_web: string;
       update_fail: string;
       update_success: string;
+      upload_already_pending: string;
       upload_firmware_title: string;
       upload_mainboard_title: string;
       upload_printer_board_title: string;

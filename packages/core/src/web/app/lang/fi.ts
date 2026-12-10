@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Nykyinen laitteen laiteohjelmistoversiosi on v%s.\nJos haluat käyttää Beam Studion verkkoversiota, päivitä laitteen laiteohjelmisto uusimpaan versioon.',
       update_fail: '#822 Päivitys epäonnistui',
       update_success: 'Laiteohjelmistopäivitys ladattu onnistuneesti',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Laiteohjelmiston lataus (*.fxfw)',
       upload_mainboard_title: 'Lataa emolevyn laiteohjelmisto (*.bin)',
       upload_printer_board_title: 'Lataa tulostinkortin laiteohjelmisto (*.bin)',

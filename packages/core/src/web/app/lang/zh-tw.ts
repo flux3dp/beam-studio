@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: '您的韌體版本為 v%s。<br/>欲使用線上版的 Beam Studio 請更新至最新韌體。',
       update_fail: '#822 更新失敗',
       update_success: '韌體更新上傳成功',
+      upload_already_pending: '請等候「%s」的韌體更新作業結束，再開始下一次更新。',
       upload_firmware_title: '上傳韌體 (*.fxfw)',
       upload_mainboard_title: '上傳主板韌體 (*.bin)',
       upload_printer_board_title: '上傳列印板韌體 (*.bin)',

@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Din nåværende maskinvarefastvare er v%s.\nHvis du vil bruke nettversjonen av Beam Studio, oppdater maskinvarefastvaren til siste versjon.',
       update_fail: '#822 Oppdatering mislyktes',
       update_success: 'Fastvareoppdatering lastet opp vellykket',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Fastvareopplasting (*.fxfw)',
       upload_mainboard_title: 'Last opp firmware til hovedkort (*.bin)',
       upload_printer_board_title: 'Last opp firmware til printerkort (*.bin)',

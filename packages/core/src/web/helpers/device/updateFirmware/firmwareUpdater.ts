@@ -7,7 +7,7 @@ import { showFirmwareUpdateDialog, showUploadFirmwareDialog } from '@core/app/co
 import i18n from '@core/helpers/i18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
-import { uploadToDevice } from './upload';
+import { refuseIfFirmwareUploadPending, uploadToDevice } from './upload';
 
 export const firmwareUpdater = (
   response:
@@ -23,6 +23,9 @@ export const firmwareUpdater = (
   forceUpdate?: boolean,
 ): void => {
   const { lang } = i18n;
+
+  // Another firmware upload of this tab is still pending: no update dialog, no download
+  if (refuseIfFirmwareUploadPending()) return;
 
   if (forceUpdate || !('downloadUrl' in response)) {
     showUploadFirmwareDialog(device, 'firmware');

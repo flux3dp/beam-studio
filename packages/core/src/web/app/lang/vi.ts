@@ -3686,6 +3686,7 @@ const lang: ILang = {
       too_old_for_web: 'Phiên bản firmware máy hiện tại của bạn là %s.\nNếu bạn muốn sử dụng phiên bản trực tuyến của Beam Studio, vui lòng cập nhật firmware máy lên phiên bản mới nhất.',
       update_fail: '#822 Cập nhật thất bại',
       update_success: 'Cập nhật firmware thành công',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Tải lên firmware (*.fxfw)',
       upload_mainboard_title: 'Tải lên firmware bo mạch chủ (*.bin)',
       upload_printer_board_title: 'Tải lên firmware bo mạch máy in (*.bin)',

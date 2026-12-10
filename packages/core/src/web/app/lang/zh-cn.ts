@@ -3685,6 +3685,7 @@ const lang: ILang = {
       too_old_for_web: '你的固件版本为 v3.5.1。\n欲使用在线版的 Beam Studio 请更新至最新固件。',
       update_fail: '#822 更新失败',
       update_success: '固件更新上传成功',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: '固件上传',
       upload_mainboard_title: '上传主板固件 (*.bin)',
       upload_printer_board_title: '上传打印板固件 (*.bin)',

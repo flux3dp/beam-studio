@@ -3685,6 +3685,7 @@ const lang: ILang = {
       too_old_for_web: 'เวอร์ชันเฟิร์มแวร์เครื่องปัจจุบันของคุณคือ v%s.\nหากต้องการใช้รุ่นออนไลน์ของ Beam Studio โปรดอัปเดตเฟิร์มแวร์เครื่องเป็นเวอร์ชันล่าสุด',
       update_fail: '#822 การอัปเดตล้มเหลว',
       update_success: 'อัปโหลดเฟิร์มแวร์สําเร็จแล้ว',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'อัปโหลดเฟิร์มแวร์ (*.fxfw)',
       upload_mainboard_title: 'อัปโหลดเฟิร์มแวร์เมนบอร์ด (*.bin)',
       upload_printer_board_title: 'อัปโหลดเฟิร์มแวร์บอร์ดเครื่องพิมพ์ (*.bin)',
