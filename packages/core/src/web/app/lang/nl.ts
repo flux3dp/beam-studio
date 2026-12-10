@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Foutrapport',
     camera: 'Camera',
     cancel: 'Annuleren',
-    confirmFileDelete: 'Weet u zeker dat u dit bestand wilt verwijderen?',
+    confirmFileDelete: 'Weet u zeker dat u dit bestand wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.',
     connecting: 'Verbinden...',
     DEVICE_ERROR: 'Er ging iets mis. Start de machine opnieuw op.',
     download: 'Downloaden',

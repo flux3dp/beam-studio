@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Hlášení chyby',
     camera: 'Kamera',
     cancel: 'Storno',
-    confirmFileDelete: 'Určitě chcete tento soubor smazat?',
+    confirmFileDelete: 'Opravdu si přejete tento soubor smazat? Tato akce se nedá vrátit zpět.',
     connecting: 'Připojuji, prosím vyčkejte...',
     DEVICE_ERROR: 'Něco je v nepořádku\nRestartujte prosím přístroj', // Deprecated in FW 3.3.1
     download: 'Stáhnout',

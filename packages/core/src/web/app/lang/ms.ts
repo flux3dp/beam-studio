@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Laporan Pepijat',
     camera: 'Kamera',
     cancel: 'Batal',
-    confirmFileDelete: 'Adakah anda pasti mahu memadam fail ini?',
+    confirmFileDelete: 'Anda pasti mahu memadam fail ini? Tindakan ini tidak boleh dibatalkan.',
     connecting: 'Menyambung, sila tunggu...',
     DEVICE_ERROR: 'Sesuatu telah berlaku\nSila mulakan semula mesin',
     download: 'Muat Turun',

@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: '下载错误报告文件',
     camera: '相机',
     cancel: '取消',
-    confirmFileDelete: '是否确定要删除这个文件？',
+    confirmFileDelete: '确定要删除此文件吗？此操作无法撤消。',
     connecting: '连接中，请稍候',
     DEVICE_ERROR: '固件发生错误\n请重新启动机器', // Deprecated in FW 3.3.1
     download: '下载',

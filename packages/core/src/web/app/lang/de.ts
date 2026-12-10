@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Fehlerbericht',
     camera: 'Kamera',
     cancel: 'Abbrechen',
-    confirmFileDelete: 'Sind Sie sicher, dass Sie diese Datei löschen möchten?',
+    confirmFileDelete: 'Möchten Sie diese Datei wirklich löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.',
     connecting: 'Verbindung wird hergestellt. Bitte warten...',
     DEVICE_ERROR: 'Etwas ist schief gelaufen\nBitte starte die Maschine neu', // Deprecated in FW 3.3.1
     download: 'herunterladen',

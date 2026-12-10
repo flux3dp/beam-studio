@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Felrapport',
     camera: 'Kamera',
     cancel: 'Avbryt',
-    confirmFileDelete: 'Är du säker på att du vill radera den här filen?',
+    confirmFileDelete: 'Är du säker på att du vill ta bort den här filen? Den här åtgärden kan inte ångras.',
     connecting: 'Ansluter, vänta...',
     DEVICE_ERROR: 'Något gick fel. Starta om maskinen',
     download: 'Ladda ner',

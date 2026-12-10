@@ -2452,7 +2452,7 @@ const lang: ILang = {
     bug_report: '下載錯誤回報檔案',
     camera: '相機',
     cancel: '取消',
-    confirmFileDelete: '是否確定要刪除這個檔案？',
+    confirmFileDelete: '您確定要刪除此檔案嗎？此操作無法復原。',
     connecting: '連線中，請稍候',
     DEVICE_ERROR: '韌體發生錯誤<br/>請重新啟動機器', // Deprecated in FW 3.3.1
     download: '下載',

@@ -2450,7 +2450,7 @@ const lang: ILang = {
     bug_report: 'Informe de errores',
     camera: 'Cámara',
     cancel: 'Cancelar',
-    confirmFileDelete: '¿Seguro que desea eliminar este archivo?',
+    confirmFileDelete: 'Esta acción no se puede deshacer. ¿Seguro que desea eliminar este archivo?',
     connecting: 'Conectando, por favor espere...',
     DEVICE_ERROR: 'Algo salió mal.\nPor favor, reinicie la máquina.', // Deprecated in FW 3.3.1
     download: 'Descargar',

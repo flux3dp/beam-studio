@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Virheraportti',
     camera: 'Kamera',
     cancel: 'Peruuta',
-    confirmFileDelete: 'Haluatko varmasti poistaa tämän tiedoston?',
+    confirmFileDelete: 'Haluatko varmasti poistaa tämän tiedoston? Toimintoa ei voi perua.',
     connecting: 'Yhdistetään, odota...',
     DEVICE_ERROR: 'Jotain meni pieleen\nKäynnistä uudelleen',
     download: 'Lataa',

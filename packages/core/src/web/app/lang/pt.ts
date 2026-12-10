@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Relatório de erro',
     camera: 'Câmera',
     cancel: 'Cancelar',
-    confirmFileDelete: 'Tem certeza de que deseja excluir este arquivo?',
+    confirmFileDelete: 'Tem certeza que deseja excluir este arquivo? Esta ação não pode ser desfeita.',
     connecting: 'Conectando, aguarde...',
     DEVICE_ERROR: 'Ocorreu um erro. Por favor, reinicie a máquina',
     download: 'Baixar',

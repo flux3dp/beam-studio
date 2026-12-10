@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: '버그 보고서',
     camera: '카메라',
     cancel: '취소',
-    confirmFileDelete: '이 파일을 삭제하시겠습니까?',
+    confirmFileDelete: '이 파일을 정말 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.',
     connecting: '연결 중입니다. 기다려주세요...',
     DEVICE_ERROR: '문제가 발생했습니다. 기계를 다시 시작하세요.', // Deprecated in FW 3.3.1
     download: '다운로드',

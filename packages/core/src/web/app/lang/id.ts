@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Laporan Bug',
     camera: 'Kamera',
     cancel: 'Batalkan',
-    confirmFileDelete: 'Apakah Anda yakin ingin menghapus file ini?',
+    confirmFileDelete: 'Apakah Anda yakin ingin menghapus berkas ini? Tindakan ini tidak dapat dibatalkan.',
     connecting: 'Menghubungkan, mohon tunggu...',
     DEVICE_ERROR: 'Ada kesalahan\nHarap mulai ulang mesin',
     download: 'Unduh',

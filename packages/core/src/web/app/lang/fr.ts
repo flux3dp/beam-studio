@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Rapport de bug',
     camera: 'Caméra',
     cancel: 'Annuler',
-    confirmFileDelete: 'Êtes-vous sûr de vouloir supprimer ce fichier ?',
+    confirmFileDelete: 'Êtes-vous sûr de vouloir supprimer ce fichier ? Cette action est irréversible.',
     connecting: 'Connexion en cours, veuillez patienter...',
     DEVICE_ERROR: "Quelque chose s'est mal passé\\nVeuillez redémarrer la machine",
     download: 'Télécharger',

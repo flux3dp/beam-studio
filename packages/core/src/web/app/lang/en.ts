@@ -2452,7 +2452,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     bug_report: 'Bug Report',
     camera: 'Camera',
     cancel: 'Cancel',
-    confirmFileDelete: 'Are you sure you want to delete this file?',
+    confirmFileDelete: 'Are you sure you want to delete this file? This action cannot be undone.',
     connecting: 'Connecting, please wait...',
     DEVICE_ERROR: 'Something went wrong\nPlease restart the machine', // Deprecated in FW 3.3.1
     download: 'Download',

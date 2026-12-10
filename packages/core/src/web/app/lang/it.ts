@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Segnalazione bug',
     camera: 'Telecamera',
     cancel: 'Annulla',
-    confirmFileDelete: 'Eliminare questo file?',
+    confirmFileDelete: "Sei sicuro di voler eliminare questo file? Quest'azione non può essere annullata.",
     connecting: 'Connessione in corso, attendere...',
     DEVICE_ERROR: 'Errore imprevisto\nRiavvia la macchina',
     download: 'Scarica',

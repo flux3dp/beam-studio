@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Báo cáo lỗi',
     camera: 'Camera',
     cancel: 'Hủy',
-    confirmFileDelete: 'Bạn có chắc chắn muốn xóa tệp này không?',
+    confirmFileDelete: 'Bạn có chắc chắn muốn xóa tệp tin này không? Hành động này không thể hoàn tác.',
     connecting: 'Đang kết nối, vui lòng đợi...',
     DEVICE_ERROR: 'Đã xảy ra lỗi\nVui lòng khởi động lại máy',
     download: 'Tải xuống',

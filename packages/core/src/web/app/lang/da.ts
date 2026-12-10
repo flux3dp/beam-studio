@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Fejlrapport',
     camera: 'Kamera',
     cancel: 'Annuller',
-    confirmFileDelete: 'Er du sikker på, at du vil slette denne fil?',
+    confirmFileDelete: 'Er du sikker på, at du vil slette denne fil? Denne handling kan ikke fortrydes.',
     connecting: 'Forbinder, vent venligst...',
     DEVICE_ERROR: 'Der opstod en fejl. \nGenstart venligst maskinen',
     download: 'Download',

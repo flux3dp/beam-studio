@@ -2451,7 +2451,7 @@ const lang: ILang = {
     bug_report: 'Zgłoszenie błędu',
     camera: 'Kamera',
     cancel: 'Anuluj',
-    confirmFileDelete: 'Czy na pewno chcesz usunąć ten plik?',
+    confirmFileDelete: 'Czy na pewno chcesz usunąć ten plik? Tej akcji nie można cofnąć.',
     connecting: 'Trwa łączenie, proszę czekać...',
     DEVICE_ERROR: 'Coś poszło nie tak\nProszę ponownie uruchomić komputer', // Deprecated in FW 3.3.1
     download: 'Pobierz',
