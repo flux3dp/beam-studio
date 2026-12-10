@@ -14,6 +14,7 @@ import { discoverManager } from '@core/helpers/api/discover';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import { getOS } from '@core/helpers/getOS';
 import getIsWeb from '@core/helpers/is-web';
+import useI18n from '@core/helpers/useI18n';
 import communicator from '@core/implementations/communicator';
 import storage from '@core/implementations/storage';
 
@@ -39,6 +40,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
     [],
   );
   const isTablet = useIsTabletOrMobile();
+  const editorLabel = useI18n().settings.groups.editor;
 
   const mode = useCanvasStore((state) => state.mode);
   const { currentUser, hasUnsavedChange, setSelectedDevice } = use(CanvasContext);
@@ -75,7 +77,8 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
   }, [setSelectedDevice]);
 
   return (
-    <>
+    // box-less, so the bar, its hints and the web menu trigger lay out exactly as before
+    <header aria-label={editorLabel} className={styles.banner}>
       <div
         className={classNames(styles['top-bar'], {
           [styles.draggable]: isDragRegion,
@@ -117,7 +120,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
           {isTablet ? <DrawerMenu email={currentUser?.email} /> : <Menu email={currentUser?.email} />}
         </div>
       )}
-    </>
+    </header>
   );
 };
 

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import React, { useCallback, useRef } from 'react';
 
+import useI18n from '@core/helpers/useI18n';
+
 import useScrollEdges from '../hooks/useScrollEdges';
 import styles from '../index.module.scss';
 
@@ -16,6 +18,7 @@ interface ToolbarRailProps {
  */
 const ToolbarRail = ({ children, className }: ToolbarRailProps): React.JSX.Element => {
   const ref = useRef<HTMLDivElement>(null);
+  const toolsLabel = useI18n().topbar.menu.tools.title;
   const { bottom, top } = useScrollEdges(ref);
 
   // Bring a button reached by Tab fully into view, focus ring included.
@@ -27,7 +30,7 @@ const ToolbarRail = ({ children, className }: ToolbarRailProps): React.JSX.Eleme
   }, []);
 
   return (
-    <div className={styles.rail}>
+    <div aria-label={toolsLabel} className={styles.rail} role="region">
       <div className={className} onFocus={handleFocus} ref={ref}>
         {children}
       </div>

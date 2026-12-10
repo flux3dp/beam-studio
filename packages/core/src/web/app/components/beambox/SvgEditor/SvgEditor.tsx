@@ -85,6 +85,7 @@ const SvgEditor = (): ReactNode => {
               [styles.hidden]: innerEngraving,
               [styles.mac]: osName === 'MacOS',
             })}
+            isActiveSurface={!innerEngraving}
           />
           {innerEngraving && <InnerEngravingCanvas />}
           <FileDropOverlay />

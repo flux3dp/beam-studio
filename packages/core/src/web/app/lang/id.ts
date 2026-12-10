@@ -96,6 +96,7 @@ const lang: ILang = {
   },
   beambox: {
     accessibility: {
+      canvas: 'Canvas',
       document_title: '%s - Beam Studio',
     },
     ai_generate: {

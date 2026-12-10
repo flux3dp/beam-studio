@@ -485,7 +485,12 @@ class LayerPanel extends React.PureComponent<Props, State> {
     const { hide } = this.props;
 
     return (
-      <div className={classNames(styles.container, { [styles.hide]: hide })} id="layer-and-laser-panel">
+      <div
+        aria-label={i18n.lang.topbar.menu.tab_layers}
+        className={classNames(styles.container, { [styles.hide]: hide })}
+        id="layer-and-laser-panel"
+        role="complementary"
+      >
         {isMobile() ? (
           <>
             <FloatingPanel

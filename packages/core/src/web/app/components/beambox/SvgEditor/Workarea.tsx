@@ -13,6 +13,7 @@ import { cloneSelectedElements, pasteElements } from '@core/app/svgedit/operatio
 import { flipSelectedElements } from '@core/app/svgedit/operations/flip';
 import selectionManager from '@core/app/svgedit/selection';
 import ContextMenu from '@core/app/widgets/ContextMenu';
+import { createPointerFocusGuard } from '@core/helpers/a11y/pointerFocusGuard';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { useSetState } from '@core/helpers/hooks/useSetState';
 import { getObjectLayer, moveToOtherLayer } from '@core/helpers/layer/layer-helper';
@@ -83,13 +84,22 @@ const getShortcut = (key: ShortcutKey): null | { aria: string; label: string } =
   return { aria, label: item.representation };
 };
 
+// a keyboard stop for the canvas that a mouse or touch press never leaves focused
+const pointerFocusGuard = createPointerFocusGuard();
+
 interface State {
   menuDisabled: boolean;
   paste: boolean;
   select: boolean;
 }
 
-const Workarea = memo(({ className }: { className: string }) => {
+interface WorkareaProps {
+  className: string;
+  /** false while another surface (the 3D canvas) stands in for it: it is then no landmark and no stop */
+  isActiveSurface?: boolean;
+}
+
+const Workarea = memo(({ className, isActiveSurface = true }: WorkareaProps) => {
   const [{ menuDisabled, paste, select }, setState] = useSetState<State>({
     menuDisabled: false,
     paste: false,
@@ -206,7 +216,16 @@ const Workarea = memo(({ className }: { className: string }) => {
 
   return (
     <ContextMenu disabled={menuDisabled} items={getMenuItems()} rootClassName={styles['context-menu']}>
-      <div className={className} id="workarea">
+      <div
+        className={className}
+        id="workarea"
+        {...(isActiveSurface && {
+          'aria-label': lang.accessibility.canvas,
+          role: 'main',
+          tabIndex: 0,
+          ...pointerFocusGuard,
+        })}
+      >
         <div
           id="svgcanvas"
           style={{

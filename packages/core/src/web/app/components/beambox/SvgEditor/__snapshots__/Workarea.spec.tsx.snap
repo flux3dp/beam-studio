@@ -4,8 +4,11 @@ exports[`test workarea should render correctly 1`] = `
 <body>
   <div>
     <div
+      aria-label="Canvas"
       class="ant-dropdown-trigger mac"
       id="workarea"
+      role="main"
+      tabindex="0"
     >
       <div
         id="svgcanvas"
@@ -20,9 +23,12 @@ exports[`test workarea should render correctly 2`] = `
 <body>
   <div>
     <div
+      aria-label="Canvas"
       class="ant-dropdown-trigger mac"
       disabled=""
       id="workarea"
+      role="main"
+      tabindex="0"
     >
       <div
         id="svgcanvas"

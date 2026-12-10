@@ -186,7 +186,13 @@ const CanvasTabBar = (): React.ReactNode => {
   if (!isMobile) return null;
 
   return (
-    <div className={styles.container} id="mobile-tab-bar" onClick={() => ObjectPanelController.updateActiveKey(null)}>
+    <div
+      aria-label={lang.topbar.menu.tools.title}
+      className={styles.container}
+      id="mobile-tab-bar"
+      onClick={() => ObjectPanelController.updateActiveKey(null)}
+      role="region"
+    >
       <div style={{ width: 'fit-content' }}>
         <TabBar
           activeKey={activeKey}

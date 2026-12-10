@@ -3,8 +3,10 @@
 exports[`should render correctly in mobile no elements 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   />
 </div>
 `;
@@ -12,8 +14,10 @@ exports[`should render correctly in mobile no elements 1`] = `
 exports[`should render correctly in mobile one element is g element 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div
       class="tools"
@@ -203,8 +207,10 @@ exports[`should render correctly in mobile one element is g element 1`] = `
 exports[`should render correctly in mobile one element not g element 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div
       class="tools"
@@ -394,8 +400,10 @@ exports[`should render correctly in mobile one element not g element 1`] = `
 exports[`should render correctly in mobile two elements contains other types of elements 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div
       class="tools"
@@ -585,8 +593,10 @@ exports[`should render correctly in mobile two elements contains other types of 
 exports[`should render correctly in mobile two elements contains rect, polygon or ellipse elements 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div
       class="tools"
@@ -776,8 +786,10 @@ exports[`should render correctly in mobile two elements contains rect, polygon o
 exports[`should render correctly no elements 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   />
 </div>
 `;
@@ -785,8 +797,10 @@ exports[`should render correctly no elements 1`] = `
 exports[`should render correctly one element is g element 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div>
       This is dummy ObjectLayerRow
@@ -1066,8 +1080,10 @@ exports[`should render correctly one element is g element 1`] = `
 exports[`should render correctly one element not g element 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div>
       This is dummy ObjectLayerRow
@@ -1347,8 +1363,10 @@ exports[`should render correctly one element not g element 1`] = `
 exports[`should render correctly two elements contains other types of elements 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div>
       This is dummy ObjectLayerRow
@@ -1628,8 +1646,10 @@ exports[`should render correctly two elements contains other types of elements 1
 exports[`should render correctly two elements contains rect, polygon or ellipse elements 1`] = `
 <div>
   <div
+    aria-label="Objects"
     class="container"
     id="object-panel"
+    role="complementary"
   >
     <div>
       This is dummy ObjectLayerRow

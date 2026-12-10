@@ -3,7 +3,9 @@
 exports[`test DrawingToolButtonGroup should render correctly 1`] = `
 <div>
   <div
+    aria-label="Tools"
     class="rail"
+    role="region"
   >
     <div
       class="flux touchRail"
@@ -244,7 +246,9 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
 exports[`test DrawingToolButtonGroup should render correctly when in pass through mode 1`] = `
 <div>
   <div
+    aria-label="Tools"
     class="rail"
+    role="region"
   >
     <div
       class="flux touchRail"

@@ -98,6 +98,7 @@ export interface ILang {
   };
   beambox: {
     accessibility: {
+      canvas: string;
       document_title: string;
     };
     ai_generate: {
