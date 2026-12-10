@@ -37,11 +37,13 @@
           width: 32px;
           height: 32px;
           padding: 0;
+          border-radius: 4px;
+          transition: background-color 0.12s ease-out;
           &:not(:disabled):hover {
-            background: variables.$backgroundColor;
+            background: rgba(0, 0, 0, 0.05);
           }
           &:not(:disabled):active {
-            background: variables.$panelBorderColor;
+            background: rgba(0, 0, 0, 0.1);
           }
           &:focus-visible {
             outline: 2px solid variables.$focus-edge-color;
@@ -85,7 +87,8 @@
             height: 10px;
             background-color: #ffffff;
             border-radius: 5px;
-            border: 1px solid #000;
+            border: 1px solid #8c8c8c;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
           }
         }
       }

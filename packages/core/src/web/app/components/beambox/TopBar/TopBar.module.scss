@@ -123,17 +123,26 @@
 
 .job {
   --focus-edge-color: white;
+  // the line between the two halves: a shade of the yellow itself, not a dark rule
+  --job-seam: rgba(0, 0, 0, 0.22);
   display: inline-flex;
   flex: none;
   gap: 0;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.36);
 
+  // No machine or another mode: the same split shape as a quiet slab, without the gloss
   &:has(> button[aria-disabled='true']:not([aria-busy='true'])) {
+    box-shadow: none;
     --job-surface: #404040;
+    --job-gloss: none;
+    --job-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --job-pressed-sheen: none;
     --job-ink: #c2c2c2;
     --job-hover: #484848;
     --job-pressed: #525252;
     --job-interactive-ink: white;
-    --job-seam: #777;
+    --job-seam: rgba(255, 255, 255, 0.16);
     --job-focus-shadow: none;
     --focus-edge-color: var(--bs-on-chrome);
   }

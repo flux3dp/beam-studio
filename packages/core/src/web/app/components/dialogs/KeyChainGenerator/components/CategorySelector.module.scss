@@ -29,6 +29,9 @@
   overflow: hidden;
   cursor: pointer;
   background-color: #f5f5f5;
+  transition:
+    border-color 0.16s ease-out,
+    box-shadow 0.16s ease-out;
 
   @media (width < 1060px) {
     width: 80px;
@@ -40,8 +43,10 @@
     outline-offset: 2px;
   }
 
+  // The pointer previews, in a paler tone, the blue the chosen card wears
   &:hover {
-    border-color: variables.$disabled-gray;
+    border-color: #91caff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
   }
 
   &.active {

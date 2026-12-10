@@ -52,15 +52,20 @@
 }
 
 .desktop .button {
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
+
+  // tints of the bar itself, so the pointer leaves a soft mark rather than a grey block
   @media (hover: hover) {
     &:enabled:hover {
       color: variables.$primary-gray;
-      background: #e8e8e8;
+      background: rgba(0, 0, 0, 0.05);
     }
   }
   &:enabled:active {
     color: variables.$primary-gray;
-    background: #d4d4d4;
+    background: rgba(0, 0, 0, 0.1);
   }
   &[aria-expanded='true'] {
     color: variables.$primary-gray;
@@ -127,9 +132,7 @@
   min-width: 180px;
   padding: 4px;
   border-radius: 8px;
-  box-shadow:
-    inset 0 0 0 1px variables.$panelBorderColor,
-    0 6px 16px rgba(0, 0, 0, 0.12);
+  @include mixins.menu-panel-shadow();
   color: variables.$primary-gray;
   font-size: 13px;
   max-width: calc(100vw - 16px);
@@ -144,6 +147,7 @@
     line-height: 20px;
     overflow-wrap: anywhere;
     border-radius: 4px;
+    transition: background-color 0.1s ease-out;
 
     svg {
       width: 22px;
@@ -157,7 +161,7 @@
     box-shadow: inset 0 0 0 2px variables.$focus-edge-color;
   }
   :global(.szh-menu__item--disabled) {
-    color: variables.$disabled-gray;
+    color: mixins.$menu-disabled-ink;
     opacity: 1;
     background: transparent;
     .shortcut {
@@ -165,7 +169,10 @@
     }
   }
   :global(.szh-menu__item--hover):not([aria-disabled='true']) {
-    background: variables.$backgroundColor;
+    background: mixins.$menu-hover;
+  }
+  :global(.szh-menu__item):active:not([aria-disabled='true']) {
+    background: mixins.$menu-pressed;
   }
   :global(.szh-menu__divider) {
     height: 1px;

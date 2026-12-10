@@ -1,4 +1,21 @@
 @use '@core/styles/variables' as variables;
+
+// The scrubber of the path preview: a light groove, a blue fill that deepens towards the knob, and a white
+// knob with a blue rim and a soft shade (the same family as the sliders elsewhere in the app).
+$groove: #d9d9d9;
+$fill-start: #69b1ff;
+$fill-end: #1677ff;
+
+@mixin knob() {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid $fill-end;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
 .container {
   height: 24px;
   input[type='range'] {
@@ -14,44 +31,37 @@
       border-radius: 25px;
       background: linear-gradient(
         to right,
-        #1677ff 0%,
-        #1677ff var(--percentage),
-        variables.$disabled-gray var(--percentage),
-        variables.$disabled-gray 100%
+        $fill-start 0%,
+        $fill-end var(--percentage),
+        $groove var(--percentage),
+        $groove 100%
       );
     }
     &::-webkit-slider-thumb {
       -webkit-appearance: none;
       margin-top: -4px;
-      width: 12px;
-      height: 12px;
-      background-color: #ffffff;
-      border-radius: 6px;
-      border: 1px solid #000;
+      @include knob();
     }
     &::-moz-range-track {
       height: 4px;
-      background: variables.$disabled-gray;
+      border-radius: 25px;
+      background: $groove;
     }
     &::-moz-range-thumb {
-      box-sizing: border-box;
-      width: 12px;
-      height: 12px;
-      border: 1px solid #000;
-      border-radius: 50%;
-      background: white;
+      @include knob();
     }
     // firefox
     &::-moz-range-progress {
       height: 4px;
-      background: #1677ff;
+      border-radius: 25px;
+      background: linear-gradient(to right, $fill-start, $fill-end);
     }
     // IE
     &::-ms-fill-lower {
-      background-color: #1677ff;
+      background-color: $fill-end;
     }
     &::-ms-fill-upper {
-      background-color: variables.$disabled-gray;
+      background-color: $groove;
     }
   }
 }

@@ -1,5 +1,10 @@
 @use '@core/styles/variables' as variables;
 
+// The rulers frame the whole canvas, so they stay quiet: a soft grey edge, mid-grey ticks (drawn in Ruler.tsx)
+// and numbers a step lighter than body text.
+$edge: #b8b8b8;
+$label: #595959;
+
 .rulers {
   pointer-events: none;
   position: absolute;
@@ -23,7 +28,7 @@
     height: 15px;
     z-index: 3;
     box-sizing: content-box;
-    border: 1px solid variables.$tertiary-gray;
+    border: 1px solid $edge;
     border-width: 0 1px 1px 0;
   }
 
@@ -43,7 +48,7 @@
     left: 0px;
     right: 0px;
     height: 15px;
-    border-bottom: 1px solid variables.$tertiary-gray;
+    border-bottom: 1px solid $edge;
 
     .container {
       flex-direction: row;
@@ -57,7 +62,7 @@
     bottom: 0px;
     left: 0px;
     width: 15px;
-    border-right: 1px solid variables.$tertiary-gray;
+    border-right: 1px solid $edge;
 
     .container {
       flex-direction: column;
@@ -72,8 +77,8 @@
     min-width: 32px;
     padding-inline: 4px;
     text-align: center;
-    border-bottom: 1px solid variables.$tertiary-gray;
-    color: #333;
+    border-bottom: 1px solid $edge;
+    color: $label;
     font: 400 12px/15px sans-serif;
   }
 

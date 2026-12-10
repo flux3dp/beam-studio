@@ -1,4 +1,3 @@
-@use '@core/styles/variables' as variables;
 @use './mixins';
 
 .button {
@@ -6,9 +5,10 @@
   width: 32px;
   border-radius: 4px 0 0 4px;
 
+  // The label stays readable (a click still explains why the job cannot start); only the yellow goes
   &.disabled:not([aria-busy='true']) {
     background: #404040;
-    color: variables.$disabled-gray;
+    color: #ababab;
     cursor: not-allowed;
   }
 

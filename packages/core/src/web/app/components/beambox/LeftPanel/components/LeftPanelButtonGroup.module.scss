@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (pointer: coarse)';
@@ -44,10 +45,15 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
   color: #333333;
   font-size: 12px;
   user-select: none;
+  transition: background-color 0.1s ease-out;
 
   &:hover {
-    background: #e8e8e8;
+    background: variables.$light-blue;
     color: #000000;
+  }
+
+  &:active {
+    background: tokens.$secondary-button-pressed-bg;
   }
 
   &:focus-visible {
@@ -66,6 +72,7 @@ $touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (point
     justify-content: center;
     width: 16px;
     font-size: 12px;
+    color: variables.$primary-blue;
   }
 
   .optionIcon {

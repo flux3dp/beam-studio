@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .context-menu {
@@ -6,8 +7,36 @@
       color: variables.$tertiary-gray;
     }
 
-    :global(.ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled):hover .ant-dropdown-menu-item-extra) {
-      color: inherit;
+    // The pointer leaves the same pale blue wash as in the menus of the top bar
+    :global(.ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled, .ant-dropdown-menu-item-danger)),
+    :global(.ant-dropdown-menu-submenu-title) {
+      transition: background-color 0.1s ease-out;
+
+      &:hover {
+        background-color: variables.$light-blue;
+      }
+
+      &:active {
+        background-color: tokens.$secondary-button-pressed-bg;
+      }
+    }
+
+    :global(.ant-dropdown-menu-submenu-open > .ant-dropdown-menu-submenu-title) {
+      background-color: variables.$light-blue;
+    }
+
+    // Delete stays red, but the pointer tints the row instead of flooding it
+    :global(.ant-dropdown-menu-item.ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled)) {
+      transition: background-color 0.1s ease-out;
+
+      &:hover {
+        background-color: #fff1f0;
+        color: #ff4d4f;
+      }
+
+      &:active {
+        background-color: #ffe4e1;
+      }
     }
 
     :global(.ant-dropdown-menu-item.ant-dropdown-menu-item-disabled) {

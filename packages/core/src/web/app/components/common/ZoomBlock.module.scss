@@ -85,6 +85,9 @@
       color: #fff;
       opacity: 1;
       border-radius: 4px;
+      transition:
+        background-color 0.12s ease-out,
+        color 0.12s ease-out;
 
       &:hover,
       &:global(.ant-dropdown-open) {
@@ -110,6 +113,22 @@
 
     .ratio {
       padding: 2px 6px;
+    }
+
+    // The two glyphs sit a little behind the percentage until the pointer reaches them, drawn finer than
+    // the label's own strokes would be at 2px
+    .btn {
+      color: rgba(#fff, 0.82);
+
+      &:hover,
+      &:active,
+      &:focus-visible {
+        color: #fff;
+      }
+
+      svg path {
+        stroke-width: 1.6;
+      }
     }
 
     @media (pointer: coarse), (max-width: 600px) {

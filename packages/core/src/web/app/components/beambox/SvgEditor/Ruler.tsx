@@ -7,7 +7,12 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import styles from './Ruler.module.scss';
 
-const Ruler = (): React.JSX.Element => {
+// Quiet instruments around the canvas: mid-grey ticks, numbers a step lighter than body text (the same
+// label grey as the unit box in Ruler.module.scss)
+const RULER_TICK_COLOR = '#808080';
+const RULER_LABEL_COLOR = '#595959';
+
+const Ruler =(): React.JSX.Element => {
   const shouldShowRulers = useGlobalPreferenceStore((state) => state.show_rulers);
   const canvasEventEmitter = useMemo(() => eventEmitterFactory.createEventEmitter('canvas'), []);
   const rulersRef = useRef<HTMLDivElement>(null);
@@ -44,7 +49,7 @@ const Ruler = (): React.JSX.Element => {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, 15);
     context.font = '12px sans-serif';
-    context.fillStyle = '#333';
+    context.fillStyle = RULER_LABEL_COLOR;
     for (const tick of xLabels.current) {
       const x = tick.x - scroll;
 
@@ -147,8 +152,8 @@ const Ruler = (): React.JSX.Element => {
         const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
 
         ctx.scale(ratio, ratio);
-        ctx.fillStyle = '#333';
-        ctx.strokeStyle = '#000';
+        ctx.fillStyle = RULER_LABEL_COLOR;
+        ctx.strokeStyle = RULER_TICK_COLOR;
         ctx.font = '12px sans-serif';
         container.appendChild(canvas);
 

@@ -19,9 +19,13 @@
   background: #fafafa;
   cursor: pointer;
   padding: 4px;
+  transition:
+    border-color 0.16s ease-out,
+    background-color 0.16s ease-out;
 
+  // The pointer previews, in a paler tone, the blue the chosen tile wears
   &:hover {
-    border-color: #999999;
+    border-color: #91caff;
   }
 
   &.selected {

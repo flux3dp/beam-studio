@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .machineInfo {
@@ -15,11 +16,18 @@
   }
 }
 
+// "Update anyway" is the quieter of the two choices: it wears the look of an ordinary secondary button,
+// blue wash on hover included
 button.latestFirmware:enabled {
   background: white;
   border-color: #d9d9d9;
   color: variables.$primary-gray;
   &:hover {
-    background: #f5f5f5;
+    background: variables.$light-blue;
+    border-color: variables.$primary-blue-hover;
+    color: variables.$primary-blue-hover;
+  }
+  &:active {
+    background: tokens.$secondary-button-pressed-bg;
   }
 }

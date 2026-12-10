@@ -13,28 +13,38 @@
   font: inherit;
 }
 
+// Ink and surfaces of the dark bar. At rest the icons are the quiet 70% white they always were; the pointer
+// lifts them to full white on a faint wash; unavailable ones fade well back instead of turning mid-grey.
+$chrome-ink: #c2c2c2;
+$chrome-ink-disabled: #707070;
+$chrome-hover: #444444;
+$chrome-pressed: #4f4f4f;
+
 @mixin dark-button-states() {
   opacity: 1;
-  color: #c2c2c2;
+  color: $chrome-ink;
   --button-surface: #{variables.$editor-chrome-bg};
   --focus-edge-color: var(--bs-on-chrome);
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
 
   @media (hover: hover) {
     &:where(:hover:not(:disabled, [aria-disabled='true'], .disabled)) {
-      --button-surface: #484848;
+      --button-surface: #{$chrome-hover};
       background: var(--button-surface);
       color: white;
     }
   }
 
   &:where(:active:not(:disabled, [aria-disabled='true'], .disabled), [aria-expanded='true']) {
-    --button-surface: #525252;
+    --button-surface: #{$chrome-pressed};
     background: var(--button-surface);
     color: white;
   }
 
   &:is(:disabled, [aria-disabled='true'], .disabled) {
-    color: variables.$disabled-gray;
+    color: $chrome-ink-disabled;
     cursor: default;
   }
 
@@ -72,23 +82,60 @@
   }
 }
 
+// The white menus that open from the bar (main menu, toolbar menus, the phone drawer). The pointer leaves a
+// pale blue wash rather than a grey block; what cannot be used fades to a light grey.
+$menu-hover: variables.$light-blue;
+$menu-pressed: tokens.$secondary-button-pressed-bg;
+$menu-disabled-ink: #bfbfbf;
+
+// A hairline of shade instead of a drawn grey frame, then two soft layers of lift
+@mixin menu-panel-shadow() {
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+// The job button is the one warm thing on the dark bar: brand yellow lit from above (a sunnier top, a slightly
+// deeper foot) with a fine light edge along the top. Both halves of the split button carry the same vertical
+// treatment so they read as one piece; the shade under the button belongs to their container (TopBar's .job),
+// which keeps it from drawing a line where the halves meet. The disabled look swaps all of it out through
+// the --job-* properties.
+$job-gloss: linear-gradient(
+  180deg,
+  rgba(255, 244, 184, 0.42) 0%,
+  rgba(255, 244, 184, 0) 58%,
+  rgba(214, 138, 0, 0.16) 100%
+);
+$job-sheen:
+  inset 0 1px 0 rgba(255, 250, 224, 0.55),
+  inset 0 -1px 0 rgba(140, 88, 0, 0.18);
+
 @mixin job-segment() {
   @include button-reset();
   flex: none;
   height: 32px;
   color: var(--job-ink, #{variables.$primary-gray});
-  background: var(--job-surface, #{variables.$job-button-yellow});
+  background-color: var(--job-surface, #{variables.$job-button-yellow});
+  background-image: var(--job-gloss, #{$job-gloss});
+  box-shadow: var(--job-sheen, #{$job-sheen});
   cursor: pointer;
   -webkit-app-region: no-drag;
+  transition:
+    background-color 0.14s ease-out,
+    box-shadow 0.14s ease-out,
+    color 0.14s ease-out;
 
   @media (hover: hover) {
     &:hover:where(:not([aria-disabled='true'], [aria-busy='true'])) {
-      background: var(--job-hover, #ffd45c);
+      background-color: var(--job-hover, #ffd45c);
       color: var(--job-interactive-ink, #{variables.$primary-gray});
     }
   }
   &:is(:active, [aria-expanded='true']):where(:not([aria-disabled='true'], [aria-busy='true'])) {
-    background: var(--job-pressed, #dba517);
+    background-color: var(--job-pressed, #e9b21b);
+    background-image: none;
+    box-shadow: var(--job-pressed-sheen, inset 0 1px 3px rgba(black, 0.22));
     color: var(--job-interactive-ink, #{variables.$primary-gray});
   }
   &:focus-visible {

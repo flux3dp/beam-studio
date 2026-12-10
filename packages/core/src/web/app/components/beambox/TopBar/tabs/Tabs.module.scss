@@ -67,8 +67,8 @@
   &.focused {
     background: variables.$backgroundColor;
     color: variables.$editor-chrome-bg;
-    --close-hover: #{variables.$panelBorderColor};
-    --close-active: #d4d4d4;
+    --close-hover: rgba(0, 0, 0, 0.06);
+    --close-active: rgba(0, 0, 0, 0.12);
     --close-ink: #{variables.$editor-chrome-bg};
     &::after {
       content: none;
@@ -117,15 +117,19 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
 
+  // the same faint wash as the buttons of the bar (TopBar/_mixins.scss)
   @media (hover: hover) {
     &:hover {
-      background: var(--close-hover, #484848);
+      background: var(--close-hover, #444444);
       color: var(--close-ink, white);
     }
   }
   &:active {
-    background: var(--close-active, #525252);
+    background: var(--close-active, #4f4f4f);
     color: var(--close-ink, white);
   }
 }

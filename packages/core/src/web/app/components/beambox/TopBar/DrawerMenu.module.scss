@@ -66,13 +66,14 @@
   border: none;
   font: inherit;
   cursor: pointer;
+  transition: background-color 0.12s ease-out;
   @media (hover: hover) and (pointer: fine) {
     &:enabled:hover {
-      background: variables.$backgroundColor;
+      background: mixins.$menu-hover;
     }
   }
   &:enabled:active {
-    background: variables.$panelBorderColor;
+    background: mixins.$menu-pressed;
   }
   &:focus-visible {
     outline: 2px solid variables.$focus-edge-color;
@@ -124,7 +125,7 @@
   text-align: start;
 
   &.disabled {
-    color: variables.$disabled-gray;
+    color: mixins.$menu-disabled-ink;
     opacity: 1;
     cursor: default;
     .check-icon,

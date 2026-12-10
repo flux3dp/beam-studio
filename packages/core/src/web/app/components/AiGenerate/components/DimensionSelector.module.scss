@@ -117,8 +117,8 @@
 
   &.active {
     background: $selected-bg;
-    border-color: #0958d9;
-    color: #0958d9;
+    border-color: $primary-blue;
+    color: $primary-blue;
   }
 
   span {
