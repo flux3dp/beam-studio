@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: '일시 중지',
       play: '재생',
       play_speed: '재생 속도',
+      preparing_preview: 'Preparing preview...',
       preview_info: '미리 보기 정보',
       rapid_distance: '이동 거리',
       rapid_time: '이동 시간',

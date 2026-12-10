@@ -82,6 +82,28 @@ describe('side panel test', () => {
     expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
   });
 
+  it('should show placeholders instead of NaN before the task is loaded', () => {
+    const { container } = render(
+      <SidePanel
+        currentPosition="0, 0 mm"
+        cutDist="NaN mm"
+        estTime="NaN s"
+        handleStartHere={jest.fn()}
+        isLoaded={false}
+        isStartHereEnabled
+        lightTime="NaN s"
+        rapidDist="NaN mm"
+        rapidTime="NaN s"
+        size="0 x 0 mm"
+      />,
+    );
+
+    const values = Array.from(container.querySelectorAll('.value')).map((el) => el.textContent);
+
+    expect(values).toEqual(['—', '—', '—', '—', '—', '—', '0, 0 mm']);
+    expect(container.textContent).not.toContain('NaN');
+  });
+
   it('should hide start here for Promark', () => {
     mockModel = 'fpm1';
 

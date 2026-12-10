@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Jeda',
       play: 'Main',
       play_speed: 'Kelajuan Main Balik',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'Maklumat Pratonton',
       rapid_distance: 'Jarak Perjalanan',
       rapid_time: 'Masa Perjalanan',

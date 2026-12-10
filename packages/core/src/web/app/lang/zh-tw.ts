@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: '暫停',
       play: '播放',
       play_speed: '播放速度',
+      preparing_preview: '正在產生預覽…',
       preview_info: '預覽資訊',
       rapid_distance: '快速移動距離',
       rapid_time: '快速移動時間',

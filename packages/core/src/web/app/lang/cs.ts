@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Pauza',
       play: 'Přehrát',
       play_speed: 'Rychlost přehrávání',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'Informace o náhledu',
       rapid_distance: 'Vzdálenost cesty',
       rapid_time: 'Putovní délka',

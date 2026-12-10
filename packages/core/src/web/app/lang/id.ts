@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Jeda',
       play: 'Mainkan',
       play_speed: 'Kecepatan Pemutaran',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'Pratinjau Informasi',
       rapid_distance: 'Jarak Perjalanan',
       rapid_time: 'Waktu Perjalanan',

@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Pause',
       play: 'Spill av',
       play_speed: 'Avspillingshastighet',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'Forhåndsvisningsinformasjon',
       rapid_distance: 'Reiseavstand',
       rapid_time: 'Reisetid',

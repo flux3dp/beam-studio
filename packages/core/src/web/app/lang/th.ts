@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'หยุดชั่วคราว',
       play: 'เล่น',
       play_speed: 'ความเร็วในการเล่น',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'ข้อมูลแสดงตัวอย่าง',
       rapid_distance: 'ระยะทางเดินทาง',
       rapid_time: 'เวลาเดินทาง',

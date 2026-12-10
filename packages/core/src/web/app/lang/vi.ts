@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Tạm dừng',
       play: 'Phát',
       play_speed: 'Tốc độ phát lại',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'Thông tin xem trước',
       rapid_distance: 'Khoảng cách di chuyển',
       rapid_time: 'Thời gian di chuyển',

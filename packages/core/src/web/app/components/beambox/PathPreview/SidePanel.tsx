@@ -12,11 +12,15 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './SidePanel.module.scss';
 
+const PLACEHOLDER = '—';
+
 interface Props {
   currentPosition: string;
   cutDist: string;
   estTime: string;
   handleStartHere: () => void;
+  /** Until the task is parsed, every value but the position shows a placeholder. */
+  isLoaded?: boolean;
   isStartHereEnabled: boolean;
   lightTime: string;
   rapidDist: string;
@@ -29,6 +33,7 @@ function SidePanel({
   cutDist,
   estTime,
   handleStartHere,
+  isLoaded = true,
   isStartHereEnabled,
   lightTime,
   rapidDist,
@@ -37,10 +42,10 @@ function SidePanel({
 }: Props): React.JSX.Element {
   const togglePathPreview = useCanvasStore((state) => state.togglePathPreview);
   const LANG = useI18n().beambox.path_preview;
-  const renderDataBlock = (label: string, value: string): React.JSX.Element => (
+  const renderDataBlock = (label: string, value: string, showValue: boolean): React.JSX.Element => (
     <div className={styles['data-block']}>
       <div className={styles.item}>{label}</div>
-      <div className={styles.value}>{value}</div>
+      <div className={styles.value}>{showValue ? value : PLACEHOLDER}</div>
     </div>
   );
 
@@ -59,13 +64,13 @@ function SidePanel({
     <div className={sideClass} id="path-preview-side-panel">
       <div className={styles.title}>{LANG.preview_info}</div>
       <div className={styles.datas}>
-        {renderDataBlock(LANG.size, size)}
-        {renderDataBlock(LANG.estimated_time, estTime)}
-        {renderDataBlock(LANG.cut_time, lightTime)}
-        {renderDataBlock(LANG.rapid_time, rapidTime)}
-        {renderDataBlock(LANG.cut_distance, cutDist)}
-        {renderDataBlock(LANG.rapid_distance, rapidDist)}
-        {renderDataBlock(LANG.current_position, currentPosition)}
+        {renderDataBlock(LANG.size, size, isLoaded)}
+        {renderDataBlock(LANG.estimated_time, estTime, isLoaded)}
+        {renderDataBlock(LANG.cut_time, lightTime, isLoaded)}
+        {renderDataBlock(LANG.rapid_time, rapidTime, isLoaded)}
+        {renderDataBlock(LANG.cut_distance, cutDist, isLoaded)}
+        {renderDataBlock(LANG.rapid_distance, rapidDist, isLoaded)}
+        {renderDataBlock(LANG.current_position, currentPosition, true)}
       </div>
       <div className={styles.remark}>{LANG.remark}</div>
       <div className={styles.buttons}>

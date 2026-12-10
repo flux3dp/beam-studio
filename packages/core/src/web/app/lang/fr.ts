@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Pause',
       play: 'Lire',
       play_speed: 'Vitesse de lecture',
+      preparing_preview: 'Preparing preview...',
       preview_info: "Informations d'aperçu",
       rapid_distance: 'Distance de déplacement',
       rapid_time: 'Temps de déplacement',

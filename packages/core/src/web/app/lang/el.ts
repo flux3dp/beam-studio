@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Παύση',
       play: 'Αναπαραγωγή',
       play_speed: 'Ταχύτητα αναπαραγωγής',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'Πληροφορίες προεπισκόπησης',
       rapid_distance: 'Απόσταση μετακίνησης',
       rapid_time: 'Χρόνος μετακίνησης',

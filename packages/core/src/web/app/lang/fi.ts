@@ -421,6 +421,7 @@ const lang: ILang = {
       pause: 'Keskeytä',
       play: 'Toista',
       play_speed: 'Toistonopeus',
+      preparing_preview: 'Preparing preview...',
       preview_info: 'Esikatselutiedot',
       rapid_distance: 'Siirtymämatka',
       rapid_time: 'Siirtymäaika',

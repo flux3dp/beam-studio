@@ -116,7 +116,7 @@ exports[`side panel test should hide start here for Promark 1`] = `
     <div
       class="remark"
     >
-      * All pieces of information are estimated value for reference.
+      * All values are estimates for reference only.
     </div>
     <div
       class="buttons"
@@ -250,7 +250,7 @@ exports[`side panel test should render correctly when disabled 1`] = `
     <div
       class="remark"
     >
-      * All pieces of information are estimated value for reference.
+      * All values are estimates for reference only.
     </div>
     <div
       class="buttons"
@@ -393,7 +393,7 @@ exports[`side panel test should render correctly when enabled 1`] = `
     <div
       class="remark"
     >
-      * All pieces of information are estimated value for reference.
+      * All values are estimates for reference only.
     </div>
     <div
       class="buttons"

@@ -423,6 +423,7 @@ export interface ILang {
       pause: string;
       play: string;
       play_speed: string;
+      preparing_preview: string;
       preview_info: string;
       rapid_distance: string;
       rapid_time: string;
