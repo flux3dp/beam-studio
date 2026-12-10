@@ -465,6 +465,8 @@ const useMenuData = (email?: string): MenuNode[] => {
       { hotkey: 'paste', id: 'PASTE', type: 'item' },
       { hotkey: 'paste_in_place', id: 'PASTE_IN_PLACE', type: 'item' },
       { hotkey: 'duplicate', id: 'DUPLICATE', type: 'item' },
+      // no hotkey: a menuItems entry would register a second Delete shortcut next to the editor's own
+      { id: 'DELETE', label: menuCms.delete, type: 'item' },
       divider,
       { hotkey: 'group', id: 'GROUP', type: 'item' },
       { hotkey: 'ungroup', id: 'UNGROUP', type: 'item' },

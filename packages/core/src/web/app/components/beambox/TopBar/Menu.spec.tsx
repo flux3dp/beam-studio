@@ -152,6 +152,29 @@ describe('should render correctly', () => {
     expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ZOOM_IN' });
   });
 
+  test('Edit has Delete right after Duplicate, following the selection status', () => {
+    mockUseGlobalPreferenceStore.mockReturnValue(true);
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+
+    const deleteItem = getByText('Delete').closest('[role="menuitem"]');
+
+    expect(getByText('Duplicate').closest('li').nextElementSibling).toBe(deleteItem);
+    // disabled until something is selected
+    expect(deleteItem).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(getByText('Delete'));
+    expect(emit).not.toHaveBeenCalled();
+
+    act(() => useMenuItemStatusStore.getState().enable(['DELETE']));
+    expect(deleteItem).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(getByText('Delete'));
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenNthCalledWith(1, MenuEvents.MenuClick, null, { id: 'DELETE' });
+  });
+
   test('disabled status follows menu item status store', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
