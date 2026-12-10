@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockPopUp = jest.fn();
 
@@ -35,8 +35,21 @@ jest.mock('@core/helpers/auto-save-helper', () => ({
   setConfig: (...args: any[]) => mockSetAutoSaveConfig(...args),
 }));
 
+const mockIsWeb = jest.fn(() => false);
+
+jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
+
+const mockEraseForReset = jest.fn();
+
+jest.mock('@core/helpers/browserCopies/service', () => ({ eraseForReset: () => mockEraseForReset() }));
+
 // The wording belongs to the language files; what is checked here is how it is laid out
 const mockLang = {
+  browser_copies: {
+    clear_failed: "Couldn't clear copies. Try again.",
+    reset_notice: 'Reset will also remove drafts and recent copies kept in this browser.',
+    retry: 'Retry',
+  },
   image_edit_panel: { discard: 'Discard', keep_editing: 'Keep editing' },
   settings: {
     apply_failed: 'Couldn’t save all settings.',
@@ -147,6 +160,62 @@ describe('test SettingsModal reset', () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(mockApplyDefaultConfig).toHaveBeenCalledTimes(1);
     expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('test SettingsModal reset on the web', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseIsMobile.mockReturnValue(false);
+    mockIsWeb.mockReturnValue(true);
+  });
+
+  afterEach(() => mockIsWeb.mockReturnValue(false));
+
+  test('names the browser copies among what goes, and erases them before anything else', async () => {
+    mockEraseForReset.mockResolvedValue(true);
+
+    const { getByText } = render(<SettingsModal onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Reset Beam Studio'));
+
+    const alert = mockPopUp.mock.calls[0][0];
+
+    expect(alert.message).toBe(
+      'This clears everything.\nThis cannot be undone.\nReset will also remove drafts and recent copies kept in this browser.',
+    );
+
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    await alert.callbacks();
+    consoleError.mockRestore();
+    expect(mockEraseForReset).toHaveBeenCalledTimes(1);
+    expect(mockEraseForReset.mock.invocationCallOrder[0]).toBeLessThan(
+      mockClearAllExceptIP.mock.invocationCallOrder[0],
+    );
+  });
+
+  test('keeps Retry visible when the erasure fails, and resets nothing if the user gives up', async () => {
+    mockEraseForReset.mockResolvedValue(false);
+
+    const { getByText } = render(<SettingsModal onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Reset Beam Studio'));
+
+    const resetting = mockPopUp.mock.calls[0][0].callbacks();
+
+    await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(2));
+
+    const retry = mockPopUp.mock.calls[1][0];
+
+    expect(retry).toMatchObject({ buttonLabels: ['Retry'], caption: "Couldn't clear copies. Try again." });
+    retry.callbacks();
+    await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(3));
+    expect(mockEraseForReset).toHaveBeenCalledTimes(2);
+
+    mockPopUp.mock.calls[2][0].onCancel();
+    await resetting;
+    expect(mockClearAllExceptIP).not.toHaveBeenCalled();
   });
 });
 

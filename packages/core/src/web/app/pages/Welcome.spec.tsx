@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -17,6 +17,16 @@ jest.mock('@core/app/components/welcome/TabHelpCenter', () => 'mock-tab-help-cen
 jest.mock('@core/app/components/welcome/TabMyCloud', () => 'mock-tab-my-cloud');
 jest.mock('@core/app/components/welcome/TabRecentFiles', () => 'mock-tab-recent-files');
 jest.mock('@core/app/components/welcome/UserInfo', () => 'mock-user-info');
+jest.mock('@core/app/components/browserCopies/RecentFilesPanel', () => 'mock-browser-recent-files');
+jest.mock('@core/app/components/browserCopies/WelcomeNotice', () => ({ isRecentFilesOpen }: any) => (
+  <div data-recent-open={String(isRecentFilesOpen)} data-testid="mock-welcome-notice" />
+));
+
+let mockLandingSelect: (() => void) | undefined;
+
+jest.mock('@core/app/components/browserCopies/useBrowserCopiesLanding', () => (onSelect: () => void) => {
+  mockLandingSelect = onSelect;
+});
 
 jest.mock('@core/app/actions/beambox/beambox-global-interaction', () => ({
   attach: jest.fn(),
@@ -194,6 +204,49 @@ describe('test Welcome', () => {
     expect(container.querySelector('mock-chat')).toBe(chat);
     expect(chat.parentElement).not.toHaveAttribute('hidden');
     expect(container.querySelector('mock-tab-help-center')).toBeNull();
+  });
+
+  describe('Recent Files on the web', () => {
+    beforeEach(() => mockIsWeb.mockReturnValue(true));
+
+    it('lists Recent Files first but keeps landing on My Cloud, with the browser-copy notice above Start', () => {
+      const { container, getByTestId, getByText } = render(<Welcome />);
+
+      expect(getByText('Recent Files')).toBeInTheDocument();
+      expect(container.querySelector('#welcome-tab-recent-files')).toBe(container.querySelector('nav button'));
+      expect(container.querySelector('mock-tab-my-cloud')).not.toBeNull();
+      expect(container.querySelector('mock-browser-recent-files')).toBeNull();
+
+      const notice = getByTestId('mock-welcome-notice');
+
+      expect(notice.compareDocumentPosition(container.querySelector('mock-start-section')!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(notice).toHaveAttribute('data-recent-open', 'false');
+    });
+
+    it('lands on Recent Files once there is a draft or copies are kept, unless another tab was picked', () => {
+      const { container, getByTestId, getByText } = render(<Welcome />);
+
+      act(() => mockLandingSelect!());
+      expect(container.querySelector('mock-browser-recent-files')).not.toBeNull();
+      expect(container.querySelector('mock-tab-recent-files')).toBeNull();
+      expect(getByTestId('mock-welcome-notice')).toHaveAttribute('data-recent-open', 'true');
+
+      fireEvent.click(getByText('Help Center'));
+      act(() => mockLandingSelect!());
+      expect(container.querySelector('mock-tab-help-center')).not.toBeNull();
+    });
+  });
+
+  it('keeps the native Recent Files tab first and selected in the desktop app', () => {
+    mockIsWeb.mockReturnValue(false);
+
+    const { container, queryByTestId } = render(<Welcome />);
+
+    expect(container.querySelector('mock-tab-recent-files')).not.toBeNull();
+    expect(container.querySelector('mock-browser-recent-files')).toBeNull();
+    expect(queryByTestId('mock-welcome-notice')).toBeNull();
   });
 
   it('should show a Preferences button before Open on the web', () => {

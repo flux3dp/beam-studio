@@ -18,6 +18,9 @@ import beamboxGlobalInteraction from '@core/app/actions/beambox/beambox-global-i
 import funcs from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import tabController from '@core/app/actions/tabController';
 import Tabs from '@core/app/components/beambox/TopBar/tabs/Tabs';
+import RecentFilesPanel from '@core/app/components/browserCopies/RecentFilesPanel';
+import useBrowserCopiesLanding from '@core/app/components/browserCopies/useBrowserCopiesLanding';
+import WelcomeNotice from '@core/app/components/browserCopies/WelcomeNotice';
 import Chat from '@core/app/components/Chat';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import type { IBanner } from '@core/app/components/welcome/Banners';
@@ -174,7 +177,8 @@ const Welcome = (): ReactNode => {
   }, [setUser]);
 
   const menuItems = [
-    !isWeb() && {
+    // desktop: files on disk; web: drafts and copies kept in this browser
+    {
       icon: <FolderOpenOutlined />,
       key: 'recent-files',
       label: t.recent_files,
@@ -212,7 +216,11 @@ const Welcome = (): ReactNode => {
       label: 'Design Market',
     },
   ].filter(Boolean) as MenuItem[];
-  const [activeKey, setActiveKey] = useState<MenuKey>(menuItems[0].key);
+  // The web lands on My Cloud unless there is a draft or copies are kept (useBrowserCopiesLanding)
+  const [activeKey, setActiveKey] = useState<MenuKey>(isWeb() ? 'my-cloud' : menuItems[0].key);
+
+  useBrowserCopiesLanding(() => setActiveKey((key) => (key === 'my-cloud' ? 'recent-files' : key)));
+
   // Once opened, Beamy stays mounted (hidden) so switching tabs does not reload the chat and lose the conversation
   const [hasOpenedBeamy, setHasOpenedBeamy] = useState(false);
 
@@ -235,7 +243,7 @@ const Welcome = (): ReactNode => {
     follow: <TabFollowUs />,
     'help-center': <TabHelpCenter />,
     'my-cloud': <TabMyCloud user={currentUser} />,
-    'recent-files': <TabRecentFiles />,
+    'recent-files': isWeb() ? <RecentFilesPanel /> : <TabRecentFiles />,
   };
 
   // Without these the browser opens a dropped file itself and leaves the app; open it in the editor like Open does
@@ -385,6 +393,7 @@ const Welcome = (): ReactNode => {
           )}
         </div>
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
+          {isWeb() && !isFullTab && <WelcomeNotice isRecentFilesOpen={activeKey === 'recent-files'} />}
           {!isFullTab && <StartSection onOpenCourse={() => setActiveKey('flux-101')} />}
           {showsBanners && !isMobile && <Banners banners={banners} />}
           {activeKey !== 'beamy' && <div className={styles[activeKey]}>{contents[activeKey]}</div>}
