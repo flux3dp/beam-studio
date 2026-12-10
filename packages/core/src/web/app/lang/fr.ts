@@ -254,6 +254,8 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: "Voulez-vous convertir les calques d'impression en calques laser?",
+        replaceLayerResolutions: 'Saving will replace the individual layer resolutions with %(dpi)d DPI. Total layers: %(count)d.',
+        reviewChanges: 'Review document changes',
       },
       origin: 'Origine',
       pass_through: 'Passage direct',

@@ -254,6 +254,8 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '您要將列印圖層轉換至雷射圖層嗎？',
+        replaceLayerResolutions: '儲存後，各圖層原有的解析度會統一設為 %(dpi)d DPI。圖層總數：%(count)d。',
+        reviewChanges: '確認文件變更',
       },
       origin: '原點',
       pass_through: '廣域雕刻',

@@ -570,6 +570,68 @@ describe('test DocumentSettings', () => {
     expect(mockWriteDataLayer).toHaveBeenCalledWith(mockGroup2, 'dpi', 'high');
     expect(mockConfigPanelChange).toHaveBeenCalledTimes(1);
     expect(mockConfigPanelChange).toHaveBeenCalledWith({ dpi: 'high' });
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  describe('replacing mixed layer resolutions', () => {
+    const groups = [document.createElement('g'), document.createElement('g'), document.createElement('g')];
+
+    beforeEach(() => {
+      mockGetAllLayers.mockReturnValue(groups.map((group) => ({ getGroup: () => group })));
+      mockGetData.mockImplementation((group) => (group === groups[0] ? 'medium' : 'high'));
+    });
+
+    const selectDpi = (baseElement: HTMLElement, title: string) => {
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#dpi-select')));
+      fireEvent.click(baseElement.querySelector(`.rc-virtual-list [title="${title}"]`));
+    };
+
+    it('asks before replacing the layer resolutions and writes them on Save', async () => {
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectDpi(baseElement, 'Standard (250 DPI)');
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(1));
+
+      const { buttons, caption, id, message } = mockPopUp.mock.calls[0][0];
+      const { container } = render(<>{message}</>);
+
+      expect(id).toBe('document-settings-review');
+      expect(caption).toBe('Review document changes');
+      expect(container.textContent).toBe(
+        'Saving will replace the individual layer resolutions with 250 DPI. Total layers: 3.',
+      );
+      expect(buttons.map(({ label }) => label)).toEqual(['Cancel', 'Save']);
+      expect(buttons[0].isDismiss).toBe(true);
+      expect(mockWriteDataLayer).not.toHaveBeenCalled();
+      expect(mockUpdate).not.toHaveBeenCalled();
+
+      buttons[1].onClick();
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
+      expect(mockWriteDataLayer).toHaveBeenCalledTimes(3);
+      groups.forEach((group) => expect(mockWriteDataLayer).toHaveBeenCalledWith(group, 'dpi', 'medium'));
+    });
+
+    it('keeps the dialog open and Mixed selectable when the review is cancelled', async () => {
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      selectDpi(baseElement, 'Standard (250 DPI)');
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(1));
+      mockPopUp.mock.calls[0][0].buttons[0].onClick();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(mockWriteDataLayer).not.toHaveBeenCalled();
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(mockUnmount).not.toHaveBeenCalled();
+      expect(baseElement.querySelector('.ant-select-selection-item[title="Standard (250 DPI)"]')).toBeInTheDocument();
+
+      selectDpi(baseElement, 'Mixed');
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockWriteDataLayer).not.toHaveBeenCalled();
+    });
   });
 
   test('should show mixed dpi option when layers have different dpi values', () => {

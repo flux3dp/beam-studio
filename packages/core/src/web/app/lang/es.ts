@@ -254,6 +254,8 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '¿Desea convertir las capas de impresión en capas láser?',
+        replaceLayerResolutions: 'Saving will replace the individual layer resolutions with %(dpi)d DPI. Total layers: %(count)d.',
+        reviewChanges: 'Review document changes',
       },
       origin: 'Origen',
       pass_through: 'Paso directo',

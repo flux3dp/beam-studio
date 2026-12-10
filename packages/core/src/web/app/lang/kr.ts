@@ -254,6 +254,8 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: '인쇄 레이어를 레이저 레이어로 변환하시겠습니까?',
+        replaceLayerResolutions: 'Saving will replace the individual layer resolutions with %(dpi)d DPI. Total layers: %(count)d.',
+        reviewChanges: 'Review document changes',
       },
       origin: '원점',
       pass_through: '패스스루',

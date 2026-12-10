@@ -167,7 +167,7 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
       }),
     [isInch, tDocument.model_dimensions],
   );
-  const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(() => {
+  const [initialDpi] = useState<'mixed' | EngraveDpiOption>(() => {
     const defaultDpi = defaultEngraveDpiOptions[0];
     const getDpiFromGroups = (groups: Element[]) => {
       const dpiValues = new Set(groups.map((g) => getData(g, 'dpi') as EngraveDpiOption).filter(Boolean));
@@ -181,6 +181,9 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
 
     return getDpiFromGroups(layerManager.getAllLayers().map((l) => l.getGroup()));
   });
+  const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(initialDpi);
+  // a document opened with mixed layer resolutions keeps Mixed selectable, so a pick can be undone
+  const openedMixed = initialDpi === 'mixed';
 
   const dpiOptions = useMemo(() => {
     const options = (workareaObj.engraveDpiOptions ?? defaultEngraveDpiOptions).map((value) => ({
@@ -188,12 +191,12 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
       value,
     }));
 
-    if (dpiValue === 'mixed') {
+    if (openedMixed) {
       options.push({ label: tResolution.values.mixed, value: 'mixed' as any });
     }
 
     return options;
-  }, [workareaObj.engraveDpiOptions, dpiValue, tResolution.values]);
+  }, [workareaObj.engraveDpiOptions, openedMixed, tResolution.values]);
 
   // saving a single resolution also becomes the default for new layers (engrave_dpi preference)
   const showDpiDefaultHint = dpiValue !== 'mixed' && dpiValue !== prefDpi;
@@ -607,6 +610,45 @@ const DocumentSettings = ({ unmount }: Props): React.JSX.Element => {
             });
 
             if (!res) return;
+          }
+
+          // changes the save would make without the user seeing them in the dialog; reviewed in one
+          // confirmation. Switching inner engraving starts a new document and has its own prompt
+          const modeChanging =
+            Boolean(supportsInnerEngraving && innerEngraving) !==
+            Boolean(useDocumentStore.getState()['inner-engraving']);
+          const reviewParagraphs: string[] = [];
+
+          if (!modeChanging && openedMixed && dpiValue !== 'mixed') {
+            reviewParagraphs.push(
+              sprintf(tDocument.notification.replaceLayerResolutions, {
+                count: layerManager.getAllLayers().length,
+                dpi: dpiValueMap[dpiValue],
+              }),
+            );
+          }
+
+          if (reviewParagraphs.length > 0) {
+            const confirmed = await new Promise<boolean>((resolve) => {
+              alertCaller.popUp({
+                buttons: [
+                  { isDismiss: true, label: tGlobal.cancel, onClick: () => resolve(false) },
+                  { label: tGlobal.save, onClick: () => resolve(true), type: 'primary' },
+                ],
+                caption: tDocument.notification.reviewChanges,
+                id: 'document-settings-review',
+                message: (
+                  <>
+                    {reviewParagraphs.map((paragraph) => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
+                  </>
+                ),
+                messageIcon: 'notice',
+              });
+            });
+
+            if (!confirmed) return;
           }
 
           // awaited: turning inner engraving on or off starts a new document, and cancelling that

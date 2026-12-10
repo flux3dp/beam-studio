@@ -256,6 +256,8 @@ export interface ILang {
       model_dimensions: string;
       notification: {
         changeFromPrintingWorkareaTitle: string;
+        replaceLayerResolutions: string;
+        reviewChanges: string;
       };
       origin: string;
       pass_through: string;

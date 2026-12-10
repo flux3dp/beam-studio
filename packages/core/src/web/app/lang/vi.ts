@@ -254,6 +254,8 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Bạn có muốn chuyển các lớp in sang lớp laser không?',
+        replaceLayerResolutions: 'Saving will replace the individual layer resolutions with %(dpi)d DPI. Total layers: %(count)d.',
+        reviewChanges: 'Review document changes',
       },
       origin: 'Gốc',
       pass_through: 'Truyền qua',

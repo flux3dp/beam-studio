@@ -254,6 +254,8 @@ const lang: ILang = {
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {
         changeFromPrintingWorkareaTitle: 'Wilt u de printlagen converteren naar laslagen?',
+        replaceLayerResolutions: 'Saving will replace the individual layer resolutions with %(dpi)d DPI. Total layers: %(count)d.',
+        reviewChanges: 'Review document changes',
       },
       origin: 'Oorsprong',
       pass_through: 'Doorgang',
