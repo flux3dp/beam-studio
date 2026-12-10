@@ -143,7 +143,9 @@ const SettingHelp = ({ label, tooltip, url }: SettingHelpProps): null | React.JS
       {url && (
         <Button aria-describedby={externalId} className={styles.link} onClick={() => browser.open(url)} type="link">
           {lang.welcome_page.help_center.visit_help_center}
-          <AlertIcons.ExtLink aria-hidden className={styles['link-icon']} />
+          <span aria-hidden className={styles['link-icon']}>
+            <AlertIcons.ExtLink />
+          </span>
         </Button>
       )}
     </div>
