@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Examples:',
       search_invalid_characters: 'Search supports English keywords only. Try a word like "flower".',
       search_no_results: 'No results for "%s". Try a different keyword.',
+      search_no_results_signed_out: 'No built-in icons match "%s". Sign in to search more icons.',
       search_with_english: 'Only English letters, numbers, commas, and spaces are allowed.',
       shape: 'Shape',
       sign_in: 'Sign in to get 10,000+ free icons',

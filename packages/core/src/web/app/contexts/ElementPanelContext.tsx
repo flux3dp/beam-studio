@@ -256,6 +256,14 @@ export const ElementPanelProvider = ({
     // Force update when login status changes
     cacheRef.current[ContentType.MainType] = {};
     updateMainTabContents();
+
+    // Search the shown keyword again, so signing in adds the account-only icons and signing out drops them
+    if (searchRef.current.timer) {
+      clearTimeout(searchRef.current.timer);
+      searchRef.current.timer = null;
+    }
+
+    updateSearchContents();
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [hasLogin]);
 

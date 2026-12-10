@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Παραδείγματα:',
       search_invalid_characters: 'Η αναζήτηση υποστηρίζει μόνο αγγλικές λέξεις-κλειδιά. Δοκιμάστε μια λέξη όπως "flower".',
       search_no_results: 'Δεν βρέθηκαν αποτελέσματα για "%s". Δοκιμάστε διαφορετική λέξη-κλειδί.',
+      search_no_results_signed_out: 'No built-in icons match "%s". Sign in to search more icons.',
       search_with_english: 'Επιτρέπονται μόνο αγγλικά γράμματα, αριθμοί, κόμματα και κενά.',
       shape: 'Σχήμα',
       sign_in: 'Συνδεθείτε για να αποκτήσετε περισσότερα από 10.000 δωρεάν εικονίδια',

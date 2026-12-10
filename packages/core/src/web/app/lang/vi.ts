@@ -294,6 +294,7 @@ const lang: ILang = {
       search_examples: 'Ví dụ:',
       search_invalid_characters: 'Tìm kiếm chỉ hỗ trợ từ khóa tiếng Anh. Hãy thử một từ như "flower".',
       search_no_results: 'Không có kết quả cho "%s". Hãy thử một từ khóa khác.',
+      search_no_results_signed_out: 'No built-in icons match "%s". Sign in to search more icons.',
       search_with_english: 'Chỉ được phép sử dụng chữ cái tiếng Anh, số, dấu phẩy và khoảng trắng.',
       shape: 'Hình dạng',
       sign_in: 'Đăng nhập để nhận hơn 10.000 biểu tượng miễn phí',
