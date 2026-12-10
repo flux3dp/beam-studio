@@ -1,3 +1,6 @@
+import { getCurrentUser, getNPIconByID } from '@core/helpers/api/flux-id';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+
 import { FAVORITES_STORAGE_KEY, MAX_ARTWORK, MAX_FAVORITES, MAX_FRAGMENT_BYTES } from './constants';
 import { readArtwork, readFavorites, writeArtwork, writeFavorites } from './libraryStorage';
 import {
@@ -246,5 +249,80 @@ describe('My Assets store: saved artwork', () => {
 
     expect(readArtwork()).toEqual([]);
     expect(useMyAssetsStore.getState().artwork).toEqual([]);
+  });
+});
+
+describe('My Assets store: online favorites', () => {
+  // made-up accounts: no real identity belongs in a test
+  const ACCOUNT_A = { email: 'account-a@example.test' };
+  const ACCOUNT_B = { email: 'account-b@example.test' };
+
+  const signIn = (user: null | typeof ACCOUNT_A) => {
+    (getCurrentUser as jest.Mock).mockReturnValue(user);
+    eventEmitterFactory.createEventEmitter('flux-id').emit('update-user', user);
+  };
+
+  const visibleIds = () =>
+    selectVisibleFavorites(useMyAssetsStore.getState()).map((f) => (f.kind === 'np' ? f.id : f.key));
+
+  beforeEach(() => {
+    localStorage.clear();
+    jest.clearAllMocks();
+    useMyAssetsStore.setState({ artwork: [], bucket: null, favorites: [], loaded: false, unavailable: false });
+    signIn(ACCOUNT_A);
+    loadLibrary();
+  });
+
+  afterAll(() => signIn(null));
+
+  test('keeps a reference only: no download, no thumbnail, no account identifier', () => {
+    expect(toggleFavorite({ id: '12345', kind: 'np' })).toBe(true);
+
+    expect(getNPIconByID).not.toHaveBeenCalled();
+    expect(readFavorites()).toEqual([
+      { addedAt: expect.any(Number), bucket: expect.stringMatching(/^[\da-f]{16}$/), id: '12345', kind: 'np', version: 1 },
+    ]);
+    expect(JSON.stringify(localStorage)).not.toContain('example.test');
+  });
+
+  test("shows an account's references to that account only; built-ins and signing back in restore them", () => {
+    toggleFavorite({ id: '12345', kind: 'np' });
+    toggleFavorite({ key: 'basic/icon-star', kind: 'builtin' });
+    expect(visibleIds()).toEqual(['basic/icon-star', '12345']);
+
+    signIn(null);
+    expect(visibleIds()).toEqual(['basic/icon-star']);
+
+    signIn(ACCOUNT_B);
+    expect(visibleIds()).toEqual(['basic/icon-star']);
+    // B keeps the same icon as a reference of its own
+    toggleFavorite({ id: '12345', kind: 'np' });
+    expect(readFavorites().filter((f) => f.kind === 'np')).toHaveLength(2);
+
+    signIn(ACCOUNT_A);
+    expect(visibleIds()).toEqual(['basic/icon-star', '12345']);
+
+    // A lets it go; B's reference stays
+    toggleFavorite({ id: '12345', kind: 'np' });
+    expect(readFavorites().filter((f) => f.kind === 'np')).toHaveLength(1);
+  });
+
+  test("an account's reference can be removed, and Clear library takes hidden ones too", () => {
+    toggleFavorite({ id: '1', kind: 'np' });
+    signIn(ACCOUNT_B);
+    toggleFavorite({ id: '2', kind: 'np' });
+
+    removeFavorite(useMyAssetsStore.getState().favorites.find((f) => f.kind === 'np' && f.id === '2')!);
+    expect(readFavorites().map((f) => f.kind === 'np' && f.id)).toEqual(['1']);
+
+    clearLibrary();
+    expect(readFavorites()).toEqual([]);
+  });
+
+  test('signed out, an online favorite cannot be kept', () => {
+    signIn(null);
+
+    expect(() => toggleFavorite({ id: '1', kind: 'np' })).toThrow(expect.objectContaining({ code: 'unavailable' }));
+    expect(readFavorites()).toEqual([]);
   });
 });

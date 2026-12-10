@@ -14,6 +14,8 @@ jest.mock('@core/app/contexts/ElementPanelContext', () => ({
 
 jest.mock('@core/helpers/web-need-connection-helper', () => (callback) => callback());
 
+import { ElementLibraryContext } from '../MyAssets/ElementLibraryContext';
+
 import NPElement from './NPElement';
 
 describe('test NPElement', () => {
@@ -73,5 +75,28 @@ describe('test NPElement', () => {
 
     fireEvent.error(img);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('while choosing favorites, keeps a reference without inserting or downloading anything', async () => {
+    const toggleFavorite = jest.fn();
+    const { container, getByRole } = render(
+      <ElementLibraryContext value={{ choosing: true, favoriteKeys: new Set(['np/1234']), toggleFavorite } as any}>
+        <NPElement icon={{ id: '1234', thumbnail_url: 'img_thumbnail_url' }} />
+      </ElementLibraryContext>,
+    );
+
+    fireEvent.load(container.querySelector('img')!);
+
+    const button = getByRole('button', { name: 'Icon 1234' });
+
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+
+    expect(toggleFavorite).toHaveBeenCalledWith({ id: '1234', kind: 'np' });
+    expect(mockSelectElement).not.toHaveBeenCalled();
+    expect(mockAddToHistory).not.toHaveBeenCalled();
   });
 });

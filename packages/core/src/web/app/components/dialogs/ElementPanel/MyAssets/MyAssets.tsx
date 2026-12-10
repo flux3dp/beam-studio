@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { CloudOutlined } from '@ant-design/icons';
 import { Button, Input } from 'antd';
 import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/shallow';
@@ -12,6 +13,7 @@ import type { SelectionIssue, SelectionSnapshot } from '@core/helpers/myAssets/c
 import { captureSelection, checkSelection, getSelectionMembers } from '@core/helpers/myAssets/capture';
 import { canInsertIntoCurrentLayer, insertArtwork, isLargerThanWorkarea } from '@core/helpers/myAssets/insertArtwork';
 import { getDefaultName, matchesFilter } from '@core/helpers/myAssets/names';
+import { createPrincipalGuard } from '@core/helpers/myAssets/principal';
 import {
   clearLibrary,
   favoriteTileKey,
@@ -66,7 +68,7 @@ const getIssueText = (issue: SelectionIssue, lang: ILang['my_assets']): string =
  */
 const MyAssets = (): ReactNode => {
   const library = use(ElementLibraryContext);
-  const { addToHistory, selectElement } = use(ElementPanelContext);
+  const { addToHistory, historyIcons, selectElement } = use(ElementPanelContext);
   const t = useI18n();
   const lang = t.my_assets;
   const { artwork, bucket, favorites, loaded, unavailable } = useMyAssetsStore(
@@ -188,15 +190,44 @@ const MyAssets = (): ReactNode => {
     }
   };
 
+  const insertOnlineFavorite = async (key: string, id: string, retry: () => void) => {
+    // the reference holds no artwork: an online icon always comes from the service
+    if (!navigator.onLine) {
+      setRowError(key, { message: lang.connect_to_insert, retry });
+
+      return;
+    }
+
+    const authorize = createPrincipalGuard();
+
+    if (!(await runInsert(key, (placement) => importElementToCanvas(key, placement, { authorize })))) {
+      // after a change of account the row is gone with its result: nothing to report on it
+      if (authorize()) setRowError(key, { message: lang.icon_unavailable, retry });
+
+      return;
+    }
+
+    // Recently Used shows online icons with their current preview, which a reference does not
+    // keep: an entry already there moves up, none is made up
+    const entry = historyIcons.find((item) => item.npIcon?.id === id);
+
+    if (entry) addToHistory(entry);
+  };
+
   const insertFavorite = async (favorite: FavoriteRecord) => {
     const key = favoriteTileKey(favorite);
+    const retry = () => insertFavorite(favorite);
 
-    if (favorite.kind !== 'builtin') return;
+    if (favorite.kind === 'np') {
+      await insertOnlineFavorite(key, favorite.id, retry);
+
+      return;
+    }
 
     const inserted = await runInsert(key, (placement) => importElementToCanvas(key, placement));
 
     if (!inserted) {
-      setRowError(key, { message: lang.load_failed, retry: () => insertFavorite(favorite) });
+      setRowError(key, { message: lang.load_failed, retry });
 
       return;
     }
@@ -301,7 +332,9 @@ const MyAssets = (): ReactNode => {
                     iconKey={key}
                     onMissing={() => setMissing((previous) => new Set(previous).add(key))}
                   />
-                ) : null
+                ) : (
+                  <CloudOutlined aria-hidden />
+                )
               }
             />
           );

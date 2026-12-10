@@ -50,7 +50,10 @@ jest.mock('@core/app/stores/selectedElementStore', () => {
 });
 
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { getCurrentUser, getNPIconByID } from '@core/helpers/api/flux-id';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { readArtwork } from '@core/helpers/myAssets/libraryStorage';
+import { getPrincipalBucket } from '@core/helpers/myAssets/principal';
 
 import { ElementLibraryContext } from './ElementLibraryContext';
 import MyAssets from './MyAssets';
@@ -68,9 +71,13 @@ const mockAddToHistory = jest.fn();
 const mockSelectElement = jest.fn(async (key: string, select: (key: string) => any) => (await select(key)) !== false);
 const mockInsertAsset = jest.fn(async (place: (placement: any) => any) => Boolean(await place({ coveredBy: null })));
 
+let mockHistoryIcons: any[] = [];
+
 const renderMyAssets = () =>
   render(
-    <ElementPanelContext value={{ addToHistory: mockAddToHistory, selectElement: mockSelectElement } as any}>
+    <ElementPanelContext
+      value={{ addToHistory: mockAddToHistory, historyIcons: mockHistoryIcons, selectElement: mockSelectElement } as any}
+    >
       <ElementLibraryContext value={{ insertAsset: mockInsertAsset } as any}>
         <MyAssets />
       </ElementLibraryContext>
@@ -489,5 +496,137 @@ describe('My Assets: saved artwork', () => {
       expect(getByRole('heading', { name: 'Saved artwork' })).toHaveFocus();
       expect(getByRole('status')).toHaveTextContent('“Shop seal” removed');
     });
+  });
+});
+
+describe('My Assets: online favorites', () => {
+  // made-up accounts: no real identity belongs in a test
+  const ACCOUNT_A = { email: 'account-a@example.test' };
+  const ACCOUNT_B = { email: 'account-b@example.test' };
+  const SVG = 'http://www.w3.org/2000/svg';
+
+  const signIn = (user: null | typeof ACCOUNT_A) =>
+    act(() => {
+      (getCurrentUser as jest.Mock).mockReturnValue(user);
+      eventEmitterFactory.createEventEmitter('flux-id').emit('update-user', user);
+    });
+
+  const setOnline = (onLine: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, value: onLine });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    localStorage.clear();
+    useMyAssetsStore.setState({ artwork: [], bucket: null, favorites: [], loaded: false, unavailable: false });
+    (getCurrentUser as jest.Mock).mockReturnValue(ACCOUNT_A);
+    mockCheckSelection.mockReturnValue('empty');
+    setOnline(true);
+    localStorage.setItem(
+      FAVORITES_STORAGE_KEY,
+      JSON.stringify([
+        { addedAt: 2, bucket: getPrincipalBucket(ACCOUNT_A, { create: true }), id: '12345', kind: 'np', version: 1 },
+        { addedAt: 1, bucket: getPrincipalBucket(ACCOUNT_B), id: '999', kind: 'np', version: 1 },
+      ]),
+    );
+  });
+
+  afterAll(() => {
+    setOnline(true);
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+  });
+
+  test("lists the signed-in account's references by id, downloading nothing to show them", () => {
+    const { getByRole, queryByRole } = renderMyAssets();
+
+    expect(getByRole('button', { name: 'Insert Online icon 12345' })).toBeInTheDocument();
+    expect(queryByRole('button', { name: 'Insert Online icon 999' })).toBeNull();
+    expect(getNPIconByID).not.toHaveBeenCalled();
+    expect(mockImportElementToCanvas).not.toHaveBeenCalled();
+  });
+
+  test('inserts once through the authenticated import, with the account check', async () => {
+    mockImportElementToCanvas.mockResolvedValue(document.createElementNS(SVG, 'path'));
+    // Recently Used keeps online icons with a current preview: an existing entry moves up
+    mockHistoryIcons = [{ npIcon: { id: '12345', thumbnail_url: 'current-preview' }, type: 'np' }];
+
+    const { getByRole } = renderMyAssets();
+
+    await act(async () => {
+      fireEvent.click(getByRole('button', { name: 'Insert Online icon 12345' }));
+    });
+
+    expect(mockImportElementToCanvas).toHaveBeenCalledTimes(1);
+    expect(mockImportElementToCanvas).toHaveBeenCalledWith('np/12345', { coveredBy: null }, { authorize: expect.any(Function) });
+    expect(mockImportElementToCanvas.mock.calls[0][2].authorize()).toBe(true);
+    expect(mockAddToHistory).toHaveBeenCalledWith(mockHistoryIcons[0]);
+    mockHistoryIcons = [];
+  });
+
+  test('offline, it says to connect and asks nothing of the service; Retry on reconnect inserts', async () => {
+    setOnline(false);
+    mockImportElementToCanvas.mockResolvedValue(document.createElementNS(SVG, 'path'));
+
+    const { getByRole } = renderMyAssets();
+
+    await act(async () => {
+      fireEvent.click(getByRole('button', { name: 'Insert Online icon 12345' }));
+    });
+
+    expect(getByRole('alert')).toHaveTextContent('Connect to insert this online icon.');
+    expect(mockImportElementToCanvas).not.toHaveBeenCalled();
+    // the reference can still be removed offline
+    expect(getByRole('button', { name: 'Remove Online icon 12345' })).toBeInTheDocument();
+
+    setOnline(true);
+    await act(async () => {
+      fireEvent.click(getByRole('button', { name: 'Retry' }));
+    });
+
+    expect(mockImportElementToCanvas).toHaveBeenCalledTimes(1);
+  });
+
+  test('a denied or missing icon keeps a removable reference and reports the failure, not an insert', async () => {
+    mockImportElementToCanvas.mockResolvedValue(null);
+
+    const { getByRole } = renderMyAssets();
+
+    await act(async () => {
+      fireEvent.click(getByRole('button', { name: 'Insert Online icon 12345' }));
+    });
+
+    expect(getByRole('alert')).toHaveTextContent('This icon is unavailable.');
+    expect(getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Remove Online icon 12345' })).toBeInTheDocument();
+    expect(mockAddToHistory).not.toHaveBeenCalled();
+  });
+
+  test("switching account during a pending load drops A's references and the result", async () => {
+    let finish: (value: null | SVGElement) => void = () => {};
+
+    mockImportElementToCanvas.mockImplementation(
+      (_key: string, _placement: unknown, { authorize }: { authorize: () => boolean }) =>
+        new Promise((resolve) => {
+          finish = (value) => resolve(authorize() ? value : null);
+        }),
+    );
+
+    const { getByRole, queryByRole } = renderMyAssets();
+
+    fireEvent.click(getByRole('button', { name: 'Insert Online icon 12345' }));
+    signIn(ACCOUNT_B);
+
+    expect(queryByRole('button', { name: 'Insert Online icon 12345' })).toBeNull();
+    expect(getByRole('button', { name: 'Insert Online icon 999' })).toBeInTheDocument();
+
+    await act(async () => finish(document.createElementNS(SVG, 'path')));
+
+    expect(mockInsertAsset).toHaveBeenCalledTimes(1);
+    await expect(mockInsertAsset.mock.results[0].value).resolves.toBe(false);
+    expect(queryByRole('alert')).toBeNull();
+
+    signIn(ACCOUNT_A);
+    expect(getByRole('button', { name: 'Insert Online icon 12345' })).toBeInTheDocument();
+
+    signIn(null);
+    expect(queryByRole('button', { name: /Online icon/ })).toBeNull();
   });
 });
