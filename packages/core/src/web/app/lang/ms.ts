@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Ini akan memuatkan susunan pratetap dan menimpa parameter yang telah disesuaikan, adakah anda pasti untuk meneruskan?',
           sure_to_reset: 'Ini akan memadamkan parameter tersuai anda dan menetapkan semula semua pratetap, adakah anda pasti untuk meneruskan?',
           title: 'Urus Parameter',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Diameter gegaran',
           wobble_step: 'Saiz langkah gegaran',
         },

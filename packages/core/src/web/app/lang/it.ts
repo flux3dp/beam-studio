@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Questo caricherà la disposizione delle preimpostazioni e sovrascriverà i parametri personalizzati, sei sicuro di voler procedere?',
           sure_to_reset: 'Questo eliminerà i tuoi parametri personalizzati e ripristinerà tutte le preimpostazioni, sei sicuro di voler procedere?',
           title: 'Gestisci Parametri',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: "Diametro dell'oscillazione",
           wobble_step: 'Dimensione del passo oscillante',
         },

@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'これによりプリセットの配置が読み込まれ、カスタマイズしたパラメータが上書きされます。続行してもよろしいですか？',
           sure_to_reset: 'これによりカスタマイズしたパラメータが削除され、すべてのプリセットがリセットされます。続行してもよろしいですか？',
           title: 'パラメーターを管理する',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'ウォブル直径',
           wobble_step: 'ウォブルステップサイズ',
         },

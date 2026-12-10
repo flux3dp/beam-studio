@@ -730,6 +730,7 @@ export interface ILang {
           sure_to_import_presets: string;
           sure_to_reset: string;
           title: string;
+          toggle_visibility: string;
           wobble_diameter: string;
           wobble_step: string;
         };

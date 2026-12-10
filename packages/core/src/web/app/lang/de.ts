@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Dadurch wird die Anordnung der Voreinstellungen geladen und benutzerdefinierte Parameter überschrieben. Sind Sie sicher, dass Sie fortfahren möchten?',
           sure_to_reset: 'Dette vil slette dine tilpassede parametre og nulstille alle forudindstillinger, er du sikker på, at du vil fortsætte?',
           title: 'Parameter Verwalten',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Wobble-Durchmesser',
           wobble_step: 'Wobble-Schrittgröße',
         },

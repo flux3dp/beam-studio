@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: '將要讀取預設參數的排序與使用狀況，並覆蓋自訂參數，確定要繼續進行嗎？',
           sure_to_reset: '這將刪除您的自訂參數並重設所有預設值，您確定要繼續嗎？',
           title: '管理參數',
+          toggle_visibility: '在參數清單中顯示／隱藏',
           wobble_diameter: '擺動直徑',
           wobble_step: '擺動間距',
         },

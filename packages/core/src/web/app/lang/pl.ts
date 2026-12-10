@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'To spowoduje załadowanie układu ustawień wstępnych i nadpisanie dostosowanych parametrów. Czy na pewno chcesz kontynuować?',
           sure_to_reset: 'Spowoduje to usunięcie dostosowanych parametrów i zresetowanie wszystkich ustawień wstępnych. Czy na pewno chcesz kontynuować?',
           title: 'Zarządzaj Parametrami',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Średnica wibracji',
           wobble_step: 'Rozmiar kroku wibracji',
         },

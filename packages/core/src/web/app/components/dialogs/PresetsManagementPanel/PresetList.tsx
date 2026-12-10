@@ -95,11 +95,23 @@ const PresetList = ({
                       </div>
                     </div>
                     <div
+                      aria-label={t.toggle_visibility}
                       className={styles.eye}
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleHidePreset(preset);
                       }}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+
+                        // keep the key from starting a keyboard drag on the row or scrolling the list
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleHidePreset(preset);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      title={t.toggle_visibility}
                     >
                       {preset.hide ? <LayerPanelIcons.Invisible /> : <LayerPanelIcons.Visible />}
                     </div>

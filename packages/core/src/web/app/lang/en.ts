@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'This will load arrangement of presets and override customized parameters, are you sure to proceed?',
           sure_to_reset: 'This will delete your customized parameters and reset all presets, are you sure to proceed?',
           title: 'Manage Parameters',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Wobble Diameter',
           wobble_step: 'Wobble Step Size',
         },

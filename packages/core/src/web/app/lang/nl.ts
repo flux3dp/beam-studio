@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Hierdoor wordt de indeling van de voorinstellingen geladen en worden aangepaste parameters overschreven. Weet u zeker dat u wilt doorgaan?',
           sure_to_reset: 'Hierdoor worden uw aangepaste parameters verwijderd en worden alle voorinstellingen opnieuw ingesteld. Weet u zeker dat u wilt doorgaan?',
           title: 'Beheer Parameters',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Wobble-diameter',
           wobble_step: 'Wobble-stapgrootte',
         },

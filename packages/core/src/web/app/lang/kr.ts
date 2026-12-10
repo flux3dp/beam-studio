@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: '이 작업은 프리셋 배열을 로드하고 사용자 정의 매개변수를 덮어씁니다. 계속 진행하시겠습니까?',
           sure_to_reset: '이렇게 하면 사용자 정의 매개변수가 삭제되고 모든 프리셋이 재설정됩니다. 계속 진행하시겠습니까?',
           title: '매개변수 관리',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: '웨이블 직경',
           wobble_step: '웨이블 단계 크기',
         },

@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Això carregarà la disposició dels preestablerts i sobreescriurà els paràmetres personalitzats, estàs segur de procedir?',
           sure_to_reset: 'Això eliminarà els teus paràmetres personalitzats i restablirà tots els preestablerts, estàs segur de procedir?',
           title: 'Gestionar paràmetres',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Diàmetre de wobble',
           wobble_step: 'Mida de pas de wobble',
         },

@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Detta kommer att ladda arrangemanget av förinställningar och skriva över anpassade parametrar, är du säker på att du vill fortsätta?',
           sure_to_reset: 'Detta kommer att ta bort dina anpassade parametrar och återställa alla förinställningar, är du säker på att du vill fortsätta?',
           title: 'Hantera Parametrar',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Wobble-diameter',
           wobble_step: 'Wobble-stegstorlek',
         },

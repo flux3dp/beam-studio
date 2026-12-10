@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Điều này sẽ tải bố trí của các cài đặt trước và ghi đè các tham số tùy chỉnh, bạn có chắc chắn muốn tiếp tục không?',
           sure_to_reset: 'Điều này sẽ xóa các tham số tùy chỉnh của bạn và đặt lại tất cả các cài đặt trước, bạn có chắc chắn muốn tiếp tục không?',
           title: 'Quản Lý Thông Số',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Đường kính rung',
           wobble_step: 'Kích thước bước rung',
         },

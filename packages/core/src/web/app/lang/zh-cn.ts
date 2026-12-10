@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: '将要读取预设参数的排序与使用状况，并覆盖自定义参数，确定要继续进行吗？',
           sure_to_reset: '这将删除您的自定义参数并重置所有预设，您确定要继续吗？',
           title: '管理参数',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: '摆动直径',
           wobble_step: '摆动步距',
         },

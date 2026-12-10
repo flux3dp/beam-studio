@@ -30,7 +30,11 @@ exports[`test PresetList should be rendered correctly 1`] = `
         </div>
       </div>
       <div
+        aria-label="Show/hide in the preset list"
         class="eye"
+        role="button"
+        tabindex="0"
+        title="Show/hide in the preset list"
       >
         <svgr-url />
       </div>
@@ -63,7 +67,11 @@ exports[`test PresetList should be rendered correctly 1`] = `
         </div>
       </div>
       <div
+        aria-label="Show/hide in the preset list"
         class="eye"
+        role="button"
+        tabindex="0"
+        title="Show/hide in the preset list"
       >
         <svgr-url />
       </div>
@@ -91,7 +99,11 @@ exports[`test PresetList should be rendered correctly 1`] = `
         </div>
       </div>
       <div
+        aria-label="Show/hide in the preset list"
         class="eye"
+        role="button"
+        tabindex="0"
+        title="Show/hide in the preset list"
       >
         <svgr-url />
       </div>
@@ -124,7 +136,11 @@ exports[`test PresetList should be rendered correctly 1`] = `
         </div>
       </div>
       <div
+        aria-label="Show/hide in the preset list"
         class="eye"
+        role="button"
+        tabindex="0"
+        title="Show/hide in the preset list"
       >
         <svgr-url />
       </div>

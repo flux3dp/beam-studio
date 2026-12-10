@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Přepíše vaše osobní nastavení a resetují se všechna tovární nastavení. Opravdu chcete pokračovat?',
           sure_to_reset: 'Odstraní se vaše osobní nastavení a resetují se všechny předvolby parametrů. Opravdu chcete pokračovat?',
           title: 'Spravovat parametry',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Průměr vlnění',
           wobble_step: 'Velikost kroku vlnění',
         },

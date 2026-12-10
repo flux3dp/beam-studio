@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Dette vil laste inn arrangementet av forhåndsinnstillinger og overskrive tilpassede parametere, er du sikker på at du vil fortsette?',
           sure_to_reset: 'Dette vil slette dine tilpassede parametere og tilbakestille alle forhåndsinnstillinger, er du sikker på at du vil fortsette?',
           title: 'Administrer Parametere',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Wobble-diameter',
           wobble_step: 'Størrelse på wobble-trinn',
         },

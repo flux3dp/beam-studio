@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Ini akan memuat susunan prasetel dan menimpa parameter yang Anda sesuaikan, apakah Anda yakin ingin melanjutkan?',
           sure_to_reset: 'Ini akan menghapus parameter yang Anda sesuaikan dan mengatur ulang semua prasetel, apakah Anda yakin ingin melanjutkan?',
           title: 'Kelola Parameter',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Diameter goyangan',
           wobble_step: 'Ukuran langkah goyangan',
         },

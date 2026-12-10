@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: 'Tämä lataa esiasetusten järjestelyn ja korvaa mukautetut parametrit. Oletko varma, että haluat jatkaa?',
           sure_to_reset: 'Tämä poistaa mukautetut parametrisi ja palauttaa kaikki esiasetukset, oletko varma, että haluat jatkaa?',
           title: 'Hallitse Parametrejä',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Wobble-halkaisija',
           wobble_step: 'Wobble-askeleen koko',
         },

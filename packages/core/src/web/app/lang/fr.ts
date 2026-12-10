@@ -728,6 +728,7 @@ const lang: ILang = {
           sure_to_import_presets: "Cela chargera l'agencement des préréglages et écrasera les paramètres personnalisés, êtes-vous sûr de vouloir continuer?",
           sure_to_reset: 'Cela supprimera vos paramètres personnalisés et réinitialisera tous les préréglages, êtes-vous sûr de vouloir continuer?',
           title: 'Gérer les Paramètres',
+          toggle_visibility: 'Show/hide in the preset list',
           wobble_diameter: 'Diamètre de wobble',
           wobble_step: 'Taille de pas de wobble',
         },
