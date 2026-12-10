@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Verbinden...',
     DEVICE_ERROR: 'Er ging iets mis. Start de machine opnieuw op.',
     download: 'Downloaden',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Dit bestandsformaat wordt niet ondersteund',
     fileExistContinue: 'Het bestand bestaat al, wilt u het overschrijven?',
     forceStop: 'Wilt u de huidige taak afbreken?',

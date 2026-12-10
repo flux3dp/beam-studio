@@ -2456,6 +2456,7 @@ const lang: ILang = {
     connecting: '連線中，請稍候',
     DEVICE_ERROR: '韌體發生錯誤<br/>請重新啟動機器', // Deprecated in FW 3.3.1
     download: '下載',
+    download_failed: '無法從機器下載檔案，請再試一次。',
     extensionNotSupported: '上傳檔案不支援此檔案格式',
     fileExistContinue: '檔案已存在，是否要覆蓋？',
     forceStop: '是否強制停止目前的工作？',

@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Verbindung wird hergestellt. Bitte warten...',
     DEVICE_ERROR: 'Etwas ist schief gelaufen\nBitte starte die Maschine neu', // Deprecated in FW 3.3.1
     download: 'herunterladen',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Dieses Dateiformat wird nicht unterstützt.',
     fileExistContinue: 'Datei existiert bereits, möchten Sie sie ersetzen?',
     forceStop: 'Möchtest du die laufende Aufgabe abbrechen?',

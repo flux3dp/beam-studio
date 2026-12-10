@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Forbinder, vent venligst...',
     DEVICE_ERROR: 'Der opstod en fejl. \nGenstart venligst maskinen',
     download: 'Download',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Dette filformat understøttes ikke',
     fileExistContinue: 'Filen findes allerede. Vil du erstatte den?',
     forceStop: 'Ønsker du at afbryde den igangværende opgave?',

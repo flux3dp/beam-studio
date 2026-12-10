@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Trwa łączenie, proszę czekać...',
     DEVICE_ERROR: 'Coś poszło nie tak\nProszę ponownie uruchomić komputer', // Deprecated in FW 3.3.1
     download: 'Pobierz',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Ten format pliku nie jest obsługiwany',
     fileExistContinue: 'Plik już istnieje, czy chcesz go zastąpić?',
     forceStop: 'Czy chcesz przerwać bieżące zadanie?',

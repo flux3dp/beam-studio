@@ -2,9 +2,11 @@ import type { DragEventHandler } from 'react';
 import React, { memo, use, useCallback, useEffect, useRef, useState } from 'react';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import DeviceMaster from '@core/helpers/device-master';
+import i18n from '@core/helpers/i18n';
 
 import styles from './MonitorFilelist.module.scss';
 import Breadcrumbs from './widgets/Breadcrumbs';
@@ -33,8 +35,15 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
   const handleContainerDrop: DragEventHandler<HTMLDivElement> = (e) => {
     const [file] = e.dataTransfer.files;
 
-    if (file && file.name.endsWith('.fc')) {
+    if (!file) return;
+
+    if (file.name.endsWith('.fc')) {
       uploadFile(file);
+    } else {
+      alertCaller.popUp({
+        message: i18n.lang.monitor.extensionNotSupported,
+        type: AlertConstants.SHOW_POPUP_INFO,
+      });
     }
   };
 

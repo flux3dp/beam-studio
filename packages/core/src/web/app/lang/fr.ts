@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Connexion en cours, veuillez patienter...',
     DEVICE_ERROR: "Quelque chose s'est mal passé\\nVeuillez redémarrer la machine",
     download: 'Télécharger',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: "Ce format de fichier n'est pas pris en charge",
     fileExistContinue: 'Le fichier existe déjà, voulez-vous le remplacer ?',
     forceStop: 'Voulez-vous annuler la tâche en cours ?',

@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Připojuji, prosím vyčkejte...',
     DEVICE_ERROR: 'Něco je v nepořádku\nRestartujte prosím přístroj', // Deprecated in FW 3.3.1
     download: 'Stáhnout',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Tento formát souboru není podporován',
     fileExistContinue: 'Soubor již existuje, přejete si ho nahradit?',
     forceStop: 'Přejete si zrušit současnou úlohu?',

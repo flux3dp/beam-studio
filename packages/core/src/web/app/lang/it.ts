@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Connessione in corso, attendere...',
     DEVICE_ERROR: 'Errore imprevisto\nRiavvia la macchina',
     download: 'Scarica',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Formato file non supportato',
     fileExistContinue: 'Il file esiste già, sovrascrivere?',
     forceStop: "Interrompere l'attività corrente?",

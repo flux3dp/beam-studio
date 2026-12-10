@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Menghubungkan, mohon tunggu...',
     DEVICE_ERROR: 'Ada kesalahan\nHarap mulai ulang mesin',
     download: 'Unduh',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Format file ini tidak didukung',
     fileExistContinue: 'File sudah ada, apakah Anda ingin menggantinya?',
     forceStop: 'Apakah Anda ingin membatalkan tugas saat ini?',

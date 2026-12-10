@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'กําลังเชื่อมต่อ...',
     DEVICE_ERROR: 'เกิดข้อผิดพลาด\nโปรดรีสตาร์ทเครื่อง',
     download: 'ดาวน์โหลด',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'รูปแบบไฟล์ไม่รองรับ',
     fileExistContinue: 'ไฟล์มีอยู่แล้ว ต้องการแทนที่หรือไม่',
     forceStop: 'ยกเลิกงานปัจจุบัน',

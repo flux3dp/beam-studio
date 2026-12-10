@@ -2456,6 +2456,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     connecting: 'Connecting, please wait...',
     DEVICE_ERROR: 'Something went wrong\nPlease restart the machine', // Deprecated in FW 3.3.1
     download: 'Download',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'This file format is not supported',
     fileExistContinue: 'File already exists, do you want to replace it?',
     forceStop: 'Do you want to stop the current job?',

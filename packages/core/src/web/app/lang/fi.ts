@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Yhdistetään, odota...',
     DEVICE_ERROR: 'Jotain meni pieleen\nKäynnistä uudelleen',
     download: 'Lataa',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Tätä tiedostomuotoa ei tueta',
     fileExistContinue: 'Tiedosto on jo olemassa, haluatko korvata sen?',
     forceStop: 'Haluatko keskeyttää nykyisen tehtävän?',

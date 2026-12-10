@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Đang kết nối, vui lòng đợi...',
     DEVICE_ERROR: 'Đã xảy ra lỗi\nVui lòng khởi động lại máy',
     download: 'Tải xuống',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Định dạng tệp không được hỗ trợ',
     fileExistContinue: 'Tệp đã tồn tại, bạn có muốn ghi đè không?',
     forceStop: 'Bạn có muốn hủy công việc hiện tại không?',

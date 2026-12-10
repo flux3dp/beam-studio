@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: '接続しています。お待ちください…',
     DEVICE_ERROR: '何かがうまくいかなかった\nマシンを再起動してください', // Deprecated in FW 3.3.1
     download: 'ダウンロード',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'このファイル形式はサポートされていません',
     fileExistContinue: 'ファイルはすでに存在します。ファイルを置き換えますか？',
     forceStop: '現在のタスクをアボートしますか？',

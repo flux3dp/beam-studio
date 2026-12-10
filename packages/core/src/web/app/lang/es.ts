@@ -2454,6 +2454,7 @@ const lang: ILang = {
     connecting: 'Conectando, por favor espere...',
     DEVICE_ERROR: 'Algo salió mal.\nPor favor, reinicie la máquina.', // Deprecated in FW 3.3.1
     download: 'Descargar',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Este formato de archivo no es compatible',
     fileExistContinue: 'El archivo ya existe, ¿desea reemplazarlo?',
     forceStop: '¿Desea cancelar la tarea actual?',

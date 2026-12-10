@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: '连接中，请稍候',
     DEVICE_ERROR: '固件发生错误\n请重新启动机器', // Deprecated in FW 3.3.1
     download: '下载',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: '上传文件不支持此文件格式',
     fileExistContinue: '文件已存在，是否要覆盖？',
     forceStop: '是否强制停止现在工作?',

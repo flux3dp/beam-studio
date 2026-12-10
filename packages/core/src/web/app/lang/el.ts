@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Σύνδεση, παρακαλώ περιμένετε...',
     DEVICE_ERROR: 'Κάτι πήγε στραβά\\nΠαρακαλώ επανεκκινήστε το μηχάνημα',
     download: 'Λήψη',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Αυτή η μορφή αρχείου δεν υποστηρίζεται',
     fileExistContinue: 'Το αρχείο υπάρχει ήδη, θέλετε να το αντικαταστήσετε;',
     forceStop: 'Θέλετε να ακυρώσετε την τρέχουσα εργασία;',

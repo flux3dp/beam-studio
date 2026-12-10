@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
+import AlertConstants from '@core/app/constants/alert-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 
 import MonitorFilelist from './MonitorFilelist';
@@ -18,9 +19,11 @@ jest.mock('./widgets/FileItem', () => ({ fileName, path }: { fileName: string; p
   </div>
 ));
 
+const mockPopUp = jest.fn();
 const mockPopUpError = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: (...args) => mockPopUp(...args),
   popUpError: (...args) => mockPopUpError(...args),
 }));
 
@@ -186,9 +189,19 @@ describe('test MonitorFilelist', () => {
 
     fireEvent.drop(divContainer, { dataTransfer: { files: [mockFile1] } });
     expect(mockUploadFile).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).toHaveBeenLastCalledWith({
+      message: 'This file format is not supported',
+      type: AlertConstants.SHOW_POPUP_INFO,
+    });
 
     fireEvent.drop(divContainer, { dataTransfer: { files: [mockFile2] } });
     expect(mockUploadFile).toHaveBeenCalledTimes(1);
     expect(mockUploadFile).toHaveBeenLastCalledWith(mockFile2);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+    fireEvent.drop(divContainer, { dataTransfer: { files: [] } });
+    expect(mockUploadFile).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
   });
 });

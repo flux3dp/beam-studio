@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: 'Ansluter, vänta...',
     DEVICE_ERROR: 'Något gick fel. Starta om maskinen',
     download: 'Ladda ner',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: 'Det här filformatet stöds inte',
     fileExistContinue: 'Filen finns redan, vill du ersätta den?',
     forceStop: 'Vill du avbryta aktuell uppgift?',

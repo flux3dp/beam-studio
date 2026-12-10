@@ -2353,6 +2353,7 @@ export interface ILang {
     connecting: string;
     DEVICE_ERROR: string;
     download: string;
+    download_failed: string;
     extensionNotSupported: string;
     fileExistContinue: string;
     forceStop: string;

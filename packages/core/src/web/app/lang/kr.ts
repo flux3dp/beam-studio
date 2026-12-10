@@ -2455,6 +2455,7 @@ const lang: ILang = {
     connecting: '연결 중입니다. 기다려주세요...',
     DEVICE_ERROR: '문제가 발생했습니다. 기계를 다시 시작하세요.', // Deprecated in FW 3.3.1
     download: '다운로드',
+    download_failed: "Couldn't download the file from the machine. Please try again.",
     extensionNotSupported: '이 파일 형식은 지원되지 않습니다.',
     fileExistContinue: '파일이 이미 있습니다. 대체하시겠습니까?',
     forceStop: '현재 작업을 중단하시겠습니까?',
