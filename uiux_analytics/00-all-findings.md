@@ -1067,13 +1067,13 @@
 
 ### [97 設計精修：功能工具（元素、產生器、AI 創作、工作預覽等）](97-design-polish-feature-tools.md)
 
-共 61 項：實作 61（完成 59、部分 1、未實作 1），提案 0，撤回 0。Commit：117d8a724, fec7e0251, 4911ca76f, dd622120a。
+共 61 項：實作 61（完成 59、部分 1、未實作 1），提案 0，撤回 0。Commit：117d8a724, fec7e0251, 194940dbe, 4911ca76f, dd622120a。
 
 更新說明：
 
 - **Changed**　盒子、條碼／QR Code、鑰匙圈、拼圖、印章與杯墊名牌六個產生器改用同一個版面：標題列、預覽區、固定寬度的設定欄與頁尾按鈕的位置一致；材質測試與 AI 生成沿用相同的間距與字級。<br>The box, barcode / QR code, key chain, puzzle, stamp and coaster / name-tag generators share one layout: the header, the preview, a settings column of fixed width and the footer buttons are in the same place in each. Material test and AI generation follow the same spacing and type sizes.
 - **Fixed**　修正幾個設定被截斷或擠出畫面的問題：平板上盒子產生器的單位與下拉箭頭、條碼表單的「文字」開關、手機拼圖的預覽模式按鈕、圖示選擇器的第三列，以及德文的切割／雕刻分段選項。<br>Fixed settings that were cut off or pushed out of view: units and dropdown arrows in the box generator on tablets, the Text switch in the code form, the preview-mode buttons of the puzzle generator on phones, the third row of the icon picker, and the Cut / Engrave choice in German.
-- **Changed**　盒子產生器的寬、高、深排成一組，尺寸與接合設定的間距一致；800 px 以下的視窗不再把預覽縮成很小一塊。<br>Width, height and depth in the box generator form one group with even spacing between size and joint settings, and the preview is no longer shrunk to a small block in windows under 800 px wide.
+- **Changed**　盒子產生器的寬、高、深排成一組，尺寸與接合設定的間距一致，「蓋子」開關與名稱在同一列；產生器對話框加高到可完整顯示所有設定；800 px 以下的視窗不再把預覽縮成很小一塊。<br>The Box Generator groups width, height and depth, spaces the size and joint settings evenly and keeps the Lid switch on its label's row. Generator dialogs are tall enough to show every setting, and windows under 800 px no longer shrink the preview to a small block.
 - **Changed**　「元素」面板的縮圖、段落標題與登入列對齊同一個左緣，分類之間的留白縮小；登入提示不再和「開始工作」一樣用黃色。<br>Thumbnails, section titles and the sign-in row in Elements share one left edge with less space between categories, and the sign-in notice no longer uses the same yellow as Go.
 - **Changed**　路徑預覽的播放與停止按鈕、時間軸的可拖曳範圍加大；Beamy 對話的傳送與結束按鈕大小一致。<br>Play and stop in Path Preview and the draggable part of its timeline are larger, and Send and End in the Beamy chat are the same size.
 - **Changed**　產生器與功能工具中的輔助小字、範例文字與軸標題提高對比；輸入欄的焦點顏色改為較深的藍色。<br>Helper text, example text and axis titles in the generators and feature tools have more contrast, and the focus colour of input fields is a deeper blue.
