@@ -10,19 +10,17 @@ import browser from '@core/implementations/browser';
 import EthernetImage from './Components/EthernetImage';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
+import { getSetupQuery, useEditorSetupFlow, useSetupNavigate } from './flow/SetupFlowContext';
 import { openCollapseWithSpace } from './utils/collapseKeys';
 import { backToConnectionTypes } from './utils/navigation';
 import { useSaveSetupProgress } from './utils/setupProgress';
 
 const ConnectEthernet = (): React.JSX.Element => {
   const lang = useI18n().initialize;
+  const editorFlow = useEditorSetupFlow();
+  const navigate = useSetupNavigate();
 
-  const { model } = useMemo(() => {
-    const queryString = window.location.hash.split('?')[1] || '';
-    const urlParams = new URLSearchParams(queryString);
-
-    return { model: urlParams.get('model')! };
-  }, []);
+  const { model } = useMemo(() => ({ model: getSetupQuery(editorFlow).get('model')! }), [editorFlow]);
 
   useSaveSetupProgress(
     model,
@@ -37,13 +35,13 @@ const ConnectEthernet = (): React.JSX.Element => {
     const urlParams = new URLSearchParams({ model, via: 'ethernet', wired: '1' });
     const queryString = urlParams.toString();
 
-    window.location.hash = `#/initialize/connect/connect-machine-ip?${queryString}`;
+    navigate(`#/initialize/connect/connect-machine-ip?${queryString}`);
   };
 
   return (
     <SetupPageLayout
       buttons={[{ label: lang.next, onClick: handleNext, primary: true }]}
-      onBack={() => backToConnectionTypes(model)}
+      onBack={() => backToConnectionTypes(model, navigate)}
       showExit
       step="connect"
     >

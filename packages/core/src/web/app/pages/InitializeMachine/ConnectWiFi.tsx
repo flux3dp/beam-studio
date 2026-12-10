@@ -10,12 +10,14 @@ import useI18n from '@core/helpers/useI18n';
 import PanelImage, { adorNetworkHint, defaultNetworkHint, nxNetworkHint } from './Components/PanelImage';
 import SetupPageLayout from './Components/SetupPageLayout';
 import styles from './ConnectionPage.module.scss';
+import { useSetupNavigate } from './flow/SetupFlowContext';
 import { openCollapseWithSpace } from './utils/collapseKeys';
 import { backToConnectionTypes } from './utils/navigation';
 import { useSaveSetupProgress } from './utils/setupProgress';
 
 const ConnectWiFi = (): React.JSX.Element => {
   const lang = useI18n().initialize;
+  const navigate = useSetupNavigate();
   const [searchParams] = useSearchParams();
   const [model, isAdor, isNx] = useMemo(() => {
     const model = searchParams.get('model') ?? '';
@@ -49,13 +51,13 @@ const ConnectWiFi = (): React.JSX.Element => {
     const urlParams = new URLSearchParams({ model, via: 'wi-fi', wired: '0' });
     const queryString = urlParams.toString();
 
-    window.location.hash = `#/initialize/connect/connect-machine-ip?${queryString}`;
+    navigate(`#/initialize/connect/connect-machine-ip?${queryString}`);
   };
 
   return (
     <SetupPageLayout
       buttons={[{ label: lang.next, onClick: handleNext, primary: true }]}
-      onBack={() => backToConnectionTypes(model)}
+      onBack={() => backToConnectionTypes(model, navigate)}
       showExit
       step="connect"
     >

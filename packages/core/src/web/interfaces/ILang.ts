@@ -15,6 +15,14 @@ export interface ILang {
     web_build: string;
     web_edition: string;
   };
+  add_machine: {
+    busy: string;
+    connection_changed: string;
+    identity_changed: string;
+    use_machine: string;
+    use_machine_question: string;
+    workarea_mismatch: string;
+  };
   alert: {
     abort: string;
     buy: string;

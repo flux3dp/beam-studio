@@ -11,6 +11,7 @@ import { hashMap } from '@core/helpers/hashHelper';
 import useI18n from '@core/helpers/useI18n';
 
 import SetupPageLayout from './Components/SetupPageLayout';
+import { useEditorSetupFlow, useSetupNavigate } from './flow/SetupFlowContext';
 import styles from './SelectConnectionType.module.scss';
 import { useSaveSetupProgress } from './utils/setupProgress';
 
@@ -28,10 +29,16 @@ const SelectConnectionType = (): React.JSX.Element => {
   const [searchParams] = useSearchParams();
   const model = searchParams.get('model') as WorkAreaModel;
   const isKnownModel = workAreaSet.has(model);
+  const editorFlow = useEditorSetupFlow();
+  const navigate = useSetupNavigate();
 
   // The guides are picked by model: without a valid one, go back and ask
   useEffect(() => {
-    if (!isKnownModel) window.location.replace(hashMap.machineSetup);
+    if (isKnownModel) return;
+
+    if (editorFlow) editorFlow.navigate(hashMap.machineSetup);
+    else window.location.replace(hashMap.machineSetup);
+    // eslint-disable-next-line hooks/exhaustive-deps
   }, [isKnownModel]);
 
   useSaveSetupProgress(
@@ -39,14 +46,12 @@ const SelectConnectionType = (): React.JSX.Element => {
     `#/initialize/connect/select-connection-type?${new URLSearchParams({ model: model ?? '' })}`,
   );
 
-  const handleBack = () => {
-    window.location.hash = hashMap.machineSetup;
-  };
+  const handleBack = () => navigate(hashMap.machineSetup);
 
   const handleConnectionTypeClick = (type: ConnectionType) => {
     const urlParams = new URLSearchParams({ model });
 
-    window.location.hash = `${TYPE_URL_MAP[type]}?${urlParams.toString()}`;
+    navigate(`${TYPE_URL_MAP[type]}?${urlParams.toString()}`);
   };
 
   // USB needs no network setup and no IP, so it leads wherever the machine supports it

@@ -26,6 +26,12 @@ jest.mock(
       mockGetDevice(...args),
 );
 
+const mockOpenMachineSetup = jest.fn();
+
+jest.mock('@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup', () => ({
+  openMachineSetup: (...args: any[]) => mockOpenMachineSetup(...args),
+}));
+
 import tutorials from './tutorials';
 
 describe('test tutorials', () => {
@@ -102,6 +108,27 @@ describe('test tutorials', () => {
     mockPopUp.mock.calls[1][0].buttons[2].onClick();
     expect(onSkip).toHaveBeenCalledTimes(1);
     expect(mockPopUp).toHaveBeenCalledTimes(3);
+  });
+
+  test('Set Connection opens setup over the editor and settles the tutorial as not started, once', async () => {
+    noMachine();
+
+    const callback = jest.fn();
+    const onSkip = jest.fn();
+    const started = tutorials.startNewUserTutorial(callback, onSkip);
+
+    await jest.advanceTimersByTimeAsync(3000);
+    await started;
+
+    const { buttons } = mockPopUp.mock.calls[0][0];
+
+    buttons[0].onClick();
+    expect(mockOpenMachineSetup).toHaveBeenCalledTimes(1);
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    // nothing advances by itself: no tutorial, no second prompt
+    expect(callback).not.toHaveBeenCalled();
+    expect(mockShowTutorial).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
   });
 
   test('the no-machine alert points to the interface tour, and Esc takes the Skip path', async () => {

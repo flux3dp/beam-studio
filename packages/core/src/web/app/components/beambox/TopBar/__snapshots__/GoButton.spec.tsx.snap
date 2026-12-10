@@ -26,7 +26,7 @@ exports[`test GoButton should render correctly 1`] = `
     class="visually-hidden"
     id="_r_0_"
   >
-    No machine found. Check the connection or open Add or Set Up a Machine.
+    No machine found. Check the connection or open "Add Machine…".
   </span>
 </div>
 `;

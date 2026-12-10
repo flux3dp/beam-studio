@@ -1,0 +1,7 @@
+// Dims the drawing behind the dialog and takes the clicks meant for it; the dialog sits above it
+.mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: rgba(0, 0, 0, 0.45);
+}

@@ -215,8 +215,8 @@ describe('useMenuData machines menu', () => {
     expect(camera.disabled).toBe(false);
   });
 
-  test('the setup command reads Add or Set Up a Machine', () => {
-    expect(t.add_new_machine).toBe('Add or Set Up a Machine');
+  test('the setup command reads Add Machine…', () => {
+    expect(t.add_new_machine).toBe('Add Machine…');
   });
 
   test('machines are sorted like the picker, not uppercase first, without touching the shared list', () => {

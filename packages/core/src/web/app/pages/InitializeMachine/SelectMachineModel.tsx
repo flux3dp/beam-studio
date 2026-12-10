@@ -13,6 +13,7 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import SetupPageLayout from './Components/SetupPageLayout';
 import DiscoveredMachines from './ConnectMachineIp/components/DiscoveredMachines';
+import { useEditorSetupFlow, useSetupNavigate } from './flow/SetupFlowContext';
 import { laserModelItems, promarkModelItems } from './modelItems';
 import styles from './SelectMachineModel.module.scss';
 import { isFirstRun } from './utils/exitSetup';
@@ -30,14 +31,20 @@ const SelectMachineModel = (): React.JSX.Element => {
     [],
   );
 
-  // On the desktop app's first run, machines already found on the network are offered above the models
-  const showsFound = useMemo(() => !isWeb() && isFirstRun(), []);
+  const editorFlow = useEditorSetupFlow();
+  const navigate = useSetupNavigate();
+  // On the desktop app, machines already found on the network are offered above the models: on first run,
+  // and when a machine is added from the editor. The web app only learns about machines from its backend.
+  const showsFound = useMemo(() => !isWeb() && (isFirstRun() || Boolean(editorFlow)), [editorFlow]);
   const [foundCount, setFoundCount] = useState(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const focusTitle = useCallback(() => titleRef.current?.focus(), []);
 
-  // Back at the picker the setup starts afresh: the first-run Home page stops offering to continue it
-  useEffect(() => clearSetupProgress(), []);
+  // Back at the picker the setup starts afresh: the first-run Home page stops offering to continue it.
+  // Adding a machine from the editor is not first run and leaves that saved progress alone.
+  useEffect(() => {
+    if (!editorFlow) clearSetupProgress();
+  }, [editorFlow]);
 
   // A found machine skips the guides: its address is known, so it goes straight to its connection test
   const handleSelectFound = ({ ipaddr, model, uuid }: IDeviceInfo) => {
@@ -45,7 +52,7 @@ const SelectMachineModel = (): React.JSX.Element => {
 
     store.set('pickedDevice', { ipaddr, uuid });
     store.set('modelAnnotation', {});
-    window.location.hash = `#/initialize/connect/connect-machine-ip?${new URLSearchParams({ model, via: 'found' })}`;
+    navigate(`#/initialize/connect/connect-machine-ip?${new URLSearchParams({ model, via: 'found' })}`);
   };
 
   const handleSelect = (model: AnnotatedWorkareaModel) => {
@@ -54,12 +61,16 @@ const SelectMachineModel = (): React.JSX.Element => {
     useInitializeMachineStore.getState().set('modelAnnotation', annotation);
 
     if (workarea === 'fpm1') {
-      window.location.hash = `#/initialize/connect/connect-usb?model=fpm1`;
+      const hash = `#/initialize/connect/connect-usb?model=fpm1`;
+
+      // Promark's laser source, lens and camera steps are not part of the editor's dialog yet
+      if (editorFlow) editorFlow.continueInRoutedSetup(hash);
+      else navigate(hash);
 
       return;
     }
 
-    window.location.hash = `#/initialize/connect/select-connection-type?model=${model}`;
+    navigate(`#/initialize/connect/select-connection-type?model=${model}`);
   };
 
   return (
@@ -67,7 +78,7 @@ const SelectMachineModel = (): React.JSX.Element => {
       // On first run this page follows the welcome screen, which is also where the language is chosen.
       // Opened from the editor there is nothing before it: "Cancel" is the way out.
       onBack={
-        isFirstRun()
+        isFirstRun() && !editorFlow
           ? () => {
               window.location.hash = hashMap.root;
             }

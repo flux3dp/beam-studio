@@ -4,6 +4,7 @@ import useI18n from '@core/helpers/useI18n';
 
 const useNextButtonConfig = ({
   canStart = true,
+  finishLabel,
   handleStartTest,
   handleStopTest,
   isPromark,
@@ -12,6 +13,8 @@ const useNextButtonConfig = ({
 }: {
   /** False while there is nothing to test yet (empty IP), so the button cannot produce an error by itself */
   canStart?: boolean;
+  /** Label of the button once the machine answered, when it does not finish setup (the editor's review comes next) */
+  finishLabel?: string;
   handleStartTest: () => void;
   /** When given, a running test can be stopped instead of having to be waited out */
   handleStopTest?: () => void;
@@ -27,7 +30,7 @@ const useNextButtonConfig = ({
 
   // The camera check is optional and can take minutes to time out, so setup can be finished while it runs
   if ([TestState.CAMERA_TEST_FAILED, TestState.CAMERA_TESTING, TestState.TEST_COMPLETED].includes(testState)) {
-    label = isPromark ? lang.initialize.next : lang.initialize.connect_machine_ip.finish_setting;
+    label = finishLabel ?? (isPromark ? lang.initialize.next : lang.initialize.connect_machine_ip.finish_setting);
     onClick = onFinish;
     disabled = false;
   } else if ([TestState.CONNECTION_TEST_FAILED, TestState.IP_UNREACHABLE].includes(testState)) {

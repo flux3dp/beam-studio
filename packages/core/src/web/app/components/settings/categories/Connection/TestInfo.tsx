@@ -18,6 +18,10 @@ interface Props {
   firmwareVersion?: string;
   /** The camera check has been running for a while; say that it does not block finishing. */
   isCameraSlow?: boolean;
+  /** Tested over USB. Read from the setup URL when not given (the editor's setup dialog has none). */
+  isUsb?: boolean;
+  /** Model being set up. Read from the setup URL when not given. */
+  model?: string;
   testState: TestState;
 }
 
@@ -57,13 +61,20 @@ const Row = ({ detail, id, isDetailQuiet, label, passedText, status }: RowProps)
   </li>
 );
 
-const TestInfo = ({ connectionCountDown, firmwareVersion = '', isCameraSlow, testState }: Props): React.JSX.Element => {
+const TestInfo = ({
+  connectionCountDown,
+  firmwareVersion = '',
+  isCameraSlow,
+  isUsb: isUsbProp,
+  model: modelProp,
+  testState,
+}: Props): React.JSX.Element => {
   const tConnect = useI18n().initialize.connect_machine_ip;
   const { isUsb, model } = useMemo(() => {
     const params = new URLSearchParams(window.location.hash.split('?')[1] || '');
 
-    return { isUsb: params.get('usb') === '1', model: params.get('model') || '' };
-  }, []);
+    return { isUsb: isUsbProp ?? params.get('usb') === '1', model: modelProp ?? (params.get('model') || '') };
+  }, [isUsbProp, modelProp]);
 
   const isPromark = promarkModels.has(model);
   // A browser cannot ping: its check passes for any address that fails fast, including one with nothing

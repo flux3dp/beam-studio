@@ -13,6 +13,14 @@ const lang: ILang = {
     web_build: '網頁版建置日期：%s',
     web_edition: '網頁版',
   },
+  add_machine: {
+    busy: '請先完成目前的機器操作，再重試。',
+    connection_changed: '連線已變更，請重新測試。',
+    identity_changed: '此位址的機器已變更。請重新選擇機器。',
+    use_machine: '使用「%s」',
+    use_machine_question: '要使用「%s」嗎？',
+    workarea_mismatch: '此文件使用 %s 的工作範圍。',
+  },
   alert: {
     abort: '停止',
     buy: '購買',
@@ -3695,7 +3703,7 @@ const lang: ILang = {
       about_beam_studio: '關於 Beam Studio',
       accessories: '配件',
       account: '帳號',
-      add_new_machine: '新增或設定機器',
+      add_new_machine: '新增機器…',
       align_center: '置中',
       anti_aliasing: '反鋸齒',
       auto_align: '自動對齊',

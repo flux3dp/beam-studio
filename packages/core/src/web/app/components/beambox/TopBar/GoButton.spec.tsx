@@ -180,9 +180,7 @@ describe('test GoButton', () => {
 
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).not.toHaveAttribute('title');
-    expect(button).toHaveAccessibleDescription(
-      'No machine found. Check the connection or open Add or Set Up a Machine.',
-    );
+    expect(button).toHaveAccessibleDescription('No machine found. Check the connection or open "Add Machine…".');
     fireEvent.click(button);
     pressF2();
     expect(mockExport).not.toHaveBeenCalled();
@@ -268,7 +266,7 @@ describe('test GoButton', () => {
 
     const tooltip = await findByRole('tooltip');
 
-    expect(tooltip).toHaveTextContent('GoNo machine found. Check the connection or open Add or Set Up a Machine.');
+    expect(tooltip).toHaveTextContent('GoNo machine found. Check the connection or open "Add Machine…".');
   });
 
   test('the tooltip stays open through a real tap or click, which focuses the button before it clicks', async () => {

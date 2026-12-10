@@ -6,6 +6,7 @@ import classNames from 'classnames';
 
 import useI18n from '@core/helpers/useI18n';
 
+import { useEditorSetupFlow } from '../flow/SetupFlowContext';
 import { exitSetup, isFirstRun } from '../utils/exitSetup';
 
 import styles from './SetupPageLayout.module.scss';
@@ -57,22 +58,28 @@ const SetupPageLayout = ({
   dialogLabel,
   hasPromarkStep,
   headerRow,
-  isDialog,
+  isDialog: isOwnDialog,
   onBack,
-  onClose,
+  onClose: onOwnClose,
   showExit,
   step,
 }: SetupPageLayoutProps): React.JSX.Element => {
-  const { buttons: tButtons, initialize: t } = useI18n();
+  const { buttons: tButtons, initialize: t, topbar } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  // Over the editor every setup page is a step of one dialog: Escape and "Cancel" close it, and the
+  // overlay itself hands focus back once it closes (not each step as it is replaced by the next)
+  const editorFlow = useEditorSetupFlow();
+  const isEditorStep = Boolean(editorFlow) && !isOwnDialog;
+  const isDialog = isOwnDialog || isEditorStep;
+  const onClose = isEditorStep ? editorFlow!.cancel : onOwnClose;
 
   // Each setup page is a new view: start keyboard and screen reader users at its heading, unless the
   // page already placed focus itself (e.g. the IP input). A dialog without a heading takes focus as a
   // whole, and hands it back to what opened it when it closes.
   useEffect(() => {
     const content = contentRef.current;
-    const opener = isDialog && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = isOwnDialog && document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     if (content && !content.contains(document.activeElement)) {
       const heading = content.querySelector('h1');
@@ -158,9 +165,10 @@ const SetupPageLayout = ({
 
   return (
     <div
-      aria-label={isDialog ? dialogLabel : undefined}
+      aria-label={isDialog ? (isEditorStep ? topbar.menu.add_new_machine : dialogLabel) : undefined}
       aria-modal={isDialog || undefined}
       className={classNames(styles.container, {
+        [styles.bounded]: isEditorStep,
         [styles.dialog]: isDialog,
         [styles['has-header-row']]: headerRow,
         [styles['has-primary']]: hasPrimary,
@@ -171,7 +179,8 @@ const SetupPageLayout = ({
       role={isDialog ? 'dialog' : undefined}
       tabIndex={isDialog ? -1 : undefined}
     >
-      <TopBarPlaceHolder />
+      {/* the window's drag bar; a dialog over the editor leaves the editor's own bar uncovered */}
+      {!isEditorStep && <TopBarPlaceHolder />}
       {headerRow && <div className={styles['header-row']}>{headerRow}</div>}
       {step && <SetupSteps className={styles.steps} current={step} hasPromarkStep={hasPromarkStep} />}
       <div className={styles.content} ref={contentRef}>
@@ -193,8 +202,8 @@ const SetupPageLayout = ({
           </div>
           <div className={styles.btns}>
             {showExit && (
-              <button className={styles.btn} onClick={exitSetup} type="button">
-                {isFirstRun() ? t.set_up_later : t.cancel}
+              <button className={styles.btn} onClick={editorFlow ? editorFlow.cancel : exitSetup} type="button">
+                {!editorFlow && isFirstRun() ? t.set_up_later : t.cancel}
               </button>
             )}
             {buttons?.map(({ disabled, label, onClick, primary }, index) => (

@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Draft, awaiting product-owner review |
+| **Status** | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Built: rollout steps 1–2 (network and USB models on desktop and web, every editor entry). Not built: step 3, the Promark steps inside the dialog (a Promark chosen in the dialog continues in the full-page setup). Not yet verified on hardware: the switch with real machines, two web tabs on two endpoints. |
 | **Author** | Product design (Codex, UI/UX designer role) |
 | **Created** | 2026-12-10 |
 | **Target product** | Beam Studio Electron, web and mobile web. Promark setup follows the desktop product gate. |
 | **Owner area** | Editor Machines menu, machine picker, connection setup and discovery |
-| **Related code** | `packages/core/src/web/app/actions/beambox/menuActions.ts`, `packages/core/src/web/app/components/dialogs/DeviceSelector.tsx`, `packages/core/src/web/app/pages/InitializeMachine/`, `packages/core/src/web/helpers/handleAutoConnect.ts`, `packages/core/src/web/helpers/api/discover.ts`, `packages/core/src/web/helpers/device/get-device.ts` |
+| **Related code** | `packages/core/src/web/app/actions/beambox/menuActions.ts`, `packages/core/src/web/app/components/dialogs/DeviceSelector.tsx`, `packages/core/src/web/app/pages/InitializeMachine/` (new: `EditorSetup/`, `flow/SetupFlowContext.ts`), `packages/core/src/web/helpers/webBackendEndpoint.ts` (new), `packages/core/src/web/helpers/api/probeMachine.ts` (new), `packages/core/src/web/helpers/handleAutoConnect.ts`, `packages/core/src/web/helpers/api/discover.ts`, `packages/core/src/web/helpers/device/get-device.ts` |
 | **Source finding** | [06-7, First-run flow](../../uiux_analytics/06-first-run-flow-overall.md#06-7-日後新增機器會離開編輯器並重新載入整頁), [disposition](../../uiux_analytics/00-all-findings.md) |
 | **External repos** | Existing machine discovery/control through fluxghost and desktop Promark through Swiftray. No protocol or firmware change proposed. |
 
@@ -19,7 +19,7 @@ A teacher halfway through a drawing can choose **Machines → Add Machine…**, 
 
 Paths below are relative to `packages/core/src/web/`. Setup page names are relative to `app/pages/InitializeMachine/`. Paths beginning with `apps/` start at the repository root.
 
-- The native Machines item in `apps/app/src/node/menu-manager.ts:675`, web item in `app/components/beambox/TopBar/useMenuData.ts:666` and keyboard mapping in `app/constants/menuItems.ts:53` dispatch `ADD_NEW_MACHINE`. In `app/actions/beambox/menuActions.ts:114` it waits for the unsaved-change dialog, then sets the setup hash. On a dirty editor, `helpers/file/export/utils/common.ts:30–58` offers Save, Don’t Save or Cancel. Leaving without preserving the edits is possible. Setup and editor are sibling routes in `app/router.tsx:162–177`.
+- The native Machines item in `apps/app/src/node/menu-manager.ts:695`, web item in `app/components/beambox/TopBar/useMenuData.ts:688` and keyboard mapping in `app/constants/menuItems.ts:53` dispatch `ADD_NEW_MACHINE`. In `app/actions/beambox/menuActions.ts:120` it waited for the unsaved-change dialog, then set the setup hash (before this feature; it now calls `EditorSetup/openMachineSetup.ts`). On a dirty editor, `helpers/file/export/utils/common.ts:30–58` offers Save, Don’t Save or Cancel. Leaving without preserving the edits is possible. Setup and editor are sibling routes in `app/router.tsx:162–177`.
 - The picker footer and timed empty-list alert also navigate there (`app/components/dialogs/DeviceSelector.tsx:66–79,128–136`). Editor prompts in `helpers/web-need-connection-helper.ts`, `app/actions/beambox/font-funcs.ts:846–860` and the disconnected tutorial branch in `app/actions/beambox/tutorials.ts:64–73` reach the route independently.
 - The reload happens on **leaving** setup. Both Cancel and successful completion reach `leaveSetup` in `app/pages/InitializeMachine/utils/exitSetup.ts`, which changes the hash and calls `app/actions/windowLocation.ts`. First-run completion distinguishes web canvas and desktop home plus one-shot editor tab. Individual guide Back actions also change route, but do not each reload the page.
 - Even with an overlay, reusing `ConnectMachineIp/utils/finishWithDevice.ts:15–64` as-is would change the live document. It sets global model and document work area, writes the selected UUID, remembered IPs and onboarding flags, and for Promark also writes annotations and safety-door state. QR auto-connect calls this helper too (`helpers/handleAutoConnect.ts:198`).
@@ -73,27 +73,31 @@ The following caller contracts define the review boundary. The wizard lives unde
 | First-run `Home.tsx` → routed model picker | Resume, Set Up Later, new-user flags and desktop/web completion destinations continue to work. |
 | Welcome `StartSection.tsx` → setup route | Welcome can configure a machine before opening an editor. |
 | `FluxIdLogin.tsx` → setup route | Existing post-login routing remains valid. |
-| Routed `ConnectMachineIp` → `useConnectionTest` / `finishWithDevice` | Existing timeouts, optional slow camera check and first-run writes still apply. |
+| Routed `ConnectMachineIp` → `useConnectionTest` / `finishWithDevice` | Existing timeouts, optional slow camera check and first-run writes still apply. The new options (`explicitHost`, `failOnOtherMachine`) are off unless the editor dialog passes them. Leaving the page mid-check now voids that check, so a late answer can no longer write the backend address after the page is gone. |
 | Connection Issue Guide `steps/StepVerify.tsx` → same hook | Keeps its own discovery subscription and test-only result. Troubleshooting never completes onboarding. |
-| `handleAutoConnect.ts` → named-host probe / `finishWithDevice` | QR entry still validates its parameters, picks the first answering address, cleans the launch URL and follows its own selection behavior. |
+| `handleAutoConnect.ts` → named-host probe / `finishWithDevice` | QR entry still validates its parameters, picks the first answering address, cleans the launch URL and follows its own selection behavior. (File untouched: the editor uses its own copy of the probe pattern, `helpers/api/probeMachine.ts`.) |
 | `PromarkSettings.tsx` → `showSetupPageLayoutDialog` | Each existing one-screen ask closes before its callback. Give the multi-step wizard its own dialog ID and lifetime. |
 | `InitCameraCalibration.tsx` → `PromarkCalibration` | Back and successful calibration act on the device passed to it. Other calibration callers keep their normal wrapper and persistence. |
 | `TopBar.tsx` → discovery | Default UUID resolution, current target identity and live status still work. |
 | `GoButton.tsx` → selected-device context | Background tasks follow the explicitly selected machine. Mere discovery never arms the new machine as a target. |
 | `SelectMachineButton.tsx` → picker/menu | Existing live-device Dashboard, Machine Info, Select Machine, preview exit and offline indications remain available. |
-| Web socket clients → `helpers/websocket.ts` defaults | Pin the endpoint of existing editor sessions. New tabs can use the remembered default. Explicit-host calls retain precedence. Electron master/slave discovery continues broadcasting live devices. |
+| Web socket clients → `helpers/websocket.ts` defaults | Pin the endpoint of existing editor sessions. New tabs can use the remembered default. Explicit-host calls retain precedence. Electron master/slave discovery continues broadcasting live devices. Built in `helpers/webBackendEndpoint.ts`: a tab reads the remembered address (localStorage) as before until another tab moves it (storage event) or it switches explicitly; its own writes (the setup test) make it follow the remembered address again. Desktop, which stores no host, is unaffected. |
 | Connection Issue Guide → `SetupPageLayout` | Its own Back/Close callbacks, focus trap and test-only results keep precedence over page defaults. |
+| First-run `Home.tsx` → `SetupPageLayout` | Full-page frame, window drag bar and "Set Up Later" unchanged: the dialog mode applies only to pages rendered inside `SetupFlowContext`. |
+| Routed setup pages → `utils/setupProgress.useSaveSetupProgress`, `utils/navigation.ts` | First-run resume points are saved and Back routes are taken by hash as before; inside the editor dialog nothing is saved and the dialog's `navigate` is passed instead. |
+| `ConnectMachineIp` → `settings/categories/Connection/TestInfo.tsx` | Without props it still reads model and USB from the setup URL; the page now passes the same values as props. |
 | Native menu fallback → `topbar.menu.add_new_machine` | Fallback and translated command match. |
 | `DeviceSelector.tsx` → same string | Footer and no-machine alert name the same action. |
 | `KeyboardShortcuts/shortcutList.ts` → same string | Shortcut list names the action actually bound. |
 | `GoButton.tsx` → same string | No-machine hint still identifies where to connect. |
 | `PathPreviewButton.tsx` → same string | Disabled preview explains the connection entry, including on a narrow toolbar. |
+| `GoButton.tsx`, `PathPreviewButton.tsx` → `topbar.no_machine_for_action` | Same key and placeholder; the English text quotes the action name now that it ends in an ellipsis. |
 
 The proposed web endpoint change in `helpers/websocket.ts` also reaches the following socket constructors. Keep the endpoint stable for each operation. Defer a switch until active foreground work releases the old host.
 
 | Caller under `helpers/api/` | Existing behaviour to exercise after cancel and after an explicit switch |
 |---|---|
-| `discover.ts` | The device list receives updates from the active endpoint. Desktop master/slave forwarding still works. |
+| `discover.ts` | The device list receives updates from the active endpoint. Desktop master/slave forwarding still works. The new `reconnect()` is called only by the web editor's explicit switch (and its rollback). |
 | `control.ts` | Authenticated control commands address the selected UUID. |
 | `camera.ts` | Camera and temporary control connections belong to the same device. |
 | `camera-calibration.ts` | An in-flight calibration stays on the machine where it began. |
@@ -198,6 +202,8 @@ Promark adds the existing source and lens steps. The working values belong to th
 | Found on your network / Select Your Machine Type | 在網路上找到的機器／請選擇您的機器型號 |
 | Test Connection / Stop Test / Retry | 測試連線／停止測試／重試 |
 
+*Built 2026-12-10:* the new lines live under `add_machine.*` (en, zh-TW); "Add Machine…" replaces the value of `topbar.menu.add_new_machine`, and "Connected to %s", the found-machines heading and the test buttons reuse their `initialize.*` keys. The Promark lines (Apply to, Settings saved, Couldn't confirm, Choose the serial number, Calibrate Camera) wait for rollout step 3.
+
 ## 7. Data contracts
 
 - New transient setup session = entry (`editor` or existing `firstRun` route adapter), invoking control/tab, step stack, model annotation, method, typed address, picked UUID/serial, attempt ID, verified candidate, optional serial-scoped Promark draft. No SVG, document snapshot or persistent resume token for an editor session.
@@ -213,17 +219,28 @@ Load setup screens and camera calibration on demand. Reuse discovered rows and u
 ## 9. Rollout (PR plan)
 
 1. Ship the complete desktop discovered-network path in the editor, as a **Test connection…** action for a discovered machine in the picker. Its review ends with **Use %s**. This ships the cancel, verified commit and undo-preservation contract before the full wizard replaces the menu entry. Localize the action as **測試連線…**.
+   *Built 2026-12-10 together with step 2, on one branch:* the discovered rows sit at the top of the dialog's chooser (desktop) and each starts a test bound to that machine, ending with **Use %s** (`EditorSetup/`, commit `43cb00d22`). No separate per-row action was added to the Select Machine picker, since step 2 replaces the interim entry in the same release; its footer opens the dialog.
 2. Share the four guide bodies, test presentation and navigation with the routed adapters. Connect every editor entry. Add explicit-host web adoption and exercise two simultaneous browser tabs. Enable the new Machines command for network models when all those paths pass.
+   *Built 2026-12-10* (commits `563abfeb0`, `43cb00d22`, `c71041f10`). The routed pages themselves are the shared bodies: `flow/SetupFlowContext.ts` makes them move through the dialog's step stack instead of the hash. Every editor entry is connected and the command is enabled. Two-tab isolation and the explicit switch are covered by unit tests only; the two-endpoint browser check of §11 is still open.
 3. Enable desktop Promark after serial-scoped draft, apply/read-back, optional calibration and second-device tests. Keep the full wizard behind its model/platform gate until each advertised choice is usable.
+   *Not built.* The gate: choosing a Promark card in the dialog closes it and continues in the full-page setup at the USB guide, exactly as the menu did before (unsaved-changes question, then the route). The serial-scoped draft, Apply/read-back and the in-dialog calibration need hardware to verify.
 
 ## 10. Open decisions
 
-1. **Selection after setup.** Explicitly select the named machine, or only add it for a later picker visit. Recommend **Use %s**, as specified, which makes the result visible without changing geometry. Deciding after release changes the final copy and what the next Start targets.
-2. **Machine management.** Add rename/remove to this release or retain a single Add Machine entry. Recommend the single entry. Revisiting later adds a separate inventory design and permissions for device-side edits, without migrating the editor flow.
+1. ~~**Selection after setup.** Explicitly select the named machine, or only add it for a later picker visit. Recommend **Use %s**, as specified, which makes the result visible without changing geometry. Deciding after release changes the final copy and what the next Start targets.~~ Built as recommended 2026-12-10; the product owner has not confirmed it yet.
+2. ~~**Machine management.** Add rename/remove to this release or retain a single Add Machine entry. Recommend the single entry. Revisiting later adds a separate inventory design and permissions for device-side edits, without migrating the editor flow.~~ Built as recommended 2026-12-10; the product owner has not confirmed it yet.
+
+Choices made while building (2026-12-10), where the design was silent or met the code; the product owner has not confirmed them yet:
+
+3. **Camera check over the editor.** The routed test checks the camera after the machine answers; that check selects the machine (`deviceMaster.select`), which would move the tab's target before **Use %s**. The dialog's test verifies the discovery identity only; the camera is used as usual after the switch.
+4. **What "busy" means at Use.** The switch is refused with "Finish the current machine operation, then retry." while the editor itself uses the machine (camera preview or its start, curve measuring, auto focus), or when a background task on the machine is not to be stopped (`backgroundTasks.yieldTo`, as the picker does). No abort or kick is sent.
+5. **After Use.** No resize question (the review names a different work area beforehand; Start keeps its normal compatibility checks). Device-specific records that the picker also writes stay: the HEXA RF delay table, the remembered machine (`selected-device`) and the bounded poke list; `done-first-cali` and the first-run flags are not written.
+6. **Focus on close.** As for the app's other dialogs, focus returns to the control that opened the dialog for keyboard users only (`getKeyboardOpener`); when that control is gone (the picker's footer, a menu item), the top bar's machine button takes it. Mouse users keep today's behaviour.
+7. **The tutorial's "Set Connection".** It settles the onboarding tutorial once as not started (the same callback as Skip, without the skip message) and opens the dialog; the tutorial stays in Help.
 
 ## 11. Risks & follow-ups
 
-- The QR probe demonstrates explicit-host discovery. Hot replacement of all already-open web clients and isolation across real browser tabs are unverified. Verify with two physical endpoints before enabling web completion.
+- The QR probe demonstrates explicit-host discovery. Hot replacement of all already-open web clients and isolation across real browser tabs are unverified. Verify with two physical endpoints before enabling web completion. *Status 2026-12-10:* web completion is enabled with unit-test coverage only (`webBackendEndpoint.spec.ts`, `commitEditorMachine.spec.ts`, `useConnectionTest.spec.ts`). After a switch, discovery reopens at the new address and new sockets use it; sockets of operations already running keep their connection, and long-lived clients move when they next reconnect. The two-endpoint check is still to be done.
 - Verify Promark field application, read-back, camera cancellation and restoration of the previous control session on actual hardware. No assumption about reversing completed physical writes is required.
 - Validate the named-target wording with operators moving between work areas. An explicit setup success should be distinguishable from approval to use a different work area in the drawing.
 
@@ -231,8 +248,8 @@ Load setup screens and camera calibration on demand. Reuse discovered rows and u
 
 | Coverage | Verification |
 |---|---|
-| A1–A2 | Electron dirty/clean, untitled/saved and second tab. Compare editor mount identity, navigation entries, tab count, document store, undo/redo and persisted preferences before/after every exit. Repeat with duplicate UUID. |
-| A3 | Web with two endpoints/tabs, private browsing and signed out. Inject malformed IP, interrupted probe, wrong UUID, auth cancel, delayed camera and storage failure. Confirm the next connection in each tab goes to the named endpoint. |
-| A4 | Exercise every menu, shortcut, picker footer, timeout and disconnected-tool entry. Spy on the originating command; only a new explicit invocation may run it. Re-run first-run complete/skip/resume, QR and troubleshooting tests. |
-| A5 | Desktop Promark and Safe+, two serials, source/width changes, failed Apply, Skip and camera Back/Done. Compare both serial stores and the open document. Verify parameters with hardware before rollout. |
-| A6 | Offline/busy/disappearing device, repeated open/close, browser Back, 375 px and 200% zoom. Keyboard and screen reader in English and zh-TW, including a nested password prompt and restored editor focus. |
+| A1–A2 | Electron dirty/clean, untitled/saved and second tab. Compare editor mount identity, navigation entries, tab count, document store, undo/redo and persisted preferences before/after every exit. Repeat with duplicate UUID. *Unit:* `EditorSetup/EditorMachineSetup.spec.tsx` (steps, Back, Cancel, page never left), `commitEditorMachine.spec.ts` (connect before publish, no document/preference/first-run writes, one remembered address), `ReviewMachine.spec.tsx`, `stepStack.spec.ts`. |
+| A3 | Web with two endpoints/tabs, private browsing and signed out. Inject malformed IP, interrupted probe, wrong UUID, auth cancel, delayed camera and storage failure. Confirm the next connection in each tab goes to the named endpoint. *Unit:* `useConnectionTest.spec.ts` (probe, Stop, leaving, replaced machine), `helpers/webBackendEndpoint.spec.ts`, `helpers/websocket.spec.ts`, `helpers/api/probeMachine.spec.ts`, `helpers/api/discover.spec.ts`, `commitEditorMachine.spec.ts` (switch and rollback). Hardware: two endpoints, two tabs. |
+| A4 | Exercise every menu, shortcut, picker footer, timeout and disconnected-tool entry. Spy on the originating command; only a new explicit invocation may run it. Re-run first-run complete/skip/resume, QR and troubleshooting tests. *Unit:* `openMachineSetup.spec.ts`, `menuActions.spec.ts`, `DeviceSelector.spec.tsx`, `web-need-connection-helper.spec.ts`, `tutorials.spec.ts`, plus the unchanged routed page specs. *E2E:* `apps/web/cypress/e2e/machine/machine-setup-screens.spec.ts` walks the dialog from the menu. |
+| A5 | Desktop Promark and Safe+, two serials, source/width changes, failed Apply, Skip and camera Back/Done. Compare both serial stores and the open document. Verify parameters with hardware before rollout. *Not built (rollout step 3);* `SelectMachineModel.spec.tsx` covers the hand-off to the full-page setup. |
+| A6 | Offline/busy/disappearing device, repeated open/close, browser Back, 375 px and 200% zoom. Keyboard and screen reader in English and zh-TW, including a nested password prompt and restored editor focus. *Unit:* `SetupPageLayout.spec.tsx` (dialog, Escape, focus), `EditorMachineSetup.spec.tsx` (browser Back, shortcuts off), `showEditorMachineSetup.spec.tsx` (one dialog, focus on close), `commitEditorMachine.spec.ts` (busy). |

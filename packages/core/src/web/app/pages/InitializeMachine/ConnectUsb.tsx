@@ -10,6 +10,7 @@ import useI18n from '@core/helpers/useI18n';
 import SetupPageLayout from './Components/SetupPageLayout';
 import UsbConnectionImage from './Components/UsbConnectionImage';
 import styles from './ConnectionPage.module.scss';
+import { useSetupNavigate } from './flow/SetupFlowContext';
 import { backToConnectionTypes } from './utils/navigation';
 import { useSaveSetupProgress } from './utils/setupProgress';
 
@@ -20,6 +21,7 @@ type RenderInformation = {
 
 export default function ConnectUsb(): React.JSX.Element {
   const { initialize: t } = useI18n();
+  const navigate = useSetupNavigate();
   const [searchParams] = useSearchParams();
   const model = searchParams.get('model') as SupportUsbModels;
 
@@ -53,14 +55,14 @@ export default function ConnectUsb(): React.JSX.Element {
     const urlParams = new URLSearchParams({ model, usb: '1', via: 'usb' });
     const queryString = urlParams.toString();
 
-    window.location.hash = `#/initialize/connect/connect-machine-ip?${queryString}`;
+    navigate(`#/initialize/connect/connect-machine-ip?${queryString}`);
   };
 
   return (
     <SetupPageLayout
       buttons={[{ label: t.next, onClick: handleNext, primary: true }]}
       hasPromarkStep={promarkModels.has(model)}
-      onBack={() => backToConnectionTypes(model)}
+      onBack={() => backToConnectionTypes(model, navigate)}
       showExit
       step="connect"
     >

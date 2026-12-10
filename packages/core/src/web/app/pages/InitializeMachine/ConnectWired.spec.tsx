@@ -6,6 +6,8 @@ import storage from '@core/implementations/storage';
 
 import i18n from '@core/helpers/i18n';
 
+import type { EditorSetupFlow } from './flow/SetupFlowContext';
+import { SetupFlowContext } from './flow/SetupFlowContext';
 import ConnectWired from './ConnectWired';
 
 const mockSearchParams = new URLSearchParams('model=ado1');
@@ -120,6 +122,33 @@ describe('test ConnectWired', () => {
       render(<ConnectWired />);
 
       expect(storage.get('setup-last-route')).toBeUndefined();
+    });
+  });
+  describe('over the editor', () => {
+    const flow = {
+      cancel: jest.fn(),
+      continueInRoutedSetup: jest.fn(),
+      navigate: jest.fn(),
+      review: jest.fn(),
+      search: 'model=ado1',
+      setTypedIp: jest.fn(),
+      typedIp: '',
+    } satisfies EditorSetupFlow;
+
+    test('moves the dialog to the test', () => {
+      window.location.hash = '#/studio/beambox';
+
+      const { getByText } = render(
+        <SetupFlowContext value={flow}>
+          <ConnectWired />
+        </SetupFlowContext>,
+      );
+
+      fireEvent.click(getByText('Next'));
+      expect(flow.navigate).toHaveBeenLastCalledWith(
+        '#/initialize/connect/connect-machine-ip?model=ado1&via=wired&wired=1',
+      );
+      expect(window.location.hash).toBe('#/studio/beambox');
     });
   });
 });
