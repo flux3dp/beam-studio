@@ -6,7 +6,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
     class="rail"
   >
     <div
-      class="flux"
+      class="flux touchRail"
     >
       <button
         aria-label="Camera Preview"
@@ -24,7 +24,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-label="Select (V)"
         aria-pressed="true"
-        class="container active"
+        class="container active touchTarget"
         id="left-Cursor"
         type="button"
       >
@@ -36,7 +36,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       </button>
       <button
         aria-label="Image (I)"
-        class="container"
+        class="container touchTarget"
         id="left-Photo"
         type="button"
       >
@@ -48,6 +48,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       </button>
       <div
         data-testid="button-group"
+        data-touch-target="true"
         id="left-Text"
         title="Text (T)"
       >
@@ -65,7 +66,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-expanded="false"
         aria-label="Elements (E)"
-        class="container"
+        class="container touchTarget"
         id="left-Element"
         type="button"
       >
@@ -82,7 +83,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-label="Rectangle (M)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Rectangle"
         type="button"
       >
@@ -95,7 +96,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-label="Oval (C)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Ellipse"
         type="button"
       >
@@ -108,7 +109,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-label="Polygon"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Polygon"
         type="button"
       >
@@ -121,7 +122,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-label="Line (\\)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Line"
         type="button"
       >
@@ -134,7 +135,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-label="Pen (P)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Pen"
         type="button"
       >
@@ -151,7 +152,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-expanded="false"
         aria-label="AI Create"
-        class="container"
+        class="container touchTarget"
         id="left-AiGenerate"
         type="button"
       >
@@ -164,7 +165,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       <button
         aria-expanded="false"
         aria-label="Generators"
-        class="container"
+        class="container touchTarget"
         id="left-Generator"
         type="button"
       >
@@ -246,7 +247,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
     class="rail"
   >
     <div
-      class="flux"
+      class="flux touchRail"
     >
       <button
         aria-label="Camera Preview"
@@ -264,7 +265,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-label="Select (V)"
         aria-pressed="true"
-        class="container active"
+        class="container active touchTarget"
         id="left-Cursor"
         type="button"
       >
@@ -276,7 +277,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       </button>
       <button
         aria-label="Image (I)"
-        class="container"
+        class="container touchTarget"
         id="left-Photo"
         type="button"
       >
@@ -288,6 +289,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       </button>
       <div
         data-testid="button-group"
+        data-touch-target="true"
         id="left-Text"
         title="Text (T)"
       >
@@ -305,7 +307,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-expanded="false"
         aria-label="Elements (E)"
-        class="container"
+        class="container touchTarget"
         id="left-Element"
         type="button"
       >
@@ -322,7 +324,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-label="Rectangle (M)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Rectangle"
         type="button"
       >
@@ -335,7 +337,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-label="Oval (C)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Ellipse"
         type="button"
       >
@@ -348,7 +350,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-label="Polygon"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Polygon"
         type="button"
       >
@@ -361,7 +363,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-label="Line (\\)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Line"
         type="button"
       >
@@ -374,7 +376,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-label="Pen (P)"
         aria-pressed="false"
-        class="container"
+        class="container touchTarget"
         id="left-Pen"
         type="button"
       >
@@ -391,7 +393,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-expanded="false"
         aria-label="AI Create"
-        class="container"
+        class="container touchTarget"
         id="left-AiGenerate"
         type="button"
       >
@@ -404,7 +406,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <button
         aria-expanded="false"
         aria-label="Generators"
-        class="container"
+        class="container touchTarget"
         id="left-Generator"
         type="button"
       >

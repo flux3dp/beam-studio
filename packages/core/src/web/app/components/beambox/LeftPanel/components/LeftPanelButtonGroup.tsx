@@ -32,9 +32,19 @@ interface Props {
   menuLabel?: string;
   options: ToolOption[];
   shortcut?: string;
+  /** Grow to a 44x44 target on touch tablets (the 2D drawing tools only). */
+  touchTarget?: boolean;
 }
 
-function LeftPanelButtonGroup({ active = false, hint, id, menuLabel, options, shortcut }: Props): React.JSX.Element {
+function LeftPanelButtonGroup({
+  active = false,
+  hint,
+  id,
+  menuLabel,
+  options,
+  shortcut,
+  touchTarget = false,
+}: Props): React.JSX.Element {
   // Keep only the id: the options' onClick closures change with the parent's state (e.g. inner
   // engraving mode), so the option itself must be read from the latest props.
   const [selectedId, setSelectedId] = useState(options[0]?.id);
@@ -298,7 +308,7 @@ function LeftPanelButtonGroup({ active = false, hint, id, menuLabel, options, sh
       placement="right"
       trigger="click"
     >
-      <div className={styles.wrapper}>
+      <div className={classNames(styles.wrapper, { [styles.touchTarget]: touchTarget })}>
         <Tooltip
           destroyTooltipOnHide
           getPopupContainer={() => document.body}
@@ -325,7 +335,10 @@ function LeftPanelButtonGroup({ active = false, hint, id, menuLabel, options, sh
             aria-haspopup="menu"
             aria-label={title}
             aria-pressed={active}
-            className={classNames(buttonStyles.container, { [buttonStyles.active]: active })}
+            className={classNames(buttonStyles.container, {
+              [buttonStyles.active]: active,
+              [buttonStyles.touchTarget]: touchTarget,
+            })}
             id={id}
             onBlur={tooltip.onBlur}
             onClick={handleClick}

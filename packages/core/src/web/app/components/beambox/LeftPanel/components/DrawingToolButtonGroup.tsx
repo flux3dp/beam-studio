@@ -1,6 +1,7 @@
 import React, { memo, use, useMemo, useRef } from 'react';
 
 import { Badge } from 'antd';
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
@@ -42,6 +43,7 @@ type ToolButtonProps = {
   showBadge?: boolean;
   style?: React.CSSProperties;
   supportedIn3D?: boolean;
+  touchTarget?: boolean;
 };
 
 const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX.Element => {
@@ -106,6 +108,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     showBadge = false,
     style = undefined,
     supportedIn3D = false,
+    touchTarget = false,
   }: ToolButtonProps) =>
     isInnerEngravingMode && !supportedIn3D ? null : (
       <LeftPanelButton
@@ -123,11 +126,13 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         showBadge={showBadge}
         style={style}
         title={label}
+        // inner engraving keeps the desktop sizes
+        touchTarget={touchTarget && !isInnerEngravingMode}
       />
     );
 
   return (
-    <ToolbarRail className={className}>
+    <ToolbarRail className={classNames(className, { [styles.touchRail]: !isInnerEngravingMode })}>
       {renderToolButton({
         disabled: isDrawing || isStarting,
         icon: <LeftPanelIcons.Camera />,
@@ -144,6 +149,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: `${t.label.cursor} (V)`,
         onClick: FnWrapper.useSelectTool,
         supportedIn3D: true,
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Photo />,
@@ -151,6 +157,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: `${t.label.photo} (I)`,
         onClick: FnWrapper.importImage,
         supportedIn3D: true,
+        touchTarget: true,
       })}
       <LeftPanelButtonGroup
         active={activeButton === 'Text' || activeButton === 'FitText'}
@@ -185,6 +192,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
           },
         ]}
         shortcut="T"
+        touchTarget={!isInnerEngravingMode}
       />
       {renderToolButton({
         expanded: drawerMode === 'element-panel',
@@ -193,6 +201,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: `${t.label.elements} (E)`,
         onClick: () => toggleDrawerMode('element-panel'),
         supportedIn3D: true,
+        touchTarget: true,
       })}
       {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
@@ -201,6 +210,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: `${t.label.rect} (M)`,
         onClick: () => startDrawing('rect'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Oval />,
@@ -208,6 +218,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: `${t.label.oval} (C)`,
         onClick: () => startDrawing('ellipse'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Polygon />,
@@ -215,6 +226,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: t.label.polygon,
         onClick: () => startDrawing('polygon'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Line />,
@@ -222,6 +234,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: `${t.label.line} (\\)`,
         onClick: () => startDrawing('line'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Draw />,
@@ -229,6 +242,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: `${t.label.pen} (P)`,
         onClick: () => startDrawing('path'),
+        touchTarget: true,
       })}
       {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
@@ -237,6 +251,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         id: 'AiGenerate',
         label: lang.beambox.ai_generate.header.title,
         onClick: () => toggleDrawerMode('ai-generate'),
+        touchTarget: true,
       })}
       {renderToolButton({
         expanded: drawerMode === 'generator',
@@ -246,6 +261,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         onClick: () => toggleDrawerMode('generator'),
         // only the material test generator has a 3D version, and it is still in development
         supportedIn3D: isUvDev(),
+        touchTarget: true,
       })}
       {hasPassthroughExtension &&
         renderToolButton({

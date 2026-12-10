@@ -83,8 +83,8 @@ jest.mock('@core/app/svgedit/text/paramsLabel', () => ({
 }));
 
 jest.mock('./LeftPanelButtonGroup', () => {
-  const MockLeftPanelButtonGroup = ({ id, options, shortcut }: any) => (
-    <div data-testid="button-group" id={id} title={`${options[0].label} (${shortcut})`}>
+  const MockLeftPanelButtonGroup = ({ id, options, shortcut, touchTarget }: any) => (
+    <div data-testid="button-group" data-touch-target={touchTarget} id={id} title={`${options[0].label} (${shortcut})`}>
       {options.map((opt: any) => (
         <button key={opt.id} onClick={opt.onClick} title={opt.label}>
           {opt.label}
@@ -175,6 +175,39 @@ describe('test DrawingToolButtonGroup', () => {
     expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-expanded', 'true');
     expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-label', 'Ask Beamy (AI assistant)');
     expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('only the 2D drawing tools opt in to touch-tablet targets', () => {
+    const eligible = [
+      'Cursor',
+      'Photo',
+      'Element',
+      'Rectangle',
+      'Ellipse',
+      'Polygon',
+      'Line',
+      'Pen',
+      'AiGenerate',
+      'Generator',
+    ];
+    const { container, unmount } = render(<DrawingToolButtonGroup className="flux" />);
+
+    eligible.forEach((id) => expect(container.querySelector(`#left-${id}`)).toHaveClass('touchTarget'));
+    ['Preview', 'Flux101', 'Beamy'].forEach((id) =>
+      expect(container.querySelector(`#left-${id}`)).not.toHaveClass('touchTarget'),
+    );
+    expect(container.querySelector('#left-Text')).toHaveAttribute('data-touch-target', 'true');
+    expect(container.querySelector('.flux')).toHaveClass('touchRail');
+    unmount();
+
+    // inner engraving keeps the desktop sizes
+    mockInnerEngraving = true;
+
+    const { container: container3D } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container3D.querySelectorAll('.touchTarget')).toHaveLength(0);
+    expect(container3D.querySelector('#left-Text')).toHaveAttribute('data-touch-target', 'false');
+    expect(container3D.querySelector('.flux')).not.toHaveClass('touchRail');
   });
 
   test('dividers bracket the drawing tools in 2D only', () => {

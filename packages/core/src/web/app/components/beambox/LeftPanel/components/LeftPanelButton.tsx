@@ -22,6 +22,8 @@ interface Props {
   showBadge?: boolean;
   style?: React.CSSProperties;
   title: string;
+  /** Grow to a 44x44 target on touch tablets (the 2D drawing tools only). */
+  touchTarget?: boolean;
 }
 
 function LeftPanelButton({
@@ -36,6 +38,7 @@ function LeftPanelButton({
   showBadge = false,
   style,
   title,
+  touchTarget = false,
 }: Props): React.JSX.Element {
   const tooltip = useToolbarTooltip();
   const button = (
@@ -45,7 +48,12 @@ function LeftPanelButton({
       aria-pressed={isToggle ? active : undefined}
       className={classNames(
         styles.container,
-        { [styles.active]: active, [styles.disabled]: disabled, [styles.open]: expanded },
+        {
+          [styles.active]: active,
+          [styles.disabled]: disabled,
+          [styles.open]: expanded,
+          [styles.touchTarget]: touchTarget,
+        },
         className,
       )}
       disabled={disabled}

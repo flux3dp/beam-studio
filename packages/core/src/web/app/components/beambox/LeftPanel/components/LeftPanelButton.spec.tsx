@@ -131,4 +131,14 @@ describe('test LeftPanelButton', () => {
 
     expect(getByRole('button', { name: 'Camera Preview' }).parentElement).toHaveClass('disabledWrapper');
   });
+
+  it('opts in to the touch-tablet target size only when asked', () => {
+    const { getByRole, rerender } = render(
+      <LeftPanelButton icon={<svg />} id="test" onClick={mockOnClick} title="Pen" touchTarget />,
+    );
+
+    expect(getByRole('button', { name: 'Pen' })).toHaveClass('touchTarget');
+    rerender(<LeftPanelButton icon={<svg />} id="test" onClick={mockOnClick} title="Pen" />);
+    expect(getByRole('button', { name: 'Pen' })).not.toHaveClass('touchTarget');
+  });
 });

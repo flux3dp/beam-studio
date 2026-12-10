@@ -2,6 +2,7 @@
 
 $icon-gap: 13px;
 $scroll-shadow-depth: 16px;
+$touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (pointer: coarse)';
 
 // Non-scrolling wrapper of the scrolling .container, so the edge shadows stay put while it scrolls.
 .rail {
@@ -78,6 +79,17 @@ $scroll-shadow-depth: 16px;
 
     .groupDivider {
       margin: -4px 0;
+    }
+  }
+
+  // The 2D drawing rail on touch tablets: 44x44 targets 4px apart. Outranks the short-window rule.
+  &.touchRail {
+    @media #{$touch-tablet} {
+      gap: 4px;
+
+      .groupDivider {
+        margin: -2px 0;
+      }
     }
   }
 }

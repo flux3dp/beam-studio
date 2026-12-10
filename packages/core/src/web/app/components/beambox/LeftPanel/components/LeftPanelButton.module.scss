@@ -1,5 +1,8 @@
 @use '@core/styles/variables' as variables;
 
+// Touch tablets: the primary pointer is a finger on a desktop-width layout.
+$touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (pointer: coarse)';
+
 .container {
   // Strips the native <button> look so the control renders as the <div> it replaced. `display: flex`
   // keeps the icon at the top, where the old line box put it, instead of the button centring it.
@@ -47,6 +50,16 @@
     background: variables.$panelBorderColor;
     color: variables.$primary-gray;
     box-shadow: inset 0 0 0 1px variables.$tertiary-gray;
+  }
+
+  // Opt-in per button (the 2D drawing tools): a real 44x44 touch target, glyph still 32px and centred.
+  &.touchTarget {
+    @media #{$touch-tablet} {
+      align-items: center;
+      width: 44px;
+      height: 44px;
+      margin: 0;
+    }
   }
 
   .badge {

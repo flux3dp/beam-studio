@@ -1,7 +1,17 @@
 @use '@core/styles/variables' as variables;
 
+$touch-tablet: 'screen and (min-width: 601px) and (max-width: 1024px) and (pointer: coarse)';
+
 .wrapper {
   position: relative;
+
+  // Keep the triangle inside the 44x44 touch target.
+  &.touchTarget .indicator {
+    @media #{$touch-tablet} {
+      right: 4px;
+      bottom: 4px;
+    }
+  }
 }
 
 .indicator {
