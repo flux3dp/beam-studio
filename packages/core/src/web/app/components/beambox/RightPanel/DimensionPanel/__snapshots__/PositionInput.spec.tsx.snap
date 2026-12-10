@@ -5,11 +5,12 @@ exports[`test PositionInput should render correctly on desktop 1`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="x_position"
     >
       X
-    </div>
+    </label>
     <div
       class="input"
     >
@@ -44,11 +45,12 @@ exports[`test PositionInput should render correctly on desktop 2`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="y_position"
     >
       Y
-    </div>
+    </label>
     <div
       class="input"
     >
@@ -83,14 +85,15 @@ exports[`test PositionInput should render correctly on desktop 3`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="x1_position"
     >
       X
       <sub>
         1
       </sub>
-    </div>
+    </label>
     <div
       class="input"
     >
@@ -125,14 +128,15 @@ exports[`test PositionInput should render correctly on desktop 4`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="y1_position"
     >
       Y
       <sub>
         1
       </sub>
-    </div>
+    </label>
     <div
       class="input"
     >
@@ -167,14 +171,15 @@ exports[`test PositionInput should render correctly on desktop 5`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="x2_position"
     >
       X
       <sub>
         2
       </sub>
-    </div>
+    </label>
     <div
       class="input"
     >
@@ -209,14 +214,15 @@ exports[`test PositionInput should render correctly on desktop 6`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="y2_position"
     >
       Y
       <sub>
         2
       </sub>
-    </div>
+    </label>
     <div
       class="input"
     >
@@ -251,14 +257,15 @@ exports[`test PositionInput should render correctly on desktop 7`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="cx_position"
     >
       X
       <sub>
         C
       </sub>
-    </div>
+    </label>
     <div
       class="input"
     >
@@ -293,14 +300,15 @@ exports[`test PositionInput should render correctly on desktop 8`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="cy_position"
     >
       Y
       <sub>
         C
       </sub>
-    </div>
+    </label>
     <div
       class="input"
     >

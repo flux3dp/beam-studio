@@ -80,7 +80,7 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
 
   return (
     <div className={styles.dimension}>
-      <div className={classNames(styles.label, styles.img)}>
+      <div aria-hidden className={classNames(styles.label, styles.img)}>
         <DimensionPanelIcons.Rotate />
       </div>
       <UnitInput

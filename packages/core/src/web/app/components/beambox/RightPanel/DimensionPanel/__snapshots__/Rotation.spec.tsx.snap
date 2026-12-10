@@ -6,6 +6,7 @@ exports[`test Rotation should render correctly on desktop 1`] = `
     class="dimension"
   >
     <div
+      aria-hidden="true"
       class="label img"
     >
       <svgr-url />

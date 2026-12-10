@@ -116,4 +116,12 @@ describe('test Rotation', () => {
 
     expect(getByRole('textbox', { name: 'Rotation' })).toHaveAttribute('id', 'rotate');
   });
+
+  test('the rotate icon is hidden from assistive technology', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { container } = render(<Rotation onChange={mockOnChange} value={0} />);
+
+    expect(container.querySelector('.label')).toHaveAttribute('aria-hidden', 'true');
+  });
 });

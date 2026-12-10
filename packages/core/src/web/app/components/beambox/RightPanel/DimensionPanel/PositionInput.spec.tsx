@@ -140,4 +140,13 @@ describe('test PositionInput', () => {
 
     expect(getByRole('textbox', { name })).toHaveAttribute('id', `${type}_position`);
   });
+
+  test('the visible letter labels its input on desktop', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { getByLabelText, getByText } = render(<PositionInput onChange={mockOnChange} type="x" value={0} />);
+
+    expect(getByText('X').tagName).toBe('LABEL');
+    expect(getByLabelText('X')).toHaveAttribute('id', 'x_position');
+  });
 });

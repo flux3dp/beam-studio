@@ -96,7 +96,9 @@ const SizeInput = ({ disabled = false, onBlur, onChange, type, value }: Props): 
 
   return (
     <div className={styles.dimension}>
-      <div className={styles.label}>{label}</div>
+      <label className={styles.label} htmlFor={`${type}_size`}>
+        {label}
+      </label>
       <UnitInput
         allowExpression
         // rx / ry fields show the full width / height

@@ -133,4 +133,13 @@ describe('test SizeInput', () => {
 
     expect(getByRole('textbox', { name })).toHaveAttribute('id', `${type}_size`);
   });
+
+  test('the visible letter labels its input on desktop', () => {
+    useScreenStore.setState({ isMobile: false });
+
+    const { getByLabelText, getByText } = render(<SizeInput onChange={mockOnChange} type="w" value={0} />);
+
+    expect(getByText('W').tagName).toBe('LABEL');
+    expect(getByLabelText('W')).toHaveAttribute('id', 'w_size');
+  });
 });

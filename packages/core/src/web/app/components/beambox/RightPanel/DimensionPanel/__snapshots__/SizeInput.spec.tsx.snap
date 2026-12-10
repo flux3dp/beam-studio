@@ -5,11 +5,12 @@ exports[`test SizeInput should render correctly on desktop 1`] = `
   <div
     class="dimension"
   >
-    <div
+    <label
       class="label"
+      for="w_size"
     >
       W
-    </div>
+    </label>
     <div
       class="input"
     >

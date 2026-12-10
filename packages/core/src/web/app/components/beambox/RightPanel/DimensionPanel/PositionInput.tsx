@@ -123,7 +123,9 @@ const PositionInput = ({ onChange, type, value }: Props): React.JSX.Element => {
 
   return (
     <div className={styles.dimension}>
-      <div className={styles.label}>{label}</div>
+      <label className={styles.label} htmlFor={inputId}>
+        {label}
+      </label>
       <UnitInput
         allowExpression
         aria-label={lang[type]}
