@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import React, { use } from 'react';
 
 import ExportFuncs from '@core/app/actions/beambox/export-funcs';
@@ -21,8 +21,22 @@ const TimeEstimationButton = (): ReactNode => {
     });
   };
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      // Space would otherwise scroll the page
+      e.preventDefault();
+      calculateEstimatedTime();
+    }
+  };
+
   return (
-    <div className={styles.timeDisplay} onClick={calculateEstimatedTime}>
+    <div
+      className={styles.timeDisplay}
+      onClick={calculateEstimatedTime}
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={0}
+    >
       {estimatedTime === null ? lang.calculate : FormatDuration(Math.max(estimatedTime, 1))}
     </div>
   );
