@@ -44,7 +44,8 @@
 }
 
 .first-use {
-  max-width: 300px;
+  // no wider: with the machine picker beside it, 300 px already pushed the English note onto its own row
+  max-width: 280px;
   font-size: 12px;
   color: variables.$secondary-gray;
   line-height: 1.4;
