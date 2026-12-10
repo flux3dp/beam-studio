@@ -577,8 +577,20 @@ const lang: ILang = {
       },
       failed_to_load_svg: 'Không thể tải dữ liệu SVG',
       import_dxf: {
+        check_unit: 'No drawing unit was recognized. Check the size before importing.',
+        cm: 'Centimeters (cm)',
+        custom: 'Custom',
+        custom_scale: 'Millimeters per drawing unit',
+        drawing_unit: 'Drawing unit',
         empty: 'This DXF file contains no artwork to import.',
+        ft: 'Feet (ft)',
+        in: 'Inches (in)',
+        invalid_scale: 'Enter a positive number that gives a valid drawing size.',
+        m: 'Meters (m)',
+        mm: 'Millimeters (mm)',
         parse_error: 'Couldn’t read this DXF file.',
+        size: 'Size after import (width × height): %1$s × %2$s mm',
+        title: 'Import DXF',
       },
       import_file_contain_invalid_path: '#808 Tệp SVG được nhập chứa đường dẫn hình ảnh không hợp lệ. Hãy đảm bảo tất cả hình ảnh tồn tại hoặc nhúng hình vào tệp',
       import_stl: {
@@ -2646,7 +2658,6 @@ const lang: ILang = {
     need_password: 'Cần Mật khẩu để Kết nối với Máy',
     object_detection_failed: 'Phát hiện đối tượng thất bại; không thể bắt dính vào đối tượng trong bản xem trước này.',
     objects_detected: 'Đã phát hiện đối tượng',
-    please_enter_dpi: 'Vui lòng nhập Đơn vị của tệp tin (tính bằng mm)',
     preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Điều chỉnh',

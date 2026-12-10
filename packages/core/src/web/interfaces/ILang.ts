@@ -579,8 +579,20 @@ export interface ILang {
       };
       failed_to_load_svg: string;
       import_dxf: {
+        check_unit: string;
+        cm: string;
+        custom: string;
+        custom_scale: string;
+        drawing_unit: string;
         empty: string;
+        ft: string;
+        in: string;
+        invalid_scale: string;
+        m: string;
+        mm: string;
         parse_error: string;
+        size: string;
+        title: string;
       };
       import_file_contain_invalid_path: string;
       import_stl: {
@@ -2544,7 +2556,6 @@ export interface ILang {
     need_password: string;
     object_detection_failed: string;
     objects_detected: string;
-    please_enter_dpi: string;
     preparing_job: string;
     preview: {
       adjust: string;

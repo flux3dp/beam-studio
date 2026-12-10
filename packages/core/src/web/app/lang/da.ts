@@ -577,8 +577,20 @@ const lang: ILang = {
       },
       failed_to_load_svg: 'Kan ikke indlæse SVG-data',
       import_dxf: {
+        check_unit: 'No drawing unit was recognized. Check the size before importing.',
+        cm: 'Centimeters (cm)',
+        custom: 'Custom',
+        custom_scale: 'Millimeters per drawing unit',
+        drawing_unit: 'Drawing unit',
         empty: 'This DXF file contains no artwork to import.',
+        ft: 'Feet (ft)',
+        in: 'Inches (in)',
+        invalid_scale: 'Enter a positive number that gives a valid drawing size.',
+        m: 'Meters (m)',
+        mm: 'Millimeters (mm)',
         parse_error: 'Couldn’t read this DXF file.',
+        size: 'Size after import (width × height): %1$s × %2$s mm',
+        title: 'Import DXF',
       },
       import_file_contain_invalid_path: '#808 Importeret SVG-fil indeholder ugyldig billedsti. Sørg for, at alle billedfiler findes, eller indsæt billede i filen',
       import_stl: {
@@ -2646,7 +2658,6 @@ const lang: ILang = {
     need_password: 'Adgangskode kræves for at oprette forbindelse til maskinen',
     object_detection_failed: 'Objektregistrering mislykkedes; fastgørelse til objekter er ikke tilgængelig for denne forhåndsvisning.',
     objects_detected: 'Objekter registreret',
-    please_enter_dpi: 'Angiv venligst enheden for din fil (i mm)',
     preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Juster',

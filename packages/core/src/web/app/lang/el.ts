@@ -577,8 +577,20 @@ const lang: ILang = {
       },
       failed_to_load_svg: 'Αδυναμία φόρτωσης δεδομένων SVG',
       import_dxf: {
+        check_unit: 'No drawing unit was recognized. Check the size before importing.',
+        cm: 'Centimeters (cm)',
+        custom: 'Custom',
+        custom_scale: 'Millimeters per drawing unit',
+        drawing_unit: 'Drawing unit',
         empty: 'This DXF file contains no artwork to import.',
+        ft: 'Feet (ft)',
+        in: 'Inches (in)',
+        invalid_scale: 'Enter a positive number that gives a valid drawing size.',
+        m: 'Meters (m)',
+        mm: 'Millimeters (mm)',
         parse_error: 'Couldn’t read this DXF file.',
+        size: 'Size after import (width × height): %1$s × %2$s mm',
+        title: 'Import DXF',
       },
       import_file_contain_invalid_path: '#808 Το εισαγόμενο αρχείο SVG περιέχει μη έγκυρη διαδρομή εικόνας. Βεβαιωθείτε ότι όλα τα αρχεία εικόνας υπάρχουν ή ενσωματώστε την εικόνα στο αρχείο',
       import_stl: {
@@ -2646,7 +2658,6 @@ const lang: ILang = {
     need_password: 'Απαιτείται κωδικός πρόσβασης για σύνδεση με τη συσκευή',
     object_detection_failed: 'Η ανίχνευση αντικειμένων απέτυχε· η προσκόλληση σε αντικείμενα δεν είναι διαθέσιμη για αυτήν την προεπισκόπηση.',
     objects_detected: 'Τα αντικείμενα ανιχνεύθηκαν',
-    please_enter_dpi: 'Παρακαλώ εισάγετε τη μονάδα του αρχείου σας (σε mm)',
     preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Προσαρμογή',

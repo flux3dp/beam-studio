@@ -1,6 +1,7 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import progressCaller from '@core/app/actions/progress-caller';
+import type { DxfDrawingSize } from '@core/app/components/dialogs/DxfUnitDialog';
 import alertConstants from '@core/app/constants/alert-constants';
 import NS from '@core/app/constants/namespaces';
 import history from '@core/app/svgedit/history/history';
@@ -39,10 +40,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
     beambox: { popup: t },
   } = i18n.lang;
   const Dxf2Svg = await requirejsHelper('dxf2svg');
-  const { defaultDpiValue, parsed } = await new Promise<{
-    defaultDpiValue: number;
-    parsed: any;
-  }>((resolve) => {
+  const parsed = await new Promise<any>((resolve) => {
     const reader = new FileReader();
 
     reader.onloadend = (evt) => {
@@ -75,19 +73,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
         console.error('Failed to parse DXF:', error);
       }
 
-      const unit = String(parsed?.header?.insunits);
-
-      // millimetres per drawing unit for each $INSUNITS code: 1 in, 2 ft, 4 mm, 5 cm, 6 m
-      const defaultDpiValue =
-        {
-          1: 25.4,
-          2: 304.8,
-          4: 1,
-          5: 10,
-          6: 1000,
-        }[unit] ?? 1;
-
-      resolve({ defaultDpiValue, parsed });
+      resolve(parsed);
     };
     reader.readAsText(file);
   });
@@ -114,7 +100,23 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
     return 'failed';
   }
 
-  const unitLength = await dialogCaller.showDxfDpiSelector(defaultDpiValue);
+  const insunits = parsed.header?.insunits;
+  let drawingSize: DxfDrawingSize | null = null;
+
+  try {
+    // measured once at one canvas unit per drawing unit, so the dialog can preview any scale
+    const { bbox } = Dxf2Svg.toSVG(parsed, 1);
+
+    drawingSize = { height: bbox.height, width: bbox.width };
+  } catch (error) {
+    console.error('Failed to measure DXF:', error);
+  }
+
+  // millimetres per drawing unit
+  const unitLength = await dialogCaller.showDxfDpiSelector({
+    bbox: drawingSize,
+    insunits: insunits === undefined || insunits === null ? undefined : Number(insunits),
+  });
 
   if (!unitLength) {
     return 'cancelled';

@@ -577,8 +577,20 @@ const lang: ILang = {
       },
       failed_to_load_svg: '无法加载 SVG 数据',
       import_dxf: {
+        check_unit: 'No drawing unit was recognized. Check the size before importing.',
+        cm: 'Centimeters (cm)',
+        custom: 'Custom',
+        custom_scale: 'Millimeters per drawing unit',
+        drawing_unit: 'Drawing unit',
         empty: 'This DXF file contains no artwork to import.',
+        ft: 'Feet (ft)',
+        in: 'Inches (in)',
+        invalid_scale: 'Enter a positive number that gives a valid drawing size.',
+        m: 'Meters (m)',
+        mm: 'Millimeters (mm)',
         parse_error: 'Couldn’t read this DXF file.',
+        size: 'Size after import (width × height): %1$s × %2$s mm',
+        title: 'Import DXF',
       },
       import_file_contain_invalid_path: '#808 导入的SVG文件中含有不存在的图片路径，请确认文件中所有链接的图片均存在，或改将图片嵌入文件中。',
       import_stl: {
@@ -2646,7 +2658,6 @@ const lang: ILang = {
     need_password: '需要密码与机器创建连接',
     object_detection_failed: '对象检测失败，本次预览无法吸附至对象。',
     objects_detected: '对象检测完成',
-    please_enter_dpi: '请输入该文件的 dpi (in mm)',
     preparing_job: 'Preparing your job…',
     preview: {
       adjust: '调整',

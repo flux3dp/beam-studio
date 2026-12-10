@@ -577,8 +577,20 @@ const lang: ILang = {
       },
       failed_to_load_svg: 'SVG 데이터를 불러올 수 없습니다',
       import_dxf: {
+        check_unit: 'No drawing unit was recognized. Check the size before importing.',
+        cm: 'Centimeters (cm)',
+        custom: 'Custom',
+        custom_scale: 'Millimeters per drawing unit',
+        drawing_unit: 'Drawing unit',
         empty: 'This DXF file contains no artwork to import.',
+        ft: 'Feet (ft)',
+        in: 'Inches (in)',
+        invalid_scale: 'Enter a positive number that gives a valid drawing size.',
+        m: 'Meters (m)',
+        mm: 'Millimeters (mm)',
         parse_error: 'Couldn’t read this DXF file.',
+        size: 'Size after import (width × height): %1$s × %2$s mm',
+        title: 'Import DXF',
       },
       import_file_contain_invalid_path: '#808 가져온 SVG 파일에는 잘못된 이미지 경로가 포함되어 있습니다. 모든 이미지 파일이 존재하거나 이미지를 파일에 포함시켰는지 확인해주세요.',
       import_stl: {
@@ -2646,7 +2658,6 @@ const lang: ILang = {
     need_password: '기계에 연결하려면 비밀번호가 필요합니다',
     object_detection_failed: '개체 감지에 실패했습니다. 이 미리보기에서는 개체에 스냅할 수 없습니다.',
     objects_detected: '개체 감지 완료',
-    please_enter_dpi: '파일의 단위를 입력해주세요 (mm)',
     preparing_job: 'Preparing your job…',
     preview: {
       adjust: '조절',

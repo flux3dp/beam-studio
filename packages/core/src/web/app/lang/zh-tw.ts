@@ -577,8 +577,20 @@ const lang: ILang = {
       },
       failed_to_load_svg: '無法載入 SVG 資料',
       import_dxf: {
+        check_unit: '無法辨識圖面單位，請在匯入前確認尺寸。',
+        cm: '公分（cm）',
+        custom: '自訂',
+        custom_scale: '每一圖面單位的長度（公釐）',
+        drawing_unit: '圖面單位',
         empty: '這個 DXF 檔案沒有可匯入的圖形。',
+        ft: '英呎（ft）',
+        in: '英吋（in）',
+        invalid_scale: '請輸入大於零且能換算出有效圖面尺寸的數值。',
+        m: '公尺（m）',
+        mm: '公釐（mm）',
         parse_error: '無法讀取這個 DXF 檔案。',
+        size: '匯入後尺寸（寬 × 高）：%1$s × %2$s mm',
+        title: '匯入 DXF',
       },
       import_file_contain_invalid_path: '#808 匯入的 SVG 檔案中含有不存在的圖片路徑，請確認檔案中所有連結之圖片皆存在，或改將圖片嵌入檔案中。',
       import_stl: {
@@ -2647,7 +2659,6 @@ const lang: ILang = {
     need_password: '需要密碼與機器建立連線',
     object_detection_failed: '物件偵測失敗，本次預覽無法吸附至物件。',
     objects_detected: '物件偵測完成',
-    please_enter_dpi: '請輸入該檔案的單位長度（公釐）',
     preparing_job: '正在準備工作…',
     preview: {
       adjust: '調整',

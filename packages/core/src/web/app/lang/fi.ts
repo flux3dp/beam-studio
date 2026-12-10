@@ -577,8 +577,20 @@ const lang: ILang = {
       },
       failed_to_load_svg: 'SVG-tietoja ei voi ladata',
       import_dxf: {
+        check_unit: 'No drawing unit was recognized. Check the size before importing.',
+        cm: 'Centimeters (cm)',
+        custom: 'Custom',
+        custom_scale: 'Millimeters per drawing unit',
+        drawing_unit: 'Drawing unit',
         empty: 'This DXF file contains no artwork to import.',
+        ft: 'Feet (ft)',
+        in: 'Inches (in)',
+        invalid_scale: 'Enter a positive number that gives a valid drawing size.',
+        m: 'Meters (m)',
+        mm: 'Millimeters (mm)',
         parse_error: 'Couldn’t read this DXF file.',
+        size: 'Size after import (width × height): %1$s × %2$s mm',
+        title: 'Import DXF',
       },
       import_file_contain_invalid_path: '#808 Tuodussa SVG-tiedostossa on virheellisiä kuvapolkuja. Varmista, että kaikki kuvatiedostot ovat olemassa tai upota kuvat tiedostoon.',
       import_stl: {
@@ -2646,7 +2658,6 @@ const lang: ILang = {
     need_password: 'Tarvitaan salasana koneeseen yhdistämiseen',
     object_detection_failed: 'Kohteiden tunnistus epäonnistui; kohteisiin kiinnittäminen ei ole käytettävissä tässä esikatselussa.',
     objects_detected: 'Kohteet tunnistettu',
-    please_enter_dpi: 'Anna tiedoston mittayksikkö (mm)',
     preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Säädä',
