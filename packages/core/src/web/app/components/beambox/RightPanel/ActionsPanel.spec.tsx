@@ -402,6 +402,38 @@ describe('should render correctly', () => {
       expect(queryByText(tActionPanel.offset_desc)).not.toBeInTheDocument();
     });
 
+    test.each([
+      ['tab', 'tab_desc'],
+      ['auto-fit', 'auto_fit_desc'],
+      ['smart-nest', 'smart_nest_desc'],
+    ] as const)('an enabled %s button shows its description', async (id, key) => {
+      document.body.innerHTML = '<path id="svg_1" />';
+
+      const { container, findByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector(`button#${id}`) as Element;
+
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute('title');
+      await hover(button);
+      expect(await findByText(tActionPanel[key])).toBeInTheDocument();
+    });
+
+    test('a Tabs button disabled by infill still explains why instead of describing itself', async () => {
+      document.body.innerHTML = '<path id="svg_1" fill="#000000" />';
+
+      const { container, findByText, queryByText } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const tabButton = container.querySelector('button#tab') as Element;
+
+      expect(tabButton).toBeDisabled();
+      await hover(tabButton);
+      expect(await findByText(tActionPanel.disabled_by_infilled)).toBeInTheDocument();
+      expect(queryByText(tActionPanel.tab_desc)).not.toBeInTheDocument();
+    });
+
     test('buttons without a description keep their label as title and their disabled tooltip', async () => {
       document.body.innerHTML = '<path id="svg_1" data-np="1" />';
 

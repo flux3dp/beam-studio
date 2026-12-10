@@ -839,6 +839,7 @@ export interface ILang {
           ai_upscale_too_large: string;
           array: string;
           auto_fit: string;
+          auto_fit_desc: string;
           bevel: string;
           brightness: string;
           create_textpath: string;
@@ -867,6 +868,8 @@ export interface ILang {
           sharpen: string;
           simplify: string;
           smart_nest: string;
+          smart_nest_desc: string;
+          tab_desc: string;
           to_image: string;
           to_path: string;
           trace: string;

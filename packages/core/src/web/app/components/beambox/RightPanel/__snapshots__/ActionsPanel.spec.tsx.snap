@@ -131,7 +131,6 @@ exports[`should render correctly ellipse 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -152,7 +151,6 @@ exports[`should render correctly ellipse 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -173,7 +171,6 @@ exports[`should render correctly ellipse 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -304,7 +301,6 @@ exports[`should render correctly g multiple selection 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -325,7 +321,6 @@ exports[`should render correctly g multiple selection 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -477,7 +472,6 @@ exports[`should render correctly g multiple selection with use 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -498,7 +492,6 @@ exports[`should render correctly g multiple selection with use 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -629,7 +622,6 @@ exports[`should render correctly g single selection 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -650,7 +642,6 @@ exports[`should render correctly g single selection 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -2559,7 +2550,6 @@ exports[`should render correctly line 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -2580,7 +2570,6 @@ exports[`should render correctly line 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -2601,7 +2590,6 @@ exports[`should render correctly line 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -2803,7 +2791,6 @@ exports[`should render correctly path 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -2824,7 +2811,6 @@ exports[`should render correctly path 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -2845,7 +2831,6 @@ exports[`should render correctly path 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -2997,7 +2982,6 @@ exports[`should render correctly polygon 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -3018,7 +3002,6 @@ exports[`should render correctly polygon 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -3039,7 +3022,6 @@ exports[`should render correctly polygon 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -3191,7 +3173,6 @@ exports[`should render correctly rect 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -3212,7 +3193,6 @@ exports[`should render correctly rect 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -3233,7 +3213,6 @@ exports[`should render correctly rect 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -3406,7 +3385,6 @@ exports[`should render correctly text 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -3427,7 +3405,6 @@ exports[`should render correctly text 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -3448,7 +3425,6 @@ exports[`should render correctly text 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -3624,7 +3600,6 @@ exports[`should render correctly text 2`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -3645,7 +3620,6 @@ exports[`should render correctly text 2`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -3667,7 +3641,6 @@ exports[`should render correctly text 2`] = `
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -3819,7 +3792,6 @@ exports[`should render correctly use 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -3840,7 +3812,6 @@ exports[`should render correctly use 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -3861,7 +3832,6 @@ exports[`should render correctly use 1`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span
@@ -4015,7 +3985,6 @@ exports[`should render correctly use 2`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="smart-nest"
-            title="Smart Nest"
             type="button"
           >
             <span
@@ -4036,7 +4005,6 @@ exports[`should render correctly use 2`] = `
           <button
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="auto-fit"
-            title="Auto Fit"
             type="button"
           >
             <span
@@ -4058,7 +4026,6 @@ exports[`should render correctly use 2`] = `
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="tab"
-            title="Tabs"
             type="button"
           >
             <span

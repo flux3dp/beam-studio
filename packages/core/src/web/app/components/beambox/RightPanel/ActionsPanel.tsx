@@ -158,7 +158,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       () => autoFit(elem as SVGElement),
       <ActionPanelIcons.AutoFit />,
       <ActionPanelIcons.AutoFit />,
-      { autoClose: false, isFullLine: true, ...opts },
+      { autoClose: false, description: lang.auto_fit_desc, isFullLine: true, ...opts },
     );
 
   const renderArrayButton = (opts: ButtonOpts = {}): React.JSX.Element =>
@@ -202,7 +202,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       () => Dialog.showSvgNestButtons(),
       <ActionPanelIcons.SmartNest />,
       <ActionPanelIcons.SmartNest />,
-      { isFullLine: true, ...opts },
+      { description: lang.smart_nest_desc, isFullLine: true, ...opts },
     );
 
   const renderTabButton = (opts: ButtonOpts = {}): React.JSX.Element => {
@@ -248,6 +248,7 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
       <ActionPanelIcons.Tab />,
       <ActionPanelIcons.Tab />,
       {
+        description: lang.tab_desc,
         isDisabled: isFilled || isVariableText,
         isFullLine: true,
         ...opts,
