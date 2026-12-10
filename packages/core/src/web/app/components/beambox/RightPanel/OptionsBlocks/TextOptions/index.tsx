@@ -489,6 +489,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
 
     return (
       <Select
+        aria-label={langOptionPanel.font_family}
         className={styles['font-family']}
         disabled={isOnlyOneOption}
         dropdownRender={(menu) => (
@@ -558,6 +559,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
 
     return (
       <Select
+        aria-label={langOptionPanel.font_style}
         className={styles['font-style']}
         disabled={disabled}
         onChange={(value) => handleFontStyleChange(value)}

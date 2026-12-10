@@ -6,6 +6,23 @@
   &.underline {
     border: 1px solid #e6e6e6;
     border-width: 0 0 1px;
+
+    // focus edge (see fieldFocusShadow in antd-config): 1 px border + 1 px inset shadow = 2 px inside the box,
+    // across the whole field including the unit; the InputNumber's own focus shadow is dropped so it does not stack
+    &:focus-within {
+      border-bottom-color: variables.$focus-edge-color;
+      box-shadow: inset 0 -1px 0 variables.$focus-edge-color;
+
+      :global(.ant-input-number) {
+        box-shadow: none;
+      }
+
+      // box shadows are dropped in forced colours
+      @media (forced-colors: active) {
+        border-bottom: 2px solid Highlight;
+        margin-bottom: -1px;
+      }
+    }
   }
 
   // Fix iOS WebKit bug: inputs within inline-block containers shift vertically

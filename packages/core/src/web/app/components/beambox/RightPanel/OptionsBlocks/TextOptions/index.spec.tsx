@@ -299,7 +299,7 @@ jest.mock('../VariableTextBlock', () => ({ elems, id, withDivider }: any) => (
 jest.mock(
   '@core/app/widgets/AntdSelect',
   () =>
-    ({ className, dropdownRender, onChange, options, title, value }: any) => {
+    ({ 'aria-label': ariaLabel, className, dropdownRender, onChange, options, title, value }: any) => {
       mockDesktopSelectOptions[title] = options;
       mockDesktopDropdownRender[title] = dropdownRender;
 
@@ -335,6 +335,7 @@ jest.mock(
         <div className={className}>
           mock-select title:{title} value:{value}
           <select
+            aria-label={ariaLabel}
             onChange={(e) => {
               let selectedOption: any = null;
 
@@ -506,6 +507,13 @@ describe('TextOptions', () => {
 
       expect(options.some((o: any) => o.options || o.label === 'Recently Used')).toBe(false);
       expect(options.map((o: any) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
+    });
+
+    test('font family and style selects are named', () => {
+      const { getByRole } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+      expect(getByRole('combobox', { name: 'Font' })).toBeInTheDocument();
+      expect(getByRole('combobox', { name: 'Style' })).toBeInTheDocument();
     });
 
     test('should render correctly for multi-line text', () => {

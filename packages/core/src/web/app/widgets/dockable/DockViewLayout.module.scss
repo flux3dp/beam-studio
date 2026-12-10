@@ -22,6 +22,11 @@ div.dockview {
   :global(.dv-tab) {
     border-radius: 4px 4px 0 0;
     padding: 0; // Move padding inside Tab
+
+    // the tabs container scrolls and clips an outside ring, so draw the global focus ring inside the tab
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
   :global(.dv-view:not(.visible)) {
