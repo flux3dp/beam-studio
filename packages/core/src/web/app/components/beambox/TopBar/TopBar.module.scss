@@ -71,6 +71,16 @@
   }
 }
 
+// The global keyboard focus ring (base/_global.scss) in white on the dark bar, drawn inside the control:
+// the button groups clip anything outside them (overflow: hidden).
+.top-bar,
+.top-bar-menu-container {
+  :focus-visible:where(:not(input, textarea, [contenteditable='true'])) {
+    outline-color: #ffffff;
+    outline-offset: -2px;
+  }
+}
+
 .menu {
   font-size: 10pt;
 }

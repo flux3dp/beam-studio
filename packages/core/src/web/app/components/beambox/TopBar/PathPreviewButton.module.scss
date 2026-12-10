@@ -8,5 +8,10 @@
     opacity: 1;
     background: #ffffff;
     color: #000000;
+
+    // the top bar's white focus ring would vanish on the white highlight
+    &:focus-visible {
+      outline-color: #000000;
+    }
   }
 }
