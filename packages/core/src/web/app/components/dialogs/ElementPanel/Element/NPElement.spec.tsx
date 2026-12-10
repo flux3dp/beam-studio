@@ -22,21 +22,24 @@ describe('test NPElement', () => {
   });
 
   it('should render correctly', async () => {
-    const { container } = render(<NPElement icon={{ id: '1234', thumbnail_url: 'img_thumbnail_url' }} />);
+    const { container, getByRole, queryByRole } = render(
+      <NPElement icon={{ id: '1234', thumbnail_url: 'img_thumbnail_url' }} />,
+    );
 
     expect(container).toMatchSnapshot();
 
-    const icon = container.querySelector('.icon')!;
-    const img = container.querySelector('img')!;
-
-    fireEvent.click(icon);
+    // still loading: no button to focus or click
+    expect(queryByRole('button')).not.toBeInTheDocument();
+    fireEvent.click(container.querySelector('.icon')!);
     expect(mockAddToHistory).not.toHaveBeenCalled();
 
-    fireEvent.load(img);
+    fireEvent.load(container.querySelector('img')!);
     expect(container).toMatchSnapshot();
 
+    const button = getByRole('button', { name: 'Icon 1234' });
+
     await act(async () => {
-      fireEvent.click(icon);
+      fireEvent.click(button);
     });
     await waitFor(() => {
       expect(mockAddToHistory).toHaveBeenCalled();
@@ -46,6 +49,16 @@ describe('test NPElement', () => {
       });
       expect(mockSelectElement).toHaveBeenCalledWith('np/1234');
     });
+  });
+
+  it('is named by where it is shown', () => {
+    const { container, getByRole } = render(
+      <NPElement contextLabel="Heart" icon={{ id: '123', thumbnail_url: 'img_thumbnail_url' }} />,
+    );
+
+    fireEvent.load(container.querySelector('img')!);
+    expect(getByRole('button', { name: 'Heart, icon 123' })).toBeInTheDocument();
+    expect(container.querySelector('img')).toHaveAttribute('alt', '');
   });
 
   it('should render null when set hidden', async () => {

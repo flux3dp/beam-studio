@@ -17,6 +17,7 @@ import BuiltinElement from './Element/BuiltinElement';
 import NPElement from './Element/NPElement';
 import GridContent from './GridContent';
 import { searchHintsId } from './SearchBar';
+import TileGrid from './TileGrid';
 
 interface Props {
   types: MainType[];
@@ -141,13 +142,21 @@ const MainContent = ({ types }: Props): ReactNode => {
           {contentType === ContentType.MainType && historyIcons.length > 0 && (
             <>
               <div className={styles.subtitle}>{lang.recently_used}</div>
-              {historyIcons.map(({ npIcon, path }) =>
-                path ? (
-                  <BuiltinElement key={path.fileName} mainType={path.folder} path={path.fileName} />
-                ) : hasLogin ? (
-                  <NPElement icon={npIcon!} key={npIcon!.id} />
-                ) : null,
-              )}
+              <TileGrid
+                items={historyIcons.flatMap(({ npIcon, path }) => {
+                  if (path) {
+                    return [
+                      {
+                        key: `${path.folder}/${path.fileName}`,
+                        node: <BuiltinElement mainType={path.folder} path={path.fileName} />,
+                      },
+                    ];
+                  }
+
+                  return hasLogin ? [{ key: `np/${npIcon!.id}`, node: <NPElement icon={npIcon!} /> }] : [];
+                })}
+                label={lang.recently_used}
+              />
             </>
           )}
           {contents.map((content) => (

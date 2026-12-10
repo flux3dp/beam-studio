@@ -78,20 +78,31 @@ exports[`test MainContent should render history correctly 1`] = `
         >
           Recently Used
         </div>
-        <builtin-element
-          maintype="basic"
-          path="icon-circle"
-        />
-        <np-element
-          icon="[object Object]"
-        />
-        <builtin-element
-          maintype="decor"
-          path="i_circular-1"
-        />
-        <np-element
-          icon="[object Object]"
-        />
+        <div
+          aria-label="Recently Used"
+          class="tile-grid"
+          role="grid"
+        >
+          <div
+            class="tile-row"
+            role="row"
+          >
+            <builtin-element
+              maintype="basic"
+              path="icon-circle"
+            />
+            <np-element
+              icon="[object Object]"
+            />
+            <builtin-element
+              maintype="decor"
+              path="i_circular-1"
+            />
+            <np-element
+              icon="[object Object]"
+            />
+          </div>
+        </div>
         <grid-content
           content="[object Object]"
         />

@@ -309,6 +309,8 @@ export interface ILang {
       hammer_wrench: string;
       heart: string;
       holidays: string;
+      icon_by_id: string;
+      icon_with_context: string;
       insect: string;
       kitchen_tools: string;
       label: string;
@@ -331,6 +333,13 @@ export interface ILang {
       search_placeholder: string;
       search_with_english: string;
       shape: string;
+      shape_names: {
+        hexagon: string;
+        octagon: string;
+        pentagon: string;
+        rounded_square: string;
+        triangle: string;
+      };
       sign_in: string;
       speech: string;
       student: string;
@@ -340,6 +349,7 @@ export interface ILang {
       title: string;
       tools: string;
       valentines: string;
+      variant_name: string;
       weather: string;
       Xmas: string;
       zodiac: string;

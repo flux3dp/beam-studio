@@ -1,6 +1,8 @@
 import LangEn from '@core/app/lang/en';
 
 import {
+  getBuiltinLocation,
+  getSearchMapPaths,
   MainTypes,
   matchCategoryLabels,
   resolveSearchKey,
@@ -73,5 +75,19 @@ describe('matchCategoryLabels', () => {
     expect(matchCategoryLabels(labels.tools, labels, [...MainTypes, 'tools'], 'en')).toEqual([
       { label: labels.tools, mainType: 'tools' },
     ]);
+  });
+});
+
+describe('getBuiltinLocation', () => {
+  test('numbers an icon within its sub-category', () => {
+    expect(getBuiltinLocation('decor/i_corner-3')).toEqual({ index: 3, subType: 'corner' });
+  });
+
+  test('every built-in search result has a place in the catalogue, so it gets a name', () => {
+    const missing = Object.keys(SearchMap)
+      .flatMap((key) => getSearchMapPaths(key) ?? [])
+      .filter((path) => !getBuiltinLocation(path));
+
+    expect(missing).toEqual([]);
   });
 });

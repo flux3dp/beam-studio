@@ -1131,6 +1131,29 @@ export const getSearchMapPaths = (key: string): string[] | undefined => {
   return paths;
 };
 
+let builtinLocations: Map<string, { index: number; subType: SubType }> | null = null;
+
+/**
+ * Where a built-in icon sits in the catalogue: its sub-category and 1-based position there, looked up
+ * by full path (`mainType/fileName`), so browse, search and Recently Used agree.
+ */
+export const getBuiltinLocation = (path: string): undefined | { index: number; subType: SubType } => {
+  if (!builtinLocations) {
+    const locations = new Map<string, { index: number; subType: SubType }>();
+
+    (Object.keys(Elements) as MainType[]).forEach((mainType) => {
+      (Object.keys(Elements[mainType]) as SubType[]).forEach((subType) => {
+        getSubTypePaths(mainType, subType).forEach((fullPath, i) => {
+          if (!locations.has(fullPath)) locations.set(fullPath, { index: i + 1, subType });
+        });
+      });
+    });
+    builtinLocations = locations;
+  }
+
+  return builtinLocations.get(path);
+};
+
 export interface CategoryMatch {
   label: string;
   mainType: MainType;

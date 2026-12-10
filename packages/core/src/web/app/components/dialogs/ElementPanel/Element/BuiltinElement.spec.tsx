@@ -82,7 +82,7 @@ describe('test BuiltinElement', () => {
 
     await waitFor(() => expect(mockForceUpdate).toHaveBeenCalled());
     await act(async () => {
-      fireEvent.click(container.querySelector('.icon')!);
+      fireEvent.click(container.querySelector('button')!);
     });
     expect(mockAddToHistory).toHaveBeenCalledTimes(1);
     expect(mockAddToHistory).toHaveBeenCalledWith({
@@ -91,5 +91,23 @@ describe('test BuiltinElement', () => {
     });
     expect(mockSelectElement).toHaveBeenCalledTimes(1);
     expect(mockSelectElement).toHaveBeenCalledWith('basic/mock-icon');
+  });
+
+  it.each([
+    ['basic', 'icon-square2', 'Rounded square'],
+    ['basic', 'icon-circle', 'Circle'],
+    ['decor', 'i_corner-3', 'Corner 3'],
+  ])('names %s/%s "%s"', async (mainType, path, name) => {
+    const { findByRole } = render(<BuiltinElement mainType={mainType} path={path} />);
+
+    const button = await findByRole('button', { name });
+
+    expect(button).toHaveAttribute('type', 'button');
+  });
+
+  it('gives a search result the same name as in browse', async () => {
+    const { findByRole } = render(<BuiltinElement path="decor/i_corner-3" />);
+
+    expect(await findByRole('button', { name: 'Corner 3' })).toBeInTheDocument();
   });
 });

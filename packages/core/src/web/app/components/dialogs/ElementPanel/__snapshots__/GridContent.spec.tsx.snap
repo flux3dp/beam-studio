@@ -2,12 +2,25 @@
 
 exports[`test GridContent should render correctly when missing fileNames 1`] = `
 <div>
-  <np-element
-    icon="[object Object]"
-  />
-  <np-element
-    icon="[object Object]"
-  />
+  <div
+    aria-label="shape"
+    class="tile-grid"
+    role="grid"
+  >
+    <div
+      class="tile-row"
+      role="row"
+    >
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+    </div>
+  </div>
   <button
     class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block more"
     type="button"
@@ -21,33 +34,57 @@ exports[`test GridContent should render correctly when missing fileNames 1`] = `
 
 exports[`test GridContent should render correctly when missing npIcons 1`] = `
 <div>
-  <builtin-element
-    maintype="basic"
-    path="icon-star1"
-  />
-  <builtin-element
-    maintype="basic"
-    path="icon-star2"
-  />
+  <div
+    aria-label="shape"
+    class="tile-grid"
+    role="grid"
+  >
+    <div
+      class="tile-row"
+      role="row"
+    >
+      <builtin-element
+        maintype="basic"
+        path="icon-star1"
+      />
+      <builtin-element
+        maintype="basic"
+        path="icon-star2"
+      />
+    </div>
+  </div>
 </div>
 `;
 
 exports[`test GridContent should render loading correctly 1`] = `
 <div>
-  <builtin-element
-    maintype="basic"
-    path="icon-star1"
-  />
-  <builtin-element
-    maintype="basic"
-    path="icon-star2"
-  />
-  <np-element
-    icon="[object Object]"
-  />
-  <np-element
-    icon="[object Object]"
-  />
+  <div
+    aria-label="shape"
+    class="tile-grid"
+    role="grid"
+  >
+    <div
+      class="tile-row"
+      role="row"
+    >
+      <builtin-element
+        maintype="basic"
+        path="icon-star1"
+      />
+      <builtin-element
+        maintype="basic"
+        path="icon-star2"
+      />
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+    </div>
+  </div>
   <skeleton
     count="100"
   />
@@ -61,14 +98,25 @@ exports[`test GridContent should render mainType content correctly 1`] = `
   >
     Shape
   </div>
-  <builtin-element
-    maintype="basic"
-    path="icon-star1"
-  />
-  <builtin-element
-    maintype="basic"
-    path="icon-star2"
-  />
+  <div
+    aria-label="Shape"
+    class="tile-grid"
+    role="grid"
+  >
+    <div
+      class="tile-row"
+      role="row"
+    >
+      <builtin-element
+        maintype="basic"
+        path="icon-star1"
+      />
+      <builtin-element
+        maintype="basic"
+        path="icon-star2"
+      />
+    </div>
+  </div>
 </div>
 `;
 
@@ -105,40 +153,66 @@ exports[`test GridContent should render mainType content correctly when login 1`
       Shape
     </span>
   </button>
-  <builtin-element
-    maintype="basic"
-    path="icon-star1"
-  />
-  <builtin-element
-    maintype="basic"
-    path="icon-star2"
-  />
-  <np-element
-    icon="[object Object]"
-  />
-  <np-element
-    icon="[object Object]"
-  />
+  <div
+    aria-label="Shape"
+    class="tile-grid"
+    role="grid"
+  >
+    <div
+      class="tile-row"
+      role="row"
+    >
+      <builtin-element
+        maintype="basic"
+        path="icon-star1"
+      />
+      <builtin-element
+        maintype="basic"
+        path="icon-star2"
+      />
+      <np-element
+        contextlabel="Shape"
+        icon="[object Object]"
+      />
+      <np-element
+        contextlabel="Shape"
+        icon="[object Object]"
+      />
+    </div>
+  </div>
 </div>
 `;
 
 exports[`test GridContent should render search content correctly 1`] = `
 <div>
-  <builtin-element
-    path="basic/icon-star1"
-  />
-  <builtin-element
-    path="basic/icon-star2"
-  />
-  <builtin-element
-    path="decor/i_circular-1"
-  />
-  <np-element
-    icon="[object Object]"
-  />
-  <np-element
-    icon="[object Object]"
-  />
+  <div
+    aria-label="shape"
+    class="tile-grid"
+    role="grid"
+  >
+    <div
+      class="tile-row"
+      role="row"
+    >
+      <builtin-element
+        path="basic/icon-star1"
+      />
+      <builtin-element
+        path="basic/icon-star2"
+      />
+      <builtin-element
+        path="decor/i_circular-1"
+      />
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+    </div>
+  </div>
   <button
     class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block more"
     type="button"
@@ -152,20 +226,33 @@ exports[`test GridContent should render search content correctly 1`] = `
 
 exports[`test GridContent should render subType content correctly 1`] = `
 <div>
-  <builtin-element
-    maintype="basic"
-    path="icon-star1"
-  />
-  <builtin-element
-    maintype="basic"
-    path="icon-star2"
-  />
-  <np-element
-    icon="[object Object]"
-  />
-  <np-element
-    icon="[object Object]"
-  />
+  <div
+    aria-label="shape"
+    class="tile-grid"
+    role="grid"
+  >
+    <div
+      class="tile-row"
+      role="row"
+    >
+      <builtin-element
+        maintype="basic"
+        path="icon-star1"
+      />
+      <builtin-element
+        maintype="basic"
+        path="icon-star2"
+      />
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+      <np-element
+        contextlabel="shape"
+        icon="[object Object]"
+      />
+    </div>
+  </div>
   <button
     class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block more"
     type="button"
