@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Đăng nhập để lưu dự án lên đám mây và mở chúng trên bất kỳ máy tính nào.',
     save_file: {
       choose_action: 'Lưu tệp:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Nhập tên tệp:',
       invalid_char: 'Ký tự không hợp lệ:',
       save: 'Lưu',
       save_new: 'Lưu thành tệp mới',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Bộ nhớ đám mây của bạn đã đạt giới hạn. Vui lòng xóa các tệp không cần thiết trước khi lưu các tệp mới.',
     },
     sort: {

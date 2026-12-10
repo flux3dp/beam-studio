@@ -2591,10 +2591,12 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     not_login_title: 'Inicia sessió per desar els teus projectes al núvol i obrir-los des de qualsevol ordinador.',
     save_file: {
       choose_action: 'Desar fitxer:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Introdueix nom del fitxer:',
       invalid_char: 'Caràcters no vàlids:',
       save: 'Desar',
       save_new: 'Desar com a fitxer nou',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'El teu emmagatzematge al núvol ha arribat al límit superior. Si us plau, elimina qualsevol fitxer innecessari abans de desar-ne de nous.',
     },
     sort: {

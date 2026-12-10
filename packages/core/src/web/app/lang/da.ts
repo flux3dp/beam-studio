@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Log ind for at gemme dine projekter i skyen og åbne dem på enhver computer.',
     save_file: {
       choose_action: 'Gem fil:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Indtast filnavn:',
       invalid_char: 'Ugyldige tegn:',
       save: 'Gem',
       save_new: 'Gem som ny fil',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Din cloud-lager har nået øvre grænse. Slet venligst eventuelle unødvendige filer, før du gemmer nye.',
     },
     sort: {

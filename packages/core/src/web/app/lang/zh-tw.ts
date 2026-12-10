@@ -2592,10 +2592,12 @@ const lang: ILang = {
     not_login_title: '登入後可把作品存到雲端，換台電腦也能接著做。',
     save_file: {
       choose_action: '儲存檔案：',
+      failed: '無法儲存到雲端，請檢查網路連線後再試一次。',
       input_file_name: '另存新檔為：',
       invalid_char: '無效字元：',
       save: '覆蓋舊檔案',
       save_new: '另存新檔',
+      server_error: '無法儲存到雲端（%s），請稍後再試。',
       storage_limit_exceeded: '您的雲端儲存空間已滿。在儲存新檔案前，請先刪除您不需要的檔案。',
     },
     sort: {

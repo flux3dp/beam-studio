@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Kirjaudu sisään, niin voit tallentaa projektisi pilveen ja avata ne millä tahansa tietokoneella.',
     save_file: {
       choose_action: 'Tallenna tiedosto:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Anna tiedoston nimi:',
       invalid_char: 'Virheelliset merkit:',
       save: 'Tallenna',
       save_new: 'Tallenna uutena tiedostona',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Pilvitallennustilasi on saavuttanut ylärajan. Poista kaikki tarpeettomat tiedostot ennen uusien tallentamista.',
     },
     sort: {

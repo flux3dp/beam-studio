@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Logga in för att spara dina projekt i molnet och öppna dem på vilken dator som helst.',
     save_file: {
       choose_action: 'Spara fil:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Ange filnamn:',
       invalid_char: 'Ogiltiga tecken:',
       save: 'Spara',
       save_new: 'Spara som ny fil',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Din molnlagring har nått gränsen. Ta bort eventuella onödiga filer innan du sparar nya.',
     },
     sort: {

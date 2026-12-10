@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Melden Sie sich an, um Ihre Projekte in der Cloud zu speichern und auf jedem Computer zu öffnen.',
     save_file: {
       choose_action: 'Datei speichern:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Dateinamen eingeben:',
       invalid_char: 'Ungültige Zeichen:',
       save: 'Speichern',
       save_new: 'Als neue Datei speichern',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Ihr Cloudspeicher hat das obere Limit erreicht. Bitte löschen Sie vor dem Speichern neuer Dateien alle nicht benötigten Dateien.',
     },
     sort: {

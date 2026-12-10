@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'ログインすると、作品をクラウドに保存して、どのパソコンからでも開けます。',
     save_file: {
       choose_action: 'ファイルを保存:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'ファイル名を入力:',
       invalid_char: '無効な文字:',
       save: '保存',
       save_new: '新規ファイルとして保存',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'クラウドストレージの上限に達しました。新しいファイルを保存する前に、不要なファイルを削除してください。',
     },
     sort: {

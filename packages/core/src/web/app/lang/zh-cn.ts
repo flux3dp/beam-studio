@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: '登录后可将作品保存到云端，换台电脑也能继续编辑。',
     save_file: {
       choose_action: '保存文件：',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: '另存为：',
       invalid_char: '无效字符:',
       save: '覆盖旧文件',
       save_new: '另存为新文件',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: '您的云端存储空间已满。在保存新文件前，请先删除您不需要的文件。',
     },
     sort: {

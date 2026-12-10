@@ -2489,10 +2489,12 @@ export interface ILang {
     not_login_title: string;
     save_file: {
       choose_action: string;
+      failed: string;
       input_file_name: string;
       invalid_char: string;
       save: string;
       save_new: string;
+      server_error: string;
       storage_limit_exceeded: string;
     };
     sort: {

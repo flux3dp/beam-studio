@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: '로그인하면 프로젝트를 클라우드에 저장하고 어느 컴퓨터에서나 열 수 있습니다.',
     save_file: {
       choose_action: '파일 저장:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: '파일 이름 입력:',
       invalid_char: '잘못된 문자:',
       save: '저장',
       save_new: '새 파일로 저장',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: '클라우드 저장소 용량이 상한에 도달했습니다. 새 파일을 저장하기 전에 불필요한 파일을 삭제하세요.',
     },
     sort: {

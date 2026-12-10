@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Přihlaste se a ukládejte projekty do cloudu, abyste je mohli otevřít na libovolném počítači.',
     save_file: {
       choose_action: 'Uložit soubor:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Vložit název souboru:',
       invalid_char: 'Neplatné znaky:',
       save: 'Uložit',
       save_new: 'Uložit jako nový soubor',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Úložný prostor vašeho cloudu dosáhl maximální kapacity. Před uložením nových souborů prosím smažte nepotřebné soubory.',
     },
     sort: {

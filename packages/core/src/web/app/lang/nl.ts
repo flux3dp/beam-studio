@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Log in om uw projecten in de cloud op te slaan en ze op elke computer te openen.',
     save_file: {
       choose_action: 'Bestand opslaan:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Voer bestandsnaam in:',
       invalid_char: 'Ongeldige tekens:',
       save: 'Opslaan',
       save_new: 'Opslaan als nieuw bestand',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Uw cloudopslag heeft de bovengrens bereikt. Verwijder onnodige bestanden voordat u nieuwe opslaat.',
     },
     sort: {

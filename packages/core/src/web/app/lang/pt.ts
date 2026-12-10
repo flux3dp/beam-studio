@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Faça login para salvar seus projetos na nuvem e abri-los em qualquer computador.',
     save_file: {
       choose_action: 'Salvar arquivo:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Digite o nome do arquivo:',
       invalid_char: 'Caracteres inválidos:',
       save: 'Salvar',
       save_new: 'Salvar como novo arquivo',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Seu armazenamento em nuvem atingiu o limite superior. Exclua quaisquer arquivos desnecessários antes de salvar novos.',
     },
     sort: {

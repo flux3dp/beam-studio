@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Logg inn for å lagre prosjektene dine i skyen og åpne dem på hvilken som helst datamaskin.',
     save_file: {
       choose_action: 'Lagre fil:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Skriv inn filnavn:',
       invalid_char: 'Ugyldige tegn:',
       save: 'Lagre',
       save_new: 'Lagre som ny fil',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Skyen din har nådd øvre grense. Vennligst slett unødvendige filer før du lagrer nye.',
     },
     sort: {

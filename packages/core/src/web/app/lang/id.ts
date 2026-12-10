@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Masuk untuk menyimpan proyek Anda ke cloud dan membukanya di komputer mana pun.',
     save_file: {
       choose_action: 'Simpan Berkas:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Masukkan nama berkas:',
       invalid_char: 'Karakter tidak valid:',
       save: 'Simpan',
       save_new: 'Simpan sebagai berkas baru',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Penyimpanan cloud Anda telah mencapai batas atas. Harap hapus file yang tidak diperlukan sebelum menyimpan file baru.',
     },
     sort: {

@@ -2592,10 +2592,12 @@ Machines > ‘Promark Name’ > Promark Settings`,
     not_login_title: 'Sign in to save your projects to the cloud and open them on any computer.',
     save_file: {
       choose_action: 'Save File:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Input file name:',
       invalid_char: 'Invalid characters:',
       save: 'Save',
       save_new: 'Save as new file',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Your cloud storage has reached upper limit. Please delete any unnecessary files before saving new ones.',
     },
     sort: {

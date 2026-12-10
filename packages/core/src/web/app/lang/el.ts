@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Συνδεθείτε για να αποθηκεύετε τα έργα σας στο cloud και να τα ανοίγετε από οποιονδήποτε υπολογιστή.',
     save_file: {
       choose_action: 'Αποθήκευση αρχείου:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Εισαγωγή ονόματος αρχείου:',
       invalid_char: 'Μη έγκυροι χαρακτήρες:',
       save: 'Αποθήκευση',
       save_new: 'Αποθήκευση ως νέο αρχείο',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Η αποθήκευση στο cloud σας έχει φτάσει στο ανώτατο όριο. Παρακαλώ διαγράψτε τυχόν περιττά αρχεία πριν αποθηκεύσετε νέα.',
     },
     sort: {

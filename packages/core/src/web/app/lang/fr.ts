@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: "Connectez-vous pour enregistrer vos projets dans le cloud et les ouvrir sur n'importe quel ordinateur.",
     save_file: {
       choose_action: 'Enregistrer le fichier :',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Entrer le nom du fichier :',
       invalid_char: 'Caractères non valides :',
       save: 'Enregistrer',
       save_new: 'Enregistrer sous',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: "Votre stockage cloud a atteint la limite supérieure. Veuillez supprimer les fichiers inutiles avant d'en sauvegarder de nouveaux.",
     },
     sort: {

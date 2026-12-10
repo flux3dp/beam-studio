@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'Zaloguj się, aby zapisywać projekty w chmurze i otwierać je na dowolnym komputerze.',
     save_file: {
       choose_action: 'Zapisz plik:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Wprowadź nazwę pliku:',
       invalid_char: 'Nieprawidłowe znaki:',
       save: 'Zapisz',
       save_new: 'Zapisz jako nowy plik',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Twoja pamięć w chmurze osiągnęła górny limit. Usuń niepotrzebne pliki przed zapisaniem nowych.',
     },
     sort: {

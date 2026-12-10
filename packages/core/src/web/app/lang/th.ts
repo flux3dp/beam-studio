@@ -2591,10 +2591,12 @@ const lang: ILang = {
     not_login_title: 'เข้าสู่ระบบเพื่อบันทึกโปรเจกต์ของคุณไว้บนคลาวด์และเปิดได้จากคอมพิวเตอร์ทุกเครื่อง',
     save_file: {
       choose_action: 'บันทึกไฟล์:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'กรอกชื่อไฟล์:',
       invalid_char: 'อักขระไม่ถูกต้อง:',
       save: 'บันทึก',
       save_new: 'บันทึกเป็นไฟล์ใหม่',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'พื้นที่จัดเก็บข้อมูลบนคลาวด์ของคุณเต็มแล้ว โปรดลบไฟล์ที่ไม่จําเป็นออกก่อนบันทึกไฟล์ใหม่',
     },
     sort: {

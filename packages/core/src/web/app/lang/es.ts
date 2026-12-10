@@ -2590,10 +2590,12 @@ const lang: ILang = {
     not_login_title: 'Inicie sesión para guardar sus proyectos en la nube y abrirlos en cualquier ordenador.',
     save_file: {
       choose_action: 'Guardar archivo:',
+      failed: "Couldn't save to the cloud. Check your connection and try again.",
       input_file_name: 'Introducir nombre de archivo:',
       invalid_char: 'Caracteres no válidos:',
       save: 'Guardar',
       save_new: 'Guardar como nuevo archivo',
+      server_error: "Couldn't save to the cloud (%s). Please try again later.",
       storage_limit_exceeded: 'Su almacenamiento en la nube ha alcanzado el límite máximo. Elimine los archivos innecesarios antes de guardar los nuevos.',
     },
     sort: {
