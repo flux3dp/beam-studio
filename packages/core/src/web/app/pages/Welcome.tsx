@@ -39,7 +39,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { axiosFluxId, fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
+import { checkTabCount, setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { hashMap } from '@core/helpers/hashHelper';
 import isWeb from '@core/helpers/is-web';
 import localeHelper from '@core/helpers/locale-helper';
@@ -47,6 +47,7 @@ import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 import communicator from '@core/implementations/communicator';
+import storage from '@core/implementations/storage';
 import type { IUser } from '@core/interfaces/IUser';
 
 import styles from './Welcome.module.scss';
@@ -143,6 +144,14 @@ const Welcome = (): ReactNode => {
       window.homePage = hashMap.welcome;
       setIsLoading(false);
       communicator.send(MiscEvents.FrontendReady);
+
+      // First-run setup ended with "Start Creating!": open the editor tab it promised, once.
+      // The flag is consumed before acting so a reload or second mount never opens another tab.
+      if (!isWeb() && storage.get('open-editor-after-setup')) {
+        storage.removeAt('open-editor-after-setup');
+
+        if (checkTabCount()) tabController.addNewTab();
+      }
 
       return () => {
         welcomeEvents.off('select-tab', setActiveKey);

@@ -20,6 +20,7 @@ import versionChecker from '@core/helpers/version-checker';
 import network from '@core/implementations/network';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import { useInitializeMachineStore } from '../../store';
 import { completeSetup, isFirstRun } from '../../utils/exitSetup';
 import { CAMERA_SLOW_HINT_DELAY, MACHINE_CONNECTION_TIMEOUT } from '../constants';
 import type { State } from '../state';
@@ -338,6 +339,8 @@ export const useConnectionTest = (
     await finishWithDevice(device);
 
     if (isPromark) {
+      // its settings pages finish setup after the device is stored, so they need the value read here
+      useInitializeMachineStore.getState().set('wasFirstRun', wasFirstRun);
       window.location.hash = '#/initialize/connect/promark/select-laser-source';
 
       return;

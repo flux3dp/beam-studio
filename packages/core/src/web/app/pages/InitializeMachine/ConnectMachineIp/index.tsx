@@ -171,7 +171,10 @@ const ConnectMachineIp = (): React.JSX.Element => {
     >
       {isUsb ? <UsbConnectionImage /> : <PanelImage hint={hint} landscape={isAdor} src={imageSrc} />}
       <div className={classNames(styles.text, { [styles.ador]: isAdor })}>
-        <h1 className={styles.title}>{title}</h1>
+        {/* announces the switch to "Connected to …" once; focus stays where it is */}
+        <h1 aria-live="polite" className={styles.title}>
+          {title}
+        </h1>
         {!isUsb && (
           <>
             {!isConnected && <p className={styles.lead}>{t.ip_location_hint}</p>}

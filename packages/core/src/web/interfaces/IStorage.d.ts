@@ -71,6 +71,8 @@ export interface Storage {
   'maintenance-records': Record<string, MachineMaintenanceRecord>;
   'new-user': boolean;
   notification: boolean;
+  /** one-shot: desktop first-run setup finished with a machine, the welcome tab opens an editor tab once */
+  'open-editor-after-setup'?: boolean;
   'pnc-offset-store': Record<string, PncOffset>;
   'poke-ip-addr': string;
   /** For version > 2.3.9, replace 'customizedLaserConfigs' & 'defaultLaserConfigsInUse' */
