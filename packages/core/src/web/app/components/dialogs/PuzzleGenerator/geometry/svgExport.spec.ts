@@ -38,6 +38,13 @@ jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
   default: (...args: unknown[]) => mockPlaceNewContent(...args),
 }));
 
+const mockShowCutSettingsNotice = jest.fn();
+
+jest.mock('@core/app/components/Generators/cutSettingsNotice', () => ({
+  getCutLayers: (names: string[]) => names.map((name) => ({ name })),
+  showCutSettingsNotice: (...args: unknown[]) => mockShowCutSettingsNotice(...args),
+}));
+
 const mockSelectOnly = jest.fn();
 const mockTempGroupSelectedElements = jest.fn();
 
@@ -121,6 +128,12 @@ describe('PuzzleGenerator exportToCanvas', () => {
     expect(mockSelectOnly).toHaveBeenCalledTimes(1);
     expect(mockSelectOnly).toHaveBeenCalledWith(created, true);
     expect(mockTempGroupSelectedElements).toHaveBeenCalledTimes(1);
+    // cut layers only, pieces first; guide lines are engraved
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([
+      { name: 'Puzzle Pieces' },
+      { name: 'Raised Edges' },
+      { name: 'Board Base' },
+    ]);
     expect(mockAddCommandToHistory.mock.invocationCallOrder[0]).toBeLessThan(
       mockSelectOnly.mock.invocationCallOrder[0],
     );

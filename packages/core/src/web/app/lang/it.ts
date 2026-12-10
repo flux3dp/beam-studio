@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Generatore di Scatole',
     code_generator: 'Generatore di codici QR e a barre',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: 'Generatore di portachiavi',
     material_test_generator: 'Generatore di Test Materiale',
     puzzle_generator: 'Generatore di puzzle',
+    review_settings: 'Review settings',
     stamp_generator: 'Generatore di timbri',
     text_options: {
       font_family: 'Famiglia di caratteri',

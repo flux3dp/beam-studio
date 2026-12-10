@@ -1,3 +1,5 @@
+import type { CutLayer } from '@core/app/components/Generators/cutSettingsNotice';
+import { showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -19,9 +21,11 @@ const exportLayer = async (
   shape: StampShape,
   sizeRatio: number,
   batchCmd: IBatchCommand,
+  cutLayers?: CutLayer[],
 ): Promise<SVGPathElement[]> => {
   const layer = createLayer(name, { hexCode, parentCmd: batchCmd });
 
+  cutLayers?.push({ element: layer.layer, name: layer.name });
   layerManager.setSelectedLayers([layer.name]);
 
   return exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
@@ -58,9 +62,11 @@ export const exportToCanvas = async (): Promise<void> => {
 
   flip(); // path data is captured; restore the preview's orientation before any await
 
+  // only the outline is cut
+  const cutLayers: CutLayer[] = [];
   const createdElements = [
     ...(await exportLayer(tLayers.engrave, EXPORT_COLORS.engrave, engravePaths, shape, sizeRatio, batchCmd)),
-    ...(await exportLayer(tLayers.outline, EXPORT_COLORS.outline, [cutPath], shape, sizeRatio, batchCmd)),
+    ...(await exportLayer(tLayers.outline, EXPORT_COLORS.outline, [cutPath], shape, sizeRatio, batchCmd, cutLayers)),
   ];
 
   // both layers move by one offset, so the outline stays around the engraving
@@ -71,5 +77,6 @@ export const exportToCanvas = async (): Promise<void> => {
   if (createdElements.length > 0) {
     selectionManager.selectOnly(createdElements, true);
     selectionManager.tempGroupSelectedElements();
+    showCutSettingsNotice(cutLayers);
   }
 };

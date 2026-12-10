@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Γεννήτρια Κουτιού',
     code_generator: 'Γεννήτρια QR και barcode',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: 'Γεννήτρια μπρελόκ',
     material_test_generator: 'Γεννήτρια Δοκιμής Υλικού',
     puzzle_generator: 'Γεννήτρια παζλ',
+    review_settings: 'Review settings',
     stamp_generator: 'Γεννήτρια σφραγίδων',
     text_options: {
       font_family: 'Οικογένεια γραμματοσειράς',

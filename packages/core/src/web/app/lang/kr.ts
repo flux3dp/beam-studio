@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: '박스 생성기',
     code_generator: 'QR 코드·바코드 생성기',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: '키체인 생성기',
     material_test_generator: '재질 테스트 생성기',
     puzzle_generator: '퍼즐 생성기',
+    review_settings: 'Review settings',
     stamp_generator: '도장 생성기',
     text_options: {
       font_family: '글꼴 모음',

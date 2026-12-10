@@ -1,6 +1,7 @@
 import { dpmm } from '@core/app/actions/beambox/constant';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
+import { getCutLayers, showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -471,5 +472,7 @@ export const exportToCanvas = async (
   if (createdElements.length > 0) {
     selectionManager.selectOnly(createdElements, true);
     selectionManager.tempGroupSelectedElements();
+    // the cut layers this import created, in this order; image and guide lines are not cut
+    showCutSettingsNotice(getCutLayers([layerNames.pieces, layerNames.raisedEdges, layerNames.boardBase]));
   }
 };

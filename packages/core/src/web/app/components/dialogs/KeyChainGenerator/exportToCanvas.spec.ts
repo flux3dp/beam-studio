@@ -6,6 +6,8 @@ jest.mock('@core/helpers/generator/exportPaths', () => ({
 }));
 
 jest.mock('@core/helpers/generator/textToPath', () => ({ convertTextsToPath: async () => [] }));
+jest.mock('@core/helpers/generator/removeDegenerateCurves', () => ({ removeDegenerateCurves: jest.fn() }));
+jest.mock('paperjs-offset', () => ({ PaperOffset: { offset: () => ({}) } }));
 
 jest.mock('@core/app/svgedit/history/history', () => ({
   BatchCommand: class {
@@ -27,7 +29,7 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   createLayer: (name: string, ...args: unknown[]) => {
     mockCreateLayer(name, ...args);
 
-    return { name };
+    return { layer: { id: name }, name };
   },
 }));
 
@@ -36,6 +38,13 @@ const mockPlaceNewContent = jest.fn();
 jest.mock('@core/app/svgedit/operations/placeNewContent', () => ({
   __esModule: true,
   default: (...args: unknown[]) => mockPlaceNewContent(...args),
+}));
+
+const mockShowCutSettingsNotice = jest.fn();
+
+jest.mock('@core/app/components/Generators/cutSettingsNotice', () => ({
+  getCutLayers: (names: string[]) => names.map((name) => ({ name })),
+  showCutSettingsNotice: (...args: unknown[]) => mockShowCutSettingsNotice(...args),
 }));
 
 const mockSelectOnly = jest.fn();
@@ -94,8 +103,39 @@ describe('KeyChainGenerator exportToCanvas', () => {
     expect(mockSelectOnly).toHaveBeenCalledTimes(1);
     expect(mockSelectOnly).toHaveBeenCalledWith([...base, ...engraving], true);
     expect(mockTempGroupSelectedElements).toHaveBeenCalledTimes(1);
+    // the outline only: this keychain has no separate emboss piece, and engraving is not cut
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([
+      { element: { id: 'Keychain - Outline' }, name: 'Keychain - Outline' },
+    ]);
     expect(mockAddCommandToHistory.mock.invocationCallOrder[0]).toBeLessThan(
       mockSelectOnly.mock.invocationCallOrder[0],
     );
+  });
+
+  it('lists the outline and then the separate emboss piece as cut layers', async () => {
+    const innerPath = { clone: () => innerPath };
+
+    mockGetState.mockReturnValue({
+      shape: {
+        bounds: { height: 10, width: 10, x: 0, y: 0 },
+        decorations: { emboss: [], engraving: [], refPaths: [] },
+        innerPath,
+        resultBasePath: {},
+      },
+      sizeRatio: 1,
+    });
+    mockExportPathsToSvgCanvas.mockImplementation(async () => [document.createElementNS(NS_SVG, 'path')]);
+
+    await exportToCanvas();
+
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual([
+      'Keychain - Outline',
+      'Keychain Decorations - Emboss Guide',
+      'Keychain Decorations - Emboss',
+    ]);
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([
+      { element: { id: 'Keychain - Outline' }, name: 'Keychain - Outline' },
+      { element: { id: 'Keychain Decorations - Emboss' }, name: 'Keychain Decorations - Emboss' },
+    ]);
   });
 });

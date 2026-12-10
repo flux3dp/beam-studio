@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Trình Tạo Hộp',
     code_generator: 'Trình tạo mã QR và mã vạch',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: 'Trình tạo móc khóa',
     material_test_generator: 'Trình tạo thử nghiệm vật liệu',
     puzzle_generator: 'Trình tạo ghép hình',
+    review_settings: 'Review settings',
     stamp_generator: 'Trình tạo con dấu',
     text_options: {
       font_family: 'Họ phông chữ',

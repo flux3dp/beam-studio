@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Generátor boxů',
     code_generator: 'Generátor QR a čárových kódů',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: 'Generátor přívěsků',
     material_test_generator: 'Generátor testování materiálu',
     puzzle_generator: 'Generátor puzzle',
+    review_settings: 'Review settings',
     stamp_generator: 'Generátor razítek',
     text_options: {
       font_family: 'Rodina písem',

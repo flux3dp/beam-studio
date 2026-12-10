@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: '盒子產生器',
     code_generator: 'QR Code／條碼產生器',
+    cut_settings_body: '切割圖層使用預設參數。請依材質確認功率與速度。',
+    cut_settings_title: '確認切割參數',
     descriptions: {
       box: '設定盒子的尺寸與接合方式。',
       code: '將文字或數字轉成 QR Code 或條碼。',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: '鑰匙圈產生器',
     material_test_generator: '材質測試產生器',
     puzzle_generator: '拼圖產生器',
+    review_settings: '查看參數',
     stamp_generator: '印章產生器',
     text_options: {
       font_family: '字型',

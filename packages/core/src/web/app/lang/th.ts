@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'เครื่องสร้างกล่อง',
     code_generator: 'ตัวสร้าง QR Code และบาร์โค้ด',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: 'เครื่องสร้างพวงกุญแจ',
     material_test_generator: 'ตัวสร้างการทดสอบวัสดุ',
     puzzle_generator: 'เครื่องสร้างจิ๊กซอว์',
+    review_settings: 'Review settings',
     stamp_generator: 'เครื่องสร้างตราประทับ',
     text_options: {
       font_family: 'ตระกูลตัวอักษร',

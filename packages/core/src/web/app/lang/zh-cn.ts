@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: '盒子生成器',
     code_generator: 'QR Code／条码生成器',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: '钥匙扣生成器',
     material_test_generator: '材质测试生成器',
     puzzle_generator: '拼图生成器',
+    review_settings: 'Review settings',
     stamp_generator: '印章生成器',
     text_options: {
       font_family: '字体系列',

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { DownloadOutlined } from '@ant-design/icons';
 import { Button, Form, InputNumber, Modal, Pagination, Switch } from 'antd';
 
+import { getCutLayers, showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -117,6 +118,11 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
     setConfirmLoading(false);
     setVisible(false);
     onClose();
+
+    // the shape layers of every page, in page order; label layers are engraved, not cut
+    if (elems.length > 0) {
+      showCutSettingsNotice(getCutLayers(layouts.pages.map((_, idx) => `${uniqBoxName}-${idx + 1}`)));
+    }
   };
 
   return (

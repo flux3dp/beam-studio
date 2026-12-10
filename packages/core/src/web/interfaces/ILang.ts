@@ -1787,6 +1787,8 @@ export interface ILang {
   generators: {
     box_generator: string;
     code_generator: string;
+    cut_settings_body: string;
+    cut_settings_title: string;
     descriptions: {
       box: string;
       code: string;
@@ -1805,6 +1807,7 @@ export interface ILang {
     keychain_generator: string;
     material_test_generator: string;
     puzzle_generator: string;
+    review_settings: string;
     stamp_generator: string;
     text_options: {
       font_family: string;

@@ -1819,6 +1819,8 @@ const lang: ILang = {
   generators: {
     box_generator: 'Lådgenerator',
     code_generator: 'QR- och streckkodsgenerator',
+    cut_settings_body: 'The cut layers use default settings. Check power and speed for your material.',
+    cut_settings_title: 'Review cut settings',
     descriptions: {
       box: 'Set dimensions and joints for a box.',
       code: 'Turn text or numbers into a QR code or barcode.',
@@ -1837,6 +1839,7 @@ const lang: ILang = {
     keychain_generator: 'Nyckelringsgenerator',
     material_test_generator: 'Materialtestgenerator',
     puzzle_generator: 'Pusselgenerator',
+    review_settings: 'Review settings',
     stamp_generator: 'Stämpelgenerator',
     text_options: {
       font_family: 'Teckensnittsfamilj',

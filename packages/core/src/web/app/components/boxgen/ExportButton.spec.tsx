@@ -83,6 +83,13 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   getObjectLayer: (...args: unknown[]) => mockGetObjectLayer(...args),
 }));
 
+const mockShowCutSettingsNotice = jest.fn();
+
+jest.mock('@core/app/components/Generators/cutSettingsNotice', () => ({
+  getCutLayers: (names: string[]) => names.map((name) => ({ name })),
+  showCutSettingsNotice: (...args: unknown[]) => mockShowCutSettingsNotice(...args),
+}));
+
 const mockOnClose = jest.fn();
 
 // Mock layer objects that will be returned by getLayerByName
@@ -270,5 +277,21 @@ describe('test ExportButton', () => {
     expect(mockNewLayer2Label.setVisible).toHaveBeenCalledTimes(1);
     expect(mockNewLayer2Label.setVisible).toHaveBeenCalledWith(false, { addToHistory: false });
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    // the shape layers of every page, in page order, without the label layers
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledTimes(1);
+    expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([{ name: 'Box 3-1' }, { name: 'Box 3-2' }]);
+  });
+
+  test('shows no cut settings notice when the import is cancelled', async () => {
+    const { baseElement, container } = render(<ExportButton onClose={mockOnClose} />);
+
+    mockGetLayouts.mockReturnValue({ pages: [{ label: [], shape: ['layer1'] }] });
+    fireEvent.click(container.querySelector('button')!);
+    await waitFor(() => expect(baseElement.querySelector('.ant-modal-root')).toBeInTheDocument());
+    fireEvent.click(baseElement.querySelector('.ant-modal-footer .ant-btn-default')!);
+
+    expect(mockImportSvgString).not.toHaveBeenCalled();
+    expect(mockPlaceNewContent).not.toHaveBeenCalled();
+    expect(mockShowCutSettingsNotice).not.toHaveBeenCalled();
   });
 });
