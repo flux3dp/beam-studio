@@ -833,6 +833,8 @@ export interface ILang {
         };
         move_elems_to: string;
         notification: {
+          deleted_layer: string;
+          deleted_layers: string;
           dupeLayerName: string;
           enterNewLayerName: string;
           enterUniqueLayerName: string;

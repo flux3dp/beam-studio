@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Pindahkan elemen ke:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Sudah ada lapisan dengan nama itu!',
           enterNewLayerName: 'Silakan masukkan nama lapisan baru',
           enterUniqueLayerName: 'Silakan masukkan nama lapisan yang unik',

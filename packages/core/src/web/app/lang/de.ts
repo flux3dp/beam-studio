@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Verschiebe ausgewählte Objekte:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'TEine Ebene hat bereits diesen Namen',
           enterNewLayerName: 'Geben Sie bitte einen neuen Namen für die Ebene ein',
           enterUniqueLayerName: 'Verwenden Sie einen eindeutigen Namen für die Ebene',

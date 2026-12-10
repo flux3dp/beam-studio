@@ -67,6 +67,6 @@ describe('SelLayerBlock', () => {
     fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="layer2"]'));
 
     expect(mockMoveToOtherLayer).toHaveBeenCalledTimes(1);
-    expect(mockMoveToOtherLayer).toHaveBeenLastCalledWith('layer2', expect.any(Function), true);
+    expect(mockMoveToOtherLayer).toHaveBeenLastCalledWith('layer2', expect.any(Function));
   });
 });

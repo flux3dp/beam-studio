@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: '移動先レイヤ:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: '同名のレイヤーが既に存在します。',
           enterNewLayerName: 'レイヤの新しい名前を入力してください。',
           enterUniqueLayerName: '新規レイヤの一意な名前を入力してください。',

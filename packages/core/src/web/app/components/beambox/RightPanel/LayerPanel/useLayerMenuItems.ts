@@ -2,7 +2,6 @@ import type { MenuProps } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { modelsWithModules } from '@core/app/actions/beambox/constant';
-import presprayArea from '@core/app/actions/canvas/prespray-area';
 import alertConstants from '@core/app/constants/alert-constants';
 import colorConstants from '@core/app/constants/color-constants';
 import type { PrintingColors } from '@core/app/constants/color-constants';
@@ -13,7 +12,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
-import { deleteLayers } from '@core/helpers/layer/deleteLayer';
+import { deleteLayersWithFeedback } from '@core/helpers/layer/deleteLayersWithFeedback';
 import splitFullColorLayer from '@core/helpers/layer/full-color/splitFullColorLayer';
 import toggleFullColorLayer from '@core/helpers/layer/full-color/toggleFullColorLayer';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -55,8 +54,7 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
   };
 
   const handleDeleteLayers = () => {
-    deleteLayers(selectedLayers);
-    presprayArea.togglePresprayArea();
+    deleteLayersWithFeedback(selectedLayers);
   };
 
   const toggleLayerLocked = () => {
@@ -171,6 +169,7 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
   const isMultiSelecting = selectedLayers.length > 1;
   const isSelectingLast = selectedLayers.length === 1 && layerManager.getLayerName(0) === selectedLayers[0];
 
+  // Rename, Duplicate, Lock | Merge… and printing commands | Delete (red, last)
   const items = [
     { disabled: isMultiSelecting, key: 'renameLayer', label: LANG.layers.rename, onClick: handleRename },
     { key: 'dupelayer', label: LANG.layers.dupe, onClick: handleCloneLayers },
@@ -179,7 +178,7 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
       label: isLocked ? LANG.layers.unlock : LANG.layers.lock,
       onClick: toggleLayerLocked,
     },
-    { key: 'deletelayer', label: LANG.layers.del, onClick: handleDeleteLayers },
+    { type: 'divider' as const },
     {
       disabled: isMultiSelecting || isSelectingLast,
       key: 'merge_down_layer',
@@ -214,6 +213,8 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
           },
         ]
       : []),
+    { type: 'divider' as const },
+    { danger: true, key: 'deletelayer', label: LANG.layers.del, onClick: handleDeleteLayers },
   ] satisfies MenuProps['items'];
 
   return {

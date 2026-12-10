@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Přesunout prvky do:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Tak už se nějaká vrstva jmenuje!',
           enterNewLayerName: 'Zadejte prosím nové jméno pro vrstvu',
           enterUniqueLayerName: 'Zadejte prosím unikátní jméno pro vrstvu',

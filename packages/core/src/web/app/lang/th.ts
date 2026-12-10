@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'ย้ายองค์ประกอบไปยัง:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'มีชื่อชั้นนี้อยู่แล้ว!',
           enterNewLayerName: 'โปรดป้อนชื่อชั้นใหม่',
           enterUniqueLayerName: 'โปรดป้อนชื่อชั้นใหม่',

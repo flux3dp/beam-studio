@@ -18,7 +18,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import ColorPicker from '@core/app/widgets/ColorPicker';
 import { useSupportedModules } from '@core/helpers/hooks/useSupportedModules';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
-import { deleteLayers } from '@core/helpers/layer/deleteLayer';
+import { deleteLayersWithFeedback } from '@core/helpers/layer/deleteLayersWithFeedback';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { setLayerLock } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -355,7 +355,7 @@ const LayerList = ({
               {
                 color: 'danger',
                 key: 'delete',
-                onClick: () => deleteLayers([layerName]),
+                onClick: () => deleteLayersWithFeedback([layerName]),
                 text: <ObjectPanelIcons.Trash />,
               },
             ]

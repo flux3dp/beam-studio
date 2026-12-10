@@ -34,8 +34,8 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   setLayersLock: (...args) => mockSetLayersLock(...args),
 }));
 
-jest.mock('@core/helpers/layer/deleteLayer', () => ({
-  deleteLayers: (...args) => mockDeleteLayers(...args),
+jest.mock('@core/helpers/layer/deleteLayersWithFeedback', () => ({
+  deleteLayersWithFeedback: (...args) => mockDeleteLayers(...args),
 }));
 
 const mockGetData = jest.fn();
@@ -86,12 +86,6 @@ const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args) => mockPopUp(...args),
-}));
-
-const mockTogglePresprayArea = jest.fn();
-
-jest.mock('@core/app/actions/canvas/prespray-area', () => ({
-  togglePresprayArea: () => mockTogglePresprayArea(),
 }));
 
 const mockUpdateLayerColor = jest.fn();
@@ -259,11 +253,36 @@ describe('test LayerContextMenu', () => {
 
     expect(mockDeleteLayers).not.toHaveBeenCalled();
     expect(mockSetSelectedLayers).not.toHaveBeenCalled();
-    expect(mockTogglePresprayArea).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText(t.del));
     expect(mockDeleteLayers).toHaveBeenCalledWith(['layer1', 'layer2']);
     expect(mockSetSelectedLayers).not.toHaveBeenCalled();
-    expect(mockTogglePresprayArea).toHaveBeenCalledTimes(1);
+  });
+
+  test('menu order: Delete is last, red, below a divider', async () => {
+    useLayerStore.setState({ selectedLayers: ['layer1'] });
+
+    renderDesktop();
+    openContextMenu();
+    await waitFor(() => {
+      expect(screen.getByText(t.del)).toBeInTheDocument();
+    });
+
+    const menu = document.querySelector('.ant-dropdown-menu')!;
+    const entries = Array.from(menu.children).map((child) =>
+      child.classList.contains('ant-dropdown-menu-item-divider') ? '|' : child.textContent,
+    );
+
+    expect(entries).toEqual([t.rename, t.dupe, t.lock, '|', t.merge_down, t.merge_all, t.merge_selected, '|', t.del]);
+    expect(screen.getByText(t.del).closest('li')).toHaveClass('ant-dropdown-menu-item-danger');
+  });
+
+  test('mobile delete goes through the feedback helper', () => {
+    useScreenStore.setState({ isMobile: true });
+    useLayerStore.setState({ selectedLayers: ['layer1'] });
+
+    render(<LayerContextMenu renameLayer={mockRenameLayer} selectOnlyLayer={mockSelectOnlyLayer} />);
+    fireEvent.click(screen.getByText(t.del));
+    expect(mockDeleteLayers).toHaveBeenCalledWith(['layer1']);
   });
 
   test('merge down should work', async () => {

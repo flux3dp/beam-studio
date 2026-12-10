@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Mover elementos para:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Já existe uma camada com esse nome!',
           enterNewLayerName: 'Insira o novo nome da camada',
           enterUniqueLayerName: 'Insira um nome de camada exclusivo',

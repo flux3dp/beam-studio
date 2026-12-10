@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Verplaats elementen naar:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Er is al een laag met die naam!',
           enterNewLayerName: 'Voer de nieuwe laagnaam in',
           enterUniqueLayerName: 'Voer een unieke laagnaam in',

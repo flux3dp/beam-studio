@@ -14,7 +14,6 @@ const defaultOption = ' ';
 
 function SelLayerBlock(): ReactNode {
   const lang = useI18n().beambox.right_panel.layer_panel;
-  const [promptMoveLayerOnce, setPromptMoveLayerOnce] = useState(false);
   const [displayValue, setDisplayValue] = useState(defaultOption);
   const selectedElement = useSelectedElementStore((state) => state.selectedElement);
   const selectedLayers = useLayerStore((state) => state.selectedLayers);
@@ -57,14 +56,7 @@ function SelLayerBlock(): ReactNode {
   }
 
   const onChange = (value: string) => {
-    moveToOtherLayer(
-      value,
-      () => {
-        setDisplayValue(value);
-        setPromptMoveLayerOnce(true);
-      },
-      !promptMoveLayerOnce,
-    );
+    moveToOtherLayer(value, () => setDisplayValue(value));
   };
 
   const options: Array<{ label: string; value: string }> = [];

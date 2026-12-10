@@ -105,3 +105,49 @@ describe('UndoManager history store', () => {
     expect(flags()).toEqual({ canRedo: false, canUndo: false });
   });
 });
+
+describe('UndoManager history version and next undo command', () => {
+  test('every history change bumps the version and getNextUndoCommand follows the pointer', () => {
+    const manager = new UndoManager();
+    const rect = document.createElement('div');
+    const makeChange = () => {
+      const batch = new history.BatchCommand('Change width');
+
+      batch.addSubCommand(new history.ChangeElementCommand(rect, { width: '1' }));
+
+      return batch;
+    };
+    const version = () => useHistoryStore.getState().version;
+    let last = version();
+    const expectBumped = () => {
+      expect(version()).toBeGreaterThan(last);
+      last = version();
+    };
+
+    expect(manager.getNextUndoCommand()).toBeUndefined();
+
+    const first = makeChange();
+
+    manager.addCommandToHistory(first);
+    expectBumped();
+    expect(manager.getNextUndoCommand()).toBe(first);
+
+    const second = makeChange();
+
+    manager.addCommandToHistory(second);
+    expectBumped();
+    expect(manager.getNextUndoCommand()).toBe(second);
+
+    manager.undo();
+    expectBumped();
+    expect(manager.getNextUndoCommand()).toBe(first);
+
+    manager.redo();
+    expectBumped();
+    expect(manager.getNextUndoCommand()).toBe(second);
+
+    manager.resetUndoStack();
+    expectBumped();
+    expect(manager.getNextUndoCommand()).toBeUndefined();
+  });
+});

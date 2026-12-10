@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: '요소 이동:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: '해당 이름의 레이어가 이미 존재합니다!',
           enterNewLayerName: '새 레이어 이름을 입력하세요.',
           enterUniqueLayerName: '고유한 레이어 이름을 입력하세요.',

@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Moure elements a:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Ja hi ha una capa anomenada així!',
           enterNewLayerName: 'Si us plau, introdueix el nou nom de capa',
           enterUniqueLayerName: 'Si us plau, introdueix un nom de capa únic',

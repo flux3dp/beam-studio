@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Déplacer les éléments vers :',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Il existe déjà un calque avec ce nom !',
           enterNewLayerName: 'Veuillez saisir le nouveau nom de calque',
           enterUniqueLayerName: 'Veuillez saisir un nom de calque unique',

@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Siirrä kuvio tasolle:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Samanniminen taso on jo olemassa!',
           enterNewLayerName: 'Anna uusi tason nimi',
           enterUniqueLayerName: 'Anna tasolle uniikki nimi',

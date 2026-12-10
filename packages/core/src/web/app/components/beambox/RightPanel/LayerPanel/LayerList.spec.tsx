@@ -47,8 +47,8 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
 
 const mockDeleteLayers = jest.fn();
 
-jest.mock('@core/helpers/layer/deleteLayer', () => ({
-  deleteLayers: (...args) => mockDeleteLayers(...args),
+jest.mock('@core/helpers/layer/deleteLayersWithFeedback', () => ({
+  deleteLayersWithFeedback: (...args) => mockDeleteLayers(...args),
 }));
 
 jest.mock(

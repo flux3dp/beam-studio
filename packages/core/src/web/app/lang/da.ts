@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Flyt elementer til:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Der er allerede et lag med det navn!',
           enterNewLayerName: 'Indtast venligst det nye lagnavn',
           enterUniqueLayerName: 'Indtast venligst et unikt lagnavn',

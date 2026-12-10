@@ -33,13 +33,21 @@ export const deleteLayerByName = (
   return cmd;
 };
 
-export const deleteLayers = (layerNames: string[]): void => {
+export interface DeleteLayersResult {
+  /** The single undo step that was added to the history, or null if nothing changed. */
+  cmd: IBatchCommand | null;
+  /** Names of the layers that were actually deleted, in the given order. */
+  deletedNames: string[];
+}
+
+export const deleteLayers = (layerNames: string[]): DeleteLayersResult => {
   const batchCmd: IBatchCommand = new BatchCommand('Delete Layer(s)');
+  const deletedNames: string[] = [];
 
   selectionManager.clearSelection();
 
   for (let i = 0; i < layerNames.length; i += 1) {
-    deleteLayerByName(layerNames[i], { parentCmd: batchCmd });
+    if (deleteLayerByName(layerNames[i], { parentCmd: batchCmd })) deletedNames.push(layerNames[i]);
   }
 
   const layerCounts = document.querySelectorAll('g.layer').length;
@@ -53,12 +61,16 @@ export const deleteLayers = (layerNames: string[]): void => {
     initLayerConfig(newLayer.getGroup());
   }
 
-  if (!batchCmd.isEmpty()) {
+  const isAdded = !batchCmd.isEmpty();
+
+  if (isAdded) {
     undoManager.addCommandToHistory(batchCmd);
   }
 
   // Collapse selection to the current layer (covers the recreated default layer)
   layerManager.setSelectedLayers([]);
+
+  return { cmd: isAdded ? batchCmd : null, deletedNames };
 };
 
 export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCommand } = {}): ICommand | null => {

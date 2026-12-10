@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: '移動到：',
         notification: {
+          deleted_layer: '已刪除圖層「%s」',
+          deleted_layers: '已刪除 %d 個圖層',
           dupeLayerName: '圖層名稱與現有圖層重複，請使用別的名稱。',
           enterNewLayerName: '請輸入新圖層的名稱',
           enterUniqueLayerName: '請輸入一個不重複的名稱',

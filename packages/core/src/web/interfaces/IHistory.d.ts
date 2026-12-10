@@ -32,6 +32,7 @@ export interface IUndoManager {
   beginUndoableChange: (attrName: string, elems: Element[]) => void;
   finishUndoableChange: () => IBatchCommand;
   getNextRedoCommandText: () => string;
+  getNextUndoCommand: () => ICommand | undefined;
   getNextUndoCommandText: () => string;
   getRedoStackSize: () => number;
   getUndoStackSize: () => number;

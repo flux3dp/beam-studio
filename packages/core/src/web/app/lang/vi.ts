@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Di chuyển các phần tử đến:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Đã có một lớp trùng tên!',
           enterNewLayerName: 'Vui lòng nhập tên lớp mới',
           enterUniqueLayerName: 'Vui lòng nhập tên lớp duy nhất',

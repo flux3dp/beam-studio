@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: 'Μετακίνηση στοιχείων σε:',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: 'Υπάρχει ήδη ένα στρώμα με αυτό το όνομα!',
           enterNewLayerName: 'Παρακαλώ εισάγετε το νέο όνομα στρώματος',
           enterUniqueLayerName: 'Παρακαλώ εισάγετε ένα μοναδικό όνομα στρώματος',

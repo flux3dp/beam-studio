@@ -831,6 +831,8 @@ const lang: ILang = {
         },
         move_elems_to: '移动到：',
         notification: {
+          deleted_layer: 'Deleted layer “%s”',
+          deleted_layers: 'Deleted %d layers',
           dupeLayerName: '图层名称与现有图层重复，请使用别的名称。',
           enterNewLayerName: '请输入新的图层名称',
           enterUniqueLayerName: '请输入一个唯一的图层名称',
