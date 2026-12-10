@@ -792,7 +792,7 @@ exports[`should render correctly test checkbox menu item 2`] = `
             role="menuitem"
             tabindex="-1"
           >
-            Fit to Window Size
+            Fit to Window
           </li>
           <li
             class="szh-menu__divider"
@@ -804,7 +804,7 @@ exports[`should render correctly test checkbox menu item 2`] = `
             role="menuitemcheckbox"
             tabindex="-1"
           >
-            Auto Fit to Window Size
+            Auto-fit on Resize
           </li>
           <li
             class="szh-menu__divider"
@@ -1060,7 +1060,7 @@ exports[`should render correctly test checkbox menu item 3`] = `
             role="menuitem"
             tabindex="-1"
           >
-            Fit to Window Size
+            Fit to Window
           </li>
           <li
             class="szh-menu__divider"
@@ -1072,7 +1072,7 @@ exports[`should render correctly test checkbox menu item 3`] = `
             role="menuitemcheckbox"
             tabindex="-1"
           >
-            Auto Fit to Window Size
+            Auto-fit on Resize
           </li>
           <li
             class="szh-menu__divider"
