@@ -43,12 +43,12 @@ describe('countObjectsOutsideWorkarea', () => {
     });
   });
 
-  test('measures drawn bounds: transformed, rotation and stroke included', () => {
+  test('measures the geometry: transformed, rotation included, the hairline outline left out', () => {
     setDocument('<g class="layer"><rect data-box="10,10,10,10"></rect></g>');
     countObjectsOutsideWorkarea();
     expect(mockGetBBoxFromElements).toHaveBeenCalledWith([expect.any(Element)], {
       ignoreRotation: false,
-      withStroke: true,
+      withStroke: false,
     });
   });
 

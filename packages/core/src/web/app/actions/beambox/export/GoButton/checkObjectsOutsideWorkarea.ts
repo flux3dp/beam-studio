@@ -28,9 +28,13 @@ const isOutputLayer = (layer: Element): boolean =>
   !getData(layer, 'ref') && getData(layer, 'repeat') !== 0 && getData(layer, 'module') !== LayerModule.UV_PRINT;
 
 /**
- * Counts the top-level artwork objects of visible output layers (locked ones included) whose drawn
- * bounds (transformed, with stroke, before any export clamping) extend beyond the current work area,
+ * Counts the top-level artwork objects of visible output layers (locked ones included) whose
+ * geometry (transformed, before any export clamping) extends beyond the current work area,
  * expansions included. An object whose bounds cannot be measured counts as inside.
+ *
+ * The outline's width is left out on purpose: shapes carry a 1 px hairline that is not part of the
+ * job (the laser follows the path itself), and adding half of it made every shape drawn exactly on
+ * an edge count as outside.
  */
 export const countObjectsOutsideWorkarea = (): number => {
   const { height, minY, width } = workareaManager;
@@ -43,7 +47,7 @@ export const countObjectsOutsideWorkarea = (): number => {
     Array.from(layer.children).forEach((elem) => {
       if (nonDrawableTags.has(elem.tagName) || elem.getAttribute('display') === 'none') return;
 
-      const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: true });
+      const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: false });
 
       if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) return;
 
