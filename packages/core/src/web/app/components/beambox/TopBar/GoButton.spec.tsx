@@ -273,6 +273,27 @@ describe('test GoButton', () => {
     );
   });
 
+  test('the tooltip stays open through a real tap or click, which focuses the button before it clicks', async () => {
+    mockHandleExportClick.mockReturnValue(jest.fn());
+
+    const { findByRole, getByRole } = renderGoButton(false);
+    const button = getByRole('button', { name: 'Prepare Job File' });
+
+    // what a browser sends for one press: the pointer goes down, the button takes focus, then the click
+    fireEvent.mouseDown(button);
+    act(() => button.focus());
+    fireEvent.mouseUp(button);
+    fireEvent.click(button);
+
+    const tooltip = await findByRole('tooltip');
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(tooltip).toBeInTheDocument();
+    expect(tooltip.closest('.ant-tooltip')).not.toHaveClass('ant-tooltip-hidden');
+  });
+
   test('the Promark button export is not gated by the top-bar state', () => {
     const mockExport = jest.fn();
 

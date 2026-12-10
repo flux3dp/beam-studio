@@ -8,6 +8,7 @@ import styles from './DisabledReasonTooltip.module.scss';
 export interface DisabledReasonProps {
   'aria-describedby'?: string;
   'aria-disabled'?: boolean;
+  onClickCapture: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
@@ -34,6 +35,13 @@ const DisabledReasonTooltip = ({ actionName, children, reason }: DisabledReasonT
     if (event.key === 'Escape' && open) setOpen(false);
   };
 
+  // A press must show the reason and never hide it. The Tooltip's own click trigger toggles, so the click of a
+  // press closed what the focus of the same press had just opened; the press opens it here instead, which also
+  // covers browsers that do not focus a button when it is clicked.
+  const onClickCapture = (): void => {
+    if (isDisabled) setOpen(true);
+  };
+
   return (
     <>
       <Tooltip
@@ -49,11 +57,12 @@ const DisabledReasonTooltip = ({ actionName, children, reason }: DisabledReasonT
             </>
           ) : null
         }
-        trigger={['hover', 'focus', 'click']}
+        trigger={['hover', 'focus']}
       >
         {children({
           'aria-describedby': isDisabled ? reasonId : undefined,
           'aria-disabled': isDisabled || undefined,
+          onClickCapture,
           onKeyDown,
         })}
       </Tooltip>
