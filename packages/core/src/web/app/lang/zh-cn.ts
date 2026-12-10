@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: '智能排版',
           smart_nest_desc: '自动排列对象，减少材料浪费',
           tab_desc: '在切割线上保留小段不切断，避免零件掉落',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: '转换为图片',
           to_path: '转换为路径',
           trace: '矢量化',

@@ -30,6 +30,7 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { convertSvgToImage } from '@core/helpers/convertToImage';
 import { isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/singleLineFont';
 import imageEdit from '@core/helpers/image-edit';
+import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import {
   convertSvgToPath,
   convertTempGroupToPath,
@@ -49,6 +50,7 @@ import styles from './ActionsPanel.module.scss';
 import ObjectPanelController from './contexts/ObjectPanelController';
 import HintTooltip from './HintTooltip';
 import ObjectPanelItem from './ObjectPanelItem';
+import notifyTextMovedToPathLayers from './utils/notifyTextMovedToPathLayers';
 
 let svgCanvas: ISVGCanvas;
 let svgEditor: ISVGEditor;
@@ -685,9 +687,15 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             const pairCount = Math.min(textElements.length, pathLikeElements.length);
             const batchCommand = new BatchCommand('Create Text on Path');
             const resultGroups: SVGElement[] = [];
+            // the text joins the path's layer: collect where it moved to tell the user once
+            const movedTo: string[] = [];
 
             for (let i = 0; i < pairCount; i++) {
               let path = pathLikeElements[i];
+              const textLayer = getObjectLayer(textElements[i] as SVGElement);
+              const pathLayer = getObjectLayer(path as SVGElement);
+
+              if (pathLayer && textLayer?.elem !== pathLayer.elem) movedTo.push(pathLayer.title);
 
               if (path.nodeName !== 'path') {
                 path = convertSvgToPath(path, { parentCmd: batchCommand }).path!;
@@ -705,6 +713,8 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
             if (resultGroups.length > 0) {
               selectionManager.multiSelect(resultGroups);
             }
+
+            notifyTextMovedToPathLayers(movedTo);
           },
           <ActionPanelIcons.CreateTextpath />,
           <ActionPanelIcons.CreateTextpath />,

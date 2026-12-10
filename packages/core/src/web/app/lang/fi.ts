@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Älykäs Pesä',
           smart_nest_desc: 'Järjestä objektit materiaalin säästämiseksi',
           tab_desc: 'Jätä pieniä leikkaamattomia siltoja, jotta osat eivät putoa',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'Kuvaksi',
           to_path: 'Poluksi',
           trace: 'Jäljitä',

@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Nidificació intel·ligent',
           smart_nest_desc: 'Organitzar els objectes per estalviar material',
           tab_desc: 'Deixar petits ponts sense tallar perquè les peces no caiguin',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'A Imatge',
           to_path: 'A Camí',
           trace: 'Traçar',

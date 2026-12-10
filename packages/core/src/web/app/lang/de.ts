@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Smart Nest',
           smart_nest_desc: 'Objekte materialsparend anordnen',
           tab_desc: 'Kleine ungeschnittene Stege lassen, damit Teile nicht herausfallen',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'In Bild',
           to_path: 'In Pfad',
           trace: 'Verfolgen',

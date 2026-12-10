@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Tổ Thông Minh',
           smart_nest_desc: 'Sắp xếp đối tượng để tiết kiệm vật liệu',
           tab_desc: 'Chừa các cầu nối nhỏ không cắt để chi tiết không bị rơi',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'Thành Hình ảnh',
           to_path: 'Thành Đường dẫn',
           trace: 'Vẽ dọc theo đường viền',

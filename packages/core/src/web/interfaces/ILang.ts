@@ -893,6 +893,8 @@ export interface ILang {
           smart_nest: string;
           smart_nest_desc: string;
           tab_desc: string;
+          text_moved_to_path_layer_count: string;
+          text_moved_to_path_layers: string;
           to_image: string;
           to_path: string;
           trace: string;

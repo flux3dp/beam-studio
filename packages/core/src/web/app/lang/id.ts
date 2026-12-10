@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Sarang Cerdas',
           smart_nest_desc: 'Atur objek untuk menghemat material',
           tab_desc: 'Sisakan jembatan kecil yang tidak terpotong agar bagian tidak jatuh',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'Ke Gambar',
           to_path: 'Ke Jalur',
           trace: 'Telusuri',

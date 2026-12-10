@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Έξυπνη Τοποθέτηση',
           smart_nest_desc: 'Διάταξη αντικειμένων για εξοικονόμηση υλικού',
           tab_desc: 'Μικρές άκοπες γέφυρες ώστε να μην πέφτουν τα κομμάτια',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'Σε Εικόνα',
           to_path: 'Σε Διαδρομή',
           trace: 'Ιχνηλάτηση',

@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Nidificazione Intelligente',
           smart_nest_desc: 'Disponi gli oggetti per risparmiare materiale',
           tab_desc: 'Lascia piccoli ponticelli non tagliati per evitare che i pezzi cadano',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'In Immagine',
           to_path: 'In Percorso',
           trace: 'Traccia',

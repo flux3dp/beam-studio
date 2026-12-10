@@ -130,8 +130,29 @@ getSVGAsync.mockImplementation((callback: any) => {
 
 const clearSelection = jest.fn();
 
+const mockUngroupTempGroup = jest.fn();
+const mockMultiSelect = jest.fn();
+const mockGetSelectedElements = jest.fn();
+
 jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection,
+  getSelectedElements: (...args: any[]) => mockGetSelectedElements(...args),
+  multiSelect: (...args: any[]) => mockMultiSelect(...args),
+  ungroupTempGroup: (...args: any[]) => mockUngroupTempGroup(...args),
+}));
+
+const mockGetObjectLayer = jest.fn();
+
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getObjectLayer: (...args: any[]) => mockGetObjectLayer(...args),
+}));
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: any[]) => mockOpenMessage(...args) },
+  MessageLevel: { INFO: 3 },
 }));
 
 const convertSvgToPath = jest.fn();
@@ -973,5 +994,95 @@ describe('should render correctly in mobile', () => {
       fireEvent.click(getByText(tActionPanel.smart_nest));
       expect(mockSvgNestButtons).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('text on path tells where the text moved', () => {
+  const layers: Record<string, { elem: Element; title: string }> = {};
+  const layer = (title: string) => {
+    layers[title] ??= { elem: document.createElement('g'), title };
+
+    return layers[title];
+  };
+
+  /** pairs of [text layer, path layer]; texts and paths are given in canvas order */
+  const attach = (pairs: Array<[string, string]>) => {
+    const texts = pairs.map(() => document.createElementNS('http://www.w3.org/2000/svg', 'text'));
+    const paths = pairs.map(() => document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+    const layerOf = new Map<Element, string>();
+
+    pairs.forEach(([textLayer, pathLayer], i) => {
+      layerOf.set(texts[i], textLayer);
+      layerOf.set(paths[i], pathLayer);
+    });
+    mockGetObjectLayer.mockImplementation((elem: Element) => layer(layerOf.get(elem)!));
+    // ungroupTempGroup returns elements in reverse order
+    mockUngroupTempGroup.mockReturnValue([...texts, ...paths].reverse());
+    mockGetSelectedElements.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'g')]);
+    document.body.innerHTML = `
+      <svg><g id="svg_3" data-tempgroup="true"><text id="svg_1" /><path id="svg_2" /></g></svg>
+    `;
+
+    const { container } = render(<ActionsPanel elem={document.getElementById('svg_3') as unknown as SVGElement} />);
+
+    fireEvent.click(container.querySelector('button#create_textpath') as Element);
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockGetVariableTextType.mockReturnValue(VariableTextType.NONE);
+  });
+
+  test('text on another layer: one message naming the path layer', () => {
+    attach([['A', 'B']]);
+    expect(attachTextToPath).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: 'Text moved to “B” and now uses the destination layer settings.',
+        duration: 6,
+        level: 3,
+      }),
+    );
+  });
+
+  test('text already on the path layer: no message', () => {
+    attach([['A', 'A']]);
+    expect(attachTextToPath).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage).not.toHaveBeenCalled();
+  });
+
+  test('two pairs to the same other layer name it once', () => {
+    attach([
+      ['A', 'B'],
+      ['A', 'B'],
+    ]);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage.mock.calls[0][0].content).toBe(
+      'Text moved to “B” and now uses the destination layer settings.',
+    );
+  });
+
+  test('two other layers are listed in pairing order; same-layer pairs add nothing', () => {
+    attach([
+      ['A', 'C'],
+      ['A', 'A'],
+      ['A', 'B'],
+    ]);
+    expect(mockOpenMessage.mock.calls[0][0].content).toBe(
+      'Text moved to “C” and “B” and now uses the destination layer settings.',
+    );
+  });
+
+  test('three other layers are counted', () => {
+    attach([
+      ['A', 'B'],
+      ['A', 'C'],
+      ['A', 'D'],
+    ]);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(mockOpenMessage.mock.calls[0][0].content).toBe(
+      "Text moved to 3 layers. Each text object now uses its path's layer settings.",
+    );
   });
 });

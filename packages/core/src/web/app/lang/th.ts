@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'จัดวางอัจฉริยะ',
           smart_nest_desc: 'จัดเรียงวัตถุเพื่อประหยัดวัสดุ',
           tab_desc: 'เว้นจุดเชื่อมเล็กๆ ที่ไม่ตัด เพื่อไม่ให้ชิ้นงานหลุดออก',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'เป็นรูปภาพ',
           to_path: 'เป็นเส้นทาง',
           trace: 'ติดตาม',

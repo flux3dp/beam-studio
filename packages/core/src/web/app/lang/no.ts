@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Smart Nest',
           smart_nest_desc: 'Ordne objekter for å spare materiale',
           tab_desc: 'La små uskårne broer stå igjen så deler ikke faller ut',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'Til bilde',
           to_path: 'Til sti',
           trace: 'Spor',

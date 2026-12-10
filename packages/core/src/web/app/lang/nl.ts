@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Slim Nestelen',
           smart_nest_desc: 'Objecten zo schikken dat materiaal wordt bespaard',
           tab_desc: 'Kleine niet-gesneden bruggetjes laten zodat onderdelen niet uitvallen',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'Naar afbeelding',
           to_path: 'Naar pad',
           trace: 'Natrekken',

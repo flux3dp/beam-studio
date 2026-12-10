@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: '스마트 네스트',
           smart_nest_desc: '재료를 절약하도록 객체 배치',
           tab_desc: '부품이 떨어지지 않도록 자르지 않는 작은 연결부 남기기',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: '이미지로',
           to_path: '경로로',
           trace: '추적하기',

@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'Inteligentne Gniazdowanie',
           smart_nest_desc: 'Rozmieść obiekty, aby oszczędzić materiał',
           tab_desc: 'Zostaw małe nieprzecięte mostki, aby części nie wypadły',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: 'Do obrazu',
           to_path: 'Do ścieżki',
           trace: 'Obrysuj',

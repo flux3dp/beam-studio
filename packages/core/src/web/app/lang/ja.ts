@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: 'スマートネスト',
           smart_nest_desc: 'オブジェクトを並べて素材を節約',
           tab_desc: '部品が落ちないよう、切り残しの小さなブリッジを残す',
+          text_moved_to_path_layer_count: "Text moved to %d layers. Each text object now uses its path's layer settings.",
+          text_moved_to_path_layers: 'Text moved to %s and now uses the destination layer settings.',
           to_image: '画像に変換',
           to_path: 'パスに変換',
           trace: 'ベクトル化',

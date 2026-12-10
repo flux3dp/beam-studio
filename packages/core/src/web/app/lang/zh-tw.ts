@@ -891,6 +891,8 @@ const lang: ILang = {
           smart_nest: '智慧排版',
           smart_nest_desc: '自動排列物件，減少材料浪費',
           tab_desc: '在切割線上保留小段不切斷，避免零件掉落',
+          text_moved_to_path_layer_count: '文字已移至 %d 個圖層，並分別套用各自路徑所在圖層的加工參數。',
+          text_moved_to_path_layers: '文字已移至 %s，並套用對應圖層的加工參數。',
           to_image: '轉換為圖片',
           to_path: '轉換為路徑',
           trace: '向量化',
