@@ -1026,10 +1026,8 @@ export const SearchKeyMap: { [key: string]: string } = {
   cny: 'new year',
   cone: 'sector',
   cursor: 'navigator',
-  decoration: 'decor',
   decrease: 'minus',
   delete: 'cancel',
-  elements: 'element',
   horoscope: 'zodiac',
   idea: 'speech',
   increase: 'plus',
@@ -1062,6 +1060,37 @@ export const SearchKeyMap: { [key: string]: string } = {
   wreath: 'circular',
   x: 'cancel',
   xmas: 'christmas',
+};
+
+const mapSearchKey = (key: string): string => SearchKeyMap[key] || key;
+
+/**
+ * Resolves a typed search term to the key used for SearchMap and the search cache.
+ *
+ * Lower-cases the term and applies SearchKeyMap. When the result is not a SearchMap key, a plural is
+ * tried as a singular, first match wins: "-ies" -> "-y", "-es" -> "", "-s" -> "". Otherwise the
+ * lower-cased (and mapped) term is returned unchanged.
+ */
+export const resolveSearchKey = (term: string): string => {
+  const key = mapSearchKey(term.toLowerCase());
+
+  if (SearchMap[key]) return key;
+
+  const candidates: string[] = [];
+
+  if (key.endsWith('ies')) candidates.push(`${key.slice(0, -3)}y`);
+
+  if (key.endsWith('es')) candidates.push(key.slice(0, -2));
+
+  if (key.endsWith('s')) candidates.push(key.slice(0, -1));
+
+  for (const candidate of candidates) {
+    const mapped = mapSearchKey(candidate);
+
+    if (SearchMap[mapped]) return mapped;
+  }
+
+  return key;
 };
 
 /**

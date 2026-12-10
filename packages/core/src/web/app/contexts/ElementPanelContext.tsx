@@ -8,7 +8,7 @@ import Elements, {
   generateFileNameArray,
   MainTypes,
   NPTypes,
-  SearchKeyMap,
+  resolveSearchKey,
   SearchMap,
   SubTypeSearchKeyMap,
 } from '@core/app/constants/element-panel-constants';
@@ -328,9 +328,7 @@ export const ElementPanelProvider = ({
     }, 1000);
 
     let content: Content = { term };
-    let key = term.toLowerCase();
-
-    key = SearchKeyMap[key] || key;
+    const key = resolveSearchKey(term);
 
     if (cacheRef.current[contentType][key]) {
       const { fileNames } = cacheRef.current[contentType][key];

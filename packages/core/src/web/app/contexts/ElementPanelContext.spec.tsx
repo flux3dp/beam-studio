@@ -71,6 +71,45 @@ describe('ElementPanelContext search', () => {
     expect(Number(getByTestId('builtin-count').textContent)).toBe(4);
   });
 
+  test.each(['decoration', 'elements'])('signed out, "%s" finds built-in icons', (term) => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    const { getByTestId } = search(term);
+
+    expect(Number(getByTestId('builtin-count').textContent)).toBeGreaterThan(0);
+  });
+
+  test.each([
+    ['flowers', 'flower'],
+    ['stars', 'star'],
+    ['foxes', 'fox'],
+  ])('signed out, the plural "%s" finds the same icons as "%s"', (plural, singular) => {
+    (getCurrentUser as jest.Mock).mockReturnValue(null);
+
+    const countOf = (term: string) => {
+      const { getByTestId, unmount } = search(term);
+      const count = Number(getByTestId('builtin-count').textContent);
+
+      unmount();
+
+      return count;
+    };
+    const pluralCount = countOf(plural);
+    const singularCount = countOf(singular);
+
+    expect(pluralCount).toBeGreaterThan(0);
+    expect(pluralCount).toBe(singularCount);
+  });
+
+  test('signed in, a plural is sent to the Noun Project as typed', async () => {
+    (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@flux3dp.com' });
+
+    search('flowers');
+    await act(async () => {});
+
+    expect(getNPIconsByTerm).toHaveBeenCalledWith('flowers', undefined);
+  });
+
   test.each(SearchExamples.nounProject)(
     'signed in, the example "%s" is also looked up in the Noun Project',
     async (term) => {
