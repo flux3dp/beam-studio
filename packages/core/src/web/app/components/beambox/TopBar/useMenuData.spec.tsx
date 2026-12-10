@@ -93,6 +93,18 @@ describe('useMenuData machines menu', () => {
       'UPDATE_PRINTER_BOARD',
     ]);
     expect(summarize(advanced.children![1].children!)).toEqual(['IMPORT_CALIBRATION_DATA', 'EXPORT_CALIBRATION_DATA']);
+    expect(advanced.children![0].label).toBe('Export Machine Logs');
+    expect(summarize(advanced.children![0].children!)).toEqual([
+      'LOG_NETWORK',
+      'LOG_HARDWARE',
+      'LOG_DISCOVER',
+      'LOG_USB',
+      'LOG_USBLIST',
+      'LOG_CAMERA',
+      'LOG_PLAYER',
+      'LOG_ROBOT',
+      'LOG_LIGHTBURN',
+    ]);
     // every action still targets this machine
     expect(advanced.children![3].device?.uuid).toBe('u1');
   });
