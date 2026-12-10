@@ -48,6 +48,20 @@ describe('test ContextMenu', () => {
     expect(mockOnClick).toHaveBeenCalledWith(expect.objectContaining({ key: 'action' }));
   });
 
+  it('should forward rootClassName to the dropdown', async () => {
+    const { baseElement } = render(
+      <ContextMenu items={[{ key: 'action', label: 'Action' }]} rootClassName="custom-root">
+        <div data-testid="trigger">Trigger</div>
+      </ContextMenu>,
+    );
+
+    fireEvent.contextMenu(screen.getByTestId('trigger'));
+
+    await waitFor(() => {
+      expect(baseElement.querySelector('.ant-dropdown')).toHaveClass('custom-root');
+    });
+  });
+
   it('should not open menu when disabled', async () => {
     render(
       <ContextMenu disabled items={[{ key: 'test', label: 'Test Item' }]}>
