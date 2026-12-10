@@ -47,3 +47,10 @@ export const usageTriggeredEssentials = (
         isUsageTriggered(evaluateTask(record?.tasks[task.id], task, material, record?.usage)),
     ),
   );
+
+/**
+ * Whether any task of this machine has ever been marked (done, checked, pass or fail) on this computer.
+ * Observed usage alone does not count: it is recorded by running jobs, not by the user.
+ */
+export const hasTaskRecords = (record: MachineMaintenanceRecord | undefined): boolean =>
+  Object.values(record?.tasks ?? {}).some((task) => Boolean(task?.lastDoneAt));
