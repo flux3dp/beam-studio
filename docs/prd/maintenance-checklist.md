@@ -7,7 +7,7 @@
 | **Created** | 2026-06-30 |
 | **Target product** | Beam Studio (desktop + web) |
 | **Owner area** | Machine workflows / new "Maintenance" subsystem |
-| **Companion PRD** | [maintenance-checklist-phase-2.md](maintenance-checklist-phase-2.md) — usage counters, service intervals and end-of-job reminders (draft, awaiting product-owner review) |
+| **Companion PRD** | [maintenance-checklist-phase-2.md](maintenance-checklist-phase-2.md) — usage counters, service intervals and end-of-job reminders (partly implemented on branch simon, 2026-12-10; awaiting product-owner review) |
 | **Related code** | Schedule data: `packages/core/src/web/app/constants/maintenance/` (`index.ts`, `meta.ts`, `tasks.ts`, `types.ts`); status/records engine: `packages/core/src/web/helpers/maintenance/` (`dueStatus.ts`, `records.ts`, `essentialCounts.ts`, `usageTracker.ts`); dialog UI: `packages/core/src/web/app/components/dialogs/MaintenanceChecklist/`; TopBar badge: `packages/core/src/web/app/components/beambox/TopBar/MaintenanceButton.tsx`; supporting infra: `packages/core/src/web/helpers/hooks/useDeviceList.ts`, `packages/core/src/web/helpers/confetti.ts`, `packages/core/src/web/app/constants/deviceEvents.ts`; i18n: `maintenance` namespace in `packages/core/src/web/app/lang/en.ts` |
 
 ---

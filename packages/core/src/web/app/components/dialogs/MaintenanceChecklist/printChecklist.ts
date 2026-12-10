@@ -2,8 +2,10 @@ import dayjs from 'dayjs';
 
 import type { MaintenanceSchedule, MaterialKey } from '@core/app/constants/maintenance';
 import i18n from '@core/helpers/i18n';
-import { formatCadence, nextDue, statusOf } from '@core/helpers/maintenance/dueStatus';
+import { evaluateTask, formatCadence, nextDue } from '@core/helpers/maintenance/dueStatus';
 import type { MachineMaintenanceRecord } from '@core/helpers/maintenance/records';
+
+import { formatDueReasons } from './utils';
 
 interface PrintParams {
   machineLabel: string;
@@ -18,6 +20,7 @@ const escapeHtml = (str: string): string =>
 /** Renders the current machine's checklist to a printable window (parity with the paper PDF). */
 const printChecklist = ({ machineLabel, material, record, schedule }: PrintParams): void => {
   const t = i18n.lang.maintenance;
+  const tUsage = i18n.lang.maintenance_usage;
   const statusText: Record<string, string> = {
     duesoon: t.legend.due_soon,
     never: t.status.never_done,
@@ -34,15 +37,21 @@ const printChecklist = ({ machineLabel, material, record, schedule }: PrintParam
       const rows = tasks
         .map((task) => {
           const taskRecord = record?.tasks[task.id];
-          const status = statusOf(taskRecord, task, material, record?.lastUsedAt);
-          const due = nextDue(taskRecord, task, material, record?.lastUsedAt);
+          const { reasons, status } = evaluateTask(taskRecord, task, material, record?.usage);
+          const due = nextDue(taskRecord, task, material);
           const { name } = t.tasks[task.langKey];
+          // a usage row prints the event it waits for in place of a fabricated date
+          const nextText = reasons.length
+            ? escapeHtml(formatDueReasons(reasons, tUsage)) || '—'
+            : due
+              ? due.format('YYYY-MM-DD')
+              : '—';
 
           return `<tr>
             <td>${task.essential ? '★ ' : ''}${escapeHtml(name)}</td>
             <td>${escapeHtml(formatCadence(task.cadence, t.cadence))}</td>
             <td>${taskRecord?.lastDoneAt ? dayjs(taskRecord.lastDoneAt).format('YYYY-MM-DD') : '—'}</td>
-            <td>${due ? due.format('YYYY-MM-DD') : '—'}</td>
+            <td>${nextText}</td>
             <td>${statusText[status] ?? ''}</td>
           </tr>`;
         })

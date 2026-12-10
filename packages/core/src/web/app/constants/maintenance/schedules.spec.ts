@@ -91,4 +91,19 @@ describe('maintenance schedules', () => {
     expect(adorChassis?.cadence).toEqual({ every: 2, kind: 'time', unit: 'week' });
     expect(co2Chassis?.cadence).toEqual({ kind: 'per_operation' });
   });
+
+  it('ships no running-hour limit until FLUX service approves one (Phase 2 PRD §10, 2c)', () => {
+    expect(maintenanceTasks.filter((task) => 'usageIntervalSeconds' in task.cadence)).toEqual([]);
+  });
+
+  it('keeps the shipped record ids of the per-operation cleanings (Phase 2 open decision 5)', () => {
+    const perOperation = maintenanceTasks
+      .filter((task) => task.cadence.kind === 'per_operation')
+      .map((task) => [task.id, task.models]);
+
+    expect(perOperation).toEqual([
+      ['chassis', ['fbm1', 'fbb1b', 'fbb1p', 'fhexa1', 'fbb2', 'fbm2', 'fhx2rf']],
+      ['honeycomb', ['fbm1', 'fbb1b', 'fbb1p', 'fhexa1', 'fbb2', 'fbm2', 'fhx2rf']],
+    ]);
+  });
 });

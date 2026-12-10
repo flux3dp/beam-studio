@@ -14,7 +14,7 @@ jest.mock('@core/app/stores/variableText', () => ({
   setVariableTextState: jest.fn(),
   useVariableTextState: { getState: () => ({ autoAdvance: false }) },
 }));
-jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: {} }));
+jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { off: jest.fn() } }));
 jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({}));
 jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({ setStatus: jest.fn() }));
 jest.mock('@core/helpers/device-error-handler', () => ({ escapeHtml: (s: string) => s }));
@@ -54,6 +54,17 @@ jest.mock('@core/helpers/device-master', () => ({
   restart: (...args: any[]) => mockRestart(...args),
   resume: (...args: any[]) => mockResume(...args),
   stop: (...args: any[]) => mockStop(...args),
+}));
+
+const mockBeginRun = jest.fn();
+const mockObserveReport = jest.fn();
+const mockDetachObserver = jest.fn();
+
+jest.mock('@core/helpers/maintenance/runTracker', () => ({
+  beginRun: (...args: any[]) => mockBeginRun(...args),
+  breakObservation: jest.fn(),
+  detachObserver: (...args: any[]) => mockDetachObserver(...args),
+  observeReport: (...args: any[]) => mockObserveReport(...args),
 }));
 
 const mockWriteFileDialog = jest.fn();
@@ -431,6 +442,65 @@ describe('test MonitorContextProvider onPlay', () => {
       await restarted.onPlay();
       expect(getJobRunInfo('uuid')).toEqual({ fileName: 'Sign', startedAt: 5000 });
       expect(restarted.state.lastRunEstimate).toBe(400);
+    });
+  });
+
+  describe('attributed runs for the maintenance usage counter (Phase 2 PRD §8.1)', () => {
+    it('begins a run for an accepted canvas start, file start and restart, bound to this Dashboard', async () => {
+      const canvas = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+
+      mockGo.mockResolvedValue(null);
+      await canvas.onPlay();
+
+      expect(mockBeginRun).toHaveBeenCalledTimes(1);
+      expect(mockBeginRun).toHaveBeenCalledWith(canvas.props.device, canvas.maintenanceObserverId);
+
+      const file = await openFile(['SD']);
+
+      mockGoFromFile.mockResolvedValue({ status: 'ok' });
+      await file.onPlay();
+
+      const restarted = createPlayProvider({ mode: Mode.WORKING, report: { st_id: COMPLETED } });
+
+      mockRestart.mockResolvedValue({});
+      await restarted.onPlay();
+
+      expect(mockBeginRun).toHaveBeenCalledTimes(3);
+    });
+
+    it('begins no run for a resume or a start the machine refused', async () => {
+      await createPlayProvider({ mode: Mode.WORKING, report: { st_id: PAUSED_FROM_RUNNING } }).onPlay();
+
+      mockGo.mockRejectedValue(new Error('refused'));
+      await createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } }).onPlay();
+
+      const file = await openFile(['SD']);
+
+      mockGoFromFile.mockResolvedValue({ status: 'error' });
+      await file.onPlay();
+
+      expect(mockBeginRun).not.toHaveBeenCalled();
+    });
+
+    it('passes every fresh report to the counter, and detaches when the Dashboard closes', async () => {
+      const provider = createPlayProvider({ mode: Mode.WORKING, report: { st_id: IDLE } });
+
+      await provider.processReport({ error: [], st_id: DeviceConstants.status.RUNNING } as any);
+
+      expect(mockObserveReport).toHaveBeenCalledWith(
+        provider.props.device,
+        DeviceConstants.status.RUNNING,
+        provider.maintenanceObserverId,
+      );
+
+      URL.revokeObjectURL = jest.fn();
+      provider.componentWillUnmount();
+
+      expect(mockDetachObserver).toHaveBeenCalledWith(provider.maintenanceObserverId);
+    });
+
+    it('gives every Dashboard its own observer id', () => {
+      expect(createPlayProvider({}).maintenanceObserverId).not.toBe(createPlayProvider({}).maintenanceObserverId);
     });
   });
 

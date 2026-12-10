@@ -1,0 +1,19 @@
+.reminder {
+  margin-top: 12px;
+}
+
+.reason {
+  margin-top: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.tasks {
+  font-weight: 500;
+}

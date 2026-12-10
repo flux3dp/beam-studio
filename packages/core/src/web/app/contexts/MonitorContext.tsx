@@ -23,6 +23,12 @@ import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
+import {
+  beginRun as beginMaintenanceRun,
+  breakObservation as breakMaintenanceObservation,
+  detachObserver as detachMaintenanceObserver,
+  observeReport as observeMaintenanceReport,
+} from '@core/helpers/maintenance/runTracker';
 import MonitorStatus from '@core/helpers/monitor-status';
 import OutputError from '@core/helpers/output-error';
 import type { VariableTextElemHandler } from '@core/helpers/variableText';
@@ -36,6 +42,8 @@ import type { JobLens, LensProfileKey } from '@core/interfaces/Promark';
 
 const eventEmitter = eventEmitterFactory.createEventEmitter('monitor');
 const deviceEventEmitter = eventEmitterFactory.createEventEmitter('device');
+
+let monitorInstanceCount = 0;
 
 let LANG = i18n.lang;
 const updateLang = () => {
@@ -195,6 +203,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   autoStart?: boolean;
 
+  /** Identifies this Dashboard's reports to the maintenance usage counter (`runTracker`). */
+  readonly maintenanceObserverId = `monitor-${(monitorInstanceCount += 1)}`;
+
   constructor(props: Props) {
     super(props);
 
@@ -331,6 +342,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   componentWillUnmount(): void {
     this.stopReport();
+    detachMaintenanceObserver(this.maintenanceObserverId);
 
     const { taskImageURL } = this.state;
 
@@ -412,6 +424,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         console.error('Monitor report error:', error);
         this.stopReport();
         this.setState({ isConnectionLost: true });
+        breakMaintenanceObservation(this.maintenanceObserverId);
 
         const res = await DeviceMaster.reconnect();
 
@@ -488,6 +501,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   async processReport(report: IReport): Promise<void> {
     const { isConnectionLost, mode, report: currentReport } = this.state;
+
+    // every report here is a fresh answer from the machine: the usage counter's only time source
+    observeMaintenanceReport(this.props.device, report.st_id, this.maintenanceObserverId);
 
     if (isConnectionLost) this.setState({ isConnectionLost: false });
 
@@ -1043,10 +1059,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     }
   };
 
-  /** A new run started: what its notifications say (name, elapsed time) and what the notification offer reads. */
+  /**
+   * A new run started: what its notifications say (name, elapsed time), what the notification offer
+   * reads, and a new attributed run for the maintenance usage counter (never on resume).
+   */
   private recordNewRun = (fileName: string | undefined, estimate: number): void => {
     setJobRunInfo(this.props.device.uuid, { fileName, startedAt: Date.now() });
     this.setState({ lastRunEstimate: estimate });
+    beginMaintenanceRun(this.props.device, this.maintenanceObserverId);
   };
 
   setNotificationOfferShown = (shown: boolean): void => {

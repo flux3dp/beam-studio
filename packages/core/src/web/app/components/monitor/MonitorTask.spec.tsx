@@ -17,6 +17,7 @@ const formatDuration = jest.fn();
 jest.mock('@core/helpers/duration-formatter', () => (sec: number) => formatDuration(sec));
 
 jest.mock('./MonitorControl', () => () => <div>Dummy MonitorControl</div>);
+jest.mock('./MaintenanceReminder', () => () => <div>Dummy MaintenanceReminder</div>);
 
 jest.mock('@core/helpers/device/framing', () => ({
   __esModule: true,

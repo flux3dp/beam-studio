@@ -27,7 +27,7 @@ const Body = (): React.JSX.Element => {
 
     schedule.tasks.forEach((task) => {
       const entry: TaskWithStatus = {
-        status: statusOf(record?.tasks[task.id], task, material, record?.lastUsedAt),
+        status: statusOf(record?.tasks[task.id], task, material, record?.usage),
         task,
       };
       const areaTasks = tasksByArea.get(task.area);
@@ -63,11 +63,11 @@ const Body = (): React.JSX.Element => {
           {tasks.map(({ status, task }) => (
             <TaskRow
               key={task.id}
-              lastUsedAt={record?.lastUsedAt}
               material={material}
               record={record?.tasks[task.id]}
               status={status}
               task={task}
+              usage={record?.usage}
             />
           ))}
         </Fragment>

@@ -16,6 +16,7 @@ import FormatDuration from '@core/helpers/duration-formatter';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import MaintenanceReminder from './MaintenanceReminder';
 import MonitorControl from './MonitorControl';
 import styles from './MonitorTask.module.scss';
 import NotificationOffer from './NotificationOffer';
@@ -245,6 +246,7 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
       ) : (
         <div>{tMonitor.no_task_info}</div>
       )}
+      <MaintenanceReminder device={device} />
     </div>
   );
 };

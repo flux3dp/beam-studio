@@ -9,13 +9,13 @@ import dayjs from 'dayjs';
 import type { MaintenanceTask, MaterialKey } from '@core/app/constants/maintenance';
 import { popConfetti } from '@core/helpers/confetti';
 import type { MaintenanceStatus } from '@core/helpers/maintenance/dueStatus';
-import { formatCadence, nextDue } from '@core/helpers/maintenance/dueStatus';
-import type { TaskRecord, TaskResult } from '@core/helpers/maintenance/records';
+import { evaluateTask, formatCadence, nextDue } from '@core/helpers/maintenance/dueStatus';
+import type { MachineUsage, TaskRecord, TaskResult } from '@core/helpers/maintenance/records';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
 import { useMaintenanceActions } from '../useMaintenanceActions';
-import { formatShortDate } from '../utils';
+import { formatDueReasons, formatShortDate } from '../utils';
 
 import styles from './TaskRow.module.scss';
 
@@ -31,15 +31,25 @@ const DOT_CLASS: Record<MaintenanceStatus, string> = {
 const POP_MS = 600;
 
 interface Props {
-  lastUsedAt?: string;
   material: MaterialKey;
   record: TaskRecord | undefined;
   status: MaintenanceStatus;
   task: MaintenanceTask;
+  /** The machine's observed usage, which usage-based rows are due on. */
+  usage?: MachineUsage;
 }
 
-const TaskRow = ({ lastUsedAt, material, record, status, task }: Props): ReactNode => {
-  const t = useI18n().maintenance;
+/** Text color of a due/status label. */
+const DUE_CLASS: Record<MaintenanceStatus, string> = {
+  duesoon: styles.dueSoon,
+  never: styles.never,
+  ok: styles.ok,
+  overdue: styles.overdue,
+};
+
+const TaskRow = ({ material, record, status, task, usage }: Props): ReactNode => {
+  const lang = useI18n();
+  const t = lang.maintenance;
   const { markTask, setMaterial } = useMaintenanceActions();
   const { keyPoints, name } = t.tasks[task.langKey];
   const { cadence } = task;
@@ -98,10 +108,13 @@ const TaskRow = ({ lastUsedAt, material, record, status, task }: Props): ReactNo
     : t.status.not_logged;
 
   const nextDueText = (): string => {
-    const due = nextDue(record, task, material, lastUsedAt);
+    const due = nextDue(record, task, material);
 
     return due ? formatShortDate(due) : '';
   };
+
+  // usage rows say which event they wait for, never a fabricated date (Phase 2 PRD §8.2)
+  const { reasons } = evaluateTask(record, task, material, usage);
 
   let dueNode: React.JSX.Element;
 
@@ -121,6 +134,12 @@ const TaskRow = ({ lastUsedAt, material, record, status, task }: Props): ReactNo
     dueNode = (
       <span className={classNames(styles.due, checked ? styles.ok : styles.muted)}>
         {checked ? t.status.checked : t.status.not_checked}
+      </span>
+    );
+  } else if (reasons.length > 0) {
+    dueNode = (
+      <span className={classNames(styles.due, DUE_CLASS[status])}>
+        {formatDueReasons(reasons, lang.maintenance_usage)}
       </span>
     );
   } else if (status === 'overdue') {

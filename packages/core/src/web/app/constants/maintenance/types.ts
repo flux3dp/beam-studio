@@ -32,14 +32,23 @@ interface TimeInterval {
 }
 
 /**
+ * Optional second limit on a calendar task: due after this many seconds of observed running time
+ * since its last service, or on its calendar date, whichever comes first (Phase 2 PRD §8.2). Only
+ * model/task pairs approved by FLUX service may carry one; the shipped catalog has none.
+ */
+interface UsageLimit {
+  usageIntervalSeconds?: number;
+}
+
+/**
  * Cadence is a tagged union so a single status engine handles every interval type.
  * `displayKey` optionally overrides the auto-generated cadence label (e.g. "Every 1–2 weeks").
  */
 export type Cadence =
-  | (TimeInterval & { displayKey?: MaintenanceCadenceKey; kind: 'time' })
+  | (TimeInterval & UsageLimit & { displayKey?: MaintenanceCadenceKey; kind: 'time' })
+  | (UsageLimit & { kind: 'time_by_material'; map: Record<MaterialKey, TimeInterval> })
   | { displayKey?: MaintenanceCadenceKey; kind: 'condition' }
-  | { kind: 'per_operation'; proxyDays?: number }
-  | { kind: 'time_by_material'; map: Record<MaterialKey, TimeInterval> };
+  | { kind: 'per_operation'; proxyDays?: number };
 
 export type MaintenanceActionType = 'check' | 'done' | 'passfail';
 

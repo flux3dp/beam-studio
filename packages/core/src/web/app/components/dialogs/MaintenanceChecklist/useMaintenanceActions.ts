@@ -6,6 +6,7 @@ import { getCurrentUser } from '@core/helpers/api/flux-id';
 import { nextDue } from '@core/helpers/maintenance/dueStatus';
 import type { TaskResult } from '@core/helpers/maintenance/records';
 import { markTaskDone, setPrimaryMaterial } from '@core/helpers/maintenance/records';
+import { checkpointBeforeService } from '@core/helpers/maintenance/runTracker';
 import useI18n from '@core/helpers/useI18n';
 
 import { useMaintenanceData } from './useMaintenanceData';
@@ -30,6 +31,10 @@ export const useMaintenanceActions = (): MaintenanceActions => {
     // Attribute the action to the logged-in FLUX account when available (PRD R17 "by" note).
     const user = getCurrentUser();
     const by = user?.info?.nickname ?? user?.email;
+
+    // a job may be running: its known running time lands before this task's new baseline
+    checkpointBeforeService(selection.key);
+
     const newRecord = markTaskDone(selection.key, selection.model, task.id, result, by, selection.nickname);
     const { name } = t.tasks[task.langKey];
 
@@ -51,7 +56,8 @@ export const useMaintenanceActions = (): MaintenanceActions => {
     } else if (result === 'checked') {
       content = sprintf(t.feedback.checked, name);
     } else {
-      const due = nextDue(newRecord.tasks[task.id], task, material, newRecord.lastUsedAt);
+      // a date only for clock-based tasks: usage-only tasks wait for the next job, not a day
+      const due = nextDue(newRecord.tasks[task.id], task, material);
 
       content = due ? sprintf(t.feedback.done, name, formatShortDate(due)) : sprintf(t.feedback.done_no_date, name);
     }

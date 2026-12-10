@@ -127,6 +127,9 @@ exports[`should render correctly should render correctly 1`] = `
         </div>
       </div>
     </div>
+    <div>
+      Dummy MaintenanceReminder
+    </div>
   </div>
 </div>
 `;
@@ -300,6 +303,9 @@ exports[`should render correctly should render correctly for Promark 1`] = `
         </div>
       </div>
     </div>
+    <div>
+      Dummy MaintenanceReminder
+    </div>
   </div>
 </div>
 `;
@@ -358,6 +364,9 @@ exports[`should render correctly should render correctly for Promark without tas
     </div>
     <div>
       There are currently no jobs to display.
+    </div>
+    <div>
+      Dummy MaintenanceReminder
     </div>
   </div>
 </div>
@@ -506,6 +515,9 @@ exports[`should render correctly should render correctly when completed 1`] = `
           </div>
         </div>
       </div>
+    </div>
+    <div>
+      Dummy MaintenanceReminder
     </div>
   </div>
 </div>

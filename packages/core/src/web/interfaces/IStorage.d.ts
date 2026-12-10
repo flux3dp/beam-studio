@@ -94,6 +94,8 @@ export interface Storage {
   'sentry-send-devices'?: Record<string, string>;
   /** Last page of an interrupted first-run setup, offered as "Continue Setup" on the first-run Home page */
   'setup-last-route'?: SetupProgress;
+  /** Maintenance reminder card after finished jobs, for every machine in this profile; absent means on */
+  should_remind_maintenance?: boolean;
   /** machine serial list that should not ask for linking */
   skip_machine_linking?: string[];
   /** Last good flux-id web font catalog, read synchronously at startup (remote-web-font-catalog PRD §8.1) */
