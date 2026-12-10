@@ -192,7 +192,8 @@ describe('test SelectMachineButton', () => {
       const { getByRole, getByTestId, queryByTestId } = renderButton();
       const button = getByRole('button', { name: 'device name · Ready' });
 
-      expect(button).toHaveAttribute('title', 'Current machine: device name · Ready (click to switch)');
+      // fbm1 is a known model, so its label follows the status
+      expect(button).toHaveAttribute('title', 'Current machine: device name · Ready · beamo (click to switch)');
       expect(getByTestId('machine-status-dot')).toHaveClass('dot', 'green');
       expect(getByTestId('select-machine')).toHaveTextContent(/^device name$/);
       expect(getByTestId('select-machine')).not.toHaveClass('dimmed');
@@ -304,6 +305,88 @@ describe('test SelectMachineButton', () => {
       expect(queryByTestId('machine-status-dot')).not.toBeInTheDocument();
       act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
       expect(queryByTestId('machine-status-dot')).toHaveClass('offline');
+    });
+
+    describe('model and address in the tooltip', () => {
+      const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', name: 'beamo II (Test)', st_id: 0 };
+
+      test('live machine: model then IP in the title and the description', () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(button).toHaveAttribute(
+          'title',
+          'Current machine: device name · Ready · beamo II · 192.0.2.10 (click to switch)',
+        );
+        expect(button).toHaveAttribute('aria-description', 'beamo II · 192.0.2.10');
+      });
+
+      test('USB address shows USB', () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, ipaddr: '10.55.0.1' }]);
+
+        const { getByRole } = renderButton();
+
+        expect(getByRole('button', { name: 'device name · Ready' })).toHaveAttribute(
+          'title',
+          'Current machine: device name · Ready · beamo II · USB (click to switch)',
+        );
+      });
+
+      test('unknown model is omitted, no beamo fallback', () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, model: 'unknown-model' }]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(button).toHaveAttribute('title', 'Current machine: device name · Ready · 192.0.2.10 (click to switch)');
+        expect(button).toHaveAttribute('aria-description', '192.0.2.10');
+      });
+
+      test('no model and no address: no description', () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, ipaddr: '', model: 'unknown-model' }]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(button).toHaveAttribute('title', 'Current machine: device name · Ready (click to switch)');
+        expect(button).not.toHaveAttribute('aria-description');
+      });
+
+      test('an IP change between discovery updates updates the title', () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole, rerender } = renderButton();
+
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, ipaddr: '192.0.2.11' }]);
+        rerender(
+          <CanvasContext value={{ selectedDevice } as any}>
+            <SelectMachineButton />
+          </CanvasContext>,
+        );
+        expect(getByRole('button', { name: 'device name · Ready' }).getAttribute('title')).toContain('192.0.2.11');
+
+        const [, { signature }] = mockUseDeviceList.mock.calls[0];
+
+        expect(signature(liveDevice)).not.toBe(signature({ ...liveDevice, ipaddr: '192.0.2.11' }));
+        expect(signature(liveDevice)).not.toBe(signature({ ...liveDevice, model: 'fbm1' }));
+      });
+
+      test('offline: no model or IP', () => {
+        const { getByRole } = render(
+          <CanvasContext value={{ selectedDevice: { ...selectedDevice, ipaddr: '192.0.2.10' } } as any}>
+            <SelectMachineButton />
+          </CanvasContext>,
+        );
+
+        act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+
+        const button = getByRole('button', { name: "device name · Can't find this machine. Click to choose another." });
+
+        expect(button.getAttribute('title')).not.toContain('192.0.2.10');
+        expect(button).not.toHaveAttribute('aria-description');
+      });
     });
 
     test('the click still opens the machine picker', async () => {

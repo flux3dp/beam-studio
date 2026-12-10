@@ -8,6 +8,7 @@ import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { getDeviceIdentityParts } from '@core/helpers/device/deviceIdentity';
 import getDevice from '@core/helpers/device/get-device';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
@@ -26,7 +27,7 @@ export const OFFLINE_AFTER_DROP_MS = 3000;
 
 // Re-render on live status/progress changes too, like the device picker does
 const signature = (device: IDeviceInfo): string =>
-  `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}`;
+  `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.model}|${device.ipaddr}`;
 
 function SelectMachineButton(): React.JSX.Element {
   const isMobile = useIsMobile();
@@ -92,6 +93,7 @@ function SelectMachineButton(): React.JSX.Element {
   let title = selectedDevice
     ? sprintf(i18n.topbar.current_machine_tooltip, selectedDevice.name)
     : i18n.topbar.select_machine_tooltip;
+  let description: string | undefined;
   let dot: React.ReactNode = null;
   let progress: null | string = null;
 
@@ -99,8 +101,13 @@ function SelectMachineButton(): React.JSX.Element {
     const statusText = getMachineStatusText(liveDevice.st_id, i18n);
     const statusColor = getMachineStatusColor(liveDevice.st_id);
 
+    // model and address come from the live (discovered) device, never from the stored selection
+    const { address, model } = getDeviceIdentityParts(liveDevice, i18n);
+    const identity = [model, address].filter(Boolean).join(' · ');
+
     ariaLabel = `${selectedDevice.name} · ${statusText}`;
-    title = sprintf(i18n.topbar.current_machine_tooltip, ariaLabel);
+    title = sprintf(i18n.topbar.current_machine_tooltip, [ariaLabel, identity].filter(Boolean).join(' · '));
+    description = identity || undefined;
     dot = <span aria-hidden className={classNames(styles.dot, styles[statusColor])} data-testid="machine-status-dot" />;
 
     if (liveDevice.st_id === 16 && typeof liveDevice.st_prog === 'number') {
@@ -113,7 +120,14 @@ function SelectMachineButton(): React.JSX.Element {
   }
 
   return (
-    <button aria-label={ariaLabel} className={styles.button} onClick={handleClick} title={title} type="button">
+    <button
+      aria-description={description}
+      aria-label={ariaLabel}
+      className={styles.button}
+      onClick={handleClick}
+      title={title}
+      type="button"
+    >
       <TopBarIcons.SelectMachine />
       {dot}
       {!isMobile && (
