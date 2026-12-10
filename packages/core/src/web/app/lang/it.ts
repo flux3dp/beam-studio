@@ -904,7 +904,7 @@ const lang: ILang = {
         q_pulse_width: 'Interruttore Q',
         refresh_interval: 'Intervallo di aggiornamento',
         refresh_printer: 'Aggiornamento testina',
-        repeat: 'Numero passaggi',
+        repeat: 'Passaggi',
         repeat_desc: 'Quante volte la macchina lavora questo livello. Con un conteggio dei passaggi pari a 2 viene eseguito due volte.',
         reverse: 'Inverti',
         single_color: 'Colore Singolo',

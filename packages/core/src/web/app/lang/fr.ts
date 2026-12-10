@@ -904,7 +904,7 @@ const lang: ILang = {
         q_pulse_width: 'Q-switch',
         refresh_interval: 'Intervalle de rafraîchissement',
         refresh_printer: "Rafraîchissement de la tête d'impression",
-        repeat: 'Nombre de Passes',
+        repeat: 'Passes',
         repeat_desc: 'Nombre de fois que la machine traite ce calque. Avec un nombre de passes de 2, il est exécuté deux fois.',
         reverse: 'Inverser',
         single_color: 'Couleur Unique',
