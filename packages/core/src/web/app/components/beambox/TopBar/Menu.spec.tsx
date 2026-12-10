@@ -7,11 +7,13 @@ import { __setMockOS } from '@mocks/@core/helpers/getOS';
 
 const defaultGlobalPreference = {
   'anti-aliasing': true,
+  arrange_buttons: true,
   auto_align: true,
   'enable-uv-print-file': true,
   show_grids: true,
   show_rulers: true,
   snap_to_object_center: true,
+  standard_toolbar: false,
   use_layer_color: true,
   zoom_with_window: true,
 };
@@ -537,5 +539,36 @@ describe('should render correctly', () => {
     fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('Account'));
     expect(container).toMatchSnapshot();
+  });
+
+  test('View > Toolbars reflects the preference and Edit exposes both size actions', () => {
+    const { container, getByRole, getByText, rerender } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('View'));
+    fireEvent.click(getByText('Toolbars'));
+
+    const standard = getByRole('menuitemcheckbox', { name: 'Standard Toolbar' });
+    const arrange = getByRole('menuitemcheckbox', { name: 'Arrange Buttons' });
+
+    expect(standard).toHaveAttribute('aria-checked', 'false');
+    expect(arrange).toHaveAttribute('aria-checked', 'true');
+    expect(arrange).toHaveAttribute('aria-disabled', 'true');
+    mockGlobalPreference.standard_toolbar = true;
+    rerender(<Menu />);
+    expect(standard).toHaveAttribute('aria-checked', 'true');
+    expect(arrange).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(arrange);
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ARRANGE_BUTTONS' });
+
+    fireEvent.click(getByText('Edit'));
+    act(() => useMenuItemStatusStore.getState().enable(['SAME_WIDTH', 'SAME_HEIGHT']));
+    for (const [label, id] of [
+      ['Make Same Width', 'SAME_WIDTH'],
+      ['Make Same Height', 'SAME_HEIGHT'],
+    ]) {
+      fireEvent.click(getByText(label));
+      expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id });
+    }
   });
 });

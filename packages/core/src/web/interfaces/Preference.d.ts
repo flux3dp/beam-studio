@@ -74,6 +74,7 @@ export type DocumentStateKey = keyof DocumentState;
 export type GlobalPreference = {
   'af-offset': number;
   'anti-aliasing': boolean;
+  arrange_buttons: boolean;
   /** Unset until the user touches the switch, so the default can change later; the store resolves it */
   'auto-full-area-preview'?: boolean;
   'auto-switch-tab': boolean;
@@ -123,6 +124,7 @@ export type GlobalPreference = {
   simplify_clipper_path: boolean;
   /** Auto Align also snaps to objects detected in the camera preview */
   snap_to_object_center: boolean;
+  standard_toolbar: boolean;
   /**
    * Auto turn on auto-exposure if possible when previewing
    */

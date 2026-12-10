@@ -9,7 +9,8 @@ import { MiscEvents } from '@core/app/constants/ipcEvents';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { TopBarHintsContextProvider } from '@core/app/contexts/TopBarHintsContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
-import { useIsTabletOrMobile } from '@core/app/stores/screenStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { useIsMobile, useIsTabletOrMobile } from '@core/app/stores/screenStore';
 import { discoverManager } from '@core/helpers/api/discover';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import { getOS } from '@core/helpers/getOS';
@@ -29,6 +30,9 @@ import MaintenanceButton from './MaintenanceButton';
 import Menu from './Menu';
 import PathPreviewButton from './PathPreviewButton';
 import SelectMachineButton from './SelectMachineButton';
+import StandardToolbar from './StandardToolbar';
+import { getToolbarLayout } from './StandardToolbar/layout';
+import { useWebToolbarLayout } from './StandardToolbar/useWebToolbarLayout';
 import Tabs from './tabs/Tabs';
 import styles from './TopBar.module.scss';
 import TopBarHints from './TopBarHints';
@@ -39,6 +43,9 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
     () => pipe(getIsWeb(), (isWeb) => ({ isDragRegion: getOS() === 'MacOS' && !isWeb, isWeb })),
     [],
   );
+  const standard = useGlobalPreferenceStore((state) => state.standard_toolbar);
+  const layout = getToolbarLayout(isWeb, standard, useIsMobile());
+  const webLayout = useWebToolbarLayout(layout === 'web');
   const isTablet = useIsTabletOrMobile();
   const editorLabel = useI18n().settings.groups.editor;
 
@@ -78,23 +85,31 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
 
   return (
     // box-less, so the bar, its hints and the web menu trigger lay out exactly as before
-    <header aria-label={editorLabel} className={styles.banner}>
+    <header
+      aria-label={editorLabel}
+      className={classNames(styles.banner, { [styles['with-toolbar']]: layout === 'desktop' })}
+    >
       <div
         className={classNames(styles['top-bar'], {
+          [styles.compat]: layout === 'web',
           [styles.draggable]: isDragRegion,
           [styles.web]: isWeb,
         })}
         onClick={() => ObjectPanelController.updateActiveKey(null)}
+        ref={webLayout.bar}
       >
         <div
           className={classNames(styles.controls, styles.left, {
             [styles.space]: (isDragRegion && !isFullScreen) || isWeb,
           })}
         >
-          {isWeb ? (
+          {layout === 'web' ? (
+            <StandardToolbar dirty={hasUnsavedChange} layout={layout} level={webLayout.level} webDocument={isWeb} />
+          ) : isWeb ? (
             <>
               <WelcomePageButton />
-              <CommonTools hide={mode !== CanvasMode.Draw} />
+              {!layout && mode === CanvasMode.Draw && <span aria-hidden className={styles['home-divider']} />}
+              {!layout && <CommonTools hide={mode !== CanvasMode.Draw} />}
             </>
           ) : (
             <Tabs />
@@ -102,7 +117,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
         </div>
         {/* between the two groups: on web the bar lays the three out as columns (TopBar.module.scss) */}
         {isWeb && <FileName hasUnsavedChange={hasUnsavedChange} />}
-        <div className={classNames(styles.controls, styles.right)}>
+        <div className={classNames(styles.controls, styles.right)} ref={webLayout.machines}>
           <SelectMachineButton />
           <MaintenanceButton />
           <DocumentButton />
@@ -112,6 +127,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
           <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
         </div>
       </div>
+      {layout === 'desktop' && <StandardToolbar dirty={hasUnsavedChange} layout={layout} webDocument={isWeb} />}
       <TopBarHintsContextProvider>
         <TopBarHints />
       </TopBarHintsContextProvider>

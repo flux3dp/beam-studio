@@ -274,7 +274,11 @@ function SelectMachineButton(): React.JSX.Element {
         {dot}
       </span>
       {!isMobile && (
-        <span className={classNames(styles.text, { [styles.dimmed]: isOffline })} data-testid="select-machine">
+        <span
+          className={classNames(styles.text, { [styles.dimmed]: isOffline })}
+          data-machine-name=""
+          data-testid="select-machine"
+        >
           {text}
         </span>
       )}

@@ -25,6 +25,7 @@ describe('menuItems redo shortcut', () => {
     expect(menuItems.redo.shortcut).toEqual(['Shift+Fnkey+z', 'Fnkey+y']);
     expect(menuItems.redo.representation).toBe('Shift+Ctrl+Z');
     expect(redoShortcut).toEqual(['Shift+Fnkey+z', 'Fnkey+y']);
+    expect(loadMenuItems().getToolbarShortcut('redo')).toBe('Ctrl+Shift+Z / Ctrl+Y');
   });
 
   it('keeps only Shift+Cmd+Z on macOS', () => {
@@ -35,5 +36,6 @@ describe('menuItems redo shortcut', () => {
     expect(menuItems.redo.shortcut).toEqual(['Shift+Fnkey+z']);
     expect(menuItems.redo.representation).toBe('⇧⌘Z');
     expect(redoShortcut).toEqual(['Shift+Fnkey+z']);
+    expect(loadMenuItems().getToolbarShortcut('redo')).toBe('⌘⇧Z');
   });
 });

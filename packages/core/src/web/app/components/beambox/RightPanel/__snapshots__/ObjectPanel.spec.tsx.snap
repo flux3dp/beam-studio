@@ -472,6 +472,26 @@ exports[`should render correctly in mobile two elements contains other types of 
         </button>
       </div>
       <div
+        id="same-width"
+      >
+        This is dummy ObjectPanelItem
+        <button
+          type="button"
+        >
+          Make Same Width
+        </button>
+      </div>
+      <div
+        id="same-height"
+      >
+        This is dummy ObjectPanelItem
+        <button
+          type="button"
+        >
+          Make Same Height
+        </button>
+      </div>
+      <div
         id="align"
       >
         This is dummy ObjectPanelActionList
@@ -662,6 +682,26 @@ exports[`should render correctly in mobile two elements contains rect, polygon o
           type="button"
         >
           Ungroup
+        </button>
+      </div>
+      <div
+        id="same-width"
+      >
+        This is dummy ObjectPanelItem
+        <button
+          type="button"
+        >
+          Make Same Width
+        </button>
+      </div>
+      <div
+        id="same-height"
+      >
+        This is dummy ObjectPanelItem
+        <button
+          type="button"
+        >
+          Make Same Height
         </button>
       </div>
       <div
@@ -1561,6 +1601,38 @@ exports[`should render correctly two elements contains other types of elements 1
               </span>
             </button>
           </span>
+          <span
+            class="tool-btn"
+          >
+            <button
+              aria-label="Make Same Width"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="same-width"
+              type="button"
+            >
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
+          >
+            <button
+              aria-label="Make Same Height"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="same-height"
+              type="button"
+            >
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
         </div>
         <div
           class="half right"
@@ -1835,6 +1907,38 @@ exports[`should render correctly two elements contains rect, polygon or ellipse 
               class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
               disabled=""
               id="ungroup"
+              type="button"
+            >
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
+          >
+            <button
+              aria-label="Make Same Width"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="same-width"
+              type="button"
+            >
+              <span
+                class="ant-btn-icon"
+              >
+                <svgr-url />
+              </span>
+            </button>
+          </span>
+          <span
+            class="tool-btn"
+          >
+            <button
+              aria-label="Make Same Height"
+              class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only"
+              id="same-height"
               type="button"
             >
               <span

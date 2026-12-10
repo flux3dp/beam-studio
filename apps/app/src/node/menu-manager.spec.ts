@@ -298,11 +298,47 @@ describe('MenuManager edit menu', () => {
     const ids = summarize(edit);
     const ungroup = ids.indexOf('UNGROUP');
 
-    expect(ids.slice(ungroup, ungroup + 5)).toEqual(['UNGROUP', 'ARRAY', 'SMART_NEST', '---', 'PATH']);
+    expect(ids.slice(ungroup, ungroup + 7)).toEqual([
+      'UNGROUP',
+      'ARRAY',
+      'SMART_NEST',
+      'SAME_WIDTH',
+      'SAME_HEIGHT',
+      '---',
+      'PATH',
+    ]);
 
     const t = en.beambox.right_panel.object_panel.actions_panel;
 
     expect(edit[ungroup + 1]).toMatchObject({ enabled: false, label: t.array });
     expect(edit[ungroup + 2]).toMatchObject({ enabled: false, label: t.smart_nest });
   });
+});
+
+test('View contains both localized toolbar checkboxes and Edit exposes both size commands', () => {
+  const roots = (new MenuManager().appmenu as unknown as FakeMenu).items;
+  const toolbar = roots
+    .find((item) => item.id === '_view')!
+    .submenu.items.find((item: FakeMenuItem) => item.id === 'TOOLBARS');
+
+  expect(toolbar.label).toBe(en.compatibility_toolbar!.toolbars);
+  expect(toolbar.submenu.items).toMatchObject([
+    { id: 'STANDARD_TOOLBAR', label: en.compatibility_toolbar!.standard, type: 'checkbox' },
+    {
+      checked: true,
+      enabled: false,
+      id: 'ARRANGE_BUTTONS',
+      label: en.compatibility_toolbar!.arrange_buttons,
+      type: 'checkbox',
+    },
+  ]);
+
+  const edit = roots.find((item) => item.id === '_edit')!.submenu.items;
+
+  expect(edit).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ enabled: false, id: 'SAME_WIDTH', label: en.compatibility_toolbar!.same_width }),
+      expect.objectContaining({ enabled: false, id: 'SAME_HEIGHT', label: en.compatibility_toolbar!.same_height }),
+    ]),
+  );
 });

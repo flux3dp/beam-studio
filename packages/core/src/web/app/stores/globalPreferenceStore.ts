@@ -20,6 +20,7 @@ const getInitStore = (): GlobalPreference => {
   return {
     'af-offset': preference['af-offset'],
     'anti-aliasing': preference['anti-aliasing'],
+    arrange_buttons: preference.arrange_buttons ?? true,
     // not in DEFAULT_PREFERENCE: stays out of storage until set, so this default reaches existing users when flipped
     'auto-full-area-preview': preference['auto-full-area-preview'] ?? false,
     'auto-switch-tab': preference['auto-switch-tab'],
@@ -67,6 +68,7 @@ const getInitStore = (): GlobalPreference => {
     show_rulers: preference.show_rulers,
     simplify_clipper_path: preference.simplify_clipper_path,
     snap_to_object_center: preference.snap_to_object_center,
+    standard_toolbar: preference.standard_toolbar ?? false,
     'use-auto-exposure': preference['use-auto-exposure'],
     'use-real-boundary': preference['use-real-boundary'],
     'use-union-boundary': preference['use-union-boundary'],

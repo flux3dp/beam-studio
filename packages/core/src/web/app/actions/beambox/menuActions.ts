@@ -109,6 +109,12 @@ const openGenerator = (generatorId: string): void => {
   generator.onClick();
 };
 
+const toggleToolbarPreference = (key: 'arrange_buttons' | 'standard_toolbar') => {
+  const preferences = useGlobalPreferenceStore.getState();
+
+  if (key === 'standard_toolbar' || preferences.standard_toolbar) preferences.set(key, !preferences[key]);
+};
+
 export default {
   ABOUT_BEAM_STUDIO: (): void => Dialog.showAboutBeamStudio(),
   ADD_NEW_MACHINE: async () => {
@@ -117,6 +123,7 @@ export default {
     }
   },
   ANTI_ALIASING: (): boolean => viewMenu.toggleAntiAliasing(),
+  ARRANGE_BUTTONS: () => toggleToolbarPreference('arrange_buttons'),
   // the object panel's Array and Smart Nest; the selection may have changed since the menu was enabled
   ARRAY: (): void => {
     if (getSelectionArrayNestAvailability(isMobile()).array) showArrayModal();
@@ -237,6 +244,8 @@ export default {
   REDO: (): void => historyUtils.redo(),
   RESET_LAYOUT: () => loadLayout('default'),
   ROTARY_SETUP: () => showRotarySettings(),
+  SAME_HEIGHT: () => svgCanvas.makeSameSize('height'),
+  SAME_WIDTH: () => svgCanvas.makeSameSize('width'),
   SAVE_AS: (): Promise<boolean> => saveAsFile(),
   SAVE_SCENE: (): Promise<boolean> => saveFile(),
   SAVE_TO_CLOUD: (): Promise<boolean> => saveToCloud(),
@@ -255,6 +264,7 @@ export default {
     if (getSelectionArrayNestAvailability(isMobile()).smartNest) Dialog.showSvgNestButtons();
   },
   SNAP_TO_OBJECT_CENTER: (): boolean => viewMenu.toggleSnapToObjectCenter(),
+  STANDARD_TOOLBAR: () => toggleToolbarPreference('standard_toolbar'),
   START_101_COURSE: (): void => {
     // the Welcome page embeds the course as a tab; opening the window there would mount a second player
     if (isAtPage('welcome')) eventEmitterFactory.createEventEmitter('welcome').emit('select-tab', 'flux-101');

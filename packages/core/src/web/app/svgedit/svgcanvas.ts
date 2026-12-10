@@ -76,8 +76,10 @@ import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import disassembleUse from './operations/disassembleUse';
 import setSvgContent from './operations/import/setSvgContent';
+import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
+import { scaleFromPoint } from './operations/scaleFromPoint';
 import selectionManager from './selection';
 import selector from './selector';
 import textActions from './text/textactions';
@@ -3390,6 +3392,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     return cmd;
   };
   // refer to resize behavior in mouseup mousemove mousedown
+  this.makeSameSize = makeSameSize;
   this.setSvgElemSize = function (para: string, val: number, addToHistory = false) {
     const batchCmd = new history.BatchCommand('set size');
     const selected = selectionManager.getSelectedElements()[0];
@@ -3409,40 +3412,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         break;
     }
 
-    setStartTransform(selected.getAttribute('transform')); // ???maybe non need
-
-    const tlist = svgedit.transformlist.getTransformList(selected);
-    const left = bbox.x;
-    const top = bbox.y;
-
-    // update the transform list with translate,scale,translate
-    const translateOrigin = svgroot.createSVGTransform();
-    const scale = svgroot.createSVGTransform();
-    const translateBack = svgroot.createSVGTransform();
-
-    translateOrigin.setTranslate(-left, -top);
-    scale.setScale(sx, sy);
-    translateBack.setTranslate(left, top);
-
-    const hasMatrix = svgedit.math.hasMatrixTransform(tlist);
-
-    if (hasMatrix) {
-      const pos = svgedit.utilities.getRotationAngle(selected) ? 1 : 0;
-
-      tlist.insertItemBefore(translateOrigin, pos);
-      tlist.insertItemBefore(scale, pos);
-      tlist.insertItemBefore(translateBack, pos);
-    } else {
-      tlist.appendItem(translateBack);
-      tlist.appendItem(scale);
-      tlist.appendItem(translateOrigin);
-    }
+    const cmd = scaleFromPoint(selected, bbox, sx, sy);
 
     selectorManager.requestSelector(selected)?.resize();
-
     selectorManager.requestSelector(selected)?.show(true);
-
-    const cmd = recalculateDimensions(selected);
 
     svgEditor.updateContextPanel();
 

@@ -81,6 +81,7 @@ export default interface ISVGCanvas {
   groupSvgElem: (elem: SVGElement) => void;
   handleGenerateSensorArea: (evt: MouseEvent) => void;
   isElemFillable: (elem: Element) => boolean;
+  makeSameSize: (axis: 'height' | 'width') => void;
   moveDownSelectedElement(): void;
   moveTopBottomSelected(direction: 'bottom' | 'top'): void;
   moveUpSelectedElement(): void;

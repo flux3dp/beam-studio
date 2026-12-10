@@ -29,7 +29,8 @@
     font-weight: 500;
     line-height: 22px;
     margin-right: 4px;
-    min-width: 126px;
+    min-width: var(--toolbar-machine-name, 126px);
+    max-width: var(--toolbar-machine-name, none);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

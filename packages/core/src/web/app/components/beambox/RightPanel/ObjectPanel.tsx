@@ -11,9 +11,11 @@ import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import ObjectPanelIcons from '@core/app/icons/object-panel/ObjectPanelIcons';
+import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { getArrangeSelection } from '@core/app/svgedit/operations/arrangeSelection';
 import { cloneSelectedElements } from '@core/app/svgedit/operations/clipboard';
 import { isPhotoPlaneProjection } from '@core/app/svgedit/stl/getters';
 import { getExtrusionSourceTagName } from '@core/app/svgedit/stl/sourceType';
@@ -75,7 +77,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
       return {};
     }
 
-    const elems = elem.getAttribute('data-tempgroup') === 'true' ? (Array.from(elem.childNodes) as Element[]) : [elem];
+    const elems = getArrangeSelection(elem);
 
     const allowBooleanOperations = (e: Element) => {
       const lowerCase = e.tagName.toLowerCase();
@@ -91,8 +93,9 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
     return {
       boolean: elems?.length > 1 && canDoBoolean,
       difference: elems?.length > 1 && canDoBoolean,
-      dist: elems?.length > 2,
+      dist: elems.length > 2,
       intersect: elems?.length > 1 && canDoBoolean,
+      sameSize: elems.length > 1,
       subtract: elems?.length === 2 && canDoBoolean,
       union: elems?.length > 1 && canDoBoolean,
     };
@@ -139,6 +142,22 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
   const renderToolBtns = (): React.JSX.Element => {
     const buttonAvailability = getAvailableFunctions();
 
+    const sizeLabels = getToolbarLabels(lang);
+    const sizeButtons =
+      buttonAvailability.sameSize &&
+      (['width', 'height'] as const).map((axis) => {
+        const Icon = axis === 'width' ? ObjectPanelIcons.SameWidth : ObjectPanelIcons.SameHeight;
+        const label = axis === 'width' ? sizeLabels.same_width : sizeLabels.same_height;
+        const id = `same-${axis}`;
+        const onClick = () => svgCanvas.makeSameSize(axis);
+
+        return isMobile ? (
+          <ObjectPanelItem.Item content={<Icon />} id={id} key={id} label={label} onClick={onClick} />
+        ) : (
+          <React.Fragment key={id}>{renderToolBtn(label, <Icon />, false, onClick, id)}</React.Fragment>
+        );
+      });
+
     return isMobile ? (
       <div className={styles.tools}>
         <ObjectPanelItem.Divider />
@@ -156,6 +175,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
           label={tObjectPanel.ungroup}
           onClick={() => svgCanvas.ungroupSelectedElement()}
         />
+        {sizeButtons}
         <ObjectPanelItem.ActionList
           actions={[
             { icon: <ObjectPanelIcons.VAlignTop />, label: tObjectPanel.top_align, onClick: FnWrapper.alignTop },
@@ -293,6 +313,7 @@ function ObjectPanel({ hide }: Props): React.JSX.Element {
                 () => svgCanvas.ungroupSelectedElement(),
                 'ungroup',
               )}
+              {sizeButtons}
             </div>
             <div className={classNames(styles.half, styles.right)}>
               {renderToolBtn(

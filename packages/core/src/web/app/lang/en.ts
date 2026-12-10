@@ -1512,6 +1512,22 @@ const lang: ILang = {
     qr_code: 'QR Code',
     type: 'Type',
   },
+  compatibility_toolbar: {
+    align_selection: 'Align to selection',
+    align_workarea: 'Align to work area',
+    arrange_buttons: 'Arrange Buttons',
+    arrange_selection: 'Arrange selected objects',
+    download: 'Download .beam file',
+    file_edit: 'File and edit',
+    more: 'More edit commands',
+    same_height: 'Make Same Height',
+    same_height_hint: 'Make Same Height (match the tallest object)',
+    same_width: 'Make Same Width',
+    same_width_hint: 'Make Same Width (match the widest object)',
+    save_cloud: 'Save to cloud',
+    standard: 'Standard Toolbar',
+    toolbars: 'Toolbars',
+  },
   connection_issue_guide: {
     alert_link: 'Troubleshoot Connection',
     connect_computer: {

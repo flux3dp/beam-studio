@@ -128,6 +128,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
 }));
 
 const calcPathClosed = jest.fn();
+const makeSameSize = jest.fn();
 const distHori = jest.fn();
 const distVert = jest.fn();
 const groupSelectedElements = jest.fn();
@@ -143,6 +144,7 @@ getSVGAsync.mockImplementation((callback) => {
       distVert,
       getCurrentDrawing: () => ({ getLayerName }),
       groupSelectedElements,
+      makeSameSize,
       ungroupSelectedElement,
     },
     Editor: { deleteSelected },
@@ -386,6 +388,9 @@ describe('should render correctly', () => {
       expect(alignCenter).toHaveBeenCalledTimes(1);
       fireEvent.click(container.querySelector('button[aria-label="Right Align"]'));
       expect(alignRight).toHaveBeenCalledTimes(1);
+      fireEvent.click(container.querySelector('#same-width')!);
+      fireEvent.click(container.querySelector('#same-height')!);
+      expect(makeSameSize.mock.calls).toEqual([['width'], ['height']]);
       fireEvent.click(container.querySelector('button[aria-label="Group"]'));
       expect(groupSelectedElements).toHaveBeenCalledTimes(1);
       fireEvent.click(container.querySelector('button[aria-label="Union"]'));

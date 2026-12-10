@@ -8,6 +8,7 @@ const PreviewSpeedLevel = { FAST: 3, MEDIUM: 2, SLOW: 1 } as const;
 const state: GlobalPreference = {
   'af-offset': 0,
   'anti-aliasing': true,
+  arrange_buttons: true,
   'auto-full-area-preview': false,
   'auto-switch-tab': true,
   auto_align: true,
@@ -53,6 +54,7 @@ const state: GlobalPreference = {
   show_rulers: false,
   simplify_clipper_path: false,
   snap_to_object_center: true,
+  standard_toolbar: false,
   'use-real-boundary': false,
   'use-union-boundary': true,
   use_layer_color: true,

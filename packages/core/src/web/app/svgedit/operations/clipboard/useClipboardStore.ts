@@ -13,6 +13,8 @@ type Action = {
   reset: (initialSignature?: null | string) => void;
   set: <K extends keyof State>(key: K, value: State[K]) => void;
   updateSignature: (newSignature: string) => void;
+  /** Changes after clipboard writes complete or the active clipboard backend changes. */
+  writeVersion: number;
 };
 
 export const useClipboardStore = create<Action & State>((set, get) => ({
@@ -25,6 +27,7 @@ export const useClipboardStore = create<Action & State>((set, get) => ({
 
     set({ counter: newSignature === signature ? counter + 1 : 0, signature: newSignature });
   },
+  writeVersion: 0,
 }));
 
 export class updateSignatureClipboardCommand extends BaseHistoryCommand implements ICommand {

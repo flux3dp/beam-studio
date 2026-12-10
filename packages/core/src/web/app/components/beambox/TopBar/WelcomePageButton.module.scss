@@ -7,5 +7,11 @@
   align-items: center;
   font-size: 22px;
   @include mixins.button();
+  @media screen and (min-width: 601px) {
+    width: 30px;
+    justify-content: center;
+    font-size: 30px;
+    border-radius: 4px;
+  }
   @include mixins.mobile-web-hit-area();
 }

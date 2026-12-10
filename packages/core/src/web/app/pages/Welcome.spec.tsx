@@ -2,9 +2,11 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import storage from '@core/implementations/storage';
 
+jest.mock('@core/app/stores/globalPreferenceStore');
 jest.mock('@core/app/components/Chat', () => 'mock-chat');
 jest.mock('@core/app/components/beambox/TopBar/tabs/Tabs', () => 'mock-tabs');
 jest.mock('@core/app/components/welcome/Banners', () => 'mock-banners');
@@ -89,6 +91,15 @@ describe('test Welcome', () => {
     jest.resetAllMocks();
     useScreenStore.setState({ isMobile: false });
     mockGetIsWelcomeTab.mockReturnValue(true);
+  });
+
+  it('keeps the standard toolbar out of the welcome tab when enabled', () => {
+    useGlobalPreferenceStore.setState({ standard_toolbar: true });
+
+    const { queryByRole } = render(<Welcome />);
+
+    expect(queryByRole('toolbar', { name: 'Standard Toolbar' })).toBeNull();
+    useGlobalPreferenceStore.setState({ standard_toolbar: false });
   });
 
   it('should render correctly', async () => {

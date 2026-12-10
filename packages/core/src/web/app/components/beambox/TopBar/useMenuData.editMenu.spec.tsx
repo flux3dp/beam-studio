@@ -29,11 +29,19 @@ const getEditMenu = (): MenuNode => {
 };
 
 describe('useMenuData edit menu', () => {
-  test('Array and Smart Nest follow Ungroup, before the separator above Path', () => {
+  test('Array, Smart Nest and the size commands follow Ungroup, before the separator above Path', () => {
     const ids = getEditMenu().children!.map((node) => (node.type === 'divider' ? '---' : node.id));
     const ungroup = ids.indexOf('UNGROUP');
 
-    expect(ids.slice(ungroup, ungroup + 5)).toEqual(['UNGROUP', 'ARRAY', 'SMART_NEST', '---', 'PATH']);
+    expect(ids.slice(ungroup, ungroup + 7)).toEqual([
+      'UNGROUP',
+      'ARRAY',
+      'SMART_NEST',
+      'SAME_WIDTH',
+      'SAME_HEIGHT',
+      '---',
+      'PATH',
+    ]);
 
     const t = i18n.lang.beambox.right_panel.object_panel.actions_panel;
     const find = (id: string) => getEditMenu().children!.find((node) => node.id === id)!;

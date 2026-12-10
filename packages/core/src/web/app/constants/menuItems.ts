@@ -72,3 +72,26 @@ export const menuItems: Partial<Record<MenuItemKey, MenuItem>> = {
   zoom_in: createShortcut('ZOOM_IN', ['Fnkey-+', 'Fnkey-='], '-'),
   zoom_out: createShortcut('ZOOM_OUT', ['Fnkey+-']),
 };
+
+/** Toolbar hints include every registered Redo alias in conventional modifier order. */
+export function getToolbarShortcut(key: MenuItemKey): string | undefined {
+  if (key === 'delete') return isMac() ? '⌫' : 'Delete';
+
+  const item = menuItems[key];
+
+  if (!item) return undefined;
+
+  const bindings = key === 'redo' ? item.shortcut : item.shortcut.slice(0, 1);
+
+  return bindings
+    .map((binding) => {
+      const keys = binding.split(item.splitKey);
+      const modifiers = ['Fnkey', 'Shift', 'Alt'];
+
+      return parseKeysToPresentation([
+        ...modifiers.filter((modifier) => keys.includes(modifier)),
+        ...keys.filter((part) => !modifiers.includes(part)),
+      ]);
+    })
+    .join(' / ');
+}

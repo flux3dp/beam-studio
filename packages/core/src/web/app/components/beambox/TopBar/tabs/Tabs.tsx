@@ -73,7 +73,7 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
 
   const renderIcon = useCallback(({ isCloud, isLoading, isPreviewMode, isWelcomeTab, mode }: Tab) => {
     if (isWelcomeTab) {
-      return <TopBarIcons.Home className={styles.icon} />;
+      return <TopBarIcons.Home />;
     }
 
     if (isLoading) {
