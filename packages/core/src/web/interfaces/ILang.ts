@@ -2956,6 +2956,43 @@ export interface ILang {
     uv_print_file_disabled: string;
     white_mark_base: string;
   };
+  project_templates: {
+    allow_new_tab: string;
+    back: string;
+    check_settings: string;
+    choose_another_model: string;
+    choose_model: string;
+    finished_size: string;
+    icons: string;
+    /** Titles of authored templates, by `titleKey`; added with their content */
+    items?: Record<string, string>;
+    kind_machine_example: string;
+    kind_template: string;
+    layers: string;
+    machine_examples: string;
+    machine_model: string;
+    material: string;
+    no_templates: string;
+    open_example: string;
+    open_failed: string;
+    open_in_new_tab: string;
+    open_project: string;
+    opens_in_workarea: string;
+    operation_joiner: string;
+    operations: {
+      cut: string;
+      engrave: string;
+    };
+    preview_unavailable: string;
+    project_templates: string;
+    size: string;
+    stocks: {
+      plywood: string;
+    };
+    tab_limit: string;
+    templates: string;
+    view_example: string;
+  };
   promark_connection_test: {
     description: string;
     health: string;

@@ -8,6 +8,7 @@ import storage from '@core/implementations/storage';
 
 jest.mock('@core/app/stores/globalPreferenceStore');
 jest.mock('@core/app/components/Chat', () => 'mock-chat');
+jest.mock('@core/app/components/ProjectTemplates/WelcomeTemplates', () => 'mock-welcome-templates');
 jest.mock('@core/app/components/beambox/TopBar/tabs/Tabs', () => 'mock-tabs');
 jest.mock('@core/app/components/welcome/Banners', () => 'mock-banners');
 jest.mock('@core/app/components/welcome/StartSection', () => 'mock-start-section');
@@ -170,6 +171,20 @@ describe('test Welcome', () => {
     fireEvent.click(getByText('Shop'));
     expect(mockOpen).toHaveBeenCalledTimes(2);
     expect(mockOpen).toHaveBeenNthCalledWith(2, 'https://shop.flux3dp.com/');
+  });
+
+  it('should show the project templates in the Templates tab, after My Cloud', () => {
+    const { container, getByText } = render(<Welcome />);
+    const menuItems = Array.from(container.querySelectorAll('nav button')).map(({ id }) => id);
+
+    expect(menuItems.indexOf('welcome-tab-templates')).toBe(menuItems.indexOf('welcome-tab-my-cloud') + 1);
+    expect(container.querySelector('mock-welcome-templates')).toBeNull();
+
+    fireEvent.click(getByText('Templates'));
+
+    expect(container.querySelector('mock-welcome-templates')).not.toBeNull();
+    // the one-action starter stays above it
+    expect(container.querySelector('mock-start-section')).not.toBeNull();
   });
 
   it('should keep Beamy mounted but hidden after switching to another tab', () => {

@@ -1,0 +1,248 @@
+@use '@core/styles/variables' as variables;
+
+$border-color: #cecece;
+$text-secondary: #595959;
+
+.browser {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// Welcome tab title, like the other welcome tabs
+.welcome-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 20px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+// The Elements drawer section: scrolls on its own like the icon list
+.drawer-section {
+  height: 100%;
+  overflow-y: auto;
+  padding: 12px 20px 20px;
+
+  @media screen and (max-width: 600px) {
+    padding: 12px 16px;
+  }
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+
+  .label {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .select {
+    min-width: 160px;
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: variables.$primary-gray;
+}
+
+.empty {
+  margin: 0;
+  font-size: 14px;
+  color: $text-secondary;
+}
+
+.choose-another {
+  align-self: flex-start;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 80px;
+  padding: 12px 16px;
+  border: 1px solid $border-color;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: variables.$primary-gray;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  &:hover {
+    border-color: variables.$primary-blue;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+
+  .thumbnail {
+    display: flex;
+    flex: 0 0 56px;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: variables.$backgroundColor;
+    font-size: 24px;
+    color: variables.$secondary-gray;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  .text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .name {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .summary {
+    font-size: 13px;
+    line-height: 1.5;
+    color: $text-secondary;
+  }
+
+  .action {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: variables.$primary-blue;
+  }
+}
+
+// Reading width on the welcome page; the drawer is narrower anyway
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+
+  .back {
+    align-self: flex-start;
+    padding-inline: 4px;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+
+    // focused on drill-down for screen readers; the heading itself needs no ring
+    &:focus {
+      outline: none;
+    }
+  }
+
+  .kind {
+    font-size: 13px;
+    color: $text-secondary;
+  }
+
+  .preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    padding: 20px;
+    border-radius: 12px;
+    background-color: variables.$backgroundColor;
+    font-size: 14px;
+    color: $text-secondary;
+
+    .icon {
+      font-size: 40px;
+      color: variables.$secondary-gray;
+    }
+
+    img {
+      max-width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+    }
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 8px 20px;
+    margin: 0;
+    font-size: 14px;
+
+    dt {
+      color: $text-secondary;
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  .note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: $text-secondary;
+  }
+
+  // stays in the layout while empty, so the live region exists before it speaks
+  .status {
+    font-size: 14px;
+    color: variables.$primary-gray;
+  }
+
+  // Stays reachable above the phone's home indicator, and wraps on narrow screens
+  .actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    background-color: #ffffff;
+  }
+}

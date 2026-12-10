@@ -103,3 +103,70 @@ describe('test ElementPanelContent in mobile', () => {
     expect(baseElement).toMatchSnapshot();
   });
 });
+
+describe('test ElementPanelContent sections', () => {
+  const sections = [{ content: <div>templates-content</div>, key: 'templates', label: 'Templates' }];
+  const renderWithSections = (open = true) => (
+    <ElementPanelContext value={{ contentType: ContentType.MainType, open } as any}>
+      <ElementPanelContent sections={sections} />
+    </ElementPanelContext>
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('without sections there are no tabs: the generators picker stays an icon browser', () => {
+    const { container, queryByRole } = render(
+      <ElementPanelContext value={{ contentType: ContentType.MainType, open: true } as any}>
+        <ElementPanelContent />
+      </ElementPanelContext>,
+    );
+
+    expect(queryByRole('tablist')).toBeNull();
+    expect(container.ownerDocument.querySelector('main-content')).not.toBeNull();
+  });
+
+  test('opens at Icons; Templates replaces the icon list, its search and its categories', () => {
+    const { baseElement, getByRole, queryByText } = render(renderWithSections());
+
+    expect(getByRole('tab', { name: 'Icons' })).toHaveAttribute('aria-selected', 'true');
+    expect(getByRole('tabpanel')).toContainElement(baseElement.querySelector('main-content') as HTMLElement);
+    expect(baseElement.querySelector('search-bar')).not.toBeNull();
+
+    fireEvent.click(getByRole('tab', { name: 'Templates' }));
+
+    expect(getByRole('tabpanel')).toHaveTextContent('templates-content');
+    expect(getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'element-panel-section-templates');
+    expect(baseElement.querySelector('main-content')).toBeNull();
+    expect(baseElement.querySelector('search-bar')).toBeNull();
+    expect(baseElement.querySelector('main-type-selector')).toBeNull();
+    // the drawer keeps its title and close button
+    expect(getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(queryByText('Elements')).not.toBeNull();
+  });
+
+  test('every opening starts at Icons again', () => {
+    const { getByRole, rerender } = render(renderWithSections());
+
+    fireEvent.click(getByRole('tab', { name: 'Templates' }));
+    rerender(renderWithSections(false));
+    rerender(renderWithSections(true));
+
+    expect(getByRole('tab', { name: 'Icons' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('on a phone the sections sit above the list in the sheet', () => {
+    useScreenStore.setState({ isMobile: true });
+
+    const { baseElement, getByRole } = render(renderWithSections());
+
+    expect(baseElement.querySelector('search-bar')).not.toBeNull();
+
+    fireEvent.click(getByRole('tab', { name: 'Templates' }));
+
+    expect(getByRole('tabpanel')).toHaveTextContent('templates-content');
+    expect(baseElement.querySelector('search-bar')).toBeNull();
+    expect(baseElement.querySelector('back-button')).toBeNull();
+  });
+});
