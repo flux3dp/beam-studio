@@ -132,6 +132,7 @@ function PowerBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
+        ariaLabel={t.strength}
         decimal={1}
         hasMultiValue={power.hasMultiValue}
         inputId="power-input"

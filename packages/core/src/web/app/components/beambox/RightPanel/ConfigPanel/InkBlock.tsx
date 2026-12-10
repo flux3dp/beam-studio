@@ -87,6 +87,7 @@ function InkBlock({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
         )}
       </span>
       <ConfigValueDisplay
+        ariaLabel={t.ink_saturation}
         hasMultiValue={ink.hasMultiValue}
         inputId="saturation-input"
         max={maxValue}

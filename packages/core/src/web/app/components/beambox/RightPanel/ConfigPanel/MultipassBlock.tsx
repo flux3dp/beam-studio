@@ -64,6 +64,7 @@ const MultipassBlock = ({ type = 'default' }: Props): React.JSX.Element => {
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>{t.print_multipass}</span>
       <ConfigValueDisplay
+        ariaLabel={t.print_multipass}
         hasMultiValue={hasMultiValue}
         inputId="multipass-input"
         max={MAX_VALUE}

@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 
 interface Props {
   addonAfter?: string;
+  'aria-label'?: string;
   className?: string;
   'data-testid'?: string;
   disabled?: boolean;
@@ -22,6 +23,7 @@ const mockComponent = forwardRef<HTMLInputElement, Props>(
   (
     {
       addonAfter,
+      'aria-label': ariaLabel,
       className,
       'data-testid': testId,
       disabled,
@@ -48,6 +50,7 @@ const mockComponent = forwardRef<HTMLInputElement, Props>(
       {unit && <p>unit: {unit}</p>}
       {fireOnChange && <p>fireOnChange</p>}
       <input
+        aria-label={ariaLabel}
         data-testid={testId}
         disabled={disabled}
         id={id}

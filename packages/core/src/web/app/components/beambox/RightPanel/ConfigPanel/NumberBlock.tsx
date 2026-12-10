@@ -173,6 +173,7 @@ const NumberBlock = ({
         )}
       </span>
       <ConfigValueDisplay
+        ariaLabel={title}
         decimal={displayPrecision}
         hasMultiValue={hasMultiValue}
         inputId={id}

@@ -22,6 +22,7 @@ const WhiteInkRepeat = ({ hasMultiValue, onChange, value }: Props): React.JSX.El
     <div className={styles.panel}>
       <span className={styles.title}>{t.repeat}</span>
       <ConfigValueDisplay
+        ariaLabel={t.repeat}
         hasMultiValue={hasMultiValue}
         inputId="white-repeat-input"
         max={MAX_VALUE}

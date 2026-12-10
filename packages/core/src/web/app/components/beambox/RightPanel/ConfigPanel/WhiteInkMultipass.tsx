@@ -27,6 +27,7 @@ const WhiteInkMultipass = ({ hasMultiValue, onChange, value }: Props): React.JSX
     <div className={styles.panel}>
       <span className={styles.title}>{t.print_multipass}</span>
       <ConfigValueDisplay
+        ariaLabel={t.print_multipass}
         hasMultiValue={hasMultiValue}
         inputId="white-multipass-input"
         max={MAX_VALUE}

@@ -87,3 +87,13 @@ describe('test ConfigValueDisplay when type is panel-item', () => {
     expect(mockOnChange).toHaveBeenNthCalledWith(1, 7);
   });
 });
+
+describe('test ConfigValueDisplay aria-label', () => {
+  it.each(['default', 'panel-item'] as const)('should name the input when type is %s', (type) => {
+    const { getByLabelText } = render(
+      <ConfigValueDisplay ariaLabel="Power" max={100} min={0} onChange={() => {}} type={type} unit="%" value={5} />,
+    );
+
+    expect(getByLabelText('Power').tagName).toBe('INPUT');
+  });
+});

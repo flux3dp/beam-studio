@@ -190,6 +190,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
+        ariaLabel={t.speed}
         decimal={decimal}
         hasMultiValue={hasMultiValue}
         inputId="speed-input"
