@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Tekan kekunci + / - untuk menambah / mengurangkan sisi.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'Tentang Beam Studio',
       about_beam_studio: 'Mengenai Beam Studio',

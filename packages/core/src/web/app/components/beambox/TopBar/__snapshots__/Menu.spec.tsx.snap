@@ -630,6 +630,17 @@ exports[`should render correctly open the browser and reach the correct page 3`]
           >
             Follow Us
           </li>
+          <li
+            class="szh-menu__divider"
+            role="separator"
+          />
+          <li
+            class="szh-menu__item"
+            role="menuitem"
+            tabindex="-1"
+          >
+            Bug Report
+          </li>
         </ul>
       </li>
     </ul>

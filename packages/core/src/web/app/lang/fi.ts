@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Paina +-näppäintä lisätäksesi/vähentääksesi sivuja.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'Tietoja Beam Studiosta',
       about_beam_studio: 'Tietoja Beam Studiosta',

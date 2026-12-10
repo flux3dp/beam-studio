@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: '+ / - キーを押して、辺を増減します。',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'Beam Studioについて',
       about_beam_studio: 'Beam Studioについて',

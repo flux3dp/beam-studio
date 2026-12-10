@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: 'กดปุ่ม + / - เพื่อเพิ่ม / ลดด้าน',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'เกี่ยวกับ Beam Studio',
       about_beam_studio: 'เกี่ยวกับ Beam Studio',

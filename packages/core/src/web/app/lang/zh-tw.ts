@@ -3201,6 +3201,7 @@ const lang: ILang = {
     hint: {
       polygon: '按下 + / - 鍵以增加 / 減少邊數。',
     },
+    machine_offline_hint: '找不到這台機器，請點此重新選擇。',
     menu: {
       about: '關於 Beam Studio',
       about_beam_studio: '關於 Beam Studio',

@@ -36,7 +36,7 @@ export default {
     '-10': 'grey',
     '-2': 'grey',
     '-1': 'orange',
-    0: 'grey',
+    0: 'green', // ready to use
     1: 'grey',
     4: 'blue',
     6: 'blue',

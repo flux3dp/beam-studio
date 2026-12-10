@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Trykk + / -tasten for å øke / redusere sider.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'Om Beam Studio',
       about_beam_studio: 'Om Beam Studio',

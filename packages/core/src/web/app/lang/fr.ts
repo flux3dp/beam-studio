@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Appuyez sur les touches + / - pour augmenter / diminuer les côtés.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'À propos de Beam Studio',
       about_beam_studio: 'À propos de Beam Studio',

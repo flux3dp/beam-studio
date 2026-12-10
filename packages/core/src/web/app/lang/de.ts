@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Press + / - key to increse / decrease sides.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'Über Beam Studio',
       about_beam_studio: 'Über Beam Studio',

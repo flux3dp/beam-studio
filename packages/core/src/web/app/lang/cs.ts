@@ -3200,6 +3200,7 @@ const lang: ILang = {
     hint: {
       polygon: 'Pro zvyšování / snižování stran využívejte klávesy + / -.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'O Beam Studio',
       about_beam_studio: 'O Beam Studio',

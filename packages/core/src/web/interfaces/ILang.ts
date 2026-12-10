@@ -3093,6 +3093,7 @@ export interface ILang {
     hint: {
       polygon: string;
     };
+    machine_offline_hint: string;
     menu: {
       about: string;
       about_beam_studio: string;

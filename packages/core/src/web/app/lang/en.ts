@@ -3201,6 +3201,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     hint: {
       polygon: 'Press + / - key to increase / decrease sides.',
     },
+    machine_offline_hint: "Can't find this machine. Click to choose another.",
     menu: {
       about: 'About Beam Studio',
       about_beam_studio: 'About Beam Studio',

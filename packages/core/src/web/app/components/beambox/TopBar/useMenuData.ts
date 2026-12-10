@@ -625,6 +625,8 @@ const useMenuData = (email?: string): MenuNode[] => {
       divider,
       { id: 'FORUM', label: menuCms.forum, type: 'item', url: menuCms.link.forum },
       { id: 'FOLLOW_US', label: menuCms.follow_us, type: 'item' },
+      divider,
+      { id: 'BUG_REPORT', label: menuCms.bug_report, type: 'item' },
     ],
     label: menuCms.help,
     type: 'submenu',

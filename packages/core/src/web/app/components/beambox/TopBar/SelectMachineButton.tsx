@@ -1,21 +1,55 @@
-import React, { use, useCallback, useMemo } from 'react';
+import React, { use, useCallback, useEffect, useMemo, useState } from 'react';
 
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
+import deviceConstants from '@core/app/constants/device-constants';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import getDevice from '@core/helpers/device/get-device';
+import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
 import useI18n from '@core/helpers/useI18n';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import styles from './SelectMachineButton.module.scss';
+
+/** How long the selected machine may be missing from discovery before the button calls it offline */
+export const OFFLINE_AFTER_MS = 15000;
+
+// Re-render on live status/progress changes too, like the device picker does
+const signature = (device: IDeviceInfo): string =>
+  `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}`;
 
 function SelectMachineButton(): React.JSX.Element {
   const isMobile = useIsMobile();
   const i18n = useI18n();
   const { selectedDevice } = use(CanvasContext);
+  const devices = useDeviceList('select-machine-button', { signature });
+  const selectedUuid = selectedDevice?.uuid;
+  const liveDevice = useMemo(
+    () => (selectedUuid ? devices.find(({ uuid }) => uuid === selectedUuid) : undefined),
+    [devices, selectedUuid],
+  );
+  const isFound = Boolean(liveDevice);
+  // the uuid that has been missing for OFFLINE_AFTER_MS, kept per uuid so a new selection starts unknown
+  const [offlineUuid, setOfflineUuid] = useState<null | string>(null);
+
+  useEffect(() => {
+    setOfflineUuid(null);
+
+    // the wait restarts on mount, on a new selection, and when the machine drops out of the list
+    if (!selectedUuid || isFound) return undefined;
+
+    const timer = setTimeout(() => setOfflineUuid(selectedUuid), OFFLINE_AFTER_MS);
+
+    return () => clearTimeout(timer);
+  }, [selectedUuid, isFound]);
+
+  const isOffline = Boolean(selectedUuid) && !isFound && offlineUuid === selectedUuid;
+
   const text = useMemo(() => {
     if (isMobile) {
       return '';
@@ -40,22 +74,44 @@ function SelectMachineButton(): React.JSX.Element {
     }
   }, [selectedDevice]);
 
+  let ariaLabel = selectedDevice?.name ?? i18n.topbar.select_machine;
+  let title = selectedDevice
+    ? sprintf(i18n.topbar.current_machine_tooltip, selectedDevice.name)
+    : i18n.topbar.select_machine_tooltip;
+  let dot: React.ReactNode = null;
+  let progress: null | string = null;
+
+  if (selectedDevice && liveDevice) {
+    const { machine_status: status } = i18n;
+    const statusText = status[liveDevice.st_id as keyof typeof status] || status.UNKNOWN;
+    const statusColor =
+      deviceConstants.statusColor[liveDevice.st_id as keyof typeof deviceConstants.statusColor] || 'grey';
+
+    ariaLabel = `${selectedDevice.name} · ${statusText}`;
+    title = sprintf(i18n.topbar.current_machine_tooltip, ariaLabel);
+    dot = <span aria-hidden className={classNames(styles.dot, styles[statusColor])} data-testid="machine-status-dot" />;
+
+    if (liveDevice.st_id === 16 && typeof liveDevice.st_prog === 'number') {
+      progress = `${Math.floor(liveDevice.st_prog * 100)}%`;
+    }
+  } else if (selectedDevice && isOffline) {
+    ariaLabel = `${selectedDevice.name} · ${i18n.topbar.machine_offline_hint}`;
+    title = ariaLabel;
+    dot = <span aria-hidden className={classNames(styles.dot, styles.offline)} data-testid="machine-status-dot" />;
+  }
+
   return (
-    <button
-      aria-label={selectedDevice?.name ?? i18n.topbar.select_machine}
-      className={styles.button}
-      onClick={handleClick}
-      title={
-        selectedDevice
-          ? sprintf(i18n.topbar.current_machine_tooltip, selectedDevice.name)
-          : i18n.topbar.select_machine_tooltip
-      }
-      type="button"
-    >
+    <button aria-label={ariaLabel} className={styles.button} onClick={handleClick} title={title} type="button">
       <TopBarIcons.SelectMachine />
+      {dot}
       {!isMobile && (
-        <span className={styles.text} data-testid="select-machine">
+        <span className={classNames(styles.text, { [styles.dimmed]: isOffline })} data-testid="select-machine">
           {text}
+        </span>
+      )}
+      {!isMobile && progress && (
+        <span className={styles.progress} data-testid="machine-progress">
+          {progress}
         </span>
       )}
     </button>

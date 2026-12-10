@@ -99,6 +99,23 @@ describe('should render correctly', () => {
     expect(open).toHaveBeenNthCalledWith(1, 'https://helpcenter.flux3dp.com/');
   });
 
+  test('Help ends with Bug Report, which sends the BUG_REPORT action', () => {
+    const { container, getByText } = render(<Menu email={undefined} />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Help'));
+
+    const helpItems = Array.from(getByText('Follow Us').parentElement.children);
+
+    expect(helpItems[helpItems.length - 1]).toHaveTextContent('Bug Report');
+    expect(helpItems[helpItems.length - 2]).toHaveClass('szh-menu__divider');
+
+    fireEvent.click(getByText('Bug Report'));
+    expect(open).not.toHaveBeenCalled();
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'BUG_REPORT' });
+  });
+
   test('test checkbox menu item', () => {
     const keys = Object.keys(mockGlobalPreference);
 
