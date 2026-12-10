@@ -146,7 +146,7 @@ const MainContent = ({ types }: Props): ReactNode => {
                       .with(undefined, () =>
                         sprintf(
                           hasLogin ? lang.search_no_results : lang.search_no_results_signed_out,
-                          contents[0].term,
+                          contents[0].label ?? contents[0].term,
                         ),
                       )
                       .exhaustive()}
