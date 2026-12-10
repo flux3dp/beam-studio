@@ -1532,7 +1532,8 @@ class PathPreview extends React.Component<Props, State> {
     if (workspace.simTime === 0) {
       const vc = VersionChecker(device.version);
 
-      if (!vc.meetRequirement('USABLE_VERSION')) {
+      // BeamGo firmware versions (V2.0.x) are not on the Beambox firmware line.
+      if (device.model !== 'fbg1' && !vc.meetRequirement('USABLE_VERSION')) {
         alertCaller.popUp({
           id: 'fatal-occurred',
           message: i18n.lang.beambox.popup.should_update_firmware_to_continue,

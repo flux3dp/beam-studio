@@ -63,7 +63,10 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
     }
   }
 
-  if (!versionCheckResult.meetRequirement('USABLE_VERSION')) {
+  // BeamGo reports its own firmware line (e.g. V2.0.79); the Beambox firmware gates don't apply to it.
+  const isBeamGo = model === 'fbg1';
+
+  if (!isBeamGo && !versionCheckResult.meetRequirement('USABLE_VERSION')) {
     alertCaller.popUp({
       id: 'fatal-occurred',
       message: lang.beambox.popup.should_update_firmware_to_continue,
@@ -73,9 +76,7 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
     return;
   }
 
-  const res = await checkOldFirmware(device.version);
-
-  if (!res) {
+  if (!isBeamGo && !(await checkOldFirmware(device.version))) {
     return;
   }
 
