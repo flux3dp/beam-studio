@@ -2,4 +2,7 @@
 
 .item-group {
   @include mixins.item-group();
+  // each command has a label of its own beneath the icon: more room between them than between the
+  // object panel's fields, so the labels do not read as one sentence
+  column-gap: 12px;
 }
