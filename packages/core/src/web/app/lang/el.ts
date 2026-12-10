@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: 'Αυτό μπορεί να προκαλέσει σοβαρή καθυστέρηση ή αποτυχία εισαγωγής.',
         advice_message_2: 'Συνιστάται η απλοποίηση του αρχείου πριν την εισαγωγή.',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'Θέλετε να συνεχίσετε;',
         element_count_warning: 'Αριθμός στοιχείων: %s (Συνιστάται: < %s).',
         export_guide: 'Μάθετε περισσότερα για την εξαγωγή από το %s',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'Το αρχείο μπορεί να είναι πολύ μεγάλο ή πολύπλοκο:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Αριθμός εντολών: %s (Συνιστάται: < %s).',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: 'Προειδοποίηση εισαγωγής αρχείου',
       },
       layer_by_color: 'Χρώμα',

@@ -24,6 +24,7 @@ import type { SvgSource } from './detectSvgSource';
 describe('determineImportType export guide', () => {
   const laser = LayerModule.LASER_10W_DIODE;
   const { lang } = i18n;
+  const hints = lang.beambox.popup.import_svg;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -54,6 +55,9 @@ describe('determineImportType export guide', () => {
     expect(onCancel).not.toHaveBeenCalled();
     expect(getByRole('dialog')).toBeInTheDocument();
     expect(getByRole('radio', { name: lang.beambox.popup.nolayer })).toBeChecked();
+    expect(getByRole('radio', { name: lang.beambox.popup.layer_by_color })).toHaveAccessibleDescription(
+      hints.by_color_hint,
+    );
     fireEvent.click(getByRole('button', { name: lang.alert.ok }));
     expect(onOk).toHaveBeenCalledWith('nolayer');
   });
@@ -82,9 +86,9 @@ describe('determineImportType export guide', () => {
       description: undefined,
       id: '1-import-type',
       options: [
-        { label: lang.beambox.popup.layer_by_layer, value: 'layer' },
-        { label: lang.beambox.popup.layer_by_color, value: 'color' },
-        { label: lang.beambox.popup.nolayer, value: 'nolayer' },
+        { description: hints.by_layer_hint, label: lang.beambox.popup.layer_by_layer, value: 'layer' },
+        { description: hints.by_color_hint, label: lang.beambox.popup.layer_by_color, value: 'color' },
+        { description: hints.single_layer_hint, label: lang.beambox.popup.nolayer, value: 'nolayer' },
       ],
       title: lang.beambox.popup.select_import_method,
     });
@@ -96,8 +100,8 @@ describe('determineImportType export guide', () => {
       description: undefined,
       id: '1-skip-by-layer-import-type',
       options: [
-        { label: lang.beambox.popup.layer_by_color, value: 'color' },
-        { label: lang.beambox.popup.nolayer, value: 'nolayer' },
+        { description: hints.by_color_hint, label: lang.beambox.popup.layer_by_color, value: 'color' },
+        { description: hints.single_layer_hint, label: lang.beambox.popup.nolayer, value: 'nolayer' },
       ],
     });
   });
@@ -105,8 +109,8 @@ describe('determineImportType export guide', () => {
   test('keeps the existing printing choices', async () => {
     await determineImportType(undefined, LayerModule.PRINTER, false, lang, 'inkscape');
     expect(mockShowRadioSelectDialog.mock.calls[0][0].options).toEqual([
-      { label: lang.beambox.popup.layer_by_layer, value: 'layer' },
-      { label: lang.beambox.popup.nolayer, value: 'nolayer' },
+      { description: hints.by_layer_hint, label: lang.beambox.popup.layer_by_layer, value: 'layer' },
+      { description: hints.single_layer_hint, label: lang.beambox.popup.nolayer, value: 'nolayer' },
     ]);
   });
 

@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: '심각한 지연이나 가져오기 실패가 발생할 수 있습니다.',
         advice_message_2: '가져오기 전에 파일을 단순화하는 것이 좋습니다.',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: '계속하시겠습니까?',
         element_count_warning: '요소 수: %s (권장: < %s)',
         export_guide: '%s에서 내보내는 방법 알아보기',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: '파일이 너무 크거나 복잡할 수 있습니다:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: '명령 수: %s (권장: < %s)',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: '파일 가져오기 경고',
       },
       layer_by_color: '색상',

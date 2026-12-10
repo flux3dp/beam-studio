@@ -596,6 +596,8 @@ export interface ILang {
       import_svg: {
         advice_message: string;
         advice_message_2: string;
+        by_color_hint: string;
+        by_layer_hint: string;
         confirmation_message: string;
         element_count_warning: string;
         export_guide: string;
@@ -608,6 +610,7 @@ export interface ILang {
         intro_message: string;
         parse_error: string;
         path_d_command_count_warning: string;
+        single_layer_hint: string;
         title: string;
       };
       layer_by_color: string;

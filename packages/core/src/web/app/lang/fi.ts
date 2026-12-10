@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: 'Tämä voi aiheuttaa vakavaa viivettä tai tuonnin epäonnistumisen.',
         advice_message_2: 'On suositeltavaa yksinkertaistaa tiedosto ennen tuontia.',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'Haluatko jatkaa?',
         element_count_warning: 'Elementtien määrä: %s (Suositus: < %s).',
         export_guide: 'Lue lisää viennistä ohjelmasta %s',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'Tiedosto voi olla liian suuri tai monimutkainen:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Komentojen määrä: %s (Suositus: < %s).',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: 'Tiedostontuonnin varoitus',
       },
       layer_by_color: 'Väri',

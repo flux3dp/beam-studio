@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: "Això pot causar un retard greu o fallada d'importació.",
         advice_message_2: "Es recomana simplificar el fitxer abans d'importar.",
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'Vols procedir?',
         element_count_warning: "Nombre d'elements: %s (Recomanat: < %s).",
         export_guide: 'Més informació sobre com exportar des de %s',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'El fitxer pot ser massa gran o complex:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Nombre de comandes: %s (Recomanat: < %s).',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: "Advertència d'importació de fitxer",
       },
       layer_by_color: 'Color',

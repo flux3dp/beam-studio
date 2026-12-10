@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: 'อาจทำให้เกิดความล่าช้าหรือการนำเข้าล้มเหลวได้',
         advice_message_2: 'แนะนำให้ทำให้ไฟล์เรียบง่ายก่อนนำเข้า',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'คุณต้องการดำเนินการต่อหรือไม่?',
         element_count_warning: 'จำนวนองค์ประกอบ: %s (แนะนำ: < %s)',
         export_guide: 'เรียนรู้เพิ่มเติมเกี่ยวกับการส่งออกจาก %s',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'ไฟล์อาจมีขนาดใหญ่หรือซับซ้อนเกินไป:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'จำนวนคำสั่ง: %s (แนะนำ: < %s)',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: 'คำเตือนการนำเข้าไฟล์',
       },
       layer_by_color: 'สี',

@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: '这可能导致严重卡顿或导入失败。',
         advice_message_2: '建议在导入前简化文件。',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: '是否继续？',
         element_count_warning: '元素数量：%s（建议：< %s）。',
         export_guide: '了解更多关于 %s 的导出方式',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: '该文件可能过大或过于复杂：',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: '命令数量：%s（建议：< %s）。',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: '文件导入警告',
       },
       layer_by_color: '依颜色分层',

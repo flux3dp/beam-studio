@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: 'Dies kann zu erheblicher Verzögerung oder einem Importfehler führen.',
         advice_message_2: 'Es wird empfohlen, die Datei vor dem Import zu vereinfachen.',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'Möchten Sie fortfahren?',
         element_count_warning: 'Anzahl der Elemente: %s (Empfohlen: < %s).',
         export_guide: 'Mehr über den Export aus %s erfahren',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'Die Datei könnte zu groß oder zu komplex sein:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Anzahl der Befehle: %s (Empfohlen: < %s).',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: 'Dateiimport-Warnung',
       },
       layer_by_color: 'Farbe',

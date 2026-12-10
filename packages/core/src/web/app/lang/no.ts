@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: 'Dette kan føre til alvorlig forsinkelse eller importfeil.',
         advice_message_2: 'Det anbefales å forenkle filen før import.',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'Vil du fortsette?',
         element_count_warning: 'Antall elementer: %s (Anbefalt: < %s).',
         export_guide: 'Lær mer om eksport fra %s',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'Filen kan være for stor eller kompleks:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Antall kommandoer: %s (Anbefalt: < %s).',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: 'Advarsel ved filimport',
       },
       layer_by_color: 'Farge',

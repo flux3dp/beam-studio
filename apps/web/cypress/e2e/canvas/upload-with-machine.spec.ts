@@ -14,7 +14,7 @@ function chooseImportOption(module?: string, layering?: string) {
     cy.get('@modal').contains('OK').click();
   }
   if (layering) {
-    cy.contains('.ant-modal-content', 'Select layering style:').as('modal');
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('modal');
     cy.get('@modal').contains(layering).click();
     cy.get('@modal').contains('OK').click();
   }
@@ -38,7 +38,7 @@ describe('upload with machine', () => {
     cy.connectMachine(beamSeriesName);
     cy.changeWorkarea('Ador');
     cy.uploadFile('svg.svg', 'image/svg+xml');
-    chooseImportOption('Laser', 'Layer');
+    chooseImportOption('Laser', 'By source layer');
     cy.get('#svg_2').should('exist');
     cy.getElementTitle().should('have.text', 'Layer 1 > SVG Object');
     cy.get(`div[class*="${layerListPrefix}row"]`).should('have.attr', 'data-layer', 'Layer 1');
@@ -53,7 +53,7 @@ describe('upload with machine', () => {
     cy.connectMachine(beamSeriesName);
     cy.changeWorkarea('Ador');
     cy.uploadFile('svg.svg', 'image/svg+xml');
-    chooseImportOption('Laser', 'Color');
+    chooseImportOption('Laser', 'By color');
     cy.get('#svg_2').should('exist');
     cy.get(`div[class*="${layerListPrefix}row"]`).should('have.attr', 'data-layer', '#3F51B5');
     cy.get(`div[class*="${layerListPrefix}name"]`).eq(0).should('have.text', '#3F51B5');
@@ -85,7 +85,7 @@ describe('upload with machine', () => {
     cy.connectMachine(beamSeriesName);
     cy.changeWorkarea('Ador');
     cy.uploadFile('svg.svg', 'image/svg+xml');
-    chooseImportOption('Printing', 'Layer');
+    chooseImportOption('Printing', 'By source layer');
     cy.get('#svg_2').should('exist');
     cy.getElementTitle().contains('Printing > SVG Object');
     cy.get(`div[class*="${layerListPrefix}row"]`).should('have.attr', 'data-layer', 'Printing');
@@ -123,7 +123,7 @@ describe('upload with machine', () => {
   it('upload gradient svg', () => {
     cy.connectMachine(beamSeriesName);
     cy.uploadFile('gradient.svg', 'image/svg+xml');
-    chooseImportOption(undefined, 'Layer');
+    chooseImportOption(undefined, 'By source layer');
     cy.get('#svg_1').should('exist');
     cy.getElementTitle().contains('Bitmap > Image');
     cy.get(`div[class*="${layerListPrefix}name"]`).should('have.text', 'Bitmap');
@@ -136,7 +136,7 @@ describe('upload with machine', () => {
   it('upload bitmap svg', () => {
     cy.connectMachine(beamSeriesName);
     cy.uploadFile('bitmap.svg', 'image/svg+xml');
-    chooseImportOption(undefined, 'Layer');
+    chooseImportOption(undefined, 'By source layer');
     cy.get('#svg_1').should('exist');
     cy.getElementTitle().contains('Bitmap > Image');
     cy.get(`div[class*="${layerListPrefix}name"]`).should('have.text', 'Bitmap');
@@ -148,7 +148,7 @@ describe('upload with machine', () => {
 
   it('upload pdf > Color', () => {
     cy.uploadFile('PDF.pdf', 'application/pdf');
-    chooseImportOption(undefined, 'Color');
+    chooseImportOption(undefined, 'By color');
     cy.get('#svg_3').should('exist');
     cy.getElementTitle().contains('Multiple Objects');
     cy.get(`div[class*="${layerListPrefix}name"]`).eq(0).should('have.text', '#FFFFFF');
@@ -169,7 +169,7 @@ describe('upload with machine', () => {
 
   it('upload ai > Color', () => {
     cy.uploadFile('ai.ai', 'application/postscript');
-    chooseImportOption(undefined, 'Color');
+    chooseImportOption(undefined, 'By color');
     cy.get('#svg_4').should('exist');
     cy.getElementTitle().contains('Multiple Objects');
     cy.get(`div[class*="${layerListPrefix}name"]`).eq(0).should('have.text', '#020101');

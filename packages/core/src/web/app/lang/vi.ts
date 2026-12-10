@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: 'Điều này có thể gây ra độ trễ nghiêm trọng hoặc lỗi nhập tệp.',
         advice_message_2: 'Khuyến nghị đơn giản hóa tệp trước khi nhập.',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'Bạn có muốn tiếp tục không?',
         element_count_warning: 'Số lượng phần tử: %s (Khuyến nghị: < %s).',
         export_guide: 'Tìm hiểu thêm về cách xuất từ %s',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'Tệp có thể quá lớn hoặc phức tạp:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Số lệnh: %s (Khuyến nghị: < %s).',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: 'Cảnh báo Nhập Tệp',
       },
       layer_by_color: 'Màu sắc',

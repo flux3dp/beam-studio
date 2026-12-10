@@ -594,6 +594,8 @@ const lang: ILang = {
       import_svg: {
         advice_message: 'Ini mungkin menyebabkan kelewatan serius atau kegagalan import.',
         advice_message_2: 'Disarankan untuk mempermudah fail sebelum mengimport.',
+        by_color_hint: 'Group vectors by color so you can set power and speed for each color.',
+        by_layer_hint: 'Keep vector objects grouped by their layers in the file.',
         confirmation_message: 'Adakah anda ingin meneruskan?',
         element_count_warning: 'Bilangan elemen: %s (Disyorkan: < %s).',
         export_guide: 'Ketahui lebih lanjut tentang mengeksport daripada %s',
@@ -606,6 +608,7 @@ const lang: ILang = {
         intro_message: 'Fail mungkin terlalu besar atau kompleks:',
         parse_error: "This SVG couldn't be read. It may be damaged or incomplete. Try exporting it again from the original app.",
         path_d_command_count_warning: 'Bilangan arahan: %s (Disyorkan: < %s).',
+        single_layer_hint: 'Put all imported vector objects on one layer.',
         title: 'Amaran Import Fail',
       },
       layer_by_color: 'Warna',

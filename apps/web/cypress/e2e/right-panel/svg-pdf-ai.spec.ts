@@ -38,9 +38,9 @@ const selectModule = (module: 'Laser' | 'Printing') => {
   cy.get('@moduleModal').contains('OK').click();
 };
 
-/** Answer the "Select layering style:" import popup. */
-const selectLayering = (layering: 'Color' | 'Layer' | 'Single Layer') => {
-  cy.contains('.ant-modal-content', 'Select layering style:').as('layeringModal');
+/** Answer the "Choose how to layer the artwork" import popup. */
+const selectLayering = (layering: 'By color' | 'By source layer' | 'Single Layer') => {
+  cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
   cy.get('@layeringModal').contains(layering).click();
   cy.get('@layeringModal').contains('OK').click();
 };
@@ -76,11 +76,11 @@ describe('svg / pdf / ai import layering & color', () => {
     selectModule('Printing');
 
     // For a printing module the layering popup offers Layer + Single Layer (no Color option).
-    cy.contains('.ant-modal-content', 'Select layering style:').as('layeringModal');
-    cy.get('@layeringModal').contains('Layer').should('exist');
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
+    cy.get('@layeringModal').contains('By source layer').should('exist');
     cy.get('@layeringModal').contains('Single Layer').should('exist');
-    cy.get('@layeringModal').contains('Color').should('not.exist');
-    cy.get('@layeringModal').contains('Layer').click();
+    cy.get('@layeringModal').contains('By color').should('not.exist');
+    cy.get('@layeringModal').contains('By source layer').click();
     cy.get('@layeringModal').contains('OK').click();
     waitImportDone();
 
@@ -122,9 +122,9 @@ describe('svg / pdf / ai import layering & color', () => {
     selectModule('Laser');
 
     // For a laser module the layering popup offers the Color option; import by color.
-    cy.contains('.ant-modal-content', 'Select layering style:').as('layeringModal');
-    cy.get('@layeringModal').contains('Color').should('exist');
-    cy.get('@layeringModal').contains('Color').click();
+    cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
+    cy.get('@layeringModal').contains('By color').should('exist');
+    cy.get('@layeringModal').contains('By color').click();
     cy.get('@layeringModal').contains('OK').click();
     waitImportDone();
 
@@ -168,7 +168,7 @@ describe('svg / pdf / ai import layering & color', () => {
     cy.get('@moduleModal').contains('OK').click();
 
     // Choosing the printing head still pops the layering-style dialog.
-    selectLayering('Layer');
+    selectLayering('By source layer');
     waitImportDone();
 
     // Choosing the printing head produces full-color (彩色) printing layers: they carry the
