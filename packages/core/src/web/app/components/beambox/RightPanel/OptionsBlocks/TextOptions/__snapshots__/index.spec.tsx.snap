@@ -95,6 +95,7 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
             underline
           </p>
           <input
+            aria-label="Line spacing"
             id="line_spacing"
             min="0.8"
             value="1"
@@ -123,6 +124,7 @@ exports[`TextOptions Desktop view should handle multiple text elements 1`] = `
             underline
           </p>
           <input
+            aria-label="Letter spacing"
             id="letter_spacing"
             value="0"
           />
@@ -247,6 +249,7 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
             underline
           </p>
           <input
+            aria-label="Line spacing"
             id="line_spacing"
             min="0.8"
             value="1"
@@ -275,6 +278,7 @@ exports[`TextOptions Desktop view should render correctly for multi-line text 1`
             underline
           </p>
           <input
+            aria-label="Letter spacing"
             id="letter_spacing"
             value="0"
           />
@@ -392,6 +396,7 @@ exports[`TextOptions Desktop view should render correctly for text path 1`] = `
           underline
         </p>
         <input
+          aria-label="Letter spacing"
           id="letter_spacing"
           value="0"
         />
