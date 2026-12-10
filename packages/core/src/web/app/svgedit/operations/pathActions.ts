@@ -63,6 +63,16 @@ let modeOnMouseDown = '';
 let hasMoved = false;
 let hasCreatedPoint = false;
 let drawnPath: null | SVGPathElement = null;
+// Esc while a path is being drawn finishes it. The handler is taken away through what
+// shortcuts.on() returns: shortcuts.off(['Escape']) compares against the lower-cased key and
+// never matched, so every path drawn used to leave this handler and one more clickSelect behind,
+// and one Esc while editing nodes then ran them all and deselected the path as well.
+let unregisterDrawingEscape: (() => void) | null = null;
+
+const stopFinishingOnEscape = (): void => {
+  unregisterDrawingEscape?.();
+  unregisterDrawingEscape = null;
+};
 
 const wrapPrecision = (data: number[]) => data.map((d) => d.toFixed(5));
 
@@ -167,6 +177,7 @@ const getCurveLocationByPaperjs = (x: number, y: number, elem: SVGPathElement) =
 
 export const finishPath = (toEditMode = true) => {
   autoAlign.clearAlignLines();
+  stopFinishingOnEscape();
 
   if (!drawnPath) {
     const pathPointGripContainer = document.getElementById('pathpointgrip_container');
@@ -210,9 +221,6 @@ export const finishPath = (toEditMode = true) => {
 
     setMouseMode(previousMode);
   }
-
-  shortcuts.off(['Escape']);
-  shortcuts.on(['Escape'], window.svgEditor.clickSelect);
 };
 
 const toEditMode = (element: Element): void => {
@@ -334,8 +342,8 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
       stretchy.setAttribute('d', ['M', ...wrapPrecision([mouseX, mouseY, mouseX, mouseY])].join(' '));
       index = subpath ? svgedit.path.path.segs.length : 0;
       svgedit.path.addDrawingPoint(index, mouseX, mouseY, x, y);
-      shortcuts.off(['Escape']);
-      shortcuts.on(['Escape'], () => finishPath(!isContinuousDrawing));
+      stopFinishingOnEscape();
+      unregisterDrawingEscape = shortcuts.on(['Escape'], () => finishPath(!isContinuousDrawing));
     } else {
       // determine if we clicked on an existing point
       const segments = drawnPath.pathSegList;
@@ -955,6 +963,7 @@ export const clear = () => {
     $(elem).remove();
     $(svgedit.utilities.getElem('pathpointgrip_container')).find('*').attr('display', 'none');
     drawnPath = null;
+    stopFinishingOnEscape();
     firstCtrl = null;
     svgCanvas.unsafeAccess.setStarted(false);
   } else if (getMouseMode() === 'pathedit') {
