@@ -988,10 +988,13 @@ const lang: ILang = {
     },
     tool_panels: {
       _nest: {
+        allow_rotation: 'Allow rotation',
         end: 'Cerrar',
+        invalid_spacing: 'Enter a spacing of 0 or greater.',
         no_element: 'No hay ningún elemento que organizar.',
         rotations: 'Posible rotación',
         spacing: 'Espaciado',
+        start_failed: 'Smart Nest could not start. Try again.',
         start_nest: 'Organizar',
         stop_nest: 'Detener',
       },

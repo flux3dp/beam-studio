@@ -988,10 +988,13 @@ const lang: ILang = {
     },
     tool_panels: {
       _nest: {
+        allow_rotation: '允許旋轉',
         end: '結束',
+        invalid_spacing: '請輸入大於或等於 0 的間距。',
         no_element: '沒有物件可以進行排列。',
         rotations: '旋轉方向數',
         spacing: '間距',
+        start_failed: '無法開始智慧排版，請再試一次。',
         start_nest: '開始排版',
         stop_nest: '停止排版',
       },

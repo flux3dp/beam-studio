@@ -990,10 +990,13 @@ export interface ILang {
     };
     tool_panels: {
       _nest: {
+        allow_rotation: string;
         end: string;
+        invalid_spacing: string;
         no_element: string;
         rotations: string;
         spacing: string;
+        start_failed: string;
         start_nest: string;
         stop_nest: string;
       };

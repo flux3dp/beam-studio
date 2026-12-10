@@ -988,10 +988,13 @@ const lang: ILang = {
     },
     tool_panels: {
       _nest: {
+        allow_rotation: 'Allow rotation',
         end: 'ปิด',
+        invalid_spacing: 'Enter a spacing of 0 or greater.',
         no_element: 'ไม่มีองค์ประกอบสําหรับจัดเรียง',
         rotations: 'การหมุน',
         spacing: 'ระยะห่าง',
+        start_failed: 'Smart Nest could not start. Try again.',
         start_nest: 'จัดเรียง',
         stop_nest: 'หยุด',
       },

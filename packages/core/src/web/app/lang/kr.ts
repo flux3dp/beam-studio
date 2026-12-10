@@ -988,10 +988,13 @@ const lang: ILang = {
     },
     tool_panels: {
       _nest: {
+        allow_rotation: 'Allow rotation',
         end: '닫기',
+        invalid_spacing: 'Enter a spacing of 0 or greater.',
         no_element: '정렬할 요소가 없습니다.',
         rotations: '가능한 회전',
         spacing: '간격',
+        start_failed: 'Smart Nest could not start. Try again.',
         start_nest: '정렬',
         stop_nest: '중지',
       },

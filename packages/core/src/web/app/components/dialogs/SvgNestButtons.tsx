@@ -2,20 +2,22 @@ import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CaretRightOutlined, CheckOutlined, LoadingOutlined } from '@ant-design/icons';
-import { Button, ConfigProvider } from 'antd';
-import classNames from 'classnames';
+import { Button, Checkbox } from 'antd';
 
 import Alert from '@core/app/actions/alert-caller';
+import constant from '@core/app/actions/beambox/constant';
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { useIsMobile } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
-import Modal from '@core/app/widgets/Modal';
+import DraggableModal from '@core/app/widgets/DraggableModal';
+import UnitInput from '@core/app/widgets/UnitInput';
 import getClipperLib from '@core/helpers/clipper/getClipperLib';
-import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
 import requirejsHelper from '@core/helpers/requirejs-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -37,25 +39,63 @@ async function setUpSvgNest() {
   }
 }
 
+const getSvgNest = (): any => window['SvgNest' as any];
+
+/** Loads the nesting library if needed; resolves whether it is available */
+const ensureSvgNest = async (): Promise<boolean> => {
+  if (getSvgNest()) return true;
+
+  try {
+    await setUpSvgNest();
+  } catch (error) {
+    console.error('Failed to load Smart Nest', error);
+  }
+
+  return Boolean(getSvgNest());
+};
+
+/** Default space between nested objects, in mm */
+const DEFAULT_SPACING = 2;
+
 interface SvgNestButtonsProps {
   onClose: () => void;
 }
 
 const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => {
   const [isWorking, setIsWorking] = useState(false);
+  const [isLoading, setIsLoading] = useState(() => !getSvgNest());
+  const [hasFailed, setHasFailed] = useState(false);
+  /** In mm, null while the field holds no number */
+  const [spacing, setSpacing] = useState<null | number>(DEFAULT_SPACING);
+  const [allowRotation, setAllowRotation] = useState(true);
   const {
     beambox: { tool_panels: lang },
     buttons: tButtons,
   } = useI18n();
+  const isMobile = useIsMobile();
+  const isInch = useStorageStore((state) => state.isInch);
 
   const undoNestChangesRef = useRef<any[]>([]);
   const nestedElementsRef = useRef<any[]>([]);
 
   useEffect(() => {
-    if (!window['SvgNest' as any]) {
-      setUpSvgNest();
-    }
+    if (getSvgNest()) return;
+
+    let isMounted = true;
+
+    ensureSvgNest().then((isLoaded) => {
+      if (!isMounted) return;
+
+      setIsLoading(false);
+      setHasFailed(!isLoaded);
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
+
+  const isSpacingValid = typeof spacing === 'number' && Number.isFinite(spacing) && spacing >= 0;
 
   const nestElements = useCallback((elements: Element[], containerElem?: HTMLElement, config?: any) => {
     let containerPoints;
@@ -182,7 +222,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
       }
     }
 
-    const SvgNest = window['SvgNest' as any] as any;
+    const SvgNest = getSvgNest();
 
     if (config) {
       SvgNest.config(config);
@@ -192,7 +232,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
   }, []);
 
   const stopNestElement = useCallback((): void => {
-    const SvgNest = window['SvgNest' as any] as any;
+    const SvgNest = getSvgNest();
 
     SvgNest.stop();
 
@@ -213,6 +253,11 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
     nestedElementsRef.current = [];
   }, []);
 
+  const stop = useCallback((): void => {
+    stopNestElement();
+    setIsWorking(false);
+  }, [stopNestElement]);
+
   const close = useCallback((): void => {
     if (isWorking) {
       stopNestElement();
@@ -221,76 +266,155 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
     onClose();
   }, [isWorking, onClose, stopNestElement]);
 
-  const onStartOrStop = useCallback((): void => {
-    if (!isWorking) {
-      const elems = selectionManager.getSelectedElements(true);
+  const start = useCallback(async (): Promise<void> => {
+    if (!isSpacingValid) return;
 
-      selectionManager.clearSelection();
+    if (!getSvgNest()) {
+      setIsLoading(true);
 
-      if (elems.length === 0) {
-        // Empty use all elements
-        const allLayers = layerManager.getAllLayers();
+      const isLoaded = await ensureSvgNest();
 
-        for (let i = 0; i < allLayers.length; i += 1) {
-          const layerObject = allLayers[i];
-          const layer = layerObject.getGroup();
+      setIsLoading(false);
 
-          if (layer.getAttribute('display') === 'none' || layer.getAttribute('data-lock') === 'true') {
-            continue;
-          }
-
-          const { children } = layer;
-
-          for (const child of children) {
-            if (!CanvasElements.defElems.includes(child.nodeName)) {
-              elems.push(child as unknown as SVGElement);
-            }
-          }
-        }
-      }
-
-      console.log(elems);
-
-      if (elems.length === 0) {
-        Alert.popUp({ caption: lang.nest, message: lang._nest.no_element });
+      if (!isLoaded) {
+        setHasFailed(true);
 
         return;
       }
-
-      nestElements(elems);
-    } else {
-      stopNestElement();
     }
 
-    setIsWorking(!isWorking);
-  }, [isWorking, nestElements, stopNestElement, lang]);
+    const elems = selectionManager.getSelectedElements(true);
 
-  const renderStartButton = (): React.JSX.Element => {
-    const icon = isWorking ? <LoadingOutlined /> : <CaretRightOutlined />;
-    const label = isWorking ? lang._nest.stop_nest : lang._nest.start_nest;
+    selectionManager.clearSelection();
 
-    return (
-      <ConfigProvider theme={{ token: { colorPrimary: '#3875F6' } }}>
-        <Button icon={icon} onClick={onStartOrStop} shape="round" type="primary">
-          {label}
-        </Button>
-      </ConfigProvider>
-    );
-  };
+    if (elems.length === 0) {
+      // Empty use all elements
+      const allLayers = layerManager.getAllLayers();
 
-  const isWindows = !isWeb() && getOS() === 'Windows';
-  const className = classNames(styles.container, { [styles.win]: isWindows });
+      for (let i = 0; i < allLayers.length; i += 1) {
+        const layerObject = allLayers[i];
+        const layer = layerObject.getGroup();
 
-  const content = (
-    <div className={className}>
-      {renderStartButton()}
-      <Button icon={<CheckOutlined aria-hidden />} onClick={close} shape="round">
-        {tButtons.done}
-      </Button>
-    </div>
+        if (layer.getAttribute('display') === 'none' || layer.getAttribute('data-lock') === 'true') {
+          continue;
+        }
+
+        const { children } = layer;
+
+        for (const child of children) {
+          if (!CanvasElements.defElems.includes(child.nodeName)) {
+            elems.push(child as unknown as SVGElement);
+          }
+        }
+      }
+    }
+
+    if (elems.length === 0) {
+      Alert.popUp({ caption: lang.nest, message: lang._nest.no_element });
+
+      return;
+    }
+
+    try {
+      // the polygons handed to SvgNest are in canvas units, so convert the physical spacing exactly once
+      nestElements(elems, undefined, {
+        // svgnest ignores a rotation count of 0, so a single orientation means no rotation
+        rotations: allowRotation ? 4 : 1,
+        spacing: spacing! * constant.dpmm,
+      });
+    } catch (error) {
+      console.error('Failed to start Smart Nest', error);
+      setHasFailed(true);
+      selectionManager.multiSelect(elems);
+
+      return;
+    }
+
+    setHasFailed(false);
+    setIsWorking(true);
+  }, [allowRotation, isSpacingValid, lang, nestElements, spacing]);
+
+  // Escape stops a run and leaves the result on the canvas; when idle it closes the panel
+  const onEscape = useCallback((): void => {
+    if (isWorking) stop();
+    else close();
+  }, [close, isWorking, stop]);
+
+  const spacingErrorId = 'svg-nest-spacing-error';
+
+  return (
+    <DraggableModal
+      className={styles.modal}
+      defaultPosition={isMobile ? { x: 0, y: -56 } : { x: 60, y: -60 }}
+      footer={
+        <div className={styles.footer}>
+          <Button
+            disabled={!isWorking && (isLoading || !isSpacingValid)}
+            icon={isWorking ? <LoadingOutlined aria-hidden /> : <CaretRightOutlined aria-hidden />}
+            onClick={isWorking ? stop : start}
+            type="primary"
+          >
+            {isWorking ? lang._nest.stop_nest : lang._nest.start_nest}
+          </Button>
+          <Button icon={<CheckOutlined aria-hidden />} onClick={close}>
+            {tButtons.done}
+          </Button>
+        </div>
+      }
+      mask={isWorking}
+      maskClosable={false}
+      onCancel={onEscape}
+      open
+      scrollableContent
+      styles={{ mask: { background: 'transparent' } }}
+      title={lang.nest}
+      width={280}
+      // while idle the canvas stays usable (e.g. to change the selection); a run blocks background edits
+      wrapClassName={isWorking ? undefined : styles['pass-through']}
+      xRef={isMobile ? 'center' : 'left'}
+      yRef="bottom"
+    >
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor="svg-nest-spacing">
+          {lang._nest.spacing}
+        </label>
+        <UnitInput
+          aria-describedby={isSpacingValid ? undefined : spacingErrorId}
+          aria-invalid={isSpacingValid ? undefined : true}
+          autoFocus
+          className={styles.input}
+          data-testid="spacing"
+          disabled={isWorking}
+          id="svg-nest-spacing"
+          isInch={isInch}
+          min={0}
+          onChange={setSpacing}
+          precision={isInch ? 3 : 2}
+          status={isSpacingValid ? undefined : 'error'}
+          step={isInch ? 2.54 : 1}
+          type="number"
+          unit={isInch ? 'in' : 'mm'}
+          value={spacing ?? undefined}
+        />
+      </div>
+      {!isSpacingValid && (
+        <div className={styles.error} id={spacingErrorId}>
+          {lang._nest.invalid_spacing}
+        </div>
+      )}
+      <div className={styles.field}>
+        <Checkbox
+          checked={allowRotation}
+          data-testid="allow-rotation"
+          disabled={isWorking}
+          onChange={(e) => setAllowRotation(e.target.checked)}
+        >
+          {lang._nest.allow_rotation}
+        </Checkbox>
+      </div>
+      <div aria-live="polite">{hasFailed && <div className={styles.error}>{lang._nest.start_failed}</div>}</div>
+    </DraggableModal>
   );
-
-  return isWorking ? <Modal className={{ 'no-background': true }}>{content}</Modal> : content;
 };
 
 export default SvgNestButtons;
