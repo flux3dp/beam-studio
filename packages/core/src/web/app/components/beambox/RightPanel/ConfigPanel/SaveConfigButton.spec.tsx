@@ -102,20 +102,41 @@ describe('test SaveConfigButton', () => {
   });
 
   test('button has an accessible name and reflects the disabled state', () => {
-    const { getByRole, unmount } = render(<SaveConfigButton />);
-    const btn = getByRole('button', { name: 'Add current parameters' });
+    const { container, getByRole, unmount } = render(<SaveConfigButton />);
+    const btn = getByRole('button', { name: 'Save current settings as a preset' });
 
-    expect(btn).toHaveAttribute('title', 'Add current parameters');
+    expect(container.querySelector('.anticon-save')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('svgr-url')).toBeNull();
     expect(btn).toHaveAttribute('aria-disabled', 'false');
     unmount();
 
     useLayerStore.setState({ selectedLayers: ['layer1', 'layer2'] });
 
     const { getByRole: getByRole2 } = render(<SaveConfigButton />);
-    const disabledBtn = getByRole2('button', { name: 'Add current parameters' });
+    const disabledBtn = getByRole2('button', { name: 'Save current settings as a preset' });
 
     expect(disabledBtn).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(disabledBtn);
     expect(mockPromptDialog).not.toHaveBeenCalled();
+  });
+
+  test('focus returns to the button after the prompt closes', () => {
+    jest.useFakeTimers();
+
+    const { getByRole } = render(<SaveConfigButton />);
+    const btn = getByRole('button', { name: 'Save current settings as a preset' });
+
+    fireEvent.click(btn);
+    btn.blur();
+    mockPromptDialog.mock.calls[0][0].onCancel();
+    jest.runAllTimers();
+    expect(btn).toHaveFocus();
+
+    btn.blur();
+    mockGetAllPresets.mockReturnValueOnce([]);
+    mockPromptDialog.mock.calls[0][0].onYes('another name');
+    jest.runAllTimers();
+    expect(btn).toHaveFocus();
+    jest.useRealTimers();
   });
 });

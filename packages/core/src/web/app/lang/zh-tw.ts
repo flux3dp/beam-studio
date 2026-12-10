@@ -686,7 +686,7 @@ const lang: ILang = {
             printing: '列印',
             thick_contour_dotting: '加厚輪廓打點',
           },
-          save: '新增目前參數',
+          save: '將目前參數另存為預設',
         },
         engrave: '雕刻',
         existing_name: '已存在此名稱的自訂參數。',

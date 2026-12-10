@@ -1,12 +1,13 @@
-import React, { memo } from 'react';
+import React, { memo, useRef } from 'react';
 
+import { SaveOutlined } from '@ant-design/icons';
+import { Tooltip } from 'antd';
 import classNames from 'classnames';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
-import ConfigPanelIcons from '@core/app/icons/config-panel/ConfigPanelIcons';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { getConfigKeys, writeData } from '@core/helpers/layer/layer-config-helper';
@@ -22,10 +23,14 @@ const SaveConfigButton = (): React.JSX.Element => {
   const state = getState();
   const selectedLayers = useLayerStore((state) => state.selectedLayers);
   const disabled = selectedLayers.length !== 1;
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // after the prompt has closed, so its own focus handling does not take it back
+  const restoreFocus = () => setTimeout(() => buttonRef.current?.focus(), 0);
 
-  const handleSave = (name: string) => {
+  /** @returns whether the preset was saved or the name was left empty, false when an error alert opened */
+  const handleSave = (name: string): boolean => {
     if (!name) {
-      return;
+      return true;
     }
 
     const allConfigs = getAllPresets();
@@ -36,7 +41,7 @@ const SaveConfigButton = (): React.JSX.Element => {
         type: alertConstants.SHOW_POPUP_ERROR,
       });
 
-      return;
+      return false;
     }
 
     const { module } = state;
@@ -51,28 +56,36 @@ const SaveConfigButton = (): React.JSX.Element => {
     savePreset(newConfig);
     selectedLayers.forEach((layerName) => writeData(layerName, 'configName', name));
     rename(name);
+
+    return true;
   };
 
   return (
-    <button
-      aria-disabled={disabled}
-      aria-label={lang.dropdown.save}
-      className={classNames(styles.container, { [styles.disabled]: disabled })}
-      onClick={() => {
-        if (disabled) {
-          return;
-        }
+    <Tooltip title={lang.dropdown.save} trigger={['hover', 'focus']}>
+      <button
+        aria-disabled={disabled}
+        aria-label={lang.dropdown.save}
+        className={classNames(styles.container, { [styles.disabled]: disabled })}
+        onClick={() => {
+          if (disabled) {
+            return;
+          }
 
-        dialogCaller.promptDialog({
-          caption: lang.dropdown.save,
-          onYes: (name) => handleSave(name?.trim() ?? ''),
-        });
-      }}
-      title={lang.dropdown.save}
-      type="button"
-    >
-      <ConfigPanelIcons.Plus />
-    </button>
+          dialogCaller.promptDialog({
+            caption: lang.dropdown.save,
+            onCancel: restoreFocus,
+            onYes: (name) => {
+              // an error alert takes the focus itself
+              if (handleSave(name?.trim() ?? '')) restoreFocus();
+            },
+          });
+        }}
+        ref={buttonRef}
+        type="button"
+      >
+        <SaveOutlined aria-hidden />
+      </button>
+    </Tooltip>
   );
 };
 

@@ -686,7 +686,7 @@ const lang: ILang = {
             printing: 'Printing',
             thick_contour_dotting: 'Thick Contour Dotting',
           },
-          save: 'Add current parameters',
+          save: 'Save current settings as a preset',
         },
         engrave: 'Engrave',
         existing_name: 'This name has been used.',
