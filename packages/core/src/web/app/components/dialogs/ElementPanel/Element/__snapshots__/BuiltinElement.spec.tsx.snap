@@ -2,26 +2,54 @@
 
 exports[`test BuiltinElement should render correctly 1`] = `
 <div>
-  <span
-    class="anticon icon"
-    id="basic/mock-icon"
-    role="img"
-    tabindex="-1"
+  <div
+    class="cell"
+    data-ready="true"
+    data-tile-key="basic/mock-icon"
+    role="gridcell"
   >
-    svgr-url
-  </span>
+    <button
+      aria-label="Basic"
+      class="icon"
+      id="basic/mock-icon"
+      tabindex="0"
+      type="button"
+    >
+      <span
+        aria-hidden="true"
+        class="anticon"
+        role="img"
+      >
+        svgr-url
+      </span>
+    </button>
+  </div>
 </div>
 `;
 
 exports[`test BuiltinElement should render correctly when mainType missing 1`] = `
 <div>
-  <span
-    class="anticon icon"
-    id="basic/mock-icon2"
-    role="img"
-    tabindex="-1"
+  <div
+    class="cell"
+    data-ready="true"
+    data-tile-key="basic/mock-icon2"
+    role="gridcell"
   >
-    svgr-url
-  </span>
+    <button
+      aria-label="Basic"
+      class="icon"
+      id="basic/mock-icon2"
+      tabindex="0"
+      type="button"
+    >
+      <span
+        aria-hidden="true"
+        class="anticon"
+        role="img"
+      >
+        svgr-url
+      </span>
+    </button>
+  </div>
 </div>
 `;

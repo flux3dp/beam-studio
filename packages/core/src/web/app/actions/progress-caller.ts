@@ -11,6 +11,13 @@ export default {
 
     return response.result;
   },
+  /**
+   * Hide Progress: stop rendering the dialog but keep it in the stack, so it still counts as open
+   * (checkIdExist, hasAnyModal) until popById ends it.
+   */
+  hideById: (id: string): void => {
+    eventEmitter.emit('UPDATE_PROGRESS', id, { hidden: true });
+  },
   openMessage: (args: IProgressDialog): Promise<void> =>
     new Promise((resolve) => {
       eventEmitter.emit('OPEN_MESSAGE', { ...args, isProgress: true }, resolve);

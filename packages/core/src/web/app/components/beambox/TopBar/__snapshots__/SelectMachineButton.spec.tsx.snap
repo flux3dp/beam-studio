@@ -4,11 +4,15 @@ exports[`test SelectMachineButton mobile 1`] = `
 <div>
   <button
     aria-label="Select a machine"
-    class="button"
+    class="ant-dropdown-trigger button"
     title="Choose the machine to work with"
     type="button"
   >
-    <svgr-url />
+    <span
+      class="icon-wrap"
+    >
+      <svgr-url />
+    </span>
   </button>
 </div>
 `;
@@ -17,11 +21,15 @@ exports[`test SelectMachineButton should render correctly 1`] = `
 <div>
   <button
     aria-label="Select a machine"
-    class="button"
+    class="ant-dropdown-trigger button"
     title="Choose the machine to work with"
     type="button"
   >
-    <svgr-url />
+    <span
+      class="icon-wrap"
+    >
+      <svgr-url />
+    </span>
     <span
       class="text"
       data-testid="select-machine"
@@ -36,11 +44,15 @@ exports[`test SelectMachineButton when is preview mode 1`] = `
 <div>
   <button
     aria-label="Select a machine"
-    class="button"
+    class="ant-dropdown-trigger button"
     title="Choose the machine to work with"
     type="button"
   >
-    <svgr-url />
+    <span
+      class="icon-wrap"
+    >
+      <svgr-url />
+    </span>
     <span
       class="text"
       data-testid="select-machine"
@@ -55,11 +67,15 @@ exports[`test SelectMachineButton with device 1`] = `
 <div>
   <button
     aria-label="device name"
-    class="button"
+    class="ant-dropdown-trigger button"
     title="Current machine: device name (click to switch)"
     type="button"
   >
-    <svgr-url />
+    <span
+      class="icon-wrap"
+    >
+      <svgr-url />
+    </span>
     <span
       class="text"
       data-testid="select-machine"

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, getAllByText, render } from '@testing-library/react';
 
+import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import i18n from '@core/helpers/i18n';
 import { VariableTextType } from '@core/interfaces/ObjectPanel';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -191,6 +192,13 @@ const mockAutoFit = jest.fn();
 
 jest.mock('@core/app/svgedit/operations/autoFit', () => ({
   autoFit: mockAutoFit,
+}));
+
+const mockAddCanvasImageAsReference = jest.fn();
+
+jest.mock('@core/app/components/AiGenerate/utils/addCanvasImageAsReference', () => ({
+  addCanvasImageAsReference: (...args: any[]) => mockAddCanvasImageAsReference(...args),
+  USE_IN_AI_CREATE_ID: 'use-in-ai-create',
 }));
 
 const mockShowArrayModal = jest.fn();
@@ -399,6 +407,56 @@ describe('should render correctly', () => {
       });
     };
 
+    describe('AI image tools', () => {
+      const signInHint = (label: string) => `Sign in to your FLUX account to use ${label}, an AI image tool.`;
+
+      test.each([
+        ['bg-removal', 'ai_bg_removal'],
+        ['upscale', 'ai_upscale'],
+      ] as const)('signed out, %s says it needs a FLUX account', async (id, key) => {
+        (getCurrentUser as jest.Mock).mockReturnValue(null);
+        document.body.innerHTML = '<image id="svg_1" />';
+
+        const { container, findByText } = render(
+          <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+        );
+        const button = container.querySelector(`button#${id}`) as Element;
+
+        expect(button).toHaveAttribute('aria-description', signInHint(tActionPanel[key]));
+        await hover(button);
+        expect(await findByText(signInHint(tActionPanel[key]))).toBeInTheDocument();
+      });
+
+      test('signed in, the AI tools have no sign-in hint', () => {
+        (getCurrentUser as jest.Mock).mockReturnValue({ email: 'a@b.c', info: {} });
+        document.body.innerHTML = '<image id="svg_1" />';
+
+        const { container } = render(<ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />);
+
+        expect(container.querySelector('button#bg-removal')).not.toHaveAttribute('aria-description');
+        expect(container.querySelector('button#upscale')).not.toHaveAttribute('aria-description');
+        expect(container.querySelector('button#upscale')).toHaveAttribute('title', tActionPanel.ai_upscale);
+      });
+
+      test('the hint goes away when the user signs in', () => {
+        (getCurrentUser as jest.Mock).mockReturnValue(null);
+        document.body.innerHTML = '<image id="svg_1" />';
+
+        const { container, unmount } = render(
+          <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+        );
+        const onUpdateUser = (fluxIDEvents.on as jest.Mock).mock.calls.find(([event]) => event === 'update-user')?.[1];
+
+        expect(container.querySelector('button#upscale')).toHaveAttribute('aria-description');
+        (getCurrentUser as jest.Mock).mockReturnValue({ email: 'a@b.c', info: {} });
+        act(() => onUpdateUser());
+        expect(container.querySelector('button#upscale')).not.toHaveAttribute('aria-description');
+
+        unmount();
+        expect(fluxIDEvents.off).toHaveBeenCalledWith('update-user', onUpdateUser);
+      });
+    });
+
     test('an enabled Offset button explains what it does instead of repeating its label', async () => {
       document.body.innerHTML = '<path id="svg_1" />';
 
@@ -572,6 +630,38 @@ describe('should render correctly', () => {
       expect(editPath).toHaveAttribute('title', tActionPanel.edit_path);
       await hover(editPath);
       expect(await findByText(tActionPanel.disabled_by_noun_project)).toBeInTheDocument();
+    });
+  });
+
+  describe('Use in AI Create', () => {
+    test('follows Generative Upscale for a single image and hands the image over', () => {
+      document.body.innerHTML = '<image id="svg_1" />';
+
+      const { container } = render(<ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />);
+      const button = container.querySelector('button#use-in-ai-create') as HTMLElement;
+
+      expect(button).toHaveTextContent(tActionPanel.use_in_ai_create);
+      expect(container.querySelector('button#upscale')?.parentElement?.nextElementSibling).toContainElement(button);
+      fireEvent.click(button);
+      expect(mockAddCanvasImageAsReference).toHaveBeenCalledWith(document.getElementById('svg_1'));
+    });
+
+    test('is not offered for a 3D projection, a group or a multi-selection', () => {
+      document.body.innerHTML =
+        '<image id="svg_1" data-stl-photo="1" /><g id="svg_2"><image /></g><g id="svg_3" data-tempgroup="true"><image /><image /></g>';
+
+      ['svg_1', 'svg_2', 'svg_3'].forEach((id) => {
+        const { container, unmount } = render(
+          <ActionsPanel
+            elem={document.getElementById(id) as unknown as SVGElement}
+            is3d={id === 'svg_1'}
+            typeOverride={id === 'svg_1' ? 'image' : undefined}
+          />,
+        );
+
+        expect(container.querySelector('#use-in-ai-create')).toBeNull();
+        unmount();
+      });
     });
   });
 
@@ -766,6 +856,24 @@ describe('should render correctly in mobile', () => {
     const { container } = render(<ActionsPanel elem={null as unknown as SVGElement} />);
 
     expect(container).toMatchSnapshot();
+  });
+
+  test('Use in AI Create sits between upscale and Smart Nest, named in full, and works from the keyboard', () => {
+    document.body.innerHTML = '<image id="svg_1" />';
+
+    const { container, getByRole } = render(
+      <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+    );
+    const item = getByRole('button', { name: tActionPanel.use_in_ai_create });
+
+    expect(item.id).toBe('use-in-ai-create');
+    expect(item).toHaveTextContent(i18n.lang.beambox.ai_generate.header.title);
+    expect(item.previousElementSibling?.id).toBe('upscale');
+    expect(item.nextElementSibling?.id).toBe('smart-nest');
+    expect(container.querySelectorAll('[tabindex="0"]#use-in-ai-create')).toHaveLength(1);
+
+    fireEvent.keyDown(item, { key: 'Enter' });
+    expect(mockAddCanvasImageAsReference).toHaveBeenCalledWith(document.getElementById('svg_1'));
   });
 
   test('image', async () => {

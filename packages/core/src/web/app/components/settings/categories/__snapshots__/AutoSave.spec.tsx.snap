@@ -74,22 +74,38 @@ exports[`should render correctly initially no warning 1`] = `
     Save Every
     url:
     options:
-    <div>
-      UnitInput: 
-      save-every
-      <p>
-        precision: 
-        0
-      </p>
-      <p>
-        unit: 
-        m
-      </p>
-      <input
-        id="save-every"
-        max="60"
-        min="1"
-        value="10"
+    <div
+      class="unit-input-field"
+    >
+      <div>
+        UnitInput: 
+        save-every
+        <p>
+          precision: 
+          0
+        </p>
+        <p>
+          unit: 
+          m
+        </p>
+        <input
+          aria-label="Save Every"
+          id="save-every"
+          max="60"
+          min="1"
+          value="10"
+        />
+      </div>
+      <div
+        class="field-range"
+        id="_r_0_-range"
+        style="color: rgba(0, 0, 0, 0.65);"
+      >
+        Allowed range: 1–60 m
+      </div>
+      <div
+        class="field-note"
+        role="status"
       />
     </div>
   </div>
@@ -100,18 +116,34 @@ exports[`should render correctly initially no warning 1`] = `
     Number of Auto Save
     url:
     options:
-    <div>
-      UnitInput: 
-      number-of-auto-save
-      <p>
-        precision: 
-        0
-      </p>
-      <input
-        id="number-of-auto-save"
-        max="10"
-        min="1"
-        value="5"
+    <div
+      class="unit-input-field"
+    >
+      <div>
+        UnitInput: 
+        number-of-auto-save
+        <p>
+          precision: 
+          0
+        </p>
+        <input
+          aria-label="Number of Auto Save"
+          id="number-of-auto-save"
+          max="10"
+          min="1"
+          value="5"
+        />
+      </div>
+      <div
+        class="field-range"
+        id="_r_1_-range"
+        style="color: rgba(0, 0, 0, 0.65);"
+      >
+        Allowed range: 1–10
+      </div>
+      <div
+        class="field-note"
+        role="status"
       />
     </div>
   </div>
@@ -190,22 +222,38 @@ exports[`should render correctly initially with warning 1`] = `
     Save Every
     url:
     options:
-    <div>
-      UnitInput: 
-      save-every
-      <p>
-        precision: 
-        0
-      </p>
-      <p>
-        unit: 
-        m
-      </p>
-      <input
-        id="save-every"
-        max="60"
-        min="1"
-        value="10"
+    <div
+      class="unit-input-field"
+    >
+      <div>
+        UnitInput: 
+        save-every
+        <p>
+          precision: 
+          0
+        </p>
+        <p>
+          unit: 
+          m
+        </p>
+        <input
+          aria-label="Save Every"
+          id="save-every"
+          max="60"
+          min="1"
+          value="10"
+        />
+      </div>
+      <div
+        class="field-range"
+        id="_r_2_-range"
+        style="color: rgba(0, 0, 0, 0.65);"
+      >
+        Allowed range: 1–60 m
+      </div>
+      <div
+        class="field-note"
+        role="status"
       />
     </div>
   </div>
@@ -216,18 +264,34 @@ exports[`should render correctly initially with warning 1`] = `
     Number of Auto Save
     url:
     options:
-    <div>
-      UnitInput: 
-      number-of-auto-save
-      <p>
-        precision: 
-        0
-      </p>
-      <input
-        id="number-of-auto-save"
-        max="10"
-        min="1"
-        value="5"
+    <div
+      class="unit-input-field"
+    >
+      <div>
+        UnitInput: 
+        number-of-auto-save
+        <p>
+          precision: 
+          0
+        </p>
+        <input
+          aria-label="Number of Auto Save"
+          id="number-of-auto-save"
+          max="10"
+          min="1"
+          value="5"
+        />
+      </div>
+      <div
+        class="field-range"
+        id="_r_3_-range"
+        style="color: rgba(0, 0, 0, 0.65);"
+      >
+        Allowed range: 1–10
+      </div>
+      <div
+        class="field-note"
+        role="status"
       />
     </div>
   </div>

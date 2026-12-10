@@ -148,4 +148,20 @@ describe('test Monitor', () => {
     expect(queryByText('Dummy MonitorCamera device')).not.toBeInTheDocument();
     expect(queryByText('Dummy MonitorFilelist SD/test')).toBeInTheDocument();
   });
+
+  test.each([
+    ['the canvas job preview', null, Mode.PREVIEW],
+    ['the opened machine file', { fileName: 'A.fc', path: 'SD', serial: 'S1' }, Mode.FILE_PREVIEW],
+  ])('returning from Camera to the Job tab restores %s', (_, filePreviewTarget, expected) => {
+    const { getByText } = render(
+      <MonitorContext
+        value={{ ...mockContext, filePreviewTarget, mode: Mode.CAMERA, report: { st_id: 0, st_label: 'IDLE' } } as any}
+      >
+        <Monitor device={{ name: 'device' } as any} />
+      </MonitorContext>,
+    );
+
+    fireEvent.click(getByText('taskTab'));
+    expect(mockSetMonitorMode).toHaveBeenLastCalledWith(expected);
+  });
 });

@@ -64,22 +64,38 @@ exports[`settings/Editor initially no warning 1`] = `
         >
           X
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-x
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-x"
-            max="400"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-x
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin X"
+              id="set-guide-axis-x"
+              max="400"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_0_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–400 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>
@@ -91,22 +107,38 @@ exports[`settings/Editor initially no warning 1`] = `
         >
           Y
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-y
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-y"
-            max="375"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-y
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin Y"
+              id="set-guide-axis-y"
+              max="375"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_1_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–375 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>
@@ -448,22 +480,38 @@ exports[`settings/Editor initially no warning 2`] = `
         >
           X
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-x
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-x"
-            max="400"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-x
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin X"
+              id="set-guide-axis-x"
+              max="400"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_0_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–400 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>
@@ -475,22 +523,38 @@ exports[`settings/Editor initially no warning 2`] = `
         >
           Y
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-y
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-y"
-            max="375"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-y
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin Y"
+              id="set-guide-axis-y"
+              max="375"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_1_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–375 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>
@@ -832,22 +896,38 @@ exports[`settings/Editor initially no warning 3`] = `
         >
           X
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-x
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-x"
-            max="400"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-x
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin X"
+              id="set-guide-axis-x"
+              max="400"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_0_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–400 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>
@@ -859,22 +939,38 @@ exports[`settings/Editor initially no warning 3`] = `
         >
           Y
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-y
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-y"
-            max="375"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-y
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin Y"
+              id="set-guide-axis-y"
+              max="375"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_1_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–375 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>
@@ -1216,22 +1312,38 @@ exports[`settings/Editor initially no warning 4`] = `
         >
           X
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-x
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-x"
-            max="400"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-x
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin X"
+              id="set-guide-axis-x"
+              max="400"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_0_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–400 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>
@@ -1243,22 +1355,38 @@ exports[`settings/Editor initially no warning 4`] = `
         >
           Y
         </span>
-        <div>
-          UnitInput: 
-          set-guide-axis-y
-          <p>
-            precision: 
-            2
-          </p>
-          <p>
-            unit: 
-            mm
-          </p>
-          <input
-            id="set-guide-axis-y"
-            max="375"
-            min="0"
-            value="0"
+        <div
+          class="unit-input-field"
+        >
+          <div>
+            UnitInput: 
+            set-guide-axis-y
+            <p>
+              precision: 
+              2
+            </p>
+            <p>
+              unit: 
+              mm
+            </p>
+            <input
+              aria-label="Guides Origin Y"
+              id="set-guide-axis-y"
+              max="375"
+              min="0"
+              value="0"
+            />
+          </div>
+          <div
+            class="field-range"
+            id="_r_1_-range"
+            style="color: rgba(0, 0, 0, 0.65);"
+          >
+            Allowed range: 0–375 mm
+          </div>
+          <div
+            class="field-note"
+            role="status"
           />
         </div>
       </div>

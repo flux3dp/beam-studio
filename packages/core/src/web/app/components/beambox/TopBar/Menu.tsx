@@ -43,6 +43,15 @@ export default function Menu({ email }: Props): React.JSX.Element {
       );
     }
 
+    if (node.hint) {
+      return (
+        <>
+          <span className={styles.action}>{node.label}</span>
+          <span className={styles.hotkey}>{node.hint}</span>
+        </>
+      );
+    }
+
     return node.label ?? '';
   };
 

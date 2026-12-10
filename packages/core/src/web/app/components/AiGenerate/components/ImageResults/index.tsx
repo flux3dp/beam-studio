@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
 import { match } from 'ts-pattern';
 
@@ -6,6 +6,8 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { isMobile } from '@core/app/stores/screenStore';
 import { importAiImage } from '@core/app/svgedit/operations/import/importAiImage';
 import useI18n from '@core/helpers/useI18n';
+
+import { useAiGenerateStore } from '../../useAiGenerateStore';
 
 import { ErrorState } from './ErrorState';
 import styles from './index.module.scss';
@@ -23,6 +25,42 @@ const ImageResults = memo(({ errorMessage, generatedImages, generationStatus }: 
   const t = lang.beambox.ai_generate;
   const [importingUrl, setImportingUrl] = useState<null | string>(null);
   const [importError, setImportError] = useState<null | string>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusResultsOnOpen = useAiGenerateStore((state) => state.focusResultsOnOpen);
+
+  // Opened from "View results": bring the results into view and start there. The drawer focuses
+  // itself as it opens, so keep trying for a few frames until the heading holds focus.
+  useEffect(() => {
+    if (!focusResultsOnOpen) return undefined;
+
+    const done = () => useAiGenerateStore.getState().setState({ focusResultsOnOpen: false });
+    let frame = 0;
+    let tries = 0;
+    const attempt = () => {
+      const heading = headingRef.current;
+
+      if (!heading) {
+        done();
+
+        return;
+      }
+
+      if (document.activeElement !== heading) {
+        heading.scrollIntoView?.({ block: 'start' });
+        heading.focus({ preventScroll: true });
+      }
+
+      tries += 1;
+
+      if (document.activeElement === heading && tries >= 2) done();
+      else if (tries > 30) done();
+      else frame = requestAnimationFrame(attempt);
+    };
+
+    frame = requestAnimationFrame(attempt);
+
+    return () => cancelAnimationFrame(frame);
+  }, [focusResultsOnOpen]);
 
   const handleImport = useCallback(
     async (imageUrl: string) => {
@@ -67,7 +105,9 @@ const ImageResults = memo(({ errorMessage, generatedImages, generationStatus }: 
 
   return (
     <div className={styles['results-container']}>
-      <h3 className={styles['section-title']}>{t.results.title}</h3>
+      <h3 className={styles['section-title']} id="ai-generate-results-title" ref={headingRef} tabIndex={-1}>
+        {t.results.title}
+      </h3>
       {renderContent}
     </div>
   );

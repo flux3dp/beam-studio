@@ -9,6 +9,16 @@ import { evaluateExpression } from '@core/helpers/evaluateExpression';
 
 import styles from './UnitInput.module.scss';
 
+export type OutOfRangeKind = 'invalid' | 'max' | 'min';
+
+export interface OutOfRangeInfo {
+  kind: OutOfRangeKind;
+  /** the bound that was crossed, in the same unit as `min` / `max`; absent for 'invalid' */
+  limit?: number;
+  /** the text the user typed or pasted */
+  raw: string;
+}
+
 export interface UnitInputProps extends InputNumberProps<number> {
   /** Accept arithmetic such as `50+10` or `2*(3+4)`, evaluated in the displayed unit. Off by default. */
   allowExpression?: boolean;
@@ -18,6 +28,18 @@ export interface UnitInputProps extends InputNumberProps<number> {
   /** Note: be careful with history cmd when fireOnChange is true */
   fireOnChange?: boolean;
   isInch?: boolean;
+  /**
+   * Opt-in, called once per edit on Enter or blur when the typed text is not a number or falls outside
+   * [min, max]. Passing it (or `outOfRange`) also makes an untouched field commit nothing on blur, and,
+   * with `displayMultiValue`, makes arrow keys do nothing and a typed value commit even when it equals
+   * the hidden value.
+   */
+  onOutOfRange?: (info: OutOfRangeInfo) => void;
+  /**
+   * Opt-in, what a typed value outside [min, max] does: 'clamp' commits the crossed bound, 'reject'
+   * commits nothing and shows the previous value again. Default 'clamp' when only `onOutOfRange` is given.
+   */
+  outOfRange?: 'clamp' | 'reject';
   theme?: ThemeConfig;
   underline?: boolean;
   unit?: string;
@@ -46,6 +68,9 @@ const UnitInput = ({
   min = Number.MIN_SAFE_INTEGER,
   onBlur,
   onChange,
+  onInput,
+  onOutOfRange,
+  outOfRange,
   precision = 4,
   ref: outerRef,
   theme,
@@ -57,6 +82,9 @@ const UnitInput = ({
 }: UnitInputProps & { ref?: React.Ref<HTMLInputElement | null> }): React.JSX.Element => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const valueRef = useRef<number | undefined>(); // for onChange
+  // range feedback is opt-in: with neither prop given, the input behaves as it always has
+  const checksRange = outOfRange !== undefined || onOutOfRange !== undefined;
+  const editedRef = useRef(false); // typed or pasted into since the last commit
 
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(outerRef, () => {
     const input = inputRef.current;
@@ -85,26 +113,39 @@ const UnitInput = ({
     [isInch, displayMultiValue, precision],
   );
 
-  const parser = useCallback(
+  // the typed text in mm (or the unitless value), before any clipping
+  const parseTyped = useCallback(
     (input: string = '') => {
       const normalized = input.trim().replaceAll(',', '.');
       const typed =
         allowExpression && !PLAIN_NUMBER.test(normalized)
           ? evaluateExpression(normalized)
           : Number.parseFloat(normalized);
-      const value = typed * (isInch ? 25.4 : 1);
+
+      return typed * (isInch ? 25.4 : 1);
+    },
+    [allowExpression, isInch],
+  );
+
+  const parser = useCallback(
+    (input: string = '') => {
+      const value = parseTyped(input);
 
       const parsedValue = clipValue ? Math.max(min, Math.min(max, value)) : value;
 
       return parsedValue;
     },
-    [allowExpression, clipValue, isInch, max, min],
+    [clipValue, max, min, parseTyped],
   );
+
+  // opt-in: a value typed over a mixed display applies to every selected item, even when it equals the
+  // hidden value of one of them
+  const appliesOverMixed = checksRange && displayMultiValue;
 
   const handleValueChange = useCallback(
     (value: number | undefined) => {
       // Only trigger onChange if the value has changed
-      if (value !== valueRef.current && !Number.isNaN(value) && value !== undefined) {
+      if ((value !== valueRef.current || appliesOverMixed) && !Number.isNaN(value) && value !== undefined) {
         let val = value;
 
         if (clipValue) {
@@ -115,35 +156,101 @@ const UnitInput = ({
         onChange?.(val);
       }
     },
-    [clipValue, onChange, max, min],
+    [appliesOverMixed, clipValue, onChange, max, min],
+  );
+
+  // opt-in commit: read the whole typed text before clipping, once per edit
+  const commitTyped = useCallback(() => {
+    if (!editedRef.current) return;
+
+    editedRef.current = false;
+
+    const raw = inputRef.current?.value ?? '';
+    const typed = parseTyped(raw);
+
+    if (!Number.isFinite(typed)) {
+      // the input shows the previous value again by itself
+      onOutOfRange?.({ kind: 'invalid', raw });
+
+      return;
+    }
+
+    // compare as displayed, so the bound itself (e.g. 15.75 in/s for 400 mm/s) is never out of range
+    const toShown = (val: number) => {
+      const shown = isInch ? val / 25.4 : val;
+
+      return Math.round(shown * 10 ** precision) / 10 ** precision;
+    };
+    let kind: OutOfRangeKind | undefined;
+
+    if (clipValue) {
+      if (toShown(typed) > toShown(max)) kind = 'max';
+      else if (toShown(typed) < toShown(min)) kind = 'min';
+    }
+
+    if (!kind) {
+      handleValueChange(clipValue ? Math.max(min, Math.min(max, typed)) : typed);
+
+      return;
+    }
+
+    const limit = kind === 'max' ? max : min;
+
+    if (outOfRange !== 'reject') handleValueChange(limit);
+
+    onOutOfRange?.({ kind, limit, raw });
+  }, [clipValue, handleValueChange, isInch, max, min, onOutOfRange, outOfRange, parseTyped, precision]);
+
+  const handleInput = useCallback(
+    (text: string) => {
+      editedRef.current = true;
+      onInput?.(text);
+    },
+    [onInput],
   );
 
   const handlePressEnter = useCallback(() => {
+    if (checksRange) {
+      commitTyped();
+
+      return;
+    }
+
     const value = inputRef.current?.value;
 
     if (value !== undefined) {
       handleValueChange(parser(value));
     }
-  }, [handleValueChange, parser]);
+  }, [checksRange, commitTyped, handleValueChange, parser]);
 
   const handleBlur = useCallback(
     (e: FocusEvent<HTMLInputElement>) => {
-      const value = inputRef.current?.value;
+      if (checksRange) {
+        commitTyped();
+      } else {
+        const value = inputRef.current?.value;
 
-      if (value !== undefined) {
-        handleValueChange(parser(value));
+        if (value !== undefined) {
+          handleValueChange(parser(value));
+        }
       }
 
       onBlur?.(e);
     },
-    [handleValueChange, parser, onBlur],
+    [checksRange, commitTyped, handleValueChange, parser, onBlur],
   );
 
   const handleStep = useCallback(
     (value: number) => {
+      // opt-in: no stepping from the hidden value behind a mixed display
+      if (appliesOverMixed) return;
+
+      // a step commits the stepped value, not what was typed before it
+      if (checksRange) editedRef.current = false;
+
       handleValueChange(value);
     },
-    [handleValueChange],
+    [appliesOverMixed, checksRange, handleValueChange],
   );
 
   return (
@@ -158,6 +265,7 @@ const UnitInput = ({
           min={min}
           onBlur={handleBlur}
           onChange={fireOnChange ? onChange : undefined}
+          onInput={checksRange ? handleInput : onInput}
           onStep={handleStep}
           parser={parser}
         />

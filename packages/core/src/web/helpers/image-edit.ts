@@ -323,11 +323,12 @@ const traceImage = async (img = getSelectedElem()): Promise<void> => {
  */
 export const removeImageBackground = async (
   imageBlob: Blob,
-  { showAlert = true }: { showAlert?: boolean } = {},
+  { featureName, showAlert = true }: { featureName?: string; showAlert?: boolean } = {},
 ): Promise<Blob | null> =>
   processImageWithAi(imageBlob, {
     cost: REMOVE_BACKGROUND_COST,
     endpoint: '/api/remove-background',
+    featureName,
     warning: showAlert ? { configKey: 'skip_bg_removal_warning' } : undefined,
   });
 
@@ -418,7 +419,9 @@ const removeBackground = async (elem?: SVGImageElement): Promise<void> => {
   try {
     const imgGet = await fetch(imgUrl);
     const imgData = await imgGet.blob();
-    const blob = await removeImageBackground(imgData);
+    const blob = await removeImageBackground(imgData, {
+      featureName: i18n.lang.beambox.right_panel.object_panel.actions_panel.ai_bg_removal,
+    });
 
     if (!blob) {
       return;

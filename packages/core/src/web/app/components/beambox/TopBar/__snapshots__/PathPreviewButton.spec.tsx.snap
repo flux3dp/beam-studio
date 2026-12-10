@@ -5,6 +5,7 @@ exports[`test PathPreviewButton has WebGL no devices connected in desktop versio
   <button
     aria-label="Path Preview"
     class="button highlighted"
+    id="topbar-path-preview"
     title="Path Preview"
     type="button"
   >
@@ -19,6 +20,7 @@ exports[`test PathPreviewButton has WebGL no devices connected in web version 1`
     aria-label="Path Preview"
     class="button disabled highlighted"
     disabled=""
+    id="topbar-path-preview"
     title="Path Preview"
     type="button"
   >

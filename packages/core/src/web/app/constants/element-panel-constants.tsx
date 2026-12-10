@@ -1026,10 +1026,8 @@ export const SearchKeyMap: { [key: string]: string } = {
   cny: 'new year',
   cone: 'sector',
   cursor: 'navigator',
-  decoration: 'decor',
   decrease: 'minus',
   delete: 'cancel',
-  elements: 'element',
   horoscope: 'zodiac',
   idea: 'speech',
   increase: 'plus',
@@ -1064,6 +1062,172 @@ export const SearchKeyMap: { [key: string]: string } = {
   xmas: 'christmas',
 };
 
+const mapSearchKey = (key: string): string => SearchKeyMap[key] || key;
+
+/**
+ * Resolves a typed search term to the key used for SearchMap and the search cache.
+ *
+ * Lower-cases the term and applies SearchKeyMap. When the result is not a SearchMap key, a plural is
+ * tried as a singular, first match wins: "-ies" -> "-y", "-es" -> "", "-s" -> "". Otherwise the
+ * lower-cased (and mapped) term is returned unchanged.
+ */
+export const resolveSearchKey = (term: string): string => {
+  const key = mapSearchKey(term.toLowerCase());
+
+  if (SearchMap[key]) return key;
+
+  const candidates: string[] = [];
+
+  if (key.endsWith('ies')) candidates.push(`${key.slice(0, -3)}y`);
+
+  if (key.endsWith('es')) candidates.push(key.slice(0, -2));
+
+  if (key.endsWith('s')) candidates.push(key.slice(0, -1));
+
+  for (const candidate of candidates) {
+    const mapped = mapSearchKey(candidate);
+
+    if (SearchMap[mapped]) return mapped;
+  }
+
+  return key;
+};
+
+/**
+ * Full paths (`mainType/fileName`) of the built-in icons of one sub-category, in browse order.
+ */
+export const getSubTypePaths = (mainType: MainType, subType: SubType): string[] => {
+  const subTypeObj = Elements[mainType][subType];
+
+  if (!subTypeObj) return [];
+
+  if (!subTypeObj.fileNames) {
+    subTypeObj.fileNames = generateFileNameArray(subType, subTypeObj.setting);
+  }
+
+  return subTypeObj.fileNames.map((fileName) => `${mainType}/${fileName}`);
+};
+
+/**
+ * Full paths (`mainType/fileName`) of the built-in icons a SearchMap key stands for, or undefined when
+ * the key is not in SearchMap. Resolving `types` is cached back into SearchMap.
+ */
+export const getSearchMapPaths = (key: string): string[] | undefined => {
+  if (!SearchMap[key]) return undefined;
+
+  const { path = [], types = [] } = SearchMap[key];
+
+  if (types.length === 0) return path;
+
+  const paths = [...path];
+
+  types.forEach(([mainType, subTypes]) => {
+    (subTypes ?? (Object.keys(Elements[mainType]) as SubType[])).forEach((subType) => {
+      paths.push(...getSubTypePaths(mainType, subType));
+    });
+  });
+  SearchMap[key] = { path: paths };
+
+  return paths;
+};
+
+let builtinLocations: Map<string, { index: number; subType: SubType }> | null = null;
+
+/**
+ * Where a built-in icon sits in the catalogue: its sub-category and 1-based position there, looked up
+ * by full path (`mainType/fileName`), so browse, search and Recently Used agree.
+ */
+export const getBuiltinLocation = (path: string): undefined | { index: number; subType: SubType } => {
+  if (!builtinLocations) {
+    const locations = new Map<string, { index: number; subType: SubType }>();
+
+    (Object.keys(Elements) as MainType[]).forEach((mainType) => {
+      (Object.keys(Elements[mainType]) as SubType[]).forEach((subType) => {
+        getSubTypePaths(mainType, subType).forEach((fullPath, i) => {
+          if (!locations.has(fullPath)) locations.set(fullPath, { index: i + 1, subType });
+        });
+      });
+    });
+    builtinLocations = locations;
+  }
+
+  return builtinLocations.get(path);
+};
+
+export interface CategoryMatch {
+  label: string;
+  mainType: MainType;
+  subType?: SubType;
+}
+
+const toLocaleLower = (text: string, locale?: string): string => {
+  try {
+    return text.toLocaleLowerCase(locale);
+  } catch {
+    return text.toLowerCase();
+  }
+};
+
+/**
+ * Finds the categories whose label, in the given language, is exactly the query (whole label,
+ * case-insensitive, after trimming and NFC normalisation; accents and punctuation count).
+ *
+ * @param query the text typed in the search box
+ * @param labels `beambox.elements_panel` of the language, keyed by main type and sub type
+ * @param mainTypes the main types the user can browse
+ * @param locale the language code used for case folding
+ */
+export const matchCategoryLabels = (
+  query: string,
+  labels: Partial<Record<string, string>>,
+  mainTypes: MainType[],
+  locale?: string,
+): CategoryMatch[] => {
+  const target = toLocaleLower(query.trim().normalize('NFC'), locale);
+
+  if (!target) return [];
+
+  const isMatch = (label?: string): label is string =>
+    !!label && toLocaleLower(label.trim().normalize('NFC'), locale) === target;
+  const matches: CategoryMatch[] = [];
+
+  mainTypes.forEach((mainType) => {
+    const label = labels[mainType];
+
+    if (isMatch(label)) matches.push({ label, mainType });
+  });
+  (Object.keys(Elements) as MainType[]).forEach((mainType) => {
+    (Object.keys(Elements[mainType]) as SubType[]).forEach((subType) => {
+      const label = labels[subType];
+
+      if (isMatch(label)) matches.push({ label, mainType, subType });
+    });
+  });
+
+  return matches;
+};
+
+/**
+ * Built-in icon paths of the matched categories, de-duplicated by full path, in browse order. A
+ * category without built-ins of its own falls back to the SearchMap result of its key, if any.
+ */
+export const getCategoryPaths = (matches: CategoryMatch[]): string[] => {
+  const paths = new Set<string>();
+
+  matches.forEach(({ mainType, subType }) => {
+    const subTypes = subType ? [subType] : (Object.keys(Elements[mainType]) as SubType[]);
+    let categoryPaths = subTypes.flatMap((type) => getSubTypePaths(mainType, type));
+
+    if (categoryPaths.length === 0) {
+      categoryPaths = getSearchMapPaths(resolveSearchKey(subType ?? mainType)) ?? [];
+    }
+
+    categoryPaths.forEach((path) => paths.add(path));
+  });
+
+  return [...paths];
+};
+
 /**
  * Example terms shown under the search box.
  *
@@ -1091,3 +1255,7 @@ export const SubTypeSearchKeyMap: { [key in SubType]?: string } = {
   Xmas: 'christmas',
   zodiac: 'zodiac sign',
 };
+
+/** Focus targets in the panel header after the sign-in banner goes away */
+export const SEARCH_INPUT_ID = 'element-panel-search-input';
+export const CATEGORY_SELECT_ID = 'element-panel-category-select';

@@ -3,6 +3,7 @@ import React from 'react';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
+import enableJobNotifications from '@core/helpers/notification/enableJobNotifications';
 import useI18n from '@core/helpers/useI18n';
 
 import { AboutInfo, SettingsCard, SettingSelect, SettingSwitch, useSettingStore } from '../shared';
@@ -28,17 +29,11 @@ function General({ changeActiveLang, supportedLangs, wrapped = false }: Props): 
     }
 
     // asked here, in the click: Firefox only shows the permission prompt for a user gesture
-    try {
-      const permission = await Notification.requestPermission();
+    const result = await enableJobNotifications((enabled) => setConfig('notification', enabled));
 
-      if (permission === 'granted') {
-        setConfig('notification', true);
-      } else {
-        // denied before or just now: the switch stays off, so say why instead of doing nothing
-        MessageCaller.openMessage({ content: lang.settings.notification_blocked, level: MessageLevel.WARNING });
-      }
-    } catch (error) {
-      console.error('Failed to request notification permission', error);
+    if (result !== 'granted' && result !== 'error') {
+      // denied before or just now: the switch stays off, so say why instead of doing nothing
+      MessageCaller.openMessage({ content: lang.settings.notification_blocked, level: MessageLevel.WARNING });
     }
   };
 

@@ -237,6 +237,7 @@ function createMainWindow() {
   tabManager = new TabManager(mainWindow, { isDebug: DEBUG });
   tabManager.addNewTab();
   setTabManager(tabManager);
+  tabManager.onFocusedSelectedDeviceChange((device) => menuManager?.setSelectedDevice(device));
 
   let isCloseConfirmed = false;
 
@@ -479,6 +480,11 @@ const onMenuClick = (data: { id: string; machineName?: string; serial?: string; 
 
   if (info.id === 'UNDO') {
     tabManager?.getFocusedView()?.webContents.undo();
+  }
+
+  // macOS ignores registerAccelerator: false, so Cmd+A reaches the menu while a field is edited
+  if (info.id === 'SELECT_ALL') {
+    tabManager?.getFocusedView()?.webContents.selectAll();
   }
 };
 

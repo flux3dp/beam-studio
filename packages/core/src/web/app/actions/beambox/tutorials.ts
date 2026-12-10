@@ -1,3 +1,5 @@
+import { sprintf } from 'sprintf-js';
+
 import Alert from '@core/app/actions/alert-caller';
 import Dialog from '@core/app/actions/dialog-caller';
 import Progress from '@core/app/actions/progress-caller';
@@ -6,6 +8,7 @@ import { discoverManager } from '@core/helpers/api/discover';
 import getDevice from '@core/helpers/device/get-device';
 import { hashMap } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
+import type { TutorialOutcome } from '@core/interfaces/ITutorial';
 
 const getMachineForTutorial = async () =>
   new Promise((resolve) => {
@@ -27,10 +30,13 @@ const getMachineForTutorial = async () =>
   });
 
 /**
- * @param callback the tutorial was completed
+ * @param callback the tutorial ended: 'completed' on its last step, 'skipped' when the user ended it early
  * @param onSkip the tutorial did not start: no machine was found and the user skipped, or no machine was picked
  */
-const startNewUserTutorial = async (callback: () => void, onSkip?: () => void): Promise<void> => {
+const startNewUserTutorial = async (
+  callback: (outcome: TutorialOutcome) => void,
+  onSkip?: () => void,
+): Promise<void> => {
   const LANG = i18n.lang.tutorial;
 
   Progress.openNonstopProgress({
@@ -72,6 +78,8 @@ const startNewUserTutorial = async (callback: () => void, onSkip?: () => void): 
       },
       {
         className: 'btn-default',
+        // Esc takes the Skip path, so the start-up chain always continues exactly once
+        isDismiss: true,
         label: LANG.skip,
         onClick: () => {
           Alert.popUp({
@@ -84,12 +92,16 @@ const startNewUserTutorial = async (callback: () => void, onSkip?: () => void): 
 
     Alert.popUp({
       buttons,
-      message: LANG.unable_to_find_machine,
+      message: sprintf(LANG.unable_to_find_machine, {
+        help: i18n.lang.topbar.menu.help,
+        skip: LANG.skip,
+        tour: i18n.lang.topbar.menu.show_ui_intro,
+      }),
     });
   }
 };
 
-const startInterfaceTutorial = async (callback: () => void) => {
+const startInterfaceTutorial = async (callback: (outcome: TutorialOutcome) => void) => {
   await Dialog.showTutorial(generateInterfaceTutorial(), callback);
 };
 

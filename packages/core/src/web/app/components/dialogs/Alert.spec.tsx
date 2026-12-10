@@ -20,6 +20,11 @@ jest.mock('@core/helpers/help-center', () => ({
 }));
 
 const mockOpen = jest.fn();
+const mockShowConnectionIssueGuide = jest.fn();
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  showConnectionIssueGuide: () => mockShowConnectionIssueGuide(),
+}));
 
 jest.mock('@core/implementations/browser', () => ({
   open: (...args: any) => mockOpen(...args),
@@ -56,6 +61,8 @@ const mockData: IAlert = {
   ],
   message: 'Yes or No',
 };
+
+import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
 
 import Alert from './Alert';
 
@@ -254,6 +261,201 @@ describe('test Alert', () => {
       expect(baseElement.querySelector('.ant-modal')).not.toHaveClass('stack-below-600');
       expect(getByRole('dialog')).not.toHaveAttribute('aria-describedby');
       expect(baseElement.querySelector('.message-container')).not.toHaveAttribute('id');
+    });
+  });
+
+  describe('severity icon', () => {
+    const plain: IAlert = { buttons: [{ label: 'OK' }], caption: 'Error', message: 'Something failed' };
+    const icon = (baseElement: HTMLElement, name: string) =>
+      baseElement.querySelector(`.message-container .anticon-${name}`);
+    const anyIcon = (baseElement: HTMLElement) => baseElement.querySelector('.message-container .anticon');
+
+    it.each([
+      ['SHOW_POPUP_ERROR', 'close-circle', 'Error'],
+      ['SHOW_POPUP_WARNING', 'exclamation-circle', 'Warning'],
+      ['SHOW_POPUP_INFO', 'info-circle', 'Notice'],
+    ])('shows the %s icon for string and ReactNode messages', (type, name, caption) => {
+      const { baseElement, unmount } = render(<Alert data={{ ...plain, caption, type }} />);
+
+      expect(icon(baseElement, name)).toBeInTheDocument();
+      expect(icon(baseElement, name)).toHaveAttribute('aria-hidden', 'true');
+      // default caption: the severity is not announced twice
+      expect(baseElement.querySelector('.visually-hidden')).not.toBeInTheDocument();
+      expect(baseElement.querySelector('[role="dialog"]')).not.toHaveAttribute('aria-describedby');
+      unmount();
+
+      const { baseElement: el2 } = render(<Alert data={{ ...plain, caption, message: <b>rich</b>, type }} />);
+
+      expect(icon(el2, name)).toBeInTheDocument();
+    });
+
+    it('announces the severity once when the caption is not the default one', () => {
+      const { baseElement, getByRole } = render(
+        <Alert data={{ ...plain, caption: 'Connection lost', type: 'SHOW_POPUP_ERROR' }} />,
+      );
+      const hidden = baseElement.querySelector('.visually-hidden');
+
+      expect(hidden).toHaveTextContent('Error');
+
+      const describedBy = getByRole('dialog').getAttribute('aria-describedby');
+
+      expect(document.getElementById(describedBy!)).toHaveTextContent('ErrorSomething failed');
+    });
+
+    it.each([['SHOW_POPUP_INSTRUCTION'], [undefined], ['YES_NO']])('shows no icon for type %s', (type) => {
+      const { baseElement } = render(<Alert data={{ ...plain, type }} />);
+
+      expect(anyIcon(baseElement)).not.toBeInTheDocument();
+    });
+
+    it('shows nothing without a message', () => {
+      const { baseElement } = render(<Alert data={{ ...plain, message: '', type: 'SHOW_POPUP_ERROR' }} />);
+
+      expect(anyIcon(baseElement)).not.toBeInTheDocument();
+      expect(baseElement.querySelector('.message-container')).not.toBeInTheDocument();
+    });
+
+    it('leaves alerts with their own picture or animation alone', () => {
+      const { baseElement, unmount } = render(
+        <Alert data={{ ...plain, iconUrl: 'https://x/icon.svg', type: 'SHOW_POPUP_ERROR' }} />,
+      );
+
+      expect(anyIcon(baseElement)).not.toBeInTheDocument();
+      unmount();
+
+      const { baseElement: el2 } = render(
+        <Alert data={{ ...plain, animationSrcs: [{ src: 'a.webm', type: 'video/webm' }], type: 'SHOW_POPUP_ERROR' }} />,
+      );
+
+      expect(anyIcon(el2)).not.toBeInTheDocument();
+    });
+
+    it('keeps an explicit icon and shows only that one', () => {
+      const { baseElement } = render(
+        <Alert data={{ ...plain, iconUrl: 'https://x/icon.svg', messageIcon: 'success', type: 'SHOW_POPUP_ERROR' }} />,
+      );
+
+      expect(baseElement.querySelectorAll('.message-container .anticon')).toHaveLength(1);
+      expect(icon(baseElement, 'check-circle')).toBeInTheDocument();
+      expect(baseElement.querySelector('.visually-hidden')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('error code', () => {
+    const plain: IAlert = { buttons: [{ label: 'OK' }], caption: 'Error', message: '' };
+    const guideName = 'Troubleshoot Connection';
+
+    beforeEach(() => {
+      mockGetHelpCenterURL.mockReturnValue(undefined);
+    });
+
+    it('moves a leading code out of the message and offers the troubleshooting button', () => {
+      const { baseElement, getByRole, getByText } = render(<Alert data={{ ...plain, message: '#805 Timed out' }} />);
+
+      expect(baseElement.querySelector('.message')).toHaveTextContent(/^Timed out$/);
+      expect(getByText('Error code 805')).toBeInTheDocument();
+      expect(getByText('Error code 805').closest('button')).toBeNull();
+      expect(mockGetHelpCenterURL).toHaveBeenCalledWith(805, { keyRef: ['current_device'] });
+
+      fireEvent.click(getByRole('button', { name: guideName }));
+      expect(mockShowConnectionIssueGuide).toHaveBeenCalledTimes(1);
+      expect(mockPopFromStack).toHaveBeenCalledTimes(1);
+    });
+
+    it('orders the body: message, guide, code row', () => {
+      mockGetHelpCenterURL.mockReturnValue('https://help/805');
+
+      const { baseElement, getByRole } = render(<Alert data={{ ...plain, message: '#805 Timed out' }} />);
+      const body = baseElement.querySelector('.ant-modal-body')!;
+      const texts = Array.from(body.children).map((el) => el.textContent);
+
+      expect(texts).toEqual(['Timed out', guideName, 'Error code 805Learn More']);
+      fireEvent.click(getByRole('button', { name: 'Learn More' }));
+      expect(mockOpen).toHaveBeenCalledWith('https://help/805');
+      expect(mockPopFromStack).not.toHaveBeenCalled();
+    });
+
+    it('offers no troubleshooting button for Promark', () => {
+      const { getByText, queryByRole } = render(
+        <Alert data={{ ...plain, device: { model: 'fpm1' } as any, message: '#805 Timed out' }} />,
+      );
+
+      expect(queryByRole('button', { name: guideName })).not.toBeInTheDocument();
+      expect(getByText('Error code 805')).toBeInTheDocument();
+    });
+
+    it('shows the code even without an article', () => {
+      const { baseElement, getByText, queryByText } = render(<Alert data={{ ...plain, message: '#999 x' }} />);
+
+      expect(baseElement.querySelector('.message')).toHaveTextContent(/^x$/);
+      expect(getByText('Error code 999')).toBeInTheDocument();
+      expect(queryByText('Learn More')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['a code alone', '#805'],
+      ['two codes', '#805 first, then #812 second'],
+      ['no space after the code', '#8050 not a code'],
+    ])('leaves a message with %s unchanged', (_, message) => {
+      const { baseElement, queryByText } = render(<Alert data={{ ...plain, message }} />);
+
+      expect(baseElement.querySelector('.message')).toHaveTextContent(message);
+      expect(queryByText(/Error code/)).not.toBeInTheDocument();
+    });
+
+    it('still offers the guide for a code-only message', () => {
+      const { getByRole } = render(<Alert data={{ ...plain, message: '#805' }} />);
+
+      expect(getByRole('button', { name: guideName })).toBeInTheDocument();
+    });
+
+    it('leaves a ReactNode message unchanged', () => {
+      const { baseElement, queryByText } = render(<Alert data={{ ...plain, message: <span>#805 Timed out</span> }} />);
+
+      expect(baseElement.querySelector('.message')).toHaveTextContent('#805 Timed out');
+      expect(queryByText(/Error code/)).not.toBeInTheDocument();
+    });
+
+    it('keeps line breaks and inline links of the rest of the message', () => {
+      const { baseElement } = render(
+        <Alert data={{ ...plain, message: '#805 連線逾時<br/>請參考<a href="https://x">此指南</a>' }} />,
+      );
+      const messageEl = baseElement.querySelector('.message')!;
+
+      expect(messageEl.innerHTML).toBe('連線逾時<br>請參考<a href="https://x">此指南</a>');
+    });
+
+    it('keeps custom links instead of automatic help but still shows the code', () => {
+      mockGetHelpCenterURL.mockReturnValue('https://help/805');
+
+      const { getByText, queryByRole } = render(
+        <Alert data={{ ...plain, links: [{ text: 'Custom', url: 'https://custom' }], message: '#805 Timed out' }} />,
+      );
+
+      expect(getByText('Error code 805')).toBeInTheDocument();
+      expect(getByText('Custom')).toBeInTheDocument();
+      expect(queryByRole('button', { name: guideName })).not.toBeInTheDocument();
+      expect(queryByRole('button', { name: 'Learn More' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('closing', () => {
+    const mockPopByKey = jest.fn();
+    const renderInStack = (data: IAlert) =>
+      render(
+        <AlertProgressContext value={{ popByKey: mockPopByKey, popFromStack: mockPopFromStack } as any}>
+          <Alert data={data} />
+        </AlertProgressContext>,
+      );
+
+    it('removes its own stack item on a button click and on Esc', () => {
+      const { baseElement, getByText } = renderInStack({ ...mockData, checkbox: undefined, key: 42 });
+
+      fireEvent.click(getByText('Yes'));
+      expect(mockPopByKey).toHaveBeenCalledWith(42);
+      fireEvent.keyDown(baseElement.querySelector('.ant-modal-wrap')!, { key: 'Escape', keyCode: 27 });
+      expect(mockPopByKey).toHaveBeenCalledTimes(2);
+      expect(mockPopFromStack).not.toHaveBeenCalled();
     });
   });
 });

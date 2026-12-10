@@ -253,27 +253,28 @@ const getAgeBeforeLinking = async () => {
   );
 };
 
-export const tryMachineLinking = async (deviceInfo: IDeviceInfo): Promise<void> => {
+/** @returns true only when the "link machine to your account" prompt was displayed */
+export const tryMachineLinking = async (deviceInfo: IDeviceInfo): Promise<boolean> => {
   const user = getCurrentUser();
 
-  if (!user) return;
+  if (!user) return false;
 
   const ageRequirement = 13;
   let userAge = calculateAge();
 
-  if (userAge !== null && userAge < ageRequirement) return;
+  if (userAge !== null && userAge < ageRequirement) return false;
 
   const skippedSerial = storage.get('skip_machine_linking') || [];
 
-  if (skippedSerial.includes(deviceInfo.serial)) return;
+  if (skippedSerial.includes(deviceInfo.serial)) return false;
 
   try {
     const machineSecret = await deviceMaster.getDeviceSetting('machine_secret');
 
-    if (machineSecret.value) return;
+    if (machineSecret.value) return false;
   } catch (_) {
     // machine_secret not supported, probably firmware too old
-    return;
+    return false;
   }
 
   const lang = i18n.lang.machine_linking;
@@ -306,4 +307,6 @@ export const tryMachineLinking = async (deviceInfo: IDeviceInfo): Promise<void> 
       },
     });
   });
+
+  return true;
 };

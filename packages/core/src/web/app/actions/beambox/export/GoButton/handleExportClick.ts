@@ -29,15 +29,33 @@ const isRelatedModalsExist = (): boolean => {
   return Dialog.isIdExist('monitor') || progressList.some((id) => progressCaller.checkIdExist(id));
 };
 
+/**
+ * True from the first line of a Start until its cleanup has run, whether or not its spinner is
+ * still visible (Hide Progress) or already handed over to the upload. Set before the first await, so
+ * it also covers the moments before the spinner is open or before progressCaller sees it.
+ */
+let isPreparingJob = false;
+
 export const handleExportClick =
   (lang: ILang) =>
   async (byHandler = false): Promise<void> => {
+    // A second Start, F2 or Promark button press while a job is being prepared does nothing at all: it
+    // must not send another job, and must not run the cleanup below, which would close the first press's
+    // spinner and re-arm the Promark button while the first job is still on its way
+    if (isPreparingJob) return;
+
+    isPreparingJob = true;
+
     try {
       if (previewModeController.isPreviewMode) await previewModeController.end();
 
       if (isRelatedModalsExist()) return;
 
-      await progressCaller.openNonstopProgress({ id: 'preparing-export' });
+      await progressCaller.openNonstopProgress({
+        caption: lang.message.preparing_job,
+        hideHint: lang.message.hide_job_preparation_hint,
+        id: 'preparing-export',
+      });
 
       if (isCanvasEmpty()) return;
 
@@ -62,6 +80,7 @@ export const handleExportClick =
       await checkModuleCalibration(device, lang);
       await exportTask(device, byHandler, lang);
     } finally {
+      isPreparingJob = false;
       progressCaller.popById('preparing-export');
       promarkButtonHandler.handleTaskFinish();
     }

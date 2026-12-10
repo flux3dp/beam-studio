@@ -10,8 +10,25 @@ exports[`test PowerBlock should render correctly 1`] = `
     >
       Power
     </span>
-    <div>
+    <div
+      data-multi="false"
+      data-testid="mock-value-display"
+    >
       MockConfigValueDisplay
+      <p>
+        outOfRange: 
+        reject
+      </p>
+      <button
+        type="button"
+      >
+        MockTypeAboveMax
+      </button>
+      <button
+        type="button"
+      >
+        MockTypeText
+      </button>
       <p>
         ariaLabel: 
         Power
@@ -68,6 +85,9 @@ exports[`test PowerBlock should render correctly 1`] = `
     <div
       aria-live="polite"
     />
+    <div
+      aria-live="polite"
+    />
   </div>
 </div>
 `;
@@ -82,8 +102,26 @@ exports[`test PowerBlock should render correctly whe power is low 1`] = `
     >
       Power
     </span>
-    <div>
+    <div
+      aria-describedby="_r_4_"
+      data-multi="false"
+      data-testid="mock-value-display"
+    >
       MockConfigValueDisplay
+      <p>
+        outOfRange: 
+        reject
+      </p>
+      <button
+        type="button"
+      >
+        MockTypeAboveMax
+      </button>
+      <button
+        type="button"
+      >
+        MockTypeText
+      </button>
       <p>
         ariaLabel: 
         Power
@@ -142,7 +180,7 @@ exports[`test PowerBlock should render correctly whe power is low 1`] = `
     >
       <div
         class="warning"
-        id="_r_2_"
+        id="_r_4_"
       >
         <div
           aria-hidden="true"
@@ -178,6 +216,9 @@ exports[`test PowerBlock should render correctly whe power is low 1`] = `
         </div>
       </div>
     </div>
+    <div
+      aria-live="polite"
+    />
   </div>
 </div>
 `;

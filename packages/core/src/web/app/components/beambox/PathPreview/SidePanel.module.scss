@@ -46,21 +46,32 @@
   .data-block {
     display: flex;
     flex-direction: row;
-    height: 36px;
+    min-height: 36px;
 
     div {
       font-size: 12px;
-      line-height: 12px;
+      line-height: 16px;
+      white-space: normal;
     }
 
     .item {
       flex: 9;
-      padding: 12px;
+      padding: 10px 12px;
+      font-weight: 400;
+      color: variables.$tertiary-gray;
     }
 
     .value {
       flex: 8;
-      padding: 12px 0;
+      padding: 10px 0;
+      font-weight: 600;
+      color: variables.$primary-gray;
+      font-variant-numeric: tabular-nums;
+
+      &.placeholder {
+        font-weight: 400;
+        color: variables.$tertiary-gray;
+      }
     }
   }
 
@@ -82,6 +93,119 @@
     gap: 5px;
     .btn {
       width: 150px;
+    }
+
+    .send {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .send-btn {
+      height: auto;
+      white-space: normal;
+    }
+
+    .hint {
+      padding: 0 12px;
+      font-size: 12px;
+      line-height: 16px;
+      text-align: center;
+      color: variables.$tertiary-gray;
+    }
+  }
+  .legend {
+    padding: 0 12px;
+    margin: 20px 0 12px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .legend-title {
+    margin-bottom: 4px;
+    color: variables.$tertiary-gray;
+  }
+
+  .legend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .legend-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  // 20 x 12 swatch field, matching how each kind of path is drawn in the preview
+  .swatch {
+    position: relative;
+    flex: 0 0 20px;
+    height: 12px;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+    }
+
+    &.laser {
+      background: #ffffff;
+
+      &::before {
+        left: 0;
+        right: 0;
+        top: 5px;
+        height: 2px;
+        background: #000000;
+      }
+
+      &.inverted {
+        background: #000000;
+
+        &::before {
+          background: #ffffff;
+        }
+      }
+    }
+
+    &.printing::before {
+      left: 0;
+      right: 0;
+      top: 4px;
+      height: 4px;
+      background: linear-gradient(to right, #00aeef 0 33.33%, #ec008c 33.33% 66.67%, #fff200 66.67% 100%);
+    }
+
+    &.travel::before {
+      left: 0;
+      right: 0;
+      top: 5px;
+      height: 2px;
+      background: rgba(255, 0, 0, 0.9);
+    }
+
+    &.head {
+      &::before {
+        left: 4px;
+        width: 12px;
+        top: 5px;
+        height: 2px;
+        background: rgb(0, 179, 0);
+      }
+
+      &::after {
+        left: 9px;
+        width: 2px;
+        top: 0;
+        height: 12px;
+        background: rgb(0, 179, 0);
+      }
     }
   }
 }

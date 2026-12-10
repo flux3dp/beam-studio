@@ -139,6 +139,8 @@ export const isInnerEngravingFile = (file: { innerEngraving?: boolean }): boolea
 export const INNER_ENGRAVING_DISABLED_MENU_ITEMS = [
   'ANTI_ALIASING',
   'AUTO_ALIGN',
+  // zooms the hidden 2D canvas
+  'ZOOM_TO_SELECTION',
   'OFFSET',
   'DECOMPOSE_PATH',
   'DISASSEMBLE_USE',
@@ -161,6 +163,12 @@ export const INNER_ENGRAVING_DISABLED_MENU_ITEMS = [
   'IMPORT_MATERIAL_TESTING_PRINT',
   'IMPORT_ACRYLIC_FOCUS_PROBE',
   'START_CURVE_ENGRAVING_MODE',
+  // 2D-only generators; the material test has a 3D version (see onInnerEngravingChange)
+  'GENERATOR_BOX',
+  'GENERATOR_CODE',
+  'GENERATOR_PUZZLE',
+  'GENERATOR_KEYCHAIN',
+  'GENERATOR_STAMP',
   'START_TUTORIAL',
   'START_UI_INTRO',
 ];

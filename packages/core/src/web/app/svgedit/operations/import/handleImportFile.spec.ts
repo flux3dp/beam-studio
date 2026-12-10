@@ -1,0 +1,296 @@
+import type { IFile } from '@core/interfaces/IMyCloud';
+
+const mockPopUp = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
+
+const mockAddImage = jest.fn();
+
+jest.mock('@core/app/actions/canvas/canvasEvents', () => ({ addImage: () => mockAddImage() }));
+
+const mockOpenNonstopProgress = jest.fn();
+const mockPopById = jest.fn();
+
+jest.mock('@core/app/actions/progress-caller', () => ({
+  openNonstopProgress: (...args: unknown[]) => mockOpenNonstopProgress(...args),
+  popById: (...args: unknown[]) => mockPopById(...args),
+}));
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  setHasUnsavedChange: jest.fn(),
+  updateTitle: jest.fn(),
+}));
+jest.mock('@core/helpers/auto-save-helper', () => ({ toggleAutoSave: jest.fn() }));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({ resync: jest.fn() }));
+
+const mockImportBitmap = jest.fn();
+const mockImportBvg = jest.fn();
+const mockImportDxf = jest.fn();
+const mockImportStl = jest.fn();
+const mockImportSvgFileAsStl = jest.fn();
+const mockImportSvg = jest.fn();
+
+jest.mock(
+  '@core/app/svgedit/operations/import/importBitmap',
+  () =>
+    (...args: unknown[]) =>
+      mockImportBitmap(...args),
+);
+jest.mock(
+  '@core/app/svgedit/operations/import/importBvg',
+  () =>
+    (...args: unknown[]) =>
+      mockImportBvg(...args),
+);
+jest.mock(
+  '@core/app/svgedit/operations/import/importDxf',
+  () =>
+    (...args: unknown[]) =>
+      mockImportDxf(...args),
+);
+jest.mock(
+  '@core/app/svgedit/operations/import/importStl',
+  () =>
+    (...args: unknown[]) =>
+      mockImportStl(...args),
+);
+jest.mock(
+  '@core/app/svgedit/operations/import/importStl/importSvgFile',
+  () =>
+    (...args: unknown[]) =>
+      mockImportSvgFileAsStl(...args),
+);
+jest.mock(
+  '@core/app/svgedit/operations/import/importSvg',
+  () =>
+    (...args: unknown[]) =>
+      mockImportSvg(...args),
+);
+
+const mockEnsureModeForImport = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/import/innerEngravingGate', () => ({
+  ensureModeForImport: (...args: unknown[]) => mockEnsureModeForImport(...args),
+}));
+
+const mockClearSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
+
+const mockIsInnerEngravingActive = jest.fn();
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  isInnerEngravingActive: () => mockIsInnerEngravingActive(),
+}));
+
+const mockReadBeam = jest.fn();
+
+jest.mock('@core/helpers/beam-file-helper', () => ({ readBeam: (...args: unknown[]) => mockReadBeam(...args) }));
+
+const mockToggleUnsavedChangedDialog = jest.fn();
+
+jest.mock('@core/helpers/file/export', () => ({
+  toggleUnsavedChangedDialog: () => mockToggleUnsavedChangedDialog(),
+}));
+
+const mockUpdateRecentFiles = jest.fn();
+
+jest.mock('@core/helpers/file/recentFiles', () => ({
+  updateRecentFiles: (...args: unknown[]) => mockUpdateRecentFiles(...args),
+}));
+jest.mock('@core/helpers/presets/preset-helper', () => ({ importPresets: jest.fn() }));
+jest.mock('@core/helpers/web-need-connection-helper', () => async (fn: () => Promise<void>) => fn());
+
+const mockGetPathForFile = jest.fn();
+
+jest.mock('@core/implementations/fileSystem', () => ({
+  getPathForFile: (...args: unknown[]) => mockGetPathForFile(...args),
+}));
+
+const mockPdfToSvgBlob = jest.fn();
+
+jest.mock('@core/implementations/pdfHelper', () => ({
+  pdfHelper: { pdfToSvgBlob: (...args: unknown[]) => mockPdfToSvgBlob(...args) },
+}));
+
+import AlertConstants from '@core/app/constants/alert-constants';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
+
+import { handleImportFile } from './handleImportFile';
+
+const makeFile = (name: string, type = '') => new File(['content'], name, { type });
+
+const expectNothingChanged = () => {
+  expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+  expect(mockClearSelection).not.toHaveBeenCalled();
+  expect(mockImportBvg).not.toHaveBeenCalled();
+  expect(mockReadBeam).not.toHaveBeenCalled();
+  expect(mockImportSvg).not.toHaveBeenCalled();
+  expect(mockImportBitmap).not.toHaveBeenCalled();
+  expect(mockImportDxf).not.toHaveBeenCalled();
+  expect(mockImportStl).not.toHaveBeenCalled();
+  expect(mockPdfToSvgBlob).not.toHaveBeenCalled();
+  expect(mockAddImage).not.toHaveBeenCalled();
+};
+
+describe('handleImportFile', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    currentFileManager.clear();
+    mockGetPathForFile.mockReturnValue(undefined);
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockEnsureModeForImport.mockResolvedValue(true);
+    mockToggleUnsavedChangedDialog.mockResolvedValue(true);
+  });
+
+  describe('opening a scene file (Open, drop, recent tab import)', () => {
+    it('stops before anything changes when the unsaved changes prompt is cancelled', async () => {
+      currentFileManager.setFileName('my work');
+      currentFileManager.setHasUnsavedChanges(true);
+      mockToggleUnsavedChangedDialog.mockResolvedValue(false);
+
+      await handleImportFile(makeFile('scene.beam'));
+      await handleImportFile(makeFile('scene.bvg'));
+
+      expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(2);
+      expectNothingChanged();
+      expect(currentFileManager.getName()).toBe('my work');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    });
+
+    it('asks before showing progress and opens the file once confirmed', async () => {
+      const file = makeFile('scene.beam');
+
+      await handleImportFile(file);
+
+      expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(1);
+      expect(mockToggleUnsavedChangedDialog.mock.invocationCallOrder[0]).toBeLessThan(
+        mockOpenNonstopProgress.mock.invocationCallOrder[0],
+      );
+      expect(mockReadBeam).toHaveBeenCalledWith(file);
+      expect(currentFileManager.getName()).toBe('scene');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+    });
+
+    it('drops the identity of a previous cloud file when the opened file has no path', async () => {
+      currentFileManager.setCloudFile({ name: 'cloud design', uuid: 'cloud-uuid' } as IFile);
+
+      await handleImportFile(makeFile('local.bvg'));
+
+      expect(mockImportBvg).toHaveBeenCalledTimes(1);
+      expect(currentFileManager.isCloudFile).toBe(false);
+      expect(currentFileManager.getPath()).toBeNull();
+      expect(currentFileManager.getName()).toBe('local');
+    });
+
+    it('takes the path as the document when the file has one', async () => {
+      mockGetPathForFile.mockReturnValue('/designs/coaster.beam');
+
+      await handleImportFile(makeFile('coaster.beam'));
+
+      expect(currentFileManager.getPath()).toBe('/designs/coaster.beam');
+      expect(mockUpdateRecentFiles).toHaveBeenCalledWith('/designs/coaster.beam');
+    });
+  });
+
+  describe('adding artwork without options (Open, drop, paste)', () => {
+    it('imports a bitmap without the unsaved changes prompt', async () => {
+      currentFileManager.setHasUnsavedChanges(true);
+
+      const file = makeFile('photo.png', 'image/png');
+
+      await handleImportFile(file);
+
+      expect(mockToggleUnsavedChangedDialog).not.toHaveBeenCalled();
+      expect(mockImportBitmap).toHaveBeenCalledWith(file);
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    });
+
+    it('still offers the mode switch for a file of the other mode', async () => {
+      mockEnsureModeForImport.mockResolvedValue(false);
+
+      await handleImportFile(makeFile('model.stl'));
+
+      expect(mockEnsureModeForImport).toHaveBeenCalledWith(true);
+      expect(mockImportStl).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('File > Import (additiveOnly)', () => {
+    const expectUseOpenAlert = () => {
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "This file can't be added to the current canvas. Use File > Open to open it.",
+          type: AlertConstants.SHOW_POPUP_WARNING,
+        }),
+      );
+    };
+
+    it.each(['scene.beam', 'scene.bvg', 'presets.json'])('turns %s away with the Open instruction', async (name) => {
+      currentFileManager.setFileName('my work');
+      currentFileManager.setHasUnsavedChanges(true);
+
+      await handleImportFile(makeFile(name), { additiveOnly: true });
+
+      expectUseOpenAlert();
+      expect(mockToggleUnsavedChangedDialog).not.toHaveBeenCalled();
+      expect(mockEnsureModeForImport).not.toHaveBeenCalled();
+      expectNothingChanged();
+      expect(currentFileManager.getName()).toBe('my work');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    });
+
+    it('turns an STL away on a 2D canvas without offering the mode switch', async () => {
+      await handleImportFile(makeFile('model.stl'), { additiveOnly: true });
+
+      expectUseOpenAlert();
+      expect(mockEnsureModeForImport).not.toHaveBeenCalled();
+      expectNothingChanged();
+    });
+
+    it.each(['drawing.pdf', 'drawing.ai', 'drawing.dxf'])(
+      'turns %s away on an inner engraving canvas without offering the mode switch',
+      async (name) => {
+        mockIsInnerEngravingActive.mockReturnValue(true);
+
+        await handleImportFile(makeFile(name), { additiveOnly: true });
+
+        expectUseOpenAlert();
+        expect(mockEnsureModeForImport).not.toHaveBeenCalled();
+        expectNothingChanged();
+      },
+    );
+
+    it('adds an SVG to the current canvas', async () => {
+      currentFileManager.setFileName('my work');
+
+      const file = makeFile('logo.svg', 'image/svg+xml');
+
+      await handleImportFile(file, { additiveOnly: true });
+
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockToggleUnsavedChangedDialog).not.toHaveBeenCalled();
+      expect(mockImportSvg).toHaveBeenCalledWith(file);
+      expect(currentFileManager.getName()).toBe('my work');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    });
+
+    it('adds an STL to an inner engraving canvas', async () => {
+      mockIsInnerEngravingActive.mockReturnValue(true);
+
+      const file = makeFile('model.stl');
+
+      await handleImportFile(file, { additiveOnly: true });
+
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockImportStl).toHaveBeenCalledWith(file);
+    });
+
+    it('keeps the unsupported format alert for an unknown file', async () => {
+      await handleImportFile(makeFile('notes.txt'), { additiveOnly: true });
+
+      expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'import_unknown' }));
+    });
+  });
+});

@@ -5,12 +5,14 @@ import type { ReactNode } from 'react';
 import React, { use, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons';
-import { Button, Checkbox, Modal } from 'antd';
+import { Button, Checkbox, Modal, Typography } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
+import { match } from 'ts-pattern';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
-import { CONNECTION_ISSUE_ERROR_CODES } from '@core/app/constants/alert-constants';
+import AlertConstants, { CONNECTION_ISSUE_ERROR_CODES } from '@core/app/constants/alert-constants';
 import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
 import AlertIcons from '@core/app/icons/alerts/AlertIcons';
 import { getHelpCenterURL } from '@core/helpers/help-center';
@@ -28,15 +30,46 @@ const renderIcon = (url?: string): ReactNode => {
   return <img className={styles.icon} src={url} />;
 };
 
+// The glyph is decoration: the caption (or the hidden severity word) says what it means
 const messageIconMap: Record<MessageIcon, (props: any) => ReactNode> = {
-  error: () => <CloseCircleFilled style={{ color: '#fe4348', fontSize: 28 }} />,
-  info: () => <InfoCircleFilled style={{ color: '#1890ff', fontSize: 28 }} />,
-  notice: () => <ExclamationCircleFilled style={{ color: '#faa22d', fontSize: 28 }} />,
-  success: () => <CheckCircleFilled style={{ color: '#4fbb30', fontSize: 28 }} />,
-  warning: () => <ExclamationCircleFilled style={{ color: '#faa22d', fontSize: 28 }} />,
+  error: () => <CloseCircleFilled aria-hidden style={{ color: '#fe4348', fontSize: 28 }} />,
+  info: () => <InfoCircleFilled aria-hidden style={{ color: '#1890ff', fontSize: 28 }} />,
+  notice: () => <ExclamationCircleFilled aria-hidden style={{ color: '#faa22d', fontSize: 28 }} />,
+  success: () => <CheckCircleFilled aria-hidden style={{ color: '#4fbb30', fontSize: 28 }} />,
+  warning: () => <ExclamationCircleFilled aria-hidden style={{ color: '#faa22d', fontSize: 28 }} />,
 };
 
-const renderMessage = (message: ReactNode | string, messageIcon?: MessageIcon, describedById?: string): ReactNode => {
+type SeverityIcon = 'error' | 'info' | 'warning';
+
+/** The severity icon an Error, Warning or Notice alert gets when the caller chose none. */
+const getAutoIcon = (type?: string): null | SeverityIcon =>
+  match(type)
+    .with(AlertConstants.SHOW_POPUP_ERROR, () => 'error' as const)
+    .with(AlertConstants.SHOW_POPUP_WARNING, () => 'warning' as const)
+    .with(AlertConstants.SHOW_POPUP_INFO, () => 'info' as const)
+    .otherwise(() => null);
+
+/**
+ * A message that starts with one error code ("#805 Connection timed out") is shown without it; the
+ * code goes to the row under the message. Code-only messages, messages listing several codes and
+ * ReactNode messages are shown unchanged.
+ */
+const extractErrorCode = (message: ReactNode): null | { body: string; code: string } => {
+  if (typeof message !== 'string') return null;
+
+  const matched = message.match(/^#(\d{3})\s+(\S[\s\S]*)$/);
+
+  if (!matched || (message.match(/#\d{3}/g) ?? []).length > 1) return null;
+
+  return { body: matched[2], code: matched[1] };
+};
+
+const renderMessage = (
+  message: ReactNode | string,
+  messageIcon?: MessageIcon,
+  describedById?: string,
+  severityLabel?: string,
+): ReactNode => {
   if (!message) {
     return null;
   }
@@ -62,6 +95,7 @@ const renderMessage = (message: ReactNode | string, messageIcon?: MessageIcon, d
 
   return (
     <div className={styles['message-container']} id={describedById} ref={describeDialog}>
+      {severityLabel && <span className={styles['visually-hidden']}>{severityLabel}</span>}
       {IconComponent && <IconComponent className={styles.icon} />}
       {content}
     </div>
@@ -83,22 +117,32 @@ const Alert = ({
     device,
     footerLayout,
     iconUrl,
+    key,
     keyboard = true,
     links,
     message,
     messageIcon,
     onClose,
     reverse = false,
+    type,
     width = undefined,
   },
 }: Props): React.JSX.Element => {
   const i18n = useI18n();
   const lang = i18n.alert;
-  const { popFromStack } = use(AlertProgressContext);
+  const { popByKey, popFromStack } = use(AlertProgressContext);
+  // Close this alert, not whatever is last in the stack: a hidden progress opened later stays there
+  const closeSelf = (): void => (key !== undefined && popByKey ? popByKey(key) : popFromStack());
   const [checkboxChecked, setCheckboxChecked] = useState(false);
   const messageId = useId();
   const isStackBelow600 = footerLayout === 'stack-below-600';
   const autoFocusButtonRef = useRef<HTMLButtonElement>(null);
+  // An explicit icon wins; a picture or animation of the caller's own replaces the automatic one
+  const autoIcon = messageIcon || iconUrl || animationSrcs?.length ? null : getAutoIcon(type);
+  const effectiveIcon = messageIcon ?? autoIcon ?? undefined;
+  // Announce the severity once: a default caption ("Error") already says it
+  const severityLabel = autoIcon && caption !== lang[autoIcon] ? lang[autoIcon] : undefined;
+  const describedById = isStackBelow600 || severityLabel ? messageId : undefined;
 
   // After the Modal has opened (and moved focus into itself), put focus on the autoFocus button;
   // the plain autoFocus attribute fires before the portal is attached
@@ -120,56 +164,83 @@ const Alert = ({
     );
   };
 
-  const renderLink = (): ReactNode => {
-    if (links) {
-      return (
-        <div className={styles.links}>
-          {links.map((link) => (
-            <Button className={styles.link} key={link.url} onClick={() => browser.open(link.url)} type="link">
-              {link.text}
-              <AlertIcons.ExtLink className={styles.icon} />
-            </Button>
-          ))}
-        </div>
-      );
+  const extracted = extractErrorCode(message);
+  // Indent the body rows so they line up with the message text, not with its icon
+  const bodyRowClass = classNames({ [styles['with-icon-indent']]: !!message && !!effectiveIcon });
+
+  const renderCustomLinks = (): ReactNode => {
+    if (!links) {
+      return null;
     }
 
-    if (typeof message !== 'string') {
-      return null;
+    return (
+      <div className={styles.links}>
+        {links.map((link) => (
+          <Button className={styles.link} key={link.url} onClick={() => browser.open(link.url)} type="link">
+            {link.text}
+            <AlertIcons.ExtLink className={styles.icon} />
+          </Button>
+        ))}
+      </div>
+    );
+  };
+
+  // Article and guide lookup still read the original message, code prefix included
+  const getHelp = (): { link?: string; showConnectionGuide: boolean } => {
+    if (links || typeof message !== 'string') {
+      return { showConnectionGuide: false };
     }
 
     const errorCode = message.match('^#[0-9]*');
 
     if (!errorCode) {
-      return null;
+      return { showConnectionGuide: false };
     }
 
     const code = Number(errorCode[0].replace('#', ''));
     const link = getHelpCenterURL(code, { keyRef: ['current_device'] });
     // Promark (fpm1) connects over USB, so the Wi-Fi/IP connection guide is irrelevant.
     const isPromark = !!device && promarkModels.has(device.model);
-    const showConnectionGuide = CONNECTION_ISSUE_ERROR_CODES.has(code) && !isPromark;
 
-    if (!link && !showConnectionGuide) {
+    return { link, showConnectionGuide: CONNECTION_ISSUE_ERROR_CODES.has(code) && !isPromark };
+  };
+
+  const { link: helpLink, showConnectionGuide } = getHelp();
+
+  const renderConnectionGuide = (): ReactNode => {
+    if (!showConnectionGuide) {
       return null;
     }
 
     return (
-      <div className={styles.links}>
-        {showConnectionGuide && (
-          <Button
-            className={styles.link}
-            onClick={() => {
-              showConnectionIssueGuide();
-              popFromStack();
-            }}
-            type="link"
-          >
-            {i18n.connection_issue_guide.alert_link}
-          </Button>
+      <div className={classNames(styles['guide-row'], bodyRowClass)}>
+        <Button
+          className={styles['guide-button']}
+          onClick={() => {
+            showConnectionIssueGuide();
+            closeSelf();
+          }}
+        >
+          {i18n.connection_issue_guide.alert_link}
+        </Button>
+      </div>
+    );
+  };
+
+  const renderCodeRow = (): ReactNode => {
+    if (!extracted && !helpLink) {
+      return null;
+    }
+
+    return (
+      <div className={classNames(styles['code-row'], bodyRowClass)}>
+        {extracted && (
+          <Typography.Text className={styles['error-code']} type="secondary">
+            {sprintf(lang.error_code, extracted.code)}
+          </Typography.Text>
         )}
-        {link && (
-          <Button className={styles.link} onClick={() => browser.open(link)} type="link">
+        {helpLink && (
+          <Button className={styles.link} onClick={() => browser.open(helpLink)} type="link">
             {lang.learn_more}
           </Button>
         )}
@@ -202,7 +273,7 @@ const Alert = ({
   const handleButtonClick = (button: AlertButton, idx: number): void => {
     const { onClick } = button;
 
-    popFromStack();
+    closeSelf();
 
     if (checkbox && checkboxChecked) {
       const { callbacks } = checkbox;
@@ -252,7 +323,7 @@ const Alert = ({
       return;
     }
 
-    popFromStack();
+    closeSelf();
     onClose?.();
   };
 
@@ -275,9 +346,11 @@ const Alert = ({
       width={width}
     >
       {renderIcon(iconUrl)}
-      {renderMessage(message, messageIcon, isStackBelow600 ? messageId : undefined)}
+      {renderMessage(extracted ? extracted.body : message, effectiveIcon, describedById, severityLabel)}
       {animation}
-      {renderLink()}
+      {renderConnectionGuide()}
+      {renderCodeRow()}
+      {renderCustomLinks()}
       {renderCheckbox()}
       {children}
     </Modal>

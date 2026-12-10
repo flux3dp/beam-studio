@@ -1,7 +1,7 @@
-import React, { memo, use, useMemo } from 'react';
+import React, { memo, use, useId, useMemo, useRef, useState } from 'react';
 
 import { ExclamationCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { Tooltip } from 'antd';
+import { Button as AntdButton, Tooltip } from 'antd';
 import { Button, Popover } from 'antd-mobile';
 import classNames from 'classnames';
 import { pick } from 'remeda';
@@ -9,6 +9,7 @@ import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/react/shallow';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
+import { showVectorSpeedConstraintSetting } from '@core/app/components/settings/modal/SettingsModal';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { getSpeedOptions } from '@core/app/constants/config-options';
 import { getWarningSpeed as getCurveEngravingWarningSpeed } from '@core/app/constants/curveEngraving';
@@ -22,10 +23,12 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import { getAutoFeeder } from '@core/helpers/addOn';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
-import { CUSTOM_PRESET_CONSTANT, writeData } from '@core/helpers/layer/layer-config-helper';
+import doLayersContainsVector from '@core/helpers/layer/check-vector';
+import { CUSTOM_PRESET_CONSTANT, getData, writeData } from '@core/helpers/layer/layer-config-helper';
 import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
 
@@ -37,6 +40,7 @@ import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
 import initState from './initState';
+import useRangeNotice from './useRangeNotice';
 
 const moduleSpeedLimit = 500; // for bm2
 
@@ -47,7 +51,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   const selectedLayers = useLayerStore((state) => state.selectedLayers);
   const hasVector = useLayerStore((state) => state.hasVector);
   const simpleMode = !useGlobalPreferenceStore((state) => state['print-advanced-mode']);
-  const { activeKey } = use(ObjectPanelContext);
+  const { activeKey, updateActiveKey } = use(ObjectPanelContext);
   const visible = activeKey === 'speed';
   const { hasData: hasCurveEngraving, maxAngle } = useCurveEngravingStore();
   const timeEstimationButtonEventEmitter = useMemo(
@@ -131,10 +135,30 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
   const hasVectorLimit = useGlobalPreferenceStore((state) => state.vector_speed_constraint);
   const hasModuleAddon = useDocumentStore((state) => state['enable-1064'] || state['enable-4c']);
 
+  // the cap applies to a layer's own speed and only when that layer has vector paths: a raster-only
+  // layer above the cap selected with a slow vector layer is not capped
+  const isVectorCapped = useMemo(() => {
+    if (isPromark || !isLaser || !hasVector || !hasVectorLimit || !vectorSpeedLimit) return false;
+
+    // the parameter dialog edits one layer, with the speed not yet written to it
+    if (type === 'modal') {
+      return value > vectorSpeedLimit && doLayersContainsVector(selectedLayers.map(layerManager.getLayerElementByName));
+    }
+
+    return selectedLayers.some((name) => {
+      const layer = layerManager.getLayerElementByName(name);
+      const layerSpeed = getData(layer, 'speed');
+
+      return layerSpeed !== undefined && layerSpeed > vectorSpeedLimit && doLayersContainsVector([layer]);
+    });
+    // value and hasMultiValue: re-read the layers after a speed edit
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, [isPromark, isLaser, hasVector, hasVectorLimit, vectorSpeedLimit, type, value, hasMultiValue, selectedLayers]);
+
   let warningText = '';
 
   if (!isPromark && isLaser) {
-    if (hasVector && hasVectorLimit && vectorSpeedLimit && value > vectorSpeedLimit) {
+    if (isVectorCapped) {
       warningText = vectorSpeedWarning;
     } else if (minSpeedWarning && value < minSpeedWarning) {
       warningText = t.low_speed_warning;
@@ -179,6 +203,47 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     return ((warningSpeed - minValue) / (maxValue - minValue)) * 100;
   }, [isPrinting, hasVector, vectorSpeedLimit, minValue, maxValue, hasCurveEngraving, workarea, maxAngle]);
 
+  const [preview, setPreview] = useState<null | number>(null);
+  const warningId = useId();
+  const openPreferencesRef = useRef<HTMLButtonElement>(null);
+  const isVectorWarning = warningText !== '' && warningText === vectorSpeedWarning;
+
+  const openPreferences = () => {
+    // the Speed popover would stay above Preferences
+    if (type === 'panel-item') updateActiveKey(null);
+
+    showVectorSpeedConstraintSetting(() => {
+      if (openPreferencesRef.current?.isConnected) {
+        openPreferencesRef.current.focus();
+
+        return;
+      }
+
+      const speedTrigger =
+        type === 'panel-item'
+          ? document.querySelector<HTMLElement>('#speed button')
+          : document.getElementById('speed-input');
+
+      speedTrigger?.focus();
+    });
+  };
+
+  // a mistyped speed is refused, not clamped; advisories such as the vector limit are not bounds
+  const rangeNotice = useRangeNotice({
+    decimal,
+    field: t.speed,
+    hasMultiValue,
+    isInch,
+    max: maxValue,
+    min: minValue,
+    mode: 'reject',
+    unit: displayUnit,
+    value,
+  });
+
+  const describedBy =
+    [warningText ? warningId : undefined, rangeNotice.describedBy].filter(Boolean).join(' ') || undefined;
+
   const content = (
     <div className={classNames(styles.panel, styles[type])}>
       <span className={styles.title}>
@@ -190,9 +255,10 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         )}
       </span>
       <ConfigValueDisplay
+        ariaDescribedBy={describedBy}
         ariaLabel={t.speed}
         decimal={decimal}
-        hasMultiValue={hasMultiValue}
+        hasMultiValue={preview === null && hasMultiValue}
         inputId="speed-input"
         max={maxValue}
         min={minValue}
@@ -200,33 +266,55 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
         options={sliderOptions}
         type={type}
         unit={displayUnit}
-        value={Math.min(Math.max(value, minValue), maxValue)}
+        value={Math.min(Math.max(preview ?? value, minValue), maxValue)}
+        {...rangeNotice.inputProps}
       />
       <ConfigSlider
+        ariaDescribedBy={warningText ? warningId : undefined}
         decimal={decimal}
+        hasMultiValue={hasMultiValue}
         id="speed"
         isGradient
         max={maxValue}
         min={minValue}
         onChange={handleChange}
+        onPreview={setPreview}
         options={sliderOptions}
         step={0.1}
         unit={displayUnit}
         value={value}
         warningPercent={warningPercent}
       />
+      {rangeNotice.notice}
       {warningText ? (
         <div className={styles.warning}>
-          <div className={styles['warning-icon']}>
+          <div aria-hidden className={styles['warning-icon']}>
             <ExclamationCircleOutlined />
           </div>
-          <div className={styles['warning-text']}>{warningText}</div>
+          <div>
+            <div className={styles['warning-text']} id={warningId}>
+              {warningText}
+            </div>
+            {isVectorWarning && (
+              <AntdButton
+                className={styles['open-preferences']}
+                onClick={openPreferences}
+                ref={openPreferencesRef}
+                size="small"
+                type="link"
+              >
+                {lang.print_and_cut.open_preferences}
+              </AntdButton>
+            )}
+          </div>
         </div>
       ) : null}
     </div>
   );
 
   const displayValue = useMemo(() => {
+    if (hasMultiValue) return '-';
+
     const selectedOption = sliderOptions?.find((opt) => opt.value === value);
 
     if (selectedOption) {
@@ -234,7 +322,7 @@ const SpeedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     }
 
     return units.convertUnit(value, fakeUnit, 'mm', decimal);
-  }, [decimal, sliderOptions, value, fakeUnit]);
+  }, [decimal, hasMultiValue, sliderOptions, value, fakeUnit]);
 
   return type === 'panel-item' ? (
     <Popover content={content} visible={visible}>

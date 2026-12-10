@@ -96,6 +96,8 @@ jest.mock('@core/implementations/storage', () => ({
   },
 }));
 
+import MessageCaller from '@core/app/actions/message-caller';
+
 import BeamboxInit from './beambox-init';
 
 /** Lets the awaited steps before and after a dialog run */
@@ -166,6 +168,41 @@ describe('test BeamboxInit start-up dialogs', () => {
     mockStartInterfaceTutorial.mock.calls[0][0]();
     await done;
     expect(mockAlertConfigWrite).toHaveBeenCalledWith('skip-interface-tutorial', true);
+  });
+
+  test.each([
+    ['completed', true],
+    ['skipped', false],
+  ] as const)(
+    'records the interface tour as seen when it is %s, with the completion message only when finished',
+    async (outcome, showsCompletion) => {
+      delete mockStorage['new-user'];
+      mockStorage['last-installed-version'] = '1.0.0';
+
+      const done = beamboxInit.showStartUpDialogs();
+
+      await flush();
+      mockPopUp.mock.calls[0][0].onYes();
+      expect(mockShowFlux101Nudge).not.toHaveBeenCalled();
+      mockStartInterfaceTutorial.mock.calls[0][0](outcome);
+      await done;
+      expect(mockAlertConfigWrite).toHaveBeenCalledWith('skip-interface-tutorial', true);
+      expect(MessageCaller.openMessage).toHaveBeenCalledTimes(showsCompletion ? 1 : 0);
+      // the start-up sequence goes on exactly once
+      expect(mockShowFlux101Nudge).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('gives no completion message when the Getting Started tutorial is ended early', async () => {
+    const done = beamboxInit.showStartUpDialogs();
+
+    await flush();
+    mockPopUp.mock.calls[0][0].onYes();
+    mockStartNewUserTutorial.mock.calls[0][0]('skipped');
+    await done;
+    expect(mockAlertConfigWrite).toHaveBeenCalledWith('skip-interface-tutorial', true);
+    expect(MessageCaller.openMessage).not.toHaveBeenCalled();
+    expect(mockShowFlux101Nudge).toHaveBeenCalledTimes(1);
   });
 
   test('does not ask again once answered, nor on a phone', async () => {

@@ -5,22 +5,32 @@ import Tutorials from '@core/app/actions/beambox/tutorials';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Dialog from '@core/app/actions/dialog-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { showCurvePanel, showSharpenPanel } from '@core/app/components/dialogs/image';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showPrintAndCut } from '@core/app/components/dialogs/PrintAndCut';
 import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
+import { getGenerators } from '@core/app/components/Generators/generators.config';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import historyUtils from '@core/app/svgedit/history/utils';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
+import textActions from '@core/app/svgedit/text/textactions';
+import textEdit from '@core/app/svgedit/text/textedit';
 import workareaManager from '@core/app/svgedit/workarea';
+import zoomToSelection from '@core/app/svgedit/zoomToSelection';
 import { loadLayout, togglePanel } from '@core/app/widgets/dockable/utils';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { externalLinkMemberDashboard, signOut } from '@core/helpers/api/flux-id';
+import checkIPFormat from '@core/helpers/check-ip-format';
 import checkQuestionnaire from '@core/helpers/check-questionnaire';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import {
@@ -36,9 +46,11 @@ import {
 import { hashMap, isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import imageEdit from '@core/helpers/image-edit';
+import { isUvDev } from '@core/helpers/is-dev';
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
 import viewMenu from '@core/helpers/menubar/view';
 import OutputError from '@core/helpers/output-error';
+import { isFocusingOnInputs } from '@core/helpers/shortcuts';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import browser from '@core/implementations/browser';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -53,6 +65,43 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
   svgEditor = globalSVG.Editor;
 });
+
+/**
+ * Edit > Select All, mirroring the Cmd/Ctrl+A keyboard paths: canvas text being edited selects its
+ * whole text (checked first, its hidden input is an <input> too), a focused field selects its text,
+ * otherwise every selectable object on the canvas.
+ */
+const selectAll = (): void => {
+  if (getMouseMode() === 'textedit') {
+    textActions.selectAll();
+    textEdit.setTextContent((document.getElementById('text') as HTMLInputElement | null)?.value ?? '');
+  } else if (isFocusingOnInputs()) {
+    document.execCommand('selectAll');
+  } else {
+    svgCanvas.selectAll();
+  }
+};
+
+/**
+ * Tools > Generators: open one generator's dialog the way the Generators drawer does, closing the
+ * drawer first so that only the dialog is left. Inner engraving only has the 3D material test.
+ */
+const openGenerator = (generatorId: string): void => {
+  const isInnerEngraving = isInnerEngravingActive();
+
+  if (isInnerEngraving && !isUvDev()) return;
+
+  const generator = getGenerators({
+    isInnerEngraving,
+    isMobile: false,
+    workarea: useDocumentStore.getState().workarea,
+  }).find(({ id }) => id === generatorId);
+
+  if (!generator) return;
+
+  useCanvasStore.getState().setDrawerMode('none');
+  generator.onClick();
+};
 
 export default {
   ABOUT_BEAM_STUDIO: (): void => Dialog.showAboutBeamStudio(),
@@ -101,6 +150,12 @@ export default {
   EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
   FITS_TO_WINDOW: (): void => workareaManager.resetView(),
   FOLLOW_US: (): void => Dialog.showSocialMedia(),
+  GENERATOR_BOX: (): void => openGenerator('box'),
+  GENERATOR_CODE: (): void => openGenerator('code'),
+  GENERATOR_KEYCHAIN: (): void => openGenerator('keychain'),
+  GENERATOR_MATERIAL_TEST: (): void => openGenerator('material-test'),
+  GENERATOR_PUZZLE: (): void => openGenerator('puzzle'),
+  GENERATOR_STAMP: (): void => openGenerator('stamp'),
   GROUP: () => svgCanvas.groupSelectedElements(),
   IMAGE_CROP: (): void => Dialog.showCropPanel(),
   IMAGE_CURVE: (): void => showCurvePanel(),
@@ -108,10 +163,16 @@ export default {
   IMAGE_SHARPEN: (): Promise<void> | void => showSharpenPanel(),
   IMAGE_STAMP: (): void => Dialog.showStampMakerPanel(),
   IMAGE_VECTORIZE: (): Promise<void> => imageEdit.traceImage(),
+  IMPORT: (): void => void FnWrapper.importArtwork(),
   LAYER_COLOR_CONFIG: (): void => Dialog.showLayerColorConfig(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),
-  NETWORK_TESTING: (): void => Dialog.showNetworkTestingPanel(),
+  NETWORK_TESTING: (): void => {
+    // prefill the machine selected in the top bar; never guess another one
+    const ip = TopBarController.getSelectedDevice()?.ipaddr;
+
+    Dialog.showNetworkTestingPanel(ip && ip !== '0.0.0.0' && checkIPFormat(ip) ? ip : undefined);
+  },
   OFFSET: () => showOffsetModal(),
   OPEN: (): void => void FnWrapper.importImage(),
   PASTE: (): Promise<null | {
@@ -158,6 +219,7 @@ export default {
   SAVE_AS: (): Promise<boolean> => saveAsFile(),
   SAVE_SCENE: (): Promise<boolean> => saveFile(),
   SAVE_TO_CLOUD: (): Promise<boolean> => saveToCloud(),
+  SELECT_ALL: (): void => selectAll(),
   SHOW_GRIDS: (): boolean => viewMenu.toggleGrid(),
   SHOW_LAYER_COLOR: (): boolean => viewMenu.toggleLayerColor(),
   SHOW_LAYER_CONTROLS_PANEL: () => togglePanel('panelLayerControls'),
@@ -181,18 +243,26 @@ export default {
 
     globalPreference.set('continuous_drawing', false, false);
 
-    Tutorials.startNewUserTutorial(() => {
-      globalPreference.set('continuous_drawing', continuousDrawing, false);
-      MessageCaller.openMessage({
-        content: i18n.lang.tutorial.tutorial_complete,
-        level: MessageLevel.SUCCESS,
-      });
-    });
+    Tutorials.startNewUserTutorial(
+      (outcome) => {
+        globalPreference.set('continuous_drawing', continuousDrawing, false);
+
+        if (outcome === 'completed') {
+          MessageCaller.openMessage({
+            content: i18n.lang.tutorial.tutorial_complete,
+            level: MessageLevel.SUCCESS,
+          });
+        }
+      },
+      // no machine found or none picked: the tutorial never started, so give continuous drawing back
+      () => globalPreference.set('continuous_drawing', continuousDrawing, false),
+    );
   },
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
   UNDO: (): void => historyUtils.undo(),
   UNGROUP: () => svgCanvas.ungroupSelectedElement(),
   ZOOM_IN: (): void => workareaManager.zoomIn(),
   ZOOM_OUT: (): void => workareaManager.zoomOut(),
+  ZOOM_TO_SELECTION: (): void => zoomToSelection(),
   ZOOM_WITH_WINDOW: (): boolean => viewMenu.toggleZoomWithWindow(),
 };

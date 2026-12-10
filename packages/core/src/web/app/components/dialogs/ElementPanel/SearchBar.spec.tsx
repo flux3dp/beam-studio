@@ -9,6 +9,8 @@ jest.mock('@core/app/contexts/ElementPanelContext', () => ({ ElementPanelContext
 const mockUpdateSearchContents = jest.fn();
 const mockSetSearchKey = jest.fn();
 
+import { message } from 'antd';
+
 import SearchBar from './SearchBar';
 
 describe('test SearchBar', () => {
@@ -42,7 +44,7 @@ describe('test SearchBar', () => {
     // Handle search with enter
     const searchInput = baseElement.querySelector('.search-input input')!;
 
-    expect(searchInput).toHaveAttribute('placeholder', 'Search in English, e.g. flower');
+    expect(searchInput).toHaveAttribute('placeholder', 'Category name or English keyword');
 
     act(() => {
       fireEvent.change(searchInput, { target: { value: '123' } });
@@ -93,5 +95,39 @@ describe('test SearchBar', () => {
     fireEvent.click(clearButton);
     expect(mockUpdateSearchContents).toHaveBeenCalledTimes(3);
     expect(mockUpdateSearchContents).toHaveBeenNthCalledWith(3, '');
+  });
+
+  it('should send any text to the search, keep focus and show no toast', () => {
+    const errorSpy = jest.spyOn(message, 'error');
+    const { getByRole } = render(
+      <ElementPanelContext
+        value={
+          {
+            contentType: ContentType.Search,
+            searchKey: '花',
+            setSearchKey: mockSetSearchKey,
+            updateSearchContents: mockUpdateSearchContents,
+          } as any
+        }
+      >
+        <SearchBar />
+      </ElementPanelContext>,
+    );
+    const input = getByRole('searchbox', { name: 'Search' });
+
+    expect(input).toHaveAttribute('aria-describedby', 'element-panel-search-hints');
+    expect(getByRole('button', { name: 'Search' })).toBeInTheDocument();
+
+    input.focus();
+    // Enter that only picks an input method candidate does not search
+    fireEvent.keyDown(input, { isComposing: true, key: 'Enter' });
+    fireEvent.keyUp(input, { key: 'Enter' });
+    expect(mockUpdateSearchContents).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(mockUpdateSearchContents).toHaveBeenCalledWith('花');
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(input).toHaveFocus();
+    expect(input).not.toHaveClass('ant-input-status-error');
   });
 });

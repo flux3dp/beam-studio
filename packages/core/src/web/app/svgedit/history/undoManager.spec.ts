@@ -7,6 +7,8 @@ window.svgedit.transformlist = {
 };
 window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
 
+import { isFreshDocument, markFreshDocument } from '@core/app/svgedit/freshDocumentStore';
+
 import history from './history';
 import { useHistoryStore } from './historyStore';
 import { UndoManager } from './undoManager';
@@ -149,5 +151,64 @@ describe('UndoManager history version and next undo command', () => {
     manager.resetUndoStack();
     expectBumped();
     expect(manager.getNextUndoCommand()).toBeUndefined();
+  });
+});
+
+describe('UndoManager and the fresh document', () => {
+  beforeEach(() => {
+    markFreshDocument();
+    document.body.innerHTML = '<svg><g id="layer"></g><rect id="rect" /></svg>';
+  });
+
+  test("keeps the document fresh for the initial 'Create Layer' step", () => {
+    const undoManager = new UndoManager();
+
+    undoManager.addCommandToHistory(new history.BatchCommand('Create Layer'));
+
+    expect(isFreshDocument()).toBe(true);
+  });
+
+  test('retires it on the first committed edit, and Undo does not bring it back', () => {
+    const undoManager = new UndoManager();
+    const rect = document.getElementById('rect')!;
+
+    undoManager.addCommandToHistory(new history.BatchCommand('Create Layer'));
+    rect.setAttribute('width', '20');
+    undoManager.addCommandToHistory(new history.ChangeElementCommand(rect, { width: '10' }));
+
+    expect(isFreshDocument()).toBe(false);
+
+    undoManager.undo();
+    undoManager.undo();
+    expect(isFreshDocument()).toBe(false);
+  });
+});
+
+describe('UndoManager.getLastCommand and getRevision', () => {
+  test('track the latest step and every change of the history', () => {
+    const undoManager = new UndoManager();
+    const first = new history.BatchCommand('first');
+    const second = new history.BatchCommand('second');
+
+    expect(undoManager.getLastCommand()).toBeNull();
+
+    const start = undoManager.getRevision();
+
+    undoManager.addCommandToHistory(first);
+    undoManager.addCommandToHistory(second);
+    expect(undoManager.getLastCommand()).toBe(second);
+    expect(undoManager.getRevision()).toBe(start + 2);
+
+    undoManager.undo();
+    expect(undoManager.getLastCommand()).toBe(first);
+
+    undoManager.redo();
+    // the same step is last again, but the history moved twice
+    expect(undoManager.getLastCommand()).toBe(second);
+    expect(undoManager.getRevision()).toBe(start + 4);
+
+    undoManager.resetUndoStack();
+    expect(undoManager.getLastCommand()).toBeNull();
+    expect(undoManager.getRevision()).toBe(start + 5);
   });
 });

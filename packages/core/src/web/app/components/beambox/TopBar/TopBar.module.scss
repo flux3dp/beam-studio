@@ -31,6 +31,14 @@
     }
   }
 
+  // Web 601-799 px: both button groups keep their real width and the file name gets what is left
+  // (the machine button is icon-only here, SelectMachineButton.module.scss)
+  @media screen and (min-width: 601px) and (max-width: 799px) {
+    @include mixins.is-web {
+      grid-template-columns: max-content minmax(0, 1fr) max-content;
+    }
+  }
+
   &.draggable {
     @include mixins.when-tab-focused {
       -webkit-app-region: drag;
@@ -53,6 +61,13 @@
     @media screen and (max-width: 367px) {
       @include mixins.is-web {
         gap: 4px;
+      }
+    }
+
+    // Web 601-799 px, with the grid above
+    @media screen and (min-width: 601px) and (max-width: 799px) {
+      @include mixins.is-web {
+        gap: 8px;
       }
     }
   }

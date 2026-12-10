@@ -9,7 +9,7 @@ import DialogBox from '@core/app/widgets/Dialog-Box';
 import Modal from '@core/app/widgets/Modal';
 import ModalWithHole from '@core/app/widgets/Modal-With-Hole';
 import useI18n from '@core/helpers/useI18n';
-import type { ITutorialDialog } from '@core/interfaces/ITutorial';
+import type { ITutorialDialog, TutorialOutcome } from '@core/interfaces/ITutorial';
 
 // TODO: move all styles from web to modules.scss
 import styles from './Tutorial.module.scss';
@@ -153,7 +153,7 @@ interface Props {
   dialogStylesAndContents: ITutorialDialog[];
   end_alert: string;
   hasNextButton: boolean;
-  onClose: () => void;
+  onClose: (outcome: TutorialOutcome) => void;
 }
 
 export default function Tutorial({
@@ -167,7 +167,8 @@ export default function Tutorial({
       buttonType: AlertConstants.YES_NO,
       id: 'end-tutorial',
       message: end_alert,
-      onYes: onClose,
+      // ending early is not finishing: no completion message
+      onYes: () => onClose('skipped'),
     });
   };
 
@@ -175,7 +176,7 @@ export default function Tutorial({
     <TutorialContextProvider
       dialogStylesAndContents={dialogStylesAndContents}
       hasNextButton={hasNextButton}
-      onClose={onClose}
+      onClose={() => onClose('completed')}
     >
       <TutorialComponent endTutorial={endTutorial} />
     </TutorialContextProvider>

@@ -221,6 +221,14 @@ Cypress.Commands.add('setUpBackend', (ip: string) => {
 Cypress.Commands.add('connectMachine', (machineName: string, options: { onSelect?: () => void } = {}) => {
   cy.findByTestId('select-machine').should('exist');
   cy.findByTestId('select-machine').click();
+  // with a discovered machine already selected the button opens the machine menu: go on to the picker from there
+  cy.get('body').then(($body) => {
+    const selectItem = $body
+      .find('.ant-dropdown:not(.ant-dropdown-hidden) .ant-dropdown-menu-item')
+      .filter((_, el) => (el.textContent || '').includes('Select a machine'));
+
+    if (selectItem.length) cy.wrap(selectItem.first()).click();
+  });
   cy.findByText(machineName).should('exist');
   cy.then(() => options.onSelect?.());
   cy.findByText(machineName).click();

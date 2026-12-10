@@ -10,7 +10,23 @@ exports[`test MultipassBlock when type is not panel-item should render correctly
     >
       Multi-pass
     </span>
-    <div>
+    <div
+      data-testid="mock-value-display"
+    >
+      <p>
+        outOfRange: 
+        clamp
+      </p>
+      <button
+        type="button"
+      >
+        MockTypeAboveMax
+      </button>
+      <button
+        type="button"
+      >
+        MockTypeAgain
+      </button>
       MockConfigValueDisplay
       <p>
         inputId: 
@@ -61,6 +77,14 @@ exports[`test MultipassBlock when type is not panel-item should render correctly
       step="0.1"
       type="range"
       value="8"
+    />
+    <button
+      type="button"
+    >
+      MockSliderDrag
+    </button>
+    <div
+      aria-live="polite"
     />
   </div>
 </div>

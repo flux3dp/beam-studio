@@ -91,6 +91,7 @@ const BeamoSettings = ({ unitInputProps }: Props): React.JSX.Element => {
         <SettingUnitInput
           {...unitInputProps}
           aria-describedby={OFFSETS_NOTE_ID}
+          fieldLabel={lang.settings.autofocus_offset}
           id="autofocus-offset-input"
           max={10}
           min={-10}

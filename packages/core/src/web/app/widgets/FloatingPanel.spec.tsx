@@ -115,4 +115,19 @@ describe('test FloatingPanel', () => {
     await waitFor(() => expect(panelEl.style.transform).toBe('translateY(calc(100% + (0px)))'));
     await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
   });
+
+  it('has a named close button that works from the keyboard', async () => {
+    const { container, getByRole } = render(
+      <FloatingPanel anchors={[0, 40, 100]} onClose={mockOnClose} title="mock-title">
+        <div>children</div>
+      </FloatingPanel>,
+    );
+    const panelEl = container.querySelector('.adm-floating-panel') as HTMLElement;
+
+    await waitFor(() => expect(panelEl.style.transform).toBe('translateY(calc(100% + (-40px)))'));
+
+    fireEvent.keyDown(getByRole('button', { name: 'Close panel' }), { key: 'Enter' });
+    await waitFor(() => expect(panelEl.style.transform).toBe('translateY(calc(100% + (0px)))'));
+    await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
+  });
 });

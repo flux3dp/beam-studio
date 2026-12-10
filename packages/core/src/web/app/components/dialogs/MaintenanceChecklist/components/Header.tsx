@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Progress } from 'antd';
 import classNames from 'classnames';
 
+import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 
 import { useAllClearEdge } from '../useAllClearEdge';
@@ -13,7 +14,7 @@ import MachineSelect from './MachineSelect';
 
 const RING_PULSE_MS = 1400;
 
-/** Dialog header: machine picker, essential-health ring, status legend, and intro hint. */
+/** Dialog header: machine picker, essential-health ring, status legend, intro hint and where records are kept. */
 const Header = (): React.JSX.Element => {
   const t = useI18n().maintenance;
   const { health, record } = useMaintenanceData();
@@ -65,6 +66,8 @@ const Header = (): React.JSX.Element => {
         </span>
       </div>
       {!record && <div className={styles.intro}>{t.intro}</div>}
+      {/* records live only where they were entered; this is not part of the printed checklist */}
+      <div className={styles.intro}>{isWeb() ? t.storage_note_web : t.storage_note_desktop}</div>
     </div>
   );
 };

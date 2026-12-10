@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CheckOutlined, CloseOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { Drawer } from 'antd';
@@ -21,30 +21,64 @@ interface Props {
 
 const ROOT_TITLE = 'Beam Studio';
 
+/**
+ * A level the user opened. Machine submenus are found again by serial, not by position, so a list
+ * reordered or changed by discovery cannot swap the machine being browsed.
+ */
+interface NavEntry {
+  index: number;
+  serial?: string;
+}
+
+const getMachineSerial = (node: MenuNode): string | undefined =>
+  node.type === 'submenu' ? node.device?.serial : undefined;
+
 export default function DrawerMenu({ email }: Props): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const menuData = useMenuData(email);
-  const menuCms = useI18n().topbar.menu;
-  const [navStack, setNavStack] = useState<number[]>([]);
+  const lang = useI18n();
+  const menuCms = lang.topbar.menu;
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [navStack, setNavStack] = useState<NavEntry[]>([]);
   const pendingAction = useRef<null | { device?: IDeviceInfo; id: string }>(null);
 
-  const { currentNodes, currentTitle } = useMemo(() => {
+  const { currentNodes, currentTitle, depth, lostMachineLevel } = useMemo(() => {
     let nodes = menuData;
     let title = ROOT_TITLE;
+    let lostLevel = -1;
+    let validDepth = 0;
 
-    for (const index of navStack) {
-      const node = nodes[index];
+    for (let level = 0; level < navStack.length; level += 1) {
+      const { index, serial } = navStack[level];
+      const node = serial ? nodes.find((n) => getMachineSerial(n) === serial) : nodes[index];
 
-      if (!node || node.type !== 'submenu' || !node.children) {
+      // a branch can disappear while open, e.g. examples of another work area
+      if (!node || node.type !== 'submenu' || !node.children || node.visible === false) {
+        if (serial) lostLevel = level;
+
         break;
       }
 
       title = node.label ?? title;
       nodes = node.children;
+      validDepth += 1;
     }
 
-    return { currentNodes: nodes, currentTitle: title };
+    return { currentNodes: nodes, currentTitle: title, depth: validDepth, lostMachineLevel: lostLevel };
   }, [menuData, navStack]);
+
+  useEffect(() => {
+    if (lostMachineLevel < 0) return;
+
+    // the machine being browsed is gone: back to the machine list, and nothing it queued is sent
+    pendingAction.current = null;
+    setNavStack((prev) => prev.slice(0, lostMachineLevel));
+  }, [lostMachineLevel]);
+
+  // fall back to the nearest parent that is still shown
+  useEffect(() => {
+    if (depth < navStack.length) setNavStack((prev) => prev.slice(0, depth));
+  }, [depth, navStack.length]);
 
   const open = () => setIsOpen(true);
   const close = () => setIsOpen(false);
@@ -53,6 +87,8 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
     if (opened) return;
 
     setNavStack([]);
+    // back to where the user opened the menu from, before any chosen action moves focus on
+    triggerRef.current?.focus();
 
     if (!pendingAction.current) return;
 
@@ -79,7 +115,7 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
     if (node.disabled) return;
 
     if (node.type === 'submenu' && node.children) {
-      setNavStack((prev) => [...prev, index]);
+      setNavStack((prev) => [...prev, { index, serial: getMachineSerial(node) }]);
 
       return;
     }
@@ -116,10 +152,12 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
         className={styles.trigger}
         data-testid="drawer-menu-trigger"
         onClick={open}
+        ref={triggerRef}
+        title={menuCms.main_menu}
         type="button"
       >
         <img alt="" className={styles['trigger-logo']} src="core-img/beam-studio-logo.svg" />
-        <span className={styles['trigger-hamburger']}>
+        <span aria-hidden className={styles['trigger-hamburger']}>
           <span />
           <span />
           <span />
@@ -136,13 +174,13 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
           <div className={styles.header}>
             {navStack.length > 0 ? (
               <button className={styles['back-button']} onClick={handleBack} type="button">
-                <LeftOutlined />
+                <LeftOutlined aria-hidden />
                 {currentTitle}
               </button>
             ) : (
               <span className={styles.title}>{currentTitle}</span>
             )}
-            <button className={styles['close-button']} onClick={close} type="button">
+            <button aria-label={lang.alert.close} className={styles['close-button']} onClick={close} type="button">
               <CloseOutlined />
             </button>
           </div>
@@ -162,20 +200,24 @@ export default function DrawerMenu({ email }: Props): React.JSX.Element {
             const isSubmenu = node.type === 'submenu';
 
             return (
-              <li
-                className={`${styles['menu-item']}${node.disabled ? ` ${styles.disabled}` : ''}`}
-                key={node.id ?? `item-${index}`}
-                onClick={() => handleNodeClick(node, index)}
-              >
-                <span className={styles['menu-item-label']}>
-                  {hasCheckbox && (
-                    <span className={styles['check-icon']}>
-                      {isCheckbox && node.checked ? <CheckOutlined /> : null}
-                    </span>
-                  )}
-                  {label}
-                </span>
-                {isSubmenu && <RightOutlined className={styles['arrow-icon']} />}
+              <li key={node.id ?? `item-${index}`}>
+                <button
+                  aria-pressed={isCheckbox ? Boolean(node.checked) : undefined}
+                  className={`${styles['menu-item']}${node.disabled ? ` ${styles.disabled}` : ''}`}
+                  disabled={node.disabled}
+                  onClick={() => handleNodeClick(node, index)}
+                  type="button"
+                >
+                  <span className={styles['menu-item-label']}>
+                    {hasCheckbox && (
+                      <span aria-hidden className={styles['check-icon']}>
+                        {isCheckbox && node.checked ? <CheckOutlined /> : null}
+                      </span>
+                    )}
+                    {label}
+                  </span>
+                  {isSubmenu && <RightOutlined aria-hidden className={styles['arrow-icon']} />}
+                </button>
               </li>
             );
           })}

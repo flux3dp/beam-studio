@@ -50,7 +50,45 @@ jest.mock('@core/helpers/eventEmitterFactory', () => ({
 }));
 
 jest.mock('@core/helpers/system-helper', () => ({
-  isMac: () => true,
+  isMac: jest.fn(() => true),
+}));
+
+// a reactive store, the shared documentStore mock does not notify subscribers
+jest.mock('@core/app/stores/documentStore', () => {
+  const { create } = jest.requireActual('zustand');
+
+  return { useDocumentStore: create(() => ({ workarea: 'fbb1b' })) };
+});
+
+// the real config loads every generator dialog
+jest.mock('@core/app/components/Generators/generators.config', () => {
+  const all = [
+    ['box', 'box_generator'],
+    ['code', 'code_generator'],
+    ['puzzle', 'puzzle_generator'],
+    ['keychain', 'keychain_generator'],
+    ['stamp', 'stamp_generator'],
+    ['material-test', 'material_test_generator'],
+  ].map(([id, titleKey]) => ({ id, titleKey }));
+
+  return {
+    getGeneratorMenuId: (id: string) => `GENERATOR_${id.toUpperCase().replaceAll('-', '_')}`,
+    getGenerators: ({ isInnerEngraving }: { isInnerEngraving?: boolean }) => (isInnerEngraving ? all.slice(-1) : all),
+  };
+});
+
+const mockIsInnerEngraving = jest.fn(() => false);
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  useInnerEngravingActive: () => mockIsInnerEngraving(),
+}));
+
+const mockIsUvDev = jest.fn(() => false);
+
+jest.mock('@core/helpers/is-dev', () => ({
+  __esModule: true,
+  ...jest.requireActual('@core/helpers/is-dev'),
+  isUvDev: () => mockIsUvDev(),
 }));
 
 jest.mock('@core/app/stores/screenStore', () => ({
@@ -59,14 +97,19 @@ jest.mock('@core/app/stores/screenStore', () => ({
 
 __setMockOS('MacOS');
 
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { INITIALLY_DISABLED_MENU_ITEMS } from '@core/helpers/menubar/menuItemStatus';
+import { isMac } from '@core/helpers/system-helper';
 
 import Menu from './Menu';
+import { hideExamples } from './useMenuData';
 
 describe('should render correctly', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(isMac).mockReturnValue(true);
     Object.assign(mockGlobalPreference, defaultGlobalPreference);
     mockUseGlobalPreferenceStore.mockImplementation((selector) => selector(mockGlobalPreference));
     mockRegister.mockReturnValue(mockUnregister);
@@ -152,21 +195,26 @@ describe('should render correctly', () => {
     fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
     fireEvent.click(getByText('View'));
 
-    ['Zoom In', 'Zoom Out', 'Fit to Window Size'].forEach((label) => {
+    ['Zoom In', 'Zoom Out', 'Fit to Window', 'Zoom to Selection'].forEach((label) => {
       const item = getByText(label).closest('li');
 
       expect(item).toHaveAttribute('role', 'menuitem');
       expect(item).not.toHaveAttribute('aria-checked');
     });
 
-    const autoFit = getByText('Auto Fit to Window Size').closest('li');
+    const autoFit = getByText('Auto-fit on Resize').closest('li');
 
     expect(autoFit).toHaveAttribute('role', 'menuitemcheckbox');
     expect(autoFit.previousElementSibling).toHaveAttribute('role', 'separator');
-    expect(getByText('Fit to Window Size').closest('li').nextElementSibling).toBe(autoFit.previousElementSibling);
+    expect(getByText('Fit to Window').closest('li').nextElementSibling).toBe(
+      getByText('Zoom to Selection').closest('li'),
+    );
+    expect(getByText('Zoom to Selection').closest('li').nextElementSibling).toBe(autoFit.previousElementSibling);
 
     fireEvent.click(getByText('Zoom In'));
     expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ZOOM_IN' });
+    fireEvent.click(getByText('Zoom to Selection'));
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ZOOM_TO_SELECTION' });
   });
 
   test('Edit has Delete right after Duplicate, following the selection status', () => {
@@ -190,6 +238,48 @@ describe('should render correctly', () => {
     fireEvent.click(getByText('Delete'));
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenNthCalledWith(1, MenuEvents.MenuClick, null, { id: 'DELETE' });
+  });
+
+  test('Edit has Select All after Delete, with display-only shortcut hints', () => {
+    useMenuItemStatusStore.getState().disable(['SELECT_ALL']);
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+
+    const deleteItem = getByText('Delete').closest('li');
+    const selectAllItem = getByText('Select All').closest('li');
+
+    expect(deleteItem.nextElementSibling).toBe(selectAllItem);
+    expect(selectAllItem.nextElementSibling).toHaveAttribute('role', 'separator');
+    expect(selectAllItem.nextElementSibling.nextElementSibling).toHaveTextContent('Group');
+    expect(deleteItem).toHaveTextContent('Delete⌫');
+    expect(selectAllItem).toHaveTextContent('Select All⌘A');
+
+    // disabled until the editor attaches the menu
+    expect(selectAllItem).toHaveAttribute('aria-disabled', 'true');
+    act(() => useMenuItemStatusStore.getState().enable(['SELECT_ALL']));
+    expect(selectAllItem).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(getByText('Select All'));
+    expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'SELECT_ALL' });
+
+    fireEvent.click(getByText('View'));
+    expect(getByText('Fit to Window').closest('li')).toHaveTextContent('Fit to Window⌘0');
+  });
+
+  test('shortcut hints use Ctrl and Delete off macOS', () => {
+    jest.mocked(isMac).mockReturnValue(false);
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+    expect(getByText('Select All').closest('li')).toHaveTextContent('Select AllCtrl+A');
+    expect(getByText('Select All').closest('li').previousElementSibling).toHaveTextContent('DeleteDelete');
+
+    fireEvent.click(getByText('View'));
+    expect(getByText('Fit to Window').closest('li')).toHaveTextContent('Fit to WindowCtrl+0');
   });
 
   test('disabled status follows menu item status store', () => {
@@ -226,6 +316,190 @@ describe('should render correctly', () => {
 
     act(() => useMenuItemStatusStore.getState().enable(['PHOTO_EDIT']));
     expect(getByText('Image').closest('[role="menuitem"]')).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('Undo and Redo follow the canvas history', () => {
+    useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+    useHistoryStore.setState({ canRedo: false, canUndo: false });
+
+    const { container, getByText } = render(<Menu />);
+
+    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByText('Edit'));
+
+    const undoItem = () => getByText('Undo').closest('[role="menuitem"]');
+    const redoItem = () => getByText('Redo').closest('[role="menuitem"]');
+
+    expect(undoItem()).toHaveAttribute('aria-disabled', 'true');
+    expect(redoItem()).toHaveAttribute('aria-disabled', 'true');
+
+    act(() => useHistoryStore.setState({ canRedo: true, canUndo: true }));
+    expect(undoItem()).not.toHaveAttribute('aria-disabled');
+    expect(redoItem()).not.toHaveAttribute('aria-disabled');
+
+    // the menu item status rules (Welcome tab, ...) still win
+    act(() => useMenuItemStatusStore.getState().disable(['UNDO']));
+    expect(undoItem()).toHaveAttribute('aria-disabled', 'true');
+    expect(redoItem()).not.toHaveAttribute('aria-disabled');
+
+    act(() => useMenuItemStatusStore.getState().enable(['UNDO']));
+    useHistoryStore.setState({ canRedo: false, canUndo: false });
+  });
+
+  describe('Examples follow the document work area', () => {
+    const initialWorkarea = useDocumentStore.getState().workarea;
+
+    afterEach(() => act(() => useDocumentStore.setState({ workarea: initialWorkarea })));
+
+    const openExamples = () => {
+      useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+
+      const result = render(<Menu />);
+
+      fireEvent.click(result.container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(result.getByText('File'));
+      fireEvent.click(result.getByText('Examples'));
+
+      return result;
+    };
+
+    test('Ador shows its own material tests and no line test', () => {
+      act(() => useDocumentStore.setState({ workarea: 'ado1' }));
+
+      const { getByText, queryByText } = openExamples();
+
+      fireEvent.click(getByText('Material Test'));
+      expect(getByText('Material Engraving Test')).toBeInTheDocument();
+      expect(getByText('Material Cutting Test - Simple')).toBeInTheDocument();
+      expect(queryByText('Material Line Test')).not.toBeInTheDocument();
+    });
+
+    test('Beambox II shows the line test', () => {
+      act(() => useDocumentStore.setState({ workarea: 'fbb2' }));
+
+      const { getByText } = openExamples();
+
+      fireEvent.click(getByText('Material Test'));
+      expect(getByText('Material Line Test')).toBeInTheDocument();
+    });
+
+    test('a work area change re-renders the mounted menu', () => {
+      act(() => useDocumentStore.setState({ workarea: 'fbb2' }));
+      useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+
+      const { container, getByText, queryByText } = render(<Menu />);
+
+      act(() => useDocumentStore.setState({ workarea: 'ado1' }));
+      fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(getByText('File'));
+      fireEvent.click(getByText('Examples'));
+      fireEvent.click(getByText('Material Test'));
+      expect(getByText('Material Engraving Test - Classic')).toBeInTheDocument();
+      expect(queryByText('Material Line Test')).not.toBeInTheDocument();
+    });
+
+    test('a submenu left without visible items is hidden', () => {
+      const nodes = hideExamples(
+        [
+          {
+            children: [
+              { id: 'A', type: 'item' },
+              { type: 'divider' },
+              { children: [{ id: 'B', type: 'item' }], label: 'Nested', type: 'submenu' },
+            ],
+            label: 'Parent',
+            type: 'submenu',
+          },
+        ],
+        new Set(['B']),
+      );
+
+      expect(nodes[0].visible).toBeUndefined();
+      expect(nodes[0].children[2].visible).toBe(false);
+      expect(nodes[0].children[2].children[0].visible).toBe(false);
+      expect(hideExamples(nodes, new Set(['A', 'B']))[0].visible).toBe(false);
+    });
+
+    test('Promark has no Material Test submenu', () => {
+      act(() => useDocumentStore.setState({ workarea: 'fpm1' }));
+
+      const { getByText, queryByText } = openExamples();
+
+      expect(getByText('Example Files')).toBeInTheDocument();
+      expect(queryByText('Material Test')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Tools > Generators', () => {
+    const openTools = () => {
+      const result = render(<Menu />);
+
+      fireEvent.click(result.container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(result.getByText('Tools'));
+
+      return result;
+    };
+
+    afterEach(() => {
+      mockIsInnerEngraving.mockReturnValue(false);
+      mockIsUvDev.mockReturnValue(false);
+    });
+
+    test('lists the six generators after Print and Cut, each sending its own action', () => {
+      useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
+
+      const { getByText } = openTools();
+      const generatorsSubmenu = getByText('Generators').closest('li');
+
+      expect(getByText('Print and Cut').closest('li').nextElementSibling).toBe(generatorsSubmenu);
+      fireEvent.click(getByText('Generators'));
+
+      const labels = Array.from(generatorsSubmenu.querySelectorAll(':scope ul [role="menuitem"]')).map(
+        (item) => item.textContent,
+      );
+
+      expect(labels).toEqual([
+        'Box Generator',
+        'QR & Barcode Generator',
+        'Puzzle Generator',
+        'Keychain Generator',
+        'Stamp Generator',
+        'Material Test Generator',
+      ]);
+
+      fireEvent.click(getByText('Material Test Generator'));
+      expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'GENERATOR_MATERIAL_TEST' });
+    });
+
+    test('the items are disabled outside the editor', () => {
+      useMenuItemStatusStore.getState().disable(['GENERATOR_BOX']);
+
+      const { getByText } = openTools();
+
+      fireEvent.click(getByText('Generators'));
+      expect(getByText('Box Generator').closest('[role="menuitem"]')).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(getByText('Box Generator'));
+      expect(emit).not.toHaveBeenCalled();
+      useMenuItemStatusStore.getState().enable(['GENERATOR_BOX']);
+    });
+
+    test('inner engraving offers only the material test, and only with uvDev', () => {
+      mockIsInnerEngraving.mockReturnValue(true);
+      mockIsUvDev.mockReturnValue(true);
+
+      const first = openTools();
+
+      fireEvent.click(first.getByText('Generators'));
+      expect(first.getByText('Material Test Generator')).toBeInTheDocument();
+      expect(first.queryByText('Box Generator')).not.toBeInTheDocument();
+      first.unmount();
+
+      mockIsUvDev.mockReturnValue(false);
+
+      const second = openTools();
+
+      expect(second.queryByText('Generators')).not.toBeInTheDocument();
+    });
   });
 
   test('already signed in', () => {

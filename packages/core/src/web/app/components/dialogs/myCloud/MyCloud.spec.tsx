@@ -43,6 +43,7 @@ jest.mock('@core/helpers/useI18n', () => () => ({
     title: 'My Cloud',
     upgrade: 'Upgrade',
   },
+  topbar: { menu: { close_panel: 'Close panel' } },
 }));
 
 const mockUser = {

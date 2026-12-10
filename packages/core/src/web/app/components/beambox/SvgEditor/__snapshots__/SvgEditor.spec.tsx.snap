@@ -23,6 +23,9 @@ exports[`test svg-editor should render correctly in mac 1`] = `
           MockElementTitle
         </div>
         <div>
+          MockEmptyCanvasHint
+        </div>
+        <div>
           MockRuler
         </div>
         <div>
@@ -113,6 +116,9 @@ exports[`test svg-editor should render correctly in win 1`] = `
       >
         <div>
           MockElementTitle
+        </div>
+        <div>
+          MockEmptyCanvasHint
         </div>
         <div>
           MockRuler

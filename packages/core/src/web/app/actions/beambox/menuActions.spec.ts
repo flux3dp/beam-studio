@@ -15,14 +15,87 @@ jest.mock('@core/helpers/file/export', () => ({
 const mockExportFcode = jest.fn();
 
 jest.mock('@core/app/actions/beambox/export-funcs', () => ({ exportFcode: () => mockExportFcode() }));
-jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
+
+const mockSelectAll = jest.fn();
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (svg: unknown) => void) => callback({ Canvas: { selectAll: mockSelectAll }, Editor: {} }),
+}));
+
+const mockGetMouseMode = jest.fn();
+
+jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ getMouseMode: () => mockGetMouseMode() }));
+
+const mockIsFocusingOnInputs = jest.fn();
+
+jest.mock('@core/helpers/shortcuts', () => ({ isFocusingOnInputs: () => mockIsFocusingOnInputs() }));
+
+const mockTextSelectAll = jest.fn();
+
+jest.mock('@core/app/svgedit/text/textactions', () => ({ selectAll: () => mockTextSelectAll() }));
+
+const mockSetTextContent = jest.fn();
+
+jest.mock('@core/app/svgedit/text/textedit', () => ({
+  setTextContent: (...args: unknown[]) => mockSetTextContent(...args),
+}));
+
+const mockGetGenerators = jest.fn();
+
+jest.mock('@core/app/components/Generators/generators.config', () => ({
+  getGenerators: (...args: unknown[]) => mockGetGenerators(...args),
+}));
+
+const mockSetDrawerMode = jest.fn();
+
+jest.mock('@core/app/stores/canvas/canvasStore', () => ({
+  useCanvasStore: { getState: () => ({ setDrawerMode: mockSetDrawerMode }) },
+}));
+jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { getState: () => ({ workarea: 'fbm2' }) } }));
+
+const mockIsInnerEngravingActive = jest.fn();
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  isInnerEngravingActive: () => mockIsInnerEngravingActive(),
+}));
+
+const mockIsUvDev = jest.fn();
+
+jest.mock('@core/helpers/is-dev', () => ({ isUvDev: () => mockIsUvDev() }));
+
+const mockZoomToSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/zoomToSelection', () => () => mockZoomToSelection());
 
 jest.mock('@core/app/actions/alert-caller', () => ({}));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
-jest.mock('@core/app/actions/beambox/tutorials', () => ({}));
+
+const mockStartNewUserTutorial = jest.fn();
+
+jest.mock('@core/app/actions/beambox/tutorials', () => ({
+  startNewUserTutorial: (...args: unknown[]) => mockStartNewUserTutorial(...args),
+}));
 jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
-jest.mock('@core/app/actions/dialog-caller', () => ({}));
-jest.mock('@core/app/actions/message-caller', () => ({}));
+
+const mockShowNetworkTestingPanel = jest.fn();
+
+jest.mock('@core/app/actions/dialog-caller', () => ({
+  showNetworkTestingPanel: (...args: unknown[]) => mockShowNetworkTestingPanel(...args),
+}));
+
+const mockGetSelectedDevice = jest.fn();
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => mockGetSelectedDevice(),
+}));
+
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { SUCCESS: 'success' },
+}));
 jest.mock('@core/app/components/dialogs/Flux101', () => ({}));
 jest.mock('@core/app/components/dialogs/image', () => ({}));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
@@ -31,7 +104,13 @@ jest.mock('@core/app/components/dialogs/PrintAndCut', () => ({}));
 jest.mock('@core/app/components/dialogs/RotarySettings', () => ({}));
 jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({}));
 jest.mock('@core/app/constants/media-tutorials', () => ({}));
-jest.mock('@core/app/stores/globalPreferenceStore', () => ({}));
+
+const mockPreferenceSet = jest.fn();
+const mockGetPreference = jest.fn();
+
+jest.mock('@core/app/stores/globalPreferenceStore', () => ({
+  useGlobalPreferenceStore: { getState: () => mockGetPreference() },
+}));
 jest.mock('@core/app/svgedit/autoAlign', () => ({}));
 jest.mock('@core/app/svgedit/history/utils', () => ({}));
 jest.mock('@core/app/svgedit/operations/clipboard', () => ({}));
@@ -91,5 +170,165 @@ describe('export menu actions', () => {
     expect(mockExportAsSVG).toHaveBeenCalledTimes(1);
     expect(mockExportAsImage).toHaveBeenNthCalledWith(1, 'png');
     expect(mockExportAsImage).toHaveBeenNthCalledWith(2, 'jpg');
+  });
+});
+
+describe('SELECT_ALL', () => {
+  const execCommand = jest.fn();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.execCommand = execCommand;
+    mockGetMouseMode.mockReturnValue('select');
+    mockIsFocusingOnInputs.mockReturnValue(false);
+  });
+
+  it('selects every object on the canvas when no field is focused', () => {
+    menuActions.SELECT_ALL();
+
+    expect(mockSelectAll).toHaveBeenCalledTimes(1);
+    expect(execCommand).not.toHaveBeenCalled();
+  });
+
+  it("selects the focused field's text instead of the canvas", () => {
+    mockIsFocusingOnInputs.mockReturnValue(true);
+
+    menuActions.SELECT_ALL();
+
+    expect(execCommand).toHaveBeenCalledWith('selectAll');
+    expect(mockSelectAll).not.toHaveBeenCalled();
+  });
+
+  it('selects the whole text of the canvas text being edited', () => {
+    mockGetMouseMode.mockReturnValue('textedit');
+    mockIsFocusingOnInputs.mockReturnValue(true);
+
+    menuActions.SELECT_ALL();
+
+    expect(mockTextSelectAll).toHaveBeenCalledTimes(1);
+    expect(mockSetTextContent).toHaveBeenCalledTimes(1);
+    expect(execCommand).not.toHaveBeenCalled();
+    expect(mockSelectAll).not.toHaveBeenCalled();
+  });
+});
+
+test('ZOOM_TO_SELECTION zooms to the selection', () => {
+  menuActions.ZOOM_TO_SELECTION();
+
+  expect(mockZoomToSelection).toHaveBeenCalledTimes(1);
+});
+
+describe('Tools > Generators', () => {
+  const launchers = Object.fromEntries(
+    ['box', 'code', 'puzzle', 'keychain', 'stamp', 'material-test'].map((id) => [id, jest.fn()]),
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockIsUvDev.mockReturnValue(false);
+    mockGetGenerators.mockImplementation(({ isInnerEngraving }) =>
+      Object.entries(launchers)
+        .filter(([id]) => !isInnerEngraving || id === 'material-test')
+        .map(([id, onClick]) => ({ id, onClick })),
+    );
+  });
+
+  it.each([
+    ['GENERATOR_BOX', 'box'],
+    ['GENERATOR_CODE', 'code'],
+    ['GENERATOR_PUZZLE', 'puzzle'],
+    ['GENERATOR_KEYCHAIN', 'keychain'],
+    ['GENERATOR_STAMP', 'stamp'],
+    ['GENERATOR_MATERIAL_TEST', 'material-test'],
+  ] as const)('%s closes the drawer and opens its generator once', (menuId, generatorId) => {
+    menuActions[menuId]();
+
+    expect(mockGetGenerators).toHaveBeenCalledWith({ isInnerEngraving: false, isMobile: false, workarea: 'fbm2' });
+    expect(mockSetDrawerMode).toHaveBeenCalledWith('none');
+    expect(launchers[generatorId]).toHaveBeenCalledTimes(1);
+    Object.entries(launchers)
+      .filter(([id]) => id !== generatorId)
+      .forEach(([, launcher]) => expect(launcher).not.toHaveBeenCalled());
+  });
+
+  it('opens the 3D material test in inner engraving with uvDev, and nothing else', () => {
+    mockIsInnerEngravingActive.mockReturnValue(true);
+    mockIsUvDev.mockReturnValue(true);
+
+    menuActions.GENERATOR_BOX();
+    expect(launchers.box).not.toHaveBeenCalled();
+
+    menuActions.GENERATOR_MATERIAL_TEST();
+    expect(mockGetGenerators).toHaveBeenLastCalledWith(expect.objectContaining({ isInnerEngraving: true }));
+    expect(launchers['material-test']).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens nothing in inner engraving without uvDev', () => {
+    mockIsInnerEngravingActive.mockReturnValue(true);
+
+    menuActions.GENERATOR_MATERIAL_TEST();
+
+    expect(launchers['material-test']).not.toHaveBeenCalled();
+    expect(mockSetDrawerMode).not.toHaveBeenCalled();
+  });
+});
+
+describe('NETWORK_TESTING', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('prefills the IP of the selected machine', () => {
+    mockGetSelectedDevice.mockReturnValue({ ipaddr: '192.168.1.5' });
+    menuActions.NETWORK_TESTING();
+
+    expect(mockShowNetworkTestingPanel).toHaveBeenCalledWith('192.168.1.5');
+  });
+
+  it.each([null, { ipaddr: '0.0.0.0' }, { ipaddr: '' }, { ipaddr: 'usb' }])(
+    'leaves the field empty for %p',
+    (device) => {
+      mockGetSelectedDevice.mockReturnValue(device);
+      menuActions.NETWORK_TESTING();
+
+      expect(mockShowNetworkTestingPanel).toHaveBeenCalledWith(undefined);
+    },
+  );
+});
+
+describe('START_TUTORIAL', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetPreference.mockReturnValue({ continuous_drawing: true, set: mockPreferenceSet });
+  });
+
+  it('turns continuous drawing off for the tutorial and gives it back when the tutorial is skipped', () => {
+    menuActions.START_TUTORIAL();
+
+    expect(mockPreferenceSet).toHaveBeenCalledTimes(1);
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', false, false);
+    expect(mockStartNewUserTutorial).toHaveBeenCalledTimes(1);
+
+    const [, onSkip] = mockStartNewUserTutorial.mock.calls[0];
+
+    onSkip();
+
+    expect(mockPreferenceSet).toHaveBeenCalledTimes(2);
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
+  });
+
+  it.each([
+    ['completed', 1],
+    ['skipped', 0],
+  ] as const)('gives continuous drawing back when the tutorial is %s', (outcome, messages) => {
+    menuActions.START_TUTORIAL();
+
+    const [callback] = mockStartNewUserTutorial.mock.calls[0];
+
+    callback(outcome);
+
+    expect(mockPreferenceSet).toHaveBeenLastCalledWith('continuous_drawing', true, false);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(messages);
   });
 });

@@ -389,7 +389,9 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       return (
         <div className={styles['config-panel']} id="laser-panel">
           <div className={classNames(styles.layername, 'hidden-mobile')}>
-            {sprintf(lang.preset_setting, displayName)}
+            {selectedLayers.length >= 2
+              ? sprintf(lang.parameters_for_layers, { count: selectedLayers.length })
+              : sprintf(lang.preset_setting, displayName)}
           </div>
           <ModuleBlock />
           {module.value !== LayerModule.UV_PRINT && (

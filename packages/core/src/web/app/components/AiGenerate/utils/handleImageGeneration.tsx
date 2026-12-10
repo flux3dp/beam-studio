@@ -3,6 +3,7 @@ import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { createAiImageTask, pollTaskUntilComplete } from '@core/helpers/api/ai-image';
 import type { Style } from '@core/helpers/api/ai-image-config';
 import { getInfo } from '@core/helpers/api/flux-id';
@@ -13,7 +14,8 @@ import { AI_COST_PER_IMAGE, LASER_FRIENDLY_VALUE } from '../constants';
 import { useAiGenerateStore } from '../useAiGenerateStore';
 
 import { objectToSnakeCase } from './caseConversion';
-import { getInputFieldsForStyle } from './inputFields';
+import { acceptsReferenceImages, getInputFieldsForStyle } from './inputFields';
+import { notifyGenerationReady } from './notifyGenerationReady';
 
 export interface ImageGenerationParams {
   style: string;
@@ -21,9 +23,17 @@ export interface ImageGenerationParams {
   user: IUser | null;
 }
 
+/**
+ * Reference images the request uses. A style without reference images keeps them in the store (they show
+ * again after switching back) but they are neither validated nor sent, which would switch to edit mode.
+ */
+const getUsedImageInputs = (style: string, styles?: Style[]) =>
+  acceptsReferenceImages(style, styles) ? useAiGenerateStore.getState().imageInputs : [];
+
 const validateRequest = ({ style, styles }: ImageGenerationParams): null | string => {
   const t = i18n.lang.beambox.ai_generate;
-  const { imageInputs, inputFields } = useAiGenerateStore.getState();
+  const { inputFields } = useAiGenerateStore.getState();
+  const imageInputs = getUsedImageInputs(style, styles);
 
   // 1. Validate Image Count
   if (imageInputs.length > 10) return sprintf(t.validation.max_images, 10);
@@ -60,7 +70,6 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
   const {
     clearGenerationResults,
     dimensions,
-    imageInputs,
     inputFields,
     isLaserFriendly,
     loadHistory,
@@ -109,6 +118,7 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
   // Add image counts to inputs due to new api provider doesn't strictly follow max_images param as returned image count
   inputs['image_counts'] = String(maxImages);
 
+  const imageInputs = getUsedImageInputs(style, styles);
   const params = {
     aspect_ratio: dimensions.aspectRatio,
     image_inputs: imageInputs.map((input) => (input.type === 'file' ? input.file : input.url)),
@@ -142,6 +152,11 @@ export const handleImageGeneration = async ({ style = 'customize', styles, user 
     await getInfo({ silent: true });
     setState({ generatedImages: result.imageUrls, generationStatus: 'success' });
     updateHistoryItem(uuid, { completed_at: dayjs().toISOString(), result_urls: result.imageUrls, state: 'success' });
+
+    // Closed AI Create while waiting: say the results are ready, with a way back to them
+    if (result.imageUrls.length > 0 && useCanvasStore.getState().drawerMode !== 'ai-generate') {
+      notifyGenerationReady(uuid);
+    }
   } else {
     const failMsg = result.error || i18n.lang.beambox.ai_generate.error.generation_failed;
 

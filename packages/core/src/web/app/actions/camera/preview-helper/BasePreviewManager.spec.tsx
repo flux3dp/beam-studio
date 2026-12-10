@@ -1,7 +1,13 @@
+import React from 'react';
+
 import { PreviewSpeedLevel } from '@core/app/actions/beambox/constant';
 import alertConstants from '@core/app/constants/alert-constants';
 import lang from '@core/app/lang/en';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
+import { act, fireEvent, render, screen } from '@testing-library/react';
+
+import { useScreenStore } from '@core/app/stores/screenStore';
 
 import BasePreviewManager from './BasePreviewManager';
 
@@ -69,10 +75,26 @@ jest.mock('@core/app/actions/alert-caller', () => ({
 
 const mockOpenMessage = jest.fn();
 
+const mockCloseMessage = jest.fn();
+
 jest.mock('@core/app/actions/message-caller', () => ({
   __esModule: true,
-  default: { openMessage: (...args) => mockOpenMessage(...args) },
-  MessageLevel: { LOADING: 'loading' },
+  default: {
+    closeMessage: (...args) => mockCloseMessage(...args),
+    openMessage: (...args) => mockOpenMessage(...args),
+  },
+  MessageLevel: { LOADING: 'loading', SUCCESS: 'success' },
+}));
+
+let mockEscHandler: (() => void) | null = null;
+const mockUnregisterEsc = jest.fn();
+
+jest.mock('@core/helpers/shortcuts', () => ({
+  on: (_keys: string[], handler: () => void) => {
+    mockEscHandler = handler;
+
+    return mockUnregisterEsc;
+  },
 }));
 
 const mockCreateObjectURL = jest.fn();
@@ -312,6 +334,140 @@ describe('test BasePreviewManager', () => {
       expect(mockEnterRawMode).toHaveBeenCalledTimes(1);
       expect(mockRawMove).toHaveBeenCalledTimes(1);
       expect(mockRawMove).toHaveBeenCalledWith({ f: 3600, x: 50, y: 50 });
+    });
+  });
+
+  describe('previewRegionFromPoints', () => {
+    const points = [
+      { overlapFlag: 0, point: [10, 10] as [number, number] },
+      { overlapFlag: 0, point: [20, 10] as [number, number] },
+      { overlapFlag: 0, point: [30, 10] as [number, number] },
+    ];
+    let manager: BasePreviewManager;
+    let mockPreview: jest.Mock;
+    let onPreview: (index: number) => void;
+
+    const lastContent = () => mockOpenMessage.mock.calls.at(-1)[0].content;
+    const renderLastContent = () => render(<>{lastContent()}</>);
+
+    beforeEach(() => {
+      mockEscHandler = null;
+      onPreview = () => {};
+      useScreenStore.setState({ isMobile: false });
+      manager = new BasePreviewManager(mockDeviceInfo);
+      mockPreview = jest.fn(async (x: number) => {
+        onPreview(points.findIndex(({ point }) => point[0] === x));
+
+        return true;
+      });
+      manager.preview = mockPreview;
+    });
+
+    test('counts photos from 1 and keeps the message open while capturing', async () => {
+      const contents: string[] = [];
+
+      onPreview = () => contents.push(lastContent());
+
+      const res = await manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points });
+
+      expect(res).toBe(true);
+      expect(contents).toEqual(['Capturing photo 1/3', 'Capturing photo 2/3', 'Capturing photo 3/3']);
+      mockOpenMessage.mock.calls.slice(0, 3).forEach(([args]) => expect(args.duration).toBe(0));
+      expect(mockOpenMessage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ content: 'Completed', duration: 3, level: 'success' }),
+      );
+      expect(mockPreview).toHaveBeenCalledTimes(3);
+      expect(mockPreview).toHaveBeenCalledWith(10, 10, { overlapFlag: 0, overlapRatio: 0.05, silent: true });
+      expect(mockUnregisterEsc).toHaveBeenCalledTimes(1);
+    });
+
+    test('non-stoppable callers get no stop button', async () => {
+      onPreview = () => {
+        const { container, unmount } = renderLastContent();
+
+        expect(container.querySelector('button')).toBeNull();
+        unmount();
+      };
+      await manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points });
+      expect.assertions(3);
+    });
+
+    test('the stop button stops after the photo in flight', async () => {
+      onPreview = (index) => {
+        if (index !== 1) return;
+
+        const { unmount } = renderLastContent();
+
+        expect(screen.getByRole('status')).toHaveTextContent('Capturing photo 2/3');
+        expect(screen.getByText('Esc')).toBeInTheDocument();
+        act(() => fireEvent.click(screen.getByRole('button', { name: 'Stop after this photo' })));
+        unmount();
+
+        // the message now says it is stopping, with the button disabled
+        renderLastContent();
+        expect(screen.getByRole('status')).toHaveTextContent('Stopping after this photo…');
+        expect(screen.getByRole('button', { name: 'Stop after this photo' })).toBeDisabled();
+      };
+
+      const res = await manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points, stoppable: true });
+
+      expect(res).toBe(true);
+      expect(mockPreview).toHaveBeenCalledTimes(2);
+      expect(mockCloseMessage).toHaveBeenCalledTimes(1);
+      expect(mockOpenMessage).not.toHaveBeenCalledWith(expect.objectContaining({ content: 'Completed' }));
+      expect(mockUnregisterEsc).toHaveBeenCalledTimes(1);
+    });
+
+    test('Esc stops the same way', async () => {
+      onPreview = (index) => {
+        if (index === 1) mockEscHandler?.();
+      };
+
+      const res = await manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points, stoppable: true });
+
+      expect(res).toBe(true);
+      expect(mockPreview).toHaveBeenCalledTimes(2);
+      expect(mockCloseMessage).toHaveBeenCalledTimes(1);
+    });
+
+    test('no stop button for a single photo or on mobile no Esc hint', async () => {
+      onPreview = () => {
+        const { container, unmount } = renderLastContent();
+
+        expect(container.querySelector('button')).toBeNull();
+        unmount();
+      };
+      await manager.previewRegionFromPoints(0, 0, 10, 10, { getPoints: () => points.slice(0, 1), stoppable: true });
+
+      useScreenStore.setState({ isMobile: true });
+      onPreview = () => {
+        const { unmount } = renderLastContent();
+
+        expect(screen.getByRole('button', { name: 'Stop after this photo' })).toBeInTheDocument();
+        expect(screen.queryByText('Esc')).not.toBeInTheDocument();
+        unmount();
+      };
+      await manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points, stoppable: true });
+    });
+
+    test('closes the message when a photo fails, the preview ends or an error is thrown', async () => {
+      mockPreview.mockResolvedValueOnce(false);
+      expect(await manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points })).toBe(false);
+      expect(mockCloseMessage).toHaveBeenCalledTimes(1);
+
+      onPreview = () => {
+        (manager as any).ended = true;
+      };
+      expect(await manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points })).toBe(false);
+      expect(mockCloseMessage).toHaveBeenCalledTimes(2);
+
+      (manager as any).ended = false;
+      mockPreview.mockRejectedValueOnce(new Error('camera error'));
+      await expect(manager.previewRegionFromPoints(0, 0, 30, 10, { getPoints: () => points })).rejects.toThrow(
+        'camera error',
+      );
+      expect(mockCloseMessage).toHaveBeenCalledTimes(3);
+      expect(mockUnregisterEsc).toHaveBeenCalledTimes(3);
     });
   });
 });

@@ -72,6 +72,7 @@ jest.mock('@core/implementations/recentMenuUpdater', () => ({
 }));
 
 import { TabEvents } from '@core/app/constants/ipcEvents';
+import { isFreshDocument, markFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import { checkTabCount, importFileInCurrentTab, setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 
 const mockFiles: any = {
@@ -189,6 +190,15 @@ describe('test fileImportHelper', () => {
     test('type is normal', async () => {
       await importFileInCurrentTab(mockFiles.normal);
       expect(mockEditor.handleFile).toHaveBeenCalledWith(mockFiles.normal.data);
+    });
+
+    test('retires the empty canvas hint before the file loads', async () => {
+      markFreshDocument();
+      mockEditor.handleFile.mockImplementation(() => expect(isFreshDocument()).toBe(false));
+
+      await importFileInCurrentTab(mockFiles.normal);
+
+      expect(mockEditor.handleFile).toHaveBeenCalledTimes(1);
     });
 
     test('type is path', async () => {

@@ -1,0 +1,117 @@
+const mockGetDevice = jest.fn();
+const mockUploadFcode = jest.fn();
+const mockCheckBlockedSerial = jest.fn();
+
+jest.mock('@core/helpers/path-preview/draw-commands', () => ({ DrawCommands: jest.fn() }));
+jest.mock('@core/helpers/path-preview/draw-commands/GcodePreview', () => ({
+  GcodePreview: class {
+    g0Time = 0.5;
+    g1Time = 0.5;
+    getSimTimeInfo = () => ({ a: 0, index: 0, next: [0, 0], position: [0, 0] });
+  },
+}));
+jest.mock(
+  '@core/helpers/device/get-device',
+  () =>
+    (...args: unknown[]) =>
+      mockGetDevice(...args),
+);
+jest.mock('@core/helpers/device/checkBlockedSerial', () => ({
+  checkBlockedSerial: (...args: unknown[]) => mockCheckBlockedSerial(...args),
+}));
+jest.mock('@core/app/actions/beambox/export-funcs', () => ({
+  uploadFcode: (...args: unknown[]) => mockUploadFcode(...args),
+}));
+jest.mock('@core/app/actions/beambox/export-funcs-swiftray', () => ({ dpiTextMap: {} }));
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn(), popUpError: jest.fn() }));
+jest.mock('@core/app/actions/progress-caller', () => ({ openNonstopProgress: jest.fn(), popById: jest.fn() }));
+jest.mock('@core/app/components/common/ZoomBlock', () => () => null);
+jest.mock('@core/app/stores/canvas/canvasStore', () => ({ useCanvasStore: { getState: () => ({}) } }));
+jest.mock('@core/app/svgedit/workarea', () => ({ maxY: 2100, model: 'fbb2', width: 3000 }));
+jest.mock('@core/helpers/check-device-status', () => jest.fn());
+jest.mock('@core/helpers/device-master', () => ({}));
+jest.mock('@core/helpers/job-origin', () => jest.fn());
+jest.mock('@core/helpers/device/get-rotary-ratio', () => jest.fn());
+jest.mock('@core/helpers/addOn/rotary', () => ({ getSpinningAxis: jest.fn() }));
+jest.mock('@core/helpers/variableText', () => ({}));
+jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: () => true }));
+jest.mock('@core/implementations/dialog', () => ({}));
+
+import PathPreview from './PathPreview';
+import { PlayState } from './playState';
+
+// The class's send flow, reached without mounting the WebGL canvas.
+interface Internals {
+  handleStartHere: () => Promise<void>;
+  isTaskLoaded: boolean;
+  simTimeMax: number;
+  state: { playState: PlayState; sending: null; workspace: { simTime: number } };
+}
+
+const createPreview = (simTime: number, playState = PlayState.STOP): Internals => {
+  const preview = new PathPreview({}) as unknown as Internals;
+
+  preview.isTaskLoaded = true;
+  preview.simTimeMax = 10.5;
+  preview.state = { ...preview.state, playState, workspace: { ...preview.state.workspace, simTime } };
+
+  return preview;
+};
+
+describe('PathPreview send to machine', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetDevice.mockResolvedValue({ device: { model: 'fbb2', serial: 'S', version: '9.9.9' } });
+    mockCheckBlockedSerial.mockResolvedValue(true);
+  });
+
+  it('does not open the machine selector at the end of the timeline', async () => {
+    await createPreview(10.5).handleStartHere();
+    await createPreview(10.5 - 0.1 / 60 / 2).handleStartHere();
+
+    expect(mockGetDevice).not.toHaveBeenCalled();
+  });
+
+  it('does not open the machine selector while playing', async () => {
+    await createPreview(0, PlayState.PLAY).handleStartHere();
+
+    expect(mockGetDevice).not.toHaveBeenCalled();
+  });
+
+  it('does not open the machine selector before the task is loaded', async () => {
+    const preview = createPreview(0);
+
+    preview.isTaskLoaded = false;
+    await preview.handleStartHere();
+
+    expect(mockGetDevice).not.toHaveBeenCalled();
+  });
+
+  it('sends the whole job from the start, as before', async () => {
+    await createPreview(0).handleStartHere();
+
+    expect(mockGetDevice).toHaveBeenCalledTimes(1);
+    expect(mockUploadFcode).toHaveBeenCalledTimes(1);
+    expect(mockUploadFcode).toHaveBeenCalledWith({ model: 'fbb2', serial: 'S', version: '9.9.9' });
+  });
+
+  it('ignores a second activation while sending', async () => {
+    let resolveDevice: (value: unknown) => void = () => {};
+
+    mockGetDevice.mockReturnValue(new Promise((resolve) => (resolveDevice = resolve)));
+
+    const preview = createPreview(0);
+    const first = preview.handleStartHere();
+
+    await preview.handleStartHere();
+    resolveDevice({ device: null });
+    await first;
+
+    expect(mockGetDevice).toHaveBeenCalledTimes(1);
+
+    mockGetDevice.mockResolvedValue({ device: null });
+    await preview.handleStartHere();
+    expect(mockGetDevice).toHaveBeenCalledTimes(2);
+  });
+});

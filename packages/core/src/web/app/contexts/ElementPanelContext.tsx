@@ -6,15 +6,19 @@ import type { MainType, SubType } from '@core/app/constants/element-panel-consta
 import Elements, {
   ContentType,
   generateFileNameArray,
+  getCategoryPaths,
+  getSearchMapPaths,
   MainTypes,
+  matchCategoryLabels,
   NPTypes,
-  SearchKeyMap,
-  SearchMap,
+  resolveSearchKey,
   SubTypeSearchKeyMap,
 } from '@core/app/constants/element-panel-constants';
+import LangEn from '@core/app/lang/en';
 import { setStorage, useStorageStore } from '@core/app/stores/storageStore';
 import { getCurrentUser, getNPIconsByTerm } from '@core/helpers/api/flux-id';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import i18n from '@core/helpers/i18n';
 import type { IIcon } from '@core/interfaces/INounProject';
 import type { IUser } from '@core/interfaces/IUser';
 
@@ -36,6 +40,10 @@ export interface Content {
    */
   loading?: boolean;
   /**
+   * Results that come from the built-in library only; the Noun Project is not searched for them.
+   */
+  localOnly?: boolean;
+  /**
    * Folder name of builtin icons.
    *
    * When undefined, fileNames should contain full paths including the folder name.
@@ -45,6 +53,11 @@ export interface Content {
    * Query token for fetching the next page from the Noun Project API.
    */
   nextPage?: string;
+  /**
+   * Message shown in place of results: the query is no category name and not English
+   * (`invalid_characters`), or the matched category has no built-in icons (`category_empty`).
+   */
+  notice?: { label?: string; type: 'category_empty' | 'invalid_characters' };
   /**
    * Retrieved data of Noun Project icons.
    */
@@ -74,6 +87,8 @@ interface ICache {
 interface ElementPanelContextType {
   activeMainType: MainType;
   activeSubType: SubType | undefined;
+  /** Increments with every insert that keeps the panel open, for the polite announcement */
+  addedCount: number;
   addToHistory: (history: History) => void;
   allTypes: MainType[];
   cacheRef: React.MutableRefObject<ICache>;
@@ -83,9 +98,14 @@ interface ElementPanelContextType {
   hasLogin: boolean;
   historyIcons: History[];
   onClose: () => void;
-  onElementSelect: (shapeKey: string) => Promise<void> | void;
+  onElementSelect: (shapeKey: string) => ElementSelectResult;
   open: boolean;
   searchKey: string | undefined;
+  /**
+   * Activates a tile: runs onElementSelect, then closes the panel if the host asks for it. Ignored
+   * while an earlier activation is still running. Resolves to whether the select succeeded.
+   */
+  selectElement: (shapeKey: string) => Promise<boolean>;
   setActiveMainType: React.Dispatch<React.SetStateAction<MainType>>;
   setActiveSubType: React.Dispatch<React.SetStateAction<SubType | undefined>>;
   setSearchKey: React.Dispatch<React.SetStateAction<string | undefined>>;
@@ -95,6 +115,7 @@ interface ElementPanelContextType {
 export const ElementPanelContext = createContext<ElementPanelContextType>({
   activeMainType: MainTypes[0],
   activeSubType: undefined,
+  addedCount: 0,
   addToHistory: () => {},
   allTypes: MainTypes,
   cacheRef: { current: { [ContentType.MainType]: {}, [ContentType.Search]: {}, [ContentType.SubType]: {} } },
@@ -107,23 +128,36 @@ export const ElementPanelContext = createContext<ElementPanelContextType>({
   onElementSelect: () => {},
   open: false,
   searchKey: undefined,
+  selectElement: async () => false,
   setActiveMainType: () => {},
   setActiveSubType: () => {},
   setSearchKey: () => {},
   updateSearchContents: () => {},
 });
 
+/** A select fails when it throws or resolves to false */
+type ElementSelectResult = boolean | Promise<boolean | void> | void;
+
 interface ElementPanelProviderProps {
   children: React.ReactNode;
+  /**
+   * Whether a successful select closes the panel (default true). A function is asked after each
+   * select, so the host can decide by the current window size.
+   */
+  closeOnSelect?: (() => boolean) | boolean;
   onClose: () => void;
-  onElementSelect: (shapeKey: string) => Promise<void> | void;
+  onElementSelect: (shapeKey: string) => ElementSelectResult;
   open: boolean;
 }
 
 const previewCount = 12;
 
+/** Text the Noun Project and the English keyword list can search for */
+export const englishKeywordRegex = /^[A-Za-z0-9, ]*$/;
+
 export const ElementPanelProvider = ({
   children,
+  closeOnSelect = true,
   onClose,
   onElementSelect,
   open,
@@ -138,6 +172,29 @@ export const ElementPanelProvider = ({
   const searchRef = useRef({ term: '', timer: null as NodeJS.Timeout | null });
   const contentRef = useRef(0);
   const allTypes = useMemo(() => (hasLogin ? [...MainTypes, ...NPTypes] : MainTypes), [hasLogin]);
+  const selectingRef = useRef(false);
+  const [addedCount, setAddedCount] = useState(0);
+
+  const selectElement = async (shapeKey: string): Promise<boolean> => {
+    if (selectingRef.current) return false;
+
+    selectingRef.current = true;
+
+    try {
+      if ((await onElementSelect(shapeKey)) === false) return false;
+    } catch (error) {
+      console.error('Failed to select element', shapeKey, error);
+
+      return false;
+    } finally {
+      selectingRef.current = false;
+    }
+
+    if (typeof closeOnSelect === 'function' ? closeOnSelect() : closeOnSelect) onClose();
+    else setAddedCount((count) => count + 1);
+
+    return true;
+  };
 
   useEffect(() => {
     const fluxIDEventEmitter = eventEmitterFactory.createEventEmitter('flux-id');
@@ -188,7 +245,7 @@ export const ElementPanelProvider = ({
   };
 
   const getNPIcons = async (contentObj: Content) => {
-    if (!hasLogin) return;
+    if (!hasLogin || contentObj.localOnly) return;
 
     contentObj.loading = true;
     updateContent([contentObj]);
@@ -308,54 +365,75 @@ export const ElementPanelProvider = ({
   const updateSearchContents = (term = searchKey) => {
     if (contentType !== ContentType.Search) return;
 
-    if (!term) {
+    const query = (term ?? '').trim().normalize('NFC');
+
+    if (!query) {
       updateContent([]);
 
       return;
     }
 
     if (searchRef.current.timer) {
-      if (searchRef.current.term === term) {
+      if (searchRef.current.term === query) {
         return;
       }
 
       clearTimeout(searchRef.current.timer);
     }
 
-    searchRef.current.term = term;
+    searchRef.current.term = query;
     searchRef.current.timer = setTimeout(() => {
       searchRef.current.timer = null;
     }, 1000);
 
-    let content: Content = { term };
-    let key = term.toLowerCase();
+    const labelMatches = matchCategoryLabels(
+      query,
+      i18n.lang.beambox.elements_panel as unknown as Record<string, string>,
+      allTypes,
+      i18n.getActiveLang(),
+    );
+    const englishMatches = matchCategoryLabels(
+      query,
+      LangEn.beambox.elements_panel as unknown as Record<string, string>,
+      allTypes,
+      'en',
+    );
 
-    key = SearchKeyMap[key] || key;
+    // A category name in the interface language that is not also its English name: built-ins only
+    if (labelMatches.length > 0 && englishMatches.length === 0) {
+      const fileNames = getCategoryPaths(labelMatches);
+      const content: Content =
+        fileNames.length > 0
+          ? { fileNames, localOnly: true, term: query }
+          : { localOnly: true, notice: { label: labelMatches[0].label, type: 'category_empty' }, term: query };
+
+      updateContent([content]);
+
+      return;
+    }
+
+    if (!englishKeywordRegex.test(query)) {
+      updateContent([{ localOnly: true, notice: { type: 'invalid_characters' }, term: query }]);
+
+      return;
+    }
+
+    const content: Content = { term: query };
+    const key = resolveSearchKey(query);
 
     if (cacheRef.current[contentType][key]) {
       const { fileNames } = cacheRef.current[contentType][key];
 
       content.fileNames = fileNames;
-    } else if (SearchMap[key]) {
-      const { path = [], types = [] } = SearchMap[key];
+    } else {
+      const searchMapPaths = getSearchMapPaths(key);
+      const categoryPaths = getCategoryPaths([...labelMatches, ...englishMatches]);
 
-      types.forEach(([mainType, subTypes]) => {
-        if (!subTypes) subTypes = Object.keys(Elements[mainType]) as SubType[];
-
-        subTypes.forEach((subType) => {
-          const subTypeObj = Elements[mainType][subType];
-
-          if (!subTypeObj) return;
-
-          if (!subTypeObj.fileNames) {
-            subTypeObj.fileNames = generateFileNameArray(subType, subTypeObj.setting);
-          }
-
-          path.push(...subTypeObj.fileNames.map((fileName) => `${mainType}/${fileName}`));
-        });
-      });
-      SearchMap[key] = { path };
-      content.fileNames = path;
+      if (categoryPaths.length > 0) {
+        content.fileNames = [...new Set([...(searchMapPaths ?? []), ...categoryPaths])];
+      } else if (searchMapPaths) {
+        content.fileNames = searchMapPaths;
+      }
     }
 
     // Overwrite cache to clear old search results
@@ -376,6 +454,7 @@ export const ElementPanelProvider = ({
       value={{
         activeMainType,
         activeSubType,
+        addedCount,
         addToHistory,
         allTypes,
         cacheRef,
@@ -388,6 +467,7 @@ export const ElementPanelProvider = ({
         onElementSelect,
         open,
         searchKey,
+        selectElement,
         setActiveMainType,
         setActiveSubType,
         setSearchKey,

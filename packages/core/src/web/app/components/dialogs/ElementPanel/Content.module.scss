@@ -76,6 +76,12 @@ $scrollbar-x: 20px;
   .more {
     grid-column: 1 / -1;
   }
+
+  // keyboard grid of one section; its tiles stay items of .icon-list
+  .tile-grid,
+  .tile-row {
+    display: contents;
+  }
 }
 
 .login {

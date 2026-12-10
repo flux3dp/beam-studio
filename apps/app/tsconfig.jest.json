@@ -4,6 +4,9 @@
     // Jest-only override: ts-jest needs synthetic default imports to compile the
     // node-side specs (e.g. `import path from 'path'`, `import TabManager from './tabManager'`).
     // Kept out of tsconfig.spec.json so the project-referenced build config stays untouched.
-    "esModuleInterop": true
+    "esModuleInterop": true,
+    // transpile only, as packages/core/tsconfig.spec.json does: menu-manager.ts carries type errors
+    // the app build tolerates (typed Set.has on device models), which would stop its spec from compiling
+    "isolatedModules": true
   }
 }

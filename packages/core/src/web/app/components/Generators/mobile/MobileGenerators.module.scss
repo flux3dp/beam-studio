@@ -1,6 +1,9 @@
 // Using settings shared variables for consistency with MobileCategoryTabs
 @use '@core/app/components/settings/shared/styles/variables' as *;
 
+// same secondary text colour as the desktop Generators drawer
+$text-secondary: #666666;
+
 .panel {
   z-index: 100;
 }
@@ -53,6 +56,26 @@
   color: #7c7c7c;
 }
 
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  white-space: normal;
+}
+
 .label {
   line-height: 1;
+}
+
+.description {
+  font-size: 13px;
+  font-weight: 400;
+  color: $text-secondary;
+}
+
+// keep the description readable on the pressed (blue) row
+.item:active .description {
+  color: inherit;
 }

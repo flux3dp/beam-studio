@@ -79,4 +79,75 @@ describe('test InputLightbox', () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1);
     expect(mockOnCancel).not.toHaveBeenCalled();
   });
+
+  describe('accept', () => {
+    const renderFileInput = (props: { accept?: string; fileError?: string }) =>
+      render(
+        <InputLightbox
+          caption="Mainboard firmware upload (*.bin)"
+          confirmText="UPLOAD"
+          defaultValue=""
+          inputHeader="warning"
+          maxLength={100}
+          onClose={mockOnClose}
+          onSubmit={mockOnSubmit}
+          type="file"
+          {...props}
+        />,
+      );
+
+    const chooseFile = (input: HTMLInputElement, name: string) => {
+      jest.spyOn(input, 'files', 'get').mockReturnValue([new File(['x'], name)] as any);
+      fireEvent.change(input);
+    };
+
+    it('rejects a file with another extension and keeps Upload disabled', () => {
+      const { baseElement, getByText } = renderFileInput({ accept: '.bin', fileError: 'Choose a .bin firmware file.' });
+      const input = baseElement.querySelector('input') as HTMLInputElement;
+
+      expect(input).toHaveAttribute('accept', '.bin');
+
+      chooseFile(input, 'a.txt');
+
+      const error = getByText('Choose a .bin firmware file.');
+      const uploadButton = getByText('UPLOAD').closest('button');
+
+      expect(uploadButton).toBeDisabled();
+      expect(input.getAttribute('aria-describedby')).toContain(error.id);
+      expect(input.getAttribute('aria-describedby')).toContain(getByText('warning').id);
+
+      fireEvent.click(uploadButton);
+      expect(mockOnSubmit).not.toHaveBeenCalled();
+    });
+
+    it('accepts the extension in any case', () => {
+      const { baseElement, getByText, queryByText } = renderFileInput({
+        accept: '.bin',
+        fileError: 'Choose a .bin firmware file.',
+      });
+      const input = baseElement.querySelector('input') as HTMLInputElement;
+
+      chooseFile(input, 'A.BIN');
+
+      expect(queryByText('Choose a .bin firmware file.')).not.toBeInTheDocument();
+
+      const uploadButton = getByText('UPLOAD').closest('button');
+
+      expect(uploadButton).not.toBeDisabled();
+      fireEvent.click(uploadButton);
+      expect(mockOnSubmit).toHaveBeenCalledTimes(1);
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('without accept any file is taken, as before', () => {
+      const { baseElement, getByText } = renderFileInput({});
+      const input = baseElement.querySelector('input') as HTMLInputElement;
+
+      expect(input).not.toHaveAttribute('accept');
+      expect(input).not.toHaveAttribute('aria-describedby');
+
+      chooseFile(input, 'a.txt');
+      expect(getByText('UPLOAD').closest('button')).not.toBeDisabled();
+    });
+  });
 });

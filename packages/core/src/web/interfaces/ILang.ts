@@ -26,6 +26,9 @@ export interface ILang {
     dont_show_again: string;
     duplicated_preset_name: string;
     error: string;
+    error_code: string;
+    hide_progress: string;
+    hide_progress_hint: string;
     info: string;
     instruction: string;
     learn_more: string;
@@ -131,6 +134,8 @@ export interface ILang {
       };
       header: {
         history_tooltip: string;
+        reset_confirm_description: string;
+        reset_confirm_title: string;
         reset_tooltip: string;
         title: string;
       };
@@ -159,7 +164,9 @@ export interface ILang {
       results: {
         download: string;
         import: string;
+        ready: string;
         title: string;
+        view_results: string;
       };
       retry: string;
       style: {
@@ -178,8 +185,16 @@ export interface ILang {
         from_history: string;
         images: string;
         max_images_error: string;
+        no_reference_style: string;
+        read_failed: string;
+        reference_image: string;
+        reference_limit: string;
+        remove_reference: string;
         selected: string;
         supported_formats: string;
+        switch_and_add: string;
+        switch_style_description: string;
+        switch_style_title: string;
       };
       validation: {
         description_or_image_required: string;
@@ -297,6 +312,7 @@ export interface ILang {
       workarea: string;
     };
     elements_panel: {
+      added_to_canvas: string;
       animals: string;
       arrow: string;
       avatar: string;
@@ -319,6 +335,8 @@ export interface ILang {
       hammer_wrench: string;
       heart: string;
       holidays: string;
+      icon_by_id: string;
+      icon_with_context: string;
       insect: string;
       kitchen_tools: string;
       label: string;
@@ -333,6 +351,7 @@ export interface ILang {
       recently_used: string;
       ribbon: string;
       sea: string;
+      search_category_empty: string;
       search_examples: string;
       search_invalid_characters: string;
       search_no_results: string;
@@ -340,6 +359,13 @@ export interface ILang {
       search_placeholder: string;
       search_with_english: string;
       shape: string;
+      shape_names: {
+        hexagon: string;
+        octagon: string;
+        pentagon: string;
+        rounded_square: string;
+        triangle: string;
+      };
       sign_in: string;
       speech: string;
       student: string;
@@ -349,9 +375,13 @@ export interface ILang {
       title: string;
       tools: string;
       valentines: string;
+      variant_name: string;
       weather: string;
       Xmas: string;
       zodiac: string;
+    };
+    empty_canvas: {
+      hint: string;
     };
     image_trace_panel: {
       back: string;
@@ -385,6 +415,7 @@ export interface ILang {
         adjust_height: string;
         array: string;
         boxgen: string;
+        capture_work_area: string;
         choose_camera: string;
         clear_preview: string;
         cursor: string;
@@ -407,10 +438,10 @@ export interface ILang {
         photo: string;
         polygon: string;
         preview: string;
-        preview_precise: string;
-        preview_wide_angle: string;
         qr_code: string;
         rect: string;
+        select_precise_preview_area: string;
+        select_preview_area: string;
         text: string;
         text_tools: string;
         trace: string;
@@ -426,7 +457,6 @@ export interface ILang {
       connection_quality: string;
       device_not_on_list: string;
       empty_ip: string;
-      end: string;
       fail_to_start_network_test: string;
       hint_connect_camera_timeout: string;
       hint_connect_failed_when_sending_job: string;
@@ -467,18 +497,30 @@ export interface ILang {
       end_preview: string;
       estimated_time: string;
       invert: string;
+      legend_head: string;
+      legend_laser: string;
+      legend_title: string;
+      legend_travel: string;
       pause: string;
       play: string;
       play_speed: string;
+      prepare_from_here_failed: string;
       preparing_preview: string;
       preview_info: string;
       rapid_distance: string;
       rapid_time: string;
       remark: string;
+      send_empty_hint: string;
+      send_end_hint: string;
+      send_from_hint: string;
+      send_playing_hint: string;
+      send_whole_hint: string;
       size: string;
+      speed_value: string;
       start_here: string;
       stop: string;
       timeline: string;
+      timeline_value: string;
       travel_path: string;
     };
     photo_edit_panel: {
@@ -766,6 +808,7 @@ export interface ILang {
         lower_focus: string;
         lower_focus_desc: string;
         min_overscanning: string;
+        mixed_values_desc: string;
         module: string;
         more: string;
         multi_layer: string;
@@ -774,6 +817,7 @@ export interface ILang {
         override_auto: string;
         para_in_use: string;
         parameters: string;
+        parameters_for_layers: string;
         preset_management: {
           add_new: string;
           copy_fixed_values: string;
@@ -958,6 +1002,7 @@ export interface ILang {
           trace_mobile: string;
           ungrouping: string;
           uploading_font_to_machine: string;
+          use_in_ai_create: string;
           wait_for_parsing_font: string;
           weld_text: string;
         };
@@ -1071,6 +1116,7 @@ export interface ILang {
       drop_one_file: string;
       unable_to_fetch_clipboard_img: string;
       unnsupported_file_type: string;
+      use_open_for_file: string;
     };
     tag: {
       g: string;
@@ -1400,6 +1446,9 @@ export interface ILang {
     inner_engraving_view_control: string;
     not_supported: string;
     opacity: string;
+    preview_photo_range: string;
+    preview_photo_time: string;
+    preview_time_unknown: string;
   };
   caption: {
     connectionTimeout: string;
@@ -1534,6 +1583,8 @@ export interface ILang {
     close_door_to_read_cartridge_info: string;
     completed: string;
     completing: string;
+    copy_info: string;
+    copy_info_failed: string;
     deviceList: string;
     disable: string;
     disconnectedError: {
@@ -1541,11 +1592,14 @@ export interface ILang {
       message: string;
     };
     firmware_version: string;
+    info_copied: string;
     ink_color: string;
     ink_level: string;
     ink_type: string;
     IP: string;
     model_name: string;
+    model_name_with_code: string;
+    notification_elapsed: string;
     occupied: string;
     pause: string;
     paused: string;
@@ -1575,10 +1629,12 @@ export interface ILang {
     UUID: string;
   };
   device_selection: {
+    cant_find_machine: string;
     go_to_settings: string;
     macos_15_local_network_permission: string;
     no_device: string;
     no_device_web: string;
+    searching: string;
     select_usb_device: string;
   };
   editor: {
@@ -1652,6 +1708,7 @@ export interface ILang {
     water_tank_note: string;
   };
   flux_id_login: {
+    ai_image_sign_in: string;
     benefits: string;
     connection_fail: string;
     continue_with_facebook: string;
@@ -1728,6 +1785,14 @@ export interface ILang {
   generators: {
     box_generator: string;
     code_generator: string;
+    descriptions: {
+      box: string;
+      code: string;
+      keychain: string;
+      material_test: string;
+      puzzle: string;
+      stamp: string;
+    };
     general: {
       design_preview: string;
       exploded_view: string;
@@ -2321,6 +2386,8 @@ export interface ILang {
       overdue: string;
       replace_tube: string;
     };
+    storage_note_desktop: string;
+    storage_note_web: string;
     tasks: Record<
       | 'align'
       | 'chassis'
@@ -2430,9 +2497,11 @@ export interface ILang {
       camera_cable_unstable: string;
       continue_preview: string;
       door_opened: string;
+      door_opened_preview_retry: string;
       door_opened_text: string;
       fail_to_transmit_image: string;
       switching_camera: string;
+      technical_details: string;
       wide_angle_open_door: string;
       wide_angle_open_door_text: string;
       ws_closed_unexpectedly: string;
@@ -2467,8 +2536,11 @@ export interface ILang {
     enteringRedLaserMeasureMode: string;
     example_download_failed: string;
     exitingRotaryMode: string;
+    file_download_failed: string;
+    file_download_requested: string;
     getProbePosition: string;
     gettingLaserSpeed: string;
+    hide_job_preparation_hint: string;
     homing: string;
     mac_os_arch_mismatch: {
       caption: string;
@@ -2479,18 +2551,25 @@ export interface ILang {
     object_detection_failed: string;
     objects_detected: string;
     please_enter_dpi: string;
+    preparing_job: string;
     preview: {
       adjust: string;
       adjust_height_tooltip: string;
       already_performed_auto_focus: string;
       camera_preview: string;
       capturing_image: string;
+      capturing_photo_count: string;
       enter_manually: string;
       getting_focal_distance: string;
+      job_in_progress: string;
+      motion_notice: string;
       moving_to_preview_position: string;
+      open_dashboard: string;
       please_enter_height: string;
       please_focus_before_preview: string;
-      press_esc_to_stop: string;
+      start_preview: string;
+      stop_after_photo: string;
+      stopping_after_photo: string;
       succeeded: string;
     };
     promark_disconnected: string;
@@ -2533,6 +2612,7 @@ export interface ILang {
     extensionNotSupported: string;
     file_item_name: string;
     file_preview_failed: string;
+    file_start_failed: string;
     fileExistContinue: string;
     folder_item_name: string;
     forceStop: string;
@@ -2574,6 +2654,14 @@ export interface ILang {
     monitor: string;
     NO_RESPONSE: string;
     no_task_info: string;
+    notification_offer: {
+      decline: string;
+      description: string;
+      enable: string;
+      enabled: string;
+      still_off: string;
+      title: string;
+    };
     pause: string;
     processing: string;
     record: string;
@@ -2583,6 +2671,9 @@ export interface ILang {
     second: string;
     start: string;
     stop: string;
+    stop_job: string;
+    stop_paused_consequence: string;
+    stop_unconfirmed: string;
     SUBSYSTEM_ERROR: string;
     task: {
       BEAMBOX: string;
@@ -3073,6 +3164,7 @@ export interface ILang {
     notifications: string;
     off: string;
     on: string;
+    open_preferences_stops_export: string;
     preview_movement_speed: string;
     printer_advanced_mode: string;
     printing_offset_tooltip: string;
@@ -3258,6 +3350,7 @@ export interface ILang {
       polygon_draw: string;
       polygon_draw_touch: string;
     };
+    machine_menu_tooltip: string;
     machine_offline_hint: string;
     menu: {
       about: string;
@@ -3287,10 +3380,12 @@ export interface ILang {
       calibration: string;
       camera_calibration_data: string;
       change_logs: string;
+      check_firmware_updates: string;
       clear_scene: string;
       close: string;
       close_panel: string;
       commands: string;
+      computer_only_label: string;
       contact: string;
       copy: string;
       cut: string;
@@ -3334,6 +3429,7 @@ export interface ILang {
       image_sharpen: string;
       image_stamp: string;
       image_vectorize: string;
+      import: string;
       import_acrylic_focus_probe: string;
       import_ador_laser_example: string;
       import_ador_printing_example_full: string;
@@ -3395,7 +3491,6 @@ export interface ILang {
       material_test: string;
       minimize: string;
       my_account: string;
-      network_testing: string;
       object: string;
       offset: string;
       open: string;
@@ -3419,6 +3514,8 @@ export interface ILang {
       save_scene: string;
       save_to_cloud: string;
       scale: string;
+      select_all: string;
+      selected_machine_label: string;
       service: string;
       set_as_default: string;
       show_gesture_tutorial: string;
@@ -3443,7 +3540,6 @@ export interface ILang {
       ungroup: string;
       update: string;
       update_firmware: string;
-      update_machine: string;
       update_mainboard: string;
       update_printer_board: string;
       using_beam_studio_api: string;
@@ -3451,6 +3547,7 @@ export interface ILang {
       window: string;
       zoom_in: string;
       zoom_out: string;
+      zoom_to_selection: string;
       zoom_with_window: string;
     };
     rename_tab: string;
@@ -3490,15 +3587,17 @@ export interface ILang {
       log: {
         usblist: string;
       };
-      network_test: string;
     };
     file: {
       all_files: string;
       clear_recent: string;
       converting: string;
+      download_copy_hint: string;
       export_bvg: string;
       fcode_files: string;
+      file_name: string;
       import: string;
+      importable_artwork: string;
       jpg_files: string;
       label: string;
       path_not_exit: string;
@@ -3510,6 +3609,7 @@ export interface ILang {
       save_scene: string;
       save_svg: string;
       scene_files: string;
+      supported_files: string;
       svg_files: string;
     };
     version: string;
@@ -3531,23 +3631,13 @@ export interface ILang {
     needNewInterfaceTutorial: string;
     needNewUserTutorial: string;
     newInterface: {
-      add_new_layer: string;
-      align_controls: string;
-      basic_shapes: string;
-      camera_preview: string;
-      drag_to_sort: string;
-      end_alert: string;
-      flip: string;
-      group_controls: string;
-      layer_controls: string;
-      object_actions: string;
-      pen_tool: string;
-      rename_by_double_click: string;
-      select_image_text: string;
-      select_machine: string;
-      shape_operation: string;
+      add_artwork: string;
+      find_help: string;
+      layer_settings: string;
+      preview_job: string;
+      skip: string;
+      skipped: string;
       start_work: string;
-      switch_between_layer_panel_and_object_panel: string;
     };
     newUser: {
       add_new_layer: string;
@@ -3581,10 +3671,18 @@ export interface ILang {
     unable_to_find_machine: string;
     welcome: string;
   };
+  unit_input: {
+    adjusted_to_maximum: string;
+    adjusted_to_minimum: string;
+    invalid: string;
+    rejected_range: string;
+  };
   update: {
     cannot_reach_internet: string;
     download: string;
     firmware: {
+      board_file_error: string;
+      awaiting_result: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;
@@ -3596,11 +3694,13 @@ export interface ILang {
         message: string;
         still_update: string;
       };
+      manual_board_warning: string;
       message_pattern_1: string;
       message_pattern_2: string;
       too_old_for_web: string;
       update_fail: string;
       update_success: string;
+      upload_already_pending: string;
       upload_firmware_title: string;
       upload_mainboard_title: string;
       upload_printer_board_title: string;
@@ -3695,6 +3795,8 @@ export interface ILang {
       new_project_description: string;
       next_lesson: string;
       open_description: string;
+      open_example: string;
+      open_example_description: string;
       title: string;
     };
   };

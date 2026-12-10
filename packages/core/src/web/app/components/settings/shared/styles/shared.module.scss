@@ -13,9 +13,39 @@
   }
 }
 
+// A number field with its allowed range and, after a correction, what it was set to
+.unit-input-field {
+  // the lines below wrap at the field's width instead of widening the row
+  .field-range,
+  .field-note {
+    width: 0;
+    min-width: 100%;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .field-range {
+    margin-top: 4px;
+  }
+
+  .field-note:not(:empty) {
+    margin-top: 4px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .xy-item {
   display: flex;
-  align-items: center;
+  // the range lines under the two fields can differ in height
+  align-items: flex-start;
   gap: 8px;
   width: 240px;
 
@@ -26,7 +56,8 @@
 
 .xy-set {
   display: flex;
-  align-items: center;
+  // the axis letter sits on the line of the typed value, above the range line
+  align-items: baseline;
   gap: 8px;
 }
 

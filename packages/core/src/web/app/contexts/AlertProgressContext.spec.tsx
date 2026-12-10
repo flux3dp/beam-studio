@@ -1,8 +1,10 @@
 import React, { act } from 'react';
 
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 
 import { MessageLevel } from '@core/app/actions/message-caller';
+import progressCaller from '@core/app/actions/progress-caller';
+import AlertsAndProgress from '@core/app/components/dialogs/AlertAndProgress';
 import AlertConstants from '@core/app/constants/alert-constants';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
@@ -24,6 +26,9 @@ jest.mock('@core/helpers/i18n', () => ({
     },
   },
 }));
+
+jest.mock('@core/helpers/help-center', () => ({ getHelpCenterURL: () => undefined }));
+jest.mock('@core/app/actions/dialog-controller', () => ({ showConnectionIssueGuide: jest.fn() }));
 
 const mockMessageApi = {
   destroy: jest.fn(),
@@ -259,4 +264,211 @@ test('keeps a caption passed to a warning and falls back to the default one', ()
 
   expect(stack.map(({ caption }) => caption)).toEqual(['Custom', 'WARNING']);
   unmount();
+});
+
+describe('hidden progress', () => {
+  let stack: Array<Record<string, any>> = [];
+  let contextValue: React.ContextType<typeof AlertProgressContext>;
+  const Spy = () => {
+    contextValue = React.use(AlertProgressContext);
+    stack = contextValue.alertProgressStack;
+
+    return null;
+  };
+  const renderProvider = (children: React.ReactNode = null) =>
+    render(
+      <AlertProgressContextProvider messageApi={mockMessageApi as any}>
+        <Spy />
+        {children}
+      </AlertProgressContextProvider>,
+    );
+  const openProgress = (id: string, type: number = ProgressTypes.NONSTOP) =>
+    act(() => void eventEmitter.emit('OPEN_PROGRESS', { caption: id, id, isProgress: true, type }));
+  const progressExists = (id: string) => {
+    const response = { result: false };
+
+    eventEmitter.emit('CHECK_PROGRESS_EXIST', id, response);
+
+    return response.result;
+  };
+  const anyAlertProgress = () => {
+    const response = { result: false };
+
+    eventEmitter.emit('CHECK_ANY_ALERT_PROGRESS', response);
+
+    return response.result;
+  };
+
+  it('keeps a hidden item in the stack and still counts it as open', () => {
+    const { unmount } = renderProvider();
+
+    openProgress('preparing-export');
+    act(() => progressCaller.hideById('preparing-export'));
+
+    expect(stack).toHaveLength(1);
+    expect(stack[0]).toMatchObject({ hidden: true, id: 'preparing-export' });
+    // the Go guard (progressCaller.checkIdExist) and the background-task checks (hasAnyModal) stay blocked
+    expect(progressExists('preparing-export')).toBe(true);
+    expect(progressCaller.checkIdExist('preparing-export')).toBe(true);
+    expect(anyAlertProgress()).toBe(true);
+    unmount();
+  });
+
+  it('hides only the progress with that id', () => {
+    const { unmount } = renderProvider();
+
+    openProgress('a');
+    openProgress('b');
+    act(() => progressCaller.hideById('a'));
+
+    expect(stack.map(({ hidden, id }) => [id, !!hidden])).toEqual([
+      ['a', true],
+      ['b', false],
+    ]);
+    unmount();
+  });
+
+  it('updates and removes a hidden item as before', () => {
+    const { unmount } = renderProvider();
+
+    openProgress('fw', ProgressTypes.STEPPING);
+    act(() => progressCaller.hideById('fw'));
+    act(() => progressCaller.update('fw', { percentage: 50 }));
+    expect(stack[0]).toMatchObject({ hidden: true, percentage: 50 });
+
+    act(() => progressCaller.popById('fw'));
+    expect(stack).toHaveLength(0);
+    expect(progressExists('fw')).toBe(false);
+    expect(anyAlertProgress()).toBe(false);
+
+    openProgress('last', ProgressTypes.STEPPING);
+    act(() => progressCaller.hideById('last'));
+    act(() => progressCaller.popLastProgress());
+    expect(stack).toHaveLength(0);
+    unmount();
+  });
+
+  it('removes an item by its own key, leaving later items alone', () => {
+    const { unmount } = renderProvider();
+
+    act(() => void eventEmitter.emit('POP_UP', { id: 'earlier-alert', message: 'm' }));
+    openProgress('later-progress');
+    act(() => progressCaller.hideById('later-progress'));
+
+    const alertKey = stack[0].key;
+
+    act(() => contextValue.popByKey(alertKey));
+    expect(stack.map(({ id }) => id)).toEqual(['later-progress']);
+    unmount();
+  });
+
+  it('renders nothing for a hidden item, and an alert it exposes closes itself, not the hidden item', () => {
+    const { baseElement, getByRole, unmount } = renderProvider(<AlertsAndProgress />);
+    const onOk = jest.fn();
+
+    act(() => void eventEmitter.emit('POP_UP', { callbacks: onOk, id: 'earlier-alert', message: 'Earlier alert' }));
+    openProgress('later-progress');
+    expect(baseElement.querySelectorAll('.ant-modal')).toHaveLength(2);
+
+    act(() => progressCaller.hideById('later-progress'));
+    expect(baseElement.querySelectorAll('.ant-modal')).toHaveLength(1);
+    expect(baseElement).toHaveTextContent('Earlier alert');
+    expect(baseElement).not.toHaveTextContent('later-progress');
+
+    act(() => void fireEvent.click(getByRole('button', { name: 'OK' })));
+    expect(onOk).toHaveBeenCalledTimes(1);
+    expect(stack.map(({ id }) => id)).toEqual(['later-progress']);
+    expect(progressExists('later-progress')).toBe(true);
+    unmount();
+  });
+});
+
+describe('focus return', () => {
+  const makeOpener = (focusVisible: boolean) => {
+    const button = document.createElement('button');
+
+    button.textContent = 'About';
+    document.body.appendChild(button);
+    jest.spyOn(button, 'matches').mockImplementation((selector) => selector === ':focus-visible' && focusVisible);
+    button.focus();
+
+    return button;
+  };
+  const renderWithDialogs = () =>
+    render(
+      <AlertProgressContextProvider messageApi={mockMessageApi as any}>
+        <AlertsAndProgress />
+      </AlertProgressContextProvider>,
+    );
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('returns focus to a keyboard opener when an alert closes, without activating it', () => {
+    const opener = makeOpener(true);
+    const onClick = jest.fn();
+
+    opener.addEventListener('click', onClick);
+
+    const { getByRole, unmount } = renderWithDialogs();
+
+    act(() => void eventEmitter.emit('POP_UP', { id: 'about', message: 'Beam Studio' }));
+    // the alert holds focus, as antd's Modal gives it on open
+    getByRole('button', { name: 'OK' }).focus();
+    act(() => void fireEvent.click(getByRole('button', { name: 'OK' })));
+
+    expect(document.activeElement).toBe(opener);
+    expect(onClick).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it('leaves focus alone for a mouse user', () => {
+    makeOpener(false);
+
+    const { getByRole, unmount } = renderWithDialogs();
+
+    act(() => void eventEmitter.emit('POP_UP', { id: 'about', message: 'Beam Studio' }));
+    getByRole('button', { name: 'OK' }).focus();
+    act(() => void fireEvent.click(getByRole('button', { name: 'OK' })));
+
+    expect(document.activeElement).toBe(document.body);
+    unmount();
+  });
+
+  it('returns focus when a progress closes by popById, and when the user hides it', () => {
+    const opener = makeOpener(true);
+    const { baseElement, unmount } = renderWithDialogs();
+
+    act(() =>
+      eventEmitter.emit('OPEN_PROGRESS', {
+        caption: 'Working',
+        id: 'p1',
+        isProgress: true,
+        type: ProgressTypes.NONSTOP,
+      }),
+    );
+    (baseElement.querySelector('.ant-modal [tabindex]') as HTMLElement).focus();
+    expect(document.activeElement).not.toBe(opener);
+    act(() => progressCaller.popById('p1'));
+    expect(document.activeElement).toBe(opener);
+
+    act(() =>
+      eventEmitter.emit('OPEN_PROGRESS', {
+        caption: 'Working',
+        id: 'p2',
+        isProgress: true,
+        type: ProgressTypes.NONSTOP,
+      }),
+    );
+    (baseElement.querySelector('.ant-modal [tabindex]') as HTMLElement).focus();
+    expect(document.activeElement).not.toBe(opener);
+    act(() => progressCaller.hideById('p2'));
+    expect(document.activeElement).toBe(opener);
+    // the hidden progress is still pending; ending it later moves nothing
+    opener.blur();
+    act(() => progressCaller.popById('p2'));
+    expect(document.activeElement).toBe(document.body);
+    unmount();
+  });
 });

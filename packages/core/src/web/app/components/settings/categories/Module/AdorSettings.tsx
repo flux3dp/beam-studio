@@ -83,6 +83,7 @@ const AdorSettings = ({ unitInputProps }: Props): React.JSX.Element => {
       />
       <SettingFormItem id="set-low-power" label={lang.settings.low_laser_for_preview}>
         <SettingUnitInput
+          fieldLabel={lang.settings.low_laser_for_preview}
           id="low-power"
           max={20}
           min={0}
