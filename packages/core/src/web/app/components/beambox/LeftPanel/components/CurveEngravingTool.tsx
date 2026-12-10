@@ -1,5 +1,6 @@
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import LeftPanelButton from '@core/app/components/beambox/LeftPanel/components/LeftPanelButton';
+import ToolbarRail from '@core/app/components/beambox/LeftPanel/components/ToolbarRail';
 import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
@@ -19,7 +20,7 @@ const CurveEngravingTool = ({ className }: Props): JSX.Element => {
   const lang = useI18n().beambox.left_panel.label;
 
   return (
-    <div className={className}>
+    <ToolbarRail className={className}>
       <LeftPanelButton
         icon={<LeftPanelIcons.Back />}
         id="back"
@@ -30,6 +31,7 @@ const CurveEngravingTool = ({ className }: Props): JSX.Element => {
         active={mouseMode === 'select'}
         icon={<LeftPanelIcons.Cursor />}
         id="cursor"
+        isToggle
         onClick={() => {
           curveEngravingModeController.toCanvasSelectMode();
           forceUpdate();
@@ -40,6 +42,7 @@ const CurveEngravingTool = ({ className }: Props): JSX.Element => {
         active={mouseMode === 'curve-engraving'}
         icon={<LeftPanelIcons.CurveSelect />}
         id="curve-select"
+        isToggle
         onClick={() => {
           curveEngravingModeController.toAreaSelectMode();
           forceUpdate();
@@ -59,7 +62,7 @@ const CurveEngravingTool = ({ className }: Props): JSX.Element => {
         onClick={() => curveEngravingModeController.clearArea()}
         title={lang.curve_engraving.clear_area}
       />
-    </div>
+    </ToolbarRail>
   );
 };
 

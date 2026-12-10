@@ -401,8 +401,10 @@ export interface ILang {
         qr_code: string;
         rect: string;
         text: string;
+        text_tools: string;
         trace: string;
       };
+      text_tool_options_hint: string;
       unpreviewable_area: string;
     };
     network_testing_panel: {
@@ -1114,6 +1116,8 @@ export interface ILang {
   };
   beamy: {
     connecting: string;
+    ask: string;
+    ask_assistant: string;
     disclaimer: string;
     frame_title: string;
     general_help: string;
@@ -1623,6 +1627,7 @@ export interface ILang {
     sync_login: string;
     synced: string;
     title: string;
+    toolbar_label: string;
     video_error: string;
     view_certificate: string;
     water_tank_note: string;

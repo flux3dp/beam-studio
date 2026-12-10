@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'QR kód',
         rect: 'Obdélník',
         text: 'Text',
+        text_tools: 'Text tools',
         trace: 'Obkreslit obrázek',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Slepá oblast',
     },
     network_testing_panel: {
@@ -1113,6 +1115,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy se může mýlit. Důležité informace si ověřte.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1656,6 +1660,7 @@ const lang: ILang = {
     sync_login: 'Přihlaste se pro synchronizaci postupu a získávání kreditů',
     synced: 'Synchronizováno',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Toto video zde teď nelze přehrát.',
     view_certificate: 'Zobrazit certifikát',
     water_tank_note: 'Při prvním použití beamo / beamo II není potřeba.',

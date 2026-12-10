@@ -13,21 +13,24 @@ exports[`test LeftPanel in curve engraving mode 1`] = `
 exports[`test LeftPanel in path previewing 1`] = `
 <div>
   <div
-    class="container"
+    class="rail"
   >
-    <button
-      aria-label="End Preview"
+    <div
       class="container"
-      id="Exit-Preview"
-      title="End Preview"
-      type="button"
     >
-      <span
-        class="ant-badge badge css-dev-only-do-not-override-hash"
+      <button
+        aria-label="End Preview"
+        class="container"
+        id="Exit-Preview"
+        type="button"
       >
-        <svgr-url />
-      </span>
-    </button>
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+    </div>
   </div>
 </div>
 `;

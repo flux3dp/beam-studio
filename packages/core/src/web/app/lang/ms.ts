@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'Kod QR',
         rect: 'Segi empat tepat',
         text: 'Teks',
+        text_tools: 'Text tools',
         trace: 'Imej Rentas',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Kawasan Buta',
     },
     network_testing_panel: {
@@ -1113,6 +1115,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy boleh membuat kesilapan. Semak semula maklumat penting.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1656,6 +1660,7 @@ const lang: ILang = {
     sync_login: 'Log masuk untuk menyegerakkan kemajuan dan mendapat kredit',
     synced: 'Disegerakkan',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Video ini tidak dapat dimainkan di sini sekarang.',
     view_certificate: 'Lihat sijil',
     water_tank_note: 'Tidak diperlukan untuk penggunaan pertama beamo / beamo II.',

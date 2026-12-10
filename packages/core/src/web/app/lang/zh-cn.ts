@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: '二维码',
         rect: '方块',
         text: '文字',
+        text_tools: 'Text tools',
         trace: '图像描摹',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: '非相机预览范围',
     },
     network_testing_panel: {
@@ -1112,6 +1114,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy 的回答可能有误，重要信息请再次确认。',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1655,6 +1659,7 @@ const lang: ILang = {
     sync_login: '登录以同步进度并获得点数',
     synced: '已同步',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: '目前无法在这里播放此视频。',
     view_certificate: '查看证书',
     water_tank_note: 'beamo / beamo II 首次使用无需此步骤。',

@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'QR Code',
         rect: '方塊',
         text: '文字',
+        text_tools: '文字工具',
         trace: '影像描圖',
       },
+      text_tool_options_hint: '長按或按向下方向鍵，可選擇文字或文字方塊。',
       unpreviewable_area: '非相機預覽範圍',
     },
     network_testing_panel: {
@@ -1112,6 +1114,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: '正在連線到 Beamy…',
+    ask: '問 Beamy',
+    ask_assistant: '問 Beamy（AI 助理）',
     disclaimer: 'Beamy 的回答可能有誤，重要資訊請再次確認。',
     frame_title: 'Beamy AI 助理',
     general_help: 'FLUX 產品通用說明',
@@ -1655,6 +1659,7 @@ const lang: ILang = {
     sync_login: '登入以同步進度並獲得點數',
     synced: '已同步',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101（尚餘 %(count)d / %(total)d 課）',
     video_error: '目前無法在這裡播放這支影片。',
     view_certificate: '查看證書',
     water_tank_note: 'beamo / beamo II 首次使用不需要此步驟。',

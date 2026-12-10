@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'QR-code',
         rect: 'Rechthoek',
         text: 'Tekst',
+        text_tools: 'Text tools',
         trace: 'Afbeelding traceren',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Blind gebied',
     },
     network_testing_panel: {
@@ -1112,6 +1114,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy kan fouten maken. Controleer belangrijke informatie.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1655,6 +1659,7 @@ const lang: ILang = {
     sync_login: 'Log in om je voortgang te synchroniseren en credits te verdienen',
     synced: 'Gesynchroniseerd',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Deze video kan hier nu niet worden afgespeeld.',
     view_certificate: 'Certificaat bekijken',
     water_tank_note: 'Niet nodig bij het eerste gebruik van beamo / beamo II.',

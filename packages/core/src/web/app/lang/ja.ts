@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'QRコード',
         rect: '長方形',
         text: 'テキスト',
+        text_tools: 'Text tools',
         trace: 'トレース画像',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'ブラインドエリア',
     },
     network_testing_panel: {
@@ -1112,6 +1114,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy は間違えることがあります。重要な情報は必ずご確認ください。',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1655,6 +1659,7 @@ const lang: ILang = {
     sync_login: 'サインインして進捗を同期し、クレジットを獲得',
     synced: '同期済み',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'この動画は現在ここでは再生できません。',
     view_certificate: '修了証を見る',
     water_tank_note: 'beamo / beamo II の初回使用時は不要です。',

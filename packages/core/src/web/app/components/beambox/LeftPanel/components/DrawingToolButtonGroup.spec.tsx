@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { isParamsLabelDev } from '@core/helpers/is-dev';
 
@@ -29,6 +30,13 @@ const mockImportImage = jest.fn();
 
 jest.mock('@core/app/components/dialogs/Flux101', () => ({ showFlux101: jest.fn() }));
 
+let mockCompletedCount = 0;
+
+jest.mock('@core/app/components/dialogs/Flux101/progress', () => ({
+  completedCount: () => mockCompletedCount,
+  useFlux101Bucket: () => ({}),
+}));
+
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({
   importImage: mockImportImage,
   useSelectTool: mockUseSelectTool,
@@ -52,9 +60,11 @@ jest.mock('@core/helpers/device/camera/previewMode', () => ({
 
 const mockToggleDrawerMode = jest.fn();
 let mockMouseMode: string | undefined;
+let mockDrawerMode = 'none';
 
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
   useCanvasStore: () => ({
+    drawerMode: mockDrawerMode,
     mouseMode: mockMouseMode,
     toggleDrawerMode: mockToggleDrawerMode,
   }),
@@ -73,8 +83,8 @@ jest.mock('@core/app/svgedit/text/paramsLabel', () => ({
 }));
 
 jest.mock('./LeftPanelButtonGroup', () => {
-  const MockLeftPanelButtonGroup = ({ id, options, shortcut }: any) => (
-    <div data-testid="button-group" id={id} title={`${options[0].label} (${shortcut})`}>
+  const MockLeftPanelButtonGroup = ({ id, options, shortcut, touchTarget }: any) => (
+    <div data-testid="button-group" data-touch-target={touchTarget} id={id} title={`${options[0].label} (${shortcut})`}>
       {options.map((opt: any) => (
         <button key={opt.id} onClick={opt.onClick} title={opt.label}>
           {opt.label}
@@ -95,6 +105,30 @@ describe('test DrawingToolButtonGroup', () => {
     jest.mocked(isParamsLabelDev).mockReturnValue(false);
     mockInnerEngraving = false;
     mockMouseMode = undefined;
+    mockDrawerMode = 'none';
+    mockCompletedCount = 0;
+  });
+
+  test('the FLUX 101 button names how many lessons are left', () => {
+    mockCompletedCount = 3;
+
+    const first = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(first.container.querySelector('#left-Flux101')).toHaveAttribute(
+      'aria-label',
+      `FLUX 101 (${LESSONS.length - 3} of ${LESSONS.length} lessons left)`,
+    );
+    expect(first.container.querySelector('#left-Flux101 .ant-badge-count')).toHaveTextContent(
+      String(LESSONS.length - 3),
+    );
+    first.unmount();
+
+    mockCompletedCount = LESSONS.length;
+
+    const { container } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container.querySelector('#left-Flux101')).toHaveAttribute('aria-label', 'FLUX 101');
+    expect(container.querySelector('#left-Flux101 .ant-badge-count')).toBeNull();
   });
 
   test('mode tools expose their pressed state, action tools do not', () => {
@@ -108,6 +142,88 @@ describe('test DrawingToolButtonGroup', () => {
     expect(container.querySelector('#left-Photo')).not.toHaveAttribute('aria-pressed');
     expect(container.querySelector('#left-Element')).not.toHaveAttribute('aria-pressed');
     expect(container.querySelector('#left-Flux101')).not.toHaveAttribute('aria-pressed');
+  });
+
+  test('drawer buttons expose their open state as aria-expanded', () => {
+    mockMouseMode = 'rect';
+
+    // the group is memoised, so each drawer state gets a fresh render
+    const first = render(<DrawingToolButtonGroup className="flux" />);
+    let { container } = first;
+
+    expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('#left-Rectangle')).toHaveAttribute('aria-pressed', 'true');
+    expect(container.querySelector('#left-Rectangle')).not.toHaveAttribute('aria-expanded');
+
+    first.unmount();
+    mockDrawerMode = 'element-panel';
+
+    const second = render(<DrawingToolButtonGroup className="flux" />);
+
+    ({ container } = second);
+    expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('#left-Element')).toHaveClass('open');
+    expect(container.querySelector('#left-AiGenerate')).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('#left-Generator')).toHaveAttribute('aria-expanded', 'false');
+    expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-expanded', 'false');
+    // a tool and a drawer can both be on at once
+    expect(container.querySelector('#left-Rectangle')).toHaveClass('active');
+
+    second.unmount();
+    mockDrawerMode = 'ai-chat';
+    ({ container } = render(<DrawingToolButtonGroup className="flux" />));
+    expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('#left-Beamy')).toHaveAttribute('aria-label', 'Ask Beamy (AI assistant)');
+    expect(container.querySelector('#left-Element')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('only the 2D drawing tools opt in to touch-tablet targets', () => {
+    const eligible = [
+      'Cursor',
+      'Photo',
+      'Element',
+      'Rectangle',
+      'Ellipse',
+      'Polygon',
+      'Line',
+      'Pen',
+      'AiGenerate',
+      'Generator',
+    ];
+    const { container, unmount } = render(<DrawingToolButtonGroup className="flux" />);
+
+    eligible.forEach((id) => expect(container.querySelector(`#left-${id}`)).toHaveClass('touchTarget'));
+    ['Preview', 'Flux101', 'Beamy'].forEach((id) =>
+      expect(container.querySelector(`#left-${id}`)).not.toHaveClass('touchTarget'),
+    );
+    expect(container.querySelector('#left-Text')).toHaveAttribute('data-touch-target', 'true');
+    expect(container.querySelector('.flux')).toHaveClass('touchRail');
+    unmount();
+
+    // inner engraving keeps the desktop sizes
+    mockInnerEngraving = true;
+
+    const { container: container3D } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container3D.querySelectorAll('.touchTarget')).toHaveLength(0);
+    expect(container3D.querySelector('#left-Text')).toHaveAttribute('data-touch-target', 'false');
+    expect(container3D.querySelector('.flux')).not.toHaveClass('touchRail');
+  });
+
+  test('dividers bracket the drawing tools in 2D only', () => {
+    const { container, unmount } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container.querySelectorAll('.groupDivider')).toHaveLength(2);
+    expect(container.querySelector('#left-Rectangle')!.previousElementSibling).toHaveClass('groupDivider');
+    expect(container.querySelector('#left-Pen')!.nextElementSibling).toHaveClass('groupDivider');
+    expect(container.querySelector('#left-Element')!.nextElementSibling).toHaveClass('groupDivider');
+    unmount();
+
+    mockInnerEngraving = true;
+
+    const { container: container3D } = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(container3D.querySelectorAll('.groupDivider')).toHaveLength(0);
   });
 
   test('should render correctly', () => {
@@ -220,9 +336,9 @@ describe('test DrawingToolButtonGroup', () => {
   test('should create params label', () => {
     jest.mocked(isParamsLabelDev).mockReturnValue(true);
 
-    const { getByTitle } = render(<DrawingToolButtonGroup className="flux" />);
+    const { getByRole } = render(<DrawingToolButtonGroup className="flux" />);
 
-    fireEvent.click(getByTitle('Params Label'));
+    fireEvent.click(getByRole('button', { name: 'Params Label' }));
 
     expect(mockCreateParamsLabel).toHaveBeenCalledTimes(1);
     expect(mockCreateParamsLabel).toHaveBeenCalledWith(100, 250);

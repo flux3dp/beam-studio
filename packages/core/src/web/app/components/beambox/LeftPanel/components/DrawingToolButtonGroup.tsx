@@ -1,11 +1,14 @@
 import React, { memo, use, useMemo, useRef } from 'react';
 
 import { Badge } from 'antd';
+import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import LeftPanelButton from '@core/app/components/beambox/LeftPanel/components/LeftPanelButton';
 import LeftPanelButtonGroup from '@core/app/components/beambox/LeftPanel/components/LeftPanelButtonGroup';
+import ToolbarRail from '@core/app/components/beambox/LeftPanel/components/ToolbarRail';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import { completedCount, useFlux101Bucket } from '@core/app/components/dialogs/Flux101/progress';
@@ -31,6 +34,7 @@ import styles from '../index.module.scss';
 type ToolButtonProps = {
   className?: string;
   disabled?: boolean;
+  expanded?: boolean;
   icon: React.JSX.Element;
   id: string;
   isToggle?: boolean;
@@ -39,6 +43,7 @@ type ToolButtonProps = {
   showBadge?: boolean;
   style?: React.CSSProperties;
   supportedIn3D?: boolean;
+  touchTarget?: boolean;
 };
 
 const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX.Element => {
@@ -94,6 +99,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
   const renderToolButton = ({
     className = undefined,
     disabled = false,
+    expanded = undefined,
     icon,
     id,
     isToggle = false,
@@ -102,12 +108,14 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     showBadge = false,
     style = undefined,
     supportedIn3D = false,
+    touchTarget = false,
   }: ToolButtonProps) =>
     isInnerEngravingMode && !supportedIn3D ? null : (
       <LeftPanelButton
         active={activeButton === id}
         className={className}
         disabled={disabled}
+        expanded={expanded}
         icon={icon}
         id={`left-${id}`}
         isToggle={isToggle}
@@ -118,11 +126,13 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         showBadge={showBadge}
         style={style}
         title={label}
+        // inner engraving keeps the desktop sizes
+        touchTarget={touchTarget && !isInnerEngravingMode}
       />
     );
 
   return (
-    <div className={className}>
+    <ToolbarRail className={classNames(className, { [styles.touchRail]: !isInnerEngravingMode })}>
       {renderToolButton({
         disabled: isDrawing || isStarting,
         icon: <LeftPanelIcons.Camera />,
@@ -139,6 +149,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: `${t.label.cursor} (V)`,
         onClick: FnWrapper.useSelectTool,
         supportedIn3D: true,
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Photo />,
@@ -146,10 +157,13 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         label: `${t.label.photo} (I)`,
         onClick: FnWrapper.importImage,
         supportedIn3D: true,
+        touchTarget: true,
       })}
       <LeftPanelButtonGroup
         active={activeButton === 'Text' || activeButton === 'FitText'}
+        hint={t.text_tool_options_hint}
         id="left-Text"
+        menuLabel={t.label.text_tools}
         options={[
           {
             icon: <LeftPanelIcons.Text />,
@@ -178,21 +192,25 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
           },
         ]}
         shortcut="T"
+        touchTarget={!isInnerEngravingMode}
       />
       {renderToolButton({
+        expanded: drawerMode === 'element-panel',
         icon: <LeftPanelIcons.Element />,
         id: 'Element',
         label: `${t.label.elements} (E)`,
         onClick: () => toggleDrawerMode('element-panel'),
-        style: { color: drawerMode === 'element-panel' ? '#000000' : undefined },
         supportedIn3D: true,
+        touchTarget: true,
       })}
+      {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
         icon: <LeftPanelIcons.Rect />,
         id: 'Rectangle',
         isToggle: true,
         label: `${t.label.rect} (M)`,
         onClick: () => startDrawing('rect'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Oval />,
@@ -200,6 +218,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: `${t.label.oval} (C)`,
         onClick: () => startDrawing('ellipse'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Polygon />,
@@ -207,6 +226,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: t.label.polygon,
         onClick: () => startDrawing('polygon'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Line />,
@@ -214,6 +234,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: `${t.label.line} (\\)`,
         onClick: () => startDrawing('line'),
+        touchTarget: true,
       })}
       {renderToolButton({
         icon: <LeftPanelIcons.Draw />,
@@ -221,22 +242,26 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         isToggle: true,
         label: `${t.label.pen} (P)`,
         onClick: () => startDrawing('path'),
+        touchTarget: true,
       })}
+      {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
+        expanded: drawerMode === 'ai-generate',
         icon: <LeftPanelIcons.AiGenerate />,
         id: 'AiGenerate',
         label: lang.beambox.ai_generate.header.title,
         onClick: () => toggleDrawerMode('ai-generate'),
-        style: { color: drawerMode === 'ai-generate' ? '#000000' : undefined },
+        touchTarget: true,
       })}
       {renderToolButton({
+        expanded: drawerMode === 'generator',
         icon: <GeneratorIcons.Generator />,
         id: 'Generator',
         label: lang.generators.title,
         onClick: () => toggleDrawerMode('generator'),
-        style: { color: drawerMode === 'generator' ? '#000000' : undefined },
         // only the material test generator has a 3D version, and it is still in development
         supportedIn3D: isUvDev(),
+        touchTarget: true,
       })}
       {hasPassthroughExtension &&
         renderToolButton({
@@ -263,23 +288,29 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
             offset={[-8, 2]}
             size="small"
             styles={{ root: { color: 'inherit', fontSize: 'inherit' } }}
+            // the button's tooltip names it; no second native bubble with the bare count
+            title=""
           >
             <LeftPanelIcons.Book />
           </Badge>
         ),
         id: 'Flux101',
-        label: lang.flux_101.title,
+        label:
+          lessonsLeft > 0
+            ? sprintf(lang.flux_101.toolbar_label, { count: lessonsLeft, total: LESSONS.length })
+            : lang.flux_101.title,
         onClick: () => showFlux101(),
       })}
       {renderToolButton({
         className: styles.beamy,
+        expanded: drawerMode === 'ai-chat',
         icon: <LeftPanelIcons.Beamy />,
         id: 'Beamy',
+        label: lang.beamy.ask_assistant,
         onClick: () => toggleDrawerMode('ai-chat'),
-        style: { color: drawerMode === 'ai-chat' ? '#1890ff' : undefined },
         supportedIn3D: true,
       })}
-    </div>
+    </ToolbarRail>
   );
 };
 

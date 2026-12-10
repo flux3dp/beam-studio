@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'QR-kod',
         rect: 'Rektangel',
         text: 'Text',
+        text_tools: 'Text tools',
         trace: 'Spåra bild',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Blint område',
     },
     network_testing_panel: {
@@ -1113,6 +1115,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy kan göra misstag. Dubbelkolla viktig information.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1656,6 +1660,7 @@ const lang: ILang = {
     sync_login: 'Logga in för att synkronisera din progress och tjäna krediter',
     synced: 'Synkroniserad',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Den här videon kan inte spelas upp här just nu.',
     view_certificate: 'Visa certifikat',
     water_tank_note: 'Behövs inte vid första användningen av beamo / beamo II.',

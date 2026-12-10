@@ -100,7 +100,7 @@ describe('test Welcome', () => {
     fireEvent.click(getByText('New Project'));
     expect(mockClearScene).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Design Market'));
@@ -123,7 +123,7 @@ describe('test Welcome', () => {
     fireEvent.click(getByText('New Project'));
     expect(mockClearScene).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Design Market'));
@@ -143,7 +143,7 @@ describe('test Welcome', () => {
     expect(container).toMatchSnapshot();
     expect(window.homePage).toBe('#/studio/welcome');
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Design Market'));
@@ -160,7 +160,7 @@ describe('test Welcome', () => {
 
     expect(container.querySelector('mock-chat')).toBeNull();
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
 
     const chat = container.querySelector('mock-chat');
 
@@ -173,7 +173,7 @@ describe('test Welcome', () => {
     expect(chat.parentElement).toHaveAttribute('hidden');
     expect(container.querySelector('mock-tab-help-center')).not.toBeNull();
 
-    fireEvent.click(getByText('Beamy'));
+    fireEvent.click(getByText('Ask Beamy'));
     expect(container.querySelector('mock-chat')).toBe(chat);
     expect(chat.parentElement).not.toHaveAttribute('hidden');
     expect(container.querySelector('mock-tab-help-center')).toBeNull();

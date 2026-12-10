@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'Κωδικός QR',
         rect: 'Ορθογώνιο',
         text: 'Κείμενο',
+        text_tools: 'Text tools',
         trace: 'Ιχνηλάτηση εικόνας',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Τυφλή περιοχή',
     },
     network_testing_panel: {
@@ -1113,6 +1115,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Το Beamy μπορεί να κάνει λάθη. Ελέγξτε ξανά τις σημαντικές πληροφορίες.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1656,6 +1660,7 @@ const lang: ILang = {
     sync_login: 'Συνδεθείτε για να συγχρονίσετε την πρόοδό σας και να κερδίσετε μόρια',
     synced: 'Συγχρονισμένο',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Αυτό το βίντεο δεν μπορεί να αναπαραχθεί εδώ προς το παρόν.',
     view_certificate: 'Προβολή πιστοποιητικού',
     water_tank_note: 'Δεν απαιτείται κατά την πρώτη χρήση του beamo / beamo II.',

@@ -399,8 +399,10 @@ const lang: ILang = {
         qr_code: 'Mã QR',
         rect: 'Hình chữ nhật',
         text: 'Văn bản',
+        text_tools: 'Text tools',
         trace: 'Truy tìm Hình ảnh',
       },
+      text_tool_options_hint: 'Hold or press Down Arrow to choose Text or Text Box.',
       unpreviewable_area: 'Vùng mù',
     },
     network_testing_panel: {
@@ -1113,6 +1115,8 @@ const lang: ILang = {
   },
   beamy: {
     connecting: 'Connecting to Beamy…',
+    ask: 'Ask Beamy',
+    ask_assistant: 'Ask Beamy (AI assistant)',
     disclaimer: 'Beamy có thể mắc lỗi. Hãy kiểm tra lại các thông tin quan trọng.',
     frame_title: 'Beamy AI assistant',
     general_help: 'General FLUX product help',
@@ -1656,6 +1660,7 @@ const lang: ILang = {
     sync_login: 'Đăng nhập để đồng bộ tiến trình và nhận tín dụng',
     synced: 'Đã đồng bộ',
     title: 'FLUX 101',
+    toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
     video_error: 'Hiện không thể phát video này tại đây.',
     view_certificate: 'Xem chứng chỉ',
     water_tank_note: 'Không cần thiết khi dùng beamo / beamo II lần đầu.',
