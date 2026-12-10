@@ -155,6 +155,7 @@ describe('test ExportButton', () => {
 
     await waitFor(() => expect(modal).toBeInTheDocument());
     expect(baseElement).toMatchSnapshot();
+    expect(modal!.querySelector('.ant-btn-primary')).toHaveTextContent('Import to Canvas');
     expect(mockGetLayouts).toHaveBeenCalledTimes(1);
     expect(mockGetLayouts).toHaveBeenCalledWith(300, 210, mockData, {
       compRadius: 0.1,

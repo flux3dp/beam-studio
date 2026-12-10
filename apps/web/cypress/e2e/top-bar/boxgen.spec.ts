@@ -52,13 +52,13 @@ const importToCanvas = ({ withLabel }: { withLabel: boolean }) => {
       });
   }
 
-  // The nested Import modal's OK button text is exactly "Import" (the outer Boxgen
-  // footer also contains "Continue to Import", hence the exact-text filter).
+  // The nested Import modal's OK button text is exactly "Import to Canvas" (the outer
+  // Boxgen footer also contains "Continue to Import", hence the exact-text filter).
   cy.contains('.ant-modal-title', 'Import')
     .closest('.ant-modal')
     .within(() => {
       cy.get('.ant-modal-footer button')
-        .filter((_, el) => el.textContent?.trim() === 'Import')
+        .filter((_, el) => el.textContent?.trim() === 'Import to Canvas')
         .click({ force: true });
     });
 

@@ -26,7 +26,7 @@ interface ExportDialogProps {
 }
 
 const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): ReactNode => {
-  const lang = useI18n().boxgen;
+  const { boxgen: lang, generators: tGenerators } = useI18n();
   const boxData = useBoxgenStore((state) => state.boxData);
   const { lengthUnit, workarea } = useBoxgenWorkarea();
   const { decimal, unit, unitRatio } = lengthUnit;
@@ -120,7 +120,7 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
       centered
       confirmLoading={confirmLoading}
       okButtonProps={{ icon: <DownloadOutlined /> }}
-      okText={lang.import}
+      okText={tGenerators.general.import_to_canvas}
       onCancel={() => setVisible(false)}
       onOk={handleOk}
       open={visible}
