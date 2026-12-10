@@ -40,6 +40,12 @@
 
   @include mixins.is-mobile {
     top: 16px;
+    // Spans the screen instead of sizing to its text: in a language with long labels they shorten
+    // with an ellipsis rather than run off both edges
+    left: 2px;
+    right: 2px;
+    transform: none;
+    justify-content: center;
   }
 }
 
