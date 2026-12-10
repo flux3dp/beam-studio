@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Ne plus afficher',
     duplicated_preset_name: 'Nom de préréglage dupliqué',
     error: 'ERREUR',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Instruction',
     learn_more: 'En savoir plus',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Obtention de la position de la sonde...',
     gettingLaserSpeed: 'Lecture de la vitesse de la tête laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Homing...',
     mac_os_arch_mismatch: {
       caption: 'Réinstaller la version compatible',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: "La détection des objets a échoué ; l'accrochage aux objets n'est pas disponible pour cet aperçu.",
     objects_detected: 'Objets détectés',
     please_enter_dpi: "Veuillez entrer l'unité de votre fichier (en mm)",
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Ajuster',
       adjust_height_tooltip: "Cliquez sur la case à cocher pour activer l'édition.",
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'MISE À JOUR EN LIGNE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Une mise à jour du micrologiciel de la machine est disponible',
       confirm: 'TÉLÉCHARGER',
       do_not_power_off: "N'éteignez pas la machine pendant la mise à jour.",
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'La version actuelle du micrologiciel de votre machine est la v%s.\nSi vous souhaitez utiliser la version en ligne de Beam Studio, veuillez mettre à jour le micrologiciel de la machine vers la dernière version.',
       update_fail: '#822 Échec de la mise à jour',
       update_success: 'Micrologiciel mis à jour avec succès',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Téléchargement du micrologiciel (*.fxfw)',
       upload_mainboard_title: 'Téléverser le firmware de la carte mère (*.bin)',
       upload_printer_board_title: 'Téléverser le firmware de la carte imprimante (*.bin)',

@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Vis ikke igen',
     duplicated_preset_name: 'Duplikeret forudindstillet navn',
     error: 'UH-OH',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Instruktion',
     learn_more: 'Lær mere',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Henter probe position...',
     gettingLaserSpeed: 'Læser lasers hovedhastighed...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hjemkører...',
     mac_os_arch_mismatch: {
       caption: 'Geninstaller kompatibel version',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Objektregistrering mislykkedes; fastgørelse til objekter er ikke tilgængelig for denne forhåndsvisning.',
     objects_detected: 'Objekter registreret',
     please_enter_dpi: 'Angiv venligst enheden for din fil (i mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Juster',
       adjust_height_tooltip: 'Aktiver redigering ved at afkrydse.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'ONLINE OPDATERING',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'En firmwareopdatering til maskinen er tilgængelig',
       confirm: 'UPLOAD',
       do_not_power_off: 'Sluk ikke maskinen under opdateringen.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Din nuværende maskin firmwareversion er v%s.\nHvis du vil bruge den online version af Beam Studio skal du opdatere maskin firmwaren til den nyeste version.',
       update_fail: '#822 Opdatering mislykkedes',
       update_success: 'Firmwareopdateringen er uploadet',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Firmware upload (*.fxfw)',
       upload_mainboard_title: 'Upload af firmware til bundkort (*.bin)',
       upload_printer_board_title: 'Upload af firmware til printerkort (*.bin)',

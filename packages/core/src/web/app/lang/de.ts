@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Nicht erneut anzeigen',
     duplicated_preset_name: 'Duplizierter Voreinstellungsname',
     error: 'UH-OH',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Anleitung',
     learn_more: 'Erfahren Sie mehr',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Sondenposition wird abgerufen...',
     gettingLaserSpeed: 'Laserkopfgeschwindigkeit ablesen...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Homing...',
     mac_os_arch_mismatch: {
       caption: 'Kompatible Version neu installieren',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Objekterkennung fehlgeschlagen; das Einrasten an Objekten ist für diese Vorschau nicht verfügbar.',
     objects_detected: 'Objekte erkannt',
     please_enter_dpi: 'Bitte geben Sie die Einheit Ihrer Datei ein (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Anpassen',
       adjust_height_tooltip: 'Die ausgewählte Beispieldatei wird von der aktuellen Arbeitsfläche nicht unterstützt.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'ONLINE-UPDATE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Ein Firmware-Update für das Gerät ist verfügbar',
       confirm: 'HOCHLADEN',
       do_not_power_off: 'Schalten Sie die Maschine während der Aktualisierung nicht aus.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: '"Ihre Firmwarenversion ist zurzeit v%s.\nWenn Sie die Online-version von Beam Studio benutzen möchten, aktualisieren Sie bitte zur neusten Version."',
       update_fail: '#822 Update fehlgeschlagen',
       update_success: 'Firmware-Update erfolgreich hochgeladen',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Firmware-Upload (* .bin / * .fxfw)',
       upload_mainboard_title: 'Firmware-Upload für Hauptplatine (*.bin)',
       upload_printer_board_title: 'Firmware-Upload für Druckerplatine (*.bin)',

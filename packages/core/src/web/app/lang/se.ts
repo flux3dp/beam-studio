@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Visa inte igen',
     duplicated_preset_name: 'Duplicerat förinställningsnamn',
     error: 'OJ',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Instruktion',
     learn_more: 'Läs mer',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Hämtar sondposition...',
     gettingLaserSpeed: 'Läser laserhuvudhastighet...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hemkörning...',
     mac_os_arch_mismatch: {
       caption: 'Installera om kompatibel version',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Objektidentifiering misslyckades; fästning mot objekt är inte tillgänglig för den här förhandsgranskningen.',
     objects_detected: 'Objekt identifierade',
     please_enter_dpi: 'Ange enheten för din fil (i mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Justera',
       adjust_height_tooltip: 'Markera för att aktivera redigering.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'ONLINEUPPDATERING',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'En uppdatering av maskinvarans programvara är tillgänglig',
       confirm: 'LADDA UPP',
       do_not_power_off: 'Stäng inte av maskinen under uppdateringen.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Din nuvarande version av maskinvarans programvara är v%s.\nOm du vill använda Beam Studios onlineversion, uppdatera maskinvarans programvara till den senaste versionen.',
       update_fail: '#822 Uppdateringen misslyckades',
       update_success: 'Maskinvarans programvara har uppdaterats',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Ladda upp maskinvara (*.fxfw)',
       upload_mainboard_title: 'Ladda upp firmware till moderkort (*.bin)',
       upload_printer_board_title: 'Ladda upp firmware till printerkort (*.bin)',

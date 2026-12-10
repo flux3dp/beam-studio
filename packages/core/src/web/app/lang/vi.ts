@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Không hiển thị lại',
     duplicated_preset_name: 'Tên tiền định đã tồn tại',
     error: 'Ối...',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'THÔNG TIN',
     instruction: 'Hướng dẫn',
     learn_more: 'Tìm hiểu thêm',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Đang lấy vị trí đầu dò...',
     gettingLaserSpeed: 'Đang đọc tốc độ đầu laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Đang hoàn vị...',
     mac_os_arch_mismatch: {
       caption: 'Cài đặt lại phiên bản tương thích',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Phát hiện đối tượng thất bại; không thể bắt dính vào đối tượng trong bản xem trước này.',
     objects_detected: 'Đã phát hiện đối tượng',
     please_enter_dpi: 'Vui lòng nhập Đơn vị của tệp tin (tính bằng mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Điều chỉnh',
       adjust_height_tooltip: 'Nhấp vào hộp kiểm để bật chỉnh sửa.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'CẬP NHẬT TRỰC TUYẾN',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
       do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Phiên bản firmware máy hiện tại của bạn là %s.\nNếu bạn muốn sử dụng phiên bản trực tuyến của Beam Studio, vui lòng cập nhật firmware máy lên phiên bản mới nhất.',
       update_fail: '#822 Cập nhật thất bại',
       update_success: 'Cập nhật firmware thành công',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Tải lên firmware (*.fxfw)',
       upload_mainboard_title: 'Tải lên firmware bo mạch chủ (*.bin)',
       upload_printer_board_title: 'Tải lên firmware bo mạch máy in (*.bin)',

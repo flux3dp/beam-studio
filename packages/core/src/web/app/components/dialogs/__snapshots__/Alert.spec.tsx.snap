@@ -198,12 +198,17 @@ exports[`test Alert should render correctly with help center link 1`] = `
                   <div
                     class="message"
                   >
-                    #801 error
+                    error
                   </div>
                 </div>
                 <div
-                  class="links"
+                  class="code-row"
                 >
+                  <span
+                    class="ant-typography ant-typography-secondary error-code css-dev-only-do-not-override-hash"
+                  >
+                    Error code 801
+                  </span>
                   <button
                     class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link link"
                     type="button"

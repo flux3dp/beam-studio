@@ -1,0 +1,36 @@
+.container {
+  display: flex;
+  flex-direction: column;
+
+  &.end {
+    align-items: flex-end;
+
+    .hint {
+      align-self: stretch;
+    }
+  }
+
+  &.center {
+    align-items: center;
+    text-align: center;
+  }
+
+  &.revealed {
+    gap: 8px;
+    margin-top: 16px;
+  }
+}
+
+.hint {
+  overflow-wrap: anywhere;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}

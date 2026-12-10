@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Jangan tampilkan lagi',
     duplicated_preset_name: 'Nama preset duplikat',
     error: 'KESALAHAN',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Petunjuk',
     learn_more: 'Pelajari Lebih Lanjut',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Mendapatkan Posisi Probe...',
     gettingLaserSpeed: 'Membaca kecepatan kepala laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Melakukan pengaturan awal...',
     mac_os_arch_mismatch: {
       caption: 'Instal ulang versi yang kompatibel',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Deteksi objek gagal; pengaitan ke objek tidak tersedia untuk pratinjau ini.',
     objects_detected: 'Objek terdeteksi',
     please_enter_dpi: 'Harap masukkan Satuan file Anda (dalam mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Sesuaikan',
       adjust_height_tooltip: 'Centang kotak untuk mengaktifkan penyuntingan.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'PEMBARUAN ONLINE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Pembaruan Firmware untuk mesin tersedia',
       confirm: 'UNGGAH',
       do_not_power_off: 'Jangan matikan mesin selama pembaruan berlangsung.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Versi firmware mesin Anda saat ini adalah v%s.\nJika Anda ingin menggunakan versi online dari Beam Studio, harap perbarui firmware mesin ke versi terbaru.',
       update_fail: '#822 Pembaruan Gagal',
       update_success: 'Pembaruan firmware berhasil diunggah',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Firmware upload (*.fxfw)',
       upload_mainboard_title: 'Unggah firmware motherboard (*.bin)',
       upload_printer_board_title: 'Unggah firmware papan printer (*.bin)',

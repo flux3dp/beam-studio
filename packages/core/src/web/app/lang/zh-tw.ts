@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: '不再顯示',
     duplicated_preset_name: '重複的預設名稱',
     error: '錯誤',
+    error_code: '錯誤代碼 %s',
+    hide_progress: '隱藏進度',
+    hide_progress_hint: '隱藏視窗後，作業仍會繼續。',
     info: '訊息',
     instruction: '提示',
     learn_more: '了解更多',
@@ -1441,7 +1444,7 @@ const lang: ILang = {
     type: '類型',
   },
   connection_issue_guide: {
-    alert_link: '連不上機器？查看疑難排解步驟',
+    alert_link: '排解連線問題',
     connect_computer: {
       content: '您的電腦必須與機器連接至相同的網路。',
       macos_steps: '點選選單列上的 Wi-Fi 圖示，然後選擇您手機的熱點。',
@@ -2607,6 +2610,7 @@ const lang: ILang = {
     file_download_requested: '已將「%s」交由瀏覽器下載。',
     getProbePosition: '取得探針位置中…',
     gettingLaserSpeed: '正在取得雷射頭移動速度…',
+    hide_job_preparation_hint: '隱藏視窗後仍會繼續準備工作，工作仍可能傳送到機器。',
     homing: '歸零中…',
     mac_os_arch_mismatch: {
       caption: '重新安裝相容版本',
@@ -2617,6 +2621,7 @@ const lang: ILang = {
     object_detection_failed: '物件偵測失敗，本次預覽無法吸附至物件。',
     objects_detected: '物件偵測完成',
     please_enter_dpi: '請輸入該檔案的單位長度（公釐）',
+    preparing_job: '正在準備工作…',
     preview: {
       adjust: '調整',
       adjust_height_tooltip: '點選方塊以啟用編輯。',
@@ -3741,6 +3746,7 @@ const lang: ILang = {
     download: '線上更新',
     firmware: {
       board_file_error: '請選擇 .bin 韌體檔案。',
+      awaiting_result: '韌體可能仍在更新中。',
       caption: '有新的機器韌體更新',
       confirm: '上傳',
       do_not_power_off: '更新中請勿關閉機器電源。',
@@ -3758,6 +3764,7 @@ const lang: ILang = {
       too_old_for_web: '您的韌體版本為 v%s。<br/>欲使用線上版的 Beam Studio 請更新至最新韌體。',
       update_fail: '#822 更新失敗',
       update_success: '韌體更新上傳成功',
+      upload_already_pending: '請等候「%s」的韌體更新作業結束，再開始下一次更新。',
       upload_firmware_title: '上傳韌體 (*.fxfw)',
       upload_mainboard_title: '上傳主板韌體 (*.bin)',
       upload_printer_board_title: '上傳列印板韌體 (*.bin)',

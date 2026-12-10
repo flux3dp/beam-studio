@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Älä näytä uudelleen',
     duplicated_preset_name: 'Kaksoiskappaleen esiasetuksen nimi',
     error: 'VIRHE',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Ohje',
     learn_more: 'Lisätietoja',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Haetaan anturin sijaintia...',
     gettingLaserSpeed: 'Luetaan laserpään nopeutta...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hakeudutaan kotiasentoon...',
     mac_os_arch_mismatch: {
       caption: 'Asenna yhteensopiva versio uudelleen',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Kohteiden tunnistus epäonnistui; kohteisiin kiinnittäminen ei ole käytettävissä tässä esikatselussa.',
     objects_detected: 'Kohteet tunnistettu',
     please_enter_dpi: 'Anna tiedoston mittayksikkö (mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Säädä',
       adjust_height_tooltip: 'Valitse valintaruutu muokataksesi.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'VERKKO-PÄIVITYS',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
       do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Nykyinen laitteen laiteohjelmistoversiosi on v%s.\nJos haluat käyttää Beam Studion verkkoversiota, päivitä laitteen laiteohjelmisto uusimpaan versioon.',
       update_fail: '#822 Päivitys epäonnistui',
       update_success: 'Laiteohjelmistopäivitys ladattu onnistuneesti',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Laiteohjelmiston lataus (*.fxfw)',
       upload_mainboard_title: 'Lataa emolevyn laiteohjelmisto (*.bin)',
       upload_printer_board_title: 'Lataa tulostinkortin laiteohjelmisto (*.bin)',

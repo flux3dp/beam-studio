@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Nie pokazuj więcej',
     duplicated_preset_name: 'Zduplikowana nazwa ustawienia wstępnego',
     error: 'UH-OH',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFORMACJA',
     instruction: 'Instrukcja',
     learn_more: 'Dowiedz się więcej',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Pobieranie pozycji sondy...',
     gettingLaserSpeed: 'Odczytywanie prędkości głowicy lasera...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Pozycjonowanie...',
     mac_os_arch_mismatch: {
       caption: 'Zainstaluj ponownie zgodną wersję',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Wykrywanie obiektów nie powiodło się; przyciąganie do obiektów jest niedostępne dla tego podglądu.',
     objects_detected: 'Wykryto obiekty',
     please_enter_dpi: 'Wprowadź jednostkę swojego pliku (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Regulować',
       adjust_height_tooltip: 'Kliknij pole wyboru, aby włączyć edycję.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'AKTUALIZACJA ONLINE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Dostępna jest aktualizacja oprogramowania układowego urządzenia',
       confirm: 'PRZEŚLIJ',
       do_not_power_off: 'Nie wyłączaj maszyny podczas aktualizacji.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Bieżąca wersja oprogramowania układowego urządzenia to v%s.\nIf you want to use the online version of the Beam Studio, please update the machine firmware to the latest version.',
       update_fail: 'Aktualizacja nieudana #822',
       update_success: 'Pomyślnie przesłano aktualizację oprogramowania układowego',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Przesyłanie oprogramowania układowego (*.fxfw)',
       upload_mainboard_title: 'Wgrywanie firmware płyty głównej (*.bin)',
       upload_printer_board_title: 'Wgrywanie firmware płyty drukarki (*.bin)',

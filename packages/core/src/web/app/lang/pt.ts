@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Não exibir novamente',
     duplicated_preset_name: 'Nome de predefinição duplicado',
     error: 'Erro',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFORMAÇÃO',
     instruction: 'Instrução',
     learn_more: 'Saiba mais',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Obtendo a posição da sonda...',
     gettingLaserSpeed: 'Lendo a velocidade do laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Efetuando homing...',
     mac_os_arch_mismatch: {
       caption: 'Reinstalar versão compatível',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'A deteção de objetos falhou; o ajuste a objetos não está disponível para esta pré-visualização.',
     objects_detected: 'Objetos detetados',
     please_enter_dpi: 'Informe a resolução do seu arquivo (em mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Ajustar',
       adjust_height_tooltip: 'Clique na caixa de seleção para habilitar a edição.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'ATUALIZAÇÃO ONLINE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Uma atualização de firmware para a máquina está disponível',
       confirm: 'ENVIAR',
       do_not_power_off: 'Não desligue a máquina durante a atualização.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'A versão atual do firmware da sua máquina é v%s.\nSe desejar usar a versão online do Beam Studio, atualize o firmware da máquina para a versão mais recente.',
       update_fail: '#822 Falha na atualização',
       update_success: 'Firmware atualizado com sucesso',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Carregar firmware (*.fxfw)',
       upload_mainboard_title: 'Carregar firmware da placa-mãe (*.bin)',
       upload_printer_board_title: 'Carregar firmware da placa da impressora (*.bin)',

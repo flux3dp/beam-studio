@@ -26,6 +26,9 @@ export interface ILang {
     dont_show_again: string;
     duplicated_preset_name: string;
     error: string;
+    error_code: string;
+    hide_progress: string;
+    hide_progress_hint: string;
     info: string;
     instruction: string;
     learn_more: string;
@@ -2504,6 +2507,7 @@ export interface ILang {
     file_download_requested: string;
     getProbePosition: string;
     gettingLaserSpeed: string;
+    hide_job_preparation_hint: string;
     homing: string;
     mac_os_arch_mismatch: {
       caption: string;
@@ -2514,6 +2518,7 @@ export interface ILang {
     object_detection_failed: string;
     objects_detected: string;
     please_enter_dpi: string;
+    preparing_job: string;
     preview: {
       adjust: string;
       adjust_height_tooltip: string;
@@ -3633,6 +3638,7 @@ export interface ILang {
     download: string;
     firmware: {
       board_file_error: string;
+      awaiting_result: string;
       caption: string;
       confirm: string;
       do_not_power_off: string;
@@ -3650,6 +3656,7 @@ export interface ILang {
       too_old_for_web: string;
       update_fail: string;
       update_success: string;
+      upload_already_pending: string;
       upload_firmware_title: string;
       upload_mainboard_title: string;
       upload_printer_board_title: string;

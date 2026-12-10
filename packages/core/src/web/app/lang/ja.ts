@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: '次回から表示しない',
     duplicated_preset_name: '重複したプリセット名',
     error: 'おっと',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: '情報',
     instruction: 'ヒント',
     learn_more: 'もっと詳しく知る',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'プローブ位置の取得中...',
     gettingLaserSpeed: 'レーザーヘッド速度の読み取り中…',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'ホーミング…',
     mac_os_arch_mismatch: {
       caption: '互換バージョンを再インストール',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'オブジェクトの検出に失敗しました。このプレビューではオブジェクトへのスナップは利用できません。',
     objects_detected: 'オブジェクトを検出しました',
     please_enter_dpi: 'ファイルの単位を入力してください (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: '調整',
       adjust_height_tooltip: '編集を有効にするにはチェックボックスをクリックしてください。',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'オンラインアップデート',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
       do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: '現在のファームウェアバージョンはv%sです。\nオンライン版Beam Studioを使用されたい場合、最新バージョンに更新してください。',
       update_fail: '#822 アップデート失敗',
       update_success: 'ファームウェアアップデートが正常にアップロードされました',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'ファームウェアのアップロード（*.bin / *.fxfw）',
       upload_mainboard_title: 'メインボードファームウェアのアップロード (*.bin)',
       upload_printer_board_title: 'プリンターボードファームウェアのアップロード (*.bin)',

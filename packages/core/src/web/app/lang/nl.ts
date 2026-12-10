@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Niet meer weergeven',
     duplicated_preset_name: 'Dubbele voorinstellingsnaam',
     error: 'FOUT',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Instructie',
     learn_more: 'Meer informatie',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Probe-positie ophalen...',
     gettingLaserSpeed: 'Lasersnelheid lezen...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Refereren...',
     mac_os_arch_mismatch: {
       caption: 'Compatibele versie opnieuw installeren',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Objectdetectie mislukt; uitlijnen op objecten is niet beschikbaar voor deze voorbeeldweergave.',
     objects_detected: 'Objecten gedetecteerd',
     please_enter_dpi: 'Voer de eenheid van uw bestand in (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Aanpassen',
       adjust_height_tooltip: 'Schakel het selectievakje in om bewerken mogelijk te maken.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'ONLINE UPDATE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Er is een firmware-update voor de machine beschikbaar',
       confirm: 'UPLOADEN',
       do_not_power_off: 'Schakel de machine niet uit tijdens de update.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Uw huidige machinefirmwareversie is v%s.\nAls u de online versie van Beam Studio wilt gebruiken, werk dan de machinefirmware bij naar de nieuwste versie.',
       update_fail: '#822 Update mislukt',
       update_success: 'Firmware-update succesvol geüpload',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Firmware uploaden (*.fxfw)',
       upload_mainboard_title: 'Firmware uploaden naar moederbord (*.bin)',
       upload_printer_board_title: 'Firmware uploaden naar printerbord (*.bin)',

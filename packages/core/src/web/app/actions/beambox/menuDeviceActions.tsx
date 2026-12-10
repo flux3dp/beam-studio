@@ -32,6 +32,7 @@ import { checkBlockedSerial } from '@core/helpers/device/checkBlockedSerial';
 import { prepareCachedTaskRerun } from '@core/helpers/device/promark/cached-task-lens';
 import checkFirmware from '@core/helpers/device/updateFirmware/checkFirmware';
 import firmwareUpdater from '@core/helpers/device/updateFirmware/firmwareUpdater';
+import { refuseIfFirmwareUploadPending } from '@core/helpers/device/updateFirmware/upload';
 import DeviceMaster from '@core/helpers/device-master';
 import { getOS } from '@core/helpers/getOS';
 import { checkIsAtEditor } from '@core/helpers/hashHelper';
@@ -531,16 +532,22 @@ export default {
     showPromarkSettings(device);
   },
   UPDATE_FIRMWARE: async (device: IDeviceInfo): Promise<void> => {
+    if (refuseIfFirmwareUploadPending()) return;
+
     if (await checkDeviceStatus(device)) {
       executeFirmwareUpdate(device);
     }
   },
   UPDATE_MAINBOARD: async (device: IDeviceInfo): Promise<void> => {
+    if (refuseIfFirmwareUploadPending()) return;
+
     if (await checkDeviceStatus(device)) {
       showUploadFirmwareDialog(device, 'mainboard');
     }
   },
   UPDATE_PRINTER_BOARD: async (device: IDeviceInfo): Promise<void> => {
+    if (refuseIfFirmwareUploadPending()) return;
+
     if (await checkDeviceStatus(device)) {
       showUploadFirmwareDialog(device, 'headboard');
     }

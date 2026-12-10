@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Να μην εμφανιστεί ξανά',
     duplicated_preset_name: 'Όνομα προεπιλογής υπάρχει ήδη',
     error: 'Σφάλμα',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'ΠΛΗΡΟΦΟΡΙΕΣ',
     instruction: 'Οδηγία',
     learn_more: 'Μάθετε περισσότερα',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Λήψη θέσης Αισθητήρα...',
     gettingLaserSpeed: 'Ανάγνωση ταχύτητας κεφαλής λέιζερ...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Ομοιοποίηση...',
     mac_os_arch_mismatch: {
       caption: 'Επανεγκατάσταση συμβατής έκδοσης',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Η ανίχνευση αντικειμένων απέτυχε· η προσκόλληση σε αντικείμενα δεν είναι διαθέσιμη για αυτήν την προεπισκόπηση.',
     objects_detected: 'Τα αντικείμενα ανιχνεύθηκαν',
     please_enter_dpi: 'Παρακαλώ εισάγετε τη μονάδα του αρχείου σας (σε mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Προσαρμογή',
       adjust_height_tooltip: 'Κάντε κλικ στο πλαίσιο ελέγχου για να ενεργοποιήσετε την επεξεργασία.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'ΔΙΑΔΙΚΤΥΑΚΗ ΕΝΗΜΕΡΩΣΗ',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Μια ενημέρωση υλικολογισμικού για το μηχάνημα είναι διαθέσιμη',
       confirm: 'ΜΕΤΑΦΟΡΤΩΣΗ',
       do_not_power_off: 'Μην απενεργοποιείτε το μηχάνημα κατά τη διάρκεια της ενημέρωσης.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Η τρέχουσα έκδοση υλικολογισμικού της μηχανής σας είναι η v%s.\nΑν θέλετε να χρησιμοποιήσετε την online έκδοση του Beam Studio, αναβαθμίστε το υλικολογισμικό της μηχανής στην τελευταία έκδοση.',
       update_fail: '#822 Αποτυχία αναβάθμισης',
       update_success: 'Επιτυχής αναβάθμιση υλικολογισμικού',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Φόρτωση υλικολογισμικού (*.fxfw)',
       upload_mainboard_title: 'Ανέβασμα υλικολογισμικού μητρικής πλακέτας (*.bin)',
       upload_printer_board_title: 'Ανέβασμα υλικολογισμικού πλακέτας εκτυπωτή (*.bin)',

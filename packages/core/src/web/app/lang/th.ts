@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'ไม่แสดงซ้ําอีก',
     duplicated_preset_name: 'ชื่อชุดค่าที่ซ้ํากัน',
     error: 'โอ้โห',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'ข้อมูล',
     instruction: 'คําแนะนํา',
     learn_more: 'เรียนรู้เพิ่มเติม',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'กําลังรับค่าตําแหน่งของโปรบ...',
     gettingLaserSpeed: 'อ่านความเร็วหัวเลเซอร์...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'กําลังโฮมมิ่ง...',
     mac_os_arch_mismatch: {
       caption: 'ติดตั้งเวอร์ชันที่เข้ากันได้ใหม่',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'การตรวจจับวัตถุล้มเหลว ไม่สามารถสแนปเข้ากับวัตถุในภาพตัวอย่างนี้ได้',
     objects_detected: 'ตรวจจับวัตถุแล้ว',
     please_enter_dpi: 'โปรดป้อนหน่วยของไฟล์ของคุณ (เป็นมิลลิเมตร)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'ปรับ',
       adjust_height_tooltip: 'คลิกที่ช่องทําเครื่องหมายเพื่อเปิดใช้การแก้ไข',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'อัปเดตออนไลน์',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'มีการอัปเดตเฟิร์มแวร์ของเครื่อง',
       confirm: 'อัปโหลด',
       do_not_power_off: 'อย่าปิดเครื่องระหว่างการอัปเดต',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'เวอร์ชันเฟิร์มแวร์เครื่องปัจจุบันของคุณคือ v%s.\nหากต้องการใช้รุ่นออนไลน์ของ Beam Studio โปรดอัปเดตเฟิร์มแวร์เครื่องเป็นเวอร์ชันล่าสุด',
       update_fail: '#822 การอัปเดตล้มเหลว',
       update_success: 'อัปโหลดเฟิร์มแวร์สําเร็จแล้ว',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'อัปโหลดเฟิร์มแวร์ (*.fxfw)',
       upload_mainboard_title: 'อัปโหลดเฟิร์มแวร์เมนบอร์ด (*.bin)',
       upload_printer_board_title: 'อัปโหลดเฟิร์มแวร์บอร์ดเครื่องพิมพ์ (*.bin)',

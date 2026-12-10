@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: '다시 표시 안 함',
     duplicated_preset_name: '프리셋 이름 중복됨.',
     error: 'UH-OH',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: '지시',
     learn_more: '자세히 알아보기',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: '프로브 위치 가져오는 중...',
     gettingLaserSpeed: '레이저 헤드 속도를 읽고 있습니다...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: '홈을 찾고 있습니다...',
     mac_os_arch_mismatch: {
       caption: '호환 버전 재설치',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: '개체 감지에 실패했습니다. 이 미리보기에서는 개체에 스냅할 수 없습니다.',
     objects_detected: '개체 감지 완료',
     please_enter_dpi: '파일의 단위를 입력해주세요 (mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: '조절',
       adjust_height_tooltip: '편집을 활성화하려면 확인란을 클릭하세요.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: '온라인 업데이트',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: '기계에 펌웨어 업데이트가 가능합니다',
       confirm: '업로드',
       do_not_power_off: '업데이트 중에는 기계 전원을 끄지 마세요.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: '현재 기계 펌웨어 버전은 v%s입니다. Beam Studio 온라인 버전을 사용하려면 기계 펌웨어를 최신 버전으로 업데이트해 주세요.',
       update_fail: '#822 업데이트 실패',
       update_success: '펌웨어 업데이트가 성공적으로 업로드되었습니다',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: '펌웨어 업로드 (*.fxfw)',
       upload_mainboard_title: '메인보드 펌웨어 업로드 (*.bin)',
       upload_printer_board_title: '프린터 보드 펌웨어 업로드 (*.bin)',

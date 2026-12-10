@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Ikke vis igjen',
     duplicated_preset_name: 'Duplisert forhåndsinnstilt navn',
     error: 'FEIL',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Instruksjon',
     learn_more: 'Lær mer',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Henter probeposisjon...',
     gettingLaserSpeed: 'Leser lasershodehastighet...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Hjemkjører...',
     mac_os_arch_mismatch: {
       caption: 'Installer kompatibel versjon på nytt',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Objektgjenkjenning mislyktes; festing til objekter er ikke tilgjengelig for denne forhåndsvisningen.',
     objects_detected: 'Objekter oppdaget',
     please_enter_dpi: 'Angi enheten for filen (i mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Juster',
       adjust_height_tooltip: 'Klikk avkrysningsboksen for å aktivere redigering.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'NETTOPPDATERING',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'En fastvareoppdatering til maskinen er tilgjengelig',
       confirm: 'LAST OPP',
       do_not_power_off: 'Ikke slå av maskinen under oppdateringen.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Din nåværende maskinvarefastvare er v%s.\nHvis du vil bruke nettversjonen av Beam Studio, oppdater maskinvarefastvaren til siste versjon.',
       update_fail: '#822 Oppdatering mislyktes',
       update_success: 'Fastvareoppdatering lastet opp vellykket',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Fastvareopplasting (*.fxfw)',
       upload_mainboard_title: 'Last opp firmware til hovedkort (*.bin)',
       upload_printer_board_title: 'Last opp firmware til printerkort (*.bin)',

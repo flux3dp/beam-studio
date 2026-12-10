@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Non mostrare nuovamente',
     duplicated_preset_name: 'Nome preset duplicato',
     error: 'UH-OH',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Istruzione',
     learn_more: 'Per saperne di più',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Ottenimento della posizione della sonda...',
     gettingLaserSpeed: 'Lettura velocità testa laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Riporto a zero...',
     mac_os_arch_mismatch: {
       caption: 'Reinstalla la versione compatibile',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: "Rilevamento degli oggetti non riuscito; l'aggancio agli oggetti non è disponibile per questa anteprima.",
     objects_detected: 'Oggetti rilevati',
     please_enter_dpi: 'Inserire la dimensione del file (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Regola',
       adjust_height_tooltip: 'Selezionare la casella di controllo per abilitare la modifica.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'AGGIORNAMENTO ONLINE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Disponibile aggiornamento firmware per la macchina',
       confirm: 'CARICA',
       do_not_power_off: "Non spegnere la macchina durante l'aggiornamento.",
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: "La versione corrente del firmware della macchina è la v%s.\nPer utilizzare la versione online di Beam Studio, aggiornare il firmware all'ultima versione.",
       update_fail: '#822 Aggiornamento non riuscito',
       update_success: 'Aggiornamento firmware caricato correttamente',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Caricamento firmware (*.fxfw)',
       upload_mainboard_title: 'Carica firmware della scheda madre (*.bin)',
       upload_printer_board_title: 'Carica firmware della scheda stampante (*.bin)',

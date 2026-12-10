@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Znovu již nezobrazovat',
     duplicated_preset_name: 'Duplikované jméno předvolby',
     error: 'JEJDA',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Instrukce',
     learn_more: 'Zjistit více',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Získávám pozici sondy...',
     gettingLaserSpeed: 'Zjišťuji rychlost laserové hlavice...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Navádím...',
     mac_os_arch_mismatch: {
       caption: 'Přeinstalovat kompatibilní verzi',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Detekce objektů selhala; přichycení k objektům není pro tento náhled k dispozici.',
     objects_detected: 'Objekty detekovány',
     please_enter_dpi: 'Zadejte prosím jednotku svého souboru (v mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Přizpůsobit',
       adjust_height_tooltip: 'Použijte zaškrtávací políčko k povolení úprav.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'ONLINE AKTUALIZACE',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
       do_not_power_off: 'Během aktualizace přístroj nevypínejte.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Současná verze firmwaru vašeho přístroje je v%s.\nPokud chcete použít online verzi Beam Studia, aktualizujte prosím firmware přístroje na nejaktuálnější verzi.',
       update_fail: '#822 Selhání při aktualizaci',
       update_success: 'Aktualizace firmwaru úspěšně nahrána',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Upload firmwaru (*.fxfw)',
       upload_mainboard_title: 'Nahrání firmwaru základní desky (*.bin)',
       upload_printer_board_title: 'Nahrání firmwaru tiskové desky (*.bin)',

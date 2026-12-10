@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: '不再显示',
     duplicated_preset_name: '重复的预设名称',
     error: '错误',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: '消息',
     instruction: '提示',
     learn_more: '了解更多',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: '获取探针位置中...',
     gettingLaserSpeed: '正在获取激光头移动速度...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: '归零中...',
     mac_os_arch_mismatch: {
       caption: '重新安装兼容版本',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: '对象检测失败，本次预览无法吸附至对象。',
     objects_detected: '对象检测完成',
     please_enter_dpi: '请输入该文件的 dpi (in mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: '调整',
       adjust_height_tooltip: '单击复选框以启用编辑。',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: '在线更新',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: '有新的机器固件更新',
       confirm: '上传',
       do_not_power_off: '更新中请勿关闭机器电源。',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: '你的固件版本为 v3.5.1。\n欲使用在线版的 Beam Studio 请更新至最新固件。',
       update_fail: '#822 更新失败',
       update_success: '固件更新上传成功',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: '固件上传',
       upload_mainboard_title: '上传主板固件 (*.bin)',
       upload_printer_board_title: '上传打印板固件 (*.bin)',

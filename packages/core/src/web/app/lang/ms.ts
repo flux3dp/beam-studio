@@ -24,6 +24,9 @@ const lang: ILang = {
     dont_show_again: 'Jangan tunjukkan lagi',
     duplicated_preset_name: 'Nama praset sama',
     error: 'UH-OH',
+    error_code: 'Error code %s',
+    hide_progress: 'Hide Progress',
+    hide_progress_hint: 'Hiding this window lets the operation continue.',
     info: 'INFO',
     instruction: 'Arahan',
     learn_more: 'Ketahui Lebih Lanjut',
@@ -2606,6 +2609,7 @@ const lang: ILang = {
     file_download_requested: 'Sent “%s” to your browser for download.',
     getProbePosition: 'Mendapatkan Kedudukan Probe...',
     gettingLaserSpeed: 'Membaca kelajuan kepala laser...',
+    hide_job_preparation_hint: 'Job preparation will continue. The job may still be sent to the machine.',
     homing: 'Penjajaran semula...',
     mac_os_arch_mismatch: {
       caption: 'Pasang semula versi yang serasi',
@@ -2616,6 +2620,7 @@ const lang: ILang = {
     object_detection_failed: 'Pengesanan objek gagal; petik ke objek tidak tersedia untuk pratonton ini.',
     objects_detected: 'Objek dikesan',
     please_enter_dpi: 'Sila masukkan unit fail anda (dalam mm)',
+    preparing_job: 'Preparing your job…',
     preview: {
       adjust: 'Laras',
       adjust_height_tooltip: 'Klik kotak semak untuk membenarkan penyuntingan.',
@@ -3740,6 +3745,7 @@ const lang: ILang = {
     download: 'KEMASKINI DALAM TALIAN',
     firmware: {
       board_file_error: 'Choose a .bin firmware file.',
+      awaiting_result: 'The update may still be in progress.',
       caption: 'Kemaskini Perisian Peranti kepada mesin tersedia',
       confirm: 'MUAT NAIK',
       do_not_power_off: 'Jangan matikan mesin semasa kemas kini dijalankan.',
@@ -3757,6 +3763,7 @@ const lang: ILang = {
       too_old_for_web: 'Versi perisian peranti mesin semasa anda ialah v%s.\nJika anda mahu menggunakan versi atas talian Studio Beam, sila kemaskini perisian peranti mesin ke versi terkini.',
       update_fail: '#822 Kemaskini Gagal',
       update_success: 'Kemaskini perisian peranti berjaya dimuat naik',
+      upload_already_pending: 'Wait for the firmware update on %s to finish before starting another update.',
       upload_firmware_title: 'Muat naik perisian peranti (*.fxfw)',
       upload_mainboard_title: 'Muat naik firmware papan induk (*.bin)',
       upload_printer_board_title: 'Muat naik firmware papan pencetak (*.bin)',
