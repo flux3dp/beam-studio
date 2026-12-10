@@ -736,7 +736,7 @@ const lang: ILang = {
         air_assist: 'Ilma-avustus',
         air_assist_desc: 'Asettaa työstökohtaan suunnatun ilmavirran. Suurempi prosenttiarvo antaa voimakkaamman ilmavirran.',
         am_density: 'Rasteripistetihyys',
-        backlash: 'Takaisinkytkentä',
+        backlash: 'Välys',
         bi_directional: 'Kaksisuuntainen',
         by: 'Määrällä',
         ce_z_high_speed: 'Nopeanopeuksinen Z-akseli',

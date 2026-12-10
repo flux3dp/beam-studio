@@ -735,7 +735,7 @@ const lang: ILang = {
         advanced: 'Lanjutan',
         air_assist: 'Bantuan Udara',
         air_assist_desc: 'Menetapkan aliran udara yang dihalakan ke kawasan pemprosesan. Peratusan yang lebih tinggi memberikan aliran udara yang lebih kuat.',
-        am_density: 'Ketumpatan titik raster',
+        am_density: 'Ketumpatan AM',
         backlash: 'Ricih',
         bi_directional: 'Dua Arah',
         by: 'Dengan',

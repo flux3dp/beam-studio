@@ -904,7 +904,7 @@ const lang: ILang = {
         q_pulse_width: 'Interruptor Q',
         refresh_interval: 'Interval de refresc',
         refresh_printer: "Refresc capçal d'impressió",
-        repeat: 'Recompte de passades',
+        repeat: 'Passades',
         repeat_desc: 'Quantes vegades la màquina processa aquesta capa. Amb 2 passades, es processa dues vegades.',
         reverse: 'Invertir',
         single_color: 'Color únic',
