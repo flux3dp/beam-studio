@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'エディター',
         generate: '生成',
         laser_friendly: 'レーザーフレンドリー',
+        laser_friendly_hint: 'グラデーションのない高コントラストの白黒画像を生成します。そのまま彫刻に使えます。',
       },
       header: {
         history_tooltip: '履歴',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'このマシンのファームウェアアップデートがご利用いただけます',
       confirm: 'アップロード',
+      do_not_power_off: 'アップデート中はマシンの電源を切らないでください。',
       firmware_too_old_update_by_sdcard: 'ファームウェアバージョンが古すぎます。SDカードを使用してファームウェアを更新してください。',
       force_update_message: '#814 最新のファームウェアバージョンにアップデートしてください。',
       latest_firmware: {

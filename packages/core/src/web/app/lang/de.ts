@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Bearbeiten',
         generate: 'Generieren',
         laser_friendly: 'Laserfreundlich',
+        laser_friendly_hint: 'Erzeugt kontrastreiche Schwarz-Weiß-Motive ohne Farbverläufe, die sich direkt gravieren lassen.',
       },
       header: {
         history_tooltip: 'Verlauf',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Ein Firmware-Update für das Gerät ist verfügbar',
       confirm: 'HOCHLADEN',
+      do_not_power_off: 'Schalten Sie die Maschine während der Aktualisierung nicht aus.',
       firmware_too_old_update_by_sdcard: 'Die Firmware ist zu alt. Bitte aktualisieren Sie die Firmware mit einer SD-Karte.',
       force_update_message: '#814 Bitte aktualisieren Sie Ihre Maschine auf die neueste Firmware-Version.',
       latest_firmware: {

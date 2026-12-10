@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Editor',
         generate: 'Generar',
         laser_friendly: 'Apte per a làser',
+        laser_friendly_hint: "Genera imatges en blanc i negre, d'alt contrast i sense degradats, a punt per gravar.",
       },
       header: {
         history_tooltip: 'Historial',
@@ -3467,6 +3468,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     firmware: {
       caption: 'Hi ha una actualització de Firmware disponible per a la màquina',
       confirm: 'PUJAR',
+      do_not_power_off: "No apaguis la màquina durant l'actualització.",
       firmware_too_old_update_by_sdcard: 'La versió del firmware és massa antiga. Si us plau, actualitza el firmware utilitzant una targeta SD.',
       force_update_message: "#814 Si us plau, actualitza la teva màquina a l'última versió de firmware.",
       latest_firmware: {

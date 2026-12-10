@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Bewerken',
         generate: 'Genereren',
         laser_friendly: 'Laservriendelijk',
+        laser_friendly_hint: 'Genereert zwart-witafbeeldingen met hoog contrast en zonder kleurverlopen, klaar om te graveren.',
       },
       header: {
         history_tooltip: 'Geschiedenis',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Er is een firmware-update voor de machine beschikbaar',
       confirm: 'UPLOADEN',
+      do_not_power_off: 'Schakel de machine niet uit tijdens de update.',
       firmware_too_old_update_by_sdcard: 'De firmwareversie is te oud. Werk de firmware bij met behulp van een SD-kaart.',
       force_update_message: '#814 Werk uw machine bij naar de nieuwste firmwareversie.',
       latest_firmware: {

@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Penyunting',
         generate: 'Jana',
         laser_friendly: 'Mesra Laser',
+        laser_friendly_hint: 'Menjana imej hitam putih berkontras tinggi tanpa gradien, sedia untuk diukir.',
       },
       header: {
         history_tooltip: 'Sejarah',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Kemaskini Perisian Peranti kepada mesin tersedia',
       confirm: 'MUAT NAIK',
+      do_not_power_off: 'Jangan matikan mesin semasa kemas kini dijalankan.',
       firmware_too_old_update_by_sdcard: 'Versi perisian peranti terlalu lama. Sila kemaskini perisian peranti menggunakan kad SD.',
       force_update_message: '#814 Sila kemaskini mesin anda ke versi perisian peranti terkini.',
       latest_firmware: {

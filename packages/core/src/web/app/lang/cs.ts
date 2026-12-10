@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Editor',
         generate: 'Generovat',
         laser_friendly: 'Vhodné pro laser',
+        laser_friendly_hint: 'Vytvoří černobílý obrázek s vysokým kontrastem a bez přechodů, připravený ke gravírování.',
       },
       header: {
         history_tooltip: 'Historie',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Aktualizace firmwaru k tomuto přístroji je k dispozici',
       confirm: 'UPLOAD',
+      do_not_power_off: 'Během aktualizace přístroj nevypínejte.',
       firmware_too_old_update_by_sdcard: 'Verze firmwaru je příliš stará. Aktualizujte prosím firmware SD kartou.',
       force_update_message: '#814 Aktualizujte prosím svůj přístroj na nejaktuálnější verzi firmwaru.',
       latest_firmware: {

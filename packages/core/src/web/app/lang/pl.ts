@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Edytor',
         generate: 'Generuj',
         laser_friendly: 'Przyjazny dla lasera',
+        laser_friendly_hint: 'Generuje czarno-białe obrazy o wysokim kontraście, bez gradientów, gotowe do grawerowania.',
       },
       header: {
         history_tooltip: 'Historia',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Dostępna jest aktualizacja oprogramowania układowego urządzenia',
       confirm: 'PRZEŚLIJ',
+      do_not_power_off: 'Nie wyłączaj maszyny podczas aktualizacji.',
       firmware_too_old_update_by_sdcard: 'Wersja oprogramowania sprzętowego jest zbyt stara. Zaktualizuj oprogramowanie sprzętowe za pomocą karty SD.',
       force_update_message: '#814 Zaktualizuj urządzenie do najnowszej wersji oprogramowania sprzętowego.',
       latest_firmware: {

@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Modifica',
         generate: 'Genera',
         laser_friendly: 'Compatibile con laser',
+        laser_friendly_hint: "Genera immagini in bianco e nero, ad alto contrasto e senza sfumature, pronte per l'incisione.",
       },
       header: {
         history_tooltip: 'Cronologia',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Disponibile aggiornamento firmware per la macchina',
       confirm: 'CARICA',
+      do_not_power_off: "Non spegnere la macchina durante l'aggiornamento.",
       firmware_too_old_update_by_sdcard: 'Versione del firmware troppo vecchia. Aggiornare il firmware utilizzando una scheda SD.',
       force_update_message: "#814 Aggiornare la macchina all'ultima versione del firmware.",
       latest_firmware: {

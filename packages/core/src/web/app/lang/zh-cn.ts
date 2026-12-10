@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: '编辑器',
         generate: '生成',
         laser_friendly: '适合激光',
+        laser_friendly_hint: '生成黑白、高对比度、无渐变的图像，适合直接雕刻。',
       },
       header: {
         history_tooltip: '历史',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: '有新的机器固件更新',
       confirm: '上传',
+      do_not_power_off: '更新中请勿关闭机器电源。',
       firmware_too_old_update_by_sdcard: '固件版本太旧，请使用SD卡更新固件。',
       force_update_message: '#814 请将您的机器更新至最新的固件版本。',
       latest_firmware: {

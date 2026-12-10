@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Redigerare',
         generate: 'Generera',
         laser_friendly: 'Laservänlig',
+        laser_friendly_hint: 'Genererar svartvita bilder med hög kontrast och utan toningar, redo att gravera.',
       },
       header: {
         history_tooltip: 'Historik',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'En uppdatering av maskinvarans programvara är tillgänglig',
       confirm: 'LADDA UPP',
+      do_not_power_off: 'Stäng inte av maskinen under uppdateringen.',
       firmware_too_old_update_by_sdcard: 'Versionen av maskinvarans programvara är för gammal. Uppdatera med ett SD-kort.',
       force_update_message: '#814 Uppdatera maskinen till den senaste versionen av maskinvarans programvara.',
       latest_firmware: {

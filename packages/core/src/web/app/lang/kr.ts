@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: '에디터',
         generate: '생성',
         laser_friendly: '레이저 친화적',
+        laser_friendly_hint: '그라데이션이 없는 고대비 흑백 이미지를 생성하여 바로 각인할 수 있습니다.',
       },
       header: {
         history_tooltip: '기록',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: '기계에 펌웨어 업데이트가 가능합니다',
       confirm: '업로드',
+      do_not_power_off: '업데이트 중에는 기계 전원을 끄지 마세요.',
       firmware_too_old_update_by_sdcard: '펌웨어 버전이 너무 오래되었습니다. SD 카드를 사용하여 펌웨어를 업데이트하십시오.',
       force_update_message: '#814 기계를 최신 펌웨어 버전으로 업데이트하십시오.',
       latest_firmware: {

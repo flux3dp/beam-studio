@@ -130,6 +130,14 @@ describe('AiGenerate', () => {
       expect(useAiGenerateStore.getState().inputFields.desc).toBe('New Prompt');
     });
 
+    test('says under the laser friendly switch what it does', () => {
+      const { container } = render(<AiGenerate />);
+
+      expect(container.querySelector('.toggle + .toggle-hint')).toHaveTextContent(
+        'Generates black-and-white, high-contrast art without gradients, ready to engrave.',
+      );
+    });
+
     test('laser friendly is on until the switch turns it off', () => {
       const { container } = render(<AiGenerate />);
       const laserFriendlySwitch = container.querySelector('.ant-switch')!;

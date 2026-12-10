@@ -115,3 +115,11 @@
   align-items: center;
   justify-content: space-between;
 }
+
+// what the switch above does, in one line under it
+.toggle-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: $text-secondary;
+}

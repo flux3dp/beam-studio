@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Redaktør',
         generate: 'Generer',
         laser_friendly: 'Laservenlig',
+        laser_friendly_hint: 'Genererer sort-hvide billeder med høj kontrast og uden farveovergange, klar til gravering.',
       },
       header: {
         history_tooltip: 'Historik',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'En firmwareopdatering til maskinen er tilgængelig',
       confirm: 'UPLOAD',
+      do_not_power_off: 'Sluk ikke maskinen under opdateringen.',
       firmware_too_old_update_by_sdcard: 'Firmwareversionen er for gammel. Opdater venligst firmwaren ved hjælp af et SD-kort.',
       force_update_message: '#814 Opdater venligst din maskine til den nyeste firmwareversion.',
       latest_firmware: {

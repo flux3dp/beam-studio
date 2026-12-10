@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'ตัวแก้ไข',
         generate: 'สร้าง',
         laser_friendly: 'เหมาะสำหรับเลเซอร์',
+        laser_friendly_hint: 'สร้างภาพขาวดําคอนทราสต์สูงแบบไม่มีการไล่ระดับสี พร้อมสําหรับการแกะสลัก',
       },
       header: {
         history_tooltip: 'ประวัติ',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'มีการอัปเดตเฟิร์มแวร์ของเครื่อง',
       confirm: 'อัปโหลด',
+      do_not_power_off: 'อย่าปิดเครื่องระหว่างการอัปเดต',
       firmware_too_old_update_by_sdcard: 'เวอร์ชันเฟิร์มแวร์เก่าเกินไป โปรดอัปเดตเฟิร์มแวร์โดยใช้การ์ด SD',
       force_update_message: '#814 โปรดอัปเดตเครื่องของคุณเป็นเวอร์ชันเฟิร์มแวร์ล่าสุด',
       latest_firmware: {

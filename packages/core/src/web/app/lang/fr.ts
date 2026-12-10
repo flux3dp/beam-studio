@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Éditeur',
         generate: 'Générer',
         laser_friendly: 'Compatible laser',
+        laser_friendly_hint: 'Génère des images en noir et blanc, très contrastées et sans dégradés, prêtes à graver.',
       },
       header: {
         history_tooltip: 'Historique',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Une mise à jour du micrologiciel de la machine est disponible',
       confirm: 'TÉLÉCHARGER',
+      do_not_power_off: "N'éteignez pas la machine pendant la mise à jour.",
       firmware_too_old_update_by_sdcard: "La version du micrologiciel est trop ancienne. Veuillez mettre à jour le micrologiciel à l'aide d'une carte SD.",
       force_update_message: '#814 Veuillez mettre à jour votre machine avec la dernière version du micrologiciel.',
       latest_firmware: {

@@ -99,6 +99,7 @@ export interface ILang {
         editor: string;
         generate: string;
         laser_friendly: string;
+        laser_friendly_hint: string;
       };
       header: {
         history_tooltip: string;
@@ -3360,6 +3361,7 @@ export interface ILang {
     firmware: {
       caption: string;
       confirm: string;
+      do_not_power_off: string;
       firmware_too_old_update_by_sdcard: string;
       force_update_message: string;
       latest_firmware: {

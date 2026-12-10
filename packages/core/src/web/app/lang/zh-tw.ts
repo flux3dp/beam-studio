@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: '編輯器',
         generate: '生成',
         laser_friendly: '雷射友善',
+        laser_friendly_hint: '產生黑白、高對比、無漸層的圖，適合直接雕刻。',
       },
       header: {
         history_tooltip: '歷史',
@@ -3468,6 +3469,7 @@ const lang: ILang = {
     firmware: {
       caption: '有新的機器韌體更新',
       confirm: '上傳',
+      do_not_power_off: '更新中請勿關閉機器電源。',
       firmware_too_old_update_by_sdcard: '韌體太舊，請使用 SD 卡更新韌體。',
       force_update_message: '#814 請將您的機器更新至最新的韌體版本。',
       latest_firmware: {

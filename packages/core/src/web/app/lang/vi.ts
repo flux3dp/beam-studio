@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Trình biên tập',
         generate: 'Tạo',
         laser_friendly: 'Thân thiện với laser',
+        laser_friendly_hint: 'Tạo hình ảnh đen trắng, độ tương phản cao, không có chuyển màu, sẵn sàng để khắc.',
       },
       header: {
         history_tooltip: 'Lịch sử',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Có bản cập nhật phần mềm máy',
       confirm: 'TẢI LÊN',
+      do_not_power_off: 'Không tắt máy trong khi đang cập nhật.',
       firmware_too_old_update_by_sdcard: 'Phiên bản firmware quá cũ. Vui lòng cập nhật firmware bằng thẻ SD.',
       force_update_message: '#814 Vui lòng cập nhật máy của bạn lên phiên bản firmware mới nhất.',
       latest_firmware: {

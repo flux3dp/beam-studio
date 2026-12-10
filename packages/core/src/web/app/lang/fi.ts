@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Editori',
         generate: 'Luo',
         laser_friendly: 'Laser-ystävällinen',
+        laser_friendly_hint: 'Luo mustavalkoisen, suurikontrastisen kuvan ilman liukuvärejä, valmiina kaiverrettavaksi.',
       },
       header: {
         history_tooltip: 'Historia',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Laitteeseen on saatavilla laiteohjelmistopäivitys',
       confirm: 'LÄHETÄ',
+      do_not_power_off: 'Älä sammuta laitetta päivityksen aikana.',
       firmware_too_old_update_by_sdcard: 'Laiteohjelmistoversio on liian vanha. Päivitä laiteohjelmisto SD-kortin avulla.',
       force_update_message: '#814 Päivitä laitteesi uusimpaan laiteohjelmistoversioon.',
       latest_firmware: {

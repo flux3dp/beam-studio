@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Penyunting',
         generate: 'Buat',
         laser_friendly: 'Ramah Laser',
+        laser_friendly_hint: 'Menghasilkan gambar hitam-putih berkontras tinggi tanpa gradasi, siap untuk diukir.',
       },
       header: {
         history_tooltip: 'Riwayat',
@@ -3467,6 +3468,7 @@ const lang: ILang = {
     firmware: {
       caption: 'Pembaruan Firmware untuk mesin tersedia',
       confirm: 'UNGGAH',
+      do_not_power_off: 'Jangan matikan mesin selama pembaruan berlangsung.',
       firmware_too_old_update_by_sdcard: 'Versi firmware terlalu lama. Harap perbarui firmware menggunakan kartu SD.',
       force_update_message: '#814 Harap perbarui mesin Anda ke versi firmware terbaru.',
       latest_firmware: {

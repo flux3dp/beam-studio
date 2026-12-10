@@ -127,6 +127,7 @@ const AiGenerate = memo(() => {
             </h3>
             <Switch checked={isLaserFriendly} onChange={toggleLaserFriendly} />
           </div>
+          <p className={styles['toggle-hint']}>{t.form.laser_friendly_hint}</p>
         </div>
 
         <ImageResults

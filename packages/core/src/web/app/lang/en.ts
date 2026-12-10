@@ -97,6 +97,7 @@ const lang: ILang = {
         editor: 'Editor',
         generate: 'Generate',
         laser_friendly: 'Laser-Friendly',
+        laser_friendly_hint: 'Generates black-and-white, high-contrast art without gradients, ready to engrave.',
       },
       header: {
         history_tooltip: 'History',
@@ -3468,6 +3469,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     firmware: {
       caption: 'A Firmware Update to the machine is available',
       confirm: 'Upload',
+      do_not_power_off: "Don't turn off the machine during the update.",
       firmware_too_old_update_by_sdcard: 'The firmware version is too old. Please update the firmware using an SD card.',
       force_update_message: '#814 Please update your machine to the latest firmware version.',
       latest_firmware: {

@@ -10,10 +10,14 @@ export const uploadToDevice = async (device: IDeviceInfo, file: File, type: Firm
   const { lang } = i18n;
 
   if (res.success) {
+    // The dialog has no Cancel (nothing here can stop the upload), so it says what not to do
+    // instead. The message is rendered as HTML.
+    const withWarning = (progress: string): string => `${progress}<br/>${lang.update.firmware.do_not_power_off}`;
+
     progressCaller.openSteppingProgress({
       caption: lang.topbar.menu.update_firmware,
       id: 'update-firmware',
-      message: lang.update.updating,
+      message: withWarning(lang.update.updating),
     });
     try {
       await deviceMaster.updateFirmware(file, type, (r) => {
@@ -21,7 +25,7 @@ export const uploadToDevice = async (device: IDeviceInfo, file: File, type: Firm
 
         progressCaller.update('update-firmware', {
           caption: lang.topbar.menu.update_firmware,
-          message: `${lang.update.updating} (${percentage}%)`,
+          message: withWarning(`${lang.update.updating} (${percentage}%)`),
           percentage,
         });
       });
