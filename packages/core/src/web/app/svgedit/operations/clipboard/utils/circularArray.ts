@@ -1,0 +1,137 @@
+/**
+ * Geometry of the circular array (pure functions, no DOM).
+ *
+ * Angles are in degrees and follow SVG `rotate()`: with the y axis pointing down, a positive angle turns
+ * clockwise on screen, the same way the object panel's rotation field does.
+ */
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Rect {
+  height: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
+export const CIRCULAR_ARRAY_MIN_COUNT = 2;
+export const CIRCULAR_ARRAY_MAX_COUNT = 360;
+
+const EPSILON = 1e-9;
+
+/** True when the range is a whole, non-zero number of turns (e.g. 360, -360, 720) */
+export const isFullTurn = (range: number): boolean => {
+  if (!Number.isFinite(range) || Math.abs(range) < EPSILON) return false;
+
+  const turns = range / 360;
+
+  return Math.abs(turns - Math.round(turns)) < EPSILON;
+};
+
+export const isValidCircularCount = (count: null | number | undefined): count is number =>
+  typeof count === 'number' &&
+  Number.isInteger(count) &&
+  count >= CIRCULAR_ARRAY_MIN_COUNT &&
+  count <= CIRCULAR_ARRAY_MAX_COUNT;
+
+/**
+ * Rotation offsets, relative to the original, of objects 2..count (the original is object 1 and does not
+ * move). A full turn spreads the objects evenly without putting the last one on top of the original;
+ * any other range puts the last object on the end angle.
+ * The start angle is where the original is, so only `endAngle - startAngle` matters.
+ */
+export const getCircularArrayAngles = ({
+  count,
+  endAngle,
+  startAngle,
+}: {
+  count: number;
+  endAngle: number;
+  startAngle: number;
+}): number[] => {
+  if (!isValidCircularCount(count) || !Number.isFinite(startAngle) || !Number.isFinite(endAngle)) return [];
+
+  const range = endAngle - startAngle;
+  const step = isFullTurn(range) ? range / count : range / (count - 1);
+
+  return Array.from({ length: count - 1 }, (_, i) => (i + 1) * step);
+};
+
+/** Rotate a point about a centre by an angle in degrees (clockwise on screen when positive) */
+export const rotatePoint = (point: Point, center: Point, angle: number): Point => {
+  const rad = (angle * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const dx = point.x - center.x;
+  const dy = point.y - center.y;
+
+  return { x: center.x + dx * cos - dy * sin, y: center.y + dx * sin + dy * cos };
+};
+
+/** Normalise an angle to (-180, 180], the range the rotation field shows */
+export const normalizeAngle = (angle: number): number => {
+  let result = angle % 360;
+
+  if (result > 180) result -= 360;
+
+  if (result <= -180) result += 360;
+
+  // avoid -0 and float noise such as 89.99999999999999
+  const rounded = Math.round(result * 1e9) / 1e9;
+
+  return rounded === 0 ? 0 : rounded;
+};
+
+/** The four corners of an axis-aligned box */
+export const getRectCorners = ({ height, width, x, y }: Rect): Point[] => [
+  { x, y },
+  { x: x + width, y },
+  { x, y: y + height },
+  { x: x + width, y: y + height },
+];
+
+/**
+ * Bounding box of the original plus all copies, without measuring the canvas.
+ * `shapes` holds, per selected object, the corners of its own box after its transform (rotation included),
+ * so for each copy this is the same box `getBBox` with rotation would report for it.
+ */
+export const getCircularArrayBounds = ({
+  angles,
+  center,
+  rotateCopies,
+  selectionCenter,
+  shapes,
+}: {
+  angles: number[];
+  center: Point;
+  rotateCopies: boolean;
+  selectionCenter: Point;
+  shapes: Point[][];
+}): null | Rect => {
+  const points = shapes.flat();
+  const originals = [...points];
+
+  if (!points.length) return null;
+
+  angles.forEach((angle) => {
+    if (rotateCopies) {
+      originals.forEach((point) => points.push(rotatePoint(point, center, angle)));
+    } else {
+      const moved = rotatePoint(selectionCenter, center, angle);
+      const dx = moved.x - selectionCenter.x;
+      const dy = moved.y - selectionCenter.y;
+
+      originals.forEach(({ x, y }) => points.push({ x: x + dx, y: y + dy }));
+    }
+  });
+
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ y }) => y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+
+  return { height: Math.max(...ys) - minY, width: Math.max(...xs) - minX, x: minX, y: minY };
+};
