@@ -5,9 +5,21 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import PrintAndCut from './PrintAndCut';
 import { usePrintAndCutStore } from './store';
 
-jest.mock('@core/app/widgets/FullWindowPanel/FullWindowPanel', () => ({ renderContents }: any) => (
-  <div>{renderContents?.()}</div>
-));
+const mockIsMobile = jest.fn(() => false);
+
+jest.mock(
+  '@core/app/widgets/FullWindowPanel/FullWindowPanel',
+  () =>
+    ({ renderContents, renderMobileContents, renderMobileFixedContent }: any) =>
+      mockIsMobile() ? (
+        <div>
+          <div data-testid="mobile-fixed">{renderMobileFixedContent?.()}</div>
+          <div data-testid="mobile-contents">{renderMobileContents?.()}</div>
+        </div>
+      ) : (
+        <div>{renderContents?.()}</div>
+      ),
+);
 jest.mock('@core/app/widgets/FullWindowPanel/BackButton', () => ({ children }: any) => <div>{children}</div>);
 jest.mock('@core/app/widgets/FullWindowPanel/Header', () => ({ title }: any) => <div>{title}</div>);
 jest.mock('@core/app/widgets/FullWindowPanel/Sider', () => ({ children }: any) => <div>{children}</div>);
@@ -41,6 +53,7 @@ const getNextButton = () => screen.getByRole('button', { name: 'Next' });
 describe('test PrintAndCut export step', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockIsMobile.mockReturnValue(false);
     usePrintAndCutStore.getState().init(contents);
     usePrintAndCutStore.getState().setContourPathD('M0 0', 2);
     usePrintAndCutStore.getState().setStep('export');
@@ -137,5 +150,51 @@ describe('test PrintAndCut export step', () => {
 
     expect(getExportButton()).toHaveClass('ant-btn-primary');
     expect(getNextButton()).not.toHaveClass('ant-btn-primary');
+  });
+});
+
+describe('test PrintAndCut steps', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsMobile.mockReturnValue(false);
+    usePrintAndCutStore.getState().init(contents);
+    usePrintAndCutStore.getState().setContourPathD('M0 0', 2);
+  });
+
+  it('focuses the step heading on a step change, not on opening', () => {
+    render(<PrintAndCut onClose={jest.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Cut Paths & Marks' })).not.toHaveFocus();
+
+    fireEvent.click(getNextButton());
+
+    expect(screen.getByText('step paper')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+  });
+
+  it('gives the mobile sheet the canvas, the step and its footer', () => {
+    mockIsMobile.mockReturnValue(true);
+    render(<PrintAndCut onClose={jest.fn()} />);
+
+    expect(screen.getByTestId('mobile-fixed')).toHaveTextContent('canvas');
+
+    const contents = screen.getByTestId('mobile-contents');
+
+    expect(contents).toHaveTextContent('Step 1 / 4');
+    expect(contents).toHaveTextContent('step setup');
+    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
+
+    fireEvent.click(getNextButton());
+    expect(contents).toHaveTextContent('step paper');
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+  });
+
+  it('gives the mobile sheet the resume screen', () => {
+    mockIsMobile.mockReturnValue(true);
+    usePrintAndCutStore.setState({ isResume: true, step: 'resume' });
+    render(<PrintAndCut onClose={jest.fn()} />);
+
+    expect(screen.getByTestId('mobile-fixed')).toHaveTextContent('canvas');
+    expect(screen.getByTestId('mobile-contents')).toHaveTextContent('step resume');
   });
 });
