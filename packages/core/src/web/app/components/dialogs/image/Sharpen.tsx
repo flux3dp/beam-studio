@@ -61,9 +61,12 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
     }
   };
 
-  // antd Slider does not forward aria-describedby to its handle, so set it on the rendered handles
+  // antd Slider does not forward aria props to its handle, so set them on the rendered handles (sharpness, radius)
   const describeSliderHandles = (container: HTMLDivElement | null) => {
-    container?.querySelectorAll('[role="slider"]').forEach((handle) => {
+    const labels = [t.sharpness, t.radius];
+
+    container?.querySelectorAll('[role="slider"]').forEach((handle, i) => {
+      handle.setAttribute('aria-label', labels[i]);
       handle.setAttribute('aria-describedby', hintId);
     });
   };
@@ -85,7 +88,6 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
           value={sharpness}
         />
         <Slider
-          ariaLabelForHandle={t.sharpness}
           className={styles.slider}
           marks={{ 0: '0', 20: '20' }}
           max={20}
@@ -110,7 +112,6 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
           value={sharpRadius}
         />
         <Slider
-          ariaLabelForHandle={t.radius}
           className={styles.slider}
           marks={{ 0: '0', 100: '100' }}
           max={100}
