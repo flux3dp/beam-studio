@@ -3399,7 +3399,7 @@ const lang: ILang = {
     categories: {
       circle: '圓形',
       oval: '橢圓',
-      rect: '長方形',
+      rect: '矩形',
       square: '方形',
     },
     export_failed: '匯入印章至畫布失敗，請再試一次。',
