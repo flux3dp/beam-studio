@@ -80,6 +80,7 @@
         color: #595959;
         font-size: 16px;
         cursor: pointer;
+        transition: background-color 0.16s ease;
 
         svg {
           width: 16px;
@@ -87,7 +88,11 @@
         }
 
         &:hover {
-          background: #f5f5f5;
+          background: rgba(0, 0, 0, 0.04);
+        }
+
+        &:active {
+          background: rgba(0, 0, 0, 0.08);
         }
       }
 
@@ -180,6 +185,12 @@
         :global(.ant-segmented-item) {
           flex: 1 1 50%;
         }
+
+        // a thin blue edge around the chosen option; box-shadow, so the keyboard ring keeps the outline
+        :global(.ant-segmented-item-selected),
+        :global(.ant-segmented-thumb) {
+          box-shadow: 0 0 0 1px #1677ff;
+        }
       }
 
       .radioGroup {
@@ -247,7 +258,7 @@
           inset-inline: var(--row-inset);
           bottom: 0;
           height: 1px;
-          background: variables.$panelBorderColor;
+          background: #e6e6e6;
           pointer-events: none;
         }
       }

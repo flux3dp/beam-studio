@@ -34,9 +34,10 @@ exports[`test NonStopProgress should render correctly 1`] = `
                   <div
                     class="spinner-container"
                   >
-                    <div>
-                      SpinLoading
-                    </div>
+                    <div
+                      aria-hidden="true"
+                      class="spinner"
+                    />
                   </div>
                   <div
                     aria-live="polite"

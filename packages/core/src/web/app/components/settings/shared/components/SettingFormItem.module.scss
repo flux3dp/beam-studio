@@ -1,4 +1,5 @@
 @use '@core/styles/variables' as variables;
+@use '../styles/variables' as settings;
 
 .setting-row {
   position: relative;
@@ -32,7 +33,7 @@
     position: absolute;
     inset: auto 0 0;
     height: 1px;
-    background: variables.$panelBorderColor;
+    background: settings.$settings-row-divider;
     pointer-events: none;
   }
 }

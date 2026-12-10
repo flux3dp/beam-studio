@@ -67,17 +67,18 @@
   overflow-wrap: anywhere;
 
   a {
-    color: #0958d9;
+    color: #1677ff;
     font-size: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
+    transition: color 0.16s ease;
 
     &:hover {
-      color: #0050b3;
+      color: #4096ff;
     }
 
     &:active {
-      color: #003eb3;
+      color: #0958d9;
     }
   }
 }
@@ -92,14 +93,17 @@
     width: 100%;
     min-height: 92px;
     padding: 8px 12px;
-    border: 1px solid #8c8c8c;
+    border: 1px solid #d9d9d9;
     border-radius: 6px;
     font-size: 14px;
     line-height: 20px;
+    transition:
+      border-color 0.16s ease,
+      box-shadow 0.16s ease;
 
     &:focus {
-      border-color: #0958d9;
-      box-shadow: none;
+      border-color: #1677ff;
+      box-shadow: 0 0 0 2px rgba(5, 145, 255, 0.1);
     }
   }
 }

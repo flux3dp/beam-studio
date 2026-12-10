@@ -85,17 +85,37 @@ $scrollbar-x: 20px;
   }
 }
 
-.login {
+// The sign-in call to action: the brand yellow of the home page's new-project card, with no outline.
+// The selectors are long enough to outrank antd's own button states
+.login:global(.ant-btn) {
   margin-bottom: 12px;
   font-weight: 500;
-  background: variables.$light-blue;
-  color: variables.$primary-gray;
-  border-color: variables.$panelBorderColor;
+  // a soft sheen from the top edge over the yellow, kept in every state
+  --sheen: linear-gradient(rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0) 70%);
 
-  &:not(:disabled):hover {
-    border-color: variables.$primary-blue;
-    color: variables.$primary-gray;
-    background: variables.$light-blue;
+  border-color: transparent;
+  background: #f8d464 var(--sheen);
+  color: variables.$primary-gray;
+  // a warm edge under the strip
+  box-shadow: 0 2px 0 rgba(138, 104, 0, 0.12);
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+
+  &:not(:disabled):not(:global(.ant-btn-disabled)) {
+    // under the pointer the yellow gets brighter; only the pressed state is deeper
+    &:hover {
+      border-color: transparent;
+      background: #fbdf85 var(--sheen);
+      color: variables.$primary-gray;
+    }
+
+    &:active {
+      border-color: transparent;
+      background: #f2c744 var(--sheen);
+      color: variables.$primary-gray;
+      box-shadow: 0 1px 0 rgba(138, 104, 0, 0.12);
+    }
   }
 }
 
@@ -135,7 +155,7 @@ $scrollbar-x: 20px;
     padding: 0;
     height: auto;
     white-space: normal;
-    color: #0958d9;
+    color: #1677ff;
 
     &:hover {
       text-decoration: underline;

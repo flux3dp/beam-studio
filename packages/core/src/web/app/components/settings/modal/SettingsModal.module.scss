@@ -68,7 +68,10 @@
   min-height: 40px;
   line-height: 20px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
   color: #333;
   font-size: 14px;
   border-radius: 6px;
@@ -83,24 +86,24 @@
   }
 
   &:hover {
-    background: #e5e5e5;
+    background: rgba(0, 0, 0, 0.05);
   }
 
   &:active {
-    background: #d9d9d9;
+    background: rgba(0, 0, 0, 0.09);
   }
 
   &.selected {
-    background: #e6f4ff;
-    color: #0958d9;
-    font-weight: 600;
+    background: $settings-primary-blue;
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(22, 119, 255, 0.28);
 
     &:hover {
-      box-shadow: inset 0 0 0 1px #1677ff;
+      background: $settings-primary-blue-hover;
     }
 
     &:active {
-      box-shadow: inset 0 0 0 2px #1677ff;
+      background: $settings-primary-blue-pressed;
     }
   }
 

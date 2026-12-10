@@ -28,6 +28,7 @@
   overflow: hidden;
   cursor: pointer;
   background-color: #f5f5f5;
+  transition: border-color 0.16s ease;
 
   @media (width < 1060px) {
     width: 80px;
@@ -40,7 +41,7 @@
   }
 
   &:hover {
-    border-color: variables.$disabled-gray;
+    border-color: variables.$primary-blue-hover;
   }
 
   &.active {

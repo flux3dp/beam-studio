@@ -14,8 +14,59 @@
     justify-content: center;
   }
 
+  // A ring in the stepping bar's blue-to-green: the colour fades in along the tail and ends in a round head
+  .spinner {
+    --size: 48px;
+    --stroke: 4px;
+    --from: #108ee9;
+    --to: #87d068;
+    --ring: radial-gradient(
+      farthest-side,
+      transparent calc(100% - var(--stroke) - 0.5px),
+      #000 calc(100% - var(--stroke))
+    );
+
+    position: relative;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background:
+      conic-gradient(from 90deg, rgba(16, 142, 233, 0) 20deg, var(--from) 150deg, var(--to) 340deg, var(--to) 360deg),
+      rgba(16, 142, 233, 0.08);
+    -webkit-mask: var(--ring);
+    mask: var(--ring);
+    animation: nonstop-spin 0.9s linear infinite;
+
+    // the round head of the tail
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - var(--stroke) / 2);
+      right: 0;
+      width: var(--stroke);
+      height: var(--stroke);
+      border-radius: 50%;
+      background: var(--to);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-duration: 2.4s;
+    }
+  }
+
   .caption {
     text-align: center;
+  }
+
+  // room for a tip of two lines, so the dialog keeps its height when the tips change
+  .hints {
+    min-height: 32px;
+    margin-block-start: 12px;
+    text-align: center;
+
+    > div {
+      margin-top: 0;
+    }
   }
 
   .slow-hint {
@@ -23,9 +74,15 @@
     min-width: 0;
     overflow-wrap: anywhere;
     margin-top: 4px;
-    color: variables.$tertiary-gray;
+    color: variables.$secondary-gray;
     line-height: 20px;
     font-size: 12px;
     text-align: center;
+  }
+}
+
+@keyframes nonstop-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

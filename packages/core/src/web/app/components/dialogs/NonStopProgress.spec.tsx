@@ -29,10 +29,6 @@ jest.mock('@core/app/actions/progress-caller', () => ({
   hideById: (id: string) => mockHideById(id),
 }));
 
-jest.mock('antd-mobile', () => ({
-  SpinLoading: () => <div>SpinLoading</div>,
-}));
-
 const mockOnCancel = jest.fn();
 const mockData = {
   caption: 'Hello World',

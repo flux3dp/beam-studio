@@ -1,5 +1,7 @@
+@use '@core/styles/variables' as variables;
+
 .error {
   line-height: 16px;
   font-size: 12px;
-  color: #a8071a;
+  color: variables.$status-critical;
 }

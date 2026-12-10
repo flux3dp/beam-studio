@@ -59,11 +59,10 @@ exports[`test Progress should render correctly 1`] = `
                   >
                     <div
                       class="ant-progress-inner"
-                      style="background-color: rgb(240, 240, 240);"
                     >
                       <div
                         class="ant-progress-bg ant-progress-bg-outer"
-                        style="width: 0%; height: 8px; --progress-line-stroke-color: #1677ff; background: rgb(22, 119, 255); --progress-percent: 0;"
+                        style="width: 0%; height: 8px; --progress-line-stroke-color: linear-gradient(to right, #108ee9 0%, #87d068 100%); --progress-percent: 0;"
                       />
                     </div>
                     <span

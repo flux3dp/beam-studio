@@ -719,6 +719,8 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
       theme={{
         components: {
           Modal: { contentBg: '#f8f8f8', headerBg: '#f8f8f8' },
+          // the chosen option reads in the app's blue, with a thin blue edge (index.module.scss)
+          Segmented: { itemSelectedColor: '#1677ff' },
         },
       }}
     >

@@ -1,10 +1,28 @@
+@use '@core/styles/variables' as variables;
+
+// A quiet caption under the bar or spinner: small and grey in both progress dialogs
 .tips {
   margin-top: 12px;
-  font-size: 14px;
-  line-height: 22px;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  line-height: 16px;
   // Set width for antd Carousel to calculate width correctly during modal opening
   --force-width: min(472px, calc(100vw - 48px - 16px - 24px));
   max-width: var(--force-width);
   min-width: var(--force-width);
   width: var(--force-width);
+
+  :global(.ant-carousel) {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  :global(.slick-slide) > div {
+    line-height: inherit;
+
+    > div {
+      vertical-align: top;
+    }
+  }
 }

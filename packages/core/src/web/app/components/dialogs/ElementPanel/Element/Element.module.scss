@@ -49,12 +49,12 @@
     cursor: pointer;
 
     &:hover {
-      border-color: variables.$disabled-gray;
+      border-color: variables.$primary-blue-hover;
     }
   }
 
   &:not(.loading):active {
-    background-color: variables.$panelBorderColor;
+    background-color: variables.$light-blue;
   }
 
   &:focus-visible {
@@ -97,7 +97,7 @@
     border: none;
 
     &:not(.loading):hover {
-      box-shadow: inset 0 0 0 2px variables.$disabled-gray;
+      box-shadow: inset 0 0 0 2px variables.$primary-blue-hover;
     }
     &.choosing[aria-pressed='true'] {
       box-shadow: inset 0 0 0 2px variables.$primary-blue;

@@ -1,22 +1,32 @@
 @use '@core/styles/variables' as variables;
 
 .rating {
+  // a chosen star keeps a fine golden edge
+  svg path {
+    stroke: #e8b004;
+    stroke-width: 1px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  // an empty star is a light outline
   :global(.ant-rate-star-zero) {
     :global(.ant-rate-star-first),
     :global(.ant-rate-star-second) {
       color: white;
     }
+
+    svg path {
+      stroke: variables.$disabled-gray;
+    }
   }
 
-  svg path {
-    stroke: variables.$tertiary-gray;
-    stroke-width: 1.5px;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
+  :global(.ant-rate-star) {
+    transition: transform 0.16s ease;
   }
 
   :global(.ant-rate-star) > div:focus-visible {
-    outline: 2px solid #0958d9;
+    outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
   }
 }

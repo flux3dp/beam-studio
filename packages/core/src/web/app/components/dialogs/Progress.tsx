@@ -10,6 +10,9 @@ import type { IProgressDialog } from '@core/interfaces/IProgress';
 import { HideProgressBlock, useHideProgress } from './HideProgress';
 import styles from './Progress.module.scss';
 
+// The bar runs from blue to green, as the dashboard's job progress does
+const BAR_GRADIENT = { '0%': '#108ee9', '100%': '#87d068' };
+
 interface ProgressProps {
   data: IProgressDialog;
   /** False while another alert or progress is above this one */
@@ -69,8 +72,7 @@ const Progress = ({ data, isTopmost = true }: ProgressProps): React.JSX.Element 
         key={progressKey}
         percent={Number(Number(percentage).toFixed(2))}
         status="active"
-        strokeColor="#1677ff"
-        trailColor="#f0f0f0"
+        strokeColor={BAR_GRADIENT}
       />
       {data.showTips && (
         <div className={styles.hints}>

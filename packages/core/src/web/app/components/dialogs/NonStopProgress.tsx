@@ -1,7 +1,6 @@
 import React, { use, useEffect, useId, useState } from 'react';
 
 import { Modal } from 'antd';
-import { SpinLoading } from 'antd-mobile';
 
 import Tips from '@core/app/components/dialogs/Tips';
 import { AlertProgressContext } from '@core/app/contexts/AlertProgressContext';
@@ -74,7 +73,7 @@ const NonStopProgress = ({ data, isTopmost = true }: NonStopProgressProps): Reac
     >
       <div>
         <div className={styles['spinner-container']}>
-          <SpinLoading color="primary" style={{ '--size': '48px' }} />
+          <div aria-hidden className={styles.spinner} />
         </div>
         <div aria-live="polite" role="status">
           <div className={styles.caption} id={nameDialog ? captionId : undefined} ref={nameDialog}>
@@ -84,7 +83,11 @@ const NonStopProgress = ({ data, isTopmost = true }: NonStopProgressProps): Reac
             <div className={styles['slow-hint']}>{slowHint || lang.alert.taking_longer_than_usual}</div>
           )}
         </div>
-        {data.showTips && <Tips />}
+        {data.showTips && (
+          <div className={styles.hints}>
+            <Tips />
+          </div>
+        )}
         <HideProgressBlock align="center" data={data} isTopmost={isTopmost} state={hideState} />
       </div>
     </Modal>
