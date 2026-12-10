@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Osiągnięto limit kart',
       recommend_downgrade_software: 'We detected an older firmware version. We are actively addressing compatibility issues, but for now, we recommend reverting to <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'Wykryliśmy starszą wersję oprogramowania sprzętowego. Aktywnie rozwiązujemy problemy ze zgodnością, ale na razie zalecamy aktualizację oprogramowania do najnowszej wersji.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Czy chcesz zapisać niezapisane zmiany?',
       select_at_least_two: 'Wybierz dwa obiekty, aby kontynuować',
       select_first: 'Najpierw wybierz obiekt.',

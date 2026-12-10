@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Batas jumlah tab telah tercapai',
       recommend_downgrade_software: 'Kami mendeteksi versi firmware yang lebih lama. Kami sedang menangani masalah kompatibilitas, tetapi untuk saat ini, kami menyarankan kembali ke <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'Kami mendeteksi versi firmware yang lebih lama. Kami sedang menangani masalah kompatibilitas, tetapi untuk saat ini, kami menyarankan memperbarui ke firmware terbaru.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Apakah Anda ingin menyimpan perubahan yang belum disimpan?',
       select_at_least_two: 'Pilih dua objek untuk melanjutkan',
       select_first: 'Pilih objek terlebih dahulu.',

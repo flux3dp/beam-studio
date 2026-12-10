@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Bylo dosaženo limitu počtu karet',
       recommend_downgrade_software: 'Rozpoznali jsme starší verzi firmwaru. Aktivně adresujeme problémy s kompatibilitou, ale prozatím doporučujeme vrátit se k <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'Rozpoznali jsme starší verzi firmwaru. Aktivně adresujeme problémy s kompatibilitou, ale prozatím doporučujeme nainstalovat nejaktuálnější firmware.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Přejete si uložit neuložené změny?',
       select_at_least_two: 'Pro pokračování vyberte dva objekty',
       select_first: 'Nejprve vyberte objekt.',

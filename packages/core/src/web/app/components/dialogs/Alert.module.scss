@@ -80,3 +80,33 @@ $icon-margin: 8px;
   justify-content: space-between;
   align-items: center;
 }
+
+// footerLayout 'stack-below-600' (opt-in): labels may wrap on one row; below 600 px every button
+// is stacked full width in DOM order (left group, then right group)
+.stack-below-600 :global(.ant-modal-title) {
+  overflow-wrap: anywhere;
+}
+
+.footer-stack-below-600 {
+  :global(.ant-btn) {
+    height: auto;
+    white-space: normal;
+  }
+
+  @media (max-width: 599.98px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+
+    .left,
+    .right {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    button + button {
+      margin-inline-start: 0;
+    }
+  }
+}

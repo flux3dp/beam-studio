@@ -203,4 +203,41 @@ describe('test Alert', () => {
       expect(mockOnNo).not.toHaveBeenCalled();
     });
   });
+
+  describe('footerLayout', () => {
+    const unsavedData: IAlert = {
+      buttons: [
+        { isLeft: true, label: "Don't Save" },
+        { autoFocus: true, className: 'primary', label: 'Save' },
+        { isDismiss: true, label: 'Cancel' },
+      ],
+      caption: 'Save changes to “cat-coaster”?',
+      message: 'If you continue without saving, your changes will be lost.',
+    };
+
+    it('adds the stacking footer, focuses the autoFocus button and describes the dialog by its message', () => {
+      const { baseElement, getByRole } = render(<Alert data={{ ...unsavedData, footerLayout: 'stack-below-600' }} />);
+
+      expect(baseElement.querySelector('.footer')).toHaveClass('footer-stack-below-600');
+      expect(baseElement.querySelector('.ant-modal')).toHaveClass('stack-below-600');
+      expect(document.activeElement).toBe(getByRole('button', { name: 'Save' }));
+
+      const dialog = getByRole('dialog');
+      const describedBy = dialog.getAttribute('aria-describedby');
+
+      expect(describedBy).toBeTruthy();
+      expect(document.getElementById(describedBy!)).toHaveTextContent(
+        'If you continue without saving, your changes will be lost.',
+      );
+    });
+
+    it('leaves the markup unchanged without it', () => {
+      const { baseElement, getByRole } = render(<Alert data={unsavedData} />);
+
+      expect(baseElement.querySelector('.footer')).not.toHaveClass('footer-stack-below-600');
+      expect(baseElement.querySelector('.ant-modal')).not.toHaveClass('stack-below-600');
+      expect(getByRole('dialog')).not.toHaveAttribute('aria-describedby');
+      expect(baseElement.querySelector('.message-container')).not.toHaveAttribute('id');
+    });
+  });
 });

@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Fanebegrensning nådd',
       recommend_downgrade_software: 'Vi oppdaget en eldre fastvareversjon. Vi jobber med kompatibilitetsproblemer, men foreløpig anbefaler vi å gå tilbake til <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'Vi oppdaget en eldre fastvareversjon. Vi jobber aktivt med kompatibilitetsproblemer, men foreløpig anbefaler vi å oppdatere til nyeste fastvare.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Vil du lagre ulagrede endringer?',
       select_at_least_two: 'Velg to objekter for å fortsette',
       select_first: 'Velg et objekt først.',

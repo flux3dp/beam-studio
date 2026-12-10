@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Välilehtien enimmäismäärä saavutettu',
       recommend_downgrade_software: 'Havaitsimme vanhemman laiteohjelmistoversion. Työskentelemme parhaillaan yhteensopivuusongelmien kanssa, mutta toistaiseksi suosittelemme palaamaan Beam Studioon 1.9.5.',
       recommend_upgrade_firmware: 'Havaitsimme vanhemman laiteohjelmistoversion. Yhteensopivuusongelmia korjataan parhaillaan, mutta toistaiseksi suosittelemme päivittämään uusimpaan laiteohjelmistoversioon.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Haluatko tallentaa tallentamattomat muutokset?',
       select_at_least_two: 'Valitse kaksi objektia jatkaaksesi',
       select_first: 'Valitse objekti ensin.',

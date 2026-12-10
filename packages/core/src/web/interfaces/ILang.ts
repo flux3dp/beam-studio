@@ -570,6 +570,7 @@ export interface ILang {
       reach_tab_count_limit: string;
       recommend_downgrade_software: string;
       recommend_upgrade_firmware: string;
+      save_changes_title: string;
       save_unsave_changed: string;
       select_at_least_two: string;
       select_first: string;

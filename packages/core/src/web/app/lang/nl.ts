@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Tablimiet bereikt',
       recommend_downgrade_software: 'We hebben een oudere firmwareversie gedetecteerd. We werken actief aan compatibiliteitsproblemen, maar voor nu raden we aan terug te keren naar <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'We hebben een oudere firmwareversie gedetecteerd. We werken actief aan compatibiliteitsproblemen, maar voor nu raden we aan de firmware bij te werken naar de laatste versie.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Wilt u de niet-opgeslagen wijzigingen opslaan?',
       select_at_least_two: 'Selecteer twee objecten om door te gaan',
       select_first: 'Selecteer eerst een object.',

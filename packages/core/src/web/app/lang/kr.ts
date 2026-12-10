@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: '탭 개수 제한에 도달했습니다',
       recommend_downgrade_software: '오래된 펌웨어 버전이 감지되었습니다. 우리는 현재 호환성 문제를 적극적으로 해결하고 있지만 현재로서는 <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>로 되돌아가는 것을 권장합니다.',
       recommend_upgrade_firmware: '더 오래된 펌웨어 버전을 감지했습니다. 우리는 활발하게 호환성 문제를 다루고 있지만 지금 당장은 최신 펌웨어로 업데이트하는 것을 권장합니다.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: '저장하지 않은 변경 사항을 저장하시겠습니까?',
       select_at_least_two: '진행하려면 두 개의 오브젝트를 선택해주세요.',
       select_first: '먼저 오브젝트를 선택해주세요.',

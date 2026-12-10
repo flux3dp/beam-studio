@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Đã đạt giới hạn số thẻ',
       recommend_downgrade_software: 'Chúng tôi phát hiện ra phiên bản firmware cũ hơn. Chúng tôi đang khắc phục các vấn đề tương thích, nhưng hiện tại, khuyên bạn dùng <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'Chúng tôi phát hiện ra phiên bản firmware cũ hơn. Chúng tôi đang khắc phục các vấn đề tương thích, nhưng hiện tại, khuyên bạn nên cập nhật lên phiên bản firmware mới nhất.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Bạn có muốn lưu thay đổi chưa lưu?',
       select_at_least_two: 'Chọn hai đối tượng để tiếp tục',
       select_first: 'Hãy chọn một đối tượng trước',

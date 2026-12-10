@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Se ha alcanzado el límite de pestañas.',
       recommend_downgrade_software: 'Se ha detectado una versión anterior del firmware. Estamos trabajando activamente para resolver los problemas de compatibilidad, pero por ahora recomendamos volver a <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'Se ha detectado una versión anterior de firmware. Estamos trabajando activamente para resolver los problemas de compatibilidad, pero por ahora recomendamos actualizar al firmware más reciente.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: '¿Desea guardar los cambios no guardados?',
       select_at_least_two: 'Seleccione dos objetos para continuar',
       select_first: 'Seleccione un objeto primero.',

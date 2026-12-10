@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Flikgräns har nåtts',
       recommend_downgrade_software: 'Vi upptäckte en äldre firmwareversion. Vi arbetar aktivt med kompatibilitetsproblem, men för närvarande rekommenderar vi att återgå till Beam Studio 1.9.5.',
       recommend_upgrade_firmware: 'Vi upptäckte en äldre firmware-version. Vi arbetar aktivt med kompatibilitetsproblem, men tills vidare rekommenderar vi att du uppdaterar till den senaste firmware-versionen.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Vill du spara osparade ändringar?',
       select_at_least_two: 'Välj två objekt för att fortsätta',
       select_first: 'Välj ett objekt först.',

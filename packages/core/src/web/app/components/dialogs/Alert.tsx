@@ -2,7 +2,7 @@
  * new Alert Modal using antd Modal
  */
 import type { ReactNode } from 'react';
-import React, { use, useMemo, useState } from 'react';
+import React, { use, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons';
 import { Button, Checkbox, Modal } from 'antd';
@@ -36,10 +36,15 @@ const messageIconMap: Record<MessageIcon, (props: any) => ReactNode> = {
   warning: () => <ExclamationCircleFilled style={{ color: '#faa22d', fontSize: 28 }} />,
 };
 
-const renderMessage = (message: ReactNode | string, messageIcon?: MessageIcon): ReactNode => {
+const renderMessage = (message: ReactNode | string, messageIcon?: MessageIcon, describedById?: string): ReactNode => {
   if (!message) {
     return null;
   }
+
+  // antd's Modal has no prop for aria-describedby on its dialog element, so set it from here
+  const describeDialog = describedById
+    ? (el: HTMLDivElement | null) => el?.closest('[role="dialog"]')?.setAttribute('aria-describedby', describedById)
+    : undefined;
 
   let content = null;
   const IconComponent = messageIcon ? messageIconMap[messageIcon] : null;
@@ -56,7 +61,7 @@ const renderMessage = (message: ReactNode | string, messageIcon?: MessageIcon): 
   }
 
   return (
-    <div className={styles['message-container']}>
+    <div className={styles['message-container']} id={describedById} ref={describeDialog}>
       {IconComponent && <IconComponent className={styles.icon} />}
       {content}
     </div>
@@ -76,6 +81,7 @@ const Alert = ({
     checkbox,
     children,
     device,
+    footerLayout,
     iconUrl,
     keyboard = true,
     links,
@@ -90,6 +96,15 @@ const Alert = ({
   const lang = i18n.alert;
   const { popFromStack } = use(AlertProgressContext);
   const [checkboxChecked, setCheckboxChecked] = useState(false);
+  const messageId = useId();
+  const isStackBelow600 = footerLayout === 'stack-below-600';
+  const autoFocusButtonRef = useRef<HTMLButtonElement>(null);
+
+  // After the Modal has opened (and moved focus into itself), put focus on the autoFocus button;
+  // the plain autoFocus attribute fires before the portal is attached
+  useEffect(() => {
+    autoFocusButtonRef.current?.focus();
+  }, []);
 
   const renderCheckbox = (): ReactNode => {
     if (!checkbox) {
@@ -210,10 +225,16 @@ const Alert = ({
   };
 
   buttons?.forEach((button, idx) => {
-    const { icon, isLeft, label } = button;
+    const { autoFocus, icon, isLeft, label } = button;
 
     (isLeft ? leftButtons : rightButtons).push(
-      <Button icon={icon} key={label} onClick={() => handleButtonClick(button, idx)} type={getButtonType(button)}>
+      <Button
+        icon={icon}
+        key={label}
+        onClick={() => handleButtonClick(button, idx)}
+        ref={autoFocus ? autoFocusButtonRef : undefined}
+        type={getButtonType(button)}
+      >
         {label}
       </Button>,
     );
@@ -238,10 +259,10 @@ const Alert = ({
   return (
     <Modal
       centered
-      className={styles.container}
+      className={classNames(styles.container, { [styles['stack-below-600']]: isStackBelow600 })}
       closable={false}
       footer={
-        <div className={styles.footer}>
+        <div className={classNames(styles.footer, { [styles['footer-stack-below-600']]: isStackBelow600 })}>
           <div className={styles.left}>{leftButtons}</div>
           <div className={styles.right}>{rightButtons}</div>
         </div>
@@ -254,7 +275,7 @@ const Alert = ({
       width={width}
     >
       {renderIcon(iconUrl)}
-      {renderMessage(message, messageIcon)}
+      {renderMessage(message, messageIcon, isStackBelow600 ? messageId : undefined)}
       {animation}
       {renderLink()}
       {renderCheckbox()}

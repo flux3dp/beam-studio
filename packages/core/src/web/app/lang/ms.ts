@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Had bilangan tab telah dicapai',
       recommend_downgrade_software: 'Kami mengesan versi perisian tegar yang lebih lama. Kami sedang menangani isu-isu keserasian, tetapi buat masa ini, kami mengesyorkan kembali ke <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: 'Kami mengesan versi firmware yang lebih lama. Kami sedang menangani isu-isu keserasian, tetapi buat masa ini, kami mengesyorkan mengemas kini ke firmware terkini.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Adakah anda mahu menyimpan perubahan yang belum disimpan?',
       select_at_least_two: 'Pilih dua objek untuk teruskan',
       select_first: 'Pilih objek pertama.',

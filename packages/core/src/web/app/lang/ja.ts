@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'タブの上限に達しました',
       recommend_downgrade_software: '古いファームウェアバージョンが検出されました。私たちは現在、互換性の問題に積極的に取り組んでいますが、今のところ<a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>に戻すことをお勧めします。',
       recommend_upgrade_firmware: '古いファームウェアバージョンを検出しました。現在、互換性の問題に積極的に取り組んでいますが、今のところ、最新のファームウェアにアップデートすることをお勧めします。',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: '未保存の変更を保存しますか？',
       select_at_least_two: '2つのオブジェクトを選択して続行します',
       select_first: '最初にオブジェクトを選択します。',

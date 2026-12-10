@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: '已达到标签页数量上限',
       recommend_downgrade_software: '检测到较旧的固件版本。我们正在积极解决兼容性问题，但目前建议您回退到 <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>。',
       recommend_upgrade_firmware: '我们检测到较旧的固件版本。我们正在积极解决兼容性问题，但目前建议更新到最新的固件。',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: '请问是否要保存未保存的更改，否则更改将会丢失？',
       select_at_least_two: '请选取两个对象以继续',
       select_first: '请先选取对象以继续',

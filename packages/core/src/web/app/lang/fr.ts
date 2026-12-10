@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Limite d’onglets atteinte',
       recommend_downgrade_software: 'Nous avons détecté une ancienne version du micrologiciel. Nous traitons activement les problèmes de compatibilité, mais pour l\'instant, nous vous recommandons de revenir à <a target="_blank" href="https://beamstudio.s3.ap-northeast-1.amazonaws.com/mac/Beam+Studio+1.9.5.dmg">Beam Studio 1.9.5</a>.',
       recommend_upgrade_firmware: "Nous avons détecté une ancienne version du micrologiciel. Nous traitons activement les problèmes de compatibilité, mais pour l'instant, nous vous recommandons de mettre à jour vers le dernier micrologiciel.",
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Voulez-vous enregistrer les modifications non enregistrées ?',
       select_at_least_two: 'Sélectionnez deux objets pour continuer',
       select_first: "Sélectionnez d'abord un objet.",

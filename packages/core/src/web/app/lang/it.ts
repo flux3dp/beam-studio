@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Raggiunto il limite di schede aperte',
       recommend_downgrade_software: 'Abbiamo rilevato una versione firmware precedente. Stiamo lavorando attivamente per risolvere i problemi di compatibilità, ma per ora consigliamo di tornare a Beam Studio 1.9.5.',
       recommend_upgrade_firmware: "Abbiamo rilevato una versione firmware obsoleta. Stiamo lavorando attivamente per risolvere eventuali problemi di compatibilità, ma per il momento consigliamo di aggiornare all'ultima versione firmware.",
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Vuoi salvare le modifiche non salvate?',
       select_at_least_two: 'Selezionare due oggetti per procedere',
       select_first: 'Selezionare prima un oggetto.',

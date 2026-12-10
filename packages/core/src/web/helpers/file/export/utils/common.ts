@@ -1,3 +1,5 @@
+import { sprintf } from 'sprintf-js';
+
 import Alert from '@core/app/actions/alert-caller';
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
@@ -36,18 +38,23 @@ export const toggleUnsavedChangedDialog = async (): Promise<boolean> =>
 
       Alert.popById('unsaved_change_dialog');
       Alert.popUp({
-        buttonLabels: [lang.alert.save, lang.alert.dont_save, lang.alert.cancel],
-        callbacks: [
+        buttons: [
+          { isLeft: true, label: lang.alert.dont_save, onClick: () => resolve(true) },
           // A cancelled or failed save answers false, so the caller stays where it is
-          async () => resolve(await saveFile()),
-          () => resolve(true),
-          () => resolve(false),
+          {
+            autoFocus: true,
+            className: 'primary',
+            label: lang.alert.save,
+            onClick: async () => resolve(await saveFile()),
+          },
+          { isDismiss: true, label: lang.alert.cancel, onClick: () => resolve(false) },
         ],
+        caption: sprintf(lang.beambox.popup.save_changes_title, currentFileManager.getName() || lang.topbar.untitled),
+        footerLayout: 'stack-below-600',
         id: 'unsaved_change_dialog',
         message: lang.beambox.popup.save_unsave_changed,
         // Esc is Cancel: the caller is waiting for an answer
         onClose: () => resolve(false),
-        primaryButtonIndex: 0,
       });
     }
   });

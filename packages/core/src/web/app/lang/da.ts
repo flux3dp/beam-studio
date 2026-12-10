@@ -568,6 +568,7 @@ const lang: ILang = {
       reach_tab_count_limit: 'Fanegrænsen er nået',
       recommend_downgrade_software: 'Vi registrerede en ældre firmwareversion. Vi arbejder aktivt på kompatibilitetsproblemer, men foreløbig anbefaler vi at vende tilbage til Beam Studio 1.9.5.',
       recommend_upgrade_firmware: 'Vi registrerede en ældre firmwareversion. Vi arbejder aktivt på kompatibilitetsproblemer, men foreløbig anbefaler vi at opdatere til den nyeste firmware.',
+      save_changes_title: 'Save changes to “%s”?',
       save_unsave_changed: 'Vil du gemme ikke-gemte ændringer?',
       select_at_least_two: 'Vælg to objekter for at fortsætte',
       select_first: 'Vælg et objekt først.',
