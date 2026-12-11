@@ -154,6 +154,16 @@ describe('test UnitInput', () => {
       expect(mockOnChange).toHaveBeenCalledWith(100);
     });
 
+    test('a number with a unit written after it reads as the number, as without expressions', () => {
+      const { container } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={0} />);
+      const input = container.querySelector('input');
+
+      fireEvent.change(input, { target: { value: '100mm' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(mockOnChange).toHaveBeenCalledTimes(1);
+      expect(mockOnChange).toHaveBeenCalledWith(100);
+    });
+
     test('invalid input restores the previous value without onChange', () => {
       const { container } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={10} />);
       const input = container.querySelector('input');

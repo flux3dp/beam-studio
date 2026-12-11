@@ -52,6 +52,9 @@ export interface UnitInputProps extends InputNumberProps<number> {
 
 // what Number.parseFloat reads in full; with allowExpression, anything else goes to evaluateExpression
 const PLAIN_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
+// a number with a unit written after it ("100mm", "12.5 in", "45°"): read as the number, as it was before
+// expressions, rather than turned away as an expression that does not parse
+const NUMBER_WITH_SUFFIX = /^[-+]?(\d+\.?\d*|\.\d+)\s*[a-z°"'′″]*$/i;
 
 /**
  * Unit Input by Antd InputNumber
@@ -126,10 +129,12 @@ const UnitInput = ({
   const parseTyped = useCallback(
     (input: string = '') => {
       const normalized = input.trim().replaceAll(',', '.');
-      const typed =
+      let typed =
         allowExpression && !PLAIN_NUMBER.test(normalized)
           ? evaluateExpression(normalized)
           : Number.parseFloat(normalized);
+
+      if (Number.isNaN(typed) && NUMBER_WITH_SUFFIX.test(normalized)) typed = Number.parseFloat(normalized);
 
       return typed * (isInch ? 25.4 : 1);
     },
