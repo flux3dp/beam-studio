@@ -40,7 +40,6 @@ import zoomToSelection from '@core/app/svgedit/zoomToSelection';
 import { loadLayout, togglePanel } from '@core/app/widgets/dockable/utils';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { externalLinkMemberDashboard, signOut } from '@core/helpers/api/flux-id';
-import { checkMultiCanvasOutput } from '@core/helpers/canvases/checkMultiCanvasOutput';
 import checkIPFormat from '@core/helpers/check-ip-format';
 import checkQuestionnaire from '@core/helpers/check-questionnaire';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -156,31 +155,27 @@ export default {
   }> => cloneSelectedElements(20, 20),
   EXPORT_BVG: (): Promise<boolean> => exportAsBVG(),
   EXPORT_FLUX_TASK: (): void => {
-    if (!checkMultiCanvasOutput('task-export') || isCanvasEmpty()) return;
+    if (isCanvasEmpty()) return;
 
     ExportFuncs.exportFcode();
   },
   // An empty canvas would only produce a blank file: say so instead, as FLUX task does
   EXPORT_JPG: async (): Promise<void> => {
-    if (!checkMultiCanvasOutput('export-image') || isCanvasEmpty()) return;
+    if (isCanvasEmpty()) return;
 
     await exportAsImage('jpg');
   },
   EXPORT_PNG: async (): Promise<void> => {
-    if (!checkMultiCanvasOutput('export-image') || isCanvasEmpty()) return;
+    if (isCanvasEmpty()) return;
 
     await exportAsImage('png');
   },
   EXPORT_SVG: async (): Promise<void> => {
-    if (!checkMultiCanvasOutput('export-image') || isCanvasEmpty()) return;
+    if (isCanvasEmpty()) return;
 
     await exportAsSVG();
   },
-  EXPORT_UV_PRINT: async (): Promise<void> => {
-    if (!checkMultiCanvasOutput('export-image')) return;
-
-    await exportUvPrintAsPdf();
-  },
+  EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
   // asked for explicitly (menu entry or its opener key), never as a fallback
   FIND_IN_BEAM_STUDIO: (): void => showFindInBeamStudio(),
   // the desktop accelerator (⌘K / Ctrl+K): never in the middle of typing or over another dialog

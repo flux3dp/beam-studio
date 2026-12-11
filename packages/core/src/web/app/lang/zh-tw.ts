@@ -748,7 +748,6 @@ const lang: ILang = {
         move_up: '上移',
         name_empty: '請輸入名稱。',
         name_taken: '已有其他畫布使用此名稱。',
-        output_unavailable: '此預覽版尚不支援多畫布輸出。',
         preview_unavailable: '無法預覽',
         print_and_cut_single_canvas: '「精準對位」只適用於單一畫布的文件。請將這個設計移到獨立的檔案，再進行精準對位。',
         rename: '重新命名',

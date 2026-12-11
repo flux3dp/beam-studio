@@ -1,18 +1,15 @@
 @use '@core/styles/variables' as variables;
 
-// A light pill at the lower left of the drawing area, past the vertical ruler: the canvas name with
-// the pane's icon, quiet until the pointer or the keyboard reaches it.
+// A light pill at the lower left of the drawing area, first in the row of readouts: the canvas name
+// with the pane's icon, quiet until the pointer or the keyboard reaches it.
 .chip {
   --focus-edge-color: #{variables.$focus-edge-color};
-  position: absolute;
-  inset-inline-start: 32px;
-  bottom: 12px;
-  z-index: 1;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
-  max-width: min(240px, calc(100% - 64px));
+  max-width: 240px;
   height: 28px;
   padding: 0 8px 0 4px;
   border: 1px solid rgba(0, 0, 0, 0.06);
@@ -22,6 +19,7 @@
   color: variables.$primary-gray;
   font-size: 13px;
   line-height: 20px;
+  pointer-events: auto;
   cursor: pointer;
   transition:
     background-color 0.14s ease-out,
@@ -38,10 +36,7 @@
     outline-offset: 2px;
   }
 
-  @media (max-width: 600px) {
-    inset-inline-start: 12px;
-    bottom: auto;
-    top: 52px;
+  @media (pointer: coarse), (max-width: 600px) {
     height: 32px;
     border-radius: 16px;
   }

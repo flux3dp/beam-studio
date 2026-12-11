@@ -89,7 +89,7 @@ export const renderCanvasThumbnail = async (canvasId: string): Promise<null | st
 
     const context = canvas.getContext('2d')!;
 
-    context.fillStyle = '#ffffff';
+    context.fillStyle = 'white';
     context.fillRect(0, 0, source.width, source.height);
     context.drawImage(image, 0, 0, source.width, source.height);
 

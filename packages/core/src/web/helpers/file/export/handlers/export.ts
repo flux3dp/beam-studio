@@ -4,6 +4,7 @@ import { match } from 'ts-pattern';
 
 import Progress from '@core/app/actions/progress-caller';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -85,7 +86,12 @@ export const exportAsSVG = async (): Promise<void> => {
       reverts.push(await convertVariableText(), (await convertAllTextToPath()).revert);
       layers.forEach((layer) => layer.removeAttribute('clip-path'));
 
-      return await removeNPElementsWrapper(() => switchSymbolWrapper(() => svgCanvas.getSvgString({ unit: 'mm' })));
+      // the canvas being edited of a multi-canvas document; BVG export keeps the whole document
+      return await removeNPElementsWrapper(() =>
+        switchSymbolWrapper(() =>
+          svgCanvas.getSvgString({ canvasId: useCanvasesStore.getState().activeCanvasId, unit: 'mm' }),
+        ),
+      );
     } finally {
       layers.forEach((layer, index) => {
         const clipPath = clipPaths[index];
@@ -120,10 +126,11 @@ export const exportAsImage = async (type: 'jpg' | 'png'): Promise<void> => {
       // instead of converting text to paths
       const fontFaceCss = await buildWebFontFaceCss([document.getElementById('svgcontent')!]);
 
-      output = (await switchSymbolWrapper(() => svgCanvas.getSvgString())).replace(
-        /<svg[^>]*>/,
-        (svgTag) => svgTag + fontFaceCss,
-      );
+      output = (
+        await switchSymbolWrapper(() =>
+          svgCanvas.getSvgString({ canvasId: useCanvasesStore.getState().activeCanvasId }),
+        )
+      ).replace(/<svg[^>]*>/, (svgTag) => svgTag + fontFaceCss);
     } finally {
       revert?.();
     }

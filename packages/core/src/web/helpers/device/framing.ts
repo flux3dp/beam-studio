@@ -24,7 +24,6 @@ import type { RotaryInfo } from '@core/helpers/addOn/rotary';
 import { getRotaryInfo, getSpinningAxis } from '@core/helpers/addOn/rotary';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import getUtilWS from '@core/helpers/api/utils-ws';
-import { checkMultiCanvasOutput } from '@core/helpers/canvases/checkMultiCanvasOutput';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
@@ -1034,8 +1033,6 @@ class FramingTaskManager extends EventEmitter {
     if (this.isWorking || this.isProcessing) {
       return false;
     }
-
-    if (!checkMultiCanvasOutput('frame')) return false;
 
     this.releaseCanvasLock();
     this.releaseCanvas = acquireCanvasLock();

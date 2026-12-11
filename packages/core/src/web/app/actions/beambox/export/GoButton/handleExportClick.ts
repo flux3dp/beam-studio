@@ -9,7 +9,6 @@ import { isMonitorChildModalOpen } from '@core/app/contexts/monitorChildModal';
 import { acquireCanvasLock } from '@core/app/svgedit/canvases/canvasLock';
 import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
-import { checkMultiCanvasOutput } from '@core/helpers/canvases/checkMultiCanvasOutput';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { checkBlockedSerial } from '@core/helpers/device/checkBlockedSerial';
 import getDevice from '@core/helpers/device/get-device';
@@ -58,8 +57,6 @@ export const handleExportClick =
 
       return;
     }
-
-    if (!checkMultiCanvasOutput('go')) return;
 
     usePreparingJob.setState(true);
 

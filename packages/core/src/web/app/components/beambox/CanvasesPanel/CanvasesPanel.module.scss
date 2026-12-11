@@ -6,7 +6,9 @@
 // The rows follow the Layers list: 13 px text, hairline dividers, a soft wash under the pointer,
 // and the app's pale blue for the canvas being edited.
 $ease: 0.14s ease-out;
-$divider: #f0f0f0;
+$divider: variables.$backgroundColor;
+// the Layers list's dark grey ink, as a tint so it also sits well on the pale-blue row
+$ink: rgba(0, 0, 0, 0.8);
 $tile: 56px;
 
 .panel {
@@ -56,7 +58,7 @@ $tile: 56px;
   padding: 0;
   border: 0;
   border-radius: 4px;
-  color: #333;
+  color: $ink;
   background: transparent;
   font-size: 24px;
   cursor: pointer;
@@ -88,7 +90,7 @@ $tile: 56px;
   padding: 0;
   list-style: none;
   background: white;
-  color: #333;
+  color: $ink;
 }
 
 .row {
@@ -160,7 +162,7 @@ $tile: 56px;
   width: $tile;
   height: $tile;
   border-radius: 4px;
-  background: #f2f3f5;
+  background: rgba(0, 0, 0, 0.05);
 }
 
 // the bed: white paper with a hairline edge, the artwork drawn on it
@@ -180,7 +182,7 @@ $tile: 56px;
   }
 
   &.failed {
-    background: repeating-linear-gradient(-45deg, white 0 4px, #f5f5f5 4px 8px);
+    background: repeating-linear-gradient(-45deg, white 0 4px, rgba(0, 0, 0, 0.04) 4px 8px);
   }
 }
 
@@ -265,7 +267,7 @@ $tile: 56px;
   width: 100%;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid variables.$panelBorderColor;
   border-radius: 4px;
   background: white;
   color: variables.$primary-gray;

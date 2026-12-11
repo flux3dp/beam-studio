@@ -167,13 +167,14 @@ const SvgEditor = (): ReactNode => {
             isActiveSurface={!innerEngraving}
           />
           {innerEngraving && <InnerEngravingCanvas />}
-          <ActiveCanvasChip />
           <FileDropOverlay />
           {mode !== CanvasMode.PathPreview && (
             <>
               {!isMobile && <PreviewFloatingBar />}
               <div className={styles['bottom-right']}>
                 <div className={styles.readouts} ref={bottomRightRef}>
+                  {/* a multi-canvas document names the canvas being edited, first in the row */}
+                  <ActiveCanvasChip />
                   <div className={styles['dpi-wrapper']} data-canvas-obstacle ref={dpiWrapperRef}>
                     {!innerEngraving && <DpiInfo />}
                   </div>

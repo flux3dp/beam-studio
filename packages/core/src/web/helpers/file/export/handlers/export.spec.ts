@@ -19,10 +19,15 @@ jest.mock('@core/helpers/image/svgStringToCanvas', () => jest.fn());
 jest.mock('@core/helpers/image/webFontFaceCss', () => ({}));
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({}));
 jest.mock('@core/helpers/layer/layersToA4Base64', () => ({}));
-jest.mock('@core/helpers/path/convertToPath', () => ({}));
+jest.mock('@core/helpers/path/convertToPath', () => ({
+  convertAllTextToPath: async () => ({ revert: jest.fn(), success: true }),
+}));
+
+const mockGetSvgString = jest.fn((..._args: unknown[]) => '<svg />');
+
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (cb: (global: unknown) => void) =>
-    cb({ Canvas: { getSvgString: () => '<svg />', removeUnusedDefs: jest.fn() } }),
+    cb({ Canvas: { getSvgString: (...args: unknown[]) => mockGetSvgString(...args), removeUnusedDefs: jest.fn() } }),
 }));
 jest.mock('@core/helpers/system-helper', () => ({ isMac: () => true }));
 jest.mock('@core/helpers/variableText', () => ({ convertVariableText: jest.fn() }));
@@ -41,7 +46,9 @@ jest.mock('../utils/nounProject', () => ({
   removeNPElementsWrapper: (fn: () => unknown) => fn(),
 }));
 
-import { exportAsBVG } from './export';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+
+import { exportAsBVG, exportAsSVG } from './export';
 
 describe('exportAsBVG', () => {
   beforeEach(() => {
@@ -68,5 +75,22 @@ describe('exportAsBVG', () => {
     await expect(exportAsBVG()).resolves.toBe(false);
 
     expect(mockUpdateRecentFiles).not.toHaveBeenCalled();
+  });
+});
+
+describe('exportAsSVG', () => {
+  test('writes the canvas being edited of a multi-canvas document', async () => {
+    useCanvasesStore.setState({
+      activeCanvasId: 'c-back',
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'c-back', name: 'Back' },
+      ],
+    });
+    mockWriteFileDialog.mockImplementation(async (getContent: () => Promise<string>) => getContent());
+
+    await exportAsSVG();
+
+    expect(mockGetSvgString).toHaveBeenCalledWith({ canvasId: 'c-back', unit: 'mm' });
   });
 });

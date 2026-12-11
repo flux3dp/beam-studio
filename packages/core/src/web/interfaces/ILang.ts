@@ -750,7 +750,6 @@ export interface ILang {
         move_up: string;
         name_empty: string;
         name_taken: string;
-        output_unavailable: string;
         preview_unavailable: string;
         print_and_cut_single_canvas: string;
         rename: string;

@@ -748,7 +748,6 @@ const lang: ILang = {
         move_up: 'Move up',
         name_empty: 'Enter a name.',
         name_taken: 'Another canvas already has this name.',
-        output_unavailable: 'Multi-canvas output is unavailable in this preview.',
         preview_unavailable: 'Preview unavailable',
         print_and_cut_single_canvas: 'Print and Cut works on a document with one canvas. Move this design to its own file to print and cut it.',
         rename: 'Rename',
