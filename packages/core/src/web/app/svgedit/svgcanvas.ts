@@ -77,6 +77,7 @@ import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
+import { LAYER_VERBAL_NAME_ATTR, toDisplayLayerName } from './layer/layerNames';
 import disassembleUse from './operations/disassembleUse';
 import setSvgContent from './operations/import/setSvgContent';
 import { makeSameSize } from './operations/makeSameSize';
@@ -1544,7 +1545,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
             const floatValue = svgedit.units.shortFloat(attrVal);
 
-            if (!Number.isNaN(Number(attrVal))) {
+            // a layer's display name is text, kept as typed ("001", "10mm")
+            if (attr.localName === LAYER_VERBAL_NAME_ATTR) {
+              // as it is
+            } else if (!Number.isNaN(Number(attrVal))) {
               attrVal = floatValue;
             } else if (unitRe.test(attrVal)) {
               attrVal = floatValue + unit;
@@ -1613,8 +1617,15 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               const str = elem.tagName === 'tspan' ? child.nodeValue : child.nodeValue.replace(/^\s+|\s+$/g, '');
 
               if (str) {
+                // a job's or an export's scene is one canvas: its layers carry the names people see, not
+                // the document's keys ("Cut", not "Cut@@c-…"), and are unique there
+                const isLayerTitle =
+                  canvasId !== undefined &&
+                  elem.tagName === 'title' &&
+                  elem.parentNode?.parentNode?.id === 'svgcontent';
+
                 bOneLine = true;
-                out.push(String(toXml(str)));
+                out.push(String(toXml(isLayerTitle ? toDisplayLayerName(str) : str)));
               }
 
               break;

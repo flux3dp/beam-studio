@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { notification } from 'antd';
 
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
@@ -28,7 +28,14 @@ const mockGetLayerByName = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getLayerByName: (...args: unknown[]) => mockGetLayerByName(...args),
+  getLayerCanvasId: (group: Element) => group.getAttribute('data-canvas-id') ?? 'c0',
   setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
+}));
+
+const mockSwitchCanvas = jest.fn();
+
+jest.mock('@core/app/svgedit/canvases/showCanvasLater', () => ({
+  showCanvasLater: async (...args: unknown[]) => mockSwitchCanvas(...args),
 }));
 
 const mockClearSelection = jest.fn();
@@ -53,6 +60,14 @@ const createLayer = (name: string, connected = true): SVGGElement => {
   return g;
 };
 
+/** Review settings shows the layers' canvas first, which finishes after a tick */
+const clickReviewSettings = async (): Promise<void> => {
+  await act(async () => {
+    fireEvent.click(screen.getByText('Review settings'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
+
 describe('test cutSettingsNotice', () => {
   let infoSpy: jest.SpyInstance;
   let destroySpy: jest.SpyInstance;
@@ -73,6 +88,7 @@ describe('test cutSettingsNotice', () => {
     jest.clearAllMocks();
     document.body.innerHTML = '';
     mockIsMobile.mockReturnValue(false);
+    mockSwitchCanvas.mockReturnValue(true);
     infoSpy = jest.spyOn(notification, 'info').mockImplementation(() => {});
     destroySpy = jest.spyOn(notification, 'destroy').mockImplementation(() => {});
     window.requestAnimationFrame = (cb: (time: number) => void) => {
@@ -120,13 +136,13 @@ describe('test cutSettingsNotice', () => {
     expect(infoSpy).not.toHaveBeenCalled();
   });
 
-  it('opens the Layers panel on the first layer still in the document', () => {
+  it('opens the Layers panel on the first layer still in the document', async () => {
     showCutSettingsNotice([
       { element: createLayer('Box 1-1', false), name: 'Box 1-1' },
       { element: createLayer('Renamed'), name: 'Box 1-2' },
     ]);
     renderNotice();
-    fireEvent.click(screen.getByText('Review settings'));
+    await clickReviewSettings();
 
     expect(mockSetPanelType).toHaveBeenCalledTimes(1);
     expect(mockShowPanel).toHaveBeenCalledWith('panelLayerControls');
@@ -135,13 +151,35 @@ describe('test cutSettingsNotice', () => {
     expect(destroySpy).toHaveBeenCalledWith(CUT_SETTINGS_NOTICE_KEY);
   });
 
-  it('opens the Layer tab on mobile', () => {
+  it('shows the canvas of the layers before selecting one', async () => {
+    const element = createLayer('Box 1-1@@c-back');
+
+    element.setAttribute('data-canvas-id', 'c-back');
+    showCutSettingsNotice([{ element, name: 'Box 1-1' }]);
+    renderNotice();
+    await clickReviewSettings();
+
+    expect(mockSwitchCanvas).toHaveBeenCalledWith('c-back');
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Box 1-1@@c-back']);
+  });
+
+  it('selects nothing while the canvas cannot be switched', async () => {
+    mockSwitchCanvas.mockReturnValue(false);
+    showCutSettingsNotice([{ element: createLayer('Box 1-1'), name: 'Box 1-1' }]);
+    renderNotice();
+    await clickReviewSettings();
+
+    expect(mockSetSelectedLayers).not.toHaveBeenCalled();
+    expect(mockShowPanel).not.toHaveBeenCalled();
+  });
+
+  it('opens the Layer tab on mobile', async () => {
     mockIsMobile.mockReturnValue(true);
     showCutSettingsNotice([{ element: createLayer('Stamp - Outline'), name: 'Stamp - Outline' }]);
 
     expect(infoSpy).toHaveBeenCalledWith(expect.objectContaining({ placement: 'top' }));
     renderNotice();
-    fireEvent.click(screen.getByText('Review settings'));
+    await clickReviewSettings();
 
     expect(mockSetDisplayLayer).toHaveBeenCalledWith(true);
     expect(mockShowPanel).not.toHaveBeenCalled();

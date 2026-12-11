@@ -4,8 +4,9 @@
  */
 import tabController from '@core/app/actions/tabController';
 import initState from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import importSvg from '@core/app/svgedit/operations/import/importSvg';
-import { writeData } from '@core/helpers/layer/layer-config-helper';
+import { writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import Websocket from '@core/helpers/websocket';
 
 const init = (): { connection: any } => {
@@ -30,9 +31,14 @@ const init = (): { connection: any } => {
           for (let i = 0; i < layerNames.length; i += 1) {
             const layerName = layerNames[i];
             const { name, power, speed } = layerDataJSON[layerName];
+            // the layer the import put this name's artwork in: the one showing it on the canvas being
+            // edited (another canvas may have a layer of the same name, and Front's has no suffix)
+            const layer = layerManager.getLayerByDisplayName(name)?.getGroup();
 
-            writeData(name, 'speed', Number.parseInt(speed, 10));
-            writeData(name, 'power', Number.parseInt(power, 10));
+            if (!layer) continue;
+
+            writeDataLayer(layer, 'speed', Number.parseInt(speed, 10));
+            writeDataLayer(layer, 'power', Number.parseInt(power, 10));
           }
           initState();
         }

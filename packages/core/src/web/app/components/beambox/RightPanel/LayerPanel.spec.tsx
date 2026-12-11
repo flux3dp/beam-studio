@@ -111,12 +111,14 @@ describe('test LayerPanel renameLayer', () => {
 
     expect(defaultValue).toBe('Cut');
     mockHasLayer.mockReturnValue(false);
-    mockGetCurrentLayerName.mockReturnValue('Engrave@@c-back');
+    // the key layerManager gives "Engrave@x" on c-back
+    mockGetCurrentLayerName.mockReturnValue('Engrave@x@@c-back');
     // a typed splitter could be read as a key: it is kept as one "@"
     expect(onYes('Engrave@@x')).toBeUndefined();
     expect(mockHasLayer).toHaveBeenCalledWith('Engrave@x');
     expect(mockRenameCurrentLayer).toHaveBeenCalledWith('Engrave@x');
-    expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Engrave@@c-back']);
+    expect(mockCloneLayerConfig).toHaveBeenCalledWith('Cut@@c-back', 'Engrave@x@@c-back');
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Engrave@x@@c-back']);
   });
 
   test('empty or unchanged name just closes', () => {
@@ -125,6 +127,7 @@ describe('test LayerPanel renameLayer', () => {
     const { onYes } = mockPromptDialog.mock.calls[0][0];
 
     expect(onYes('')).toBeUndefined();
+    expect(onYes('   ')).toBeUndefined();
     expect(onYes('Layer 1')).toBeUndefined();
     expect(mockPopUp).not.toHaveBeenCalled();
     expect(mockRenameCurrentLayer).not.toHaveBeenCalled();

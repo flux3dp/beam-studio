@@ -11,6 +11,7 @@ import RightPanelController from '@core/app/components/beambox/RightPanel/contex
 import { PanelType } from '@core/app/constants/right-panel-types';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { isMobile } from '@core/app/stores/screenStore';
+import { showCanvasLater } from '@core/app/svgedit/canvases/showCanvasLater';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
@@ -46,13 +47,17 @@ const releaseFocus = (): void => {
   if (active?.closest('.ant-notification')) active.blur();
 };
 
-const reviewSettings = (layers: CutLayer[]): void => {
+const reviewSettings = async (layers: CutLayer[]): Promise<void> => {
   const target = layers.find(({ element }) => element.isConnected);
 
   releaseFocus();
   closeCutSettingsNotice();
 
   if (!target) return;
+
+  // the layers are on the canvas the import was made on: show it first, as Undo would (not while an
+  // output holds the canvas, such as Path Preview)
+  if (!(await showCanvasLater(layerManager.getLayerCanvasId(target.element)))) return;
 
   // the current name: the layer may have been renamed since the import
   const name = target.element.querySelector('title')?.textContent ?? target.name;

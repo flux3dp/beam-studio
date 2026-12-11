@@ -6,6 +6,7 @@ import NS from '@core/app/constants/namespaces';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
@@ -108,6 +109,8 @@ const splitFullColorLayer = async (
   const batchCmd = new history.BatchCommand('Split Full Color Layer');
   const newLayers: Array<Element | null> = [];
   const promises = [];
+  // the split layers are named after what the layer shows ("Print (C)"), not its key ("Print@@c-…")
+  const displayName = toDisplayLayerName(layerName);
   // cloneLayer appends at the top and records that position; record the move so redo lands here too
   const placeAboveOriginal = (newLayer: Element) => {
     const { nextSibling, parentNode } = newLayer;
@@ -120,7 +123,7 @@ const splitFullColorLayer = async (
     const cloneRes = cloneLayer(layerName, {
       configOnly: true,
       isSub: true,
-      name: `${layerName} (4C)`,
+      name: `${displayName} (4C)`,
       parentCmd: batchCmd,
     });
 
@@ -185,7 +188,7 @@ const splitFullColorLayer = async (
       const res = cloneLayer(layerName, {
         configOnly: true,
         isSub: true,
-        name: `${layerName} (${nameSuffix})`,
+        name: `${displayName} (${nameSuffix})`,
         parentCmd: batchCmd,
       });
 

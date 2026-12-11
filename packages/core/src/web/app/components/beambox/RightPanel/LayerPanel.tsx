@@ -267,7 +267,8 @@ class LayerPanel extends React.PureComponent<Props, State> {
       onYes: (typedName?: string) => {
         const newName = typedName && sanitizeDisplayLayerName(typedName);
 
-        if (!newName || oldDisplayName === newName) {
+        // a blank name is no name: the layer keeps its own
+        if (!newName?.trim() || oldDisplayName === newName) {
           return;
         }
 

@@ -6,10 +6,16 @@ const mockWebsocket = jest.fn();
 
 jest.mock('@core/helpers/websocket', () => mockWebsocket);
 
-const mockWriteData = jest.fn();
+const mockWriteDataLayer = jest.fn();
 
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
-  writeData: mockWriteData,
+  writeDataLayer: mockWriteDataLayer,
+}));
+
+const mockGetLayerByDisplayName = jest.fn();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getLayerByDisplayName: (...args) => mockGetLayerByDisplayName(...args),
 }));
 
 const mockInitState = jest.fn();
@@ -71,18 +77,25 @@ describe('test ai-extension', () => {
     });
 
     const { onMessage } = mockWebsocket.mock.calls[0][0];
+    // the layer showing "layer1" on the canvas being edited, whatever its key there
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    mockGetLayerByDisplayName.mockImplementation((name) => (name === 'layer1' ? { getGroup: () => group } : null));
 
     await onMessage({
-      layerData: '{"layer1": {"name": "layer1", "speed": "10", "power": "20"}}',
+      layerData:
+        '{"layer1": {"name": "layer1", "speed": "10", "power": "20"}, "gone": {"name": "gone", "speed": "1", "power": "2"}}',
       svg: 'svg',
     });
     expect(mockImportSvg).toHaveBeenCalledTimes(1);
     expect(mockImportSvg).toHaveBeenCalledWith(new Blob(['svg'], { type: 'text/plain' }), {
       importType: 'layer',
     });
-    expect(mockWriteData).toHaveBeenCalledTimes(2);
-    expect(mockWriteData).toHaveBeenNthCalledWith(1, 'layer1', 'speed', 10);
-    expect(mockWriteData).toHaveBeenNthCalledWith(2, 'layer1', 'power', 20);
+    expect(mockGetLayerByDisplayName).toHaveBeenCalledWith('layer1');
+    // a name with no layer on this canvas writes nothing, not another canvas's layer
+    expect(mockWriteDataLayer).toHaveBeenCalledTimes(2);
+    expect(mockWriteDataLayer).toHaveBeenNthCalledWith(1, group, 'speed', 10);
+    expect(mockWriteDataLayer).toHaveBeenNthCalledWith(2, group, 'power', 20);
     expect(mockInitState).toHaveBeenCalledTimes(1);
   });
 });

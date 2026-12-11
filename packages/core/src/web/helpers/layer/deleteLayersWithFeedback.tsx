@@ -9,6 +9,7 @@ import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import historyUtils from '@core/app/svgedit/history/utils';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import i18n from '@core/helpers/i18n';
 import type { ICommand } from '@core/interfaces/IHistory';
 
@@ -80,7 +81,7 @@ export const deleteLayersWithFeedback = (layerNames: string[]): void => {
   const t = i18n.lang;
   const text =
     deletedNames.length === 1
-      ? sprintf(t.beambox.right_panel.layer_panel.notification.deleted_layer, deletedNames[0])
+      ? sprintf(t.beambox.right_panel.layer_panel.notification.deleted_layer, toDisplayLayerName(deletedNames[0]))
       : sprintf(t.beambox.right_panel.layer_panel.notification.deleted_layers, deletedNames.length);
 
   MessageCaller.openMessage({
