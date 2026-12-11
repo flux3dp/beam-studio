@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactElement } from 'react';
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 
 import { Tooltip } from 'antd';
 
@@ -30,6 +30,12 @@ const DisabledReasonTooltip = ({ actionName, children, reason }: DisabledReasonT
   const reasonId = useId();
   const [open, setOpen] = useState(false);
   const isDisabled = reason !== null;
+
+  // Once the control is available the Tooltip counts itself closed, so a later leave or blur reports no change
+  // and `open` would stay true: forget it here, or the tooltip would pop up by itself next time it is disabled.
+  useEffect(() => {
+    if (!isDisabled) setOpen(false);
+  }, [isDisabled]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.key === 'Escape' && open) setOpen(false);
