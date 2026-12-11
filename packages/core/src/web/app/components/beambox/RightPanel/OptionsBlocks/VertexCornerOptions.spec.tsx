@@ -73,3 +73,21 @@ test('history updates on the same element refresh the panel and open endpoints h
   rerender(<VertexCornerOptions elem={elem} selected={[0, 2]} />);
   expect(screen.queryByRole('combobox')).toBeNull();
 });
+
+test('choosing a style hands the keyboard back to the canvas', async () => {
+  const workarea = document.createElement('div');
+
+  workarea.id = 'workarea';
+  workarea.tabIndex = -1;
+  document.body.append(workarea);
+  render(<VertexCornerOptions elem={path()} />);
+
+  const combobox = screen.getByRole('combobox', { name: 'Vertex corners' });
+
+  combobox.focus();
+  fireEvent.mouseDown(combobox);
+  await act(async () => fireEvent.click(screen.getByText('Round')));
+  expect(mockApply).toHaveBeenCalledWith(expect.anything(), undefined, { style: 'round' });
+  expect(document.activeElement).toBe(workarea);
+  workarea.remove();
+});

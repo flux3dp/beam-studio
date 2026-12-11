@@ -11,6 +11,8 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { focusCanvas } from '../utils/focusCanvas';
+
 import OptionsInput from './OptionsInput';
 import styles from './VertexCornerOptions.module.scss';
 
@@ -21,11 +23,13 @@ getSVGAsync(({ Canvas }) => {
 });
 
 interface VertexCornerOptionsProps {
+  /** drawn above the controls only when there are corners to edit */
+  divider?: React.ReactNode;
   elem: Element;
   selected?: number[];
 }
 
-export default function VertexCornerOptions({ elem, selected }: VertexCornerOptionsProps) {
+export default function VertexCornerOptions({ divider, elem, selected }: VertexCornerOptionsProps) {
   const t =
     useI18n().beambox.right_panel.object_panel.option_panel.vertex_corners ??
     english.beambox.right_panel.object_panel.option_panel.vertex_corners!;
@@ -55,37 +59,45 @@ export default function VertexCornerOptions({ elem, selected }: VertexCornerOpti
     canvas.pathActions.setVertexCorners(elem, selected, update);
 
   return (
-    <div aria-label={t.title} className={styles.block} role="group">
-      <label className={styles.field}>
-        {t.title}
-        <Select<'sharp' | CornerStyle>
-          aria-label={t.title}
-          onChange={(value) => apply(value === 'sharp' ? { size: 0 } : { style: value })}
-          options={(['sharp', 'round', 'chamfer'] as const).map((value) => ({ label: t[value], value }))}
-          placeholder={t.mixed}
-          size="small"
-          value={mixedStyle ? undefined : style}
-        />
-      </label>
-      <label className={styles.field}>
-        {label}
-        <OptionsInput
-          aria-describedby={unitId}
-          aria-label={label}
-          displayMultiValue={corners.some((c) => (c?.size ?? 0) !== size)}
-          isInch={isInch}
-          min={0}
-          onChange={(value) => {
-            if (value !== null) apply({ size: value * constant.dpmm });
-          }}
-          outOfRange="reject"
-          precision={4}
-          unit={isInch ? 'in' : 'mm'}
-          unitId={unitId}
-          value={size / constant.dpmm}
-          width={80}
-        />
-      </label>
-    </div>
+    <>
+      {divider}
+      <div aria-label={t.title} className={styles.block} role="group">
+        {/* not a <label>: activating a label around the Select reopened its list after a choice */}
+        <div className={styles.field}>
+          <span aria-hidden>{t.title}</span>
+          <Select<'sharp' | CornerStyle>
+            aria-label={t.title}
+            onChange={(value) => {
+              apply(value === 'sharp' ? { size: 0 } : { style: value });
+              // the list keeps the keyboard otherwise, and Esc or Undo never reach the canvas
+              focusCanvas();
+            }}
+            options={(['sharp', 'round', 'chamfer'] as const).map((value) => ({ label: t[value], value }))}
+            placeholder={t.mixed}
+            size="small"
+            value={mixedStyle ? undefined : style}
+          />
+        </div>
+        <label className={styles.field}>
+          {label}
+          <OptionsInput
+            aria-describedby={unitId}
+            aria-label={label}
+            displayMultiValue={corners.some((c) => (c?.size ?? 0) !== size)}
+            isInch={isInch}
+            min={0}
+            onChange={(value) => {
+              if (value !== null) apply({ size: value * constant.dpmm });
+            }}
+            outOfRange="reject"
+            precision={4}
+            unit={isInch ? 'in' : 'mm'}
+            unitId={unitId}
+            value={size / constant.dpmm}
+            width={80}
+          />
+        </label>
+      </div>
+    </>
   );
 }

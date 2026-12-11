@@ -19,6 +19,7 @@ import type { ISVGPath } from '@core/interfaces/ISVGPath';
 
 import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
+import { focusCanvas } from './utils/focusCanvas';
 
 let svgedit;
 let svgEditor;
@@ -35,16 +36,6 @@ const rightPanelEventEmitter = eventEmitterFactory.createEventEmitter('right-pan
 const LINKTYPE_CORNER = 0;
 const LINKTYPE_SMOOTH = 1; // same direction, different dist
 const LINKTYPE_SYMMETRIC = 2; // same direction, same dist
-
-/** Hand keyboard focus back to the canvas, so canvas shortcuts work again without a click. */
-const focusCanvas = (): void => {
-  const focused = document.activeElement as HTMLElement | null;
-
-  document.getElementById('workarea')?.focus({ preventScroll: true });
-
-  // the workarea takes no focus of its own; at least leave the panel control that had it
-  if (document.activeElement === focused) focused?.blur();
-};
 
 const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.ReactNode => {
   const i18n = useI18n();
@@ -209,7 +200,11 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
           </Button>
         </Space>
         {isPathEditing && currentPath && !hasSelectedControlPoint && (
-          <VertexCornerOptions elem={currentPath.elem} selected={currentPath.selected_pts} />
+          <VertexCornerOptions
+            divider={<Divider className={styles.divider} />}
+            elem={currentPath.elem}
+            selected={currentPath.selected_pts}
+          />
         )}
         {!isMobile && (emptyHint || isPathEditing) && (
           // kept in view at the bottom when the panel is too short for everything (a small dock)

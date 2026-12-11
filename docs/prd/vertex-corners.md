@@ -43,7 +43,7 @@ Paths below are relative to `packages/core/src/web` unless stated otherwise.
 | Shared file / entry point | Caller and regression contract |
 | --- | --- |
 | `app/components/beambox/RightPanel/OptionsPanel.tsx` | ObjectPanel — rectangle radius, polygon sides, dash, infill, color and 3D source controls retain their current targets. |
-| `app/components/beambox/RightPanel/PathEditPanel.tsx` | Dock and mobile floating panel — existing node type, connect, delete and Done actions retain their selection and keyboard behavior. |
+| `app/components/beambox/RightPanel/PathEditPanel.tsx` (its `focusCanvas` moved to `RightPanel/utils/focusCanvas.ts`) | Dock and mobile floating panel — existing node type, connect, delete and Done actions retain their selection and keyboard behavior; Done and a disabled button still hand focus back to the canvas. |
 | `app/svgedit/path/Path.ts` | pathActions, svg-editor delete and node-type controls — ordinary paths continue editing their own segments. Selection, highlighting and history still reference the live element. |
 | `app/svgedit/operations/pathActions.ts` | Mouse, zoom, Edit Nodes and undo manager — grips follow source nodes, ordinary paths retain the editor's existing behavior. |
 | `app/svgedit/history/history.ts` | Undo and redo — changes to corner parameters keep the rotation pivot. Ordinary attribute changes retain their existing pivot handling. |
