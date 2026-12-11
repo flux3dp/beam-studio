@@ -108,6 +108,10 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
     return () => {
       mounted = false;
       observer?.disconnect();
+      // React does not manage these, and tabs are not remounted: a tab that is no longer active would keep
+      // its floor and stay the first [data-active-tab-min] the toolbar layout finds
+      active.style.minWidth = '';
+      delete active.dataset.activeTabMin;
     };
   }, [currentId, currentTabInfo, tabs]);
 
