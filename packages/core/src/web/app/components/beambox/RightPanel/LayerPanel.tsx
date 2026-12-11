@@ -683,6 +683,11 @@ class LayerPanel extends React.PureComponent<Props, State> {
               }}
               onResizeStop={() => {
                 if (!this.isDoingTutorial) this.savePanelHeight();
+
+                // A drag only moves the box's own state. Render the dragged height as its prop too, or a
+                // later clamp that happens to equal the stale prop (one window resize straight to that
+                // size) would leave the box at the dragged height, taller than the panel can hold.
+                this.forceUpdate();
               }}
               // too short to split: a fixed list, no handle to drag or tab to
               resizeHandles={listLayout.fallback ? [] : ['s']}

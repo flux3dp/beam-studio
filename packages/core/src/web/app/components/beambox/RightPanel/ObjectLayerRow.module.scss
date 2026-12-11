@@ -1,11 +1,15 @@
 @use '@core/styles/variables' as variables;
 
+// The first row of the Objects panel: a 24 px line (the small selector's height) with the panel's 8 px
+// all round, so it is 40 px like the tool rows under it and keeps the same 8 px from its hairline as
+// the dimension and option blocks do. The label is centred on the selector, where their 12 px texts
+// share a baseline.
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 0 8px;
+  padding: 8px;
   min-height: 24px;
   line-height: 16px;
   background-color: #ffffff;
