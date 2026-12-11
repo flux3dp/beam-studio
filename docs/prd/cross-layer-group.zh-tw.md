@@ -125,7 +125,7 @@
 | `selectedElementStore.ts` `getDerivedData` | 所有暫時群組的 `nodeType` 仍是 `multi_select`，所以 `ActionsPanel`、`DimensionPanel`、`SelLayerBlock` 的顯示不變。`<g>` 的 `canUngroup` 仍為 true。 |
 | `paste.ts` `pasteElements` | 沒有群組 id 的元素貼上行為不變。`data-origin-layer` 的放置、3D 貼上、Array 使用的 `useCache` 路徑都不變。 |
 | `sanitize.js` | 只在 attribute 白名單新增項目。 |
-| `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`、`textPathEdit.ts`、`image-edit.ts`、`rotation.ts`、`SelectionManager`（暫時群組拆除與 `pushTempGroupProperties`）：子物件得到的 transform 不變。新增：被旋轉的暫時群組若剛好是一個跨圖層群組，會在同一個指令內把角度記到成員上。 |
+| `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`、`textPathEdit.ts`、`image-edit.ts`、`rotation.ts`、`SelectionManager`（暫時群組拆除與 `pushTempGroupProperties`）：子物件得到的 transform 不變。新增：被旋轉的暫時群組裡每個完整的跨圖層群組（單獨或和其他物件一起），會在同一個指令內把角度記到成員上。沒有跨圖層群組的多選不會多出任何紀錄。 |
 | `transform/recalculate.ts` `recalculateDimensions` 的群組縮放路徑 | 所有縮放 `<g>` 或暫時群組的呼叫者（`setSvgElemSize`、滑鼠縮放）：幾何結果不變。新增：子物件的 transform 變了卻沒有回傳指令時（已旋轉的矩形、橢圓、圖片、文字受到單軸縮放），現在會補記 transform 的變更，這一步才能復原。是在旋轉過的跨圖層群組上發現的；一般多選原本也有同樣的缺口。 |
 | `DimensionPanel.tsx` `handleRotationChange`、`svg-editor.ts` `updateContextPanel`、`mouse/index.ts` 旋轉拖曳 | 單一物件、`<g>`、一般多選的角度欄位顯示與套用的值不變（多選仍回到 0）。只有選到跨圖層群組時顯示記住的角度。 |
 | `distHori`／`distVert`（原為 `svgCanvas` 的方法；現為 `app/svgedit/operations/distribute.ts` 的 `distributeSelectedElements`）與 `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`、`svgeditor-function-wrapper.ts`、`readBitmapFile.ts`：沒有群組 id 的元素各自是一個物件，均分與對齊結果不變。均分現在和對齊一樣把旋轉算進外框：單一元素的中心兩種算法相同，所以只影響群組。 |
@@ -208,11 +208,12 @@
 
 每個成員帶 `data-group-angles`，和 `data-group-ids` 一一對應：該群組自建立以來累計轉了多少。它只是給角度欄位用的數字。幾何照舊立刻套用到成員上，選取外框維持水平。
 
-- 寫入只有一處：`pushGroupProperties`（`svgcanvas.ts`），當它推送的是剛好裝著一個跨圖層群組的暫時群組時。attribute 的變更併入旋轉的指令，所以復原會一起還原。
+- 寫入都經由 `rotateWholeGroups`／`rotateGroup`（`crossLayerGroup.ts`），共兩處。`pushGroupProperties`（`svgcanvas.ts`）推送旋轉過的暫時群組時：選取中每個完整的跨圖層群組都記下角度，不論是單獨選取或和其他物件一起。attribute 的變更併入旋轉的指令，所以復原會一起還原。另一處是 `wrapGroupsAsUnits` 的 unwrap，記下 Smart Nest 讓群組轉的角度；Smart Nest 的復原紀錄把這個 attribute 和 transform 一起保存（`SvgNestButtons.tsx`）。
 - `updateContextPanel` 與旋轉拖曳過程顯示「記住的角度加上暫時群組自己的角度」。
 - 輸入角度 X 時，群組實際轉「X 減掉記住的角度」（`handleRotationChange`）。
 - 群組再群組時，新的外層從 0 開始。解散時外層的角度交給內一層的群組，和 `<g>` 裡的 `<g>` 在外層解散時接手旋轉一樣。
 - 複本會帶著這個 attribute，所以記得相同的角度。
+- 驗收：跨圖層群組兩個物件，再加選一個未群組物件，輸入 30° 後取消選取。單獨選取該群組顯示 30°，輸入 0 會轉回水平。Smart Nest 轉動群組後也一樣。一次復原同時還原幾何與角度。
 
 ## 8. 資料契約
 

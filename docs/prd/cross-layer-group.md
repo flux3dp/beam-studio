@@ -169,7 +169,7 @@ release: all objects are present in the correct layers and are not grouped.
 | `selectedElementStore.ts` `getDerivedData` | `nodeType` stays `multi_select` for every temporary group, so `ActionsPanel`, `DimensionPanel`, `SelLayerBlock` render as today. `canUngroup` stays true for `<g>`. |
 | `paste.ts` `pasteElements` | Elements without a group id paste unchanged. `data-origin-layer` placement, 3D paste, and the `useCache` path used by Array are unchanged. |
 | `sanitize.js` | Only additions to attribute whitelists. |
-| `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`, `textPathEdit.ts`, `image-edit.ts`, `rotation.ts`, `SelectionManager` (temporary group teardown and `pushTempGroupProperties`): children get the same transforms as before. Added: a rotated temporary group that is exactly one cross-layer group also records the angle on its members, in the same command. |
+| `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`, `textPathEdit.ts`, `image-edit.ts`, `rotation.ts`, `SelectionManager` (temporary group teardown and `pushTempGroupProperties`): children get the same transforms as before. Added: every cross-layer group that is whole inside a rotated temporary group (alone or next to other objects) also records the angle on its members, in the same command. A multi-selection without a cross-layer group gets no extra record. |
 | `transform/recalculate.ts` `recalculateDimensions`, group scale path | Every caller that scales a `<g>` or a temporary group (`setSvgElemSize`, mouse resize): geometry is unchanged. Added: a child whose transform changed without a command coming back (a rotated rect, ellipse, image or text under a one-axis scale) now gets its transform change recorded, so the step can be undone. Found with rotated cross-layer groups; a plain multi-selection had the same gap. |
 | `DimensionPanel.tsx` `handleRotationChange`, `svg-editor.ts` `updateContextPanel`, `mouse/index.ts` rotate move | For a single object, a `<g>` and a plain multi-selection the angle field shows and applies the same values as before (a multi-selection goes back to 0). Only a selected cross-layer group shows its remembered angle. |
 | `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. Distribute now measures with rotation included, as align does: for a single element the centre is the same either way, so only groups are affected. |
@@ -298,15 +298,21 @@ Each member keeps `data-group-angles`, a list parallel to `data-group-ids`: how 
 been rotated since it was made. It is only a number for the angle field. The geometry stays as
 today, applied to the members right away, and the selection frame stays upright.
 
-- Written in one place: `pushGroupProperties` (`svgcanvas.ts`), when the group it pushes is a
-  temporary group holding exactly one cross-layer group. The attribute change joins the command
-  of the rotation, so undo restores both.
+- Written through `rotateWholeGroups` / `rotateGroup` (`crossLayerGroup.ts`) in two places.
+  `pushGroupProperties` (`svgcanvas.ts`), when it pushes a rotated temporary group: every
+  cross-layer group that is in the selection whole records the angle, alone or next to other
+  objects. The attribute change joins the command of the rotation, so undo restores both.
+  And the unwrap of `wrapGroupsAsUnits`, for the angle Smart Nest gave the group; the Smart Nest
+  undo record keeps the attribute with the transform (`SvgNestButtons.tsx`).
 - Shown by `updateContextPanel` and during a rotate drag as remembered angle plus the temporary
   group's own angle.
 - Typed angle X turns the group by X minus the remembered angle (`handleRotationChange`).
 - Grouping a group starts the new outer group at 0. Ungrouping hands the outer angle to the group
   one level in, as a `<g>` inside an ungrouped `<g>` takes over its rotation.
 - Copies carry the attribute along and so remember the same angle.
+- Acceptance: group two objects across layers, add an ungrouped object to the selection, type
+  30° and deselect. Selecting the group alone shows 30°, and typing 0 brings it back upright.
+  The same after Smart Nest turned the group. One undo restores geometry and angle together.
 
 ## 8. Data contracts
 
