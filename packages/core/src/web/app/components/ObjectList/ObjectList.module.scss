@@ -483,3 +483,20 @@ $ease: 0.12s ease-out;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+// ===== Row menu =====
+
+// Move to Layer: long layer names truncate; many layers scroll
+.layerMenu :global(.ant-dropdown-menu) {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.menuLayer {
+  display: inline-block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}

@@ -39,6 +39,8 @@ export interface ObjectListModel {
   noteListSelection: (entries: ObjectEntry[]) => void;
   projection: Projection;
   query: string;
+  /** Scroll a row into view once it is in the list (after a layer it moved to opens) */
+  requestReveal: (key: string) => void;
   reveal: null | RevealRequest;
   rows: Row[];
   selectedKeys: ReadonlySet<string>;
@@ -224,6 +226,11 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
     revealSelection();
   }, [revealSelection, signature]);
 
+  const requestReveal = useCallback(
+    (key: string) => setReveal((previous) => ({ key, nonce: (previous?.nonce ?? 0) + 1 })),
+    [],
+  );
+
   const noteListSelection = useCallback((entries: ObjectEntry[]) => {
     expectedSignature.current = signatureOf(entries.map(({ key }) => key));
   }, []);
@@ -234,6 +241,7 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
     noteListSelection,
     projection,
     query,
+    requestReveal,
     reveal,
     rows,
     selectedKeys,

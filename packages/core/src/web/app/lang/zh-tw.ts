@@ -3411,6 +3411,7 @@ const lang: ILang = {
     match_count: '%(total)s 個物件中符合 %(matched)s 個',
     move_backward: '往後移',
     move_forward: '往前移',
+    move_to: '移至圖層',
     move_to_layer: '移至 %(name)s',
     name_field: '物件名稱',
     name_too_long: '名稱最多 %(limit)s 個字元',

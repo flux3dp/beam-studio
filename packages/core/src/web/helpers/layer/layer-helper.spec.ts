@@ -30,7 +30,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { moveSelectedToLayer } from '@core/helpers/layer/moveToLayer';
 
-import { getObjectLayer, moveToOtherLayer, showMergeAlert } from './layer-helper';
+import { confirmPrintingBoundary, getObjectLayer, moveToOtherLayer, showMergeAlert } from './layer-helper';
 
 describe('getObjectLayer', () => {
   beforeEach(() => {
@@ -149,6 +149,43 @@ describe('moveToOtherLayer', () => {
       'Move selected element to Print and convert it into printing element?',
     );
     expect(moveSelectedToLayer).not.toHaveBeenCalled();
+  });
+});
+
+describe('confirmPrintingBoundary', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML =
+      '<svg id="svgcontent">' +
+      `<g class="layer" id="laser1" data-module="${LayerModule.LASER_10W_DIODE}"><title>Laser 1</title></g>` +
+      `<g class="layer" id="print" data-module="${LayerModule.PRINTER}"><title>Print</title></g>` +
+      '</svg>';
+    mockGetLayerElementByName.mockImplementation((name: string) =>
+      document.getElementById({ 'Laser 1': 'laser1', Print: 'print' }[name] as string),
+    );
+  });
+
+  it('confirms at once when the given source layers do not cross the printing boundary', () => {
+    const onConfirm = jest.fn();
+
+    confirmPrintingBoundary([document.getElementById('laser1') as unknown as SVGGElement], 'Laser 1', onConfirm);
+
+    expect(alertCaller.popUp).not.toHaveBeenCalled();
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks with the directional wording for the given sources, not the selection', () => {
+    const onConfirm = jest.fn();
+
+    mockGetSelectedElements.mockReturnValue([]);
+    confirmPrintingBoundary([document.getElementById('print') as unknown as SVGGElement], 'Laser 1', onConfirm);
+
+    const args = (alertCaller.popUp as jest.Mock).mock.calls[0][0];
+
+    expect(args.caption).toBe('Move selected element to Laser 1 and convert it into laser element?');
+    expect(onConfirm).not.toHaveBeenCalled();
+    args.onConfirm();
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });
 

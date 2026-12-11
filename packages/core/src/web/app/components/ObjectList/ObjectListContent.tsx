@@ -4,6 +4,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { Button, Input } from 'antd';
 import { sprintf } from 'sprintf-js';
 
+import { confirmPrintingBoundary } from '@core/helpers/layer/layer-helper';
 import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 
@@ -12,8 +13,9 @@ import styles from './ObjectList.module.scss';
 import type { ActivateOptions } from './ObjectTree';
 import ObjectTree from './ObjectTree';
 import type { DropTarget } from './reorder';
-import { getStepTarget, planMove, restack } from './reorder';
+import { getStepTarget, moveAcrossLayers, planMove, restack } from './reorder';
 import { getProtection, getRange, normalizeQuery } from './rows';
+import { getScopeKey } from './scope';
 import { applySelection } from './selection';
 import { useObjectListStore } from './store';
 import type { MenuItems } from './TreeRows';
@@ -42,7 +44,17 @@ const ObjectListContent = ({
   const ownTreeRef = useRef<HTMLDivElement | null>(null);
   const treeRef = externalTreeRef ?? ownTreeRef;
   const setQuery = useObjectListStore((state) => state.setQuery);
-  const { hiddenSelectedCount, matchCount, noteListSelection, projection, query, reveal, rows, selectedKeys } = model;
+  const {
+    hiddenSelectedCount,
+    matchCount,
+    noteListSelection,
+    projection,
+    query,
+    requestReveal,
+    reveal,
+    rows,
+    selectedKeys,
+  } = model;
   const isSearching = Boolean(normalizeQuery(query));
   const clearSearch = useCallback(() => setQuery(''), [setQuery]);
 
@@ -112,20 +124,53 @@ const ObjectListContent = ({
 
   const canDrop = useCallback(
     (row: ObjectRow, target: DropTarget) =>
-      canReorder(row) && planMove(projection, row.entry, target, { allowCrossLayer: false }) !== null,
+      canReorder(row) && planMove(projection, row.entry, target, { allowCrossLayer: true }) !== null,
     [canReorder, projection],
   );
 
-  /** Revalidated against the document as it is at the drop; anything stale or unchanged commits nothing */
+  // the document as the list last read it, for a move that waits on a confirmation
+  const latestProjection = useRef(projection);
+
+  latestProjection.current = projection;
+
+  /**
+   * Revalidated against the document as it is at the drop; anything stale or unchanged commits
+   * nothing. Another layer may first ask about the printing boundary; the move is checked again after
+   * the answer, and dropped if the document (or canvas) changed meanwhile.
+   */
   const onDrop = useCallback(
     (row: ObjectRow, target: DropTarget) => {
       if (!canReorder(row)) return;
 
-      const plan = planMove(projection, row.entry, target, { allowCrossLayer: false });
+      const plan = planMove(projection, row.entry, target, { allowCrossLayer: true });
 
-      if (plan) restack(plan);
+      if (!plan) return;
+
+      if (!plan.isCrossLayer) {
+        restack(plan);
+
+        return;
+      }
+
+      const scope = getScopeKey();
+
+      confirmPrintingBoundary([plan.source.group], plan.layer.name, () => {
+        if (getScopeKey() !== scope) return;
+
+        const confirmed = planMove(latestProjection.current, row.entry, target, { allowCrossLayer: true });
+
+        if (!confirmed?.isCrossLayer || confirmed.layer.group !== plan.layer.group) return;
+
+        if (moveAcrossLayers(confirmed)) {
+          // the object stays selected and its new place is shown
+          noteListSelection([row.entry]);
+          applySelection([confirmed.element]);
+          useObjectListStore.getState().expand([confirmed.layer.key]);
+          requestReveal(row.key);
+        }
+      });
     },
-    [canReorder, projection],
+    [canReorder, noteListSelection, projection, requestReveal],
   );
 
   // a grip drags the row it belongs to: that row becomes the selection, as a click would make it
@@ -150,19 +195,40 @@ const ObjectListContent = ({
   const getMenuItems = useCallback(
     (row: ObjectRow): MenuItems => {
       const alt = isMac() ? '⌥' : 'Alt+';
+      // every other layer of this document, frontmost first; the object lands at its front
+      const destinations = projection.layers
+        .filter(({ key }) => key !== row.layer.key)
+        .map((layer) => ({
+          disabled: !canDrop(row, { anchorKey: null, layerKey: layer.key, position: 'top' }),
+          key: `layer:${layer.key}`,
+          label: <span className={styles.menuLayer}>{layer.name}</span>,
+        }));
 
       return [
         { disabled: !isRenameable(row), key: 'rename', label: t.rename },
         { type: 'divider' },
         { disabled: !getStep(row, -1), extra: `${alt}↑`, key: 'forward', label: t.move_forward },
         { disabled: !getStep(row, 1), extra: `${alt}↓`, key: 'backward', label: t.move_backward },
+        {
+          children: destinations,
+          disabled: !canReorder(row) || destinations.every(({ disabled }) => disabled),
+          key: 'layers',
+          label: t.move_to,
+          popupClassName: styles.layerMenu,
+        },
       ];
     },
-    [getStep, isRenameable, t],
+    [canDrop, canReorder, getStep, isRenameable, projection, t],
   );
 
   const onMenuAction = useCallback(
     (row: ObjectRow, key: string) => {
+      if (key.startsWith('layer:')) {
+        onDrop(row, { anchorKey: null, layerKey: key.slice('layer:'.length), position: 'top' });
+
+        return;
+      }
+
       if (key !== 'forward' && key !== 'backward') return;
 
       const target = getStep(row, key === 'forward' ? -1 : 1);

@@ -1,5 +1,8 @@
 import { MoveElementCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import layerManager from '@core/app/svgedit/layer/layerManager';
+import updateElementColor from '@core/helpers/color/updateElementColor';
+import moveElementsToLayer from '@core/helpers/layer/moveToLayer';
 
 import type { LayerEntry, ObjectEntry, Projection } from './types';
 
@@ -102,4 +105,39 @@ export const restack = ({ element, layer, nextSibling }: MovePlan): void => {
 
   layer.group.insertBefore(element, nextSibling);
   undoManager.addCommandToHistory(new MoveElementCommand(element, oldNextSibling, oldParent));
+};
+
+/**
+ * Move to another layer and place it there, as one undo step: the existing move-to-layer batch
+ * (reparent, take the destination's colour) plus the placement beside the chosen row. The
+ * destination becomes the current layer, as with the other Move to layer commands. Anything that
+ * fails half way is rolled back.
+ */
+export const moveAcrossLayers = (plan: MovePlan): boolean => {
+  const { element, layer, nextSibling } = plan;
+  const batch = moveElementsToLayer(layer.name, [element]);
+
+  if (!batch || batch.isEmpty()) return false;
+
+  try {
+    if (nextSibling) {
+      const oldParent = element.parentNode!;
+      const oldNextSibling = element.nextSibling;
+
+      layer.group.insertBefore(element, nextSibling);
+      batch.addSubCommand(new MoveElementCommand(element, oldNextSibling, oldParent));
+    }
+  } catch (error) {
+    console.error('Object list: placing the moved object failed, undoing the move', error);
+    batch.unapply(undefined);
+    // back in its own layer, with that layer's colour
+    updateElementColor(element);
+
+    return false;
+  }
+
+  undoManager.addCommandToHistory(batch);
+  layerManager.setSelectedLayers([layer.name]);
+
+  return true;
 };

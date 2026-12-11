@@ -3309,6 +3309,7 @@ export interface ILang {
     match_count: string;
     move_backward: string;
     move_forward: string;
+    move_to: string;
     move_to_layer: string;
     name_field: string;
     name_too_long: string;

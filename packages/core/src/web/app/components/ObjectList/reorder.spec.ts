@@ -6,9 +6,42 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
 }));
 
+const mockSetSelectedLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
+}));
+
+const mockUpdateElementColor = jest.fn();
+
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
+// the existing batch as moveElementsToLayer builds it: append to the layer, recolour, one move command
+jest.mock('@core/helpers/layer/moveToLayer', () => (layerName: string, elements: SVGElement[]) => {
+  const { BatchCommand, MoveElementCommand } = jest.requireActual('@core/app/svgedit/history/history');
+  const layer = Array.from(document.querySelectorAll('g.layer')).find(
+    (group) => group.querySelector('title')!.textContent === layerName,
+  );
+
+  if (!layer) return null;
+
+  const batch = new BatchCommand('Move Elements to Layer');
+
+  elements.forEach((element) => {
+    const oldNextSibling = element.nextSibling;
+    const oldParent = element.parentNode!;
+
+    layer.appendChild(element);
+    mockUpdateElementColor(element);
+    batch.addSubCommand(new MoveElementCommand(element, oldNextSibling, oldParent));
+  });
+
+  return batch;
+});
+
 import { buildProjection } from './projection';
 import type { DropTarget } from './reorder';
-import { getStepTarget, planMove, restack } from './reorder';
+import { getStepTarget, moveAcrossLayers, planMove, restack } from './reorder';
 
 const mount = (markup: string) => {
   document.body.innerHTML = `<svg id="svgcontent" xmlns="http://www.w3.org/2000/svg">${markup}</svg>`;
@@ -139,5 +172,52 @@ describe('planMove and restack', () => {
     expect(getStepTarget(projection, entry('b'), 1)).toMatchObject({ anchorKey: entry('a').key, position: 'below' });
     expect(getStepTarget(projection, entry('c'), -1)).toBeNull();
     expect(getStepTarget(projection, entry('a'), 1)).toBeNull();
+  });
+});
+
+describe('moveAcrossLayers', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  const setup = () => {
+    const root = mount(fixture);
+    const projection = project(root);
+    const [mark, cut] = projection.layers;
+    const entry = (id: string) => [...projection.byElement.values()].find(({ element }) => element.id === id)!;
+
+    return { cut, entry, mark, projection, root };
+  };
+
+  test('moves next to a row in another layer as one undo step and makes that layer current', () => {
+    const { entry, mark, projection, root } = setup();
+    const plan = planMove(
+      projection,
+      entry('b'),
+      { anchorKey: entry('m').key, layerKey: mark.key, position: 'below' },
+      { allowCrossLayer: true },
+    )!;
+
+    expect(moveAcrossLayers(plan)).toBe(true);
+    expect(domOrder(root)).toEqual(['title a c', 'title b m']);
+    expect(mockUpdateElementColor).toHaveBeenCalledWith(root.querySelector('#b'));
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Mark']);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+
+    // one Undo puts it back in its layer and place
+    mockAddCommandToHistory.mock.calls[0][0].unapply();
+    expect(domOrder(root)).toEqual(['title a b c', 'title m']);
+  });
+
+  test('a heading drop lands at the front of the other layer', () => {
+    const { entry, mark, projection, root } = setup();
+
+    moveAcrossLayers(
+      planMove(
+        projection,
+        entry('a'),
+        { anchorKey: null, layerKey: mark.key, position: 'top' },
+        { allowCrossLayer: true },
+      )!,
+    );
+    expect(domOrder(root)).toEqual(['title b c', 'title m a']);
   });
 });

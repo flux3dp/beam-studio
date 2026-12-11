@@ -38,7 +38,34 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
 }));
 
+let mockConfirmAnswer = true;
+const mockConfirmPrintingBoundary = jest.fn((_sources: SVGGElement[], _dest: string, onConfirm: () => void) => {
+  if (mockConfirmAnswer) onConfirm();
+});
+
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
+// the existing move-to-layer batch: append to the layer, one move command
+jest.mock('@core/helpers/layer/moveToLayer', () => (layerName: string, elements: SVGElement[]) => {
+  const { BatchCommand, MoveElementCommand } = jest.requireActual('@core/app/svgedit/history/history');
+  const layer = Array.from(document.querySelectorAll('g.layer')).find(
+    (group) => group.querySelector('title')!.textContent === layerName,
+  )!;
+  const batch = new BatchCommand('Move Elements to Layer');
+
+  elements.forEach((element) => {
+    const oldNextSibling = element.nextSibling;
+    const oldParent = element.parentNode!;
+
+    layer.appendChild(element);
+    batch.addSubCommand(new MoveElementCommand(element, oldNextSibling, oldParent));
+  });
+
+  return batch;
+});
+
 jest.mock('@core/helpers/layer/layer-helper', () => ({
+  confirmPrintingBoundary: (...args: [SVGGElement[], string, () => void]) => mockConfirmPrintingBoundary(...args),
   getObjectLayer: (element: Element) => {
     const layer = element.closest('g.layer');
 
@@ -107,6 +134,7 @@ describe('ObjectListPanel', () => {
     jest.clearAllMocks();
     document.body.innerHTML = fixture;
     mockMouseMode = 'select';
+    mockConfirmAnswer = true;
     mockGetSelectedElements.mockReturnValue([]);
     useObjectListStore.setState({
       anchorKey: null,
@@ -418,7 +446,8 @@ describe('ObjectListPanel', () => {
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     });
 
-    test('Escape cancels a drag; another layer is refused', () => {
+    test('Escape cancels a drag; a hidden layer is refused', () => {
+      document.querySelectorAll('g.layer')[0].setAttribute('display', 'none');
       renderPanel('Cut');
       fireEvent.click(row('Mark, 2 objects'));
 
@@ -449,6 +478,77 @@ describe('ObjectListPanel', () => {
       reportSelection([]);
       fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'mark' } });
       expect(row('Image, Mark').querySelector('[class*="grip"]')).toBeNull();
+    });
+  });
+
+  describe('move between layers', () => {
+    /** Hover Move to Layer and pick a layer from its submenu */
+    const pickLayer = async (name: string) => {
+      const title = await screen.findByRole('menuitem', { name: /^Move to Layer/ });
+
+      fireEvent.mouseEnter(title);
+      fireEvent.click(await screen.findByRole('menuitem', { name }));
+    };
+    const order = () =>
+      Array.from(document.querySelectorAll('g.layer')).map((layer) =>
+        Array.from(layer.children)
+          .map((child) => child.id)
+          .filter(Boolean),
+      );
+
+    test('dropping beside a row in another layer moves it there in one step, after the printing question', () => {
+      renderPanel();
+      fireEvent.click(row('Cut, 2 objects'));
+
+      // Mark 4–36, Image 36–68, Front plate 68–100, Cut 100–132, Oval 132–164, Rectangle 164–196
+      const grip = row('Image, Mark').querySelector('[class*="grip"]')!;
+
+      fireEvent.pointerDown(grip, { button: 0, clientY: 50, pointerId: 1 });
+      fireEvent.pointerMove(window, { clientY: 170, pointerId: 1 });
+      expect(document.querySelector('[class*="dropLabel"]')).toHaveTextContent('Move to Cut');
+      fireEvent.pointerUp(window, { clientY: 170, pointerId: 1 });
+
+      expect(mockConfirmPrintingBoundary).toHaveBeenCalledWith(
+        [document.querySelectorAll('g.layer')[1]],
+        'Cut',
+        expect.any(Function),
+      );
+      // in front of the rectangle: right after it in paint order
+      expect(order()).toEqual([['rect', 'photo', 'oval'], ['label']]);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Cut']);
+      expect(mockSelectOnly).toHaveBeenLastCalledWith([element('photo')], true);
+    });
+
+    test('a declined printing question moves nothing', async () => {
+      mockConfirmAnswer = false;
+      renderPanel();
+      fireEvent.contextMenu(row('Image, Mark'));
+      await pickLayer('Cut');
+
+      expect(mockConfirmPrintingBoundary).toHaveBeenCalled();
+      expect(order()).toEqual([
+        ['rect', 'oval'],
+        ['label', 'photo'],
+      ]);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('Move to Layer is off when the only other layer is locked', async () => {
+      document.querySelectorAll('g.layer')[0].setAttribute('data-lock', 'true');
+      renderPanel();
+      fireEvent.contextMenu(row('Image, Mark'));
+
+      expect(await screen.findByRole('menuitem', { name: /^Move to Layer/ })).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    test('Move to Layer moves to the front of the chosen layer', async () => {
+      renderPanel();
+      fireEvent.contextMenu(row('Front plate, Text, Mark'));
+      await pickLayer('Cut');
+
+      expect(order()).toEqual([['rect', 'oval', 'label'], ['photo']]);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -509,21 +509,21 @@ export const getSelectionSourceLayers = (): SVGGElement[] => {
 };
 
 /**
- * Moves the selection to `destLayer` without asking, except when an element would cross between a printing
- * and a non-printing layer: then the directional printing-conversion dialog asks once for the whole move.
+ * Ask once before artwork from `sourceLayers` crosses between a printing and a non-printing layer on
+ * its way to `destLayer`: the directional printing-conversion dialog, then `onConfirm` if accepted.
+ * When nothing crosses, `onConfirm` runs right away.
  */
-export const moveToOtherLayer = (destLayer: string, callback: () => void): void => {
-  const moveToLayer = () => {
-    moveSelectedToLayer(destLayer);
-    layerManager.setSelectedLayers([destLayer]);
-    callback?.();
-  };
+export const confirmPrintingBoundary = (
+  sourceLayers: SVGGElement[],
+  destLayer: string,
+  onConfirm: () => void,
+): void => {
   const isPrinting = (layer: SVGGElement) => printingModules.has(getData(layer, 'module')!);
   const isDestPrintingLayer = printingModules.has(getData(getLayerByName(destLayer)!, 'module')!);
-  const crossingLayers = getSelectionSourceLayers().filter((layer) => isPrinting(layer) !== isDestPrintingLayer);
+  const crossingLayers = sourceLayers.filter((layer) => isPrinting(layer) !== isDestPrintingLayer);
 
   if (crossingLayers.length === 0) {
-    moveToLayer();
+    onConfirm();
 
     return;
   }
@@ -542,6 +542,20 @@ export const moveToOtherLayer = (destLayer: string, callback: () => void): void 
       ? sprintf(t.moveElemFromPrintingLayerMsg, destLayer)
       : sprintf(t.moveElemToPrintingLayerMsg, destLayer),
     messageIcon: 'notice',
-    onConfirm: moveToLayer,
+    onConfirm,
   });
+};
+
+/**
+ * Moves the selection to `destLayer` without asking, except when an element would cross between a printing
+ * and a non-printing layer: then the directional printing-conversion dialog asks once for the whole move.
+ */
+export const moveToOtherLayer = (destLayer: string, callback: () => void): void => {
+  const moveToLayer = () => {
+    moveSelectedToLayer(destLayer);
+    layerManager.setSelectedLayers([destLayer]);
+    callback?.();
+  };
+
+  confirmPrintingBoundary(getSelectionSourceLayers(), destLayer, moveToLayer);
 };
