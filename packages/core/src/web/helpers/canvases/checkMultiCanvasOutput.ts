@@ -3,7 +3,7 @@ import { isMultiCanvasDocument } from '@core/app/stores/canvases/canvasesStore';
 import i18n from '@core/helpers/i18n';
 
 /** The machine and file outputs of a document, each gated separately while its canvas scope lands */
-export type CanvasOutputRoute = 'export-image' | 'frame' | 'go' | 'path-preview' | 'task-export' | 'time-estimate';
+export type CanvasOutputRoute = 'export-image' | 'frame' | 'go' | 'task-export';
 
 /** Outputs that prepare the active canvas of a multi-canvas document (docs/prd/multi-canvas.md, Rollout) */
 const scopedRoutes = new Set<CanvasOutputRoute>(['frame', 'go', 'task-export']);

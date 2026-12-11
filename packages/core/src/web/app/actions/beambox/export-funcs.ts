@@ -612,7 +612,7 @@ const promarkTaskCache: Record<string, PreviewTask> = {};
 export default {
   estimateTime: async (): Promise<number> => {
     const { convertEngine } = getConvertEngine();
-    const res = await convertEngine();
+    const res = await withCanvasLocked(() => convertEngine());
 
     if (!res) throw new Error('estimateTime: No task code blob');
 

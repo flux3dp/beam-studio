@@ -208,6 +208,25 @@ describe('canvasManager', () => {
     expect(layerManager.hasLayer('Back mark')).toBe(false);
   });
 
+  test('undo never shows another canvas behind an output that holds the active one', async () => {
+    setUpDocument(['Cut']);
+    addCanvas();
+
+    const { BatchCommand } = jest.requireActual('@core/app/svgedit/history/history');
+    const edit = new BatchCommand('Edit on Back');
+
+    layerManager.createLayer('Back mark', { parentCmd: edit });
+    jest.requireMock('@core/app/svgedit/history/undoManager').addCommandToHistory(edit);
+    switchCanvas('c0');
+
+    await withCanvasLocked(async () => {
+      undo();
+    });
+
+    expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
+    expect(layerManager.hasLayer('Back mark')).toBe(true);
+  });
+
   test('rename keeps the spelling, refuses empty or taken names, and undoes in one step', () => {
     setUpDocument(['Cut']);
 

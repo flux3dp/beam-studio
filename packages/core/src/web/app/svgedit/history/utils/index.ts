@@ -1,5 +1,5 @@
 import autoAlign from '@core/app/svgedit/autoAlign';
-import { prepareCanvasChange } from '@core/app/svgedit/canvases/canvasManager';
+import { canSwitchCanvas, prepareCanvasChange } from '@core/app/svgedit/canvases/canvasManager';
 import { getRedoCanvas, getUndoCanvas } from '@core/app/svgedit/canvases/historyCanvas';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -30,6 +30,9 @@ export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
   const canvasId = getUndoCanvas(undoManager.getNextUndoCommand());
   const showsOtherCanvas = Boolean(canvasId && canvasId !== layerManager.getActiveCanvasId());
 
+  // never behind an output that holds its canvas (Path Preview, a frame, a job being prepared)
+  if (showsOtherCanvas && !canSwitchCanvas()) return;
+
   if (showsOtherCanvas) prepareCanvasChange();
 
   const res = undoManager.undo();
@@ -58,6 +61,8 @@ export const redo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
   const canvasId = getRedoCanvas(undoManager.getNextRedoCommand());
   const showsOtherCanvas = Boolean(canvasId && canvasId !== layerManager.getActiveCanvasId());
+
+  if (showsOtherCanvas && !canSwitchCanvas()) return;
 
   if (showsOtherCanvas) prepareCanvasChange();
 
