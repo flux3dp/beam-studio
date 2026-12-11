@@ -209,6 +209,12 @@
   .icon {
     font-size: 14px;
   }
+  // The line icons of icons/machine-menu sit on a padded 30-unit grid: at 14px their glyph and stroke
+  // come out a size lighter than antd's outlined icons beside them. 18px matches the antd glyph and line
+  // weight, and still fits the label's 20px line.
+  svg.icon {
+    font-size: 18px;
+  }
   @media (max-width: 480px) {
     .icon {
       display: none;
