@@ -50,7 +50,9 @@ const readRecentFile = async (filePath: string): Promise<RecentFile> => {
     // from the work area (a Promark UV file is not necessarily an inner engraving one)
     let innerEngraving = false;
 
-    if (filePath.endsWith('.beam')) {
+    const isBeam = filePath.endsWith('.beam');
+
+    if (isBeam) {
       try {
         ({ innerEngraving, thumbnail, workarea } = await beamFileHelper.readBeamFileInfo(blob));
       } catch (error) {
@@ -58,7 +60,9 @@ const readRecentFile = async (filePath: string): Promise<RecentFile> => {
       }
     }
 
-    if (!thumbnail) {
+    // a .beam without a thumbnail block stays 'no-preview': read as bvg, its binary content would
+    // become an svg data uri that never renders (and the whole file would be uri-encoded)
+    if (!thumbnail && !isBeam) {
       try {
         ({ thumbnail, workarea } = await beamFileHelper.readBvgFileInfo(blob));
       } catch (error) {
